@@ -1,0 +1,40 @@
+{
+  "users": [
+    {
+      "id": "a4fda360-eb65-4d2a-b8eb-967cbfa321f5",
+      "email": "test-1784721763261@byebut.local",
+      "displayName": "Test User",
+      "passwordHash": "ea8af1beff5220887d53529e47578950ad674b329abc66c6a2df10cf33b9404dfc794ab475d18d6a77b6b034c9dee7a8394c7c454a04efb3fb650fa5bf4815b3",
+      "passwordSalt": "26b70e17adc16900ff36313b8924c373",
+      "createdAt": "2026-07-22T12:02:43.327Z",
+      "updatedAt": "2026-07-22T12:02:43.327Z"
+    },
+    {
+      "id": "67d9ae80-f706-4b3f-b052-48d2550b4287",
+      "email": "mvp-verify@byebut.local",
+      "displayName": "MVP Verify",
+      "passwordHash": "33f5974a91278c1843af6a11f00cb5bf2dfbb85a7b92cc6a85b82b50f525c4bad34fcc93d2eb85037eb3248a1ad11834cfa90a84faaaf84fe3e58e37b0c7fd0e",
+      "passwordSalt": "a06e0fbf8e9186a634f2e440806eb066",
+      "createdAt": "2026-07-22T12:04:22.583Z",
+      "updatedAt": "2026-07-22T12:04:22.583Z"
+    },
+    {
+      "id": "2cd841c9-49ab-4135-b32d-92a6b3ab4d9e",
+      "email": "test-1784915687438@byebut.local",
+      "displayName": "Test User",
+      "passwordHash": "1ddc5e2b47050590ea3ea084dd66f8829dbf257fea27f9863fcda19f9cb6364bbdd7a9815bdf719fd4eac0a9466ca372074e7be28857ea14ad9727ebd4ad7893",
+      "passwordSalt": "8af362e283c9092de160f60569c84d81",
+      "createdAt": "2026-07-24T17:54:47.504Z",
+      "updatedAt": "2026-07-24T17:54:47.504Z"
+    },
+    {
+      "id": "336ba846-b850-4c5d-b13b-e09ae4913b94",
+      "email": "test-1784917020583@byebut.local",
+      "displayName": "Test User",
+      "passwordHash": "47adc015f7a324c19e928c8ce5815117367e7896fe7e785aff5ab60516781cfedf8e2636f77b2449e1736b4bfb823196ee591eff707fb75dfc18871cc1b50f34",
+      "passwordSalt": "f33cdabd02d4970743eb9416089f450c",
+      "createdAt": "2026-07-24T18:17:00.650Z",
+      "updatedAt": "2026-07-24T18:17:00.650Z"
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+/**
+ * ByeBut Backend – Audit Logger Service
+ *
+ * Centraliza la escritura de eventos de seguridad en la tabla audit_log.
+ * Evita duplicar lógica en cada ruta y garantiza formato consistente.
+ *
+ * Uso:
+ *   import { auditLog } from '../services/auditLogger.js';
+ *   await auditLog(supabaseAdmin, { userId, eventType: 'login_success', ... });
+ */
+
+import { SupabaseClient } from '@supabase/supabase-js';
+
+export type AuditEventType =
+  | 'login_success'
+  | 'login_failure'
+  | 'logout'
+  | 'register_success'
+  | 'register_failure'
+  | 'token_refresh'
+  | 'token_refresh_failure'
+  | 'unauthorized_access'
+  | 'consent_accepted'
+  | 'consent_revoked'
+  | 'data_exported'
+  | 'deletion_requested'
+  | 'deletion_cancelled'
+  | 'webhook_delivery'
+  | 'relay_session_create'
+  | 'relay_session_close'
+  | 'device_register'
+  | 'device_unregister'
+  | 'device_pause'
+  | 'device_resume'
+  | 'enforcement_status_check'
+  | 'child_device_registered'
+  | 'child_device_linked'
+  | 'child_device_paused'
+  | 'child_device_resumed'
+  | 'child_device_deleted'
+  | 'extra_time_added'
+  | 'device_heartbeat_success'
+  | 'unlock_token_issued'
+  | 'unlock_token_invalidated'
+  | 'device_command_enqueued'
+  | 'device_command_acked'
+  | 'device_force_reconciled';
+
+export interface AuditLogEntry {
+  userId?: string | null;
+  deviceId?: string | null;
+  eventType: AuditEventType;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  success: boolean;
+  failureReason?: string | null;
+  additionalMetadata?: Record<string, unknown> | null;
+}
+
+/**
+ * Escribe un evento de auditoría en la tabla audit_log.
+ * Fire-and-forget seguro: nunca lanza ni corta el flujo principal.
+ */
+export async function auditLog(
+  supabase: SupabaseClient,
+  entry: AuditLogEntry
+): Promise<void> {
+  try {
+    const { error } = await supabase.from('audit_log').insert({
+      user_id: entry.userId ?? null,
+      device_id: entry.deviceId ?? null,
+      event_type: entry.eventType,
+      ip_address: entry.ipAddress ?? null,
+      user_agent: entry.userAgent ?? null,
+      success: entry.success,
+      failure_reason: entry.failureReason ?? null,
+      additional_metadata: entry.additionalMetadata ?? null,
+      event_timestamp: new Date().toISOString(),
+    });
+
+    if (error) {
+      // No relanzamos: el audit log nunca debe interrumpir el flujo de auth
+      console.error('[AuditLog] Failed to write audit event:', error.message, {
+        eventType: entry.eventType,
+        userId: entry.userId,
+      });
+    }
+  } catch (err) {
+    console.error('[AuditLog] Unexpected error writing audit event:', err);
+  }
+}
+
+/**
+ * Extrae la IP del cliente de la request de Express.
+ * Considera proxies (X-Forwarded-For) para ambientes con load balancer.
+ */
+export function extractIp(req: {
+  ip?: string;
+  headers: Record<string, string | string[] | undefined>;
+}): string | null {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) {
+    const first = Array.isArray(forwarded) ? forwarded[0] : forwarded.split(',')[0];
+    return first.trim();
+  }
+  return req.ip ?? null;
+}

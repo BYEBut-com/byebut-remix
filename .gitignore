@@ -1,0 +1,129 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Build outputs
+dist/
+build/
+out/
+.next/
+.nuxt/
+.vuepress/dist/
+.serverless/
+.fusebox/
+.dynamodb/
+.tern-port
+
+# Testing
+coverage/
+playwright-report/
+e2e-test-results/
+.nyc_output/
+.vitest/
+
+# Rust target directories (extremely large)
+**/target/
+**/Cargo.lock
+**/*.pdb
+**/*.o
+**/*.a
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+.pytest_cache/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+.env.staging
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+*.log.*
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+.parcel-cache/
+.vite/
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Certificates and keys (security)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+*.cer
+
+# Secrets
+secrets/
+credentials/
+.auth/
+
+# Rust specific
+rust-sidecar/target/
+rust-device-agent/target/
+rust-sidecar/
+rust-device-agent/
+**/*.rs.bk
+*.pdb
+
+# Lock files (except for root package-lock.json if needed)
+# package-lock.json  # Uncomment if you want to use npm
+
+# Build artifacts
+*.tsbuildinfo
+
+# Testing artifacts
+.cypress/
+playwright/
+test-results/
+
+# Misc
+*.pid
+*.seed
+*.pid.lock
+.npm
+.eslintcache

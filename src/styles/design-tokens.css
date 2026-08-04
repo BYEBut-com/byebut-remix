@@ -1,0 +1,421 @@
+@import "tailwindcss";
+
+@theme {
+  /* ==========================================================================
+     BYEBUT BRAND DESIGN TOKENS
+     Extracted from official logo (isotipo B + flecha naranja + wordmark)
+     ========================================================================== */
+
+  /* Brand Color Palette - Exact colors from logo */
+  
+  /* Primary Brand Teal (B and wordmark color) */
+  --color-brand-teal-50: #f0fdfa;
+  --color-brand-teal-100: #ccfbf1;
+  --color-brand-teal-200: #99f6e4;
+  --color-brand-teal-300: #5eead4;
+  --color-brand-teal-400: #2dd4bf;
+  --color-brand-teal-500: #14b8a6;  /* Main brand teal */
+  --color-brand-teal-600: #0d9488;  /* Primary brand color */
+  --color-brand-teal-700: #0f766e;  /* Darker variant */
+  --color-brand-teal-800: #115e59;
+  --color-brand-teal-900: #134e4a;
+  --color-brand-teal-950: #042f2e;
+
+  /* Brand Orange (Arrow accent color) */
+  --color-brand-orange-50: #fff7ed;
+  --color-brand-orange-100: #ffedd5;
+  --color-brand-orange-200: #fed7aa;
+  --color-brand-orange-300: #fdba74;
+  --color-brand-orange-400: #fb923c;  /* Light orange accent */
+  --color-brand-orange-500: #f97316;  /* Main brand orange */
+  --color-brand-orange-600: #ea580c;  /* Darker variant */
+  --color-brand-orange-700: #c2410c;
+  --color-brand-orange-800: #9a3412;
+  --color-brand-orange-900: #7c2d12;
+  --color-brand-orange-950: #431407;
+
+  /* Border Radius Tokens */
+  --radius-sm: 0.375rem;    /* 6px - pequeños detalles */
+  --radius-md: 0.5rem;      /* 8px - botones pequeños, inputs */
+  --radius-lg: 0.75rem;     /* 12px - cards estándar */
+  --radius-xl: 1rem;        /* 16px - cards grandes, modales */
+  --radius-2xl: 1.25rem;    /* 20px - componentes destacados */
+  --radius-3xl: 1.5rem;     /* 24px - destacados premium */
+  --radius-squircle: 1.75rem; /* 28px - forma del icono de app (squircle) */
+  --radius-full: 9999px;   /* pill, círculos */
+
+  /* Spacing Scale */
+  --space-0: 0;
+  --space-1: 0.25rem;      /* 4px */
+  --space-2: 0.5rem;       /* 8px */
+  --space-3: 0.75rem;      /* 12px */
+  --space-4: 1rem;         /* 16px */
+  --space-5: 1.25rem;      /* 20px */
+  --space-6: 1.5rem;       /* 24px */
+  --space-8: 2rem;         /* 32px */
+  --space-10: 2.5rem;      /* 40px */
+  --space-12: 3rem;        /* 48px */
+  --space-16: 4rem;        /* 64px */
+
+  /* Semantic Colors */
+  --color-success-50: #ecfdf5;
+  --color-success-100: #d1fae5;
+  --color-success-500: #10b981;
+  --color-success-600: #059669;
+  --color-success-700: #047857;
+
+  --color-warning-50: #fffbeb;
+  --color-warning-100: #fef3c7;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+  --color-warning-700: #b45309;
+
+  --color-danger-50: #fef2f2;
+  --color-danger-100: #fee2e2;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+  --color-danger-700: #b91c1c;
+
+  --color-info-50: #eff6ff;
+  --color-info-100: #dbeafe;
+  --color-info-500: #3b82f6;
+  --color-info-600: #2563eb;
+  --color-info-700: #1d4ed8;
+
+  --color-muted-50: #f8fafc;
+  --color-muted-100: #f1f5f9;
+  --color-muted-200: #e2e8f0;
+  --color-muted-300: #cbd5e1;
+  --color-muted-400: #94a3b8;
+  --color-muted-500: #64748b;
+  --color-muted-600: #475569;
+  --color-muted-700: #334155;
+  --color-muted-800: #1e293b;
+  --color-muted-900: #0f172a;
+
+  /* Elevation / Shadows - Teel-complementary shadows */
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+
+  /* Brand Teel Shadows - with teal tint for brand consistency */
+  --shadow-brand-teal-sm: 0 2px 8px -2px rgba(13, 148, 136, 0.15), 0 1px 4px -1px rgba(13, 148, 136, 0.1);
+  --shadow-brand-teal-md: 0 4px 14px -3px rgba(13, 148, 136, 0.2), 0 2px 8px -2px rgba(13, 148, 136, 0.15);
+  --shadow-brand-teal-lg: 0 10px 25px -5px rgba(13, 148, 136, 0.25), 0 4px 12px -4px rgba(13, 148, 136, 0.2);
+  --shadow-brand-teal-xl: 0 20px 35px -8px rgba(13, 148, 136, 0.3), 0 8px 15px -6px rgba(13, 148, 136, 0.25);
+
+  /* Brand Orange Shadows - for accent elements */
+  --shadow-brand-orange-sm: 0 2px 8px -2px rgba(249, 115, 22, 0.15), 0 1px 4px -1px rgba(249, 115, 22, 0.1);
+  --shadow-brand-orange-md: 0 4px 14px -3px rgba(249, 115, 22, 0.2), 0 2px 8px -2px rgba(249, 115, 22, 0.15);
+  --shadow-brand-orange-lg: 0 10px 25px -5px rgba(249, 115, 22, 0.25), 0 4px 12px -4px rgba(249, 115, 22, 0.2);
+
+  /* Dark mode shadows */
+  --shadow-dark-md: 0 4px 20px -2px rgba(0, 0, 0, 0.7), 0 2px 10px -1px rgba(0, 0, 0, 0.5);
+  --shadow-dark-lg: 0 10px 30px -5px rgba(0, 0, 0, 0.8), 0 4px 15px -3px rgba(0, 0, 0, 0.6);
+}
+
+/* ==========================================================================
+   BYEBUT BRAND COLOR HELPER CLASSES
+   ========================================================================== */
+
+/* Brand Teal Backgrounds */
+.bg-brand-teal-50 { background-color: var(--color-brand-teal-50); }
+.bg-brand-teal-100 { background-color: var(--color-brand-teal-100); }
+.bg-brand-teal-200 { background-color: var(--color-brand-teal-200); }
+.bg-brand-teal-300 { background-color: var(--color-brand-teal-300); }
+.bg-brand-teal-400 { background-color: var(--color-brand-teal-400); }
+.bg-brand-teal-500 { background-color: var(--color-brand-teal-500); }
+.bg-brand-teal-600 { background-color: var(--color-brand-teal-600); }
+.bg-brand-teal-700 { background-color: var(--color-brand-teal-700); }
+.bg-brand-teal-800 { background-color: var(--color-brand-teal-800); }
+.bg-brand-teal-900 { background-color: var(--color-brand-teal-900); }
+
+/* Brand Orange Backgrounds */
+.bg-brand-orange-50 { background-color: var(--color-brand-orange-50); }
+.bg-brand-orange-100 { background-color: var(--color-brand-orange-100); }
+.bg-brand-orange-200 { background-color: var(--color-brand-orange-200); }
+.bg-brand-orange-300 { background-color: var(--color-brand-orange-300); }
+.bg-brand-orange-400 { background-color: var(--color-brand-orange-400); }
+.bg-brand-orange-500 { background-color: var(--color-brand-orange-500); }
+.bg-brand-orange-600 { background-color: var(--color-brand-orange-600); }
+.bg-brand-orange-700 { background-color: var(--color-brand-orange-700); }
+.bg-brand-orange-800 { background-color: var(--color-brand-orange-800); }
+.bg-brand-orange-900 { background-color: var(--color-brand-orange-900); }
+
+/* Brand Teal Text */
+.text-brand-teal-500 { color: var(--color-brand-teal-500); }
+.text-brand-teal-600 { color: var(--color-brand-teal-600); }
+.text-brand-teal-700 { color: var(--color-brand-teal-700); }
+.text-brand-teal-800 { color: var(--color-brand-teal-800); }
+.text-brand-teal-900 { color: var(--color-brand-teal-900); }
+
+/* Brand Orange Text */
+.text-brand-orange-400 { color: var(--color-brand-orange-400); }
+.text-brand-orange-500 { color: var(--color-brand-orange-500); }
+.text-brand-orange-600 { color: var(--color-brand-orange-600); }
+.text-brand-orange-700 { color: var(--color-brand-orange-700); }
+
+/* Brand Teal Borders */
+.border-brand-teal-500 { border-color: var(--color-brand-teal-500); }
+.border-brand-teal-600 { border-color: var(--color-brand-teal-600); }
+.border-brand-teal-700 { border-color: var(--color-brand-teal-700); }
+
+/* Brand Orange Borders */
+.border-brand-orange-400 { border-color: var(--color-brand-orange-400); }
+.border-brand-orange-500 { border-color: var(--color-brand-orange-500); }
+.border-brand-orange-600 { border-color: var(--color-brand-orange-600); }
+
+/* Brand Shadows */
+.shadow-brand-teal-sm { box-shadow: var(--shadow-brand-teal-sm); }
+.shadow-brand-teal-md { box-shadow: var(--shadow-brand-teal-md); }
+.shadow-brand-teal-lg { box-shadow: var(--shadow-brand-teal-lg); }
+.shadow-brand-teal-xl { box-shadow: var(--shadow-brand-teal-xl); }
+.shadow-brand-orange-sm { box-shadow: var(--shadow-brand-orange-sm); }
+.shadow-brand-orange-md { box-shadow: var(--shadow-brand-orange-md); }
+.shadow-brand-orange-lg { box-shadow: var(--shadow-brand-orange-lg); }
+
+/* ==========================================================================
+   DARK MODE BRAND COLOR OVERRIDES
+   ========================================================================== */
+
+/* Dark mode brand teal backgrounds */
+.dark .bg-brand-teal-50 { background-color: rgba(13, 148, 136, 0.1); }
+.dark .bg-brand-teal-100 { background-color: rgba(13, 148, 136, 0.15); }
+.dark .bg-brand-teal-200 { background-color: rgba(13, 148, 136, 0.2); }
+.dark .bg-brand-teal-300 { background-color: rgba(13, 148, 136, 0.25); }
+
+/* Dark mode brand orange backgrounds */
+.dark .bg-brand-orange-50 { background-color: rgba(249, 115, 22, 0.1); }
+.dark .bg-brand-orange-100 { background-color: rgba(249, 115, 22, 0.15); }
+.dark .bg-brand-orange-200 { background-color: rgba(249, 115, 22, 0.2); }
+.dark .bg-brand-orange-300 { background-color: rgba(249, 115, 22, 0.25); }
+
+/* Dark mode brand teal text */
+.dark .text-brand-teal-500 { color: #5eead4; }
+.dark .text-brand-teal-600 { color: #2dd4bf; }
+.dark .text-brand-teal-700 { color: #14b8a6; }
+.dark .text-brand-teal-800 { color: #0d9488; }
+.dark .text-brand-teal-900 { color: #0f766e; }
+
+/* Dark mode brand orange text */
+.dark .text-brand-orange-400 { color: #fdba74; }
+.dark .text-brand-orange-500 { color: #fb923c; }
+.dark .text-brand-orange-600 { color: #f97316; }
+.dark .text-brand-orange-700 { color: #ea580c; }
+
+/* Dark mode brand teal borders */
+.dark .border-brand-teal-500 { border-color: rgba(13, 148, 136, 0.4); }
+.dark .border-brand-teal-600 { border-color: rgba(13, 148, 136, 0.5); }
+.dark .border-brand-teal-700 { border-color: rgba(13, 148, 136, 0.6); }
+
+/* Dark mode brand orange borders */
+.dark .border-brand-orange-400 { border-color: rgba(249, 115, 22, 0.4); }
+.dark .border-brand-orange-500 { border-color: rgba(249, 115, 22, 0.5); }
+.dark .border-brand-orange-600 { border-color: rgba(249, 115, 22, 0.6); }
+
+/* Dark mode brand shadows */
+.dark .shadow-brand-teal-sm,
+.dark .shadow-brand-teal-md,
+.dark .shadow-brand-teal-lg,
+.dark .shadow-brand-teal-xl {
+  box-shadow: 0 4px 20px -2px rgba(13, 148, 136, 0.3), 0 2px 10px -1px rgba(13, 148, 136, 0.2);
+}
+
+.dark .shadow-brand-orange-sm,
+.dark .shadow-brand-orange-md,
+.dark .shadow-brand-orange-lg {
+  box-shadow: 0 4px 20px -2px rgba(249, 115, 22, 0.3), 0 2px 10px -1px rgba(249, 115, 22, 0.2);
+}
+
+/* ==========================================================================
+   LEGACY SEMANTIC COLOR HELPERS (preserved for compatibility)
+   ========================================================================== */
+
+/* Helper classes for semantic colors */
+.bg-success-50 { background-color: var(--color-success-50); }
+.bg-success-100 { background-color: var(--color-success-100); }
+.bg-success-500 { background-color: var(--color-success-500); }
+.bg-success-600 { background-color: var(--color-success-600); }
+.bg-success-700 { background-color: var(--color-success-700); }
+
+.bg-warning-50 { background-color: var(--color-warning-50); }
+.bg-warning-100 { background-color: var(--color-warning-100); }
+.bg-warning-500 { background-color: var(--color-warning-500); }
+.bg-warning-600 { background-color: var(--color-warning-600); }
+.bg-warning-700 { background-color: var(--color-warning-700); }
+
+.bg-danger-50 { background-color: var(--color-danger-50); }
+.bg-danger-100 { background-color: var(--color-danger-100); }
+.bg-danger-500 { background-color: var(--color-danger-500); }
+.bg-danger-600 { background-color: var(--color-danger-600); }
+.bg-danger-700 { background-color: var(--color-danger-700); }
+
+.bg-info-50 { background-color: var(--color-info-50); }
+.bg-info-100 { background-color: var(--color-info-100); }
+.bg-info-500 { background-color: var(--color-info-500); }
+.bg-info-600 { background-color: var(--color-info-600); }
+.bg-info-700 { background-color: var(--color-info-700); }
+
+.bg-muted-50 { background-color: var(--color-muted-50); }
+.bg-muted-100 { background-color: var(--color-muted-100); }
+.bg-muted-200 { background-color: var(--color-muted-200); }
+.bg-muted-300 { background-color: var(--color-muted-300); }
+.bg-muted-400 { background-color: var(--color-muted-400); }
+.bg-muted-500 { background-color: var(--color-muted-500); }
+.bg-muted-600 { background-color: var(--color-muted-600); }
+.bg-muted-700 { background-color: var(--color-muted-700); }
+.bg-muted-800 { background-color: var(--color-muted-800); }
+.bg-muted-900 { background-color: var(--color-muted-900); }
+
+.text-success-500 { color: var(--color-success-500); }
+.text-success-600 { color: var(--color-success-600); }
+.text-success-700 { color: var(--color-success-700); }
+
+.text-warning-500 { color: var(--color-warning-500); }
+.text-warning-600 { color: var(--color-warning-600); }
+.text-warning-700 { color: var(--color-warning-700); }
+
+.text-danger-500 { color: var(--color-danger-500); }
+.text-danger-600 { color: var(--color-danger-600); }
+.text-danger-700 { color: var(--color-danger-700); }
+
+.text-info-500 { color: var(--color-info-500); }
+.text-info-600 { color: var(--color-info-600); }
+.text-info-700 { color: var(--color-info-700); }
+
+.text-muted-400 { color: var(--color-muted-400); }
+.text-muted-500 { color: var(--color-muted-500); }
+.text-muted-600 { color: var(--color-muted-600); }
+.text-muted-700 { color: var(--color-muted-700); }
+
+.border-success-500 { border-color: var(--color-success-500); }
+.border-success-600 { border-color: var(--color-success-600); }
+
+.border-warning-500 { border-color: var(--color-warning-500); }
+.border-warning-600 { border-color: var(--color-warning-600); }
+
+.border-danger-500 { border-color: var(--color-danger-500); }
+.border-danger-600 { border-color: var(--color-danger-600); }
+
+.border-info-500 { border-color: var(--color-info-500); }
+.border-info-600 { border-color: var(--color-info-600); }
+
+.border-muted-200 { border-color: var(--color-muted-200); }
+.border-muted-300 { border-color: var(--color-muted-300); }
+.border-muted-700 { border-color: var(--color-muted-700); }
+.border-muted-800 { border-color: var(--color-muted-800); }
+
+/* Dark mode semantic color overrides */
+.dark .bg-success-50 { background-color: rgba(16, 185, 129, 0.15); }
+.dark .bg-success-100 { background-color: rgba(16, 185, 129, 0.2); }
+.dark .text-success-500 { color: #6ee7b7; }
+.dark .text-success-600 { color: #34d399; }
+.dark .text-success-700 { color: #10b981; }
+.dark .border-success-500 { border-color: rgba(16, 185, 129, 0.4); }
+.dark .border-success-600 { border-color: rgba(16, 185, 129, 0.5); }
+
+.dark .bg-warning-50 { background-color: rgba(245, 158, 11, 0.15); }
+.dark .bg-warning-100 { background-color: rgba(245, 158, 11, 0.2); }
+.dark .text-warning-500 { color: #fcd34d; }
+.dark .text-warning-600 { color: #fbbf24; }
+.dark .text-warning-700 { color: #f59e0b; }
+.dark .border-warning-500 { border-color: rgba(245, 158, 11, 0.4); }
+.dark .border-warning-600 { border-color: rgba(245, 158, 11, 0.5); }
+
+.dark .bg-danger-50 { background-color: rgba(239, 68, 68, 0.15); }
+.dark .bg-danger-100 { background-color: rgba(239, 68, 68, 0.2); }
+.dark .text-danger-500 { color: #fca5a5; }
+.dark .text-danger-600 { color: #f87171; }
+.dark .text-danger-700 { color: #ef4444; }
+.dark .border-danger-500 { border-color: rgba(239, 68, 68, 0.4); }
+.dark .border-danger-600 { border-color: rgba(239, 68, 68, 0.5); }
+
+.dark .bg-info-50 { background-color: rgba(59, 130, 246, 0.15); }
+.dark .bg-info-100 { background-color: rgba(59, 130, 246, 0.2); }
+.dark .text-info-500 { color: #93c5fd; }
+.dark .text-info-600 { color: #60a5fa; }
+.dark .text-info-700 { color: #3b82f6; }
+.dark .border-info-500 { border-color: rgba(59, 130, 246, 0.4); }
+.dark .border-info-600 { border-color: rgba(59, 130, 246, 0.5); }
+
+.dark .bg-muted-50 { background-color: #020617; }
+.dark .bg-muted-100 { background-color: #0f172a; }
+.dark .bg-muted-200 { background-color: #1e293b; }
+.dark .bg-muted-300 { background-color: #334155; }
+.dark .bg-muted-400 { background-color: #475569; }
+.dark .bg-muted-500 { background-color: #64748b; }
+.dark .bg-muted-600 { background-color: #94a3b8; }
+.dark .bg-muted-700 { background-color: #cbd5e1; }
+.dark .bg-muted-800 { background-color: #e2e8f0; }
+.dark .bg-muted-900 { background-color: #f1f5f9; }
+
+.dark .text-muted-400 { color: #64748b; }
+.dark .text-muted-500 { color: #94a3b8; }
+.dark .text-muted-600 { color: #cbd5e1; }
+.dark .text-muted-700 { color: #e2e8f0; }
+
+.dark .border-muted-200 { border-color: #1e293b; }
+.dark .border-muted-300 { border-color: #334155; }
+.dark .border-muted-700 { border-color: #94a3b8; }
+.dark .border-muted-800 { border-color: #64748b; }
+
+/* Dark mode shadows */
+.dark .shadow-md,
+.dark .shadow-lg,
+.dark .shadow-xl,
+.dark .shadow-xs,
+.dark .shadow-sm {
+  box-shadow: var(--shadow-dark-md);
+}
+
+.dark .shadow-xl {
+  box-shadow: var(--shadow-dark-lg);
+}
+
+/* ==========================================================================
+   BYEBUT BRAND USAGE GUIDELINES
+   ========================================================================== */
+
+/*
+COLOR USAGE:
+- brand-teal-600: Primary brand color for main actions, headers, key UI elements
+- brand-teal-500: Lighter variant for hover states, secondary actions
+- brand-teal-700: Darker variant for pressed states, active elements
+- brand-orange-500: Accent color for CTAs, notifications, highlights
+- brand-orange-400: Lighter orange for hover states on accent elements
+- brand-orange-600: Darker orange for pressed states on accent elements
+
+WHEN TO USE TEAL VS ORANGE:
+- Use TEAL for: Primary navigation, main buttons, headers, stable states, success indicators
+- Use ORANGE for: Call-to-action buttons, notifications, warnings, highlights, progress indicators, attention-grabbing elements
+
+CONTRAST RULES:
+- Text on brand-teal-600 background: Use white (#ffffff) for optimal contrast (WCAG AA)
+- Text on brand-teal-500 background: Use white (#ffffff) for optimal contrast
+- Text on brand-teal-700 background: Use white (#ffffff) for optimal contrast
+- Text on brand-orange-500 background: Use white (#ffffff) for optimal contrast
+- Text on brand-orange-400 background: Use white (#ffffff) or dark slate (#0f172a) depending on context
+- Light text (brand-teal-500/600) on dark backgrounds: Ensure sufficient contrast with dark bg
+- Dark text on brand-teal-50/100 backgrounds: Use brand-teal-900 or slate-900 for readability
+
+HOKER STATES:
+- Hover on teal-600: Use teal-500 (lighter) or add opacity overlay
+- Hover on orange-500: Use orange-400 (lighter) or add opacity overlay
+- Pressed/Active: Use the -700 variant for both teal and orange
+
+MUTED VARIANTS:
+- For subtle backgrounds: Use brand-teal-50/100 with brand-teal-600 text
+- For disabled states: Use brand-teal-200/300 with reduced opacity
+
+ON-DARK MODE:
+- Use lighter teal variants (teal-400/500) for text on dark backgrounds
+- Use orange-400/500 for accents on dark backgrounds
+- Consider adding subtle glow effects with brand-teal shadows
+
+SQUIRCLE RADIUS:
+- Use --radius-squircle (1.75rem / 28px) for app icon shape and premium card elements
+- This matches the rounded square shape of the ByeBut app icon
+*/

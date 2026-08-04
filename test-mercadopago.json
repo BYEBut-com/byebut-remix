@@ -1,0 +1,12 @@
+{
+  "reason": "Test Subscription",
+  "payerEmail": "test@example.com",
+  "seats": 100,
+  "amountPerSeat": 5.0,
+  "totalAmount": 500,
+  "currency": "ARS",
+  "billingCycle": "monthly",
+  "clientName": "Test Company",
+  "segment": "enterprise",
+  "taxId": "123456789"
+}

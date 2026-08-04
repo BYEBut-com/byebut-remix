@@ -1,0 +1,97 @@
+import Logo from '../brand/Logo';
+import EnforcementLevelIndicator, { type EnforcementLevel } from '../EnforcementLevelIndicator';
+import SystemHealthIndicator from '../SystemHealthIndicator';
+import { Plus, RefreshCw, Wifi, ShieldCheck } from 'lucide-react';
+
+interface DashboardHeaderProps {
+  userName: string;
+  isRefreshing: boolean;
+  enforcementLevel: EnforcementLevel;
+  onEnforcementLevelChange: (level: EnforcementLevel) => void;
+  onRefresh: () => void;
+  onAddChild: () => void;
+  onShowGDPRHub: () => void;
+  onShowNotificationSettings: () => void;
+  onShowNativeSetup: () => void;
+}
+
+export default function DashboardHeader({
+  userName,
+  isRefreshing,
+  enforcementLevel,
+  onEnforcementLevelChange,
+  onRefresh,
+  onAddChild,
+  onShowGDPRHub,
+  onShowNotificationSettings,
+  onShowNativeSetup
+}: DashboardHeaderProps) {
+  return (
+    <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 relative z-10">
+      <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <div className="flex items-center gap-3 group cursor-pointer transition-transform hover:scale-105">
+          <Logo 
+            variant="icon" 
+            size="md" 
+            theme="white"
+            ariaLabel="ByeBut - Dashboard familiar"
+          />
+          <div>
+            <h1 className="text-lg font-bold text-white flex items-center gap-2">
+              Hola, {userName}
+              {isRefreshing && <RefreshCw className="w-4 h-4 text-brand-orange-400 animate-spin" />}
+            </h1>
+            <p className="text-xs text-slate-500 group-hover:text-brand-teal-400 transition-colors">Panel de control familiar conectado</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <EnforcementLevelIndicator
+            currentLevel={enforcementLevel}
+            onLevelChange={onEnforcementLevelChange}
+            readOnly={false}
+            size="sm"
+          />
+          <button
+            onClick={onShowGDPRHub}
+            title="Centro de Privacidad GDPR"
+            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
+          >
+            <ShieldCheck className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onShowNotificationSettings}
+            title="Configuración de Notificaciones"
+            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
+          >
+            <Wifi className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onShowNativeSetup}
+            title="Configuración Nativa del Sistema"
+            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
+          >
+            <ShieldCheck className="w-4 h-4" />
+          </button>
+          <div className="flex items-center gap-2">
+            <SystemHealthIndicator />
+          </div>
+          <button
+            onClick={onRefresh}
+            title="Sincronizar dispositivos"
+            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
+          >
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            onClick={onAddChild}
+            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold text-white transition-all flex items-center gap-2 cursor-pointer hover:scale-105 hover:shadow-lg hover:shadow-teal-500/20 group"
+          >
+            <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
+            Agregar hijo
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
