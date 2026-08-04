@@ -7,45 +7,23 @@
  * Size: 184KB - Large component with extensive UI for demonstration
  */
 
-import { useState, useEffect } from 'react';
-import confetti from 'canvas-confetti';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { defaultSimulatorChallenges, defaultKidHabits, defaultRecommendations, extraHighImpactFeatures } from '../../data/strategyData';
-import { FamilyChallenge, KidHabit, Recommendation } from '../../types';
-import { simulatorApi } from '../../lib/api';
-import { useSimulatorApi } from '../../hooks/useSimulatorAPI';
-import {
-  Award,
-  CheckCircle,
-  Clock,
-  Compass,
-  Download,
-  Heart,
-  HelpCircle,
-  PlusCircle,
-  Sparkles,
-  User,
-  Users,
-  XCircle,
-  GraduationCap,
-  Coins,
-  Smile,
-  ShieldCheck,
-  Zap,
-  Info,
-  Moon,
-  CalendarPlus,
-  Sliders,
-  Send,
-  Check,
-  Plus,
-  BookOpen,
-  MessageSquare,
-  Gift,
-  AlertTriangle,
-  ArrowRight
+import { 
+  Play, Pause, RotateCcw, Settings, Bell, 
+  Award, Coins, Zap, ShieldCheck, Users, 
+  ChevronRight, ChevronLeft, X, Plus, Minus,
+  Clock, Calendar, TrendingUp, Flame, Star,
+  Heart, MessageSquare, CheckCircle, AlertCircle,
+  Lock, Unlock, Eye, EyeOff, Download, Upload,
+  RefreshCw, LogOut, User, Crown, Gift,
+  Compass, HelpCircle, PlusCircle, Sparkles,
+  XCircle, GraduationCap, Smile, Info, Moon,
+  CalendarPlus, Sliders, Send, BookOpen
 } from 'lucide-react';
+import { useSimulatorApi } from '../../hooks/useSimulatorApi';
+import { Language, translations } from '../../data/i18n';
+import { trackSimulatorFullAccessed } from '../../lib/analytics';
 
 // New Interactive types for the 5 improvements
 interface FamilyMember {
@@ -252,6 +230,11 @@ interface ProductSimulatorProps {
 export default function ProductSimulator({ initialCustomChallenge }: ProductSimulatorProps) {
   const apiSync = useSimulatorApi();
   const [role, setRole] = useState<'padre' | 'hijo' | 'escuela'>('padre');
+
+  // Track when authenticated user accesses full simulator
+  useEffect(() => {
+    trackSimulatorFullAccessed();
+  }, []);
 
   // Welcome Tour State (kept in localStorage for UX persistence)
   const [tourActive, setTourActive] = useState<boolean>(() => {

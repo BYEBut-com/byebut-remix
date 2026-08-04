@@ -40,11 +40,13 @@ Tu carpeta tenía **9 GB** principalmente por:
 2. **Circular chunking error**: React libraries consolidadas en un solo chunk
 3. **Vulnerabilidad React Router**: Actualizado a v7.11.0 (CSRF bypass fix)
 4. **Dependencias faltantes**: Agregado `terser` para minificación
+5. **CORS errors**: Configuración CORS implementada para comunicación frontend-backend
 
 ### Issues Conocidos
 - ⚠️ **Dominio personalizado**: `byebut.com` tiene proxy Cloudflare detectado (requiere configuración DNS)
 - ⚠️ **Warnings de npm**: `whatwg-encoding@3.1.1` y `scmp@2.1.0` deprecados (no críticos)
 - ⚠️ **Vulnerabilidades npm**: 2 vulnerabilidades de alta severidad restantes (no críticas para funcionamiento)
+- ✅ **CORS**: Configuración CORS implementada para permitir comunicación entre frontend y backend
 
 ## ✅ Solución Optimizada
 
@@ -211,7 +213,80 @@ Build con optimizaciones adicionales.
 5. Monitoring (Datadog)
 6. Webhook secrets
 
-## 📈 Monitoring Post-Deploy
+## � Configuración CORS
+
+### Problema Resuelto
+El frontend en `https://www.byebut.com` no podía comunicarse con el backend en `https://byebut-remix-idvt05iuj-byebut.vercel.app` debido a errores de CORS:
+- Error: "Redirect is not allowed for a preflight request"
+- El preflight request OPTIONS fallaba debido a redirects en Vercel
+
+### Solución Implementada
+
+#### 1. Backend (`server/index.ts`)
+Agregamos dominios de producción a la lista de orígenes permitidos:
+
+```typescript
+// Add production domains to allowed origins
+if (process.env.NODE_ENV === 'production') {
+  allowedOrigins.push('https://www.byebut.com');
+  allowedOrigins.push('https://byebut.com');
+  allowedOrigins.push('https://byebut-remix-idvt05iuj-byebut.vercel.app');
+}
+```
+
+#### 2. Vercel (`vercel.json`)
+Agregamos headers CORS específicos para rutas `/api/*`:
+
+```json
+{
+  "source": "/api/(.*)",
+  "headers": [
+    {
+      "key": "Access-Control-Allow-Origin",
+      "value": "https://www.byebut.com"
+    },
+    {
+      "key": "Access-Control-Allow-Methods",
+      "value": "GET, POST, PUT, DELETE, OPTIONS"
+    },
+    {
+      "key": "Access-Control-Allow-Headers",
+      "value": "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-ID"
+    },
+    {
+      "key": "Access-Control-Allow-Credentials",
+      "value": "true"
+    }
+  ]
+}
+```
+
+### Verificación
+Para verificar que CORS está funcionando correctamente:
+
+1. **Test de preflight request:**
+```bash
+curl -X OPTIONS https://byebut-remix-idvt05iuj-byebut.vercel.app/api/health \
+  -H "Origin: https://www.byebut.com" \
+  -H "Access-Control-Request-Method: GET" \
+  -v
+```
+
+2. **Verificar headers de respuesta:**
+- `Access-Control-Allow-Origin: https://www.byebut.com`
+- `Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS`
+- `Access-Control-Allow-Credentials: true`
+
+### Troubleshooting CORS
+Si tienes problemas de CORS después del deploy:
+
+1. **Verificar dominios permitidos** en `server/index.ts`
+2. **Revisar headers CORS** en `vercel.json`
+3. **Verificar variable de entorno** `VITE_API_URL` en el frontend
+4. **Limpiar cache del navegador** y probar de nuevo
+5. **Verificar logs de Vercel** para errores de CORS
+
+## �📈 Monitoring Post-Deploy
 
 ### Checklist después del deploy:
 1. [ ] Health check: `https://your-app.vercel.app/api/health`

@@ -24,6 +24,7 @@ import {
 } from '../services/mercadoPago.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { webhookRateLimiter } from '../middleware/rateLimiter.js';
+import { validateWebhookSecurity } from '../middleware/webhookSecurity.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
 const router = express.Router();
@@ -230,86 +231,95 @@ router.post('/checkout', optionalAuth, async (req: Request, res: Response) => {
 /**
  * POST /api/payments/webhook
  * Mercado Pago webhook endpoint (no auth required - MP signs requests)
- * Enhanced with rate limiting, signature validation, and idempotency
+ * 
+ * Enhanced with:
+ * - Rate limiting (prevent DoS)
+ * - Timestamp validation (prevent replay attacks)
+ * - Signature validation (HMAC-SHA256)
+ * - Idempotency checking (prevent double-spending)
+ * 
+ * Security: P1.4 - Replay attack prevention
  */
-router.post('/webhook', webhookRateLimiter, async (req: Request, res: Response) => {
-  const startTime = Date.now();
-  
-  try {
-    const xSignatureHeader = req.headers['x-signature'] as string | undefined;
-    const xRequestIdHeader = req.headers['x-request-id'] as string | undefined;
-    const dataId = req.body.data?.id || req.body.id || req.query.id || '';
-
-    // Validate signature
-    const validation = verifyWebhookSignature({
-      xSignatureHeader,
-      xRequestIdHeader,
-      dataId: String(dataId),
-    });
-
-    if (!validation.isValid) {
-      console.warn('[Payments] Webhook signature verification failed:', validation.reason, {
-        ip: req.ip,
-        userAgent: req.headers['user-agent'],
-      });
-      res.status(401).json({
-        error: 'INVALID_SIGNATURE',
-        message: 'Webhook signature verification failed',
-        reason: validation.reason,
-      });
-      return;
-    }
-
-    // Build event object
-    const event: WebhookEvent = {
-      id: req.body.id || `wh-${Date.now()}`,
-      topic: req.body.topic || req.body.type || 'payment',
-      resource: req.body.resource || req.body.data?.id || '',
-      action: req.body.action || req.body.live_mode?.toString() || 'unknown',
-      receivedAt: new Date().toISOString(),
-    };
-
-    console.log('[Payments] Webhook received:', {
-      topic: event.topic,
-      action: event.action,
-      resource: event.resource,
-      ip: req.ip,
-    });
-
-    // Process webhook (includes idempotency handling)
-    const result = await processWebhook(event);
-
-    const processingTime = Date.now() - startTime;
-    console.log('[Payments] Webhook processed:', {
-      handled: result.handled,
-      action: result.action,
-      idempotent: result.idempotent,
-      processingTimeMs: processingTime,
-    });
-
-    // Always return 200 quickly to acknowledge receipt
-    res.status(200).json({
-      received: true,
-      ...result,
-      processingTimeMs: processingTime,
-    });
-  } catch (error) {
-    const processingTime = Date.now() - startTime;
-    console.error('[Payments] Webhook error:', {
-      error: error instanceof Error ? error.message : 'Unknown error',
-      processingTimeMs: processingTime,
-      ip: req.ip,
-    });
+router.post(
+  '/webhook',
+  webhookRateLimiter,
+  validateWebhookSecurity({
+    maxTimestampAgeSeconds: 300, // 5 minutos
+    secret: process.env.MERCADOPAGO_WEBHOOK_SECRET || '',
+    clockSkewToleranceSeconds: 60, // 1 minuto de tolerancia
+    redis: undefined, // TODO: Pasar redis client cuando esté disponible
+  }),
+  async (req: Request, res: Response) => {
+    const startTime = Date.now();
+    const requestId = req.webhookMetadata?.request_id || `wh-${Date.now()}`;
     
-    // Always return 200 to acknowledge receipt - MP will retry on 5xx
-    res.status(200).json({ 
-      received: true, 
-      handled: false,
-      error: error instanceof Error ? error.message : 'Unknown error',
-      processingTimeMs: processingTime,
-    });
+    try {
+      // Build event object
+      const event: WebhookEvent = {
+        id: req.body.id || requestId,
+        topic: req.body.topic || req.body.type || 'payment',
+        resource: req.body.resource || req.body.data?.id || '',
+        action: req.body.action || req.body.live_mode?.toString() || 'unknown',
+        receivedAt: new Date().toISOString(),
+      };
+
+      console.log('[Payments] ✅ Webhook validated and received:', {
+        topic: event.topic,
+        action: event.action,
+        resource: event.resource,
+        timestamp_age: req.webhookMetadata?.timestamp_age,
+        request_id: requestId,
+        ip: req.ip,
+      });
+
+      // Process webhook (includes idempotency handling)
+      const result = await processWebhook(event);
+
+      const processingTime = Date.now() - startTime;
+      console.log('[Payments] Webhook processed:', {
+        handled: result.handled,
+        action: result.action,
+        idempotent: result.idempotent,
+        processingTimeMs: processingTime,
+        request_id: requestId,
+      });
+
+      // Log audit trail if needed
+      if (req.auditLog) {
+        console.warn('[Security Audit]', {
+          ...req.auditLog,
+          processed: true,
+          request_id: requestId,
+        });
+      }
+
+      // Always return 200 quickly to acknowledge receipt
+      res.status(200).json({
+        received: true,
+        ...result,
+        processingTimeMs: processingTime,
+        request_id: requestId,
+      });
+    } catch (error) {
+      const processingTime = Date.now() - startTime;
+      console.error('[Payments] Webhook processing error:', {
+        error: error instanceof Error ? error.message : 'Unknown error',
+        processingTimeMs: processingTime,
+        ip: req.ip,
+        request_id: requestId,
+      });
+      
+      // Always return 200 to acknowledge receipt - MP will retry on 5xx
+      res.status(200).json({ 
+        received: true, 
+        handled: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        processingTimeMs: processingTime,
+        request_id: requestId,
+      });
+    }
   }
-});
+);
 
 export default router;
 

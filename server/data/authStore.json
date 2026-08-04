@@ -35,6 +35,15 @@
       "passwordSalt": "f33cdabd02d4970743eb9416089f450c",
       "createdAt": "2026-07-24T18:17:00.650Z",
       "updatedAt": "2026-07-24T18:17:00.650Z"
+    },
+    {
+      "id": "22b2385c-94f0-4f7f-94bd-b21940b089ba",
+      "email": "test-1785829061370@byebut.local",
+      "displayName": "Test User",
+      "passwordHash": "b69e03db18947518e4943c131ead6971dc17829aa0528b646e71718e875fc747546cac00c6718c5dcd8b00172e7e3423a431de63ffdf64de387e6a350064f530",
+      "passwordSalt": "14671799767b4227e3c9a80502124012",
+      "createdAt": "2026-08-04T07:37:41.437Z",
+      "updatedAt": "2026-08-04T07:37:41.437Z"
     }
   ]
 }

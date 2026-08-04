@@ -16,6 +16,7 @@ interface DualSegmentLandingProps {
   onSubscribeFamily: (plan: string) => void;
   onSubscribeCorporate: (plan: string) => void;
   currentLang?: Language;
+  onTryDemo?: () => void;
 }
 
 export default function DualSegmentLanding({
@@ -23,7 +24,8 @@ export default function DualSegmentLanding({
   onTryCorporate,
   onSubscribeFamily,
   onSubscribeCorporate,
-  currentLang = 'es'
+  currentLang = 'es',
+  onTryDemo
 }: DualSegmentLandingProps) {
   const t = translations[currentLang];
   const [activeSegment, setActiveSegment] = useState<'family' | 'corporate'>('family');
@@ -131,7 +133,7 @@ export default function DualSegmentLanding({
       <DualHeroSection 
         activeSegment={activeSegment}
         setActiveSegment={setActiveSegment}
-        onTryFamily={onTryFamily}
+        onTryFamily={onTryDemo || onTryFamily}
         onTryCorporate={onTryCorporate}
         t={t}
       />
