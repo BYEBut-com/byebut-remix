@@ -127,3 +127,6 @@ test-results/
 *.pid.lock
 .npm
 .eslintcache
+
+.vercel
+.env*

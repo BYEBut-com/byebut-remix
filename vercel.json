@@ -5,13 +5,7 @@
   "installCommand": "npm ci --prefer-offline",
   "framework": "vite",
   "regions": ["iad1"],
-  "functions": {
-    "api/**/*.ts": {
-      "runtime": "nodejs20.x",
-      "memory": 1024,
-      "maxDuration": 30
-    }
-  },
+
   "headers": [
     {
       "source": "/static/(.*)",
@@ -63,18 +57,6 @@
       "destination": "/index.html"
     }
   ],
-  "env": {
-    "VITE_SUPABASE_URL": "@supabase_url",
-    "VITE_SUPABASE_ANON_KEY": "@supabase_anon_key",
-    "VITE_API_URL": "@api_url"
-  },
-  "build": {
-    "env": {
-      "VITE_SUPABASE_URL": "@supabase_url",
-      "VITE_SUPABASE_ANON_KEY": "@supabase_anon_key",
-      "VITE_API_URL": "@api_url"
-    }
-  },
   "crons": [
     {
       "path": "/api/cron/cleanup",

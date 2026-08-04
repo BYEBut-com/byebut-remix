@@ -9,7 +9,7 @@ import {
   BarChart3, Loader2, Calendar, Monitor, ArrowRight
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { schoolsApi } from '../lib/api';
+import { schoolsApi } from '../../lib/api';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
