@@ -1,6 +1,8 @@
 """
 ByeBut Device Agent - Auto-Update System
 Implements automatic update checking and installation for the device agent.
+
+SECURITY: Ed25519 signature verification protects against malware injection.
 """
 
 import os
@@ -16,10 +18,17 @@ from typing import Optional, Dict, Tuple
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-# Placeholder for Ed25519 public key verification
-# TODO: Replace with actual public key when generating real keys
-# This is a placeholder 32-byte hex string for development
-PUBLIC_KEY_HEX = "0000000000000000000000000000000000000000000000000000000000000000"
+# Ed25519 Public Key for signature verification
+# This public key is embedded in the agent binary and used to verify update signatures
+# SECURITY: This key is the ONLY trusted key. Private key is kept secure on update server.
+# TODO: Replace with actual production public key before building release binaries
+# Generate keys with: python -c "from nacl.signing import SigningKey; sk = SigningKey.generate(); print('Private:', sk.encode().hex()); print('Public:', sk.verify_key.encode().hex())"
+PUBLIC_KEY_HEX = os.getenv('DEVICE_AGENT_PUBLIC_KEY', "0000000000000000000000000000000000000000000000000000000000000000")
+
+# WARNING: If PUBLIC_KEY_HEX is still the default placeholder, signature verification will fail in production
+if PUBLIC_KEY_HEX == "0000000000000000000000000000000000000000000000000000000000000000":
+    logging.warning("⚠️  SECURITY WARNING: Using placeholder Ed25519 public key. Update signatures will NOT be verified!")
+    logging.warning("⚠️  Set DEVICE_AGENT_PUBLIC_KEY environment variable or embed key in binary before production release")
 
 logger = logging.getLogger(__name__)
 
@@ -181,25 +190,36 @@ class AutoUpdater:
             
             logger.info(f"Update downloaded to {temp_file}")
             
-            # Verify signature first (if provided)
-            if hasattr(update_info, 'signature') and update_info.signature:
-                if not self._verify_signature(temp_file, update_info.signature):
-                    logger.error("Signature verification failed")
-                    os.remove(temp_file)
-                    shutil.rmtree(temp_dir)
-                    return None
-                logger.info("Signature verification passed")
-            else:
-                logger.warning("No signature provided in version.json - skipping signature verification")
+            # ============================================================================
+            # CRITICAL SECURITY CHECKS - DO NOT SKIP OR MODIFY
+            # ============================================================================
             
-            # Verify checksum
-            if not self._verify_checksum(temp_file, update_info.checksum):
-                logger.error("Checksum verification failed")
+            # 1. Verify Ed25519 signature FIRST (authenticity)
+            # This ensures the file was signed by ByeBut's private key
+            if not hasattr(update_info, 'signature') or not update_info.signature:
+                logger.error("🔴 SECURITY FAILURE: No signature provided in version.json")
+                logger.error("🔴 All updates MUST be signed. Update REJECTED.")
                 os.remove(temp_file)
                 shutil.rmtree(temp_dir)
                 return None
             
-            logger.info("Checksum verification passed")
+            logger.info("🔐 Verifying Ed25519 signature...")
+            if not self._verify_signature(temp_file, update_info.signature):
+                logger.error("🔴 Signature verification FAILED")
+                os.remove(temp_file)
+                shutil.rmtree(temp_dir)
+                return None
+            
+            # 2. Verify SHA-256 checksum (integrity)
+            # This ensures the file wasn't corrupted during download
+            logger.info("🔐 Verifying SHA-256 checksum...")
+            if not self._verify_checksum(temp_file, update_info.checksum):
+                logger.error("🔴 Checksum verification FAILED")
+                os.remove(temp_file)
+                shutil.rmtree(temp_dir)
+                return None
+            
+            logger.info("✅ All security checks PASSED - update is authentic and intact")
             return temp_file
             
         except Exception as e:
@@ -418,37 +438,83 @@ del "{startup_script}"
         """
         Verify Ed25519 signature of the downloaded file.
         
-        This is a placeholder implementation for development.
-        In production, this would:
-        1. Use the actual Ed25519 public key embedded in the agent
-        2. Verify the signature using a cryptographic library like PyNaCl or cryptography
-        3. Return True only if the signature is valid
+        This is the CRITICAL security check that prevents malware injection.
+        Only files signed with the corresponding private key will pass verification.
+        
+        Security properties:
+        - Ed25519 provides 128-bit security (equivalent to 3072-bit RSA)
+        - Signature is over the entire file content (prevents tampering)
+        - Public key is embedded in the agent (prevents MITM attacks)
+        - No valid signature = update rejected (fail-secure)
         
         Args:
             file_path: Path to the downloaded file
             signature: Ed25519 signature hex string from version.json
             
         Returns:
-            bool: True if signature is valid (placeholder returns True for development)
+            bool: True if signature is valid, False otherwise
         """
         try:
-            # TODO: Implement actual Ed25519 signature verification
-            # Requirements:
-            # - Install PyNaCl: pip install pynacl
-            # - Use: from nacl.signing import VerifyKey
-            # - verify_key = VerifyKey(bytes.fromhex(PUBLIC_KEY_HEX))
-            # - verify_key.verify(file_hash, bytes.fromhex(signature))
+            # Check if we're using placeholder key
+            if PUBLIC_KEY_HEX == "0000000000000000000000000000000000000000000000000000000000000000":
+                logger.error("🔴 SECURITY FAILURE: Cannot verify signature with placeholder public key")
+                logger.error("🔴 Update REJECTED for security. Configure DEVICE_AGENT_PUBLIC_KEY.")
+                return False
             
-            logger.warning("Signature verification is in placeholder mode - not verifying actual Ed25519 signature")
-            logger.warning(f"Expected signature field in version.json: {signature}")
-            logger.warning(f"Using placeholder public key: {PUBLIC_KEY_HEX}")
+            # Import PyNaCl for Ed25519 verification
+            try:
+                from nacl.signing import VerifyKey
+                from nacl.exceptions import BadSignatureError
+                import nacl.encoding
+            except ImportError:
+                logger.error("🔴 SECURITY FAILURE: PyNaCl not installed. Cannot verify signatures.")
+                logger.error("🔴 Install with: pip install PyNaCl")
+                return False
             
-            # Placeholder: Always return True for development
-            # In production, this should return False if signature verification fails
-            return True
+            # Validate signature format
+            if not signature or len(signature) != 128:  # Ed25519 signature is 64 bytes = 128 hex chars
+                logger.error(f"🔴 Invalid signature format: expected 128 hex chars, got {len(signature) if signature else 0}")
+                return False
+            
+            # Read the entire file content
+            logger.info(f"📄 Reading file for signature verification: {file_path}")
+            with open(file_path, 'rb') as f:
+                file_content = f.read()
+            
+            logger.info(f"📊 File size: {len(file_content):,} bytes")
+            
+            # Create VerifyKey from the embedded public key
+            try:
+                verify_key = VerifyKey(bytes.fromhex(PUBLIC_KEY_HEX))
+            except Exception as e:
+                logger.error(f"🔴 Invalid public key format: {e}")
+                return False
+            
+            # Convert signature from hex to bytes
+            try:
+                signature_bytes = bytes.fromhex(signature)
+            except Exception as e:
+                logger.error(f"🔴 Invalid signature hex: {e}")
+                return False
+            
+            # Verify the signature
+            # This checks that: signature = sign(file_content, private_key)
+            # Only the holder of the private key can create valid signatures
+            try:
+                verify_key.verify(file_content, signature_bytes)
+                logger.info("✅ Ed25519 signature verification PASSED")
+                logger.info(f"✅ Update authenticity confirmed - signed by trusted key")
+                return True
+                
+            except BadSignatureError:
+                logger.error("🔴 SIGNATURE VERIFICATION FAILED")
+                logger.error("🔴 The file has been tampered with or was not signed by ByeBut")
+                logger.error("🔴 Update REJECTED for security")
+                return False
             
         except Exception as e:
-            logger.error(f"Error verifying signature: {e}")
+            logger.error(f"🔴 Signature verification error: {e}")
+            logger.error("🔴 Update REJECTED due to verification failure")
             return False
         except Exception as e:
             logger.error(f"Error verifying checksum: {e}")

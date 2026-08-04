@@ -44,7 +44,6 @@ export default function VerifiableParentalConsent({
   const [error, setError] = useState<string | null>(null);
   const [emailVerified, setEmailVerified] = useState(false);
   const [emailCode, setEmailCode] = useState('');
-  const [generatedCode, setGeneratedCode] = useState('');
   
   const [consentData, setConsentData] = useState<ParentalConsentData>({
     parentEmail: '',
@@ -73,33 +72,59 @@ export default function VerifiableParentalConsent({
     setError(null);
     
     try {
-      // Generate a random 6-digit code
-      const code = Math.floor(100000 + Math.random() * 900000).toString();
-      setGeneratedCode(code);
-      
-      // In production, this would call the backend to send the email
-      // const res = await fetch('/api/consent/send-verification', {
-      //   method: 'POST',
-      //   body: JSON.stringify({ email: consentData.parentEmail, code })
-      // });
-      
-      // For demo purposes, show the code in an alert
-      alert(`CÓDIGO DE VERIFICACIÓN (demo): ${code}\n\nEn producción, este código se enviaría por email.`);
-      
+      const response = await fetch('/api/consent/send-verification-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: consentData.parentEmail,
+          consentType: 'parental_consent',
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Error al enviar email de verificación');
+      }
+
       setStep(3);
     } catch (err) {
-      setError('Error al enviar email de verificación');
+      setError(err instanceof Error ? err.message : 'Error al enviar email de verificación');
     } finally {
       setLoading(false);
     }
   };
 
-  const verifyEmailCode = () => {
-    if (emailCode === generatedCode) {
+  const verifyEmailCode = async () => {
+    setLoading(true);
+    setError(null);
+    
+    try {
+      const response = await fetch('/api/consent/verify-email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: consentData.parentEmail,
+          code: emailCode,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Código inválido o expirado');
+      }
+
       setEmailVerified(true);
       setStep(4);
-    } else {
-      setError('Código incorrecto. Por favor intenta nuevamente.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Código inválido o expirado');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -157,17 +182,17 @@ export default function VerifiableParentalConsent({
     }
   };
 
-  const handleNext = () => {
+  const handleNext = async () => {
     if (!isStepValid()) return;
     
     if (step === 1) {
-      sendVerificationEmail();
+      await sendVerificationEmail();
     } else if (step === 2) {
       setStep(3);
     } else if (step === 3) {
-      verifyEmailCode();
+      await verifyEmailCode();
     } else if (step === 4) {
-      registerConsent();
+      await registerConsent();
     }
   };
 

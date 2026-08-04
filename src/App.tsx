@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import PreviewBanner from './components/PreviewBanner';
 import InstallWizard from './components/InstallWizard';
 import AppNavigation from './components/layout/AppNavigation';
 import AppFooter from './components/layout/AppFooter';
@@ -9,10 +8,12 @@ import CurfewManager from './components/curfew/CurfewManager';
 import AuthModal from './components/AuthModal';
 import CookieBanner from './components/CookieBanner';
 import LegalChangeNotifier from './components/LegalChangeNotifier';
+import OnboardingWizard from './components/OnboardingWizard';
 import { Currency, Language, translations } from './data/i18n';
 import { AppSegmentType, OnboardingData, CorporateFormData, CustomChallenge } from './types';
 import { useAuth } from './hooks/useAuth';
 import { useWebSocket } from './lib/websocketClient';
+import { isFeatureEnabled } from './lib/featureFlags';
 import * as Sentry from '@sentry/react';
 
 export default function App() {
@@ -22,6 +23,7 @@ export default function App() {
   // UI state
   const [showInstallWizard, setShowInstallWizard] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showGuidedOnboarding, setShowGuidedOnboarding] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null);
   const [corporateFormData, setCorporateFormData] = useState<CorporateFormData | null>(null);
@@ -109,6 +111,30 @@ export default function App() {
     }
   }, [isAuthenticated, user?.user_metadata?.user_type, userType]);
 
+  // Show guided onboarding for new users
+  useEffect(() => {
+    if (isAuthenticated && isFeatureEnabled('onboardingGuidedEnabled')) {
+      const hasCompletedOnboarding = localStorage.getItem('byebut_onboarding_completed');
+      if (!hasCompletedOnboarding && userType === 'family') {
+        // Small delay to let the user settle in
+        const timer = setTimeout(() => {
+          setShowGuidedOnboarding(true);
+        }, 1500);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [isAuthenticated, userType]);
+
+  const handleOnboardingComplete = () => {
+    localStorage.setItem('byebut_onboarding_completed', 'true');
+    setShowGuidedOnboarding(false);
+  };
+
+  const handleOnboardingSkip = () => {
+    localStorage.setItem('byebut_onboarding_completed', 'true');
+    setShowGuidedOnboarding(false);
+  };
+
   // Service Worker backend URL configuration
   useEffect(() => {
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
@@ -187,9 +213,6 @@ export default function App() {
 
   return (
     <div className={`min-h-screen ${theme === 'dark' ? 'dark bg-gray-900' : 'bg-gray-50'}`}>
-      {import.meta.env.VITE_ENV !== 'production' && <PreviewBanner />}
-      {import.meta.env.VITE_ENV !== 'production' && <ErrorButton />}
-      
       <CurfewManager
         wsStatus={wsStatus}
         subscribeToCurfewUpdates={subscribeToCurfewUpdates}
@@ -241,6 +264,14 @@ export default function App() {
             setOnboardingData(data);
             setShowInstallWizard(false);
           }}
+        />
+      )}
+
+      {showGuidedOnboarding && isFeatureEnabled('onboardingGuidedEnabled') && (
+        <OnboardingWizard
+          onComplete={handleOnboardingComplete}
+          onSkip={handleOnboardingSkip}
+          currentLang={currentLang}
         />
       )}
     </div>

@@ -103,6 +103,13 @@ const allowedOrigins = (
   process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:3000'
 ).split(',').map(o => o.trim());
 
+// Add production domains to allowed origins
+if (process.env.NODE_ENV === 'production') {
+  allowedOrigins.push('https://www.byebut.com');
+  allowedOrigins.push('https://byebut.com');
+  allowedOrigins.push('https://byebut-remix-idvt05iuj-byebut.vercel.app');
+}
+
 // Allow any localhost port in development
 const isDevelopment = process.env.NODE_ENV !== 'production';
 

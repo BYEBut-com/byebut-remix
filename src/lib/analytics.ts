@@ -144,6 +144,12 @@ export const Events = {
   DEVICE_PAUSED: 'device_paused',
   DEVICE_RESUMED: 'device_resumed',
   SEVEN_DAY_INACTIVE: '7d_inactive',
+  // Simulator Funnel Events
+  SIMULATOR_DEMO_VIEWED: 'simulator_demo_viewed',
+  SIMULATOR_DEMO_REGISTER_CLICKED: 'simulator_demo_register_clicked',
+  SIMULATOR_DEMO_FEATURE_INTERACTED: 'simulator_demo_feature_interacted',
+  SIMULATOR_FULL_ACCESSED: 'simulator_full_accessed',
+  SIMULATOR_AUTH_BLOCKED: 'simulator_auth_blocked',
 } as const;
 
 // ─── Convenience helpers ──────────────────────────────────────────────────────
@@ -174,9 +180,43 @@ export function trackSignup(email: string, plan: string): void {
   track(Events.SIGNUP_COMPLETED, { email, plan });
 }
 
+// ─── Simulator Funnel Helpers ─────────────────────────────────────────────────
+
+export function trackSimulatorDemoViewed(): void {
+  track(Events.SIMULATOR_DEMO_VIEWED);
+}
+
+export function trackSimulatorDemoRegisterClicked(): void {
+  track(Events.SIMULATOR_DEMO_REGISTER_CLICKED);
+}
+
+export function trackSimulatorDemoFeatureInteracted(featureName: string): void {
+  track(Events.SIMULATOR_DEMO_FEATURE_INTERACTED, { featureName });
+}
+
+export function trackSimulatorFullAccessed(): void {
+  track(Events.SIMULATOR_FULL_ACCESSED);
+}
+
+export function trackSimulatorAuthBlocked(attemptedRoute: string): void {
+  track(Events.SIMULATOR_AUTH_BLOCKED, { attemptedRoute });
+}
+
+// ─── Onboarding Funnel Helpers ─────────────────────────────────────────────────
+
+export function trackOnboardingStarted(): void {
+  track(Events.ONBOARDING_STARTED);
+}
+
+export function trackOnboardingCompleted(): void {
+  track(Events.ONBOARDING_COMPLETED);
+}
+
 export default {
   initAnalytics, identify, resetIdentity, track, group,
   optInAnalytics, optOutAnalytics, hasAnalyticsConsent,
   trackPricingViewed, trackCheckoutStarted, trackSubscriptionActivated, trackSignup,
+  trackSimulatorDemoViewed, trackSimulatorDemoRegisterClicked, trackSimulatorDemoFeatureInteracted, trackSimulatorFullAccessed, trackSimulatorAuthBlocked,
+  trackOnboardingStarted, trackOnboardingCompleted,
   Events,
 };

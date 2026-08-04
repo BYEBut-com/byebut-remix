@@ -2,11 +2,14 @@ import { lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Routes, Route } from 'react-router-dom';
 import { paymentsApi } from '../../lib/api';
+import { RequireAuth } from '../RequireAuth';
+import { isFeatureEnabled } from '../../lib/featureFlags';
 
 // Lazy loaded components
 const DualSegmentLanding = lazy(() => import('../DualSegmentLanding'));
 const CorporateLanding = lazy(() => import('../CorporateLanding'));
 const ProductSimulator = lazy(() => import('../demos/ProductSimulator'));
+const SimulatorDemo = lazy(() => import('../demos/SimulatorDemo'));
 const FamilyDashboard = lazy(() => import('../FamilyDashboard'));
 const CorporateDashboard = lazy(() => import('../CorporateDashboard'));
 const CorporateThankYou = lazy(() => import('../CorporateThankYou'));
@@ -119,29 +122,122 @@ export default function AppRouter({
               onSubscribeFamily={handleSubscribeFamily}
               onSubscribeCorporate={handleSubscribeCorporate}
               currentLang={currentLang as 'es' | 'en' | 'pt'}
+              onTryDemo={() => setCurrentView('simulator-demo')}
             />
           } 
         />
         
-        {/* Simulator and try features */}
-        <Route path="/simulator" element={<ProductSimulator />} />
-        <Route path="/dashboard" element={<FamilyDashboard />} />
+        {/* Simulator and try features - PROTECTED */}
+        {isFeatureEnabled('simulatorDemoEnabled') && (
+          <Route 
+            path="/simulator-demo" 
+            element={
+              <SimulatorDemo 
+                onTryFamily={() => setCurrentView('simulator')}
+                currentLang={currentLang as 'es' | 'en' | 'pt'}
+              />
+            } 
+          />
+        )}
+        <Route 
+          path="/simulator" 
+          element={
+            isFeatureEnabled('simulatorFullAuthRequired') ? (
+              <RequireAuth 
+                fallback={
+                  <DualSegmentLanding
+                    onTryFamily={() => setCurrentView(isFeatureEnabled('simulatorDemoEnabled') ? 'simulator-demo' : 'simulator')}
+                    onTryCorporate={() => setCurrentView('corporate-dashboard')}
+                    onSubscribeFamily={handleSubscribeFamily}
+                    onSubscribeCorporate={handleSubscribeCorporate}
+                    currentLang={currentLang as 'es' | 'en' | 'pt'}
+                  />
+                }
+              >
+                <ProductSimulator />
+              </RequireAuth>
+            ) : (
+              <ProductSimulator />
+            )
+          } 
+        />
+        <Route 
+          path="/dashboard" 
+          element={
+            <RequireAuth 
+              fallback={
+                <DualSegmentLanding
+                  onTryFamily={() => setCurrentView('simulator-demo')}
+                  onTryCorporate={() => setCurrentView('corporate-dashboard')}
+                  onSubscribeFamily={handleSubscribeFamily}
+                  onSubscribeCorporate={handleSubscribeCorporate}
+                  currentLang={currentLang as 'es' | 'en' | 'pt'}
+                />
+              }
+            >
+              <FamilyDashboard />
+            </RequireAuth>
+          } 
+        />
         
         {/* Corporate routes */}
         <Route path="/corporate" element={<CorporateLanding />} />
         <Route path="/enterprise" element={<CorporateLanding />} />
-        <Route path="/corporate-dashboard" element={<CorporateDashboard />} />
+        <Route 
+          path="/corporate-dashboard" 
+          element={
+            <RequireAuth fallback={<CorporateLanding />}>
+              <CorporateDashboard />
+            </RequireAuth>
+          } 
+        />
         <Route path="/corporate-thank-you" element={<CorporateThankYou formData={corporateFormData} />} />
         
         {/* Authentication */}
         <Route 
           path="/auth" 
-          element={<AuthenticationSystem onAuthSuccess={() => setCurrentView('dual-landing')} currentLang={currentLang} />} 
+          element={<AuthenticationSystem onAuthSuccess={() => setCurrentView('dual-landing')} currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
         />
         
-        {/* Admin/Developer tools */}
-        <Route path="/swarm" element={<SwarmControlPanel />} />
-        <Route path="/child-agent" element={<ChildAgent deviceId="default" />} />
+        {/* Admin/Developer tools - PROTECTED */}
+        <Route 
+          path="/swarm" 
+          element={
+            <RequireAuth 
+              fallback={
+                <DualSegmentLanding
+                  onTryFamily={() => setCurrentView('simulator-demo')}
+                  onTryCorporate={() => setCurrentView('corporate-dashboard')}
+                  onSubscribeFamily={handleSubscribeFamily}
+                  onSubscribeCorporate={handleSubscribeCorporate}
+                  currentLang={currentLang as 'es' | 'en' | 'pt'}
+                  onTryDemo={() => setCurrentView('simulator-demo')}
+                />
+              }
+            >
+              <SwarmControlPanel />
+            </RequireAuth>
+          } 
+        />
+        <Route 
+          path="/child-agent" 
+          element={
+            <RequireAuth 
+              fallback={
+                <DualSegmentLanding
+                  onTryFamily={() => setCurrentView('simulator-demo')}
+                  onTryCorporate={() => setCurrentView('corporate-dashboard')}
+                  onSubscribeFamily={handleSubscribeFamily}
+                  onSubscribeCorporate={handleSubscribeCorporate}
+                  currentLang={currentLang as 'es' | 'en' | 'pt'}
+                  onTryDemo={() => setCurrentView('simulator-demo')}
+                />
+              }
+            >
+              <ChildAgent deviceId="default" />
+            </RequireAuth>
+          } 
+        />
         
         {/* Legal and compliance */}
         <Route 
@@ -217,11 +313,39 @@ export default function AppRouter({
           } 
         />
         
-        {/* School setup and dashboards */}
-        <Route path="/school-setup" element={<SchoolSetupWizard />} />
-        <Route path="/school-dashboard" element={<SchoolAdminDashboard />} />
-        <Route path="/classroom/:classroomId" element={<SchoolClassroomPanel />} />
-        <Route path="/school-agent/:deviceId" element={<SchoolStudentAgent />} />
+        {/* School setup and dashboards - PROTECTED */}
+        <Route 
+          path="/school-setup" 
+          element={
+            <RequireAuth fallback={<SchoolLanding currentLang={(currentLang as 'es' | 'en' | 'pt') || 'es'} onRequestDemo={() => {}} />}>
+              <SchoolSetupWizard />
+            </RequireAuth>
+          } 
+        />
+        <Route 
+          path="/school-dashboard" 
+          element={
+            <RequireAuth fallback={<SchoolLanding currentLang={(currentLang as 'es' | 'en' | 'pt') || 'es'} onRequestDemo={() => {}} />}>
+              <SchoolAdminDashboard />
+            </RequireAuth>
+          } 
+        />
+        <Route 
+          path="/classroom/:classroomId" 
+          element={
+            <RequireAuth fallback={<SchoolLanding currentLang={(currentLang as 'es' | 'en' | 'pt') || 'es'} onRequestDemo={() => {}} />}>
+              <SchoolClassroomPanel />
+            </RequireAuth>
+          } 
+        />
+        <Route 
+          path="/school-agent/:deviceId" 
+          element={
+            <RequireAuth fallback={<SchoolLanding currentLang={(currentLang as 'es' | 'en' | 'pt') || 'es'} onRequestDemo={() => {}} />}>
+              <SchoolStudentAgent />
+            </RequireAuth>
+          } 
+        />
         
         {/* Fallback for all other routes */}
         <Route 
@@ -233,6 +357,7 @@ export default function AppRouter({
               onSubscribeFamily={handleSubscribeFamily}
               onSubscribeCorporate={handleSubscribeCorporate}
               currentLang={currentLang as 'es' | 'en' | 'pt'}
+              onTryDemo={() => setCurrentView('simulator-demo')}
             />
           } 
         />

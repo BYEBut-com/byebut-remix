@@ -132,6 +132,10 @@ export function useAuth() {
         return { error: error.message };
       }
 
+      // Limpiar datos del simulador en localStorage
+      const simulatorKeys = Object.keys(localStorage).filter(k => k.startsWith('byebut_latam_'));
+      simulatorKeys.forEach(key => localStorage.removeItem(key));
+
       setActionState({ loading: false, error: null, success: true });
       return { error: null };
     } catch (err) {

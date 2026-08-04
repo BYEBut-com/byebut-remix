@@ -231,6 +231,77 @@ El dominio personalizado tiene Cloudflare como proxy delante de Vercel, lo que:
 #### Solución Recomendada
 Usar `https://byebut-remix.vercel.app` mientras se configura DNS correctamente
 
+### 9. Configuración CORS (4 de Agosto de 2026)
+
+#### Problema Identificado
+El frontend en `https://www.byebut.com` no podía comunicarse con el backend en `https://byebut-remix-idvt05iuj-byebut.vercel.app` debido a errores de CORS:
+
+**Error específico:**
+```
+Access to fetch at 'https://byebut-remix-idvt05iuj-byebut.vercel.app/api/simulator/state' 
+from origin 'https://www.byebut.com' has been blocked by CORS policy: 
+Response to preflight request doesn't pass access control check: 
+Redirect is not allowed for a preflight request.
+```
+
+**Impacto:**
+- El simulador no funcionaba correctamente
+- Las peticiones API fallaban con errores CORS
+- El usuario no podía interactuar con el sistema
+
+#### Solución Implementada
+
+**Cambio 1: Backend (`server/index.ts`)**
+Agregamos dominios de producción a la configuración de CORS:
+
+```typescript
+// Add production domains to allowed origins
+if (process.env.NODE_ENV === 'production') {
+  allowedOrigins.push('https://www.byebut.com');
+  allowedOrigins.push('https://byebut.com');
+  allowedOrigins.push('https://byebut-remix-idvt05iuj-byebut.vercel.app');
+}
+```
+
+**Cambio 2: Vercel (`vercel.json`)**
+Agregamos headers CORS específicos para las rutas API:
+
+```json
+{
+  "source": "/api/(.*)",
+  "headers": [
+    {
+      "key": "Access-Control-Allow-Origin",
+      "value": "https://www.byebut.com"
+    },
+    {
+      "key": "Access-Control-Allow-Methods",
+      "value": "GET, POST, PUT, DELETE, OPTIONS"
+    },
+    {
+      "key": "Access-Control-Allow-Headers",
+      "value": "Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-ID"
+    },
+    {
+      "key": "Access-Control-Allow-Credentials",
+      "value": "true"
+    }
+  ]
+}
+```
+
+#### Estado de Implementación
+- ✅ Backend actualizado con configuración CORS
+- ✅ Frontend actualizado con headers CORS en vercel.json
+- ⏳ Deploy de backend pendiente para aplicar cambios
+- ⏳ Verificación de funcionamiento CORS pendiente
+
+#### Pasos Siguientes
+1. Deploy del backend con cambios CORS
+2. Verificar que los preflight requests OPTIONS funcionen
+3. Test del simulador en producción
+4. Verificar logs de CORS en Vercel
+
 ## 📈 Métricas del Proyecto
 
 ### Tamaño del Proyecto
@@ -266,6 +337,7 @@ Usar `https://byebut-remix.vercel.app` mientras se configura DNS correctamente
 - [ ] Configuración correcta del dominio personalizado `byebut.com`
 - [ ] Resolución de warnings de npm (opcional)
 - [ ] Configuración de CI/CD automatizado (opcional)
+- [ ] Deploy de backend con configuración CORS actualizada
 
 ## 🚀 URLs de Producción
 

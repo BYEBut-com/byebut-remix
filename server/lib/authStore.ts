@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { timingSafeStringCompare, timingSafeHashCompare, timingSafeDelay } from './timingSafeUtils.js';
 
 export interface RegisterUserInput {
   email: string;
@@ -110,7 +111,8 @@ function verifyToken(token: string) {
     .update(`${headerSegment}.${payloadSegment}`)
     .digest('base64url');
 
-  if (crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) {
+  // Use timing-safe comparison for JWT signature
+  if (timingSafeStringCompare(signature, expected)) {
     try {
       const payload = JSON.parse(Buffer.from(payloadSegment, 'base64url').toString('utf8')) as {
         sub: string;
@@ -194,11 +196,17 @@ export async function loginUser(input: LoginUserInput) {
   const user = store.users.find((entry) => entry.email === email);
 
   if (!user) {
+    // Still apply timing-safe delay even for non-existent users (defense in depth)
+    await timingSafeDelay();
     throw new Error('INVALID_CREDENTIALS');
   }
 
   const passwordHash = hashPassword(input.password.trim(), user.passwordSalt);
-  if (!crypto.timingSafeEqual(Buffer.from(passwordHash), Buffer.from(user.passwordHash))) {
+  
+  // Use timing-safe hash comparison instead of crypto.timingSafeEqual directly
+  if (!timingSafeHashCompare(passwordHash, user.passwordHash)) {
+    // Apply timing-safe delay for failed authentication
+    await timingSafeDelay();
     throw new Error('INVALID_CREDENTIALS');
   }
 
