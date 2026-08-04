@@ -15,13 +15,10 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks: (id) => {
-            // Core React libraries
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router')) {
+            // Core React libraries (include everything React-related to avoid circular dependencies)
+            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router') || 
+                id.includes('lucide-react') || id.includes('motion') || id.includes('canvas-confetti')) {
               return 'react-vendor';
-            }
-            // UI libraries
-            if (id.includes('lucide-react') || id.includes('motion') || id.includes('canvas-confetti')) {
-              return 'ui-vendor';
             }
             // Supabase and auth
             if (id.includes('@supabase') || id.includes('@tanstack/react-query')) {
