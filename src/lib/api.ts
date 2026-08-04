@@ -757,6 +757,12 @@ export const consentApi = {
     request<{ message: string; consent: ConsentRecord }>('POST', '/api/consent/revoke', {
       consentType,
     }),
+
+  oppose: (consentType: string, reason?: string) =>
+    request<{ message: string; consent: ConsentRecord }>('POST', '/api/consent/oppose', {
+      consentType,
+      reason,
+    }),
 };
 
 // ─── Carbon Credentials API ───────────────────────────────────────────────────

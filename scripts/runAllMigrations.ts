@@ -86,7 +86,35 @@ function getMigrationFiles(): string[] {
 }
 
 /**
- * Execute a single migration file
+ * Check if a table exists
+ */
+async function tableExists(tableName: string): Promise<boolean> {
+  const result = await pool.query(
+    `SELECT EXISTS (
+      SELECT 1 FROM information_schema.tables 
+      WHERE table_schema = 'public' AND table_name = $1
+    )`,
+    [tableName]
+  );
+  return result.rows[0].exists;
+}
+
+/**
+ * Check if a column exists in a table
+ */
+async function columnExists(tableName: string, columnName: string): Promise<boolean> {
+  const result = await pool.query(
+    `SELECT EXISTS (
+      SELECT 1 FROM information_schema.columns 
+      WHERE table_schema = 'public' AND table_name = $1 AND column_name = $2
+    )`,
+    [tableName, columnName]
+  );
+  return result.rows[0].exists;
+}
+
+/**
+ * Execute a single migration file with error handling
  */
 async function runMigration(fileName: string, dryRun: boolean): Promise<boolean> {
   const filePath = path.join(__dirname, '..', 'migrations', fileName);
@@ -99,8 +127,46 @@ async function runMigration(fileName: string, dryRun: boolean): Promise<boolean>
     return true;
   }
   
+  // Split SQL into individual statements for better error handling
+  const statements = sql
+    .split(';')
+    .map(stmt => stmt.trim())
+    .filter(stmt => stmt.length > 0);
+  
   try {
-    await pool.query(sql);
+    // Process each statement individually
+    for (const statement of statements) {
+      // Skip statements that are comments
+      if (statement.startsWith('--') || statement.startsWith('/*')) {
+        continue;
+      }
+      
+      try {
+        await pool.query(statement);
+      } catch (stmtError) {
+        // Check if error is "relation already exists" or similar
+        const errorMsg = (stmtError as Error).message;
+        const alreadyExistsPatterns = [
+          'relation.*already exists',
+          'duplicate key.*violates unique constraint',
+          'column.*already exists',
+          'type.*already exists',
+          'function.*already exists',
+          'cannot add.*foreign key.*because it already exists'
+        ];
+        
+        const isAlreadyExists = alreadyExistsPatterns.some(pattern => 
+          new RegExp(pattern, 'i').test(errorMsg)
+        );
+        
+        if (isAlreadyExists) {
+          console.log(`   ⚠️  Skipping (already exists): ${statement.substring(0, 50)}...`);
+          continue;
+        }
+        
+        throw stmtError;
+      }
+    }
     
     // Record migration as applied
     await pool.query(
@@ -112,6 +178,8 @@ async function runMigration(fileName: string, dryRun: boolean): Promise<boolean>
     return true;
   } catch (error) {
     console.error(`   ❌ Error:`, error instanceof Error ? error.message : String(error));
+    console.error(`\n   Full SQL that failed:`);
+    console.error(`   ${sql.substring(0, 200)}...`);
     return false;
   }
 }

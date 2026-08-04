@@ -11,28 +11,36 @@ import * as hooks from '../hooks/useSwarmDecisions';
 // Mock API
 vi.mock('../lib/api', () => ({
   devicesApi: {
-    list: vi.fn(),
+    list: vi.fn().mockResolvedValue({ data: { devices: [] }, error: null, status: 200 }),
     get: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
-    pause: vi.fn(),
-    resume: vi.fn(),
+    pause: vi.fn().mockResolvedValue({ data: { device: {} }, error: null, status: 200 }),
+    resume: vi.fn().mockResolvedValue({ data: { device: {} }, error: null, status: 200 }),
   },
   swarmApi: {
     getDecisions: vi.fn(),
     getAutonomy: vi.fn(),
     approveDecision: vi.fn(),
     submitFeedback: vi.fn(),
+    dispatch: vi.fn(),
   },
   childDevicesApi: {
-    list: vi.fn(),
+    list: vi.fn().mockResolvedValue({ data: { devices: [] }, error: null, status: 200 }),
     get: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
     link: vi.fn(),
     unlink: vi.fn(),
+    linkByCode: vi.fn(),
+    pause: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    resume: vi.fn().mockResolvedValue({ data: {}, error: null }),
+    addExtraTime: vi.fn().mockResolvedValue({ data: { extra_minutes: 30 }, error: null }),
+  },
+  screenTimeApi: {
+    getToday: vi.fn().mockResolvedValue({ data: { total_minutes: 0, session_count: 0 }, error: null }),
   },
 }));
 
@@ -109,6 +117,11 @@ describe('FamilyDashboard', () => {
       submitFeedback: vi.fn(),
       ingestDecisions: vi.fn(),
     });
+    
+    // Set up default mocks for API calls
+    vi.mocked(apiLib.devicesApi.list).mockResolvedValue({ data: { devices: [] }, error: null, status: 200 });
+    vi.mocked(apiLib.childDevicesApi.list).mockResolvedValue({ data: { devices: [] }, error: null, status: 200 });
+    vi.mocked(apiLib.screenTimeApi.getToday).mockResolvedValue({ data: { total_minutes: 0, session_count: 0 }, error: null });
   });
 
   describe('rendering', () => {
@@ -256,12 +269,6 @@ describe('FamilyDashboard', () => {
     });
 
     it('should fetch child devices on mount', async () => {
-      vi.mocked(apiLib.childDevicesApi.list).mockResolvedValue({
-        data: { devices: [] },
-        error: null,
-        status: 200,
-      });
-
       render(<FamilyDashboard />);
 
       await waitFor(() => {
