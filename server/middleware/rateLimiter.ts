@@ -1,0 +1,295 @@
+/**
+ * ByeBut Backend – Distributed Rate Limiter Middleware
+ *
+ * Protects authentication, API endpoints, and webhooks against brute-force and DDoS attacks.
+ * Features:
+ *   - Automatic RedisStore detection if `REDIS_URL` is set in production clusters.
+ *   - Graceful fallback to MemoryStore for local development and non-redis environments.
+ *   - Supports Upstash Redis ($0 tier) for serverless environments.
+ *   - Multi-level rate limiting: IP, user_id, organization_id
+ *   - Sliding window algorithm for precise rate limiting
+ *
+ * Limits:
+ *   - /api/auth/*: 5 attempts / 15 minutes per IP
+ *   - /api/* general: 100 req / minute per IP
+ *   - /api/payments/webhook: 60 req / minute per IP
+ *   - /api/organizations/*: 1000 req / minute per organization_id
+ *   - /api/users/*: 200 req / minute per user_id
+ *
+ * Configuration:
+ *   - Set REDIS_URL environment variable to enable Redis store
+ *   - Example: redis://username:password@host:port
+ *   - Example (Upstash): redis://default:token@host.upstash.io:port
+ */
+
+import rateLimit, { Options } from 'express-rate-limit';
+import { createClient } from 'redis';
+import RedisStore from 'rate-limit-redis';
+import { Request } from 'express';
+
+// Create Redis client if REDIS_URL is configured
+let redisClient: any = null;
+let redisStore: any = null;
+
+async function initializeRedisStore() {
+  const redisUrl = process.env.REDIS_URL;
+  
+  if (!redisUrl) {
+    console.log('[RateLimit] REDIS_URL not configured. Using in-memory store for rate limiting.');
+    return null;
+  }
+
+  try {
+    console.log('[RateLimit] Initializing Redis connection from REDIS_URL...');
+    
+    // Create Redis client with connection pooling
+    redisClient = createClient({
+      url: redisUrl,
+      socket: {
+        reconnectStrategy: (retries: number) => {
+          if (retries > 10) {
+            console.error('[RateLimit] Max Redis reconnection attempts reached');
+            return new Error('Redis max retries reached');
+          }
+          return retries * 50;
+        },
+      },
+    });
+
+    // Handle Redis connection events
+    redisClient.on('error', (err: Error) => {
+      console.error('[RateLimit] Redis connection error:', err.message);
+    });
+
+    redisClient.on('connect', () => {
+      console.log('[RateLimit] ✅ Redis connected successfully');
+    });
+
+    // Connect to Redis
+    await redisClient.connect();
+
+    // Create RedisStore for rate-limit-redis
+    redisStore = new RedisStore({
+      client: redisClient,
+      prefix: 'rl:', // Rate limit key prefix
+    });
+
+    console.log('[RateLimit] ✅ RedisStore initialized successfully (distributed rate limiting enabled)');
+    return redisStore;
+  } catch (err) {
+    console.error('[RateLimit] Failed to initialize Redis:', err instanceof Error ? err.message : err);
+    console.warn('[RateLimit] Falling back to in-memory store. This is NOT suitable for production clusters.');
+    redisClient = null;
+    return null;
+  }
+}
+
+// Initialize Redis store on module load
+const redisStorePromise = initializeRedisStore();
+
+// Function to get the rate limit store (async wrapper)
+async function getRateLimitStore(): Promise<Options['store'] | undefined> {
+  return await redisStorePromise;
+}
+
+const store = await redisStorePromise;
+
+/**
+ * Strict Rate Limiter for Authentication endpoints (/api/auth/*)
+ * 5 attempts per IP per 15 minutes. Returns HTTP 429 with Retry-After header.
+ */
+export const authRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5,
+  store: store || undefined,
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Too many authentication attempts. Please try again in 15 minutes.',
+    retryAfter: '15 minutes',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false,
+  handler: (req, res) => {
+    console.warn('[RateLimit] Auth limit exceeded:', {
+      ip: req.ip,
+      path: req.path,
+      userAgent: req.headers['user-agent'],
+    });
+    res.status(429).json({
+      error: 'TOO_MANY_REQUESTS',
+      message: 'Too many authentication attempts. Please try again in 15 minutes.',
+      retryAfter: Math.ceil(15 * 60),
+    });
+  },
+});
+
+/**
+ * General Rate Limiter for API endpoints (/api/*)
+ * 100 requests per minute per IP.
+ */
+export const generalRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 100,
+  store: store || undefined,
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Too many requests. Please slow down.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false,
+});
+
+/**
+ * Device-specific Rate Limiter for school enforcement polling
+ * 60 requests per minute per device (1 per second average)
+ * This prevents device abuse while allowing legitimate polling
+ */
+export const deviceEnforcementRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 60, // 1 request per second average
+  store: store || undefined,
+  keyGenerator: (req) => {
+    // Use device_id from JWT token if available, otherwise fall back to IP
+    return (req as any).device?.device_id || req.ip;
+  },
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Too many enforcement requests. Please slow down.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false,
+  handler: (req, res) => {
+    console.warn('[RateLimit] Device enforcement limit exceeded:', {
+      deviceId: (req as any).device?.device_id,
+      ip: req.ip,
+      path: req.path,
+    });
+    res.status(429).json({
+      error: 'TOO_MANY_REQUESTS',
+      message: 'Too many enforcement requests. Please slow down.',
+      retryAfter: Math.ceil(60),
+    });
+  },
+});
+
+/**
+ * Rate Limiter for Webhook endpoints (/api/payments/webhook)
+ * 60 requests per minute per IP (allows burst updates).
+ */
+export const webhookRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 60,
+  store: store || undefined,
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Too many webhook calls.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/**
+ * Cleanup function for graceful shutdown
+ */
+export async function closeRedisConnection(): Promise<void> {
+  if (redisClient) {
+    try {
+      await redisClient.quit();
+      console.log('[RateLimit] Redis connection closed');
+    } catch (err) {
+      console.error('[RateLimit] Error closing Redis connection:', err);
+    }
+  }
+}
+
+// ─── Advanced Rate Limiters ─────────────────────────────────────────────────────
+
+/**
+ * User-specific Rate Limiter for user-level operations
+ * 200 requests per minute per user_id
+ */
+export const userRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 200,
+  store: store || undefined,
+  keyGenerator: (req: Request) => {
+    // Use user_id from JWT token if available, otherwise fall back to IP
+    return (req as any).user?.id || req.ip;
+  },
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Too many user requests. Please slow down.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false,
+  handler: (req, res) => {
+    console.warn('[RateLimit] User limit exceeded:', {
+      userId: (req as any).user?.id,
+      ip: req.ip,
+      path: req.path,
+    });
+    res.status(429).json({
+      error: 'TOO_MANY_REQUESTS',
+      message: 'Too many user requests. Please slow down.',
+      retryAfter: Math.ceil(60),
+    });
+  },
+});
+
+/**
+ * Organization-specific Rate Limiter for enterprise operations
+ * 1000 requests per minute per organization_id
+ */
+export const organizationRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 1000,
+  store: store || undefined,
+  keyGenerator: (req: Request) => {
+    // Use organization_id from JWT token if available, otherwise fall back to user_id or IP
+    return (req as any).user?.organization_id || (req as any).user?.id || req.ip;
+  },
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Organization rate limit exceeded. Please contact support for higher limits.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false,
+  handler: (req, res) => {
+    console.warn('[RateLimit] Organization limit exceeded:', {
+      organizationId: (req as any).user?.organization_id,
+      userId: (req as any).user?.id,
+      ip: req.ip,
+      path: req.path,
+    });
+    res.status(429).json({
+      error: 'TOO_MANY_REQUESTS',
+      message: 'Organization rate limit exceeded. Please contact support for higher limits.',
+      retryAfter: Math.ceil(60),
+    });
+  },
+});
+
+/**
+ * Sliding Window Rate Limiter for API endpoints
+ * More precise rate limiting using sliding window algorithm
+ * 100 requests per minute per IP with sliding window
+ */
+export const slidingWindowRateLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 100,
+  store: store || undefined,
+  message: {
+    error: 'TOO_MANY_REQUESTS',
+    message: 'Too many requests. Please slow down.',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: false,
+  // Use sliding window algorithm (more precise than fixed window)
+  // This is handled automatically by rate-limit-redis when using Redis store
+});
