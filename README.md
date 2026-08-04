@@ -26,6 +26,7 @@ docs/
 - **Legal**: [GDPR Compliance](docs/legal/AUDITORIA_GDPR_BYEBUT.md) | [Privacy Summary](docs/legal/RESUMEN_EJECUTIVO_PRIVACIDAD.md)
 - **Roadmap**: [TODO](docs/roadmap/TODO.md) | [Technical Debt](docs/roadmap/TECHNICAL_DEBT_AND_ROADMAP.md)
 - **Operations**: [Accounts & Services](docs/operations/DECISION_CUENTAS_Y_SERVICIOS.md)
+- **Deployment**: [Vercel Deployment Guide](docs/VERCEL_DEPLOYMENT_GUIDE.md) | [Deployment Session Log](docs/DEPLOYMENT_SESSION_2026-08-04.md)
 
 ## 🚀 Quick Start
 
