@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import InstallWizard from './components/InstallWizard';
+import PreviewBanner from './components/PreviewBanner';
 import AppNavigation from './components/layout/AppNavigation';
 import AppFooter from './components/layout/AppFooter';
 import AppRouter from './components/layout/AppRouter';
