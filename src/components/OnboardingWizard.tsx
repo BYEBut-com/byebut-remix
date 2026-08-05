@@ -58,7 +58,7 @@ export default function OnboardingWizard({
             <ul className="space-y-2 text-slate-300">
               <li className="flex items-start gap-2">
                 <CheckCircle className="w-5 h-5 text-teal-400 mt-0.5 flex-shrink-0" />
-                <span>Pactos familiares colaborativos</span>
+                <span>Desafíos familiares colaborativos</span>
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle className="w-5 h-5 text-teal-400 mt-0.5 flex-shrink-0" />
@@ -75,8 +75,8 @@ export default function OnboardingWizard({
     },
     {
       id: 2,
-      title: 'Crea tu Primer Pacto',
-      description: 'Establece un desafío que toda la familia pueda completar juntos.',
+      title: 'Crea tu primer desafío familiar',
+      description: 'Por ejemplo: "Cena sin teléfonos". Todos lo intentan juntos y ganan recompensas.',
       icon: <Users className="w-12 h-12" />,
       content: (
         <div className="space-y-6">
@@ -100,7 +100,7 @@ export default function OnboardingWizard({
               onClick={() => markStepComplete(2)}
               className="mt-4 w-full py-3 bg-teal-500 hover:bg-teal-600 text-white font-bold rounded-xl transition-colors"
             >
-              Crear Pacto de Ejemplo
+              Crear Desafío de Ejemplo
             </button>
           </div>
         </div>
