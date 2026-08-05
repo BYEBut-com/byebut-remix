@@ -821,7 +821,7 @@ export const translations = {
       contactSubtitle: 'Um breve formulário. Seu time de sucesso entra em contato em 24 horas.',
       contactSuccess: 'Obrigado pelo seu interesse!',
       contactSuccessMessage: 'Entraremos em contato em até 24 horas úteis com um plano personalizado.',
-    }
+    },
     nav: {
       landing: 'Portal Corporativo & MKT',
       familySimulator: 'Simulador Familiar',

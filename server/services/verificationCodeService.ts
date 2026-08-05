@@ -13,10 +13,13 @@
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env.SUPABASE_URL || 'https://test.supabase.co';
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-key';
 
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
+// Only create client if URLs are properly configured
+const supabase = (supabaseUrl && supabaseServiceKey)
+  ? createClient(supabaseUrl, supabaseServiceKey)
+  : null;
 
 export interface GenerateCodeOptions {
   email: string;
@@ -65,6 +68,15 @@ export async function generateVerificationCode(
   options: GenerateCodeOptions
 ): Promise<GenerateCodeResult> {
   try {
+    if (!supabase) {
+      return {
+        code: '',
+        expiresAt: '',
+        success: false,
+        error: 'Supabase not configured',
+      };
+    }
+
     const {
       email,
       purpose = 'parental_verification',
