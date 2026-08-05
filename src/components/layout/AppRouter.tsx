@@ -182,8 +182,8 @@ export default function AppRouter({
         />
         
         {/* Corporate routes */}
-        <Route path="/corporate" element={<CorporateLanding />} />
-        <Route path="/enterprise" element={<CorporateLanding />} />
+        <Route path="/corporate" element={<CorporateLanding currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/enterprise" element={<CorporateLanding currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
         <Route 
           path="/corporate-dashboard" 
           element={
