@@ -192,7 +192,7 @@ export default function AppRouter({
             </RequireAuth>
           } 
         />
-        <Route path="/corporate-thank-you" element={<CorporateThankYou formData={corporateFormData} />} />
+        <Route path="/corporate-thank-you" element={<CorporateThankYou formData={corporateFormData} currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
         
         {/* Authentication */}
         <Route 
