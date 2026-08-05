@@ -1,0 +1,20 @@
+{
+  "pbtResults": {
+    "2.1 Property test: timing-safe comparison produces same result as strict equality": {
+      "status": "not_run",
+      "failingExample": "",
+      "lastRunTimestamp": 1785883664144
+    },
+    "2.2 Property test: timing-safe delay adds random jitter within bounds": {
+      "status": "not_run",
+      "failingExample": "",
+      "lastRunTimestamp": 1785883668421
+    },
+    "2.3 Property test: nonce validation rejects duplicates and expired entries": {
+      "status": "not_run",
+      "failingExample": "",
+      "lastRunTimestamp": 1785883672814
+    }
+  },
+  "executionHistory": {}
+}

@@ -31,7 +31,7 @@ if (STRIPE_SIMULATION_MODE) {
 let stripe: Stripe | null = null;
 if (stripeSecretKey) {
   stripe = new Stripe(stripeSecretKey, {
-    apiVersion: '2025-06-30.basil',
+    apiVersion: '2026-07-29.dahlia',
     typescript: true,
     timeout: 15000,
     maxNetworkRetries: 2,
@@ -276,33 +276,37 @@ export function verifyStripeWebhookSignature(
  * Process a verified Stripe webhook event
  */
 export async function processStripeWebhook(event: Stripe.Event): Promise<StripeWebhookResult> {
-  // Idempotency check
-  const idempotentResult = await webhookIdempotency.checkAndMark(`stripe:${event.id}`);
-  if (idempotentResult.isDuplicate) {
+  // Idempotency check — use checkProcessed + markProcessed pattern
+  const cached = await webhookIdempotency.checkProcessed(event.id, event.type, 'stripe');
+  if (cached) {
     return { handled: true, action: 'duplicate_ignored', idempotent: true };
   }
 
   try {
+    let result: StripeWebhookResult;
     switch (event.type) {
       case 'checkout.session.completed':
-        return await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
-
+        result = await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
+        break;
       case 'customer.subscription.created':
       case 'customer.subscription.updated':
-        return await handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
-
+        result = await handleSubscriptionUpdated(event.data.object as Stripe.Subscription);
+        break;
       case 'customer.subscription.deleted':
-        return await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
-
+        result = await handleSubscriptionDeleted(event.data.object as Stripe.Subscription);
+        break;
       case 'invoice.payment_succeeded':
-        return await handlePaymentSucceeded(event.data.object as Stripe.Invoice);
-
+        result = await handlePaymentSucceeded(event.data.object as Stripe.Invoice);
+        break;
       case 'invoice.payment_failed':
-        return await handlePaymentFailed(event.data.object as Stripe.Invoice);
-
+        result = await handlePaymentFailed(event.data.object as Stripe.Invoice);
+        break;
       default:
-        return { handled: false, action: `unhandled_event_type:${event.type}` };
+        result = { handled: false, action: `unhandled_event_type:${event.type}` };
     }
+    // Cache the result for idempotency
+    await webhookIdempotency.markProcessed(event.id, event.type, 'stripe', result as any);
+    return result;
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unknown error';
     console.error(`[Stripe] Error processing event ${event.type}:`, msg);

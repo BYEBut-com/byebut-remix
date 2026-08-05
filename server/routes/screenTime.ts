@@ -227,9 +227,9 @@ router.get(
         days,
       },
       statistics: {
-        total_minutes,
+        total_minutes: totalMinutes,
         avg_minutes_per_day: avgMinutesPerDay,
-        limit_exceeded_days,
+        limit_exceeded_days: limitExceededDays,
         total_sessions: summaries?.reduce((sum, s) => sum + (s.session_count || 0), 0) || 0,
       },
       daily_data: summaries || [],

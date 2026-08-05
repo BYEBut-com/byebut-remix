@@ -70,7 +70,7 @@ async function initializeRedisStore() {
 
     // Create RedisStore for rate-limit-redis
     redisStore = new RedisStore({
-      client: redisClient,
+      sendCommand: (...args: string[]) => (redisClient as any).sendCommand(args),
       prefix: 'rl:', // Rate limit key prefix
     });
 

@@ -227,7 +227,10 @@ router.post(
  */
 router.get('/tampering-events', requireDeviceAuth, async (req: Request, res: Response) => {
   try {
-    const { device_id, severity, hours = 24, limit = 100 } = req.query;
+    const device_id = (req.query.device_id as string) || undefined;
+    const severity = (req.query.severity as string) || undefined;
+    const hours = Number(req.query.hours) || 24;
+    const limit = Number(req.query.limit) || 100;
     const correlationId = req.headers['x-correlation-id'] as string || `list-tamper-${Date.now()}`;
 
     if (!device_id) {

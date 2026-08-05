@@ -5,6 +5,9 @@
  * Tracks Core Web Vitals, custom metrics, and user interactions.
  */
 
+// Declare global gtag function (injected by Google Analytics)
+declare function gtag(command: string, event: string, params?: Record<string, unknown>): void;
+
 interface PerformanceMetric {
   name: string;
   value: number;

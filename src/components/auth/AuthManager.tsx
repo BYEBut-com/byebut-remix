@@ -40,7 +40,6 @@ export default function AuthManager({
         onClose={handleAuthModalClose}
         onSuccess={handleAuthSuccess}
         variant={authModalVariant}
-        onVariantChange={setAuthModalVariant}
       />
     </>
   );

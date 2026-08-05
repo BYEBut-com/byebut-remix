@@ -198,3 +198,29 @@ export async function acceptMultipleConsents(consents: Omit<AcceptConsentRequest
 
   return { data: results, errors };
 }
+
+/**
+ * Get consents for a specific user (admin/system function)
+ */
+export async function getUserConsents(userId: string): Promise<{ consents: Array<{ consent_type: ConsentType; status: 'accepted' | 'revoked' }> }> {
+  try {
+    const response = await fetch(`${CONSENT_API_URL}/user/${userId}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error('Failed to fetch user consents:', data);
+      return { consents: [] };
+    }
+
+    return { consents: data.consents || [] };
+  } catch (error) {
+    console.error('Error fetching user consents:', error);
+    return { consents: [] };
+  }
+}
