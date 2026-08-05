@@ -285,7 +285,7 @@ export async function getExportDownloadUrl(exportId: string): Promise<string | n
 
 async function fetchUserData(userId: string): Promise<any> {
   const { data, error } = await supabase
-    .from('users')
+    .from('profiles')
     .select('id, email, created_at, updated_at')
     .eq('id', userId)
     .single();
