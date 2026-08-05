@@ -9,7 +9,9 @@ import { supabase } from './supabase';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const API_BASE_URL = import.meta.env.MODE === 'production' 
+  ? '/api' 
+  : (import.meta.env.VITE_API_URL || 'http://localhost:3001');
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
