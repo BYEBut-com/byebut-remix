@@ -29,12 +29,19 @@ import {
   GitBranch,
 } from 'lucide-react';
 import { meApi, type DeletionRequest } from '../lib/api';
+import { translations, Language } from '../data/i18n';
 import LegalVersionHistory from './LegalVersionHistory';
 import LegalLanguageSelector from './LegalLanguageSelector';
 
 type PrivacyTab = 'overview' | 'consents' | 'data' | 'cookies' | 'gdpr' | 'history' | 'language';
 
-export default function PrivacyCenter() {
+interface PrivacyCenterProps {
+  currentLang?: Language;
+}
+
+export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps) {
+  const t = translations[currentLang].privacy || {};
+  const common = translations[currentLang].common || {};
   const [activeTab, setActiveTab] = useState<PrivacyTab>('overview');
   const [deletionRequest, setDeletionRequest] = useState<DeletionRequest | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,11 +82,11 @@ export default function PrivacyCenter() {
   };
 
   const tabs = [
-    { id: 'overview' as PrivacyTab, label: 'Resumen', icon: ShieldCheck },
-    { id: 'consents' as PrivacyTab, label: 'Consentimientos', icon: Users },
-    { id: 'data' as PrivacyTab, label: 'Mis Datos', icon: Database },
-    { id: 'cookies' as PrivacyTab, label: 'Cookies', icon: Cookie },
-    { id: 'gdpr' as PrivacyTab, label: 'GDPR', icon: Globe },
+    { id: 'overview' as PrivacyTab, label: t.overview, icon: ShieldCheck },
+    { id: 'consents' as PrivacyTab, label: t.consents, icon: Users },
+    { id: 'data' as PrivacyTab, label: t.data, icon: Database },
+    { id: 'cookies' as PrivacyTab, label: t.cookies, icon: Cookie },
+    { id: 'gdpr' as PrivacyTab, label: t.gdpr, icon: Globe },
     { id: 'history' as PrivacyTab, label: 'Historial', icon: GitBranch },
     { id: 'language' as PrivacyTab, label: 'Idioma', icon: Globe },
   ];
@@ -87,19 +94,19 @@ export default function PrivacyCenter() {
   const legalDocuments = [
     { title: 'Política de Privacidad', route: '/privacy', icon: Lock },
     { title: 'Términos y Condiciones', route: '/terms', icon: FileText },
-    { title: 'Política de Cookies', route: '/cookies', icon: Cookie },
+    { title: t.cookies, route: '/cookies', icon: Cookie },
     { title: 'Información GDPR', route: '/gdpr', icon: Globe },
     { title: 'Política de Retención', route: '/retention', icon: Clock },
     { title: 'Guía Consentimiento', route: '/consent-guide', icon: Heart },
   ];
 
   const technicalDocuments = [
-    { title: 'Registro de Actividades (RoPA)', route: '/ropa', icon: BarChart3 },
-    { title: 'Evaluación de Impacto (DPIA)', route: '/dpia', icon: AlertTriangle },
-    { title: 'Acuerdos de Procesamiento', route: '/dpa', icon: FileText },
-    { title: 'Procedimiento de Violaciones', route: '/breach', icon: AlertTriangle },
-    { title: 'Transferencias Internacionales', route: '/transfers', icon: Globe },
-    { title: 'FAQ Privacidad', route: '/faq', icon: Info },
+    { title: t.dataProcessing, route: '/ropa', icon: BarChart3 },
+    { title: t.impactAssessment, route: '/dpia', icon: AlertTriangle },
+    { title: t.processingAgreements, route: '/dpa', icon: FileText },
+    { title: t.breachProcedure, route: '/breach', icon: AlertTriangle },
+    { title: t.internationalTransfers, route: '/transfers', icon: Globe },
+    { title: t.faqPrivacy, route: '/faq', icon: Info },
   ];
 
   return (
@@ -124,8 +131,8 @@ export default function PrivacyCenter() {
             <ShieldCheck className="w-6 h-6 text-orange-400" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-white">Centro de Privacidad</h1>
-            <p className="text-slate-400 text-sm">Gestión completa de tus datos y consentimientos</p>
+            <h1 className="text-2xl font-bold text-white">{currentLang === 'es' ? 'Centro de Privacidad' : currentLang === 'en' ? 'Privacy Center' : 'Centro de Privacidade'}</h1>
+            <p className="text-slate-400 text-sm">{currentLang === 'es' ? 'Gestión completa de tus datos y consentimientos' : currentLang === 'en' ? 'Complete management of your data and consents' : 'Gerenciamento completo de seus dados e consentimentos'}</p>
           </div>
         </div>
       </div>
