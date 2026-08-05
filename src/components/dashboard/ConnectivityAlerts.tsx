@@ -26,25 +26,25 @@ export default function ConnectivityAlerts({
 
   return (
     <>
-      {/* Sidecar Down Warning */}
+      {/* System Connectivity Alert */}
       {sidecarDown && (
         <div className="bg-gradient-to-r from-red-950/40 to-orange-950/40 border border-red-600/50 rounded-2xl p-4 flex items-start gap-3 animate-fadeInUp relative overflow-hidden shadow-lg shadow-red-900/20 mb-4">
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-red-500/10 to-transparent animate-shimmer" />
           <WifiOff className="w-6 h-6 text-red-400 shrink-0 mt-0.5 animate-pulse" />
           <div className="flex-1 relative z-10">
             <div className="flex items-center gap-2">
-              <p className="text-red-200 font-bold text-sm">Swarm no disponible</p>
+              <p className="text-red-200 font-bold text-sm">Sistema temporalmente no disponible</p>
               <span className="px-2 py-0.5 bg-red-600/30 border border-red-600/40 rounded text-xs font-bold text-red-300 uppercase">
-                Sidecar caído
+                Conexión perdida
               </span>
               {sidecarDownTimestamp && (
                 <span className="px-2 py-0.5 bg-red-600/20 border border-red-600/30 rounded text-xs font-mono text-red-300">
-                  {formatDowntime(sidecarDownTimestamp)}
+                  Hace {formatDowntime(sidecarDownTimestamp)}
                 </span>
               )}
             </div>
             <p className="text-orange-300/80 text-xs mt-1.5">
-              El sistema de inteligencia Swarm no está respondiendo. Las funciones básicas de control parental siguen disponibles, pero las decisiones automáticas y análisis avanzados están deshabilitadas temporalmente.
+              El análisis inteligente está en mantenimiento. Los controles básicos siguen funcionando normalmente. Volveremos pronto.
             </p>
             {sidecarDownTimestamp && (
               <p className="text-red-400/60 text-xs mt-1">
