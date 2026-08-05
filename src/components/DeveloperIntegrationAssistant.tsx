@@ -130,7 +130,7 @@ export default function DeveloperIntegrationAssistant() {
           <div className="pt-3 border-t border-slate-200 space-y-2">
             <label className="font-mono font-bold text-slate-800 uppercase block">Tiene un error?</label>
             <div className="flex gap-2">
-              <input type="text" placeholder="Ej: Como deserializar JSON en Rust?" value={userQuery}
+              <input id="userQuery" name="userQuery" type="text" placeholder="Ej: Como deserializar JSON en Rust?" value={userQuery}
                 onChange={(e) => setUserQuery(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleAskCustomQuery()}
                 className="w-full p-2.5 rounded-xl border border-slate-300 font-sans text-xs" />

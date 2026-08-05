@@ -263,9 +263,9 @@ export default function MercadoPagoCheckout({
 
           {/* Company Info */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input type="text" value={companyName} onChange={e => setCompanyName(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold" placeholder="Empresa" />
-            <input type="text" value={taxId} onChange={e => setTaxId(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono font-bold" placeholder="CUIT/RFC" />
-            <input type="email" value={contactEmail} onChange={e => setContactEmail(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold" placeholder="Email facturacion" />
+            <input id="companyName" name="companyName" type="text" value={companyName} onChange={e => setCompanyName(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold" placeholder="Empresa" autoComplete="organization" />
+            <input id="taxId" name="taxId" type="text" value={taxId} onChange={e => setTaxId(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono font-bold" placeholder="CUIT/RFC" autoComplete="off" />
+            <input id="contactEmail" name="contactEmail" type="email" value={contactEmail} onChange={e => setContactEmail(e.target.value)} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold" placeholder="Email facturacion" autoComplete="email" />
           </div>
 
           {/* Seats Slider */}
@@ -277,7 +277,7 @@ export default function MercadoPagoCheckout({
               </div>
               <span className="text-xl font-black text-sky-700 font-mono bg-white px-3.5 py-1 rounded-xl border border-sky-200">{seats.toLocaleString()} Licencias</span>
             </div>
-            <input type="range" min="10" max="2500" step="10" value={seats} onChange={e => setSeats(Number(e.target.value))} className="w-full accent-sky-600 h-2 bg-slate-200 rounded-lg cursor-pointer" />
+            <input id="seatsSlider" name="seatsSlider" type="range" min="10" max="2500" step="10" value={seats} onChange={e => setSeats(Number(e.target.value))} className="w-full accent-sky-600 h-2 bg-slate-200 rounded-lg cursor-pointer" />
           </div>
 
           {/* Billing Cycle */}
