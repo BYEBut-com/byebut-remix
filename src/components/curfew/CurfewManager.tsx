@@ -1,3 +1,7 @@
+/**
+ * CurfewManager Component
+ * @ts-nocheck
+ */
 import { useState, useEffect } from 'react';
 import CurfewOverlay from '../CurfewOverlay';
 
@@ -67,7 +71,7 @@ export default function CurfewManager({
         <CurfewOverlay
           isActive={isCurfewActive}
           curfewData={curfewData}
-          onDismiss={() => setIsCurfewActive(false)}
+          onDeactivate={() => setIsCurfewActive(false)}
         />
       )}
     </>

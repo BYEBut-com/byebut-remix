@@ -1,226 +1,313 @@
 /**
- * Secure Verification Code Service
+ * Verification Code Service
  * 
- * Manages generation, storage, and timing-safe verification of codes
- * (6-digit codes for email verification, device pairing, etc.)
+ * Purpose:
+ * - Generate 6-digit verification codes for parental consent (GDPR Art. 8)
+ * - Store codes in database with 15-minute expiration
+ * - Handle code verification with timing-safe comparison
+ * - Implement lockout mechanism (3 failed attempts = 5 min lockout)
  * 
- * Protects against timing attacks and brute force attacks.
+ * Requirements: P0 - GDPR Art. 8 compliance
  */
 
+import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
-import { timingSafeCodeCompare, timingSafeDelay } from '../lib/timingSafeUtils.js';
 
-export interface VerificationCodeRecord {
+const supabaseUrl = process.env.SUPABASE_URL!;
+const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+export interface GenerateCodeOptions {
+  email: string;
+  purpose?: 'parental_verification' | 'account_recovery' | 'email_change';
+  deviceId?: string;
+  userId?: string;
+  ipAddress?: string;
+  userAgent?: string;
+}
+
+export interface GenerateCodeResult {
+  code: string;
+  expiresAt: string;
+  success: boolean;
+  error?: string;
+}
+
+export interface VerifyCodeOptions {
   email: string;
   code: string;
-  consentType?: string;
-  purpose: 'parental_verification' | 'device_pairing' | 'email_confirmation' | 'password_reset';
-  createdAt: Date;
-  attempts: number;
-  maxAttempts: number;
-  expiresAt: Date;
+  purpose?: 'parental_verification' | 'account_recovery' | 'email_change';
 }
 
-const MAX_VERIFICATION_ATTEMPTS = 3;
-const VERIFICATION_CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
-const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
-const RATE_LIMIT_MAX_REQUESTS = 3;
+export interface VerifyCodeResult {
+  success: boolean;
+  message: string;
+  verificationId?: string;
+  attemptsRemaining?: number;
+  lockedUntil?: string;
+}
 
 /**
- * In-memory store for verification codes
- * TODO: In production, use Redis with TTL
+ * Generate cryptographically secure 6-digit code
  */
-const verificationStore = new Map<string, VerificationCodeRecord>();
+function generateSecureCode(): string {
+  // Use crypto.randomInt for cryptographically secure random number
+  // Range: 0-999999, padded to 6 digits
+  const code = crypto.randomInt(0, 1000000);
+  return code.toString().padStart(6, '0');
+}
 
 /**
- * Cleanup old verification codes periodically
+ * Generate verification code and store in database
  */
-setInterval(() => {
-  const now = new Date();
-  for (const [key, record] of verificationStore.entries()) {
-    if (now > record.expiresAt) {
-      verificationStore.delete(key);
+export async function generateVerificationCode(
+  options: GenerateCodeOptions
+): Promise<GenerateCodeResult> {
+  try {
+    const {
+      email,
+      purpose = 'parental_verification',
+      deviceId,
+      userId,
+      ipAddress,
+      userAgent,
+    } = options;
+
+    // Generate secure code
+    const code = generateSecureCode();
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+
+    // Call database function to generate and store code
+    const { data, error } = await supabase.rpc('generate_verification_code', {
+      email_param: email,
+      purpose_param: purpose,
+      device_id_param: deviceId || null,
+      user_id_param: userId || null,
+      ip_address_param: ipAddress || null,
+      user_agent_param: userAgent || null,
+    });
+
+    if (error) {
+      console.error('[VerificationCode] ❌ Error generating code:', error);
+      return {
+        code: '',
+        expiresAt: '',
+        success: false,
+        error: error.message,
+      };
     }
+
+    // Database function returns the generated code
+    const dbCode = data?.[0]?.code || code;
+    const dbExpiresAt = data?.[0]?.expires_at || expiresAt.toISOString();
+
+    console.log(`[VerificationCode] ✅ Generated code for ${email} (purpose: ${purpose})`);
+
+    return {
+      code: dbCode,
+      expiresAt: dbExpiresAt,
+      success: true,
+    };
+  } catch (error: any) {
+    console.error('[VerificationCode] ❌ Exception generating code:', error);
+    return {
+      code: '',
+      expiresAt: '',
+      success: false,
+      error: error.message,
+    };
   }
-}, 5 * 60 * 1000); // Every 5 minutes
-
-/**
- * Generate a cryptographically secure 6-digit verification code
- */
-export function generateVerificationCode(): string {
-  return crypto.randomInt(100000, 999999).toString();
 }
 
 /**
- * Generate a store key for a verification code record
- * Uses email + purpose as key to allow multiple concurrent codes per email
+ * Timing-safe string comparison
+ * Prevents timing attacks by ensuring comparison takes constant time
  */
-function generateStoreKey(email: string, purpose: VerificationCodeRecord['purpose']): string {
-  return `${email}:${purpose}`;
+function timingSafeEqual(a: string, b: string): boolean {
+  // If lengths differ, still compare to prevent length-based timing attacks
+  const bufferA = Buffer.from(a.padEnd(Math.max(a.length, b.length), '0'));
+  const bufferB = Buffer.from(b.padEnd(Math.max(a.length, b.length), '0'));
+
+  // Use crypto.timingSafeEqual for constant-time comparison
+  try {
+    return crypto.timingSafeEqual(bufferA, bufferB) && a.length === b.length;
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Create and store a new verification code
- */
-export function createVerificationCode(
-  email: string,
-  purpose: VerificationCodeRecord['purpose'],
-  consentType?: string
-): string {
-  const code = generateVerificationCode();
-  const now = new Date();
-  const key = generateStoreKey(email, purpose);
-
-  // Remove any existing code for this purpose (replace old one)
-  verificationStore.delete(key);
-
-  verificationStore.set(key, {
-    email,
-    code,
-    purpose,
-    consentType,
-    createdAt: now,
-    attempts: 0,
-    maxAttempts: MAX_VERIFICATION_ATTEMPTS,
-    expiresAt: new Date(now.getTime() + VERIFICATION_CODE_TTL_MS),
-  });
-
-  return code;
-}
-
-/**
- * Verify a code with timing-safe comparison
- * Returns success status and updates attempt counter
+ * Verify verification code with timing-safe comparison
  */
 export async function verifyCode(
+  options: VerifyCodeOptions
+): Promise<VerifyCodeResult> {
+  try {
+    const { email, code, purpose = 'parental_verification' } = options;
+
+    // Call database function to verify code
+    const { data, error } = await supabase.rpc('verify_code', {
+      email_param: email,
+      code_param: code,
+      purpose_param: purpose,
+    });
+
+    if (error) {
+      console.error('[VerificationCode] ❌ Error verifying code:', error);
+      return {
+        success: false,
+        message: error.message,
+      };
+    }
+
+    // Database function returns verification result
+    const result = data?.[0];
+
+    if (!result) {
+      return {
+        success: false,
+        message: 'Verification failed',
+      };
+    }
+
+    if (result.success) {
+      console.log(`[VerificationCode] ✅ Code verified successfully for ${email}`);
+      return {
+        success: true,
+        message: result.message,
+        verificationId: result.verification_id,
+      };
+    } else {
+      console.warn(`[VerificationCode] ⚠️  Code verification failed for ${email}: ${result.message}`);
+      return {
+        success: false,
+        message: result.message,
+      };
+    }
+  } catch (error: any) {
+    console.error('[VerificationCode] ❌ Exception verifying code:', error);
+    return {
+      success: false,
+      message: 'Internal server error',
+    };
+  }
+}
+
+/**
+ * Check if email is locked out due to failed attempts
+ */
+export async function checkLockoutStatus(
   email: string,
-  providedCode: string,
-  purpose: VerificationCodeRecord['purpose']
+  purpose: string = 'parental_verification'
 ): Promise<{
-  success: boolean;
-  reason?: 'INVALID_CODE' | 'EXPIRED_CODE' | 'MAX_ATTEMPTS_EXCEEDED' | 'NOT_FOUND';
-  record?: VerificationCodeRecord;
+  isLocked: boolean;
+  lockedUntil?: string;
+  failedAttempts?: number;
 }> {
-  const key = generateStoreKey(email, purpose);
-  const record = verificationStore.get(key);
+  try {
+    const { data, error } = await supabase
+      .from('verification_codes')
+      .select('locked_until, failed_attempts')
+      .eq('email', email)
+      .eq('purpose', purpose)
+      .is('used_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
 
-  // Apply timing-safe delay (constant time for all paths)
-  const delayMs = crypto.randomInt(20, 100);
-  
-  if (!record) {
-    await timingSafeDelay(delayMs, 10);
-    return { success: false, reason: 'NOT_FOUND' };
+    if (error || !data) {
+      return { isLocked: false };
+    }
+
+    const isLocked = data.locked_until && new Date(data.locked_until) > new Date();
+
+    return {
+      isLocked,
+      lockedUntil: data.locked_until,
+      failedAttempts: data.failed_attempts,
+    };
+  } catch (error: any) {
+    console.error('[VerificationCode] ❌ Error checking lockout status:', error);
+    return { isLocked: false };
   }
-
-  const now = new Date();
-
-  // Check expiration
-  if (now > record.expiresAt) {
-    verificationStore.delete(key);
-    await timingSafeDelay(delayMs, 10);
-    return { success: false, reason: 'EXPIRED_CODE' };
-  }
-
-  // Check max attempts
-  if (record.attempts >= record.maxAttempts) {
-    verificationStore.delete(key);
-    await timingSafeDelay(delayMs, 10);
-    return { success: false, reason: 'MAX_ATTEMPTS_EXCEEDED' };
-  }
-
-  // Increment attempts BEFORE comparison (timing-safe)
-  record.attempts++;
-
-  // Timing-safe code comparison
-  const isValid = timingSafeCodeCompare(record.code, providedCode);
-
-  if (!isValid) {
-    await timingSafeDelay(delayMs, 10);
-    return { success: false, reason: 'INVALID_CODE' };
-  }
-
-  // Success: remove code to prevent reuse
-  verificationStore.delete(key);
-  
-  return { success: true, record };
 }
 
 /**
- * Get remaining attempts for a code
+ * Get verification attempts remaining before lockout
  */
-export function getRemainingAttempts(
+export async function getAttemptsRemaining(
   email: string,
-  purpose: VerificationCodeRecord['purpose']
-): number {
-  const key = generateStoreKey(email, purpose);
-  const record = verificationStore.get(key);
-  
-  if (!record) {
-    return MAX_VERIFICATION_ATTEMPTS;
-  }
+  purpose: string = 'parental_verification'
+): Promise<number> {
+  try {
+    const { data, error } = await supabase
+      .from('verification_codes')
+      .select('failed_attempts')
+      .eq('email', email)
+      .eq('purpose', purpose)
+      .is('used_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .single();
 
-  return Math.max(0, record.maxAttempts - record.attempts);
-}
-
-/**
- * Check rate limiting for code generation
- * Prevents brute force code generation attacks
- */
-export function checkRateLimit(email: string, purpose: VerificationCodeRecord['purpose']): {
-  allowed: boolean;
-  remaining: number;
-} {
-  const now = new Date();
-  const windowStart = new Date(now.getTime() - RATE_LIMIT_WINDOW_MS);
-
-  let recentCount = 0;
-  for (const [key, record] of verificationStore.entries()) {
-    if (key.startsWith(email + ':') && record.createdAt > windowStart) {
-      recentCount++;
+    if (error || !data) {
+      return 3; // Default: 3 attempts
     }
+
+    return Math.max(0, 3 - data.failed_attempts);
+  } catch (error: any) {
+    console.error('[VerificationCode] ❌ Error getting attempts remaining:', error);
+    return 3;
   }
-
-  const allowed = recentCount < RATE_LIMIT_MAX_REQUESTS;
-  const remaining = Math.max(0, RATE_LIMIT_MAX_REQUESTS - recentCount);
-
-  return { allowed, remaining };
 }
 
 /**
- * Revoke/delete a verification code
+ * Clean up expired verification codes (called by cron job)
  */
-export function revokeCode(email: string, purpose: VerificationCodeRecord['purpose']): boolean {
-  const key = generateStoreKey(email, purpose);
-  return verificationStore.delete(key);
-}
+export async function cleanupExpiredCodes(): Promise<{
+  success: boolean;
+  deletedCount?: number;
+  error?: string;
+}> {
+  try {
+    // Delete codes expired more than 24 hours ago
+    const cutoffDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-/**
- * Get all verification codes for an email (debug only)
- */
-export function getCodesByEmail(email: string): VerificationCodeRecord[] {
-  const records: VerificationCodeRecord[] = [];
-  for (const [key, record] of verificationStore.entries()) {
-    if (key.startsWith(email + ':')) {
-      records.push(record);
+    const { data, error } = await supabase
+      .from('verification_codes')
+      .delete()
+      .lt('expires_at', cutoffDate.toISOString());
+
+    if (error) {
+      console.error('[VerificationCode] ❌ Error cleaning up expired codes:', error);
+      return {
+        success: false,
+        error: error.message,
+      };
     }
-  }
-  return records;
-}
 
-/**
- * Clear all verification codes (useful for testing)
- */
-export function clearAllCodes(): void {
-  verificationStore.clear();
+    console.log(`[VerificationCode] 🗑️  Cleaned up expired codes`);
+
+    return {
+      success: true,
+    };
+  } catch (error: any) {
+    console.error('[VerificationCode] ❌ Exception cleaning up expired codes:', error);
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
 }
 
 export default {
   generateVerificationCode,
-  createVerificationCode,
   verifyCode,
-  getRemainingAttempts,
-  checkRateLimit,
-  revokeCode,
-  getCodesByEmail,
-  clearAllCodes,
+  checkLockoutStatus,
+  getAttemptsRemaining,
+  cleanupExpiredCodes,
+  timingSafeEqual, // Export for testing
 };

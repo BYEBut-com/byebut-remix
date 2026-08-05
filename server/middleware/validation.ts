@@ -6,15 +6,104 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { ZodSchema, ZodError } from 'zod';
+import { ZodSchema, ZodError, z } from 'zod';
 
 /**
- * Validates request body against a Zod schema
+ * Helper to build Zod schemas from a rules array
+ * Maintains backward compatibility with the old rules API
  */
-export function validateBody<T>(schema: ZodSchema<T>) {
+class RulesBuilder {
+  private fields: Record<string, ZodSchema> = {};
+
+  string(fieldName: string, isRequired: boolean = true, minLength?: number, maxLength?: number) {
+    let base = z.string();
+    if (minLength !== undefined) base = base.min(minLength);
+    if (maxLength !== undefined) base = base.max(maxLength);
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  number(fieldName: string, isRequired: boolean = true, min?: number, max?: number) {
+    let base = z.number();
+    if (min !== undefined) base = base.min(min);
+    if (max !== undefined) base = base.max(max);
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  positiveNumber(fieldName: string, isRequired: boolean = true) {
+    const base = z.number().positive();
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  enum(fieldName: string, enumValues: string[], isRequired: boolean = true) {
+    const base = z.enum(enumValues as [string, ...string[]]);
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  uuid(fieldName: string, isRequired: boolean = true) {
+    const base = z.string().uuid();
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  boolean(fieldName: string, isRequired: boolean = true) {
+    const base = z.boolean();
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  email(fieldName: string, isRequired: boolean = true) {
+    const base = z.string().email();
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  build() {
+    return z.object(this.fields);
+  }
+}
+
+export const rules = new Proxy({} as Record<string, any>, {
+  get: (target, prop) => {
+    if (prop === 'string') return (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().string(name, req, min, max).build();
+    if (prop === 'number') return (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().number(name, req, min, max).build();
+    if (prop === 'positiveNumber') return (name: string, req?: boolean) => new RulesBuilder().positiveNumber(name, req).build();
+    if (prop === 'enum') return (name: string, values: string[], req?: boolean) => new RulesBuilder().enum(name, values, req).build();
+    if (prop === 'uuid') return (name: string, req?: boolean) => new RulesBuilder().uuid(name, req).build();
+    if (prop === 'boolean') return (name: string, req?: boolean) => new RulesBuilder().boolean(name, req).build();
+    if (prop === 'email') return (name: string, req?: boolean) => new RulesBuilder().email(name, req).build();
+    return undefined;
+  }
+});
+
+/**
+ * Converts an array of rules (old API) to a single Zod schema
+ */
+function rulesToZodSchema(rulesArray: ZodSchema[]): ZodSchema {
+  const fields: Record<string, ZodSchema> = {};
+  
+  for (const rule of rulesArray) {
+    if (rule instanceof z.ZodObject) {
+      const shape = (rule as any)._shape;
+      Object.assign(fields, shape);
+    }
+  }
+  
+  return z.object(fields);
+}
+
+/**
+ * Validates request body against a Zod schema or rules array
+ */
+export function validateBody<T>(schema: ZodSchema<T> | ZodSchema[]) {
+  const zodSchema = Array.isArray(schema) ? rulesToZodSchema(schema) : schema;
+  
   return (req: Request, res: Response, next: NextFunction) => {
     try {
-      req.body = schema.parse(req.body);
+      req.body = zodSchema.parse(req.body);
       next();
     } catch (error) {
       if (error instanceof ZodError) {
@@ -34,12 +123,14 @@ export function validateBody<T>(schema: ZodSchema<T>) {
 }
 
 /**
- * Validates request query parameters against a Zod schema
+ * Validates request query parameters against a Zod schema or rules array
  */
-export function validateQuery<T>(schema: ZodSchema<T>) {
+export function validateQuery<T>(schema: ZodSchema<T> | ZodSchema[]) {
+  const zodSchema = Array.isArray(schema) ? rulesToZodSchema(schema) : schema;
+  
   return (req: Request, res: Response, next: NextFunction) => {
     try {
-      req.query = schema.parse(req.query) as unknown as typeof req.query;
+      req.query = zodSchema.parse(req.query) as unknown as typeof req.query;
       next();
     } catch (error) {
       if (error instanceof ZodError) {
@@ -59,12 +150,14 @@ export function validateQuery<T>(schema: ZodSchema<T>) {
 }
 
 /**
- * Validates request path parameters against a Zod schema
+ * Validates request path parameters against a Zod schema or rules array
  */
-export function validateParams<T>(schema: ZodSchema<T>) {
+export function validateParams<T>(schema: ZodSchema<T> | ZodSchema[]) {
+  const zodSchema = Array.isArray(schema) ? rulesToZodSchema(schema) : schema;
+  
   return (req: Request, res: Response, next: NextFunction) => {
     try {
-      req.params = schema.parse(req.params) as unknown as typeof req.params;
+      req.params = zodSchema.parse(req.params) as unknown as typeof req.params;
       next();
     } catch (error) {
       if (error instanceof ZodError) {
@@ -99,7 +192,6 @@ export function sanitizeResponse<T>(data: T, schema: ZodSchema<T>): T {
 /**
  * Common validation schemas
  */
-import { z } from 'zod';
 
 export const schemas = {
   // Authentication

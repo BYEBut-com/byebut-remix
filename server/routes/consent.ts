@@ -18,8 +18,9 @@ import { requireAuth } from '../middleware/auth.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import { logger } from '../services/logger.js';
 import sgMail from '@sendgrid/mail';
-import { createVerificationCode, verifyCode, clearAllCodes } from '../services/verificationCodeService.js';
-import { createClient } from '@supabase/supabase-js';
+import { generateVerificationCode, verifyCode } from '../services/verificationCodeService.js';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { createClient as createRedisClient } from 'redis';
 
 const router = express.Router();
 
@@ -34,7 +35,7 @@ if (!redisUrl) {
 }
 
 // Create Redis client
-const redis = redisUrl ? createClient({
+const redis = redisUrl ? createRedisClient({
   url: redisUrl,
 }) : null;
 
@@ -102,7 +103,7 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
     const verificationKey = `email_verification:${email}:${code}`;
     
     if (redis) {
-      await redis.setex(verificationKey, 600, JSON.stringify({
+      await redis.setEx(verificationKey, 600, JSON.stringify({
         email,
         consentType,
         createdAt: Date.now(),
@@ -184,8 +185,8 @@ router.post('/verify-email', async (req: Request, res: Response) => {
     
     if (redis) {
       const cachedData = await redis.get(verificationKey);
-      if (cachedData) {
-        data = JSON.parse(cachedData);
+      if (cachedData && typeof cachedData === 'string') {
+        data = JSON.parse(cachedData) as { email: string; consentType: string; createdAt: number };
       }
     } else {
       data = emailVerificationStore.get(verificationKey) || null;
@@ -210,7 +211,6 @@ router.post('/verify-email', async (req: Request, res: Response) => {
           user_agent: req.headers['user-agent'] ?? null,
         }, {
           onConflict: 'user_id,email',
-          onUpdate: 'verified_at,ip_address,user_agent',
         });
     }
     
@@ -505,7 +505,7 @@ router.post('/oppose', async (req: Request, res: Response) => {
       // Check if there's an active consent
       const { data: activeConsent } = await supabaseAdmin
         .from('user_consents')
-        .select('id')
+        .select('id, additional_metadata')
         .eq('user_id', userId)
         .eq('consent_type', consentType)
         .eq('is_active', true)

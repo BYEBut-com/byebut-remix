@@ -89,8 +89,9 @@ async function initRedis(): Promise<void> {
     
     logger.info('[Idempotency] Redis initialized successfully');
   } catch (error) {
-    logger.warn('[Idempotency] Failed to initialize Redis, using in-memory fallback:', 
-      error instanceof Error ? error.message : 'Unknown error');
+    logger.warn('[Idempotency] Failed to initialize Redis, using in-memory fallback', {
+      error: error instanceof Error ? error.message : 'Unknown error',
+    });
     redisAvailable = false;
     redisClient = null;
   }
@@ -185,13 +186,14 @@ export class WebhookIdempotencyService {
     if (redisAvailable && redisClient) {
       try {
         const cached = await redisClient.get(key);
-        if (cached) {
+        if (cached && typeof cached === 'string') {
           logger.info(`[Idempotency] Event already processed (Redis): ${key}`);
           return JSON.parse(cached) as WebhookProcessingResult;
         }
       } catch (error) {
-        logger.warn('[Idempotency] Redis read error, falling back to memory:', 
-          error instanceof Error ? error.message : 'Unknown error');
+        logger.warn('[Idempotency] Redis read error, falling back to memory', {
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
         redisAvailable = false;
       }
     }
@@ -237,8 +239,9 @@ export class WebhookIdempotencyService {
         await redisClient.setEx(key, IDEMPOTENCY_TTL_SECONDS, serialized);
         logger.debug(`[Idempotency] Event marked as processed (Redis): ${key}`);
       } catch (error) {
-        logger.warn('[Idempotency] Redis write error, falling back to memory:', 
-          error instanceof Error ? error.message : 'Unknown error');
+        logger.warn('[Idempotency] Redis write error, falling back to memory', {
+          error: error instanceof Error ? error.message : 'Unknown error',
+        });
         redisAvailable = false;
       }
     }

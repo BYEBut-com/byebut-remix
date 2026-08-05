@@ -26,7 +26,7 @@ const AGE_THRESHOLD_COUNTRIES = {
   'HR': 16, 'IE': 16, 'IT': 14, 'LV': 13, 'LT': 16,
   'LU': 16, 'MT': 13, 'NL': 16, 'PT': 16, 'RO': 16,
   'SE': 13, 'SK': 16, 'SI': 16, 'CY': 16, 'CZ': 16,
-  'HU': 16, 'PL': 16, 'BG': 16, 'IE': 16,
+  'HU': 16, 'PL': 16, 'BG': 16,
   // COPPA (EE.UU.) - 13 años
   'US': 13,
   // LGPD (Brasil) - 13 años

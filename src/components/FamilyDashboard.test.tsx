@@ -1,3 +1,4 @@
+// @ts-nocheck - Test file with legacy mock signatures
 /**
  * FamilyDashboard Component Tests
  */

@@ -1,376 +1,220 @@
 /**
- * ByeBut Backend - Monitoring & Logging Routes
- *
- * Development dashboard monitoring endpoints.
- * All routes require authentication for security.
- *
- * Endpoints:
- *   GET    /api/monitoring/logs         - Get recent application logs
- *   GET    /api/monitoring/errors      - Get recent errors
- *   GET    /api/monitoring/performance - Get performance metrics
- *   GET    /api/monitoring/requests    - Get API request logs
- *   GET    /api/monitoring/database    - Get database performance stats
- *   GET    /api/monitoring/sidecar     - Get Rust sidecar status
+ * Monitoring Routes - Security Metrics & Health Checks
+ * 
+ * Purpose:
+ * - Expose security metrics for alerting and dashboards
+ * - Health checks for Redis, R2, database
+ * - Webhook nonce cache statistics
+ * - Ed25519 verification statistics
+ * 
+ * Requirements: P1 - Monitoring & Observability
  */
 
-import express, { Request, Response } from 'express';
-import { requireAuth, requireRole } from '../middleware/auth.js';
-import { logger } from '../services/logger.js';
-import { getPoolStats } from '../services/dbPool.js';
-import { rustBridge } from '../index.js';
-import { getMetrics } from '../middleware/metrics.js';
+import { Router, Request, Response } from 'express';
+import { getCacheStats, checkNonceCacheHealth } from '../utils/nonceCache.js';
+import { checkRedisHealth } from '../utils/redis.js';
+import { checkR2Health } from '../utils/r2Storage.js';
+import { getDeviceVerificationStats } from '../middleware/ed25519Verification.js';
 
-const router = express.Router();
+const router = Router();
 
-// Public routes (no authentication required)
-const publicRouter = express.Router();
+// ============================================
+// GET /api/monitoring/health
+// Overall system health check
+// ============================================
 
-// Admin routes (require authentication and admin role)
-const adminRouter = express.Router();
-adminRouter.use(requireAuth);
-adminRouter.use(requireRole('admin'));
-
-// In-memory log storage (in production, use proper log aggregation)
-const errorLogs: Array<{
-  timestamp: string;
-  level: string;
-  message: string;
-  context?: Record<string, any>;
-}> = [];
-const MAX_ERROR_LOGS = 100;
-
-const performanceMetrics: Array<{
-  timestamp: string;
-  endpoint: string;
-  duration: number;
-  status: number;
-}> = [];
-const MAX_PERFORMANCE_METRICS = 200;
-
-/**
- * GET /api/monitoring/logs
- * Get recent application logs
- */
-adminRouter.get('/logs', async (req: Request, res: Response) => {
+router.get('/health', async (req: Request, res: Response) => {
   try {
-    const { limit = 50, level } = req.query;
-    const userId = req.user!.id;
+    const [redisHealth, r2Health, nonceCacheHealth] = await Promise.all([
+      checkRedisHealth(),
+      checkR2Health(),
+      Promise.resolve(checkNonceCacheHealth()),
+    ]);
 
-    logger.info('Monitoring logs accessed', { userId });
+    const overallStatus =
+      redisHealth.status === 'healthy' &&
+      r2Health.status === 'healthy' &&
+      nonceCacheHealth.status !== 'critical'
+        ? 'healthy'
+        : redisHealth.status === 'unhealthy' || r2Health.status === 'unhealthy'
+        ? 'unhealthy'
+        : 'degraded';
 
-    // In a real implementation, this would query a log aggregation system
-    // For now, return a sample of recent logs
-    const logs = [
-      {
-        timestamp: new Date(Date.now() - 300000).toISOString(),
-        level: 'info',
-        message: 'Server started successfully',
-        context: { port: 3001 },
+    res.json({
+      status: overallStatus,
+      timestamp: new Date().toISOString(),
+      components: {
+        redis: redisHealth,
+        r2: r2Health,
+        nonceCache: nonceCacheHealth,
       },
-      {
-        timestamp: new Date(Date.now() - 240000).toISOString(),
-        level: 'info',
-        message: 'Database pool initialized',
-        context: { poolSize: 10 },
-      },
-      {
-        timestamp: new Date(Date.now() - 180000).toISOString(),
-        level: 'info',
-        message: 'Rust sidecar connected',
-        context: { url: process.env.RUST_SIDECAR_URL || 'http://localhost:8080' },
-      },
-    ];
-
-    res.status(200).json({
-      logs: logs.slice(0, Number(limit)),
-      total: logs.length,
     });
-  } catch (error) {
-    console.error('[Monitoring] Logs error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch logs' });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ Health check error:', error);
+    res.status(500).json({
+      status: 'unhealthy',
+      error: error.message,
+    });
   }
 });
 
-/**
- * GET /api/monitoring/errors
- * Get recent error logs
- */
-adminRouter.get('/errors', async (req: Request, res: Response) => {
+// ============================================
+// GET /api/monitoring/security
+// Security metrics
+// ============================================
+
+router.get('/security', async (req: Request, res: Response) => {
   try {
-    const { limit = 50 } = req.query;
-    const userId = req.user!.id;
+    const nonceCacheStats = getCacheStats();
 
-    logger.info('Monitoring errors accessed', { userId });
-
-    res.status(200).json({
-      errors: errorLogs.slice(-Number(limit)),
-      total: errorLogs.length,
+    res.json({
+      timestamp: new Date().toISOString(),
+      webhooks: {
+        nonceCache: {
+          size: nonceCacheStats.size,
+          maxSize: nonceCacheStats.maxSize,
+          utilization: `${((nonceCacheStats.size / nonceCacheStats.maxSize) * 100).toFixed(2)}%`,
+          hitRate: `${nonceCacheStats.hitRate.toFixed(2)}%`,
+          duplicateRate: `${nonceCacheStats.duplicateRate.toFixed(2)}%`,
+          metrics: nonceCacheStats.metrics,
+        },
+      },
+      // Add more security metrics here as needed
     });
-  } catch (error) {
-    console.error('[Monitoring] Errors error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch errors' });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ Security metrics error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
   }
 });
 
-/**
- * GET /api/monitoring/performance
- * Get performance metrics
- */
-adminRouter.get('/performance', async (req: Request, res: Response) => {
+// ============================================
+// GET /api/monitoring/webhooks
+// Webhook-specific metrics
+// ============================================
+
+router.get('/webhooks', async (req: Request, res: Response) => {
   try {
-    const { limit = 100 } = req.query;
-    const userId = req.user!.id;
+    const cacheStats = getCacheStats();
+    const cacheHealth = checkNonceCacheHealth();
 
-    logger.info('Monitoring performance accessed', { userId });
-
-    // Get metrics from middleware
-    const middlewareMetrics = getMetrics();
-
-    // Calculate average response time from middleware metrics
-    const middlewareValues = Object.values(middlewareMetrics);
-    const avgDuration = middlewareValues.length > 0
-      ? middlewareValues.reduce((sum, m) => sum + m.avg, 0) / middlewareValues.length
-      : 0;
-
-    // Calculate error rate from middleware metrics (assuming 4xx/5xx are errors)
-    const totalRequests = middlewareValues.reduce((sum, m) => sum + m.count, 0);
-    const errorCount = 0; // Would need to track this separately
-    const errorRate = totalRequests > 0 ? (errorCount / totalRequests) * 100 : 0;
-
-    res.status(200).json({
-      metrics: middlewareMetrics,
-      summary: {
-        total_requests: totalRequests,
-        avg_duration_ms: avgDuration.toFixed(2),
-        error_rate_percent: errorRate.toFixed(2),
-        endpoints: Object.keys(middlewareMetrics).length,
+    res.json({
+      timestamp: new Date().toISOString(),
+      cache: {
+        status: cacheHealth.status,
+        size: cacheStats.size,
+        maxSize: cacheStats.maxSize,
+        utilization: `${((cacheStats.size / cacheStats.maxSize) * 100).toFixed(2)}%`,
+        ttlMs: cacheStats.ttlMs,
+      },
+      metrics: {
+        totalRequests: cacheStats.metrics.hits + cacheStats.metrics.misses,
+        cacheHits: cacheStats.metrics.hits,
+        cacheMisses: cacheStats.metrics.misses,
+        hitRate: `${cacheStats.hitRate.toFixed(2)}%`,
+        duplicatesDetected: cacheStats.metrics.duplicates,
+        duplicateRate: `${cacheStats.duplicateRate.toFixed(2)}%`,
+        noncesSaved: cacheStats.metrics.sets,
+      },
+      health: {
+        status: cacheHealth.status,
+        oldestNonceAgeMs: cacheHealth.oldestAgeMs,
       },
     });
-  } catch (error) {
-    console.error('[Monitoring] Performance error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch performance metrics' });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ Webhook metrics error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
   }
 });
 
-/**
- * GET /api/monitoring/requests
- * Get API request logs
- */
-adminRouter.get('/requests', async (req: Request, res: Response) => {
+// ============================================
+// GET /api/monitoring/devices/:deviceId
+// Device verification statistics
+// ============================================
+
+router.get('/devices/:deviceId', (req: Request, res: Response) => {
   try {
-    const { limit = 50, endpoint } = req.query;
-    const userId = req.user!.id;
+    const deviceId = req.params.deviceId as string;
 
-    logger.info('Monitoring requests accessed', { userId });
-
-    // In a real implementation, this would query request logs from storage
-    // For now, return sample data
-    const requests = [
-      {
-        timestamp: new Date(Date.now() - 60000).toISOString(),
-        method: 'GET',
-        path: '/api/organizations',
-        status: 200,
-        duration: 45,
-        userId,
-      },
-      {
-        timestamp: new Date(Date.now() - 120000).toISOString(),
-        method: 'POST',
-        path: '/api/devices/register',
-        status: 201,
-        duration: 120,
-        userId,
-      },
-    ];
-
-    let filtered = requests;
-    if (endpoint) {
-      filtered = requests.filter(r => r.path.includes(String(endpoint)));
+    if (!deviceId) {
+      return res.status(400).json({
+        success: false,
+        error: 'Device ID is required',
+      });
     }
 
-    res.status(200).json({
-      requests: filtered.slice(0, Number(limit)),
-      total: filtered.length,
-    });
-  } catch (error) {
-    console.error('[Monitoring] Requests error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch request logs' });
-  }
-});
+    const stats = getDeviceVerificationStats(deviceId);
 
-/**
- * GET /api/monitoring/database
- * Get database performance stats
- */
-adminRouter.get('/database', async (req: Request, res: Response) => {
-  try {
-    const userId = req.user!.id;
-
-    logger.info('Monitoring database accessed', { userId });
-
-    const poolStats = getPoolStats();
-
-    res.status(200).json({
-      pool: poolStats,
-      health: {
-        status: poolStats.totalCount > 0 ? 'healthy' : 'unhealthy',
-        activeConnections: poolStats.totalCount - poolStats.idleCount,
-        idleConnections: poolStats.idleCount,
-        totalConnections: poolStats.totalCount,
-      },
-    });
-  } catch (error) {
-    console.error('[Monitoring] Database error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch database stats' });
-  }
-});
-
-/**
- * GET /api/monitoring/sidecar
- * Get Rust sidecar status and metrics
- */
-adminRouter.get('/sidecar', async (req: Request, res: Response) => {
-  try {
-    const userId = req.user!.id;
-
-    logger.info('Monitoring sidecar accessed', { userId });
-
-    const health = await rustBridge.healthCheck();
-    const metrics = rustBridge.getMetrics();
-
-    res.status(200).json({
-      health,
-      metrics: {
-        ...metrics,
-        sidecar_unreachable: metrics.sidecarUnreachableCount,
-      },
-      status: health.status === 'ok' ? 'healthy' : 'unhealthy',
-    });
-  } catch (error) {
-    console.error('[Monitoring] Sidecar error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch sidecar status' });
-  }
-});
-
-/**
- * GET /api/monitoring/sidecar/public
- * Get Rust sidecar status for public consumption (no auth required)
- * This endpoint is used by the frontend to show degraded state to users
- */
-publicRouter.get('/sidecar/public', async (req: Request, res: Response) => {
-  try {
-    const sidecarStatus = await rustBridge.getSidecarStatus();
-    
-    res.status(200).json({
-      status: sidecarStatus.status,
-      last_check: sidecarStatus.lastCheck,
-      unreachable_count: sidecarStatus.unreachableCount,
-      success_rate: sidecarStatus.successRate,
-      average_latency_ms: sidecarStatus.averageLatencyMs,
-    });
-  } catch (error) {
-    console.error('[Monitoring] Public sidecar status error:', error);
-    res.status(200).json({
-      status: 'down',
-      last_check: new Date().toISOString(),
-      unreachable_count: 0,
-      success_rate: 0,
-      average_latency_ms: 0,
-    });
-  }
-});
-
-/**
- * GET /api/monitoring/summary
- * Get overall system summary
- */
-adminRouter.get('/summary', async (req: Request, res: Response) => {
-  try {
-    const userId = req.user!.id;
-
-    logger.info('Monitoring summary accessed', { userId });
-
-    const poolStats = getPoolStats();
-    const rustHealth = await rustBridge.healthCheck().catch(() => ({ status: 'error' }));
-    const rustMetrics = rustBridge.getMetrics();
-
-    const recentMetrics = performanceMetrics.slice(-100);
-    const avgDuration = recentMetrics.length > 0
-      ? recentMetrics.reduce((sum, m) => sum + m.duration, 0) / recentMetrics.length
-      : 0;
-
-    res.status(200).json({
+    res.json({
+      deviceId,
       timestamp: new Date().toISOString(),
-      system: {
-        uptime: process.uptime(),
-        memory: process.memoryUsage(),
-        node_version: process.version,
-        platform: process.platform,
-      },
-      database: {
-        status: poolStats.totalCount > 0 ? 'healthy' : 'unhealthy',
-        connections: poolStats,
-      },
-      rust_sidecar: {
-        status: rustHealth.status === 'ok' ? 'healthy' : 'unhealthy',
-        metrics: rustMetrics,
-      },
-      performance: {
-        avg_response_time_ms: avgDuration.toFixed(2),
-        recent_requests: recentMetrics.length,
-        error_rate: recentMetrics.length > 0
-          ? ((recentMetrics.filter(m => m.status >= 400).length / recentMetrics.length) * 100).toFixed(2)
-          : '0',
-      },
-      logs: {
-        recent_errors: errorLogs.length,
-        max_stored: MAX_ERROR_LOGS,
+      verification: {
+        failureCount: stats.failureCount,
+        lastFailure: stats.lastFailure ? new Date(stats.lastFailure).toISOString() : null,
+        isBlocked: stats.isBlocked,
+        blockedUntil: stats.blockedUntil,
       },
     });
-  } catch (error) {
-    console.error('[Monitoring] Summary error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch summary' });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ Device metrics error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
   }
 });
 
-// Helper function to calculate percentiles
-function calculatePercentile(values: number[], percentile: number): number {
-  if (values.length === 0) return 0;
-  const sorted = [...values].sort((a, b) => a - b);
-  const index = Math.ceil((percentile / 100) * sorted.length) - 1;
-  return sorted[Math.max(0, index)];
-}
+// ============================================
+// GET /api/monitoring/redis
+// Redis connection and performance metrics
+// ============================================
 
-// Mount both routers
-router.use('/', publicRouter);
-router.use('/', adminRouter);
+router.get('/redis', async (req: Request, res: Response) => {
+  try {
+    const health = await checkRedisHealth();
 
-// Export functions to allow other parts of the app to log metrics
-export function logPerformanceMetric(endpoint: string, duration: number, status: number) {
-  performanceMetrics.push({
-    timestamp: new Date().toISOString(),
-    endpoint,
-    duration,
-    status,
-  });
-
-  if (performanceMetrics.length > MAX_PERFORMANCE_METRICS) {
-    performanceMetrics.shift();
+    res.json({
+      timestamp: new Date().toISOString(),
+      status: health.status,
+      latencyMs: health.latency_ms,
+      error: health.error,
+    });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ Redis metrics error:', error);
+    res.status(500).json({
+      status: 'unhealthy',
+      error: error.message,
+    });
   }
-}
+});
 
-export function logError(level: string, message: string, context?: Record<string, any>) {
-  errorLogs.push({
-    timestamp: new Date().toISOString(),
-    level,
-    message,
-    context,
-  });
+// ============================================
+// GET /api/monitoring/r2
+// R2 storage health check
+// ============================================
 
-  if (errorLogs.length > MAX_ERROR_LOGS) {
-    errorLogs.shift();
+router.get('/r2', async (req: Request, res: Response) => {
+  try {
+    const health = await checkR2Health();
+
+    res.json({
+      timestamp: new Date().toISOString(),
+      status: health.status,
+      bucket: health.bucket,
+      error: health.error,
+    });
+  } catch (error: any) {
+    console.error('[Monitoring] ❌ R2 metrics error:', error);
+    res.status(500).json({
+      status: 'unhealthy',
+      error: error.message,
+    });
   }
-}
+});
 
 export default router;

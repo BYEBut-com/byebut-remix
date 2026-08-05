@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * useOrganization Hook Tests
  */

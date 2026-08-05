@@ -14,7 +14,7 @@ import express, { Request, Response } from 'express';
 import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler, ConflictError, UnauthorizedError } from '../middleware/errorHandler.js';
-import { validateBody, schemas } from '../middleware/validation.js';
+import { validateBody, schemas, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 
 const router = express.Router();

@@ -38,19 +38,19 @@ router.post('/', validateBody(schemas.createOrganization), async (req: Request, 
     const { name, segment, taxId, address } = req.body;
     const userId = req.user!.id;
 
-    // Generar slug desde name si no se proporciona
-    const finalSlug = slug || name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    // Generar slug desde name
+    const finalSlug = name.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
 
     // Usar la función create_organization_with_owner
     const { data, error } = await supabaseAdmin.rpc('create_organization_with_owner', {
       p_name: name.trim(),
       p_slug: finalSlug,
-      p_plan_tier: plan_tier || 'free',
-      p_industry: industry || null,
-      p_size: size || 1,
-      p_country: country || 'UY',
-      p_timezone: timezone || 'America/Montevideo',
-      p_settings: settings || {}
+      p_plan_tier: 'free',
+      p_industry: segment || null,
+      p_size: 1,
+      p_country: 'UY',
+      p_timezone: 'America/Montevideo',
+      p_settings: {},
     });
 
     if (error) {

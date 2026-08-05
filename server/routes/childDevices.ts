@@ -93,7 +93,7 @@ const heartbeatRateLimiter = rateLimit({
     const deviceId = req.params?.device_id;
     return typeof deviceId === 'string' && deviceId.length > 0
       ? `hb:${deviceId}`
-      : `hb:ip:${ipKeyGenerator(req)}`;
+      : `hb:ip:${ipKeyGenerator(req as any)}`;
   },
   handler: (req: Request, res: Response): void => {
     const deviceId = (req.params?.device_id as string) ?? 'unknown';

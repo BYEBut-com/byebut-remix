@@ -55,21 +55,18 @@ router.get('/decisions', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/swarm/decisions/history
-// Get historical decisions with pagination
 router.get('/decisions/history', async (req: Request, res: Response) => {
-  try {
-    const tenantId = getTenantId(req);
-    const limit = parseInt(req.query.limit as string) || 50;
-    const offset = parseInt(req.query.offset as string) || 0;
+  const tenantId = getTenantId(req);
+  const limit = parseInt(req.query.limit as string) || 50;
+  const offset = parseInt(req.query.offset as string) || 0;
 
+  try {
     // Get all decisions (both remote and local)
     const result = await rustBridge.getSwarmDecisions(tenantId);
     const remoteDecisions = Array.isArray((result as { decisions?: unknown[] }).decisions)
       ? (result as { decisions: unknown[] }).decisions
       : [];
     
-    const localDecisions = getDecisions(tenantId);
     const allDecisions = mergeDecisionLists(tenantId, remoteDecisions);
 
     // Sort by created_at_ms descending (newest first)
@@ -77,19 +74,15 @@ router.get('/decisions/history', async (req: Request, res: Response) => {
       (b.created_at_ms || 0) - (a.created_at_ms || 0)
     );
 
-    // Apply pagination
-    const paginatedDecisions = sortedDecisions.slice(offset, offset + limit);
-
     return res.json({
       tenant_id: tenantId,
       total: allDecisions.length,
       limit,
       offset,
-      decisions: paginatedDecisions,
+      decisions: sortedDecisions.slice(offset, offset + limit),
     });
   } catch (error) {
     console.error('Swarm decisions history failed:', error);
-    const tenantId = getTenantId(req);
     const local = getDecisions(tenantId);
     return res.json({
       tenant_id: tenantId,

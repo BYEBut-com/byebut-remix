@@ -22,6 +22,7 @@ export type AuditEventType =
   | 'unauthorized_access'
   | 'consent_accepted'
   | 'consent_revoked'
+  | 'consent_opposed'
   | 'data_exported'
   | 'deletion_requested'
   | 'deletion_cancelled'

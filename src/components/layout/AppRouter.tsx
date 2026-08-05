@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, useNavigate } from 'react-router-dom';
 import { paymentsApi } from '../../lib/api';
 import { RequireAuth } from '../RequireAuth';
 import { isFeatureEnabled } from '../../lib/featureFlags';
@@ -24,6 +24,7 @@ const SchoolSetupWizard = lazy(() => import('../school/SchoolSetupWizard'));
 const SchoolAdminDashboard = lazy(() => import('../school/SchoolAdminDashboard'));
 const SchoolClassroomPanel = lazy(() => import('../school/SchoolClassroomPanel'));
 const SchoolStudentAgent = lazy(() => import('../../pages/SchoolStudentAgent'));
+const AuthCallback = lazy(() => import('../AuthCallback'));
 
 interface AppRouterProps {
   currentView: string;
@@ -197,6 +198,12 @@ export default function AppRouter({
         <Route 
           path="/auth" 
           element={<AuthenticationSystem onAuthSuccess={() => setCurrentView('dual-landing')} currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
+        />
+        
+        {/* Auth Callback - OAuth redirect handler */}
+        <Route 
+          path="/auth/callback" 
+          element={<AuthCallback onSuccess={() => setCurrentView('dashboard')} />} 
         />
         
         {/* Admin/Developer tools - PROTECTED */}

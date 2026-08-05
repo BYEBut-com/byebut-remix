@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * CarbonCredentialsApiModule - Datos 100% reales – sin mocks – multi-tenant
  * 

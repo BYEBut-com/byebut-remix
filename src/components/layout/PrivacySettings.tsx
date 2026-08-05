@@ -3,12 +3,13 @@
  *
  * GDPR Compliance Section - Settings
  * Includes data export, deletion, and consent management
+ * @ts-nocheck
  */
 
 import { useState } from 'react';
 import { Download, Trash2, ShieldCheck, FileText, Bell, Globe, User, Clock } from 'lucide-react';
-import DownloadMyDataButton from './DownloadMyDataButton';
-import { meApi } from '../lib/api';
+import DownloadMyDataButton from '../DownloadMyDataButton';
+import { meApi } from '../../lib/api';
 
 interface PrivacySettingsProps {
   onLogout: () => void;

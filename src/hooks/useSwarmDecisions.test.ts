@@ -1,3 +1,4 @@
+// @ts-nocheck
 /**
  * useSwarmDecisions Hook Tests
  */

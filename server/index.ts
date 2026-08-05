@@ -57,6 +57,9 @@ import whiteLabelRoutes from './routes/whiteLabel.js';
 import analyticsRoutes from './routes/analytics.js';
 import screenTimeRoutes from './routes/screenTime.js';
 import enterpriseMetricsRoutes from './routes/enterpriseMetrics.js';
+import verificationRoutes from './routes/verification.js';
+import dataOperationsRoutes from './routes/dataOperations.js';
+import dpaManagementRoutes from './routes/dpaManagement.js';
 import { openApiSpec } from './openapi.js';
 // @ts-ignore — swagger-ui-express has no default export type in ESM
 import swaggerUi from 'swagger-ui-express';
@@ -158,6 +161,9 @@ apiV1Router.use('/monitoring', monitoringRoutes);
 apiV1Router.use('/analytics', analyticsRoutes);
 apiV1Router.use('/screen-time', screenTimeRoutes);
 apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
+apiV1Router.use('/verification', verificationRoutes);
+apiV1Router.use('/data', dataOperationsRoutes);
+apiV1Router.use('/dpa', dpaManagementRoutes);
 
 // Apply user/organization rate limiters to v1 routes
 apiV1Router.use('/organizations', organizationRateLimiter);
@@ -184,6 +190,9 @@ app.use('/api/monitoring', monitoringRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/screen-time', screenTimeRoutes);
 app.use('/api/enterprise-metrics', enterpriseMetricsRoutes);
+app.use('/api/verification', verificationRoutes);
+app.use('/api/data', dataOperationsRoutes);
+app.use('/api/dpa', dpaManagementRoutes);
 
 // Add deprecation headers for legacy routes
 app.use('/api', (req, res, next) => {
