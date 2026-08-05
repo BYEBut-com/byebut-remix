@@ -81,22 +81,33 @@ export function sha256Buffer(buffer: Buffer): string {
 }
 
 /**
- * Compute SHA-256 checksum of a file stream
+ * Compute SHA-256 checksum of a file stream or buffer
  * Returns promise with hex-encoded hash
+ * 
+ * @param input - Readable stream or Buffer
+ * @returns Promise<string> - SHA-256 hash as hex string
  */
-export async function computeFileChecksum(stream: Readable): Promise<string> {
+export async function computeFileChecksum(
+  input: Readable | Buffer
+): Promise<string> {
+  // If it's a buffer, hash directly
+  if (Buffer.isBuffer(input)) {
+    return sha256Buffer(input);
+  }
+
+  // Otherwise, it's a stream
   return new Promise((resolve, reject) => {
     const hash = crypto.createHash('sha256');
     
-    stream.on('data', (chunk) => {
+    input.on('data', (chunk) => {
       hash.update(chunk);
     });
     
-    stream.on('end', () => {
+    input.on('end', () => {
       resolve(hash.digest('hex'));
     });
     
-    stream.on('error', (error) => {
+    input.on('error', (error) => {
       reject(error);
     });
   });

@@ -149,12 +149,54 @@ router.post('/send-verification-email', async (req: Request, res: Response) => {
         `,
       };
       
-      try {
-        await sgMail.send(msg);
-        logger.info('[Consent] Verification email sent', { email, consentType });
-      } catch (sendError) {
-        logger.error('[Consent] Failed to send verification email', sendError, { email });
-        // Continue anyway - verification code is still stored
+      // Send email with exponential retry
+      const maxRetries = 3;
+      let lastError: any;
+      
+      for (let attempt = 0; attempt < maxRetries; attempt++) {
+        try {
+          await sgMail.send(msg);
+          logger.info('[Consent] Verification email sent', { email, consentType, attempt: attempt + 1 });
+          lastError = null;
+          break; // Success - exit retry loop
+        } catch (sendError) {
+          lastError = sendError;
+          const retryDelay = Math.pow(2, attempt) * 1000; // Exponential backoff: 1s, 2s, 4s
+          
+          if (attempt < maxRetries - 1) {
+            logger.warn('[Consent] Email send failed, retrying', { 
+              email, 
+              attempt: attempt + 1,
+              nextRetryMs: retryDelay,
+              error: sendError,
+            });
+            // Wait before retrying
+            await new Promise(resolve => setTimeout(resolve, retryDelay));
+          } else {
+            logger.error('[Consent] Email send failed after all retries', { 
+              email, 
+              attempts: maxRetries,
+              error: sendError,
+            });
+          }
+        }
+      }
+      
+      if (lastError) {
+        // Log this as a failed email send but don't block verification code generation
+        await supabaseAdmin.from('audit_log').insert({
+          event_type: 'email_send_failed',
+          event_timestamp: new Date().toISOString(),
+          actor_type: 'system',
+          resource_type: 'email_verification',
+          action: 'send_email',
+          additional_metadata: {
+            email,
+            consent_type: consentType,
+            error_message: (lastError as Error).message,
+            max_retries: maxRetries,
+          },
+        });
       }
     } else {
       logger.info('[Consent] Email NOT sent (SendGrid not configured)', { email, code });
