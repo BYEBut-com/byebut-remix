@@ -126,12 +126,13 @@ router.post(
  */
 router.post(
   '/login',
-  validateBody([
-    rules.email('email'),
-    rules.string('password', true, 1, 255),
-  ]),
   asyncHandler(async (req: Request, res: Response) => {
     const { email, password } = req.body;
+    
+    // Validación básica manual
+    if (!email || !password) {
+      throw new Error('Email and password are required');
+    }
 
     const { data, error } = await supabaseAdmin.auth.signInWithPassword({
       email: email.trim().toLowerCase(),

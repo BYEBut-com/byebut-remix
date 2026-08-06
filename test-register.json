@@ -1,8 +1,5 @@
 {
-  "email": "test-trigger-fix@byebut-test.com",
-  "password": "TestPassword123!",
-  "metadata": {
-    "full_name": "Test User",
-    "user_type": "family"
-  }
+  "email": "test-auth-fix@byebut.com",
+  "password": "Test1234!",
+  "displayName": "Test User Auth Fix"
 }

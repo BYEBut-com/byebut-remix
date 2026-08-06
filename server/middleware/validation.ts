@@ -66,18 +66,15 @@ class RulesBuilder {
   }
 }
 
-export const rules = new Proxy({} as Record<string, any>, {
-  get: (target, prop) => {
-    if (prop === 'string') return (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().string(name, req, min, max).build();
-    if (prop === 'number') return (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().number(name, req, min, max).build();
-    if (prop === 'positiveNumber') return (name: string, req?: boolean) => new RulesBuilder().positiveNumber(name, req).build();
-    if (prop === 'enum') return (name: string, values: string[], req?: boolean) => new RulesBuilder().enum(name, values, req).build();
-    if (prop === 'uuid') return (name: string, req?: boolean) => new RulesBuilder().uuid(name, req).build();
-    if (prop === 'boolean') return (name: string, req?: boolean) => new RulesBuilder().boolean(name, req).build();
-    if (prop === 'email') return (name: string, req?: boolean) => new RulesBuilder().email(name, req).build();
-    return undefined;
-  }
-});
+export const rules = {
+  string: (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().string(name, req, min, max).build(),
+  number: (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().number(name, req, min, max).build(),
+  positiveNumber: (name: string, req?: boolean) => new RulesBuilder().positiveNumber(name, req).build(),
+  enum: (name: string, values: string[], req?: boolean) => new RulesBuilder().enum(name, values, req).build(),
+  uuid: (name: string, req?: boolean) => new RulesBuilder().uuid(name, req).build(),
+  boolean: (name: string, req?: boolean) => new RulesBuilder().boolean(name, req).build(),
+  email: (name: string, req?: boolean) => new RulesBuilder().email(name, req).build(),
+};
 
 /**
  * Converts an array of rules (old API) to a single Zod schema

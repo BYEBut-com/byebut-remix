@@ -92,6 +92,9 @@ export function group(groupType: string, groupKey: string, traits?: Record<strin
 
 async function relayEvent(event: string, properties?: Record<string, unknown>): Promise<void> {
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000); // 5 second timeout
+    
     await fetch(`${API_BASE}/api/analytics/event`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -101,9 +104,16 @@ async function relayEvent(event: string, properties?: Record<string, unknown>): 
         properties,
       }),
       keepalive: true, // ensures delivery even if page unloads
+      signal: controller.signal,
     });
-  } catch {
-    // analytics relay failures are always silent
+    
+    clearTimeout(timeoutId);
+  } catch (error) {
+    // analytics relay failures are always silent - ad-blockers will block these requests
+    // and that's expected behavior
+    if (error instanceof Error && error.name !== 'AbortError') {
+      // Silent fail for all other errors
+    }
   }
 }
 

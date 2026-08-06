@@ -61,6 +61,7 @@ import verificationRoutes from './routes/verification.js';
 import dataOperationsRoutes from './routes/dataOperations.js';
 import dpaManagementRoutes from './routes/dpaManagement.js';
 import deviceUpdatesRoutes from './routes/deviceUpdates.js';
+import gamificationEventsRoutes from './routes/gamificationEvents.js';
 import { openApiSpec } from './openapi.js';
 // @ts-ignore — swagger-ui-express has no default export type in ESM
 import swaggerUi from 'swagger-ui-express';
@@ -132,7 +133,7 @@ app.use(cors({
     return callback(new Error(`CORS: Origin '${origin}' not allowed`));
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'X-Tenant-ID'],
+  allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'X-Tenant-ID', 'sentry-trace', 'baggage'],
   credentials: true,
 }));
 
@@ -424,6 +425,10 @@ app.use('/api/organizations', organizationRoutes);
 app.use('/api/devices', deviceRoutes);
 app.use('/api/child-devices', childDevicesRoutes);
 app.use('/api/schedules', schedulesRoutes);
+
+// Simulator endpoints - PROTECTED: All environments with authentication
+// Gamification endpoints for family challenges, habits, rewards, messages, quests, medals, and state
+// All routes require authentication via individual middleware in each route file
 app.use('/api/simulator/challenges', challengeRoutes);
 app.use('/api/simulator/habits', habitRoutes);
 app.use('/api/simulator/rewards', rewardRoutes);
@@ -431,6 +436,11 @@ app.use('/api/simulator/messages', messageRoutes);
 app.use('/api/simulator/quests', questRoutes);
 app.use('/api/simulator/medals', medalRoutes);
 app.use('/api/simulator', stateRoutes);
+
+// Gamification events endpoints - Device agent integration
+// Receives gamification events from device agents and processes rewards
+app.use('/api/gamification', gamificationEventsRoutes);
+
 // Webhook con su propio limiter (MP puede enviar burst de webhooks)
 app.use('/api/payments/webhook', webhookRateLimiter);
 app.use('/api/payments', paymentRoutes);

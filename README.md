@@ -4,29 +4,49 @@
 
 ## 📚 Documentation
 
-**⚠️ IMPORTANT:** All documentation has been reorganized professionally. Do NOT rely on old .md files in root - they have been archived or removed.
+**⭐ START HERE:** [📖 docs/README.md](docs/README.md) — Índice maestro con quick start por rol (CEO, Dev, Legal, Product)
+
+**Actualización (6 Agosto 2026):** Documentación consolidada desde 67 .md en root → 30 en /docs/ (+57% reducción de ruido). Todos los snapshots obsoletos fueron borrados.
 
 ### 📖 Documentation Structure
 
 ```
 docs/
-├── architecture/     # System architecture, diagrams, security guidelines
-├── api/             # API documentation, endpoints, contracts
-├── guides/          # Implementation guides, tutorials, how-to
-├── legal/           # GDPR, privacy, compliance documentation
-├── roadmap/         # Roadmap, technical debt, TODO
-└── operations/      # Deployment, accounts, services configuration
+├── audit/          # Auditoría, decisiones, roadmap (⭐ CEO: START HERE)
+├── architecture/   # Diseño técnico y decisiones de arquitectura
+├── testing/        # Estrategia y guías de testing
+├── deployment/     # Deployment, releases, operaciones
+├── landing/        # Landing page (legacy HTML; nuevo: /landing-next/)
+├── security/       # Seguridad, compliance, GDPR
+├── changes/        # Code reviews y refactors importantes
+├── analysis/       # Análisis de producto, estrategia
+├── integrations/   # Third-party: MercadoPago, Stripe, OAuth
+├── api/           # API documentation
+├── legal/         # Legal, GDPR, compliance docs
+├── operations/    # Setup, deployment, operaciones
+├── roadmap/       # Technical roadmap y planning
+└── rust-implementation/ # Rust sidecar specifics
 ```
 
-### Quick Links
+### ⚡ Quick Links by Role
 
-- **Architecture**: [System Architecture](docs/architecture/) | [Security Guidelines](docs/architecture/SECURITY_GUIDELINES.md)
-- **API**: [Backend API](docs/api/) | [Frontend Components](docs/ARCHITECTURE_FRONTEND.md)
-- **Guides**: [Enforcement PWA](docs/guides/DOCS_ENFORCEMENT_PWA.md) | [Device Agent](docs/guides/DEVICE_AGENT_V0.1_FULL_IMPLEMENTATION.md)
-- **Legal**: [GDPR Compliance](docs/legal/AUDITORIA_GDPR_BYEBUT.md) | [Privacy Summary](docs/legal/RESUMEN_EJECUTIVO_PRIVACIDAD.md)
-- **Roadmap**: [TODO](docs/roadmap/TODO.md) | [Technical Debt](docs/roadmap/TECHNICAL_DEBT_AND_ROADMAP.md)
-- **Operations**: [Accounts & Services](docs/operations/DECISION_CUENTAS_Y_SERVICIOS.md)
-- **Deployment**: [Vercel Deployment Guide](docs/VERCEL_DEPLOYMENT_GUIDE.md) | [Deployment Session Log](docs/DEPLOYMENT_SESSION_2026-08-04.md)
+**👨‍💼 CEO/Founder:**
+- Start: [Auditoría Ejecutiva](docs/audit/02-executive-summary.md) (5 min)
+- Action: [Acciones Inmediatas](docs/audit/05-immediate-actions.md) (10 min)
+
+**👨‍💻 Developer:**
+- Start: [Architecture](docs/architecture/) (20 min)
+- Build: [Local Development](docs/operations/LOCAL_DEVELOPMENT_NO_DOCKER.md)
+- Test: [Testing Strategy](docs/testing/TESTING_STRATEGY.md)
+
+**⚖️ Legal/Compliance:**
+- Start: [GDPR Status](docs/legal/LEGAL_COMPLIANCE_STATUS.md) (10 min)
+- Deep Dive: [RoPA](docs/legal/RoPA.md) + [DPIA](docs/legal/DPIA.md)
+
+**📊 Product/Marketing:**
+- Overview: [Component Cheatsheet](docs/analysis/00-component-cheatsheet.md)
+- Positioning: [vs Competencia](docs/analysis/POSICIONAMIENTO_VS_COMPETENCIA.md)
+- Revenue: [MercadoPago Setup](docs/integrations/MERCADOPAGO_INTEGRATION.md)
 
 ## 🚀 Quick Start
 

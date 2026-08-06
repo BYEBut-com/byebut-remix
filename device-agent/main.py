@@ -322,6 +322,19 @@ class DeviceAgent:
                 logger.info("Network was blocked, now unblocking after successful heartbeat")
                 self.unblock_network()
             
+            # Report successful heartbeat as positive behavior (occasional reward)
+            # Only report occasionally to avoid spamming (every ~10 heartbeats = ~5 minutes)
+            if hasattr(self, '_heartbeat_count'):
+                self._heartbeat_count += 1
+            else:
+                self._heartbeat_count = 1
+            
+            if self._heartbeat_count % 10 == 0:
+                self.report_gamification_event('positive_behavior', {
+                    'reason': 'consistent_heartbeat',
+                    'heartbeat_count': self._heartbeat_count
+                })
+            
             return True
             
         except requests.exceptions.RequestException as e:
@@ -593,6 +606,65 @@ class DeviceAgent:
             logger.warning(f"Domain unblocking not implemented for platform: {self.platform}")
             return False
     
+    def report_gamification_event(self, event_type: str, data: dict = None) -> bool:
+        """Report gamification events to backend for XP/coins rewards
+        
+        Args:
+            event_type: Type of event ('screen_time_respected', 'curfew_complied', 
+                        'healthy_break_taken', 'content_filtered', 'positive_behavior')
+            data: Optional additional data about the event
+        
+        Returns:
+            bool: True if event was reported successfully, False otherwise
+        """
+        if not self.device_id or not self.device_token:
+            logger.warning("Cannot report gamification event: device not registered")
+            return False
+        
+        valid_event_types = [
+            'screen_time_respected',
+            'curfew_complied', 
+            'healthy_break_taken',
+            'content_filtered',
+            'positive_behavior'
+        ]
+        
+        if event_type not in valid_event_types:
+            logger.warning(f"Invalid gamification event type: {event_type}")
+            return False
+        
+        url = f"{self.backend_url}/api/gamification/events"
+        headers = {
+            'Authorization': f'Bearer {self.device_token}',
+            'Content-Type': 'application/json'
+        }
+        
+        payload = {
+            'device_id': self.device_id,
+            'event_type': event_type,
+            'timestamp': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+            'data': data or {}
+        }
+        
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=10)
+            response.raise_for_status()
+            result = response.json()
+            
+            if result.get('success'):
+                if result.get('reward_applied'):
+                    logger.info(f"Gamification reward applied: {event_type} (+{result.get('xp_rewarded', 0)} XP, +{result.get('coins_rewarded', 0)} coins)")
+                else:
+                    logger.info(f"Gamification event received (cooldown active): {event_type}")
+                return True
+            else:
+                logger.warning(f"Gamification event not processed: {result.get('message', 'Unknown reason')}")
+                return False
+                
+        except requests.exceptions.RequestException as e:
+            logger.warning(f"Failed to report gamification event: {e}")
+            return False
+    
     def check_and_apply_enforcement(self) -> None:
         """Check enforcement rules and apply if changed using real enforcement"""
         rules = self.fetch_enforcement_rules()
@@ -623,7 +695,15 @@ class DeviceAgent:
         # Apply domain filtering if rules changed
         if blocked_domains and self.platform == 'windows' and self.windows_enforcement:
             logger.info(f"Applying domain filtering for {len(blocked_domains)} domains")
+            blocked_count = len(blocked_domains)
             self.block_domains(blocked_domains)
+            
+            # Report content filtering as gamification event
+            if blocked_count > 0:
+                self.report_gamification_event('content_filtered', {
+                    'domains_blocked': blocked_count,
+                    'reason': 'domain_filtering'
+                })
         elif not blocked_domains and self.platform == 'windows' and self.windows_enforcement:
             logger.info("Removing domain filtering")
             self.unblock_domains()
@@ -632,6 +712,26 @@ class DeviceAgent:
         # This would be extended when backend supports app-specific rules
         if rules_data.get('blocked_apps'):
             self._apply_app_blocking(rules_data.get('blocked_apps', []))
+        
+        # Check for curfew compliance and report gamification event
+        curfew_start = rules_data.get('curfew_start')
+        curfew_end = rules_data.get('curfew_end')
+        if curfew_start and curfew_end:
+            current_hour = time.localtime().tm_hour
+            # If we're in curfew time and device is properly blocked, report compliance
+            curfew_start_hour = int(curfew_start.split(':')[0])
+            curfew_end_hour = int(curfew_end.split(':')[0])
+            
+            # Check if current time is within curfew range
+            in_curfew_period = self._is_time_in_curfew(current_hour, curfew_start_hour, curfew_end_hour)
+            
+            if in_curfew_period and new_status == 'paused':
+                # Device is properly blocked during curfew - report compliance
+                self.report_gamification_event('curfew_complied', {
+                    'curfew_start': curfew_start,
+                    'curfew_end': curfew_end,
+                    'current_hour': current_hour
+                })
     
     def _apply_app_blocking(self, blocked_apps: list) -> None:
         """Apply application blocking for specific executables"""
@@ -648,6 +748,24 @@ class DeviceAgent:
                     logger.error(f"Failed to block application: {app_path}")
             else:
                 logger.warning(f"Application not found: {app_path}")
+    
+    def _is_time_in_curfew(self, current_hour: int, start_hour: int, end_hour: int) -> bool:
+        """Check if current time is within curfew period
+        
+        Args:
+            current_hour: Current hour (0-23)
+            start_hour: Curfew start hour (0-23)
+            end_hour: Curfew end hour (0-23)
+        
+        Returns:
+            bool: True if current time is within curfew period
+        """
+        if start_hour < end_hour:
+            # Simple case: curfew within same day (e.g., 22:00 - 07:00 doesn't apply here)
+            return start_hour <= current_hour < end_hour
+        else:
+            # Overnight curfew (e.g., 22:00 - 07:00)
+            return current_hour >= start_hour or current_hour < end_hour
 
     def check_for_updates(self) -> bool:
         """Check for agent updates from backend"""

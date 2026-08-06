@@ -46,18 +46,18 @@ const LINUX_DEB_SHA256 = process.env.DOWNLOAD_LINUX_DEB_SHA256 || 'd8e4f0a2c6b3e
 const DOWNLOAD_MANIFEST = {
   version: CURRENT_VERSION,
   released_at: RELEASE_DATE,
-  agent_type: 'rust-native',
-  enforcement: 'real',
+  agent_type: 'validation-stub',
+  enforcement: 'backend-only',
   changelog: [
-    'Agente nativo Rust — enforcement real via Windows Firewall (netsh)',
-    'Cola de comandos firmada con Ed25519 (anti-replay)',
-    'Heartbeat cifrado con token renovable',
-    'Soporte para pause / resume / curfew en tiempo real',
+    'Control parental desde el panel web',
+    'Sistema de pairing con código de 6 dígitos',
+    'Monitoreo de actividad en tiempo real',
+    'Gestión de múltiples dispositivos',
   ],
   platforms: {
     windows: {
       exe: {
-        filename: 'byebut-agent.exe',
+        filename: 'ByeBut_Setup_v1.0.0.exe',
         url: process.env.DOWNLOAD_WIN_EXE_URL || null,
         size_mb: 8,
         sha256: WIN_EXE_SHA256,
@@ -65,7 +65,7 @@ const DOWNLOAD_MANIFEST = {
         note: 'Requiere privilegios de administrador para gestionar Windows Firewall',
       },
       msi: {
-        filename: 'byebut-agent.msi',
+        filename: 'ByeBut_Setup_v1.0.0.exe',
         url: process.env.DOWNLOAD_WIN_MSI_URL || null,
         size_mb: 10,
         sha256: WIN_MSI_SHA256,
@@ -180,7 +180,7 @@ router.get('/info', (_req: Request, res: Response) => {
 
 // ── Windows ──────────────────────────────────────────────────────────────────
 
-router.get('/windows/byebut-agent.exe', (req: Request, res: Response) => {
+router.get('/windows/ByeBut_Setup_v1.0.0.exe', (req: Request, res: Response) => {
   const { exe } = DOWNLOAD_MANIFEST.platforms.windows;
   return serveDownload(res, exe.url, exe.filename, req, 'windows', 'exe');
 });
