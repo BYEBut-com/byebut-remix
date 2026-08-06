@@ -15,6 +15,8 @@
     "clean:all": "rm -rf dist node_modules .vite coverage playwright-report e2e-test-results",
     "type-check": "tsc --noEmit",
     "test": "vitest",
+    "test:mercadopago": "vitest server/tests/mercadoPago.e2e.test.ts --run",
+    "test:mercadopago:watch": "vitest server/tests/mercadoPago.e2e.test.ts",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
