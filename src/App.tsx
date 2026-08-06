@@ -154,6 +154,11 @@ export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Scroll to top on route change
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   const viewFromPath = (path: string): string => {
     const cleanPath = path.replace(/^\//, '');
     switch (cleanPath) {
@@ -181,6 +186,17 @@ export default function App() {
       case 'faq': return 'faq';
       case 'consent-guide': return 'consent-guide';
       case 'privacy-center': return 'privacy-center';
+      case 'about': return 'about';
+      case 'blog': return 'blog';
+      case 'careers': return 'careers';
+      case 'contact': return 'contact';
+      case 'docs': return 'docs';
+      case 'help': return 'help';
+      case 'community': return 'community';
+      case 'status': return 'status';
+      case 'features': return 'features';
+      case 'pricing': return 'pricing';
+      case 'download': return 'download';
       default: return 'dual-landing';
     }
   };

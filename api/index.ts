@@ -43,7 +43,7 @@ export default async (req: any, res: any) => {
     if (allowedOrigin) {
       res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-ID');
+      res.setHeader('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Tenant-ID, sentry-trace, baggage');
       res.setHeader('Access-Control-Allow-Credentials', allowedOrigin !== '*' ? 'true' : 'false');
       res.setHeader('Access-Control-Max-Age', '86400');
       res.status(204).end();

@@ -1,12 +1,12 @@
 /**
  * ByeBut Remix - useSimulatorAPI Hook
  *
- * Bridges ProductSimulator state with backend API.
- * - Fetches from API on mount (backend required)
- * - Syncs changes to API only
- * - Provides all state/mutations needed by ProductSimulator
+ * DEPRECATED: This hook was used for the demo ProductSimulator component.
+ * The real gamification system now uses useGamification hook and the production
+ * gamification endpoints implemented in Plan P2.
  *
- * NOTE: ProductSimulator is a DEMO component located in src/components/demos/
+ * This file is kept for backward compatibility with existing tests.
+ * Consider removing after confirming tests are updated to use useGamification.
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';

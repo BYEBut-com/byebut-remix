@@ -5,24 +5,17 @@ import { paymentsApi } from '../../lib/api';
 import { RequireAuth } from '../RequireAuth';
 import { isFeatureEnabled } from '../../lib/featureFlags';
 
-// Lazy loaded components
-const DualSegmentLanding = lazy(() => import('../DualSegmentLanding'));
-const CorporateLanding = lazy(() => import('../CorporateLanding'));
+// Lazy loaded components — FAMILIA ONLY (archived segments commented out)
 const FamilyDashboard = lazy(() => import('../FamilyDashboard'));
-const CorporateDashboard = lazy(() => import('../CorporateDashboard'));
-const CorporateThankYou = lazy(() => import('../CorporateThankYou'));
-const EnterpriseSegmentDashboard = lazy(() => import('../EnterpriseSegmentDashboard'));
 const AuthenticationSystem = lazy(() => import('../AuthenticationSystem'));
-const SwarmControlPanel = lazy(() => import('../SwarmControlPanel'));
 const ChildAgent = lazy(() => import('../../pages/ChildAgent'));
-const LegalDocumentViewer = lazy(() => import('../LegalDocumentViewer'));
 const PrivacyCenter = lazy(() => import('../PrivacyCenter'));
-const SchoolLanding = lazy(() => import('../SchoolLanding'));
-const SchoolSetupWizard = lazy(() => import('../school/SchoolSetupWizard'));
-const SchoolAdminDashboard = lazy(() => import('../school/SchoolAdminDashboard'));
-const SchoolClassroomPanel = lazy(() => import('../school/SchoolClassroomPanel'));
-const SchoolStudentAgent = lazy(() => import('../../pages/SchoolStudentAgent'));
 const AuthCallback = lazy(() => import('../AuthCallback'));
+
+// Archived components (no longer in active routes)
+// const DualSegmentLanding = lazy(() => import('../archived/DualSegmentLanding')...);
+// const CorporateLanding = lazy(() => import('../archived/CorporateLanding')...);
+// [más archived aquí...]
 
 // Lazy loaded page components
 const About = lazy(() => import('../pages/About'));
