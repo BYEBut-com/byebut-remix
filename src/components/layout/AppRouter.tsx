@@ -8,8 +8,6 @@ import { isFeatureEnabled } from '../../lib/featureFlags';
 // Lazy loaded components
 const DualSegmentLanding = lazy(() => import('../DualSegmentLanding'));
 const CorporateLanding = lazy(() => import('../CorporateLanding'));
-const ProductSimulator = lazy(() => import('../demos/ProductSimulator'));
-const SimulatorDemo = lazy(() => import('../demos/SimulatorDemo'));
 const FamilyDashboard = lazy(() => import('../FamilyDashboard'));
 const CorporateDashboard = lazy(() => import('../CorporateDashboard'));
 const CorporateThankYou = lazy(() => import('../CorporateThankYou'));
@@ -25,6 +23,19 @@ const SchoolAdminDashboard = lazy(() => import('../school/SchoolAdminDashboard')
 const SchoolClassroomPanel = lazy(() => import('../school/SchoolClassroomPanel'));
 const SchoolStudentAgent = lazy(() => import('../../pages/SchoolStudentAgent'));
 const AuthCallback = lazy(() => import('../AuthCallback'));
+
+// Lazy loaded page components
+const About = lazy(() => import('../pages/About'));
+const Blog = lazy(() => import('../pages/Blog'));
+const Careers = lazy(() => import('../pages/Careers'));
+const Contact = lazy(() => import('../pages/Contact'));
+const Docs = lazy(() => import('../pages/Docs'));
+const Help = lazy(() => import('../pages/Help'));
+const Community = lazy(() => import('../pages/Community'));
+const Status = lazy(() => import('../pages/Status'));
+const Features = lazy(() => import('../pages/Features'));
+const Pricing = lazy(() => import('../pages/Pricing'));
+const Download = lazy(() => import('../pages/Download'));
 
 interface AppRouterProps {
   currentView: string;
@@ -118,48 +129,13 @@ export default function AppRouter({
           path="/" 
           element={
             <DualSegmentLanding
-              onTryFamily={() => setCurrentView('simulator')}
+              onTryFamily={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
               onTryCorporate={() => setCurrentView('corporate-dashboard')}
               onSubscribeFamily={handleSubscribeFamily}
               onSubscribeCorporate={handleSubscribeCorporate}
               currentLang={currentLang as 'es' | 'en' | 'pt'}
-              onTryDemo={() => setCurrentView('simulator-demo')}
+              onTryDemo={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
             />
-          } 
-        />
-        
-        {/* Simulator and try features - PROTECTED */}
-        {isFeatureEnabled('simulatorDemoEnabled') && (
-          <Route 
-            path="/simulator-demo" 
-            element={
-              <SimulatorDemo 
-                onTryFamily={() => setCurrentView('simulator')}
-                currentLang={currentLang as 'es' | 'en' | 'pt'}
-              />
-            } 
-          />
-        )}
-        <Route 
-          path="/simulator" 
-          element={
-            isFeatureEnabled('simulatorFullAuthRequired') ? (
-              <RequireAuth 
-                fallback={
-                  <DualSegmentLanding
-                    onTryFamily={() => setCurrentView(isFeatureEnabled('simulatorDemoEnabled') ? 'simulator-demo' : 'simulator')}
-                    onTryCorporate={() => setCurrentView('corporate-dashboard')}
-                    onSubscribeFamily={handleSubscribeFamily}
-                    onSubscribeCorporate={handleSubscribeCorporate}
-                    currentLang={currentLang as 'es' | 'en' | 'pt'}
-                  />
-                }
-              >
-                <ProductSimulator />
-              </RequireAuth>
-            ) : (
-              <ProductSimulator />
-            )
           } 
         />
         <Route 
@@ -168,7 +144,7 @@ export default function AppRouter({
             <RequireAuth 
               fallback={
                 <DualSegmentLanding
-                  onTryFamily={() => setCurrentView('simulator-demo')}
+                  onTryFamily={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
                   onTryCorporate={() => setCurrentView('corporate-dashboard')}
                   onSubscribeFamily={handleSubscribeFamily}
                   onSubscribeCorporate={handleSubscribeCorporate}
@@ -192,7 +168,7 @@ export default function AppRouter({
             </RequireAuth>
           } 
         />
-        <Route path="/corporate-thank-you" element={<CorporateThankYou formData={corporateFormData} currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/corporate-thank-you" element={<CorporateThankYou formData={corporateFormData} currentLang={currentLang as 'es' | 'en' | 'pt'} onBackToHome={() => setCurrentView('dual-landing')} />} />
         
         {/* Authentication */}
         <Route 
@@ -213,12 +189,12 @@ export default function AppRouter({
             <RequireAuth 
               fallback={
                 <DualSegmentLanding
-                  onTryFamily={() => setCurrentView('simulator-demo')}
+                  onTryFamily={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
                   onTryCorporate={() => setCurrentView('corporate-dashboard')}
                   onSubscribeFamily={handleSubscribeFamily}
                   onSubscribeCorporate={handleSubscribeCorporate}
                   currentLang={currentLang as 'es' | 'en' | 'pt'}
-                  onTryDemo={() => setCurrentView('simulator-demo')}
+                  onTryDemo={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
                 />
               }
             >
@@ -232,12 +208,12 @@ export default function AppRouter({
             <RequireAuth 
               fallback={
                 <DualSegmentLanding
-                  onTryFamily={() => setCurrentView('simulator-demo')}
+                  onTryFamily={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
                   onTryCorporate={() => setCurrentView('corporate-dashboard')}
                   onSubscribeFamily={handleSubscribeFamily}
                   onSubscribeCorporate={handleSubscribeCorporate}
                   currentLang={currentLang as 'es' | 'en' | 'pt'}
-                  onTryDemo={() => setCurrentView('simulator-demo')}
+                  onTryDemo={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
                 />
               }
             >
@@ -353,18 +329,31 @@ export default function AppRouter({
             </RequireAuth>
           } 
         />
+
+        {/* General Pages */}
+        <Route path="/about" element={<About currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/blog" element={<Blog currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/careers" element={<Careers currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/contact" element={<Contact currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/docs" element={<Docs currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/help" element={<Help currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/community" element={<Community currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/status" element={<Status currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/features" element={<Features currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/pricing" element={<Pricing currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
+        <Route path="/download" element={<Download currentLang={currentLang as 'es' | 'en' | 'pt'} />} />
         
         {/* Fallback for all other routes */}
         <Route 
           path="*" 
           element={
             <DualSegmentLanding
-              onTryFamily={() => setCurrentView('simulator')}
+              onTryFamily={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
               onTryCorporate={() => setCurrentView('corporate-dashboard')}
               onSubscribeFamily={handleSubscribeFamily}
               onSubscribeCorporate={handleSubscribeCorporate}
               currentLang={currentLang as 'es' | 'en' | 'pt'}
-              onTryDemo={() => setCurrentView('simulator-demo')}
+              onTryDemo={() => { window.scrollTo(0, 0); setCurrentView('auth'); }}
             />
           } 
         />

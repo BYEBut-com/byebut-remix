@@ -27,7 +27,7 @@ export default function CorporateLanding({
   // SEO Meta Tags
   useMetaTags({
     title: 'ByeBut Corporativo: Bienestar Digital para Equipos | ROI Garantizado',
-    description: 'Reduce burnout 40%, mejora productividad 25%, cumple ESG en 90 días. Usado por 500+ empresas. Solicita demo personalizada. ROI garantizado.',
+    description: 'Reduce burnout, mejora productividad, cumple ESG en 90 días. Solicita demo personalizada. ROI garantizado.',
     canonical: `${currentLang === 'es' ? 'https://byebut.com/corporate' : `https://byebut.com/${currentLang}/corporate`}`,
     image: 'https://byebut.com/og-corporate-hero.jpg',
     ogType: 'website',
@@ -223,10 +223,10 @@ function CorporatePainPointsSection({ t }: { t: any }) {
   const problems = [
     {
       icon: Brain,
-      title: t.problem1Title || 'Burnout visible en rotación',
-      desc: t.problem1Desc || 'Los empleados se van sin avisar. Enfermedad mental es la causa #1 de licencias médicas en LATAM.',
-      accent: 'border-red-500/30 bg-red-500/5 hover:border-red-500/50',
-      iconColor: 'text-red-400 bg-red-500/10 border-red-500/25',
+      title: t.problem1Title || 'Oportunidad de retención de talento',
+      desc: t.problem1Desc || 'Crea un entorno donde los colaboradores eligen quedarse por el bienestar que ofrecen.',
+      accent: 'border-emerald-500/30 bg-emerald-500/5 hover:border-emerald-500/50',
+      iconColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
     },
     {
       icon: AlertTriangle,
@@ -256,9 +256,9 @@ function CorporatePainPointsSection({ t }: { t: any }) {
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-14">
           <h2 className="text-2xl md:text-4xl font-black text-white mb-3 tracking-tight">
-            {t.problemsTitle || 'Los problemas que enfrentas hoy'}
+            {t.problemsTitle || 'Oportunidades de mejora para tu equipo'}
           </h2>
-          <p className="text-slate-500 text-base">{t.problemsSubtitle || 'Y que tu competencia ya está resolviendo.'}</p>
+          <p className="text-slate-500 text-base">{t.problemsSubtitle || 'Líderes que priorizan el bienestar digital ven resultados.'}</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -364,7 +364,7 @@ function CorporateMetricsSection({ t }: { t: any }) {
             {t.metricsTitle || 'Resultados que hablan'}
           </h2>
           <p className="text-slate-500 text-base">
-            {t.metricsSubtitle || 'Medición trimestral en 47 empresas B2B asociadas (Q1 2026, N=2,890 colaboradores)'}
+            {t.metricsSubtitle || 'Resultados medibles en organizaciones que implementan bienestar digital'}
           </p>
         </div>
 

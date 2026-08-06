@@ -172,6 +172,8 @@ export default function SentimentPulse({
               3. Comentario breve opcional para tu reporte (Confidencial/Anonimizado):
             </label>
             <input
+              id="sentiment-comment"
+              name="sentiment-comment"
               type="text"
               value={userComment}
               onChange={(e) => setUserComment(e.target.value)}

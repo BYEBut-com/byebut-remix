@@ -62,18 +62,6 @@ export default function AppNavigation({
               </button>
 
               <button
-                onClick={() => handleViewChange('simulator')}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-                  currentView === 'simulator' 
-                    ? 'text-blue-600 bg-blue-50/80 shadow-sm' 
-                    : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/80'
-                }`}
-              >
-                <Sparkles className="h-4 w-4" />
-                <span>{navT.simulator}</span>
-              </button>
-
-              <button
                 onClick={() => handleViewChange('enterprise')}
                 className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   currentView === 'enterprise' 
@@ -192,18 +180,6 @@ export default function AppNavigation({
             >
               <Compass className="h-5 w-5" />
               <span>{navT.explore}</span>
-            </button>
-
-            <button
-              onClick={() => handleViewChange('simulator')}
-              className={`flex items-center space-x-3 w-full px-4 py-3 rounded-xl text-base font-medium transition-all duration-200 ${
-                currentView === 'simulator' 
-                  ? 'text-blue-600 bg-blue-50/80 shadow-sm' 
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50/80'
-              }`}
-            >
-              <Sparkles className="h-5 w-5" />
-              <span>{navT.simulator}</span>
             </button>
 
             <button

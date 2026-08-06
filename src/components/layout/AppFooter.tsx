@@ -1,4 +1,5 @@
 import { Github, Twitter, Linkedin, Mail, Heart, Globe, Shield, FileText, Users, Building2, MessageSquare, ExternalLink, Sparkles } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Logo from '../brand/Logo';
 import { Language, translations } from '../../data/i18n';
 
@@ -12,10 +13,9 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
 
   const footerLinks = {
     product: [
-      { label: t.footer?.features || 'Características', href: '#features' },
-      { label: t.footer?.pricing || 'Precios', href: '#pricing' },
-      { label: t.footer?.simulator || 'Simulador', href: '/simulator' },
-      { label: t.footer?.download || 'Descargar', href: '#download' },
+      { label: t.footer?.features || 'Características', href: '/features' },
+      { label: t.footer?.pricing || 'Precios', href: '/pricing' },
+      { label: t.footer?.download || 'Descargar', href: '/download' },
     ],
     company: [
       { label: t.footer?.about || 'Sobre Nosotros', href: '/about' },
@@ -86,13 +86,14 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
             <ul className="space-y-3">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
+                  <Link
+                    to={link.href}
+                    onClick={() => window.scrollTo(0, 0)}
                     className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
                   >
                     {link.label}
                     <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -107,13 +108,14 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
             <ul className="space-y-3">
               {footerLinks.company.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
+                  <Link
+                    to={link.href}
+                    onClick={() => window.scrollTo(0, 0)}
                     className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
                   >
                     {link.label}
                     <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -128,13 +130,14 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
             <ul className="space-y-3 mb-6">
               {footerLinks.resources.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
+                  <Link
+                    to={link.href}
+                    onClick={() => window.scrollTo(0, 0)}
                     className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
                   >
                     {link.label}
                     <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -146,13 +149,13 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
             <ul className="space-y-3">
               {footerLinks.legal.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
+                  <Link
+                    to={link.href}
                     className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
                   >
                     {link.label}
                     <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -175,12 +178,12 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
             </div>
 
             <div className="flex items-center space-x-4 text-slate-500 text-sm">
-              <a href="/privacy" className="hover:text-slate-300 transition-colors">
+              <Link to="/privacy" className="hover:text-slate-300 transition-colors">
                 {t.footer?.privacy || 'Privacidad'}
-              </a>
-              <a href="/terms" className="hover:text-slate-300 transition-colors">
+              </Link>
+              <Link to="/terms" className="hover:text-slate-300 transition-colors">
                 {t.footer?.terms || 'Términos'}
-              </a>
+              </Link>
               <div className="flex items-center space-x-1">
                 <Globe className="h-4 w-4" />
                 <span>{currentLang.toUpperCase()}</span>

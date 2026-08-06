@@ -337,6 +337,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                     id="auth-name"
                     name="name"
                     type="text"
+                    autoComplete="name"
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 placeholder-neutral-600"
@@ -358,6 +359,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                   id="auth-email"
                   name="email"
                   type="email"
+                  autoComplete="email"
                   value={formData.email}
                   onChange={(e) => setFormData({...formData, email: e.target.value})}
                   className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"
@@ -379,6 +381,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                     id="auth-password"
                     name="password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                     value={formData.password}
                     onChange={(e) => setFormData({...formData, password: e.target.value})}
                     className="w-full pl-10 pr-10 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"
@@ -409,6 +412,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                       id="auth-company"
                       name="company"
                       type="text"
+                      autoComplete="organization"
                       value={formData.company}
                       onChange={(e) => setFormData({...formData, company: e.target.value})}
                       className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"
@@ -427,6 +431,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                       id="auth-role"
                       name="role"
                       type="text"
+                      autoComplete="organization-title"
                       value={formData.role}
                       onChange={(e) => setFormData({...formData, role: e.target.value})}
                       className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"

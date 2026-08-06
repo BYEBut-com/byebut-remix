@@ -24,6 +24,7 @@ import ChildDevicesSection from './dashboard/ChildDevicesSection';
 import ChildrenListSection from './dashboard/ChildrenListSection';
 import ActivityLogSection from './dashboard/ActivityLogSection';
 import NativeSetupModal from './dashboard/NativeSetupModal';
+import GamificationPanel from './dashboard/GamificationPanel';
 
 interface FamilyChild {
   id: string | number;
@@ -795,6 +796,11 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
           onAddExtraTime={handleAddExtraTime}
           onSwarmReports={handleSwarmReports}
         />
+
+        {/* Gamification Panel */}
+        <FadeIn delay={0.3}>
+          <GamificationPanel deviceId={children[0]?.deviceId?.toString()} />
+        </FadeIn>
 
         {/* Swarm Decision */}
         <SwarmDecisionPanel

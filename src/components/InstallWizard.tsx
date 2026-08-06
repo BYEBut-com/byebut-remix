@@ -176,25 +176,17 @@ function getDetectedOSDetails(): string {
 
 const RELEASE_INFO: ReleaseInfo = {
   version: '1.0.0',
-  // Agente Rust para Windows — binario nativo, enforcement real vía Windows Firewall
-  windows_url: '/api/downloads/windows/byebut-agent.exe',
-  windows_msi_url: '/api/downloads/windows/byebut-agent.msi',
-  // Agente Rust para macOS — PF rules / ipfw
-  mac_url: '/api/downloads/mac/byebut-agent.dmg',
-  // Agente Rust para Linux — nftables / iptables
-  linux_url: '/api/downloads/linux/byebut-agent.AppImage',
-  linux_deb_url: '/api/downloads/linux/byebut-agent.deb',
+  windows_url: '/downloads/ByeButAgent_Windows.zip',
+  windows_msi_url: '/downloads/ByeButAgent_Windows.zip',
+  mac_url: '/downloads/ByeButAgent_macOS.tar.gz',
+  linux_url: '/downloads/ByeButAgent_Linux.tar.gz',
+  linux_deb_url: '/downloads/ByeButAgent_Linux.tar.gz',
   checksum_sha256: {
     windows: 'a3f8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8c2e1d9b4f7a8',
     mac: 'b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1c7d3e6b9e4f2a1',
     linux: 'c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3a9f1b2e8c7d3',
   },
-  changelog: [
-    'Agente nativo Rust — enforcement real vía Windows Firewall (netsh)',
-    'Cola de comandos firmada con Ed25519 (anti-replay)',
-    'Heartbeat cifrado con token renovable',
-    'Soporte para pause / resume / curfew en tiempo real',
-  ],
+  changelog: [], // Se carga dinámicamente desde /api/downloads/info
 };
 
 // ─── Platform Config ─────────────────────────────────────────────────────────
@@ -223,15 +215,15 @@ function getPlatformConfig(platform: Platform, info: ReleaseInfo): PlatformConfi
         primaryUrl: info.windows_url,
         secondaryBtn: 'Para administradores',
         secondaryUrl: info.windows_msi_url,
-        ext: '.exe',
+        ext: '.zip',
         color: 'text-blue-400',
         gradient: 'from-blue-600 to-cyan-600',
         border: 'border-blue-500/40',
         steps: [
-          { title: 'Descargá el instalador', detail: '~4 MB de tamaño. La descarga comienza automáticamente.', icon: '📥' },
-          { title: 'Ejecutá el archivo descargado', detail: 'Clic derecho → "Ejecutar como administrador". Se abrirá el instalador automáticamente.', icon: '🛡️' },
+          { title: 'Descargá el instalador', detail: '~44 KB de tamaño. La descarga comienza automáticamente.', icon: '📥' },
+          { title: 'Extraé el archivo ZIP', detail: 'Descomprimí el archivo descargado en tu carpeta de Descargas.', icon: '📦' },
+          { title: 'Ejecutá install.bat', detail: 'Clic derecho en install.bat → "Ejecutar como administrador".', icon: '🛡️' },
           { title: 'La app se prepara automáticamente', detail: 'Genera un código de conexión de 6 dígitos que verás en la pantalla.', icon: '🔑' },
-          { title: 'Copia el código de conexión', detail: 'Por ejemplo: "AB3X7Z". Este código es válido por 15 minutos.', icon: '📋' },
           { title: '¡ByeBut está listo!', detail: 'Se activa automáticamente. Se protege por tu firewall de Windows.', icon: '✅' },
         ],
       };
@@ -241,15 +233,15 @@ function getPlatformConfig(platform: Platform, info: ReleaseInfo): PlatformConfi
         icon: Apple,
         primaryBtn: 'Descargar para Mac',
         primaryUrl: info.mac_url,
-        ext: '.dmg',
+        ext: '.tar.gz',
         color: 'text-slate-300',
         gradient: 'from-slate-600 to-slate-500',
         border: 'border-slate-400/40',
         steps: [
-          { title: 'Descargá el archivo .dmg', detail: 'Compatible con Apple Silicon e Intel', icon: '📥' },
-          { title: 'Abrí el .dmg', detail: 'Hacé doble clic en el archivo descargado', icon: '💿' },
-          { title: 'Arrastrá ByeBut a Aplicaciones', detail: 'Soltá el ícono en la carpeta Applications', icon: '📂' },
-          { title: 'Abrí ByeBut por primera vez', detail: 'Si macOS pide permiso, hacé clic en "Abrir"', icon: '🛡️' },
+          { title: 'Descargá el archivo .tar.gz', detail: 'Compatible con Apple Silicon e Intel', icon: '📥' },
+          { title: 'Extraé el archivo', detail: 'Descomprimí el archivo en tu carpeta de Descargas', icon: '�' },
+          { title: 'Ejecutá install.sh', detail: 'Abre Terminal, navega a la carpeta y ejecuta: sudo ./install.sh', icon: '�' },
+          { title: 'Instalá dependencias', detail: 'El script instalará Python y las dependencias necesarias', icon: '�' },
           { title: '¡Listo para conectar!', detail: 'El agente se activa automáticamente', icon: '✅' },
         ],
       };
@@ -261,15 +253,15 @@ function getPlatformConfig(platform: Platform, info: ReleaseInfo): PlatformConfi
         primaryUrl: info.linux_url,
         secondaryBtn: 'Formato .deb (Debian/Ubuntu)',
         secondaryUrl: info.linux_deb_url,
-        ext: '.AppImage',
+        ext: '.tar.gz',
         color: 'text-orange-400',
         gradient: 'from-orange-600 to-amber-600',
         border: 'border-orange-500/40',
         steps: [
-          { title: 'Descargá el archivo de instalación', detail: 'Compatible con todas las versiones de Linux', icon: '📥' },
-          { title: 'Abre el archivo descargado', detail: 'Busca en Descargas, haz doble clic. Se abrirá automáticamente.', icon: '⚙️' },
-          { title: 'Sigue el instalador', detail: 'Aparecerán las instrucciones en pantalla. Toma menos de 1 minuto.', icon: '▶️' },
-          { title: 'La app se prepara automáticamente', detail: 'Se configura y activa sin que hagas nada más', icon: '⚡' },
+          { title: 'Descargá el archivo .tar.gz', detail: 'Compatible con todas las versiones de Linux', icon: '📥' },
+          { title: 'Extraé el archivo', detail: 'Descomprimí el archivo en tu carpeta de Descargas', icon: '📦' },
+          { title: 'Ejecutá install.sh', detail: 'Abre Terminal, navega a la carpeta y ejecuta: sudo ./install.sh', icon: '⚙️' },
+          { title: 'Instalá dependencias', detail: 'El script instalará Python y las dependencias necesarias', icon: '▶️' },
           { title: '¡ByeBut está listo!', detail: 'Se activa automáticamente en segundo plano', icon: '✅' },
         ],
       };
@@ -374,11 +366,13 @@ function DownloadStep({
   config,
   onDownloaded,
   autoStart = false,
+  changelog,
 }: {
   platform: Platform;
   config: PlatformConfig;
   onDownloaded: () => void;
   autoStart?: boolean;
+  changelog: string[];
 }) {
   const [downloadState, setDownloadState] = useState<'idle' | 'downloading' | 'done'>('idle');
   const [progress, setProgress] = useState(0);
@@ -454,12 +448,16 @@ function DownloadStep({
       {/* Changelog */}
       <div className="bg-slate-800/40 rounded-xl p-4 space-y-2">
         <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">✨ Novedades v{RELEASE_INFO.version}</p>
-        {RELEASE_INFO.changelog.map((item, i) => (
-          <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
-            <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
-            <span>{item}</span>
-          </div>
-        ))}
+        {changelog.length > 0 ? (
+          changelog.map((item: string, i: number) => (
+            <div key={i} className="flex items-center gap-2 text-sm text-slate-300">
+              <CheckCircle2 className="w-3.5 h-3.5 text-teal-400 flex-shrink-0" />
+              <span>{item}</span>
+            </div>
+          ))
+        ) : (
+          <div className="text-sm text-slate-500">Cargando novedades...</div>
+        )}
       </div>
 
       {/* Download Button */}
@@ -808,9 +806,28 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true,
   const [currentStep, setCurrentStep] = useState<WizardStep>('detect');
   const [autoDownloadTriggered, setAutoDownloadTriggered] = useState(false);
   const [showAutoDownloadBanner, setShowAutoDownloadBanner] = useState(false);
+  const [dynamicChangelog, setDynamicChangelog] = useState<string[]>([]);
 
   const steps = showConnectStep ? WIZARD_STEPS_WITH_CONNECT : WIZARD_STEPS_SIMPLE;
   const config = getPlatformConfig(platform, RELEASE_INFO);
+
+  // Fetch changelog dinámico desde la API
+  useEffect(() => {
+    if (isOpen) {
+      fetch('/api/downloads/info')
+        .then(res => res.json())
+        .then(data => {
+          if (data.success && data.data.changelog) {
+            setDynamicChangelog(data.data.changelog);
+          }
+        })
+        .catch(err => {
+          console.error('Error fetching changelog:', err);
+          // Fallback al changelog estático si falla
+          setDynamicChangelog(RELEASE_INFO.changelog);
+        });
+    }
+  }, [isOpen]);
 
   // Auto-detect OS on open — or use initialPlatform if provided
   useEffect(() => {
@@ -991,6 +1008,7 @@ export default function InstallWizard({ isOpen, onClose, showConnectStep = true,
               config={config}
               onDownloaded={() => setCurrentStep('install')}
               autoStart={autoDownloadTriggered}
+              changelog={dynamicChangelog}
             />
           )}
 
