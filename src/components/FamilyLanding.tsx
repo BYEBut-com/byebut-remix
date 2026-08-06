@@ -184,12 +184,12 @@ function FamilyHeroSection({
         <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
           <button
             onClick={onTryFamily}
-            aria-label="Probar ByeBut gratis, sin tarjeta de crédito requerida"
+            aria-label="Descargar ByeBut gratis, sin tarjeta de crédito requerida"
             className="group flex items-center justify-center gap-3 px-8 py-4 bg-gradient-to-r from-teal-500 via-teal-600 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white font-black text-base rounded-2xl shadow-xl shadow-teal-500/25 hover:shadow-teal-500/40 hover:scale-[1.03] active:scale-95 transition-all duration-200 cursor-pointer border border-teal-400/30 relative overflow-hidden focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-slate-900"
           >
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-            <PlayCircle className="w-5 h-5" aria-hidden="true" />
-            {t.ctaDemo || 'Probar Gratis Ahora'}
+            <Download className="w-5 h-5" aria-hidden="true" />
+            {t.ctaDemo || 'Descargar Gratis'}
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
           </button>
           <button

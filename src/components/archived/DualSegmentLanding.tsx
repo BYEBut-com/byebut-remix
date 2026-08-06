@@ -349,8 +349,8 @@ function FamilyHeroContent({ onTry, t }: { onTry: () => void; t: any }) {
           className="w-full py-4 px-8 bg-gradient-to-r from-teal-500 via-teal-600 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white font-black text-lg rounded-2xl shadow-xl shadow-teal-500/25 transition-all duration-300 flex items-center justify-center gap-3 relative overflow-hidden group transform hover:scale-[1.03] active:scale-95 cursor-pointer border border-teal-400/30"
         >
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-          <Play className={`w-5 h-5 fill-white transition-transform duration-300 ${buttonHovered ? 'scale-110' : ''}`} />
-          <span>PROBAR GRATIS AHORA</span>
+          <Download className={`w-5 h-5 fill-white transition-transform duration-300 ${buttonHovered ? 'scale-110' : ''}`} />
+          <span>DESCARGAR GRATIS</span>
           <ArrowRight className={`w-5 h-5 transition-transform duration-300 ${buttonHovered ? 'translate-x-2' : ''}`} />
         </button>
 
@@ -376,7 +376,7 @@ function FamilyHeroContent({ onTry, t }: { onTry: () => void; t: any }) {
               <Star key={i} className="w-3 h-3 fill-amber-400" />
             ))}
           </div>
-          <span>Calificación 4.9/5 (Más de 15,000 Familias)</span>
+          <span>Calificación 4.9/5 (Familias que confían en nosotros)</span>
         </div>
         <div className="flex items-center gap-2 bg-slate-800/80 px-4 py-2 rounded-full border border-slate-700 text-slate-300 text-xs font-semibold shadow-md hover:border-pink-400/60 hover:scale-105 transition-all cursor-default">
           <Heart className="w-4 h-4 text-pink-400" />
@@ -673,7 +673,7 @@ function FinalConversionSection({
         
         <p className="text-slate-300 text-lg mb-8 max-w-2xl mx-auto">
           {activeSegment === 'family'
-            ? 'Cada día sin ByeBut son peleas, tensión y oportunidades de conexión real perdidas para siempre. Más de 15,000 familias ya eligieron el camino del diálogo.'
+            ? 'Transforma el tiempo de pantalla en momentos de conexión familiar. Crea hábitos digitales saludables que fortalecen los lazos entre todos.'
             : 'Las empresas que priorizan el bienestar digital retienen 3x más talento y cumplen sus objetivos ESG. Tu competencia ya está actuando.'
           }
         </p>

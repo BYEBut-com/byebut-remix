@@ -307,6 +307,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                     id="authsys-email"
                     name="email"
                     type="email"
+                    autoComplete="email"
                     value={formData.email}
                     onChange={(e) => {
                       setFormData({...formData, email: e.target.value});
@@ -338,6 +339,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                       id="authsys-password"
                       name="password"
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete={authMode === 'login' ? 'current-password' : 'new-password'}
                       value={authMode === 'reset-password' ? formData.newPassword : formData.password}
                       onChange={(e) => {
                         setFormData({
@@ -381,6 +383,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                       id="authsys-confirm-password"
                       name="confirmPassword"
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
                       className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
@@ -401,6 +404,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                       id="authsys-fullname"
                       name="fullName"
                       type="text"
+                      autoComplete="name"
                       value={formData.fullName}
                       onChange={(e) => {
                         setFormData({...formData, fullName: e.target.value});
