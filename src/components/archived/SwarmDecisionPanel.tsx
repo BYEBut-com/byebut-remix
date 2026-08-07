@@ -10,9 +10,9 @@ import {
   WifiOff,
   Loader2,
 } from 'lucide-react';
-import { SwarmDecisionSkeleton } from './ui/Skeleton';
-import { EmptyDecisionsState } from './ui/EmptyState';
-import { FadeIn } from './ui/StateTransition';
+import { SwarmDecisionSkeleton } from '../ui/Skeleton';
+import { EmptyDecisionsState } from '../ui/EmptyState';
+import { FadeIn } from '../ui/StateTransition';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 
 interface SwarmDecisionPanelProps {

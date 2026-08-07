@@ -2,7 +2,7 @@
 import { useState, useRef } from 'react';
 import { Plus, User, AlertTriangle, CheckCircle, BarChart3, Settings, ShieldCheck, Sparkles, Bell, BellOff } from 'lucide-react';
 import { useSwarmDecisions } from '../hooks/useSwarmDecisions';
-import SwarmDecisionPanel from './SwarmDecisionPanel';
+import SwarmDecisionPanel from './archived/SwarmDecisionPanel';
 import GDPRComplianceHub from './GDPRComplianceHub';
 import SystemHealthIndicator from './SystemHealthIndicator';
 import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from './ui/Skeleton';

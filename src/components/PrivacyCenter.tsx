@@ -30,8 +30,8 @@ import {
 } from 'lucide-react';
 import { meApi, type DeletionRequest } from '../lib/api';
 import { translations, Language } from '../data/i18n';
-import LegalVersionHistory from './LegalVersionHistory';
-import LegalLanguageSelector from './LegalLanguageSelector';
+import LegalVersionHistory from './archived/LegalVersionHistory';
+import LegalLanguageSelector from './archived/LegalLanguageSelector';
 
 type PrivacyTab = 'overview' | 'consents' | 'data' | 'cookies' | 'gdpr' | 'history' | 'language';
 
