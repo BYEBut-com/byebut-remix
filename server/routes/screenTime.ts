@@ -110,11 +110,11 @@ router.get(
   '/:device_id/today',
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const { device_id } = req.params;
+    const deviceId = req.params.device_id as string;
     const user = req.user as any;
     const today = new Date().toISOString().split('T')[0];
 
-    const childDevice = await requireChildDeviceOwnership(user.id, device_id);
+    const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
 
     // Get today's screen time summary
     const { data: summary, error: summaryError } = await supabaseAdmin
@@ -165,14 +165,14 @@ router.get(
   '/:device_id/history',
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const { device_id } = req.params;
+    const deviceId = req.params.device_id as string;
     const user = req.user as any;
     const days = parseInt(req.query.days as string) || 7;
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     const startDateStr = startDate.toISOString().split('T')[0];
 
-    const childDevice = await requireChildDeviceOwnership(user.id, device_id);
+    const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
 
     // Get daily summaries for the specified period
     const { data: summaries, error: summariesError } = await supabaseAdmin
@@ -193,7 +193,7 @@ router.get(
     const limitExceededDays = summaries?.filter(s => s.limit_exceeded).length || 0;
 
     res.status(200).json({
-      device_id,
+      device_id: deviceId,
       period: {
         start_date: startDateStr,
         end_date: new Date().toISOString().split('T')[0],
@@ -222,11 +222,11 @@ router.get(
   '/:device_id/summary',
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const { device_id } = req.params;
+    const deviceId = req.params.device_id as string;
     const user = req.user as any;
     const date = (req.query.date as string) || new Date().toISOString().split('T')[0];
 
-    const childDevice = await requireChildDeviceOwnership(user.id, device_id);
+    const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
 
     // Get daily summary
     const { data: summary, error: summaryError } = await supabaseAdmin

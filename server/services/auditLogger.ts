@@ -46,7 +46,10 @@ export type AuditEventType =
   | 'unlock_token_invalidated'
   | 'device_command_enqueued'
   | 'device_command_acked'
-  | 'device_force_reconciled';
+  | 'device_force_reconciled'
+  | 'binary_checksum_mismatch'
+  | 'binary_downloaded'
+  | 'binary_integrity_verified';
 
 export interface AuditLogEntry {
   userId?: string | null;

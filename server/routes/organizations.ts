@@ -133,7 +133,7 @@ router.get('/', async (req: Request, res: Response) => {
  */
 router.get('/:id', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = req.user!.id;
 
     const member = await requireOrganizationMembership(userId, id);
@@ -166,7 +166,7 @@ router.get('/:id', async (req: Request, res: Response) => {
  */
 router.put('/:id', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = req.user!.id;
     const updates = req.body || {};
 
@@ -216,7 +216,7 @@ router.put('/:id', async (req: Request, res: Response) => {
  */
 router.delete('/:id', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = req.user!.id;
 
     const member = await requireOrganizationMembership(userId, id, ['owner']);
@@ -249,7 +249,7 @@ router.delete('/:id', async (req: Request, res: Response) => {
  */
 router.get('/:id/metrics', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = req.user!.id;
     const { from, to } = req.query;
 
@@ -293,7 +293,7 @@ router.get('/:id/metrics', async (req: Request, res: Response) => {
  */
 router.get('/:id/esg-report', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = req.user!.id;
     const { period } = req.query;
 
@@ -339,7 +339,7 @@ router.get('/:id/esg-report', async (req: Request, res: Response) => {
  */
 router.post('/:id/members', async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = req.user!.id;
     const { email, role } = req.body || {};
 
@@ -397,7 +397,8 @@ router.post('/:id/members', async (req: Request, res: Response) => {
  */
 router.put('/:id/members/:userId', async (req: Request, res: Response) => {
   try {
-    const { id, userId } = req.params;
+    const id = req.params.id as string;
+    const targetUserId = req.params.userId as string;
     const currentUserId = req.user!.id;
     const { role } = req.body || {};
 
@@ -406,6 +407,7 @@ router.put('/:id/members/:userId', async (req: Request, res: Response) => {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners can update member roles' });
       return;
     }
+
 
     if (!role) {
       res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Role is required' });
@@ -416,7 +418,7 @@ router.put('/:id/members/:userId', async (req: Request, res: Response) => {
       .from('organization_members')
       .update({ role })
       .eq('org_id', id)
-      .eq('user_id', userId)
+      .eq('user_id', targetUserId)
       .select()
       .single();
 
@@ -438,7 +440,8 @@ router.put('/:id/members/:userId', async (req: Request, res: Response) => {
  */
 router.delete('/:id/members/:userId', async (req: Request, res: Response) => {
   try {
-    const { id, userId } = req.params;
+    const id = req.params.id as string;
+    const targetUserId = req.params.userId as string;
     const currentUserId = req.user!.id;
 
     const member = await requireOrganizationMembership(currentUserId, id, ['owner']);
@@ -451,7 +454,7 @@ router.delete('/:id/members/:userId', async (req: Request, res: Response) => {
       .from('organization_members')
       .delete()
       .eq('org_id', id)
-      .eq('user_id', userId);
+      .eq('user_id', targetUserId);
 
     if (error) {
       console.error('[Organizations] Remove member error:', error);

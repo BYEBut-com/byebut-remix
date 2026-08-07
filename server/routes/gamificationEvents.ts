@@ -296,7 +296,7 @@ router.post(
       });
 
       // Track custom metric for gamification rewards
-      Sentry.metrics.increment('gamification.reward_applied', 1, {
+      (Sentry as any).metrics?.increment?.('gamification.reward_applied', 1, {
         event_type,
         device_id: device_id.substring(0, 8) // Anonymize device ID
       });
@@ -345,7 +345,7 @@ router.get(
       level: 'info'
     });
 
-    Sentry.metrics.increment('gamification.rules_accessed', 1);
+    (Sentry as any).metrics?.increment?.('gamification.rules_accessed', 1);
 
     res.json({
       rules: GAMIFICATION_RULES
@@ -368,7 +368,7 @@ router.get(
       level: 'info'
     });
 
-    Sentry.metrics.increment('gamification.leaderboard_accessed', 1);
+    (Sentry as any).metrics?.increment?.('gamification.leaderboard_accessed', 1);
 
     const { data, error } = await supabaseAdmin
       .from('family_state')
