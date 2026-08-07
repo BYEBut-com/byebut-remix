@@ -123,7 +123,7 @@ export function requireRole(...roles: string[]) {
       return;
     }
 
-    const userRole = req.user.role || req.user.app_metadata?.role || 'user';
+    const userRole = req.user.role || req.user.app_metadata?.['role'] || 'user';
     if (!roles.includes(userRole)) {
       res.status(403).json({
         error: 'FORBIDDEN',

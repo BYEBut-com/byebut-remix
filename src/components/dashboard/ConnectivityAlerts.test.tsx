@@ -18,8 +18,8 @@ describe('ConnectivityAlerts', () => {
 
   it('renders sidecar down warning when sidecarDown is true', () => {
     render(<ConnectivityAlerts {...mockProps} sidecarDown={true} />);
-    expect(screen.getByText('Swarm no disponible')).toBeInTheDocument();
-    expect(screen.getByText('Sidecar caído')).toBeInTheDocument();
+    expect(screen.getByText('Sistema temporalmente no disponible')).toBeInTheDocument();
+    expect(screen.getByText('Conexión perdida')).toBeInTheDocument();
   });
 
   it('renders connectivity alerts when alerts exist', () => {

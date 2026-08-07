@@ -2,16 +2,18 @@
  * ByeBut Backend - Mercado Pago Payment Routes
  *
  * REST API endpoints for:
- *  - POST /api/payments/subscription-plan (create recurring subscription)
- *  - POST /api/payments/checkout (create one-time checkout)
- *  - POST /api/payments/webhook (Mercado Pago webhook receiver)
- *  - GET  /api/payments/config (public keys + tier info)
+ *  - POST /api/payments/subscription-plan   (suscripción corporativa recurrente)
+ *  - POST /api/payments/family-subscription  (suscripción familiar Premium — NUEVO)
+ *  - POST /api/payments/checkout             (pago único)
+ *  - POST /api/payments/webhook              (receptor de webhooks MP)
+ *  - GET  /api/payments/config               (claves públicas + tiers)
  */
 
 import express, { Request, Response } from 'express';
 import type { AppSegmentType } from '../../src/types';
 import {
   createSubscriptionPlan,
+  createFamilySubscription,
   createCheckoutPreference,
   processWebhook,
   verifyWebhookSignature,
@@ -22,6 +24,7 @@ import {
   isSimulationMode,
   type WebhookEvent,
 } from '../services/mercadoPago.js';
+import { FAMILY_PRICING, CORPORATE_TIERS, getCorporateTier } from '../config/pricing.js';
 import { optionalAuth } from '../middleware/auth.js';
 import { webhookRateLimiter } from '../middleware/rateLimiter.js';
 import { validateWebhookSecurity } from '../middleware/webhookSecurity.js';
@@ -41,12 +44,20 @@ router.get('/config', (_req: Request, res: Response) => {
     productionMode: isProductionMode(),
     simulationMode: isSimulationMode(),
     publicKey: getPublicKey(),
-    tiers: [
-      { minSeats: 1, maxSeats: 50, usdMonthlyPerSeat: 6.0, discountPct: 0, name: 'Starter Corporate' },
-      { minSeats: 51, maxSeats: 250, usdMonthlyPerSeat: 4.5, discountPct: 25, name: 'Mid-Market' },
-      { minSeats: 251, maxSeats: 1000, usdMonthlyPerSeat: 3.5, discountPct: 41, name: 'Enterprise Volume' },
-      { minSeats: 1001, maxSeats: null, usdMonthlyPerSeat: 2.5, discountPct: 58, name: 'Custom Scale' },
-    ],
+    // Tiers corporativos desde fuente única de verdad
+    tiers: CORPORATE_TIERS.filter((t) => t.label !== 'Custom').map((t) => ({
+      minSeats: t.minSeats,
+      maxSeats: t.maxSeats === Infinity ? null : t.maxSeats,
+      usdMonthlyPerSeat: t.monthlyPerSeatUSD,
+      usdAnnualPerSeat: t.annualPerSeatUSD,
+      discountPct: t.discountPct,
+      name: t.label,
+    })),
+    // Precios familia desde fuente única de verdad
+    familyPlans: {
+      free:    { monthlyUSD: FAMILY_PRICING.free.monthlyUSD, trialDays: FAMILY_PRICING.free.trialDays },
+      premium: { monthlyUSD: FAMILY_PRICING.premium.monthlyUSD, annualUSD: FAMILY_PRICING.premium.annualUSD, trialDays: FAMILY_PRICING.premium.trialDays },
+    },
     supportedCurrencies: ['ARS', 'BRL', 'USD', 'MXN', 'COP', 'CLP', 'PEN', 'UYU'],
     supportedSegments: ['enterprise', 'hospital', 'government', 'office', 'family'],
   });
@@ -110,6 +121,36 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
     res.status(500).json({
       error: 'SUBSCRIPTION_CREATION_FAILED',
       message: error instanceof Error ? error.message : 'Failed to create subscription plan',
+    });
+  }
+});
+
+// ─── Family Premium Subscription ────────────────────────────────────────────
+
+/**
+ * POST /api/payments/family-subscription
+ * Crea una suscripción recurrente para el plan Premium Familiar.
+ * Precio y trial vienen de server/config/pricing.ts (fuente única de verdad).
+ * Body: { payerEmail, billingCycle, currency, externalReference? }
+ */
+router.post('/family-subscription', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { payerEmail, billingCycle, currency, externalReference } = req.body;
+
+    if (!payerEmail) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'payerEmail es requerido' });
+      return;
+    }
+
+    const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
+    const plan = await createFamilySubscription({ payerEmail, billingCycle: billingCycle || 'annual', currency: currency || 'USD', externalReference: ref });
+
+    res.status(201).json({ success: true, plan, pricing: { monthlyUSD: FAMILY_PRICING.premium.monthlyUSD, annualUSD: FAMILY_PRICING.premium.annualUSD, trialDays: FAMILY_PRICING.premium.trialDays } });
+  } catch (error) {
+    console.error('[Payments] Error creating family subscription:', error);
+    res.status(500).json({
+      error: 'FAMILY_SUBSCRIPTION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to create family subscription',
     });
   }
 });

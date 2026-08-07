@@ -105,10 +105,13 @@ credentials/
 # Rust specific
 rust-sidecar/target/
 rust-device-agent/target/
-rust-sidecar/
 rust-device-agent/
 **/*.rs.bk
 *.pdb
+
+# NOTE: rust-sidecar/ is VERSIONABLE - it's a critical system component
+# with complete code, CI/CD integration, and documentation references.
+# The /target/ directory is excluded above for build artifacts only.
 
 # Lock files (except for root package-lock.json if needed)
 # package-lock.json  # Uncomment if you want to use npm

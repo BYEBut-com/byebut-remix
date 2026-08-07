@@ -67,7 +67,7 @@ export default function FamilyLanding({
         name: '¿Cuánto cuesta?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: '$4.99 USD/mes para la familia completa. Primer mes es gratis. Si no te gusta, cancelas sin preguntas.',
+          text: '$5.99 USD/mes (o $49.99/año) para la familia completa. Los primeros 14 días son gratis, sin tarjeta de crédito. Si no te gusta, cancelas sin preguntas.',
         },
       },
       {
@@ -519,6 +519,8 @@ function FamilyFAQSection({ t }: { t: any }) {
 }
 
 // ─── Pricing Section ──────────────────────────────────────────────────────
+// Precios importados de src/lib/pricing.ts (fuente única de verdad)
+import { FAMILY_PRICING } from '../lib/pricing';
 
 function FamilyPricingSection({
   t,
@@ -544,11 +546,12 @@ function FamilyPricingSection({
       cta: 'Comenzar Gratis',
       highlight: false,
       ctaStyle: 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700',
+      planKey: 'free',
     },
     {
       name: t.plan2Name || 'Premium Familiar',
-      price: '$4.99',
-      period: '/mes (anual)',
+      price: `$${FAMILY_PRICING.premium.monthlyUSD.toFixed(2)}`,
+      period: '/mes · anual $49.99/año',
       desc: 'Desbloquea la experiencia completa',
       features: [
         'Dispositivos ilimitados',
@@ -558,9 +561,10 @@ function FamilyPricingSection({
         'Alertas de uso excesivo',
         'Talleres mensuales con psicopedagogos',
       ],
-      cta: 'Probar 14 Días Gratis',
+      cta: `Probar ${FAMILY_PRICING.premium.trialDays} Días Gratis`,
       highlight: true,
       ctaStyle: 'bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white border border-teal-400/30',
+      planKey: 'premium',
     },
   ];
 
@@ -805,7 +809,7 @@ function FamilyContactSection({
             </button>
 
             <p className="text-center text-slate-600 text-xs">
-              Sin tarjeta de crédito. Primer mes gratis. Cancela cuando quieras.
+              Sin tarjeta de crédito. 14 días gratis. Cancela cuando quieras.
             </p>
           </form>
         )}

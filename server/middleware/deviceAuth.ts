@@ -8,7 +8,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET || process.env.JWT_SECRET;
+const DEVICE_JWT_SECRET = process.env['DEVICE_JWT_SECRET'] || process.env['JWT_SECRET'];
 if (!DEVICE_JWT_SECRET) {
   throw new Error('DEVICE_JWT_SECRET environment variable is required');
 }
@@ -46,7 +46,7 @@ export function requireDeviceAuth(req: Request, res: Response, next: NextFunctio
   const token = authHeader.substring(7);
   
   try {
-    const decoded = jwt.verify(token, DEVICE_JWT_SECRET) as DeviceTokenPayload;
+    const decoded = jwt.verify(token, DEVICE_JWT_SECRET as string) as unknown as DeviceTokenPayload;
     req.device = decoded;
     next();
   } catch (error) {

@@ -9,7 +9,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: true,
-    exclude: ['node_modules', 'dist', '.idea', '.git', '.cache', 'rust-sidecar', 'e2e'],
+    exclude: ['node_modules', 'dist', '.idea', '.git', '.cache', 'rust-sidecar', 'e2e', 'landing-next'],
     include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)', 'server/tests/**/*.test.ts'],
     coverage: {
       provider: 'v8',

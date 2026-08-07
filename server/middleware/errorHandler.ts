@@ -98,16 +98,20 @@ interface ErrorResponse {
  */
 function formatError(error: Error, req?: Request): ErrorResponse {
   const isAppError = error instanceof AppError;
-  
-  return {
+  const payload: ErrorResponse = {
     error: isAppError ? error.code : 'INTERNAL_ERROR',
     message: error.message,
     code: isAppError ? error.code : 'INTERNAL_ERROR',
     statusCode: isAppError ? error.statusCode : 500,
     details: isAppError ? error.details : undefined,
     timestamp: new Date().toISOString(),
-    path: req?.path,
   };
+
+  if (req?.path) {
+    payload.path = req.path;
+  }
+
+  return payload;
 }
 
 /**

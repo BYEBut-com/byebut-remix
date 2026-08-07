@@ -23,7 +23,27 @@ export type AuthActionState = {
   success: boolean;
 };
 
-export function useAuth() {
+export type UseAuthResult = {
+  session: AuthState['session'];
+  user: AuthState['user'];
+  loading: boolean;
+  isAuthenticated: boolean;
+  actionState: AuthActionState;
+  register: (email: string, password: string, displayName?: string) => Promise<{
+    data: unknown | null;
+    error: string | null;
+  }>;
+  login: (email: string, password: string) => Promise<{
+    data: unknown | null;
+    error: string | null;
+  }>;
+  logout: () => Promise<{
+    error: string | null;
+  }>;
+  clearActionState: () => void;
+};
+
+export function useAuth(): UseAuthResult {
   const [authState, setAuthState] = useState<AuthState>(initialAuthState);
   const [actionState, setActionState] = useState<AuthActionState>({
     loading: false,

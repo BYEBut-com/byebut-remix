@@ -1,0 +1,144 @@
+//! ByeBut Sidecar - Main entry point
+//! 
+//! This is the main binary that runs the Rust sidecar service.
+//! It provides REST API and WebSocket endpoints for blind relay and core features.
+
+use actix_web::{web, App, HttpServer, middleware};
+use actix_cors::Cors;
+use byebut_sidecar::agent_interface::AgentCommandProcessor;
+use byebut_sidecar::init_logging;
+use byebut_sidecar::modules::auth::AuthEngine;
+use byebut_sidecar::modules::blind_relay;
+use byebut_sidecar::modules::habit_tracker::HabitTracker;
+use byebut_sidecar::modules::xp_calculator::XpCalculator;
+use byebut_sidecar::modules::policy_validator::PolicyValidator;
+use byebut_sidecar::swarm::database::CurfewDatabase;
+use byebut_sidecar::api;
+use sqlx::postgres::PgPoolOptions;
+use std::env;
+use std::sync::Arc;
+use std::sync::Mutex;
+
+#[actix_web::main]
+async fn main() -> std::io::Result<()> {
+    // Initialize logging
+    init_logging();
+    
+    // Load environment variables
+    dotenv::dotenv().ok();
+    
+    let host = env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+    let port = env::var("PORT").unwrap_or_else(|_| "8080".to_string());
+    let bind_address = format!("{}:{}", host, port);
+    
+    // ─── Database (PostgreSQL) ─────────────────────────────────────────
+    let database_url = env::var("DATABASE_URL")
+        .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/byebut".to_string());
+    
+    let db_pool = PgPoolOptions::new()
+        .max_connections(10)
+        .connect(&database_url)
+        .await
+        .expect("Failed to connect to PostgreSQL. Check DATABASE_URL.");
+    
+    tracing::info!("Connected to PostgreSQL database");
+    
+    // ─── Auth Engine (JWT) ─────────────────────────────────────────────
+    // SECURITY: JWT_SECRET must be set via environment variable.
+    // Never use a hardcoded fallback in production.
+    let jwt_secret = env::var("JWT_SECRET")
+        .expect("FATAL: JWT_SECRET environment variable is required. Set it in .env or as a system variable. See rust-sidecar/.env.example.");
+    let auth_engine = AuthEngine::new(jwt_secret);
+    
+    // Initialize blind relay state
+    let relay_state = Arc::new(Mutex::new(blind_relay::BlindRelayState::new()));
+    let agent_processor = Arc::new(Mutex::new(AgentCommandProcessor::new()));
+    
+    // Initialize core business logic engines
+    let habit_tracker = Arc::new(HabitTracker::new());
+    let xp_calculator = Arc::new(XpCalculator::new());
+    let policy_validator = Arc::new(PolicyValidator::new());
+    
+    // Initialize CurfewDatabase for real curfew rules
+    let curfew_database = Arc::new(
+        CurfewDatabase::new(&database_url, 60) // 60 seconds cache TTL
+            .await
+            .expect("Failed to initialize CurfewDatabase")
+    );
+    
+    // Initialize autonomous Swarm Orchestrator
+    let swarm_orchestrator = Arc::new(byebut_sidecar::swarm::SwarmOrchestrator::new());
+
+    let experimental_enabled = env::var("ENABLE_EXPERIMENTAL_SYSTEMS")
+        .map(|value| value == "true" || value == "1")
+        .unwrap_or(false);
+
+    swarm_orchestrator.register_agent(byebut_sidecar::swarm::agents::CurfewAgent::new(curfew_database.clone())).await;
+    swarm_orchestrator.register_agent(byebut_sidecar::swarm::agents::Co2Agent::new()).await;
+    swarm_orchestrator.register_agent(byebut_sidecar::swarm::agents::SecurityAgent::new()).await;
+    swarm_orchestrator.register_agent(byebut_sidecar::swarm::agents::RelayAgent::new()).await;
+    
+    if experimental_enabled {
+        let database_url = std::env::var("DATABASE_URL")
+            .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/byebut".to_string());
+
+        if let Ok(usage_repo) = byebut_sidecar::swarm::UsageDataRepository::new(&database_url, 60).await {
+            let repo = Arc::new(usage_repo);
+            swarm_orchestrator.register_agent(byebut_sidecar::swarm::agents::SentimentAgent::new(repo.clone())).await;
+            swarm_orchestrator.register_agent(byebut_sidecar::swarm::agents::LearningAgent::new()).await;
+            swarm_orchestrator.register_agent(byebut_sidecar::swarm::agents::WebFilterAgent::with_usage_repo(Some(repo))).await;
+        } else {
+            eprintln!("Warning: experimental swarm agents enabled but UsageDataRepository could not be initialized.");
+        }
+    }
+
+    // Connect Blind Relay to Swarm Orchestrator for zero-knowledge telemetry.
+    relay_state.lock().unwrap().set_swarm_orchestrator(swarm_orchestrator.clone());
+    
+    tracing::info!("Starting ByeBut Sidecar v{}", byebut_sidecar::VERSION);
+    tracing::info!("Binding to {}", bind_address);
+    tracing::info!("Blind relay initialized (LocalFirst architecture)");
+    tracing::info!(
+        "Autonomous Swarm Orchestrator initialized (core agents: Curfew, CO2, Security, Relay; experimental={})",
+        experimental_enabled
+    );
+
+    let swarm_data = web::Data::new(swarm_orchestrator.clone());
+
+    HttpServer::new(move || {
+        let cors = Cors::permissive();
+        
+        App::new()
+            .wrap(cors)
+            .wrap(middleware::Logger::default())
+            .wrap(middleware::Compress::default())
+            .app_data(web::Data::new(relay_state.clone()))
+            .app_data(web::Data::new(agent_processor.clone()))
+            .app_data(swarm_data.clone())
+            .app_data(web::Data::new(db_pool.clone()))
+            .app_data(web::Data::new(auth_engine.clone()))
+            .app_data(web::Data::new(habit_tracker.clone()))
+            .app_data(web::Data::new(xp_calculator.clone()))
+            .app_data(web::Data::new(policy_validator.clone()))
+            .service(
+                web::scope("/api")
+                    .service(api::health::health_routes())
+                    .route("/relay/create-session", web::post().to(blind_relay::create_session))
+                    .route("/relay/session/{id}/stats", web::get().to(blind_relay::get_session_stats))
+                    .service(api::auth::auth_routes())
+                    .service(api::curfew::curfew_routes())
+                    .service(api::co2::co2_routes())
+                    .service(api::habits::habit_routes())
+                    .service(api::xp::xp_routes())
+                    .service(api::policy::policy_routes())
+                    .service(api::agent::agent_routes())
+                    .service(api::agent_learning::agent_learning_routes())
+                    .service(api::swarm::swarm_routes())
+                    .service(api::heartbeat::heartbeat_routes())
+            )
+            .route("/ws/relay", web::get().to(blind_relay::ws_connect))
+    })
+    .bind(&bind_address)?
+    .run()
+    .await
+}

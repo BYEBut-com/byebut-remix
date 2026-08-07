@@ -90,13 +90,13 @@ const heartbeatRateLimiter = rateLimit({
   keyGenerator: (req: Request): string => {
     // Prefer device_id from URL param — more precise than IP for mobile/NAT clients.
     // If the param is absent (e.g. malformed route), fall back to IP using ipKeyGenerator.
-    const deviceId = req.params?.device_id;
+    const deviceId = req.params?.['device_id'];
     return typeof deviceId === 'string' && deviceId.length > 0
       ? `hb:${deviceId}`
       : `hb:ip:${ipKeyGenerator(req as any)}`;
   },
   handler: (req: Request, res: Response): void => {
-    const deviceId = (req.params?.device_id as string) ?? 'unknown';
+    const deviceId = (req.params?.['device_id'] as string) ?? 'unknown';
     logger.warn('[HeartbeatRateLimit] Flood detected — heartbeat rate limit exceeded', {
       deviceId,
       event:  'heartbeat.rate_limit_exceeded',
@@ -1059,7 +1059,8 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { device_id } = req.params;
-    const limit = Math.min(parseInt((req.query.limit as string) || '10', 10), 50);
+    const limitParam = req.query['limit'];
+    const limit = Math.min(parseInt(typeof limitParam === 'string' ? limitParam : '10', 10), 50);
 
     // Verificar que el dispositivo pertenece al padre autenticado
     const { data: device, error: deviceError } = await supabaseAdmin
@@ -1465,7 +1466,7 @@ router.post(
   '/:device_id/reconcile',
   asyncHandler(async (req: Request, res: Response) => {
     const userId = req.user!.id;
-    const device_id = req.params.device_id as string;
+    const device_id = req.params['device_id'] as string;
 
     // ── 1. Verificar propiedad del dispositivo ────────────────────────────
     const { data: device, error: deviceError } = await supabaseAdmin

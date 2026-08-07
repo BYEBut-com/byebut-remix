@@ -122,8 +122,9 @@ export async function getOrCreateCustomer(
 
   // Check if customer already exists
   const existing = await stripe.customers.list({ email, limit: 1 });
-  if (existing.data.length > 0) {
-    return existing.data[0].id;
+  const existingCustomer = existing.data[0];
+  if (existingCustomer) {
+    return existingCustomer.id;
   }
 
   const customer = await stripe.customers.create({
@@ -234,12 +235,13 @@ export async function createCustomerPortalSession(
 
   try {
     const existing = await stripe.customers.list({ email: customerEmail, limit: 1 });
-    if (existing.data.length === 0) {
+    const existingCustomer = existing.data[0];
+    if (!existingCustomer) {
       throw new Error(`No Stripe customer found for email: ${customerEmail}`);
     }
 
     const session = await stripe.billingPortal.sessions.create({
-      customer: existing.data[0].id,
+      customer: existingCustomer.id,
       return_url: returnUrl,
     });
 
@@ -305,7 +307,7 @@ export async function processStripeWebhook(event: Stripe.Event): Promise<StripeW
         result = { handled: false, action: `unhandled_event_type:${event.type}` };
     }
     // Cache the result for idempotency
-    await webhookIdempotency.markProcessed(event.id, event.type, 'stripe', result as any);
+    await webhookIdempotency.markProcessed(event.id, event.type, 'stripe', result);
     return result;
   } catch (error) {
     const msg = error instanceof Error ? error.message : 'Unknown error';
@@ -317,7 +319,7 @@ export async function processStripeWebhook(event: Stripe.Event): Promise<StripeW
 // ─── Webhook Handlers ────────────────────────────────────────────────────────
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<StripeWebhookResult> {
-  const externalReference = session.metadata?.byebut_reference;
+  const externalReference = session.metadata?.['byebut_reference'];
   if (!externalReference) {
     return { handled: false, action: 'no_external_reference' };
   }
@@ -351,11 +353,15 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
 }
 
 async function handleSubscriptionUpdated(sub: Stripe.Subscription): Promise<StripeWebhookResult> {
-  const externalReference = sub.metadata?.byebut_reference;
+  const externalReference = sub.metadata?.['byebut_reference'];
   if (!externalReference) return { handled: false, action: 'no_external_reference' };
 
   const status = mapStripeStatus(sub.status);
-  const periodEnd = new Date((sub as any).current_period_end * 1000).toISOString();
+  const currentPeriodEnd = (sub as { current_period_end?: number }).current_period_end;
+  if (!currentPeriodEnd) {
+    return { handled: false, action: 'missing_current_period_end' };
+  }
+  const periodEnd = new Date(currentPeriodEnd * 1000).toISOString();
 
   const { error } = await supabaseAdmin
     .from('subscriptions')
@@ -373,7 +379,7 @@ async function handleSubscriptionUpdated(sub: Stripe.Subscription): Promise<Stri
 }
 
 async function handleSubscriptionDeleted(sub: Stripe.Subscription): Promise<StripeWebhookResult> {
-  const externalReference = sub.metadata?.byebut_reference;
+  const externalReference = sub.metadata?.['byebut_reference'];
   if (!externalReference) return { handled: false, action: 'no_external_reference' };
 
   const { error } = await supabaseAdmin

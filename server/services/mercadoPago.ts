@@ -14,6 +14,7 @@ import crypto from 'crypto';
 import type { AppSegmentType } from '../../src/types';
 import { supabaseAdmin } from './supabaseClient.js';
 import { webhookIdempotency } from './webhookIdempotency.js';
+import { FAMILY_PRICING, getCorporateTier, calculateMaxDevices as calcMaxDevicesCfg } from '../config/pricing.js';
 
 // ─── Config ─────────────────────────────────────────────────────────────────
 
@@ -21,19 +22,28 @@ const mpAccessToken = process.env.MERCADOPAGO_ACCESS_TOKEN || '';
 const mpPublicKey = process.env.MERCADOPAGO_PUBLIC_KEY || '';
 
 // PRODUCTION MODE CONTROL
-// FORCE_SIMULATION_MODE=false → pagos reales activos
-// FORCE_SIMULATION_MODE=true  → simulación (solo para tests)
-// Default en producción: real (requiere token configurado)
+// MERCADOPAGO_ACCESS_TOKEN required for production
+// If not configured in production, fail loudly instead of silently simulating
+const isProduction = process.env.NODE_ENV === 'production';
 const FORCE_SIMULATION = process.env.FORCE_SIMULATION_MODE === 'true';
-const PAYMENT_SIMULATION_MODE = FORCE_SIMULATION || !mpAccessToken;
+const PAYMENT_SIMULATION_MODE = FORCE_SIMULATION;
+
+// Validate Mercado Pago configuration
+if (!mpAccessToken && !FORCE_SIMULATION) {
+  const errorMsg =
+    '[MercadoPago] ❌ CRITICAL: MERCADOPAGO_ACCESS_TOKEN is not configured. ' +
+    'Real payments cannot proceed without proper configuration. ' +
+    'This is a required environment variable for production deployments.';
+  console.error(errorMsg);
+  if (isProduction) {
+    throw new Error('MercadoPago: Missing MERCADOPAGO_ACCESS_TOKEN in production');
+  }
+}
 
 // Advertir claramente el modo activo al inicio
-if (PAYMENT_SIMULATION_MODE) {
-  console.warn(
-    '[MercadoPago] ⚠️  SIMULATION MODE ACTIVE — no real payments will be processed.' +
-    (!mpAccessToken ? ' Reason: MERCADOPAGO_ACCESS_TOKEN not set.' : ' Reason: FORCE_SIMULATION_MODE=true.')
-  );
-} else {
+if (FORCE_SIMULATION) {
+  console.warn('[MercadoPago] ⚠️  SIMULATION MODE ACTIVE — payments will be simulated (testing only).');
+} else if (mpAccessToken) {
   console.info('[MercadoPago] ✅ PRODUCTION MODE — real payments are enabled.');
 }
 
@@ -46,13 +56,13 @@ const client = new MercadoPagoConfig({
   },
 });
 
-// Exportar estado para health checks y dashboard
+
 export function isProductionMode(): boolean {
-  return !PAYMENT_SIMULATION_MODE;
+  return !!mpAccessToken && !FORCE_SIMULATION;
 }
 
 export function isSimulationMode(): boolean {
-  return PAYMENT_SIMULATION_MODE;
+  return FORCE_SIMULATION;
 }
 
 const preapprovalPlan = new PreApprovalPlan(client);
@@ -133,10 +143,13 @@ export interface PaymentRecord {
 // ─── Tier Pricing ───────────────────────────────────────────────────────────
 
 export function getTierPricing(seats: number) {
-  if (seats >= 1000) return { usdMonthlyPerSeat: 2.5, tierName: 'Custom Scale Tier (>1000 seats)', discountPct: 58 };
-  if (seats >= 251) return { usdMonthlyPerSeat: 3.5, tierName: 'Enterprise Volume Tier (251-1000 seats)', discountPct: 41 };
-  if (seats >= 51) return { usdMonthlyPerSeat: 4.5, tierName: 'Mid-Market Tier (51-250 seats)', discountPct: 25 };
-  return { usdMonthlyPerSeat: 6.0, tierName: 'Starter Corporate Tier (1-50 seats)', discountPct: 0 };
+  const tier = getCorporateTier(seats);
+  // Compatibilidad con el formato anterior esperado por algunas rutas
+  return {
+    usdMonthlyPerSeat: tier.label === 'Custom' ? 0 : tier.monthlyPerSeatUSD,
+    tierName: `${tier.label} Tier (${tier.minSeats}-${tier.maxSeats === Infinity ? '\u221e' : tier.maxSeats} seats)`,
+    discountPct: tier.discountPct,
+  };
 }
 
 // ─── Subscription Preapproval Plan ──────────────────────────────────────────
@@ -147,11 +160,18 @@ export function getTierPricing(seats: number) {
 export async function createSubscriptionPlan(
   req: SubscriptionPlanRequest
 ): Promise<SubscriptionPlanResponse> {
-  // Calculate tier pricing
-  const tier = getTierPricing(req.seats);
+  // Validate configuration first
+  if (!mpAccessToken) {
+    const errorMsg =
+      '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured. ' +
+      'Subscription plans cannot be created without payment provider configuration. ' +
+      'Contact your system administrator.';
+    console.error(errorMsg);
+    throw new Error(errorMsg);
+  }
 
-  if (!mpAccessToken || PAYMENT_SIMULATION_MODE) {
-    // Simulation mode: return fake plan
+  if (FORCE_SIMULATION) {
+    // Simulation mode (only for tests)
     console.log('[MercadoPago] Simulation mode - creating fake subscription plan');
     return {
       id: `sim-${Date.now()}`,
@@ -163,6 +183,9 @@ export async function createSubscriptionPlan(
       createdAt: new Date().toISOString(),
     };
   }
+
+  // Calculate tier pricing
+  const tier = getTierPricing(req.seats);
 
   try {
     const body = {
@@ -203,6 +226,80 @@ export async function createSubscriptionPlan(
   }
 }
 
+// ─── Family Premium Subscription ───────────────────────────────────────────────────────────────
+
+/**
+ * Crea una suscripción recurrente para el Plan Premium Familiar.
+ * Precio y trial se leen de server/config/pricing.ts (fuente única de verdad).
+ */
+export async function createFamilySubscription(params: {
+  payerEmail: string;
+  billingCycle: 'monthly' | 'annual';
+  currency: string;
+  externalReference: string;
+}): Promise<SubscriptionPlanResponse> {
+  if (!mpAccessToken) {
+    const msg = '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured.';
+    console.error(msg);
+    throw new Error(msg);
+  }
+
+  const premium = FAMILY_PRICING.premium;
+  const totalAmount = params.billingCycle === 'annual' ? premium.annualUSD : premium.monthlyUSD;
+  const frequency  = params.billingCycle === 'annual' ? 12 : 1;
+
+  if (FORCE_SIMULATION) {
+    console.log('[MercadoPago] Simulation mode - creating fake family subscription');
+    return {
+      id: `sim-fam-${Date.now()}`,
+      preapprovalPlanId: `MP-FAM-SIM-${Math.floor(100000 + Math.random() * 900000)}`,
+      initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-FAM-${Date.now()}`,
+      status: 'pending',
+      reason: premium.mpPlanReason,
+      externalReference: params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  }
+
+  try {
+    const body = {
+      reason: premium.mpPlanReason,
+      external_reference: params.externalReference,
+      payer_email: params.payerEmail,
+      auto_recurring: {
+        frequency,
+        frequency_type: 'months' as const,
+        transaction_amount: totalAmount,
+        currency_id: params.currency || 'USD',
+        billing_day: 1,
+        free_trial: {
+          frequency: premium.trialDays,
+          frequency_type: 'days' as const,
+        },
+      },
+      back_url: `${process.env.FRONTEND_URL || 'https://byebut.com'}/family/success`,
+      status: 'active',
+    };
+
+    const result = await preapprovalPlan.create({ body });
+
+    console.log(`[MercadoPago] ✅ Family subscription created: ${result.id} for ${params.payerEmail}`);
+
+    return {
+      id: result.id || `mp-fam-${Date.now()}`,
+      preapprovalPlanId: result.id || `MP-FAM-${Date.now()}`,
+      initPoint: result.init_point || '',
+      status: result.status || 'pending',
+      reason: premium.mpPlanReason,
+      externalReference: (result as any).external_reference || params.externalReference,
+      createdAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    console.error('[MercadoPago] Error creating family subscription:', error);
+    throw new Error(error instanceof Error ? error.message : 'Failed to create family subscription');
+  }
+}
+
 // ─── Checkout Preference (one-time payment) ────────────────────────────────
 
 /**
@@ -215,7 +312,17 @@ export async function createCheckoutPreference(params: {
   backUrls: { success: string; failure: string; pending: string };
   autoReturn: 'approved' | 'all';
 }): Promise<{ id: string; initPoint: string; sandboxInitPoint: string }> {
+  // Validate configuration first
   if (!mpAccessToken) {
+    const errorMsg =
+      '[MercadoPago] ❌ PAYMENT ERROR: MERCADOPAGO_ACCESS_TOKEN not configured. ' +
+      'Checkout preferences cannot be created without payment provider configuration. ' +
+      'Contact your system administrator.';
+    console.error(errorMsg);
+    throw new Error(errorMsg);
+  }
+
+  if (FORCE_SIMULATION) {
     return {
       id: `sim-pref-${Date.now()}`,
       initPoint: `https://www.mercadopago.com/checkout/v1/redirect?pref_id=SIM-${Date.now()}`,
@@ -591,12 +698,8 @@ function determinePlanType(amount: number, reference: string): 'free' | 'family'
 /**
  * Calculate max devices based on plan type
  */
-function calculateMaxDevices(planType: 'free' | 'family' | 'enterprise'): number {
-  switch (planType) {
-    case 'enterprise': return 1000;
-    case 'family': return 10;
-    case 'free': return 5;
-  }
+function calculateMaxDevices(planType: 'free' | 'family' | 'enterprise' | 'school'): number {
+  return calcMaxDevicesCfg(planType);
 }
 
 
@@ -677,6 +780,7 @@ export function isConfigured(): boolean {
 
 export default {
   createSubscriptionPlan,
+  createFamilySubscription,
   createCheckoutPreference,
   processWebhook,
   verifyWebhookSignature,

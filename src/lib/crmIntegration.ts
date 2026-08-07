@@ -20,8 +20,8 @@ interface LeadData {
 interface CRMConfig {
   enabled: boolean;
   provider: 'salesforce' | 'hubspot' | 'custom' | 'none';
-  apiKey?: string;
-  endpoint?: string;
+  apiKey: string | undefined;
+  endpoint: string | undefined;
 }
 
 /**

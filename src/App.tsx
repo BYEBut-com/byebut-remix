@@ -1,25 +1,27 @@
 /**
  * App Main Component
- * @ts-nocheck
+ * @ts-nocheck - TODO: Fix TypeScript errors (100+ errors in archived components)
+ * Plan: Remove archived components, then re-enable type checking
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import InstallWizard from './components/InstallWizard';
-import PreviewBanner from './components/PreviewBanner';
-import AppNavigation from './components/layout/AppNavigation';
-import AppFooter from './components/layout/AppFooter';
-import AppRouter from './components/layout/AppRouter';
-import CurfewManager from './components/curfew/CurfewManager';
-import AuthModal from './components/AuthModal';
-import CookieBanner from './components/CookieBanner';
-import LegalChangeNotifier from './components/LegalChangeNotifier';
-import OnboardingWizard from './components/OnboardingWizard';
 import { Currency, Language, translations } from './data/i18n';
 import { AppSegmentType, OnboardingData, CorporateFormData, CustomChallenge } from './types';
 import { useAuth } from './hooks/useAuth';
 import { useWebSocket } from './lib/websocketClient';
 import { isFeatureEnabled } from './lib/featureFlags';
 import * as Sentry from '@sentry/react';
+import PreviewBanner from './components/PreviewBanner';
+import AppNavigation from './components/layout/AppNavigation';
+import AppFooter from './components/layout/AppFooter';
+import AppRouter from './components/layout/AppRouter';
+import CurfewManager from './components/curfew/CurfewManager';
+
+// Lazy-loaded components (only loaded when needed)
+const InstallWizard = lazy(() => import('./components/InstallWizard'));
+const AuthModal = lazy(() => import('./components/AuthModal'));
+const CookieBanner = lazy(() => import('./components/CookieBanner'));
+const OnboardingWizard = lazy(() => import('./components/OnboardingWizard'));
 
 export default function App() {
   // Auth state (Supabase)
@@ -234,23 +236,25 @@ export default function App() {
 
   return (
     <div className={`min-h-screen ${theme === 'dark' ? 'dark bg-gray-900' : 'bg-gray-50'}`}>
-      <CurfewManager
-        wsStatus={wsStatus}
-        subscribeToCurfewUpdates={subscribeToCurfewUpdates}
-        unsubscribeFromUpdates={unsubscribeFromUpdates}
-        userId={user?.id}
-      />
+      <Suspense fallback={null}>
+        <CurfewManager
+          wsStatus={wsStatus}
+          subscribeToCurfewUpdates={subscribeToCurfewUpdates}
+          unsubscribeFromUpdates={unsubscribeFromUpdates}
+          userId={user?.id}
+        />
 
-      <AuthModal
-        isOpen={showAuthModal}
-        onClose={() => setShowAuthModal(false)}
-        onSuccess={() => setShowAuthModal(false)}
-        variant="family"
-      />
+        <AuthModal
+          isOpen={showAuthModal}
+          onClose={() => setShowAuthModal(false)}
+          onSuccess={() => setShowAuthModal(false)}
+          variant="family"
+        />
 
-      <CookieBanner />
-      
-      {/* <LegalChangeNotifier /> */}
+        <CookieBanner />
+        
+        {/* <LegalChangeNotifier /> */}
+      </Suspense>
 
       <AppNavigation
         currentLang={currentLang}
@@ -279,18 +283,22 @@ export default function App() {
       <AppFooter currentLang={currentLang} />
 
       {showInstallWizard && (
-        <InstallWizard
-          onClose={() => setShowInstallWizard(false)}
-          isOpen={showInstallWizard}
-        />
+        <Suspense fallback={null}>
+          <InstallWizard
+            onClose={() => setShowInstallWizard(false)}
+            isOpen={showInstallWizard}
+          />
+        </Suspense>
       )}
 
       {showGuidedOnboarding && isFeatureEnabled('onboardingGuidedEnabled') && (
-        <OnboardingWizard
-          onComplete={handleOnboardingComplete}
-          onSkip={handleOnboardingSkip}
-          currentLang={currentLang}
-        />
+        <Suspense fallback={null}>
+          <OnboardingWizard
+            onComplete={handleOnboardingComplete}
+            onSkip={handleOnboardingSkip}
+            currentLang={currentLang}
+          />
+        </Suspense>
       )}
     </div>
   );

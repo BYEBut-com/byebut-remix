@@ -13,9 +13,17 @@ const API_BASE_URL = import.meta.env.MODE === 'production'
   ? '/api' 
   : (import.meta.env.VITE_API_URL || 'http://localhost:3001');
 
+function normalizePath(path: string): string {
+  if (import.meta.env.MODE === 'production' && path.startsWith('/api/')) {
+    return path.slice(4);
+  }
+
+  return path;
+}
+
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   data: T | null;
   error: string | null;
   status: number;
@@ -28,7 +36,7 @@ export interface Organization {
   size: number;
   country: string;
   timezone: string;
-  settings: Record<string, any>;
+  settings: Record<string, unknown>;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -149,15 +157,34 @@ interface RequestLog {
   path: string;
   status: number;
   duration: number;
-  error?: string;
+  error: string | undefined;
 }
 
 const requestLogs: RequestLog[] = [];
 const MAX_LOGS = 50;
 
 // Simple in-memory cache
-export const apiCache = new Map<string, { data: any; timestamp: number; ttl: number }>();
+export const apiCache = new Map<string, { data: unknown; timestamp: number; ttl: number }>();
 const CACHE_TTL = 5 * 60 * 1000; // 5 minutes default TTL
+
+function getResponseError(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object') {
+    return null;
+  }
+
+  const record = payload as Record<string, unknown>;
+  const error = record['error'];
+  if (typeof error === 'string' && error.trim()) {
+    return error;
+  }
+
+  const message = record['message'];
+  if (typeof message === 'string' && message.trim()) {
+    return message;
+  }
+
+  return null;
+}
 
 function logRequest(log: RequestLog) {
   requestLogs.push(log);
@@ -198,7 +225,7 @@ async function requestWithTimeout(
   }
 }
 
-export async function request<T = any>(
+export async function request<T = unknown>(
   method: string,
   path: string,
   body?: unknown,
@@ -217,7 +244,7 @@ export async function request<T = any>(
     if (cached && Date.now() - cached.timestamp < (reqOptions?.cacheTTL || CACHE_TTL)) {
       console.log(`[API] Cache hit for ${path}`);
       return {
-        data: cached.data,
+        data: cached.data as T,
         error: null,
         status: 200,
       };
@@ -232,7 +259,8 @@ export async function request<T = any>(
       }
       
       // Build URL with query params
-      let url = `${API_BASE_URL}${path}`;
+      const normalizedPath = normalizePath(path);
+      let url = `${API_BASE_URL}${normalizedPath}`;
       if (reqOptions?.queryParams) {
         const params = new URLSearchParams();
         Object.entries(reqOptions.queryParams).forEach(([key, value]) => {
@@ -266,7 +294,7 @@ export async function request<T = any>(
         }
       }
 
-      let json: any;
+      let json: unknown;
       try {
         json = await response.json();
       } catch {
@@ -279,7 +307,7 @@ export async function request<T = any>(
         path,
         status: response.status,
         duration,
-        error: !response.ok ? (json?.error || json?.message || 'Request failed') : undefined,
+        error: !response.ok ? (getResponseError(json) || 'Request failed') : undefined,
       };
       logRequest(logEntry);
 
@@ -303,7 +331,7 @@ export async function request<T = any>(
 
       return {
         data: json as T,
-        error: response.ok ? null : json?.error || json?.message || 'Request failed',
+        error: response.ok ? null : (getResponseError(json) || 'Request failed'),
         status: response.status,
       };
     } catch (error) {
@@ -376,7 +404,7 @@ export const organizationsApi = {
     size?: number;
     country?: string;
     timezone?: string;
-    settings?: Record<string, any>;
+    settings?: Record<string, unknown>;
   }) => request<{ organization: Organization }>('POST', '/organizations', data),
 
   update: (id: string, data: Partial<Organization>) =>
@@ -706,8 +734,17 @@ export const paymentsApi = {
 
   getSubscriptionStatus: (externalReference?: string) => 
     request<{ exists: boolean; subscription: any }>('GET', '/payments/subscription/status', undefined, {
-      queryParams: externalReference ? { external_reference: externalReference } : undefined,
+      ...(externalReference ? { queryParams: { external_reference: externalReference } } : {}),
     }),
+
+  /** Suscripción familiar Premium — MercadoPago preapproval */
+  createFamilySubscription: (data: {
+    payerEmail: string;
+    billingCycle: 'monthly' | 'annual';
+    totalAmount: number;
+    currency: string;
+    externalReference?: string;
+  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/payments/family-subscription', data),
 };
 
 // ─── Stripe API (International / USD) ──────────────────────────────────────
@@ -866,7 +903,7 @@ export const carbonApi = {
   getTransactions: (params?: { limit?: number; offset?: number; type?: string }) =>
     request<{ transactions: CarbonTransaction[] }>(
       'GET',
-      `/api/carbon/transactions${params ? `?${new URLSearchParams(params as any).toString()}` : ''}`
+      `/api/carbon/transactions${params ? `?${new URLSearchParams(params as Record<string, string>).toString()}` : ''}`
     ),
 
   getReport: (period: '7d' | '30d' | '90d' = '30d') =>

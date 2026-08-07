@@ -9,6 +9,7 @@
  */
 
 import { Router, Request, Response } from 'express';
+import { requireAuth } from '../middleware/auth.js';
 import { requireDPACompliance } from '../middleware/dpaValidation.js';
 import {
   createExportRequest,
@@ -22,6 +23,8 @@ import {
 } from '../services/deletionService.js';
 
 const router = Router();
+
+router.use(requireAuth);
 
 // ============================================
 // DATA EXPORT ROUTES (GDPR Art. 20)
@@ -37,14 +40,8 @@ router.post(
   requireDPACompliance('Cloudflare R2'),
   async (req: Request, res: Response) => {
     try {
-      const { userId, format = 'json', includeAuditLogs = true } = req.body;
-
-      if (!userId) {
-        return res.status(400).json({
-          success: false,
-          error: 'User ID is required',
-        });
-      }
+      const { format = 'json', includeAuditLogs = true } = req.body;
+      const userId = req.user!.id;
 
       if (!['json', 'csv'].includes(format)) {
         return res.status(400).json({
@@ -152,14 +149,8 @@ router.post(
   requireDPACompliance('Supabase'),
   async (req: Request, res: Response) => {
     try {
-      const { userId, gracePeriodDays = 7, requestedBy = 'user' } = req.body;
-
-      if (!userId) {
-        return res.status(400).json({
-          success: false,
-          error: 'User ID is required',
-        });
-      }
+      const { gracePeriodDays = 7, requestedBy = 'user' } = req.body;
+      const userId = req.user!.id;
 
       if (gracePeriodDays < 1 || gracePeriodDays > 90) {
         return res.status(400).json({
@@ -201,14 +192,8 @@ router.post(
 router.post('/deletion/:requestId/cancel', async (req: Request, res: Response) => {
   try {
     const requestId = req.params.requestId as string;
-    const { userId, reason } = req.body;
-
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        error: 'User ID is required',
-      });
-    }
+    const { reason } = req.body;
+    const userId = req.user!.id;
 
     const result = await cancelDeletionRequest(requestId, userId, reason);
 

@@ -16,8 +16,8 @@ import { storeNonce, hasNonce } from '../utils/nonceCache.js';
 import { storeWebhookNonce, checkWebhookNonce } from '../utils/redis.js';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env['SUPABASE_URL']!;
+const supabaseServiceKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 // Webhook secrets by provider
@@ -268,7 +268,7 @@ function extractTimestamp(req: Request, provider: string): number | null {
       // Stripe signature format: t=timestamp,v1=signature
       const signature = req.headers['stripe-signature'] as string;
       const match = signature?.match(/t=(\d+)/);
-      return match ? parseInt(match[1], 10) : null;
+      return match?.[1] ? parseInt(match[1], 10) : null;
     }
 
     case 'mercadopago': {
@@ -284,8 +284,8 @@ function extractTimestamp(req: Request, provider: string): number | null {
         return parseInt(headerTimestamp, 10);
       }
 
-      const bodyTimestamp = (req.body as any)?.timestamp;
-      return bodyTimestamp ? parseInt(bodyTimestamp, 10) : null;
+      const bodyTimestamp = (req.body as { timestamp?: string | number | null })?.timestamp;
+      return bodyTimestamp ? parseInt(String(bodyTimestamp), 10) : null;
     }
   }
 }

@@ -18,7 +18,7 @@ export interface StoredSwarmDecision {
     threshold_source: string;
     autonomy_mode: string;
     requires_approval: boolean;
-  };
+  } | undefined;
   autonomy_level: string;
   was_executed: boolean;
   pending_approval: boolean;
@@ -31,37 +31,39 @@ const store = new Map<string, StoredSwarmDecision[]>();
 const MAX_DECISIONS_PER_TENANT = 50;
 
 function normalizeDecision(raw: Record<string, unknown>, tenantId: string): StoredSwarmDecision | null {
-  const decisionId = raw.decision_id as string | undefined;
+  const decisionId = raw['decision_id'] as string | undefined;
   if (!decisionId) return null;
 
-  const explanation = raw.explanation as Record<string, unknown> | undefined;
-
-  return {
+  const explanation = raw['explanation'] as Record<string, unknown> | undefined;
+  const decision: StoredSwarmDecision = {
     decision_id: decisionId,
-    tenant_id: (raw.tenant_id as string) || tenantId,
-    agent_role: String(raw.agent_role || 'CurfewAgent'),
-    action_proposed: String(raw.action_proposed || ''),
-    rationale: String(raw.rationale || ''),
-    confidence: Number(raw.confidence ?? 0.9),
-    explanation: explanation
-      ? {
-          summary: String(explanation.summary || ''),
-          reasoning_steps: Array.isArray(explanation.reasoning_steps)
-            ? explanation.reasoning_steps.map(String)
-            : [],
-          threshold_used: Number(explanation.threshold_used ?? 1),
-          threshold_source: String(explanation.threshold_source || 'policy'),
-          autonomy_mode: String(explanation.autonomy_mode || raw.autonomy_level || 'shadow'),
-          requires_approval: Boolean(explanation.requires_approval),
-        }
-      : undefined,
-    autonomy_level: String(raw.autonomy_level || 'shadow'),
-    was_executed: Boolean(raw.was_executed),
-    pending_approval: Boolean(raw.pending_approval),
-    requires_user_approval: Boolean(raw.requires_user_approval),
-    approved: Boolean(raw.approved),
-    created_at_ms: Number(raw.created_at_ms || Date.now()),
+    tenant_id: (raw['tenant_id'] as string) || tenantId,
+    agent_role: String(raw['agent_role'] || 'CurfewAgent'),
+    action_proposed: String(raw['action_proposed'] || ''),
+    rationale: String(raw['rationale'] || ''),
+    confidence: Number(raw['confidence'] ?? 0.9),
+    autonomy_level: String(raw['autonomy_level'] || 'shadow'),
+    was_executed: Boolean(raw['was_executed']),
+    pending_approval: Boolean(raw['pending_approval']),
+    requires_user_approval: Boolean(raw['requires_user_approval']),
+    approved: Boolean(raw['approved']),
+    created_at_ms: Number(raw['created_at_ms'] || Date.now()),
   };
+
+  if (explanation) {
+    decision.explanation = {
+      summary: String(explanation['summary'] || ''),
+      reasoning_steps: Array.isArray(explanation['reasoning_steps'])
+        ? explanation['reasoning_steps'].map(String)
+        : [],
+      threshold_used: Number(explanation['threshold_used'] ?? 1),
+      threshold_source: String(explanation['threshold_source'] || 'policy'),
+      autonomy_mode: String(explanation['autonomy_mode'] || raw['autonomy_level'] || 'shadow'),
+      requires_approval: Boolean(explanation['requires_approval']),
+    };
+  }
+
+  return decision;
 }
 
 export function appendDecisions(tenantId: string, decisions: unknown[]): StoredSwarmDecision[] {
@@ -134,11 +136,21 @@ export function approveDecision(tenantId: string, decisionId: string): StoredSwa
   if (idx === -1) return null;
 
   const decision = decisions[idx];
+  if (!decision) return null;
   const updated: StoredSwarmDecision = {
-    ...decision,
-    pending_approval: false,
+    decision_id: decision.decision_id,
+    tenant_id: decision.tenant_id,
+    agent_role: decision.agent_role,
+    action_proposed: decision.action_proposed,
+    rationale: decision.rationale,
+    confidence: decision.confidence,
+    explanation: decision.explanation,
+    autonomy_level: decision.autonomy_level,
     was_executed: true,
+    pending_approval: false,
+    requires_user_approval: decision.requires_user_approval,
     approved: true,
+    created_at_ms: decision.created_at_ms,
   };
   decisions[idx] = updated;
   store.set(tenantId, decisions);

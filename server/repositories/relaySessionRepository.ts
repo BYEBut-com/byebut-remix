@@ -41,7 +41,12 @@ export class RelaySessionRepository {
       throw new NotFoundError('Relay session not found', 'SESSION_NOT_FOUND');
     }
 
-    return result[0];
+    const session = result[0];
+    if (!session) {
+      throw new NotFoundError('Relay session not found', 'SESSION_NOT_FOUND');
+    }
+
+    return session;
   }
 
   /**
@@ -53,7 +58,7 @@ export class RelaySessionRepository {
       [sessionId]
     );
 
-    return result.length > 0 ? result[0] : null;
+    return result[0] ?? null;
   }
 
   /**
@@ -70,14 +75,20 @@ export class RelaySessionRepository {
    * Create a new relay session
    */
   async create(input: CreateRelaySessionInput): Promise<RelaySession> {
+    const expiresAt = input.expires_at ?? null;
     const result = await query<RelaySession>(
       `INSERT INTO relay_sessions (session_id, owner_user_id, device_ids, expires_at, messages_relayed, bytes_transferred, is_active)
        VALUES ($1, $2, $3, $4, 0, 0, true)
        RETURNING *`,
-      [input.session_id, input.owner_user_id, JSON.stringify(input.device_ids), input.expires_at || null]
+       [input.session_id, input.owner_user_id, JSON.stringify(input.device_ids), expiresAt]
     );
 
-    return result[0];
+    const session = result[0];
+    if (!session) {
+      throw new NotFoundError('Failed to create relay session', 'SESSION_CREATE_FAILED');
+    }
+
+    return session;
   }
 
   /**
@@ -96,7 +107,12 @@ export class RelaySessionRepository {
       throw new NotFoundError('Relay session not found', 'SESSION_NOT_FOUND');
     }
 
-    return result[0];
+    const session = result[0];
+    if (!session) {
+      throw new NotFoundError('Relay session not found', 'SESSION_NOT_FOUND');
+    }
+
+    return session;
   }
 
   /**
@@ -115,7 +131,12 @@ export class RelaySessionRepository {
       throw new NotFoundError('Relay session not found', 'SESSION_NOT_FOUND');
     }
 
-    return result[0];
+    const session = result[0];
+    if (!session) {
+      throw new NotFoundError('Relay session not found', 'SESSION_NOT_FOUND');
+    }
+
+    return session;
   }
 
   /**
@@ -127,7 +148,7 @@ export class RelaySessionRepository {
       [sessionId, userId]
     );
 
-    return result[0].count > 0;
+    return (result[0]?.count ?? 0) > 0;
   }
 
   /**

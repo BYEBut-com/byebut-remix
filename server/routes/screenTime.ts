@@ -18,6 +18,7 @@ import { requireDeviceAuth } from '../middleware/deviceAuth.ts';
 import { asyncHandler, NotFoundError, UnauthorizedError } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
 import { logger } from '../services/logger.js';
+import { requireChildDeviceOwnership } from '../services/accessControl.js';
 
 const router = express.Router();
 
@@ -113,21 +114,7 @@ router.get(
     const user = req.user as any;
     const today = new Date().toISOString().split('T')[0];
 
-    // Get child device ID and verify ownership
-    const { data: childDevice, error: deviceError } = await supabaseAdmin
-      .from('child_devices')
-      .select('id, parent_user_id')
-      .eq('device_id', device_id)
-      .single();
-
-    if (deviceError || !childDevice) {
-      throw new NotFoundError('Child device not found');
-    }
-
-    // Verify ownership
-    if (childDevice.parent_user_id !== user.id) {
-      throw new UnauthorizedError('You do not have permission to view this device');
-    }
+    const childDevice = await requireChildDeviceOwnership(user.id, device_id);
 
     // Get today's screen time summary
     const { data: summary, error: summaryError } = await supabaseAdmin
@@ -185,21 +172,7 @@ router.get(
     startDate.setDate(startDate.getDate() - days);
     const startDateStr = startDate.toISOString().split('T')[0];
 
-    // Get child device ID and verify ownership
-    const { data: childDevice, error: deviceError } = await supabaseAdmin
-      .from('child_devices')
-      .select('id, parent_user_id')
-      .eq('device_id', device_id)
-      .single();
-
-    if (deviceError || !childDevice) {
-      throw new NotFoundError('Child device not found');
-    }
-
-    // Verify ownership
-    if (childDevice.parent_user_id !== user.id) {
-      throw new UnauthorizedError('You do not have permission to view this device');
-    }
+    const childDevice = await requireChildDeviceOwnership(user.id, device_id);
 
     // Get daily summaries for the specified period
     const { data: summaries, error: summariesError } = await supabaseAdmin
@@ -253,21 +226,7 @@ router.get(
     const user = req.user as any;
     const date = (req.query.date as string) || new Date().toISOString().split('T')[0];
 
-    // Get child device ID and verify ownership
-    const { data: childDevice, error: deviceError } = await supabaseAdmin
-      .from('child_devices')
-      .select('id, parent_user_id')
-      .eq('device_id', device_id)
-      .single();
-
-    if (deviceError || !childDevice) {
-      throw new NotFoundError('Child device not found');
-    }
-
-    // Verify ownership
-    if (childDevice.parent_user_id !== user.id) {
-      throw new UnauthorizedError('You do not have permission to view this device');
-    }
+    const childDevice = await requireChildDeviceOwnership(user.id, device_id);
 
     // Get daily summary
     const { data: summary, error: summaryError } = await supabaseAdmin

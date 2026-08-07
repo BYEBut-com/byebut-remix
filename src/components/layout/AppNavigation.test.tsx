@@ -9,19 +9,19 @@ vi.mock('../../data/i18n', () => ({
     es: {
       nav: {
         explore: 'Explorar',
-        simulator: 'Simulador',
         enterprise: 'Empresas',
+        schools: 'Escuelas',
         dashboard: 'Dashboard',
         corporateDashboard: 'Dashboard Corporativo',
-        login: 'Iniciar Sesión',
-        logout: 'Cerrar Sesión',
+        login: 'Iniciar sesión',
+        logout: 'Cerrar sesión',
       },
     },
     en: {
       nav: {
         explore: 'Explore',
-        simulator: 'Simulator',
         enterprise: 'Enterprise',
+        schools: 'Schools',
         dashboard: 'Dashboard',
         corporateDashboard: 'Corporate Dashboard',
         login: 'Login',
@@ -31,8 +31,8 @@ vi.mock('../../data/i18n', () => ({
     pt: {
       nav: {
         explore: 'Explorar',
-        simulator: 'Simulador',
         enterprise: 'Empresas',
+        schools: 'Escolas',
         dashboard: 'Painel',
         corporateDashboard: 'Painel Corporativo',
         login: 'Entrar',
@@ -65,7 +65,7 @@ describe('AppNavigation', () => {
     );
 
     expect(screen.getByText('Explorar')).toBeInTheDocument();
-    expect(screen.getByText('Simulador')).toBeInTheDocument();
+    expect(screen.getByText('Escuelas')).toBeInTheDocument();
     expect(screen.getByText('Empresas')).toBeInTheDocument();
   });
 
@@ -76,7 +76,7 @@ describe('AppNavigation', () => {
       </BrowserRouter>
     );
 
-    expect(screen.getByText('Iniciar Sesión')).toBeInTheDocument();
+    expect(screen.getByText('Iniciar sesión')).toBeInTheDocument();
   });
 
   it('displays logout button when authenticated', () => {
@@ -86,7 +86,7 @@ describe('AppNavigation', () => {
       </BrowserRouter>
     );
 
-    expect(screen.getByText('Cerrar Sesión')).toBeInTheDocument();
+    expect(screen.getByText('Cerrar sesión')).toBeInTheDocument();
   });
 
   it('shows dashboard button for family users', () => {
@@ -117,8 +117,8 @@ describe('AppNavigation', () => {
       </BrowserRouter>
     );
 
-    fireEvent.click(screen.getByText('Simulador'));
-    expect(setCurrentView).toHaveBeenCalledWith('simulator');
+    fireEvent.click(screen.getByText('Escuelas'));
+    expect(setCurrentView).toHaveBeenCalledWith('schools');
   });
 
   it('changes language when language selector is changed', () => {

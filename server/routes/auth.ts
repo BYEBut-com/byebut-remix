@@ -16,6 +16,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler, ConflictError, UnauthorizedError } from '../middleware/errorHandler.js';
 import { validateBody, schemas, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
+import type { AuditLogEntry } from '../services/auditLogger.js';
 
 const router = express.Router();
 
@@ -42,23 +43,25 @@ router.post(
 
     if (error) {
       if (error.message.includes('already registered') || error.message.includes('already exists')) {
-        await auditLog(supabaseAdmin, {
+        const auditEntry: AuditLogEntry = {
           eventType: 'register_failure',
           ipAddress: extractIp(req),
           userAgent: req.headers['user-agent'] ?? null,
           success: false,
           failureReason: 'EMAIL_ALREADY_EXISTS',
           additionalMetadata: { email: email.trim().toLowerCase() },
-        });
+        };
+        await auditLog(supabaseAdmin, auditEntry);
         throw new ConflictError('Email already registered', 'EMAIL_ALREADY_EXISTS');
       }
-      await auditLog(supabaseAdmin, {
+      const auditEntry: AuditLogEntry = {
         eventType: 'register_failure',
         ipAddress: extractIp(req),
         userAgent: req.headers['user-agent'] ?? null,
         success: false,
         failureReason: error.message,
-      });
+      };
+      await auditLog(supabaseAdmin, auditEntry);
       throw new Error(error.message);
     }
 
@@ -85,7 +88,7 @@ router.post(
       ipAddress: extractIp(req),
       userAgent: req.headers['user-agent'] ?? null,
       success: true,
-    });
+    } satisfies AuditLogEntry);
 
     // Sign in to get a session token for immediate use
     const { data: sessionData, error: sessionError } = await supabaseAdmin.auth.signInWithPassword({
@@ -99,7 +102,7 @@ router.post(
         message: 'User registered successfully',
         userId: data.user.id,
         email: data.user.email,
-        displayName: data.user.user_metadata?.displayName || email.split('@')[0],
+        displayName: ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined) || email.split('@')[0],
         token: null,
         note: 'Please login to get a session token',
       });
@@ -110,7 +113,7 @@ router.post(
       message: 'User registered successfully',
       userId: data.user.id,
       email: data.user.email,
-      displayName: data.user.user_metadata?.displayName || email.split('@')[0],
+      displayName: ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined) || email.split('@')[0],
       token: sessionData.session.access_token,
       expiresAt: sessionData.session.expires_at
         ? new Date(sessionData.session.expires_at * 1000).toISOString()
@@ -140,7 +143,7 @@ router.post(
     });
 
     if (error) {
-      await auditLog(supabaseAdmin, {
+      const auditEntry: AuditLogEntry = {
         eventType: 'login_failure',
         ipAddress: extractIp(req),
         userAgent: req.headers['user-agent'] ?? null,
@@ -149,7 +152,8 @@ router.post(
           ? 'INVALID_CREDENTIALS'
           : error.message,
         additionalMetadata: { email: email.trim().toLowerCase() },
-      });
+      };
+      await auditLog(supabaseAdmin, auditEntry);
       throw new UnauthorizedError('Invalid email or password', 'INVALID_CREDENTIALS');
     }
 
@@ -164,13 +168,13 @@ router.post(
       ipAddress: extractIp(req),
       userAgent: req.headers['user-agent'] ?? null,
       success: true,
-    });
+    } satisfies AuditLogEntry);
 
     res.status(200).json({
       message: 'Login successful',
       userId: data.user.id,
       email: data.user.email,
-      displayName: data.user.user_metadata?.displayName || email.split('@')[0],
+      displayName: ((data.user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined) || email.split('@')[0],
       token: data.session.access_token,
       refreshToken: data.session.refresh_token,
       expiresAt: data.session.expires_at
@@ -203,7 +207,7 @@ router.get(
       user: {
         id: user.id,
         email: user.email,
-        displayName: profile?.display_name || profile?.full_name || user.user_metadata?.displayName || user.email.split('@')[0],
+        displayName: profile?.display_name || profile?.full_name || (user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined || user.email.split('@')[0],
         timezone: profile?.timezone || 'UTC',
         language: profile?.language || 'es',
         createdAt: profile?.created_at || null,
@@ -232,13 +236,14 @@ router.post(
     }
 
     // Audit log: logout exitoso
-    await auditLog(supabaseAdmin, {
-      userId: req.user?.id,
+    const logoutAudit: AuditLogEntry = {
+      ...(req.user?.id ? { userId: req.user.id } : {}),
       eventType: 'logout',
       ipAddress: extractIp(req),
       userAgent: req.headers['user-agent'] ?? null,
       success: true,
-    });
+    };
+    await auditLog(supabaseAdmin, logoutAudit);
 
     res.status(200).json({ message: 'Logged out successfully' });
   })
@@ -262,24 +267,26 @@ router.post(
     });
 
     if (error || !data.session) {
-      await auditLog(supabaseAdmin, {
+      const auditEntry: AuditLogEntry = {
         eventType: 'token_refresh_failure',
         ipAddress: extractIp(req),
         userAgent: req.headers['user-agent'] ?? null,
         success: false,
         failureReason: error?.message ?? 'Session expired',
-      });
+      };
+      await auditLog(supabaseAdmin, auditEntry);
       throw new UnauthorizedError('Invalid or expired refresh token', 'REFRESH_FAILED');
     }
 
     // Audit log: refresh exitoso
-    await auditLog(supabaseAdmin, {
-      userId: data.user?.id,
+    const refreshAudit: AuditLogEntry = {
+      ...(data.user?.id ? { userId: data.user.id } : {}),
       eventType: 'token_refresh',
       ipAddress: extractIp(req),
       userAgent: req.headers['user-agent'] ?? null,
       success: true,
-    });
+    };
+    await auditLog(supabaseAdmin, refreshAudit);
 
     res.status(200).json({
       token: data.session.access_token,

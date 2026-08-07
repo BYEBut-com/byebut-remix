@@ -9,6 +9,7 @@
  *   await auditLog(supabaseAdmin, { userId, eventType: 'login_success', ... });
  */
 
+import { Request } from 'express';
 import { SupabaseClient } from '@supabase/supabase-js';
 
 export type AuditEventType =
@@ -95,14 +96,13 @@ export async function auditLog(
  * Extrae la IP del cliente de la request de Express.
  * Considera proxies (X-Forwarded-For) para ambientes con load balancer.
  */
-export function extractIp(req: {
-  ip?: string;
-  headers: Record<string, string | string[] | undefined>;
-}): string | null {
+export function extractIp(req: Pick<Request, 'ip' | 'headers'>): string | null {
   const forwarded = req.headers['x-forwarded-for'];
   if (forwarded) {
     const first = Array.isArray(forwarded) ? forwarded[0] : forwarded.split(',')[0];
-    return first.trim();
+    if (first) {
+      return first.trim();
+    }
   }
   return req.ip ?? null;
 }

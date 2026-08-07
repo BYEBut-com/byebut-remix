@@ -5,7 +5,7 @@ Esta sesión completó varias tareas P0 críticas para el proyecto ByeBut Remix,
 
 ## Completed Tasks
 
-### ✅ 1. Fix Auth Trigger SQL
+### 1. Fix Auth Trigger SQL
 **Status**: COMPLETED
 - Ejecutado exitosamente el script `fix_auth_trigger.js`
 - Trigger de autenticación reparado en base de datos Supabase
