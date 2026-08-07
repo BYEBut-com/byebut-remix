@@ -1,15 +1,15 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Static Site Generation — genera HTML estático para deploy en Vercel Edge
-  output: "export",
-
+  // Next.js nativo en Vercel - genera automáticamente páginas estáticas
+  // No usar output: "export" para que Vercel maneje el routing
+  
   // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
   assetPrefix: "",
 
-  // Imágenes: unoptimized porque output:export no soporta next/image con servidor
+  // Imágenes: optimización automática de Vercel
   images: {
-    unoptimized: true,
+    unoptimized: false,
   },
 
   // Trailing slash para compatibilidad con hosting estático

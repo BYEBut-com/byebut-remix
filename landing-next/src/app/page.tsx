@@ -10,6 +10,8 @@ import { FAQ } from "@/components/sections/FAQ";
 import { CTAFinal } from "@/components/sections/CTAFinal";
 import { Footer } from "@/components/sections/Footer";
 
+export const dynamic = 'force-static';
+
 export default function LandingPage() {
   return (
     <>
