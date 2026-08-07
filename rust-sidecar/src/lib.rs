@@ -1,0 +1,45 @@
+//! ByeBut Sidecar - Rust backend for digital wellness platform
+//! 
+//! This library provides core functionality for:
+//! - Blind Relay (E2E encrypted synchronization)
+//! - Curfew engine (time-based blocking rules)
+//! - Habit tracking (validation and streak calculation)
+//! - XP calculator (gamification logic)
+//! - CO2 tracker (environmental impact calculations)
+//! - Policy validator (compliance enforcement)
+
+pub mod error;
+pub mod modules;
+pub mod autonomous;
+pub mod extraordinary;
+pub mod agent_interface;
+pub mod code_evolution;
+pub mod swarm;
+pub mod llm_integration;
+pub mod api;
+
+// Re-export key modules for easier access
+pub use modules::blind_relay;
+pub use modules::curfew_engine;
+pub use modules::habit_tracker;
+pub use modules::xp_calculator;
+pub use modules::co2_tracker;
+pub use modules::policy_validator;
+pub use modules::sentiment_analyzer;
+pub use autonomous::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, LearningMemory};
+pub use extraordinary::IntelligenceCore;
+pub use agent_interface::AgentCommandProcessor;
+pub use llm_integration::AdvancedLLMClient;
+
+/// Library version
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Initialize logging with default configuration
+pub fn init_logging() {
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::from_default_env()
+                .add_directive(tracing::Level::INFO.into())
+        )
+        .init();
+}

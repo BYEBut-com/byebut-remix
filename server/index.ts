@@ -181,6 +181,17 @@ const apiV2Router = express.Router();
 
 app.use('/api/v2', apiV2Router);
 
+// Add deprecation headers for legacy routes before registering them.
+// This ensures the headers are applied even when the route is handled below.
+app.use('/api', (req, res, next) => {
+  if (!req.path.startsWith('/v1') && !req.path.startsWith('/v2')) {
+    res.setHeader('X-API-Deprecation', 'true');
+    res.setHeader('X-API-Deprecation-Date', '2026-12-31');
+    res.setHeader('X-API-Migrate-To', '/api/v1' + req.path);
+  }
+  next();
+});
+
 // Legacy routes (for backward compatibility - will be deprecated)
 app.use('/api/auth', authRoutes);
 app.use('/api/organizations', organizationRoutes);
@@ -197,16 +208,6 @@ app.use('/api/verification', verificationRoutes);
 app.use('/api/data', dataOperationsRoutes);
 app.use('/api/dpa', dpaManagementRoutes);
 app.use('/api/device-updates', deviceUpdatesRoutes);
-
-// Add deprecation headers for legacy routes
-app.use('/api', (req, res, next) => {
-  if (!req.path.startsWith('/v1') && !req.path.startsWith('/v2')) {
-    res.setHeader('X-API-Deprecation', 'true');
-    res.setHeader('X-API-Deprecation-Date', '2026-12-31');
-    res.setHeader('X-API-Migrate-To', '/api/v1' + req.path);
-  }
-  next();
-});
 
 // Initialize Rust bridge
 export const rustBridge = new RustSidecarBridge(RUST_SIDECAR_URL, {

@@ -1,0 +1,32 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noPropertyAccessFromIndexSignature": true
+  },
+  "include": [
+    "server/**/*.d.ts",
+    "server/**/*.ts",
+    "api/**/*.d.ts",
+    "api/**/*.ts",
+    "src/**/*.d.ts",
+    "src/lib/**/*.ts",
+    "src/hooks/**/*.ts",
+    "src/contexts/**/*.ts",
+    "src/types.ts"
+  ],
+  "exclude": [
+    "landing-next",
+    "src/components",
+    "src/__tests__",
+    "src/test",
+    "e2e",
+    "playwright-report",
+    "rust-sidecar",
+    "dist",
+    "node_modules"
+  ]
+}

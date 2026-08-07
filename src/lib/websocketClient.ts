@@ -5,7 +5,7 @@
 export interface WebSocketMessage {
   id: string;
   type: string;
-  data?: any;
+  data?: unknown;
   timestamp: string;
   client_id?: string;
 }
@@ -31,7 +31,7 @@ export interface HabitProgressData {
 export interface RealTimeUpdate {
   type: 'curfew' | 'habit' | 'xp' | 'level' | 'co2';
   timestamp: string;
-  data: any;
+  data: unknown;
 }
 
 export interface LevelProgressionData {
@@ -186,7 +186,7 @@ export class WebSocketClient {
   }
 
   // Message sending
-  send(message: any): void {
+  send(message: WebSocketMessage | Record<string, unknown>): void {
     if (this.ws && this.ws.readyState === WebSocket.OPEN) {
       this.ws.send(JSON.stringify(message));
     } else {
@@ -220,7 +220,7 @@ export class WebSocketClient {
     });
   }
 
-  updateCurfewConfig(config: any): void {
+  updateCurfewConfig(config: Record<string, unknown>): void {
     this.send({
       id: this.generateId(),
       type: 'CurfewConfigUpdate',
@@ -256,7 +256,7 @@ export class WebSocketClient {
     });
   }
 
-  dispatchSwarmEvent(payload: any, tenantId: string = 'default_family'): void {
+  dispatchSwarmEvent(payload: Record<string, unknown>, tenantId: string = 'default_family'): void {
     this.send({
       id: this.generateId(),
       type: 'SwarmDispatch',
@@ -367,7 +367,7 @@ export function useWebSocket(url?: string, authToken?: string, enabled: boolean 
     };
   }, [url, authToken, enabled]);
 
-  const sendMessage = useCallback((message: any) => {
+  const sendMessage = useCallback((message: WebSocketMessage | Record<string, unknown>) => {
     if (clientRef.current) {
       clientRef.current.send(message);
     }

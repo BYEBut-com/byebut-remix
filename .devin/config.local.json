@@ -10,7 +10,9 @@
       "Exec(findstr)",
       "Exec(New-Item)",
       "Exec(cargo check)",
-      "Exec(del)"
+      "Exec(del)",
+      "Exec(ls)",
+      "Exec(Select-Object)"
     ]
   }
 }

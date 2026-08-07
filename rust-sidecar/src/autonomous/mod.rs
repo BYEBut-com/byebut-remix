@@ -1,0 +1,36 @@
+//! Autonomous Agent System - Self-questioning, validation, and decision-making
+//! 
+//! This module implements:
+//! - Self-questioning logic system
+//! - Autonomous decision-making with high confidence
+//! - Neuromarketing integration
+//! - High-speed concatenation and fusion
+//! - Automatic application of validated insights
+
+pub mod self_questioning;
+pub mod decision_engine;
+pub mod neuromarketing;
+pub mod speed_fusion;
+pub mod autonomous_executor;
+pub mod agent_runtime;
+pub mod file_watcher;
+pub mod compile_watcher;
+pub mod long_term_memory;
+pub mod tree_of_thought;
+pub mod self_reflection;
+pub mod meta_learning;
+pub mod tool_composition;
+
+pub use self_questioning::SelfQuestioningSystem;
+pub use decision_engine::DecisionEngine;
+pub use neuromarketing::NeuromarketingEngine;
+pub use speed_fusion::SpeedFusionEngine;
+pub use autonomous_executor::AutonomousExecutor;
+pub use agent_runtime::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, LearningMemory};
+pub use file_watcher::{CodebaseWatcher, FileChangeEvent};
+pub use compile_watcher::CompileWatcher;
+pub use long_term_memory::{LongTermMemory, MemoryNode, MemoryRetrievalResult, RetrievalStrategy, MemoryStatistics};
+pub use tree_of_thought::{TreeOfThoughtEngine, ToTConfig, ThoughtNode, ReasoningResult, ThoughtPath, TreeStats};
+pub use self_reflection::{SelfReflectionEngine, ReflectionConfig, ReflectionEvent, ReflectionResult, PerformanceMetrics, LearningInsights, SelfAssessment};
+pub use meta_learning::{MetaLearningEngine, MetaLearningConfig, LearningExperience, TaskOutcome, PerformanceMetrics as MetaPerformanceMetrics, TaskContext, LearningStrategy, LearningInsights as MetaLearningInsights, ConsolidationResult, TransferResult};
+pub use tool_composition::{ToolCompositionEngine, ToolCompositionConfig, Tool, ToolCall, ToolExecutionResult, FunctionComposition, ToolPlan, ToolStatistics};

@@ -50,7 +50,12 @@ export class DeviceRepository {
       throw new NotFoundError('Device not found', 'DEVICE_NOT_FOUND');
     }
 
-    return result[0];
+    const device = result[0];
+    if (!device) {
+      throw new NotFoundError('Device not found', 'DEVICE_NOT_FOUND');
+    }
+
+    return device;
   }
 
   /**
@@ -62,7 +67,7 @@ export class DeviceRepository {
       [deviceId]
     );
 
-    return result.length > 0 ? result[0] : null;
+    return result[0] ?? null;
   }
 
   /**
@@ -85,19 +90,27 @@ export class DeviceRepository {
       throw new ConflictError('Device with this device_id already exists', 'DEVICE_ALREADY_EXISTS');
     }
 
+    const deviceName = input.device_name ?? `Device ${input.device_id.slice(0, 8)}`;
+    const deviceType = input.device_type ?? 'web';
+
     const result = await query<Device>(
       `INSERT INTO devices (owner_id, device_id, device_name, device_type, registered_at, is_active, last_seen_at)
-       VALUES ($1, $2, $3, $4, NOW(), true, NOW())
-       RETURNING *`,
+        VALUES ($1, $2, $3, $4, NOW(), true, NOW())
+        RETURNING *`,
       [
         input.owner_id,
         input.device_id,
-        input.device_name || `Device ${input.device_id.slice(0, 8)}`,
-        input.device_type || 'web',
+        deviceName,
+        deviceType,
       ]
     );
 
-    return result[0];
+    const createdDevice = result[0];
+    if (!createdDevice) {
+      throw new NotFoundError('Failed to create device', 'DEVICE_CREATE_FAILED');
+    }
+
+    return createdDevice;
   }
 
   /**
@@ -145,7 +158,12 @@ export class DeviceRepository {
       throw new NotFoundError('Device not found', 'DEVICE_NOT_FOUND');
     }
 
-    return result[0];
+    const updatedDevice = result[0];
+    if (!updatedDevice) {
+      throw new NotFoundError('Device not found', 'DEVICE_NOT_FOUND');
+    }
+
+    return updatedDevice;
   }
 
   /**
@@ -155,19 +173,34 @@ export class DeviceRepository {
     const existing = await this.findByDeviceId(deviceId);
 
     if (existing) {
+      const updateInput: UpdateDeviceInput = {};
+      if (input.device_name !== undefined) {
+        updateInput.device_name = input.device_name;
+      }
+      if (input.device_type !== undefined) {
+        updateInput.device_type = input.device_type;
+      }
+
       return this.update(existing.id, {
-        device_name: input.device_name,
-        device_type: input.device_type,
+        ...updateInput,
         is_active: true,
         last_seen_at: new Date(),
       });
     }
 
-    return this.create({
+    const createInput: CreateDeviceInput = {
       owner_id: input.owner_id!,
       device_id: deviceId,
-      device_name: input.device_name,
-      device_type: input.device_type,
+    };
+    if (input.device_name !== undefined) {
+      createInput.device_name = input.device_name;
+    }
+    if (input.device_type !== undefined) {
+      createInput.device_type = input.device_type;
+    }
+
+    return this.create({
+      ...createInput,
     });
   }
 
@@ -194,7 +227,7 @@ export class DeviceRepository {
       [deviceId, userId]
     );
 
-    return result[0].count > 0;
+    return (result[0]?.count ?? 0) > 0;
   }
 
   /**
@@ -237,7 +270,7 @@ export class DeviceRepository {
     );
 
     if (result.length === 0) return null;
-    return result[0].enforcement_status as 'unlocked' | 'locked' | 'pending';
+    return result[0]?.enforcement_status as 'unlocked' | 'locked' | 'pending';
   }
 }
 

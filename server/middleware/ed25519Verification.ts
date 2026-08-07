@@ -14,8 +14,8 @@ import { verifyEd25519SignatureWithTimeout } from '../utils/ed25519.js';
 import { getCachedPublicKey, cachePublicKey, invalidatePublicKey } from '../utils/redis.js';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+const supabaseUrl = process.env['SUPABASE_URL']!;
+const supabaseServiceKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 // Track verification failures per device
@@ -85,7 +85,7 @@ export async function verifyDeviceSignature(
     }
 
     // Get public key (try cache first, then database)
-    let publicKey = await getCachedPublicKey(deviceId);
+    let publicKey: string | null = await getCachedPublicKey(deviceId);
 
     if (!publicKey) {
       // Fetch from database
@@ -104,7 +104,15 @@ export async function verifyDeviceSignature(
         return;
       }
 
-      publicKey = device.public_key;
+      publicKey = device.public_key as string | null;
+      if (!publicKey) {
+        console.error(`[Ed25519] ❌ Device ${deviceId} has no public key`);
+        res.status(404).json({
+          success: false,
+          error: 'Device public key not found',
+        });
+        return;
+      }
 
       // Cache public key (90 days TTL)
       await cachePublicKey(deviceId, publicKey, 90 * 24 * 60 * 60);

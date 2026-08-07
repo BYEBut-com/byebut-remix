@@ -1,0 +1,62 @@
+/**
+ * ByeBut Backend — Fuente Única de Precios (Server)
+ * ──────────────────────────────────────────────────
+ * Mirror del frontend src/lib/pricing.ts para uso en el backend.
+ * Mantener sincronizado manualmente con el frontend.
+ */
+
+export const FAMILY_PRICING = {
+  free: {
+    id: 'family-free',
+    monthlyUSD: 0,
+    annualUSD: 0,
+    trialDays: 0,
+    maxDevices: 2,
+  },
+  premium: {
+    id: 'family-premium',
+    monthlyUSD: 5.99,
+    annualUSD: 49.99,
+    annualMonthlyEquivUSD: 4.16,
+    trialDays: 14,
+    maxDevices: 10,
+    mpPlanReason: 'Suscripción ByeBut Premium Familiar',
+  },
+} as const;
+
+export const CORPORATE_TIERS = [
+  { label: 'Starter', minSeats: 10,   maxSeats: 50,       monthlyPerSeatUSD: 8.00, annualPerSeatUSD: 6.50, discountPct: 0  },
+  { label: 'Growth',  minSeats: 51,   maxSeats: 250,      monthlyPerSeatUSD: 6.50, annualPerSeatUSD: 5.20, discountPct: 19 },
+  { label: 'Scale',   minSeats: 251,  maxSeats: 1000,     monthlyPerSeatUSD: 5.00, annualPerSeatUSD: 4.00, discountPct: 38 },
+  { label: 'Custom',  minSeats: 1001, maxSeats: Infinity,  monthlyPerSeatUSD: 0,    annualPerSeatUSD: 0,    discountPct: 0  },
+] as const;
+
+export const SCHOOL_PRICING = {
+  pilot:         { priceUSD: 0,    durationDays: 60, maxStudents: 50  },
+  basic:         { pricePerStudentYearUSD: 1.50, minStudents: 50  },
+  institutional: { pricePerStudentYearUSD: 2.50, minStudents: 100, checkoutEnabled: false },
+  onPremise:     { priceUSD: null, checkoutEnabled: false },
+} as const;
+
+export function getCorporateTier(seats: number) {
+  return (
+    CORPORATE_TIERS.find((t) => seats >= t.minSeats && seats <= t.maxSeats) ??
+    CORPORATE_TIERS[CORPORATE_TIERS.length - 1]
+  );
+}
+
+export function calculateCorporateTotal(seats: number, cycle: 'monthly' | 'annual') {
+  const tier = getCorporateTier(seats);
+  if (tier.label === 'Custom') return { perSeat: 0, total: 0, tier };
+  const perSeat = cycle === 'annual' ? tier.annualPerSeatUSD : tier.monthlyPerSeatUSD;
+  return { perSeat, total: perSeat * seats * (cycle === 'annual' ? 12 : 1), tier };
+}
+
+export function calculateMaxDevices(planType: 'free' | 'family' | 'enterprise' | 'school'): number {
+  switch (planType) {
+    case 'enterprise': return 1000;
+    case 'family':     return FAMILY_PRICING.premium.maxDevices;
+    case 'school':     return 500;
+    case 'free':       return FAMILY_PRICING.free.maxDevices;
+  }
+}

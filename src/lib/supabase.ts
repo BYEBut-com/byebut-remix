@@ -72,12 +72,11 @@ export async function signUpWithEmail(
         full_name: displayName || email.split('@')[0],
         user_type: userType || 'family',
       },
-      emailRedirectTo: undefined,
     },
   });
 
   if (error) {
-    const status = (error as any)?.status;
+    const status = (error as { status?: number } | null)?.status;
 
     // 500 — Supabase Cloud issue (SMTP unconfigured or DB trigger error)
     if (status === 500) {

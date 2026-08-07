@@ -75,7 +75,7 @@ function hashPassword(password: string, salt: string) {
 }
 
 function createToken(user: Pick<AuthUserRecord, 'id' | 'email' | 'displayName'>) {
-  const secret = process.env.JWT_SECRET || DEFAULT_JWT_SECRET;
+  const secret = process.env['JWT_SECRET'] || DEFAULT_JWT_SECRET;
   const header = {
     alg: 'HS256',
     typ: 'JWT',
@@ -105,7 +105,10 @@ function verifyToken(token: string) {
   }
 
   const [headerSegment, payloadSegment, signature] = parts;
-  const secret = process.env.JWT_SECRET || DEFAULT_JWT_SECRET;
+  if (!headerSegment || !payloadSegment || !signature) {
+    return null;
+  }
+  const secret = process.env['JWT_SECRET'] || DEFAULT_JWT_SECRET;
   const expected = crypto
     .createHmac('sha256', secret)
     .update(`${headerSegment}.${payloadSegment}`)
@@ -146,7 +149,7 @@ function sanitizeUser(user: AuthUserRecord) {
 
 export async function registerUser(input: RegisterUserInput) {
   const email = normalizeEmail(input.email);
-  const displayName = input.displayName?.trim() || email.split('@')[0];
+  const displayName: string = input.displayName?.trim() || email.split('@')[0] || email;
   const password = input.password.trim();
 
   if (!isValidEmail(email)) {

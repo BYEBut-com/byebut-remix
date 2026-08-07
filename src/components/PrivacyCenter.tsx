@@ -5,7 +5,7 @@
  * Integra todas las herramientas de privacidad y gestión de datos en un solo lugar.
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import {
   ShieldCheck,
   Download,
@@ -30,8 +30,10 @@ import {
 } from 'lucide-react';
 import { meApi, type DeletionRequest } from '../lib/api';
 import { translations, Language } from '../data/i18n';
-import LegalVersionHistory from './archived/LegalVersionHistory';
-import LegalLanguageSelector from './archived/LegalLanguageSelector';
+
+// Lazy-load archived components (only loaded when needed)
+const LegalVersionHistory = lazy(() => import('./archived/LegalVersionHistory'));
+const LegalLanguageSelector = lazy(() => import('./archived/LegalLanguageSelector'));
 
 type PrivacyTab = 'overview' | 'consents' | 'data' | 'cookies' | 'gdpr' | 'history' | 'language';
 
@@ -419,7 +421,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
               </div>
             </div>
 
-            <LegalVersionHistory />
+            <Suspense fallback={null}>
+              <LegalVersionHistory />
+            </Suspense>
           </div>
         )}
 
@@ -437,7 +441,9 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
               </div>
             </div>
 
-            <LegalLanguageSelector />
+            <Suspense fallback={null}>
+              <LegalLanguageSelector />
+            </Suspense>
           </div>
         )}
       </div>

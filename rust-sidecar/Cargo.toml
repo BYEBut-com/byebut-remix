@@ -1,0 +1,144 @@
+[package]
+name = "byebut-sidecar"
+version = "0.1.0"
+edition = "2021"
+authors = ["ByeBut LATAM Team"]
+description = "Rust sidecar for ByeBut digital wellness platform - curfew engine, habit tracking, and gamification"
+license = "MIT"
+repository = "https://github.com/byebut-latam/rust-sidecar"
+
+[lib]
+name = "byebut_sidecar"
+path = "src/lib.rs"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1.35", features = ["full"] }
+tokio-tungstenite = "0.21"
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.8"
+
+# Web framework
+actix = "0.13"
+actix-web = "4.4"
+actix-cors = "0.6"
+actix-web-actors = "4.3"
+
+# Database (future)
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono"] }
+
+# Logging & Tracing
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# UUID generation
+uuid = { version = "1.6", features = ["v4", "serde"] }
+
+# Random number generation
+rand = "0.8"
+
+# Environment variables
+dotenv = "0.15"
+
+# Validation
+validator = { version = "0.16", features = ["derive"] }
+
+# Caching (future)
+redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
+
+# File system traversal
+walkdir = "2.4"
+
+# File system watching
+notify = "6.1"
+
+# Cryptography (for E2E encryption and LocalFirst persistence)
+# ring is used in production by Google Chrome (Rustls, AWS, etc.)
+ring = "0.17"
+base64 = "0.21"
+hex = "0.4"
+
+# HTTP client for LLM API calls
+reqwest = { version = "0.11", features = ["json"] }
+
+# Hash functions
+md5 = "0.7"
+
+# Additional dependencies for Device Agent
+# CLI
+clap = { version = "4.5", features = ["derive"] }
+
+# Advanced crypto for Device Agent
+ed25519-dalek = { version = "2.1", features = ["rand_core"] }
+aes-gcm = "0.10"
+sha2 = "0.10"
+hkdf = "0.12"
+zeroize = { version = "1.7", features = ["derive"] }
+
+# System info
+sysinfo = "0.30"
+hostname = "0.4"
+dirs = "5.0"
+
+# Windows-specific dependencies (only used on Windows)
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_System_ProcessStatus",
+    "Win32_NetworkManagement_WindowsFirewall",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Registry",
+] }
+
+[dev-dependencies]
+# Testing
+criterion = "0.5"
+proptest = "1.4"
+mockito = "1.2"
+tokio-test = "0.4"
+
+[[bin]]
+name = "byebut-sidecar"
+path = "src/main.rs"
+
+[[bin]]
+name = "agent-cli"
+path = "src/bin/agent-cli.rs"
+
+# [[bin]]
+# name = "byebut-agent"
+# path = "agent/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[profile.dev]
+opt-level = 0
+
+[profile.release-opt]
+inherits = "release"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+incremental = false
+
+[[bench]]
+name = "curfew_engine"
+harness = false

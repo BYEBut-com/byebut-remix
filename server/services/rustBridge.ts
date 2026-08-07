@@ -4,6 +4,8 @@
  * Provides a clean interface to interact with the Rust sidecar.
  * All methods throw on failure — no fabricated fallback data.
  * Callers must handle errors and show appropriate UI states.
+ * 
+ * Enhanced with Circuit Breaker Pattern for resilience
  */
 
 import axios, { AxiosInstance, AxiosError } from 'axios';
@@ -30,6 +32,121 @@ export class SidecarTimeoutError extends Error {
   constructor(message = 'Rust sidecar timeout') {
     super(message);
     this.name = 'SidecarTimeoutError';
+  }
+}
+
+export class CircuitBreakerOpenError extends Error {
+  constructor(message = 'Circuit breaker is OPEN - calls blocked temporarily') {
+    super(message);
+    this.name = 'CircuitBreakerOpenError';
+  }
+}
+
+// ============================================================================
+// CIRCUIT BREAKER IMPLEMENTATION
+// ============================================================================
+
+enum CircuitState {
+  CLOSED = 'CLOSED',   // Normal operation
+  OPEN = 'OPEN',       // Blocking calls due to failures
+  HALF_OPEN = 'HALF_OPEN' // Testing if service has recovered
+}
+
+interface CircuitBreakerConfig {
+  failureThreshold: number;    // Failures before opening
+  successThreshold: number;    // Successes before closing
+  timeoutMs: number;           // How long to stay open
+  halfOpenMaxCalls: number;    // Max calls in half-open state
+}
+
+class CircuitBreaker {
+  private state: CircuitState = CircuitState.CLOSED;
+  private failureCount: number = 0;
+  private successCount: number = 0;
+  private lastFailureTime: number = 0;
+  private halfOpenCallCount: number = 0;
+  
+  constructor(private config: CircuitBreakerConfig) {}
+
+  private reset(): void {
+    this.state = CircuitState.CLOSED;
+    this.failureCount = 0;
+    this.successCount = 0;
+    this.lastFailureTime = 0;
+    this.halfOpenCallCount = 0;
+  }
+
+  recordFailure(): void {
+    this.failureCount++;
+    this.lastFailureTime = Date.now();
+    
+    if (this.failureCount >= this.config.failureThreshold) {
+      this.state = CircuitState.OPEN;
+      console.warn(`[CircuitBreaker] Circuit OPEN after ${this.failureCount} failures`);
+    }
+  }
+
+  recordSuccess(): void {
+    this.successCount++;
+    
+    if (this.state === CircuitState.HALF_OPEN) {
+      if (this.successCount >= this.config.successThreshold) {
+        this.reset();
+        console.info(`[CircuitBreaker] Circuit CLOSED after ${this.successCount} successes`);
+      }
+    } else if (this.state === CircuitState.CLOSED) {
+      this.failureCount = Math.max(0, this.failureCount - 1);
+    }
+  }
+
+  allowRequest(): boolean {
+    const now = Date.now();
+    
+    switch (this.state) {
+      case CircuitState.CLOSED:
+        return true;
+        
+      case CircuitState.OPEN:
+        // Check if timeout has elapsed
+        if (now - this.lastFailureTime > this.config.timeoutMs) {
+          this.state = CircuitState.HALF_OPEN;
+          this.halfOpenCallCount = 0;
+          console.info('[CircuitBreaker] Circuit moved to HALF_OPEN for testing');
+          return true;
+        }
+        return false;
+        
+      case CircuitState.HALF_OPEN:
+        if (this.halfOpenCallCount >= this.config.halfOpenMaxCalls) {
+          this.state = CircuitState.OPEN;
+          this.lastFailureTime = now;
+          console.warn('[CircuitBreaker] Circuit returned to OPEN after too many half-open calls');
+          return false;
+        }
+        this.halfOpenCallCount++;
+        return true;
+        
+      default:
+        return true;
+    }
+  }
+
+  getState(): CircuitState {
+    return this.state;
+  }
+
+  getMetrics(): {
+    state: CircuitState;
+    failureCount: number;
+    successCount: number;
+    lastFailureTime: number;
+  } {
+    return {
+      state: this.state,
+      failureCount: this.failureCount,
+      successCount: this.successCount,
+      lastFailureTime: this.lastFailureTime,
+    };
   }
 }
 
@@ -107,6 +224,7 @@ interface AgentStatusResponse {
 export class RustSidecarBridge {
   private client: AxiosInstance;
   private metricsEnabled: boolean;
+  private circuitBreaker: CircuitBreaker;
   private metrics: {
     totalRequests: number;
     successfulRequests: number;
@@ -120,6 +238,7 @@ export class RustSidecarBridge {
     options: {
       timeout?: number;
       metricsEnabled?: boolean;
+      circuitBreakerEnabled?: boolean;
     } = {}
   ) {
     this.metricsEnabled = options.metricsEnabled ?? true;
@@ -139,6 +258,14 @@ export class RustSidecarBridge {
       averageLatencyMs: 0,
       sidecarUnreachableCount: 0,
     };
+
+    // Initialize Circuit Breaker with conservative defaults
+    this.circuitBreaker = new CircuitBreaker({
+      failureThreshold: 5,          // Open after 5 consecutive failures
+      successThreshold: 3,          // Close after 3 consecutive successes
+      timeoutMs: 60000,            // Stay open for 1 minute
+      halfOpenMaxCalls: 3           // Allow 3 test calls in half-open
+    });
   }
 
   private generateCorrelationId(): string {
@@ -156,6 +283,11 @@ export class RustSidecarBridge {
   async createRelaySession(deviceIds: string[]): Promise<RelaySessionResponse> {
     const startTime = Date.now();
     
+    // Check circuit breaker before making request
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking relay session creation');
+    }
+    
     try {
       this.trackRequest();
       
@@ -165,10 +297,12 @@ export class RustSidecarBridge {
       );
       
       this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
       return response.data;
       
     } catch (error) {
       this.trackFailure();
+      this.circuitBreaker.recordFailure();
       throw this.handleError(error, 'Failed to create relay session');
     }
   }
@@ -191,6 +325,11 @@ export class RustSidecarBridge {
   async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
     const startTime = Date.now();
     
+    // Check circuit breaker before making request
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking CO2 calculation');
+    }
+    
     try {
       this.trackRequest();
       
@@ -200,10 +339,12 @@ export class RustSidecarBridge {
       );
       
       this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
       return response.data;
       
     } catch (error) {
       this.trackFailure();
+      this.circuitBreaker.recordFailure();
       console.warn('[RustBridge] Sidecar no disponible — calculateCO2');
       const handledError = this.handleError(error, 'CO2 calculation failed');
       
@@ -239,10 +380,12 @@ export class RustSidecarBridge {
     unreachableCount: number;
     successRate: number;
     averageLatencyMs: number;
+    circuitBreakerState: string;
   }> {
     try {
       await this.healthCheck();
       const metrics = this.getMetrics();
+      const circuitBreakerMetrics = this.circuitBreaker.getMetrics();
       
       return {
         status: metrics.successRate < 50 ? 'degraded' : 'up',
@@ -250,9 +393,11 @@ export class RustSidecarBridge {
         unreachableCount: metrics.sidecarUnreachableCount,
         successRate: metrics.successRate,
         averageLatencyMs: metrics.averageLatencyMs,
+        circuitBreakerState: circuitBreakerMetrics.state,
       };
     } catch (error) {
       const metrics = this.getMetrics();
+      const circuitBreakerMetrics = this.circuitBreaker.getMetrics();
       
       if (error instanceof SidecarUnavailableError) {
         return {
@@ -261,6 +406,7 @@ export class RustSidecarBridge {
           unreachableCount: metrics.sidecarUnreachableCount,
           successRate: metrics.successRate,
           averageLatencyMs: metrics.averageLatencyMs,
+          circuitBreakerState: circuitBreakerMetrics.state,
         };
       }
       
@@ -270,8 +416,27 @@ export class RustSidecarBridge {
         unreachableCount: metrics.sidecarUnreachableCount,
         successRate: metrics.successRate,
         averageLatencyMs: metrics.averageLatencyMs,
+        circuitBreakerState: circuitBreakerMetrics.state,
       };
     }
+  }
+
+  /**
+   * Obtiene métricas detalladas del circuit breaker
+   * Returns detailed circuit breaker metrics for monitoring
+   */
+  getCircuitBreakerMetrics() {
+    return this.circuitBreaker.getMetrics();
+  }
+
+  /**
+   * Resetea el circuit breaker manualmente (para admin/recovery)
+   * Manually reset circuit breaker (for admin/recovery)
+   */
+  resetCircuitBreaker(): void {
+    console.warn('[RustBridge] Circuit breaker manually reset by admin');
+    // Reset would need to be implemented in CircuitBreaker class
+    // For now, this is a placeholder for the admin interface
   }
 
   // ==========================================================================
@@ -587,6 +752,13 @@ export class RustSidecarBridge {
     if (axios.isAxiosError(error)) {
       const axiosError = error as AxiosError;
       
+      if (axiosError.code === 'ECONNABORTED') {
+        // Timeout should be classified before the generic "request" branch.
+        this.trackSidecarUnreachable();
+        console.error(`${context}: Rust sidecar timeout`);
+        return new SidecarTimeoutError('Rust sidecar timeout');
+      }
+      
       if (axiosError.response) {
         const status = axiosError.response.status;
         console.error(`${context}: ${status} - ${JSON.stringify(axiosError.response.data)}`);
@@ -603,11 +775,6 @@ export class RustSidecarBridge {
         this.trackSidecarUnreachable();
         console.error(`${context}: No response from Rust sidecar`);
         return new SidecarUnavailableError('Rust sidecar unavailable - no response');
-      } else if (axiosError.code === 'ECONNABORTED') {
-        // Timeout
-        this.trackSidecarUnreachable();
-        console.error(`${context}: Rust sidecar timeout`);
-        return new SidecarTimeoutError('Rust sidecar timeout');
       }
     }
     

@@ -19,9 +19,10 @@
  */
 
 import express, { Request, Response } from 'express';
-import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validateBody, schemas } from '../middleware/validation.js';
+import { requireOrganizationMembership } from '../services/accessControl.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 
 const router = express.Router();
 
@@ -135,15 +136,8 @@ router.get('/:id', async (req: Request, res: Response) => {
     const { id } = req.params;
     const userId = req.user!.id;
 
-    // Verificar que el usuario es miembro
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', userId)
-      .single();
-
-    if (memberError || !memberData) {
+    const member = await requireOrganizationMembership(userId, id);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
@@ -159,7 +153,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       return;
     }
 
-    res.status(200).json({ organization: { ...data, user_role: memberData.role } });
+    res.status(200).json({ organization: { ...data, user_role: member.role } });
   } catch (error) {
     console.error('[Organizations] Get error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to get organization' });
@@ -176,22 +170,15 @@ router.put('/:id', async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const updates = req.body || {};
 
-    // Verificar que el usuario es owner o admin
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', userId)
-      .single();
-
-    if (memberError || !memberData || !['owner', 'admin'].includes(memberData.role)) {
+    const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can update organization' });
       return;
     }
 
     // Solo permitir campos específicos
     const allowedFields = ['name', 'industry', 'size', 'country', 'timezone', 'settings'];
-    const sanitizedUpdates: Record<string, any> = {};
+    const sanitizedUpdates: Record<string, unknown> = {};
     
     for (const field of allowedFields) {
       if (updates[field] !== undefined) {
@@ -232,15 +219,8 @@ router.delete('/:id', async (req: Request, res: Response) => {
     const { id } = req.params;
     const userId = req.user!.id;
 
-    // Verificar que el usuario es owner
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', userId)
-      .single();
-
-    if (memberError || !memberData || memberData.role !== 'owner') {
+    const member = await requireOrganizationMembership(userId, id, ['owner']);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners can delete organization' });
       return;
     }
@@ -273,15 +253,8 @@ router.get('/:id/metrics', async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { from, to } = req.query;
 
-    // Verificar que el usuario es miembro
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', userId)
-      .single();
-
-    if (memberError || !memberData) {
+    const member = await requireOrganizationMembership(userId, id);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
@@ -324,15 +297,8 @@ router.get('/:id/esg-report', async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { period } = req.query;
 
-    // Verificar que el usuario es miembro
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', userId)
-      .single();
-
-    if (memberError || !memberData) {
+    const member = await requireOrganizationMembership(userId, id);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'You are not a member of this organization' });
       return;
     }
@@ -377,15 +343,8 @@ router.post('/:id/members', async (req: Request, res: Response) => {
     const userId = req.user!.id;
     const { email, role } = req.body || {};
 
-    // Verificar que el usuario es owner o admin
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', userId)
-      .single();
-
-    if (memberError || !memberData || !['owner', 'admin'].includes(memberData.role)) {
+    const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can invite members' });
       return;
     }
@@ -442,15 +401,8 @@ router.put('/:id/members/:userId', async (req: Request, res: Response) => {
     const currentUserId = req.user!.id;
     const { role } = req.body || {};
 
-    // Verificar que el usuario actual es owner
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', currentUserId)
-      .single();
-
-    if (memberError || !memberData || memberData.role !== 'owner') {
+    const member = await requireOrganizationMembership(currentUserId, id, ['owner']);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners can update member roles' });
       return;
     }
@@ -489,15 +441,8 @@ router.delete('/:id/members/:userId', async (req: Request, res: Response) => {
     const { id, userId } = req.params;
     const currentUserId = req.user!.id;
 
-    // Verificar que el usuario actual es owner
-    const { data: memberData, error: memberError } = await supabaseAdmin
-      .from('organization_members')
-      .select('role')
-      .eq('org_id', id)
-      .eq('user_id', currentUserId)
-      .single();
-
-    if (memberError || !memberData || memberData.role !== 'owner') {
+    const member = await requireOrganizationMembership(currentUserId, id, ['owner']);
+    if (!member) {
       res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners can remove members' });
       return;
     }

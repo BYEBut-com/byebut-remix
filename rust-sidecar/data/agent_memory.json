@@ -1,0 +1,20 @@
+{
+  "observations": [
+    "Booted agent runtime",
+    "Observed new auth flow and verified runtime evidence",
+    "Observed new auth flow and verified runtime evidence",
+    "Observed new auth flow and verified runtime evidence"
+  ],
+  "decisions": [
+    "Start with reasoning, planning, and execution",
+    "Connect learning memory to execution path",
+    "Connect learning memory to execution path",
+    "Connect learning memory to execution path"
+  ],
+  "lessons": [
+    "Learning requires real tools and runtime evidence",
+    "Learning needs verifiable steps, not only docs",
+    "Learning needs verifiable steps, not only docs",
+    "Learning needs verifiable steps, not only docs"
+  ]
+}

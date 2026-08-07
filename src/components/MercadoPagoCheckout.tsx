@@ -3,8 +3,9 @@ import { Currency, currencyRates, Language, translations } from '../data/i18n';
 import { AppSegmentType, MercadoPagoPreference } from '../types';
 import { paymentsApi } from '../lib/api';
 import SubscriptionStatus from './SubscriptionStatus';
-import PaymentConsentGate from './PaymentConsentGate';
+import PaymentConsentGate from './archived/PaymentConsentGate';
 import { trackCheckoutStarted, trackSubscriptionActivated } from '../lib/analytics';
+import { calculateCorporateTotal, getCorporateTier } from '../lib/pricing';
 import {
   CreditCard, CheckCircle2, ShieldCheck, Zap, Download, RefreshCw, Calculator,
   Building2, QrCode, ArrowRight, Repeat, FileText, Check, Copy, Sparkles, DollarSign, Users, AlertCircle, Play, Loader2
@@ -55,11 +56,10 @@ export default function MercadoPagoCheckout({
     }
   };
 
+  // Usa la fuente única de verdad (pricing.ts) para calcular tiers corporativos
   const getTierPricing = (n: number) => {
-    if (n >= 1000) return { usdMonthlyPerSeat: 2.5, tierName: '>1000 seats', discountPct: 58 };
-    if (n >= 251) return { usdMonthlyPerSeat: 3.5, tierName: '251-1000 seats', discountPct: 41 };
-    if (n >= 51) return { usdMonthlyPerSeat: 4.5, tierName: '51-250 seats', discountPct: 25 };
-    return { usdMonthlyPerSeat: 6.0, tierName: '1-50 seats', discountPct: 0 };
+    const t = getCorporateTier(n);
+    return { usdMonthlyPerSeat: t.label === 'Custom' ? 0 : t.monthlyPerSeatUSD, tierName: `${t.minSeats}-${t.maxSeats === Infinity ? '∞' : t.maxSeats} seats`, discountPct: t.discountPct };
   };
 
   const currentTier = getTierPricing(seats);

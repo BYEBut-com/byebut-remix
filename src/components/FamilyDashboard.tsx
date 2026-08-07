@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Plus, User, Pause, Play, Clock, AlertTriangle, CheckCircle, Wifi, WifiOff, BarChart3, Loader2, RefreshCw, Smartphone, QrCode, ShieldCheck, ShieldOff, Sparkles, Zap, MousePointer2, Brain, Bell, BellOff, Mail, Settings } from 'lucide-react';
 import { devicesApi, swarmApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '../lib/api';
 import { useSwarmDecisions } from '../hooks/useSwarmDecisions';
-import SwarmDecisionPanel from './archived/SwarmDecisionPanel';
+
+// Lazy-load archived SwarmDecisionPanel (only loaded when needed)
+const SwarmDecisionPanel = lazy(() => import('./archived/SwarmDecisionPanel'));
 import GDPRComplianceHub from './GDPRComplianceHub';
 import SystemHealthIndicator from './SystemHealthIndicator';
 import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from './ui/Skeleton';
@@ -803,21 +805,23 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
         </FadeIn>
 
         {/* Swarm Decision */}
-        <SwarmDecisionPanel
-          decision={latestDecision}
-          autonomyLevel={autonomyLevel}
-          loading={swarmLoading}
-          error={swarmError || null}
-          onApprove={approveDecision}
-          onFeedback={submitFeedback}
-          onDemoDispatch={handleDemoSwarmEvent}
-          demoLoading={demoLoading}
-          sidecarStatus={sidecarStatus}
-          sidecarDownTimestamp={sidecarDownTimestamp}
-          lastSidecarConnection={lastSidecarConnection}
-          pendingSwarmCommands={pendingSwarmCommands}
-          onDeviceLocked={handleDeviceLocked}
-        />
+        <Suspense fallback={null}>
+          <SwarmDecisionPanel
+            decision={latestDecision}
+            autonomyLevel={autonomyLevel}
+            loading={swarmLoading}
+            error={swarmError || null}
+            onApprove={approveDecision}
+            onFeedback={submitFeedback}
+            onDemoDispatch={handleDemoSwarmEvent}
+            demoLoading={demoLoading}
+            sidecarStatus={sidecarStatus}
+            sidecarDownTimestamp={sidecarDownTimestamp}
+            lastSidecarConnection={lastSidecarConnection}
+            pendingSwarmCommands={pendingSwarmCommands}
+            onDeviceLocked={handleDeviceLocked}
+          />
+        </Suspense>
 
         {/* Recent Activity */}
         <ActivityLogSection latestDecision={latestDecision} />

@@ -16,9 +16,14 @@ export default defineConfig(() => {
         output: {
           manualChunks: (id) => {
             // Core React libraries (combine to avoid circular dependencies)
+            // Note: motion/framer-motion must stay with react-vendor to avoid circular chunk deps
             if (id.includes('react') || id.includes('react-dom') || id.includes('react-router') || 
-                id.includes('lucide-react') || id.includes('motion') || id.includes('canvas-confetti')) {
+                id.includes('motion') || id.includes('framer-motion') || id.includes('canvas-confetti')) {
               return 'react-vendor';
+            }
+            // Lucide icons (large icon library - separate chunk)
+            if (id.includes('lucide-react')) {
+              return 'icons-vendor';
             }
             // Supabase and auth
             if (id.includes('@supabase') || id.includes('@tanstack/react-query')) {

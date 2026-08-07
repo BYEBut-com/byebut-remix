@@ -1,0 +1,15 @@
+//! API endpoints for ByeBut sidecar
+//! 
+//! This module contains all REST API endpoints organized by domain
+
+pub mod agent;
+pub mod agent_learning;
+pub mod auth;
+pub mod co2;
+pub mod curfew;
+pub mod habits;
+pub mod health;
+pub mod heartbeat;
+pub mod policy;
+pub mod swarm;
+pub mod xp;
