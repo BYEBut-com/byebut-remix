@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Plus, User, Pause, Play, Clock, AlertTriangle, CheckCircle, Wifi, WifiOff, BarChart3, Loader2, RefreshCw, Smartphone, QrCode, ShieldCheck, ShieldOff, Sparkles, Zap, MousePointer2, Brain, Bell, BellOff, Mail, Settings } from 'lucide-react';
 import { devicesApi, swarmApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '../lib/api';
 import { useSwarmDecisions } from '../hooks/useSwarmDecisions';
-import SwarmDecisionPanel from './SwarmDecisionPanel';
+import SwarmDecisionPanel from './archived/SwarmDecisionPanel';
 import GDPRComplianceHub from './GDPRComplianceHub';
 import SystemHealthIndicator from './SystemHealthIndicator';
 import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from './ui/Skeleton';
