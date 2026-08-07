@@ -92,9 +92,6 @@ export const siteMetadata: Metadata = {
   // ── Manifest (PWA) ───────────────────────────────────────────────────────
   manifest: "/manifest.json",
 
-  // ── Theme ────────────────────────────────────────────────────────────────
-  themeColor: "#1F2937",
-
   // ── Verificación (agregar cuando esté disponible) ────────────────────────
   // verification: {
   //   google: "GOOGLE_SEARCH_CONSOLE_TOKEN",

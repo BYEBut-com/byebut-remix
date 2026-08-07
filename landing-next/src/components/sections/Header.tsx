@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
 export function Header() {
@@ -5,7 +6,7 @@ export function Header() {
     <header className="bg-white sticky top-0 z-50 shadow-sm">
       <div className="max-w-6xl mx-auto px-5 py-5 flex justify-between items-center">
         {/* Logo */}
-        <a
+        <Link
           href="/"
           className="flex items-center gap-2.5 text-2xl font-bold text-gray-900 no-underline"
           aria-label="ByeBut - Inicio"
@@ -34,7 +35,7 @@ export function Header() {
             />
           </svg>
           ByeBut
-        </a>
+        </Link>
 
         {/* Nav */}
         <nav className="flex gap-7 items-center" aria-label="Navegación principal">
