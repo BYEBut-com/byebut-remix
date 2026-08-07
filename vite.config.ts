@@ -15,7 +15,7 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks: (id) => {
-            // Core React libraries (include everything React-related to avoid circular dependencies)
+            // Core React libraries (combine to avoid circular dependencies)
             if (id.includes('react') || id.includes('react-dom') || id.includes('react-router') || 
                 id.includes('lucide-react') || id.includes('motion') || id.includes('canvas-confetti')) {
               return 'react-vendor';
@@ -44,10 +44,14 @@ export default defineConfig(() => {
             if (id.includes('@sentry')) {
               return 'sentry-vendor';
             }
+            // Archived components (large legacy code)
+            if (id.includes('archived')) {
+              return 'archived-components';
+            }
           },
         },
       },
-      chunkSizeWarningLimit: 1000,
+      chunkSizeWarningLimit: 600,
       // Enable source maps for production debugging
       sourcemap: true,
       // Optimize chunks
@@ -56,6 +60,7 @@ export default defineConfig(() => {
         compress: {
           drop_console: true, // Remove console.log in production
           drop_debugger: true,
+          pure_funcs: ['console.log', 'console.info', 'console.debug'],
         },
       },
     },
