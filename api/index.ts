@@ -15,7 +15,6 @@ const allowedOrigins = (
 if (process.env.NODE_ENV === 'production') {
   allowedOrigins.push('https://www.byebut.com');
   allowedOrigins.push('https://byebut.com');
-  allowedOrigins.push('https://byebut-remix-idvt05iuj-byebut.vercel.app');
 }
 
 // Allow any localhost port in development
