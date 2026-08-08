@@ -1,5 +1,5 @@
 import { Pause, Play, RefreshCw, Clock, CheckCircle, XCircle, Loader2 } from 'lucide-react';
-import type { ChildDevice } from '../../lib/api';
+import type { ChildDevice } from '../../../lib/lib/api';
 
 interface ChildDeviceCardProps {
   device: ChildDevice;

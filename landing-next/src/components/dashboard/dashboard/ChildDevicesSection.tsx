@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { QrCode, Download, ArrowRight, Shield, Zap, Wifi } from 'lucide-react';
 import ChildDeviceCard from './ChildDeviceCard';
-import type { ChildDevice, DeviceCommand } from '../../lib/api';
-import { childDevicesApi } from '../../lib/api';
-import InstallWizard from '../InstallWizard';
+import type { ChildDevice, DeviceCommand } from '../../../lib/lib/api';
+import { childDevicesApi } from '../../../lib/lib/api';
+// import InstallWizard from '../InstallWizard'; // TODO: InstallWizard component missing
 
 interface ChildDevicesSectionProps {
   childDevices: ChildDevice[];
@@ -199,11 +199,13 @@ export default function ChildDevicesSection({
       )}
 
       {/* Install Wizard Modal */}
+      {/* TODO: InstallWizard component missing
       <InstallWizard
         isOpen={showInstallWizard}
         onClose={() => setShowInstallWizard(false)}
         showConnectStep={true}
       />
+      */}
     </section>
   );
 }

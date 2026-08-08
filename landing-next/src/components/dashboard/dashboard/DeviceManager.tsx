@@ -3,7 +3,7 @@
  * @ts-nocheck
  */
 import { useState, useEffect } from 'react';
-import { devicesApi, type Device } from '../../lib/api';
+import { devicesApi, type Device } from '../../../lib/lib/api';
 
 interface FamilyChild {
   id: string | number;
