@@ -3,6 +3,7 @@ import "./globals.css";
 import { siteMetadata } from "@/lib/metadata";
 import { viewport } from "./viewport";
 import { Analytics } from "@/components/Analytics";
+import { ReactQueryProvider } from "@/lib/react-query-provider";
 
 export const metadata: Metadata = siteMetadata;
 export { viewport };
@@ -19,8 +20,10 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body>
-        <Analytics />
-        {children}
+        <ReactQueryProvider>
+          <Analytics />
+          {children}
+        </ReactQueryProvider>
       </body>
     </html>
   );

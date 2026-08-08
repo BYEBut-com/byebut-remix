@@ -1,0 +1,223 @@
+import { createClient, Session, User } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+// Soporta la nueva sb_publishable_ key y la legacy anon JWT key como fallback
+const supabaseAnonKey =
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  console.warn(
+    'Supabase environment variables are missing. ' +
+    'Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your .env file.'
+  );
+}
+
+export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '', {
+  auth: {
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: true,
+  },
+});
+
+// ─── Auth State Types ────────────────────────────────────────────────────────
+
+export type AuthState = {
+  session: Session | null;
+  user: User | null;
+  loading: boolean;
+};
+
+export const initialAuthState: AuthState = {
+  session: null,
+  user: null,
+  loading: true,
+};
+
+// ─── Session & User ──────────────────────────────────────────────────────────
+
+/**
+ * Get the current auth session (server-safe for SSR)
+ */
+export async function getCurrentSession(): Promise<Session | null> {
+  const { data } = await supabase.auth.getSession();
+  return data.session;
+}
+
+/**
+ * Get the current user
+ */
+export async function getCurrentUser(): Promise<User | null> {
+  const { data } = await supabase.auth.getUser();
+  return data.user;
+}
+
+// ─── Email / Password ────────────────────────────────────────────────────────
+
+/**
+ * Sign up with email & password
+ */
+export async function signUpWithEmail(
+  email: string,
+  password: string,
+  displayName?: string,
+  userType?: 'family' | 'corporate'
+) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: displayName || email.split('@')[0],
+        user_type: userType || 'family',
+      },
+    },
+  });
+
+  if (error) {
+    const status = (error as { status?: number } | null)?.status;
+
+    // 500 — Supabase Cloud issue (SMTP unconfigured or DB trigger error)
+    if (status === 500) {
+      const loginAttempt = await signInWithEmail(email, password);
+      if (loginAttempt.data?.session || loginAttempt.data?.user) {
+        return { data: loginAttempt.data, error: null };
+      }
+      return {
+        data: null,
+        error: {
+          ...error,
+          message:
+            'Error 500 de Supabase: El servidor de Auth tiene un problema de SMTP o Trigger SQL. Si ya te habías registrado, intenta "Iniciar sesión".',
+        },
+      };
+    }
+
+    // User already exists → try login automatically
+    if (
+      error.message?.includes('already registered') ||
+      error.message?.includes('User already registered')
+    ) {
+      const loginAttempt = await signInWithEmail(email, password);
+      if (loginAttempt.data?.session || loginAttempt.data?.user) {
+        return { data: loginAttempt.data, error: null };
+      }
+      return {
+        data: null,
+        error: { ...error, message: 'Este correo ya está registrado. Por favor inicia sesión.' },
+      };
+    }
+  }
+
+  // Si el registro fue exitoso pero no hay sesión (email confirmation), crear perfil
+  if (data?.user && !data.session) {
+    try {
+      await supabase.from('profiles').insert({
+        id: data.user.id,
+        email: data.user.email,
+        display_name: displayName || email.split('@')[0],
+        user_type: userType || 'family',
+        created_at: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.warn('Failed to create user in public.profiles:', err);
+    }
+  }
+
+  return { data, error };
+}
+
+/**
+ * Sign in with email & password
+ */
+export async function signInWithEmail(email: string, password: string) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  return { data, error };
+}
+
+/**
+ * Sign out
+ */
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  return { error };
+}
+
+// ─── OAuth ───────────────────────────────────────────────────────────────────
+
+/**
+ * Sign in with Google
+ */
+export async function signInWithGoogle() {
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${window.location.origin}/auth/callback` },
+  });
+  return { data, error };
+}
+
+// ─── Password Reset ──────────────────────────────────────────────────────────
+
+/**
+ * Send password reset email
+ */
+export async function resetPassword(email: string) {
+  const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/auth/callback`,
+  });
+  return { data, error };
+}
+
+// ─── Profile ─────────────────────────────────────────────────────────────────
+
+/**
+ * Update user profile metadata
+ */
+export async function updateProfile(updates: { display_name?: string; avatar_url?: string }) {
+  const { data, error } = await supabase.auth.updateUser({ data: updates });
+  return { data, error };
+}
+
+// ─── Phone OTP Auth ──────────────────────────────────────────────────────────
+
+/**
+ * Envía un OTP vía SMS al número de teléfono indicado.
+ * El número debe incluir código de país: +54911XXXXXXXX
+ *
+ * Requiere que Phone Auth esté habilitado en:
+ * Dashboard → Authentication → Providers → Phone
+ * y un proveedor SMS configurado (Twilio / Vonage).
+ */
+export async function sendPhoneOTP(phone: string) {
+  const { data, error } = await supabase.auth.signInWithOtp({ phone });
+  return { data, error };
+}
+
+/**
+ * Verifica el código OTP de 6 dígitos recibido por SMS.
+ *
+ * @param phone  - Número en formato E.164: +54911XXXXXXXX
+ * @param token  - Código de 6 dígitos recibido por SMS
+ */
+export async function verifyPhoneOTP(phone: string, token: string) {
+  const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
+  return { data, error };
+}
+
+/**
+ * Actualiza el número de teléfono del usuario autenticado.
+ * Envía un OTP al nuevo número que debe verificarse con verifyPhoneChange().
+ */
+export async function updatePhone(newPhone: string) {
+  const { data, error } = await supabase.auth.updateUser({ phone: newPhone });
+  return { data, error };
+}
+
+/**
+ * Verifica el OTP enviado al nuevo número de teléfono durante un cambio.
+ */
+export async function verifyPhoneChange(phone: string, token: string) {
+  const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: 'phone_change' });
+  return { data, error };
+}
