@@ -25,7 +25,7 @@
 import { createContext, ReactNode, useState, useCallback } from 'react';
 import { AppSegmentType, OnboardingData, CorporateFormData, CustomChallenge } from '../types';
 
-interface AppUIContextType {
+export interface AppUIContextType {
   // Auth Modal
   showAuthModal: boolean;
   openAuthModal: () => void;

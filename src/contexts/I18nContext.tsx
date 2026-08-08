@@ -17,7 +17,7 @@
 import { createContext, ReactNode, useState, useEffect } from 'react';
 import { Currency, Language, translations } from '../data/i18n';
 
-interface I18nContextType {
+export interface I18nContextType {
   currentLang: Language;
   setCurrentLang: (lang: Language) => void;
   currentCurrency: Currency;

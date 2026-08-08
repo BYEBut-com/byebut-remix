@@ -22,7 +22,7 @@
  *   - Example (Upstash): redis://default:token@host.upstash.io:port
  */
 
-import rateLimit, { Options } from 'express-rate-limit';
+import rateLimit, { Options, ipKeyGenerator } from 'express-rate-limit';
 import { createClient } from 'redis';
 import RedisStore from 'rate-limit-redis';
 import { Request } from 'express';
@@ -152,7 +152,7 @@ export const deviceEnforcementRateLimiter = rateLimit({
   store: store || undefined,
   keyGenerator: (req) => {
     // Use device_id from JWT token if available, otherwise fall back to IP
-    return (req as any).device?.device_id || req.ip;
+    return (req as any).device?.device_id || ipKeyGenerator(req);
   },
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -217,7 +217,7 @@ export const userRateLimiter = rateLimit({
   store: store || undefined,
   keyGenerator: (req: Request) => {
     // Use user_id from JWT token if available, otherwise fall back to IP
-    return (req as any).user?.id || req.ip;
+    return (req as any).user?.id || ipKeyGenerator(req);
   },
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -250,7 +250,7 @@ export const organizationRateLimiter = rateLimit({
   store: store || undefined,
   keyGenerator: (req: Request) => {
     // Use organization_id from JWT token if available, otherwise fall back to user_id or IP
-    return (req as any).user?.organization_id || (req as any).user?.id || req.ip;
+    return (req as any).user?.organization_id || (req as any).user?.id || ipKeyGenerator(req);
   },
   message: {
     error: 'TOO_MANY_REQUESTS',

@@ -10,10 +10,10 @@ export interface LogoProps {
 }
 
 const sizeMap = {
-  sm: 28,
-  md: 40,
-  lg: 52,
-  xl: 68,
+  sm: 32,   // Aumentado de 28 para mejor legibilidad
+  md: 44,   // Aumentado de 40 para equilibrio visual
+  lg: 56,   // Aumentado de 52 para presencia
+  xl: 72,   // Aumentado de 68 para impacto
 };
 
 const Logo: React.FC<LogoProps> = ({
@@ -36,7 +36,9 @@ const Logo: React.FC<LogoProps> = ({
         width={pixelSize}
         height={pixelSize}
         onClick={onClick}
-        className={`shrink-0 select-none cursor-pointer transition-transform hover:scale-105 rounded-xl ${className}`}
+        className={`shrink-0 select-none transition-all duration-300 hover:scale-110 hover:rotate-3 rounded-2xl shadow-lg ${
+          onClick ? 'cursor-pointer' : ''
+        } ${className}`}
         style={{ 
           width: `${pixelSize}px`, 
           height: `${pixelSize}px`,
@@ -54,7 +56,9 @@ const Logo: React.FC<LogoProps> = ({
         alt={ariaLabel}
         height={pixelSize}
         onClick={onClick}
-        className={`shrink-0 select-none cursor-pointer transition-transform group-hover:scale-105 ${className}`}
+        className={`shrink-0 select-none transition-all duration-300 group-hover:scale-105 ${
+          onClick ? 'cursor-pointer' : ''
+        } ${className}`}
         style={{ 
           height: `${pixelSize}px`, 
           width: 'auto',
@@ -65,27 +69,46 @@ const Logo: React.FC<LogoProps> = ({
   }
 
   // Default 'full' or horizontal header variant: Official Squircle Icon + Crisp Typography
+  // Optimizado para equilibrio perfecto isotipo/tipografía
   return (
     <div 
       onClick={onClick}
-      className={`inline-flex items-center gap-2.5 shrink-0 select-none cursor-pointer group ${className}`}
+      className={`inline-flex items-center gap-3 shrink-0 select-none group ${
+        onClick ? 'cursor-pointer' : ''
+      } ${className}`}
       aria-label={ariaLabel}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
     >
-      <img
-        src="/byebut-icon-official.png"
-        alt={ariaLabel}
-        width={pixelSize}
-        height={pixelSize}
-        className="shrink-0 transition-transform group-hover:scale-105 rounded-xl"
+      {/* Isotipo con efecto premium */}
+      <div className="relative">
+        <img
+          src="/byebut-icon-official.png"
+          alt=""
+          width={pixelSize}
+          height={pixelSize}
+          className="shrink-0 transition-all duration-300 group-hover:scale-110 group-hover:rotate-3 rounded-2xl shadow-lg"
+          style={{ 
+            width: `${pixelSize}px`, 
+            height: `${pixelSize}px`,
+            objectFit: 'contain'
+          }}
+        />
+        {/* Glow sutil en hover */}
+        <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-teal-400/0 to-emerald-400/0 group-hover:from-teal-400/20 group-hover:to-emerald-400/20 transition-all duration-300 pointer-events-none" />
+      </div>
+
+      {/* Tipografía optimizada - Balance perfecto con isotipo */}
+      <span 
+        className={`font-black tracking-tight font-display transition-all duration-300 group-hover:text-teal-600 ${
+          isWhiteTheme ? 'text-white' : 'text-slate-900'
+        }`} 
         style={{ 
-          width: `${pixelSize}px`, 
-          height: `${pixelSize}px`,
-          objectFit: 'contain'
+          fontSize: `${Math.round(pixelSize * 0.62)}px`,  // Aumentado de 0.58 a 0.62 para mejor equilibrio
+          lineHeight: '1',
+          letterSpacing: '-0.02em'  // Tracking más apretado para solidez
         }}
-      />
-      <span className={`font-black tracking-tight font-display transition-colors ${
-        isWhiteTheme ? 'text-white' : 'text-slate-900'
-      }`} style={{ fontSize: `${Math.round(pixelSize * 0.58)}px` }}>
+      >
         ByeBut
       </span>
     </div>

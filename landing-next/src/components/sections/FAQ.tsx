@@ -1,107 +1,77 @@
 "use client";
 
 import { useState } from "react";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 type FAQItem = { q: string; a: React.ReactNode };
 
 const faqs: FAQItem[] = [
   {
-    q: '¿Qué significa "LocalFirst"?',
+    q: '¿Qué significa exactamente "Local-First"?',
     a: (
       <>
-        Los datos de actividad de tus hijos se guardan{" "}
-        <strong>en los dispositivos de tu familia</strong>, no en servidores de
-        ByeBut. Si querés sincronizar entre dispositivos, usamos cifrado
-        end-to-end y un relay ciego (no podemos leer el contenido).
+        Significa que el procesamiento y almacenamiento de la actividad digital de tus hijos se ejecuta{" "}
+        <strong>directamente en sus dispositivos</strong>. No creamos perfiles en la nube ni almacenamos datos en nuestros servidores. La sincronización se realiza mediante cifrado de extremo a extremo, actuando nosotros únicamente como intermediarios ciegos.
       </>
     ),
   },
   {
-    q: "¿Cómo se compara con Qustodio o Google Family Link?",
+    q: "¿Cómo se diferencia de Qustodio o Google Family Link?",
     a: (
       <>
-        La diferencia principal es <strong>arquitectura</strong>. Ellos procesan
-        todo en la nube. Nosotros procesamos localmente. Consultá nuestra
-        comparación técnica en la sección anterior.
+        La diferencia radica en la <strong>privacidad de la arquitectura</strong>. Las apps tradicionales recopilan toda la navegación, búsquedas y geolocalizaciones en servidores centrales corporativos. ByeBut almacena y procesa todo a nivel de dispositivo local, lo que previene filtraciones y garantiza que ninguna empresa comercialice con la vida de tus hijos.
       </>
     ),
   },
   {
-    q: "¿Puedo confiar en que realmente no ven mis datos sensibles?",
+    q: "¿ByeBut puede leer o interceptar mis chats privados?",
     a: (
       <>
         <p>
-          <strong>Datos que SÍ vemos:</strong> Email (autenticación), metadata
-          de conexión (cuándo), diagnósticos técnicos vía Sentry.
+          <strong>No, en absoluto.</strong> Nuestra arquitectura está diseñada para bloquear la lectura centralizada:
         </p>
-        <p className="mt-2">
-          <strong>Datos que NO vemos:</strong> Actividad del menor, apps usadas,
-          sitios visitados, ubicación, análisis de comportamiento.
-        </p>
-        <ul className="list-disc ml-5 mt-2 space-y-1 text-sm">
-          <li>Nuestra arquitectura está documentada públicamente</li>
-          <li>El relay ciego será auditable (open source Q4 2026)</li>
-          <li>
-            Si tenés conocimientos técnicos, podés analizar el tráfico con
-            Wireshark
-          </li>
+        <ul className="list-disc ml-5 mt-2 space-y-1.5 text-xs text-slate-500">
+          <li>El tráfico viaja encriptado de dispositivo a dispositivo con claves que solo vos controlás.</li>
+          <li>Nuestros servidores no guardan contraseñas ni claves de desencriptación.</li>
+          <li>El código fuente del relay ciego será completamente auditable y de código abierto a partir de Q4 2026.</li>
         </ul>
       </>
     ),
   },
   {
-    q: "¿Qué datos ve exactamente ByeBut?",
+    q: "¿Cuáles datos sí son enviados a ByeBut?",
+    a: (
+      <>
+        Únicamente tu correo electrónico (para la gestión de la cuenta), metadatos básicos de autenticación/conexión y reportes de fallos técnicos anónimos a través de Sentry para mantener la estabilidad del sistema. Ningún dato de uso o actividad menor sale de los dispositivos.
+      </>
+    ),
+  },
+  {
+    q: "¿Es compatible con todos los sistemas operativos?",
     a: (
       <>
         <p>
-          <strong>ByeBut ve:</strong> Email (auth), metadata de conexión,
-          diagnósticos técnicos vía Sentry.
+          Nuestro roadmap de despliegue se divide en fases:
         </p>
-        <p className="mt-2">
-          <strong>ByeBut NO ve:</strong> Apps, sitios, ubicación, mensajes,
-          fotos, comportamiento.
+        <p className="mt-2 text-xs">
+          <strong>• Fase 1 (MVP actual):</strong> Soporte completo para Android + Consola Web de control parental.
+        </p>
+        <p className="text-xs">
+          <strong>• Fase 2 (Q1 2027):</strong> Soporte para iOS (con limitaciones por políticas de Apple).
+        </p>
+        <p className="text-xs">
+          <strong>• Fase 3 (Q2 2027):</strong> Soporte para ordenadores de escritorio Windows y macOS.
         </p>
       </>
     ),
   },
   {
-    q: "¿Qué pasa si dejo de usar ByeBut?",
-    a: "Exportás tus datos en formato JSON o CSV y los llevás donde quieras. No hay lock-in. Tus datos siempre fueron tuyos.",
-  },
-  {
-    q: "¿Es compatible con iPhone/Android/Windows/Mac?",
+    q: "¿Por qué es de pago?",
     a: (
       <>
-        <p>
-          <strong>Fase 1 (MVP):</strong> Android + Web
-        </p>
-        <p>
-          <strong>Fase 2:</strong> iOS (Q1 2027, con limitaciones de Apple)
-        </p>
-        <p>
-          <strong>Fase 3:</strong> Windows/Mac (Q2 2027, modo companion)
-        </p>
+        <strong>Porque si no pagás por el producto, el producto sos vos.</strong> Cobramos una suscripción justa y transparente para mantener un modelo de negocio sostenible sin necesidad de monetizar, perfilar o vender la actividad e intimidad de los menores a terceros.
       </>
     ),
-  },
-  {
-    q: "¿Por qué no es gratis?",
-    a: (
-      <>
-        <p>
-          <strong>Porque si el producto es gratis, el producto sos vos.</strong>
-        </p>
-        <p className="mt-2">
-          Cobramos un precio justo para no tener que monetizar tus datos. Así
-          todos ganamos: vos tenés privacidad real, nosotros tenemos un negocio
-          sostenible.
-        </p>
-      </>
-    ),
-  },
-  {
-    q: "¿Puedo usar ByeBut sin sincronización?",
-    a: "Sí. Si solo querés usar límites y tracking local en un dispositivo, todo funciona offline. La sincronización es completamente opcional.",
   },
 ];
 
@@ -111,42 +81,63 @@ export function FAQ() {
   const toggle = (i: number) => setOpenIndex(openIndex === i ? null : i);
 
   return (
-    <section id="faq" className="py-20 bg-white">
-      <div className="max-w-6xl mx-auto px-5">
-        <h2 className="text-4xl font-bold text-center mb-12">
-          Preguntas frecuentes
-        </h2>
-
-        <div className="max-w-2xl mx-auto space-y-4">
-          {faqs.map(({ q, a }, i) => (
-            <div
-              key={q}
-              className="border border-gray-200 rounded-lg overflow-hidden"
-            >
-              <button
-                onClick={() => toggle(i)}
-                aria-expanded={openIndex === i}
-                className="w-full flex justify-between items-center p-5 bg-gray-50 hover:bg-blue-50 transition-colors text-left font-semibold text-gray-900"
-              >
-                <span>{q}</span>
-                <span
-                  className={`text-lg transition-transform duration-300 ${
-                    openIndex === i ? "rotate-180" : ""
-                  }`}
-                  aria-hidden="true"
-                >
-                  ▼
-                </span>
-              </button>
-
-              {openIndex === i && (
-                <div className="p-5 bg-white text-gray-600 text-sm leading-relaxed">
-                  {a}
-                </div>
-              )}
-            </div>
-          ))}
+    <section id="faq" className="py-24 bg-white relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-[20%] right-[-10%] w-[350px] h-[350px] bg-blue-500/5 rounded-full blur-[90px]" />
+      
+      <div className="max-w-4xl mx-auto px-5 relative z-10">
+        
+        {/* Header */}
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <ScrollReveal direction="up">
+            <span className="text-blue-600 font-extrabold uppercase tracking-wider text-xs bg-blue-50 px-3 py-1.5 rounded-md">
+              Centro de Respuestas
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 mb-4">
+              Preguntas Frecuentes
+            </h2>
+            <p className="text-lg text-slate-500">
+              Despejá tus dudas sobre el funcionamiento técnico, la seguridad y la filosofía de privacidad de ByeBut.
+            </p>
+          </ScrollReveal>
         </div>
+
+        {/* FAQ Accordion List */}
+        <div className="space-y-4">
+          {faqs.map(({ q, a }, i) => {
+            const isOpen = openIndex === i;
+            return (
+              <ScrollReveal
+                key={q}
+                direction="up"
+                delay={i * 80}
+              >
+                <div className={`border rounded-2xl transition-all duration-300 ${isOpen ? "border-blue-500/35 bg-blue-50/15 shadow-md shadow-blue-500/5" : "border-slate-100 bg-white hover:border-slate-200"}`}>
+                  <button
+                    onClick={() => toggle(i)}
+                    aria-expanded={isOpen}
+                    className="w-full flex justify-between items-center p-6 text-left border-none bg-transparent cursor-pointer font-bold text-slate-800 text-base sm:text-lg focus:outline-none select-none"
+                  >
+                    <span>{q}</span>
+                    <span
+                      className={`ml-4 w-7 h-7 rounded-full bg-slate-50 flex items-center justify-center text-xs text-slate-500 border border-slate-100 transition-all duration-300 ${isOpen ? "rotate-180 bg-blue-600 text-white border-blue-600" : ""}`}
+                      aria-hidden="true"
+                    >
+                      ▼
+                    </span>
+                  </button>
+
+                  <div className={`transition-all duration-300 overflow-hidden ${isOpen ? "max-h-[500px] border-t border-slate-100" : "max-h-0"}`}>
+                    <div className="p-6 text-slate-500 text-sm sm:text-base leading-relaxed bg-white/70">
+                      {a}
+                    </div>
+                  </div>
+                </div>
+              </ScrollReveal>
+            );
+          })}
+        </div>
+
       </div>
     </section>
   );

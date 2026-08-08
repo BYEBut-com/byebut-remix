@@ -78,6 +78,10 @@ export default defineConfig(() => {
       } : false,
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Configuración de puertos fijos - NO cambiar automáticamente si está ocupado
+      port: 3001,
+      strictPort: true, // Fallar explícitamente si el puerto está ocupado
+      host: '0.0.0.0',
       proxy: {
         '/ws': {
           target: process.env.VITE_WS_URL || 'ws://localhost:8080',

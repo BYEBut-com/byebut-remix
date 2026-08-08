@@ -203,10 +203,10 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
   const renderUserTypeSelector = () => (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
       {[
-        { type: 'family', icon: User, label: t.family, color: 'from-blue-500 to-cyan-500' },
-        { type: 'enterprise', icon: Building2, label: t.enterprise, color: 'from-orange-500 to-amber-500' },
+        { type: 'family', icon: User, label: t.family, color: 'from-emerald-500 to-teal-400' },
+        { type: 'enterprise', icon: Building2, label: t.enterprise, color: 'from-blue-500 to-cyan-500' },
         { type: 'government', icon: ShieldCheck, label: t.government, color: 'from-purple-500 to-indigo-500' },
-        { type: 'hospital', icon: Smartphone, label: t.hospital, color: 'from-emerald-500 to-teal-500' }
+        { type: 'hospital', icon: Smartphone, label: t.hospital, color: 'from-amber-500 to-orange-500' }
       ].map(({ type, icon: Icon, label, color }) => (
         <button
           key={type}
@@ -243,12 +243,12 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-orange-50/30 to-slate-50 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50/30 to-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Main Card */}
-        <div className="bg-white rounded-3xl shadow-2xl shadow-orange-500/10 border border-orange-100 overflow-hidden">
+        <div className="bg-white rounded-3xl shadow-2xl shadow-emerald-500/10 border border-emerald-100 overflow-hidden">
           {/* Header */}
-          <div className="bg-gradient-to-r from-orange-500 to-amber-500 p-6 text-white">
+          <div className="bg-gradient-to-r from-emerald-500 to-teal-400 p-6 text-white">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center">
@@ -315,8 +315,8 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                         setValidationErrors({...validationErrors, email: ''});
                       }
                     }}
-                    className={`w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 ${
-                      validationErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                    className={`w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
+                      validationErrors.email ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-emerald-500'
                     }`}
                     placeholder="tu@email.com"
                     required
@@ -353,8 +353,8 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                           setValidationErrors({...validationErrors, password: ''});
                         }
                       }}
-                      className={`w-full pl-10 pr-10 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 ${
-                      validationErrors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                      className={`w-full pl-10 pr-10 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
+                      validationErrors.password ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-emerald-500'
                     }`}
                       placeholder="••••••••"
                       required
@@ -386,7 +386,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                       autoComplete="new-password"
                       value={formData.confirmPassword}
                       onChange={(e) => setFormData({...formData, confirmPassword: e.target.value})}
-                      className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                      className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                       placeholder="••••••••"
                       required
                     />
@@ -412,8 +412,8 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                           setValidationErrors({...validationErrors, fullName: ''});
                         }
                       }}
-                      className={`w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 ${
-                      validationErrors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-orange-500'
+                      className={`w-full pl-10 pr-4 py-3 border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${
+                      validationErrors.fullName ? 'border-red-500 focus:border-red-500' : 'border-slate-200 focus:border-emerald-500'
                     }`}
                       placeholder="Juan Pérez"
                       required
@@ -438,7 +438,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                         type="text"
                         value={formData.companyName}
                         onChange={(e) => setFormData({...formData, companyName: e.target.value})}
-                        className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                        className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                         placeholder="Nombre de tu organización"
                         required
                       />
@@ -472,7 +472,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                       type="text"
                       value={formData.mfaCode}
                       onChange={(e) => setFormData({...formData, mfaCode: e.target.value})}
-                      className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                      className="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                       placeholder="123456"
                       maxLength={6}
                       required
@@ -485,7 +485,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-3 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-xl shadow-lg shadow-orange-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold rounded-xl shadow-lg shadow-emerald-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {isLoading ? (
                   <>
@@ -516,7 +516,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                   type="button"
                   className="mt-4 w-full py-3 border border-slate-200 rounded-xl text-slate-700 font-bold hover:bg-slate-50 transition-all flex items-center justify-center gap-2"
                 >
-                  <Zap className="w-4 h-4 text-orange-500" />
+                  <Zap className="w-4 h-4 text-emerald-500" />
                   {t.sso}
                 </button>
               </div>
@@ -531,7 +531,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                 <button
                   type="button"
                   onClick={() => setAuthMode('forgot-password')}
-                  className="text-xs text-orange-600 hover:text-orange-700 font-bold"
+                  className="text-xs text-emerald-600 hover:text-emerald-700 font-bold"
                 >
                   {t.forgot}
                 </button>
@@ -540,7 +540,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                   <button
                     type="button"
                     onClick={() => setAuthMode('register')}
-                    className="text-orange-600 hover:text-orange-700 font-bold"
+                    className="text-emerald-600 hover:text-emerald-700 font-bold"
                   >
                     {t.register}
                   </button>
@@ -554,7 +554,7 @@ export default function AuthenticationSystem({ onAuthSuccess, currentLang }: Aut
                 <button
                   type="button"
                   onClick={() => setAuthMode('login')}
-                  className="text-orange-600 hover:text-orange-700 font-bold"
+                  className="text-emerald-600 hover:text-emerald-700 font-bold"
                 >
                   {t.login}
                 </button>

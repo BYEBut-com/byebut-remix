@@ -84,6 +84,21 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
     role: ''
   });
   const [showSwitchToLogin, setShowSwitchToLogin] = useState(false);
+  const [emailError, setEmailError] = useState('');
+
+  const validateEmail = (email: string) => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!email) {
+      setEmailError('');
+      return true;
+    }
+    if (!emailRegex.test(email)) {
+      setEmailError('Email inválido');
+      return false;
+    }
+    setEmailError('');
+    return true;
+  };
 
   const handleConsentAccept = async (acceptedConsents: string[]) => {
     try {
@@ -297,7 +312,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                   onClick={() => { setMode('register'); setErrorMessage(''); setSuccessMessage(''); }}
                   className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     isRegister 
-                      ? 'bg-primary-600 text-white' 
+                      ? 'bg-emerald-500 text-slate-950' 
                       : 'text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -307,7 +322,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                   onClick={() => { setMode('login'); setErrorMessage(''); setSuccessMessage(''); }}
                   className={`flex-1 py-2.5 px-4 rounded-lg text-sm font-bold transition-all ${
                     !isRegister 
-                      ? 'bg-primary-600 text-white' 
+                      ? 'bg-emerald-500 text-slate-950' 
                       : 'text-neutral-400 hover:text-white'
                   }`}
                 >
@@ -361,11 +376,19 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                   type="email"
                   autoComplete="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
-                  className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"
+                  onChange={(e) => {
+                    setFormData({...formData, email: e.target.value});
+                    validateEmail(e.target.value);
+                  }}
+                  className={`w-full pl-10 pr-4 py-3 bg-neutral-800/50 border rounded-xl text-white text-sm focus:outline-none focus:ring-2 placeholder-slate-600 ${
+                    emailError ? 'border-red-500 focus:ring-red-500/20 focus:border-red-500' : 'border-neutral-700 focus:ring-emerald-500/20 focus:border-emerald-500'
+                  }`}
                   placeholder="tu@email.com"
                   required
                 />
+                {emailError && (
+                  <p className="mt-1.5 text-xs text-red-400">{emailError}</p>
+                )}
               </div>
             </div>
 
@@ -384,7 +407,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                     autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                     value={formData.password}
                     onChange={(e) => setFormData({...formData, password: e.target.value})}
-                    className="w-full pl-10 pr-10 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"
+                    className="w-full pl-10 pr-10 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 placeholder-slate-600"
                     placeholder="••••••••"
                     required
                   />
@@ -415,7 +438,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                       autoComplete="organization"
                       value={formData.company}
                       onChange={(e) => setFormData({...formData, company: e.target.value})}
-                      className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"
+                      className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 placeholder-slate-600"
                       placeholder="Nombre de tu empresa"
                     />
                   </div>
@@ -434,7 +457,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                       autoComplete="organization-title"
                       value={formData.role}
                       onChange={(e) => setFormData({...formData, role: e.target.value})}
-                      className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-orange-500 placeholder-slate-600"
+                      className="w-full pl-10 pr-4 py-3 bg-neutral-800/50 border border-neutral-700 rounded-xl text-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 placeholder-slate-600"
                       placeholder="Tu cargo en la empresa"
                     />
                   </div>
@@ -448,7 +471,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                 <button
                   type="button"
                   onClick={() => { setMode('reset'); setErrorMessage(''); setSuccessMessage(''); }}
-                  className="text-xs text-orange-400 hover:text-orange-300 font-medium transition-colors"
+                  className="text-xs text-emerald-400 hover:text-emerald-300 font-medium transition-colors"
                 >
                   ¿Olvidaste tu contraseña?
                 </button>
@@ -470,7 +493,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
                   <button
                     type="button"
                     onClick={() => { setMode('login'); setErrorMessage(''); setShowSwitchToLogin(false); }}
-                    className="text-xs font-bold text-orange-400 hover:text-orange-300 underline underline-offset-2 transition-colors cursor-pointer"
+                    className="text-xs font-bold text-emerald-400 hover:text-emerald-300 underline underline-offset-2 transition-colors cursor-pointer"
                   >
                     → Ir a Iniciar sesión
                   </button>
@@ -482,7 +505,7 @@ export default function AuthModal({ isOpen, onClose, variant = 'family', onSucce
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-4 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold rounded-xl shadow-xl shadow-orange-500/20 hover:shadow-orange-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
+              className="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-bold rounded-xl shadow-xl shadow-emerald-500/20 hover:shadow-emerald-500/30 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
             >
               {isLoading ? (
                 'Procesando...'

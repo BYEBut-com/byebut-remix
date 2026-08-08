@@ -1,4 +1,4 @@
-import { Github, Twitter, Linkedin, Mail, Heart, Globe, Shield, FileText, Users, Building2, MessageSquare, ExternalLink, Sparkles } from 'lucide-react';
+import { Github, Twitter, Linkedin, Mail, Heart, Globe, Shield, FileText, Users, Building2, MessageSquare, ExternalLink, Sparkles, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import Logo from '../brand/Logo';
 import { Language, translations } from '../../data/i18n';
@@ -45,33 +45,33 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
   ];
 
   return (
-    <footer className="bg-slate-950 text-slate-300 border-t border-slate-800">
+    <footer className="bg-gradient-to-b from-slate-950 to-slate-950/95 text-slate-300 border-t border-slate-800/60">
       {/* Main Footer Content */}
-      <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 lg:gap-8">
+      <div className="max-w-screen-2xl mx-auto px-6 sm:px-8 lg:px-12 py-20">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-16 lg:gap-12">
           
-          {/* Brand Column */}
+          {/* Brand Column - Más espacio y limpio */}
           <div className="lg:col-span-2">
-            <div className="flex items-center space-x-2 mb-4">
-              <Logo className="h-8 w-auto" />
-              <span className="text-xl font-bold text-white">ByeBut</span>
+            <div className="flex items-center space-x-3 mb-6">
+              <Logo className="h-10 w-auto" />
+              <span className="text-2xl font-black text-white tracking-tight">ByeBut</span>
             </div>
-            <p className="text-slate-400 mb-6 max-w-sm">
+            <p className="text-slate-400 mb-8 max-w-sm leading-relaxed text-base">
               {t.footer?.description || 'Bienestar digital y conexión familiar. Ayudamos a las familias a crear hábitos digitales saludables.'}
             </p>
             
-            {/* Social Links */}
-            <div className="flex space-x-4">
+            {/* Social Links - Mejorados */}
+            <div className="flex space-x-3">
               {socialLinks.map((social) => (
                 <a
                   key={social.label}
                   href={social.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-10 h-10 rounded-lg bg-slate-800/50 border border-slate-700 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 hover:border-slate-600 transition-all duration-200"
+                  className="group w-11 h-11 rounded-xl bg-slate-800/50 border border-slate-700 flex items-center justify-center text-slate-400 hover:text-white hover:bg-teal-600 hover:border-teal-500 hover:scale-110 transition-all duration-300 hover:shadow-lg hover:shadow-teal-500/20"
                   aria-label={social.label}
                 >
-                  <social.icon className="h-5 w-5" />
+                  <social.icon className="h-5 w-5 group-hover:scale-110 transition-transform" />
                 </a>
               ))}
             </div>
@@ -79,20 +79,20 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
 
           {/* Product Links */}
           <div>
-            <h3 className="text-white font-semibold mb-4 flex items-center">
-              <Sparkles className="h-4 w-4 mr-2 text-teal-400" />
+            <h3 className="text-white font-bold text-lg mb-6 flex items-center">
+              <Sparkles className="h-5 w-5 mr-2 text-teal-400" />
               {t.footer?.product || 'Producto'}
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {footerLinks.product.map((link) => (
                 <li key={link.label}>
                   <Link
                     to={link.href}
                     onClick={() => window.scrollTo(0, 0)}
-                    className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
+                    className="text-slate-400 hover:text-teal-300 hover:translate-x-2 transition-all duration-300 inline-flex items-center group text-base"
                   >
-                    {link.label}
-                    <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <span className="group-hover:underline">{link.label}</span>
+                    <ArrowRight className="h-3.5 w-3.5 ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
                   </Link>
                 </li>
               ))}
@@ -101,60 +101,63 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
 
           {/* Company Links */}
           <div>
-            <h3 className="text-white font-semibold mb-4 flex items-center">
-              <Building2 className="h-4 w-4 mr-2 text-blue-400" />
+            <h3 className="text-white font-bold text-lg mb-6 flex items-center">
+              <Building2 className="h-5 w-5 mr-2 text-blue-400" />
               {t.footer?.company || 'Empresa'}
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {footerLinks.company.map((link) => (
                 <li key={link.label}>
                   <Link
                     to={link.href}
                     onClick={() => window.scrollTo(0, 0)}
-                    className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
+                    className="text-slate-400 hover:text-blue-300 hover:translate-x-2 transition-all duration-300 inline-flex items-center group text-base"
                   >
-                    {link.label}
-                    <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <span className="group-hover:underline">{link.label}</span>
+                    <ArrowRight className="h-3.5 w-3.5 ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Resources & Legal Combined */}
+          {/* Resources Links */}
           <div>
-            <h3 className="text-white font-semibold mb-4 flex items-center">
-              <FileText className="h-4 w-4 mr-2 text-purple-400" />
+            <h3 className="text-white font-bold text-lg mb-6 flex items-center">
+              <FileText className="h-5 w-5 mr-2 text-purple-400" />
               {t.footer?.resources || 'Recursos'}
             </h3>
-            <ul className="space-y-3 mb-6">
+            <ul className="space-y-4">
               {footerLinks.resources.map((link) => (
                 <li key={link.label}>
                   <Link
                     to={link.href}
                     onClick={() => window.scrollTo(0, 0)}
-                    className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
+                    className="text-slate-400 hover:text-purple-300 hover:translate-x-2 transition-all duration-300 inline-flex items-center group text-base"
                   >
-                    {link.label}
-                    <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <span className="group-hover:underline">{link.label}</span>
+                    <ArrowRight className="h-3.5 w-3.5 ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
                   </Link>
                 </li>
               ))}
             </ul>
+          </div>
 
-            <h3 className="text-white font-semibold mb-4 flex items-center">
-              <Shield className="h-4 w-4 mr-2 text-amber-400" />
+          {/* Legal Links */}
+          <div>
+            <h3 className="text-white font-bold text-lg mb-6 flex items-center">
+              <Shield className="h-5 w-5 mr-2 text-amber-400" />
               {t.footer?.legal || 'Legal'}
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-4">
               {footerLinks.legal.map((link) => (
                 <li key={link.label}>
                   <Link
                     to={link.href}
-                    className="text-slate-400 hover:text-white hover:translate-x-1 transition-all duration-200 inline-flex items-center group"
+                    className="text-slate-400 hover:text-amber-300 hover:translate-x-2 transition-all duration-300 inline-flex items-center group text-base"
                   >
-                    {link.label}
-                    <ExternalLink className="h-3 w-3 ml-1 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <span className="group-hover:underline">{link.label}</span>
+                    <ArrowRight className="h-3.5 w-3.5 ml-2 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300" />
                   </Link>
                 </li>
               ))}
@@ -163,30 +166,30 @@ export default function AppFooter({ currentLang }: AppFooterProps) {
         </div>
       </div>
 
-      {/* Bottom Bar */}
-      <div className="border-t border-slate-800">
-        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
+      {/* Bottom Bar - Más espaciado y limpio */}
+      <div className="border-t border-slate-800/60 bg-slate-950">
+        <div className="max-w-screen-2xl mx-auto px-6 sm:px-8 lg:px-12 py-8">
+          <div className="flex flex-col md:flex-row justify-between items-center space-y-6 md:space-y-0 gap-6">
             <div className="text-slate-500 text-sm">
-              © {currentYear} ByeBut. {t.footer?.allRights || 'Todos los derechos reservados.'}
+              © {currentYear} <span className="text-white font-semibold">ByeBut</span>. {t.footer?.allRights || 'Todos los derechos reservados.'}
             </div>
             
             <div className="flex items-center space-x-2 text-slate-500 text-sm">
               <span>{t.footer?.madeWith || 'Hecho con'}</span>
-              <Heart className="h-4 w-4 text-red-500 fill-red-500" />
+              <Heart className="h-4 w-4 text-red-500 fill-red-500 animate-pulse" />
               <span>{t.footer?.forFamilies || 'para familias'}</span>
             </div>
 
-            <div className="flex items-center space-x-4 text-slate-500 text-sm">
-              <Link to="/privacy" className="hover:text-slate-300 transition-colors">
+            <div className="flex items-center space-x-6 text-slate-500 text-sm">
+              <Link to="/privacy" className="hover:text-teal-300 transition-colors duration-300 hover:underline">
                 {t.footer?.privacy || 'Privacidad'}
               </Link>
-              <Link to="/terms" className="hover:text-slate-300 transition-colors">
+              <Link to="/terms" className="hover:text-teal-300 transition-colors duration-300 hover:underline">
                 {t.footer?.terms || 'Términos'}
               </Link>
-              <div className="flex items-center space-x-1">
-                <Globe className="h-4 w-4" />
-                <span>{currentLang.toUpperCase()}</span>
+              <div className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-slate-800/50 border border-slate-700">
+                <Globe className="h-4 w-4 text-teal-400" />
+                <span className="text-white font-medium">{currentLang.toUpperCase()}</span>
               </div>
             </div>
           </div>

@@ -1,3 +1,5 @@
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
+
 type CellValue = {
   text: string;
   color: "green" | "red" | "yellow" | "gray" | "neutral";
@@ -12,116 +14,134 @@ type ComparisonRow = {
 
 const rows: ComparisonRow[] = [
   {
-    feature: "Datos sensibles en la nube",
+    feature: "Datos en la nube centralizados",
     mvp: { text: "❌ No", color: "green" },
     roadmap: { text: "❌ No", color: "green" },
     competition: { text: "✅ Sí (Q, B, G)", color: "red" },
   },
   {
-    feature: "E2E encryption",
+    feature: "Cifrado de punta a punta (E2E)",
     mvp: { text: "❌ No (MVP)", color: "red" },
     roadmap: { text: "✅ Sí (de serie)", color: "green" },
     competition: { text: "❌ No (Q, B, G)", color: "red" },
   },
   {
-    feature: "Relay ciego (servidores no leen)",
+    feature: "Relay de datos ciego",
     mvp: { text: "❌ No (MVP)", color: "red" },
     roadmap: { text: "✅ Sí", color: "green" },
     competition: { text: "❌ No", color: "red" },
   },
   {
-    feature: "Trackers de terceros",
-    mvp: { text: "1 (Sentry/diagnósticos)", color: "green" },
-    roadmap: { text: "1 (Sentry/diagnósticos)", color: "green" },
-    competition: { text: "3-5 (Google, Firebase…)", color: "red" },
+    feature: "Trackers y analíticas de terceros",
+    mvp: { text: "1 (Diagnósticos)", color: "green" },
+    roadmap: { text: "1 (Diagnósticos)", color: "green" },
+    competition: { text: "3-5 (Firebase, Google...)", color: "red" },
   },
   {
     feature: "Código relay auditable",
-    mvp: { text: "⚠️ Auditoría en progreso", color: "yellow" },
-    roadmap: { text: "✅ Open source Q4", color: "green" },
-    competition: { text: "❌ Cerrado", color: "red" },
+    mvp: { text: "⚠️ En proceso", color: "yellow" },
+    roadmap: { text: "✅ Open Source Q4", color: "green" },
+    competition: { text: "❌ Privativo", color: "red" },
   },
   {
     feature: "Control parental funcional",
-    mvp: { text: "✅ MVP beta", color: "green" },
-    roadmap: { text: "✅ Full features", color: "green" },
+    mvp: { text: "✅ MVP Beta", color: "green" },
+    roadmap: { text: "✅ Completo", color: "green" },
     competition: { text: "✅ Completo", color: "green" },
   },
   {
-    feature: "Costo mensual",
+    feature: "Costo mensual familiar",
     mvp: { text: "Beta gratis", color: "green" },
-    roadmap: { text: "$7-10/familia", color: "green" },
-    competition: { text: "$10-14 (o gratis+datos)", color: "neutral" },
+    roadmap: { text: "$7/mes", color: "green" },
+    competition: { text: "$10 - $14/mes", color: "neutral" },
   },
 ];
 
 const colorMap: Record<CellValue["color"], string> = {
-  green: "text-emerald-600 font-bold",
-  red: "text-red-500 font-bold",
-  yellow: "text-amber-500",
-  gray: "text-gray-400",
-  neutral: "text-gray-600",
+  green: "text-emerald-600 font-bold bg-emerald-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
+  red: "text-rose-600 font-bold bg-rose-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
+  yellow: "text-amber-600 font-bold bg-amber-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
+  gray: "text-slate-400 bg-slate-50 px-2.5 py-1 rounded-md text-xs inline-block",
+  neutral: "text-slate-600 bg-slate-100/80 px-2.5 py-1 rounded-md text-xs inline-block",
 };
 
 export function Comparison() {
   return (
-    <section className="py-20 bg-gray-50">
-      <div className="max-w-6xl mx-auto px-5">
-        <h2 className="text-4xl font-bold text-center mb-4">
-          ByeBut vs Competencia
-        </h2>
-
-        <div className="overflow-x-auto mt-10">
-          <table className="w-full border-collapse bg-white rounded-xl overflow-hidden shadow-sm">
-            <thead>
-              <tr>
-                <th className="bg-gray-900 text-white p-5 text-left font-semibold">
-                  Característica
-                </th>
-                <th className="bg-emerald-500 text-white p-5 text-left font-semibold">
-                  ByeBut MVP
-                </th>
-                <th className="bg-blue-500 text-white p-5 text-left font-semibold">
-                  ByeBut Roadmap Q4
-                </th>
-                <th className="bg-gray-900 text-white p-5 text-left font-semibold">
-                  Competencia*
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(({ feature, mvp, roadmap, competition }, i) => (
-                <tr
-                  key={feature}
-                  className={i % 2 === 0 ? "bg-white hover:bg-gray-50" : "bg-gray-50 hover:bg-gray-100"}
-                >
-                  <td className="p-5 font-semibold text-gray-900 border-b border-gray-200">
-                    {feature}
-                  </td>
-                  <td className={`p-5 border-b border-gray-200 ${colorMap[mvp.color]}`}>
-                    {mvp.text}
-                  </td>
-                  <td className={`p-5 border-b border-gray-200 ${colorMap[roadmap.color]}`}>
-                    {roadmap.text}
-                  </td>
-                  <td className={`p-5 border-b border-gray-200 ${colorMap[competition.color]}`}>
-                    {competition.text}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <section className="py-24 bg-white relative overflow-hidden">
+      <div className="max-w-6xl mx-auto px-5 relative z-10">
+        
+        {/* Title */}
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <ScrollReveal direction="up">
+            <span className="text-blue-600 font-extrabold uppercase tracking-wider text-xs bg-blue-50 px-3 py-1.5 rounded-md">
+              Comparativa Técnica
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 mb-4">
+              Por qué somos diferentes
+            </h2>
+            <p className="text-lg text-slate-500">
+              ByeBut no es una app de control parental más. Compara nuestra arquitectura de privacidad nativa.
+            </p>
+          </ScrollReveal>
         </div>
 
-        <p className="text-center mt-7 text-sm text-gray-500">
-          *Q=Qustodio, B=Bark, G=Google Family Link
-          <br />
-          <strong className="text-gray-700">
-            Diferenciador clave:
-          </strong>{" "}
-          Ventaja defendible de 2-3 años en arquitectura LocalFirst vs
-          competencia centralizada.
-        </p>
+        {/* Table wrapper */}
+        <ScrollReveal direction="scale">
+          <div className="overflow-x-auto rounded-2xl border border-slate-100 shadow-xl shadow-slate-100/55 bg-white">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-slate-100">
+                  <th className="p-6 text-sm font-extrabold text-slate-800 bg-slate-50/80">
+                    Característica
+                  </th>
+                  <th className="p-6 text-sm font-extrabold text-emerald-700 bg-emerald-50/40">
+                    ByeBut MVP (Hoy)
+                  </th>
+                  <th className="p-6 text-sm font-extrabold text-blue-700 bg-blue-50/40">
+                    ByeBut Roadmap Q4
+                  </th>
+                  <th className="p-6 text-sm font-extrabold text-slate-600 bg-slate-50/80">
+                    Competidores*
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.map(({ feature, mvp, roadmap, competition }, i) => (
+                  <tr
+                    key={feature}
+                    className="hover:bg-slate-50/60 transition-colors"
+                  >
+                    <td className="p-6 text-sm font-bold text-slate-800">
+                      {feature}
+                    </td>
+                    <td className="p-6 text-sm">
+                      <span className={colorMap[mvp.color]}>{mvp.text}</span>
+                    </td>
+                    <td className="p-6 text-sm">
+                      <span className={colorMap[roadmap.color]}>{roadmap.text}</span>
+                    </td>
+                    <td className="p-6 text-sm">
+                      <span className={colorMap[competition.color]}>{competition.text}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </ScrollReveal>
+
+        {/* Notes */}
+        <ScrollReveal direction="up" delay={200}>
+          <div className="text-center mt-8 space-y-2">
+            <p className="text-xs text-slate-400">
+              * Q = Qustodio, B = Bark, G = Google Family Link. Todas las marcas registradas pertenecen a sus respectivos dueños.
+            </p>
+            <p className="text-sm text-slate-600 font-semibold max-w-xl mx-auto">
+              🎯 <strong className="text-slate-800">Ventaja técnica defendible:</strong> ByeBut cuenta con un desarrollo a la vanguardia en arquitectura Local-First de 2 a 3 años por encima del mercado centralizado actual.
+            </p>
+          </div>
+        </ScrollReveal>
+
       </div>
     </section>
   );

@@ -41,7 +41,7 @@ export default function AppNavigation({
   };
 
   return (
-    <nav className="bg-white/70 backdrop-blur-xl shadow-sm border-b border-gray-100/50 sticky top-0 z-50">
+    <nav className="bg-white/60 backdrop-blur-2xl shadow-lg shadow-black/5 border-b border-white/20 sticky top-0 z-50 transition-all duration-300">
       <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           {/* Logo and main navigation */}
@@ -168,7 +168,7 @@ export default function AppNavigation({
 
       {/* Mobile menu */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-gray-100/50 bg-white/95 backdrop-blur-xl">
+        <div className="md:hidden border-t border-white/20 bg-white/60 backdrop-blur-2xl">
           <div className="px-4 pt-4 pb-6 space-y-2">
             <button
               onClick={() => handleViewChange('dual-landing')}

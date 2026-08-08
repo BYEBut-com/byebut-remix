@@ -143,14 +143,16 @@ export default function App() {
   };
 
   // Service Worker backend URL configuration
-  useEffect(() => {
-    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({
-        type: 'SET_BACKEND_URL',
-        backendUrl: import.meta.env.VITE_API_URL || 'http://localhost:3001'
-      });
-    }
-  }, []);
+  // DISABLED: Prevents automatic redirect from port 3000 to 3002
+  // useEffect(() => {
+  //   if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+  //     navigator.serviceWorker.controller.postMessage({
+  //       type: 'SET_BACKEND_URL',
+  //       backendUrl: import.meta.env.VITE_API_URL || 'http://localhost:3002'
+  //     });
+  //   }
+  // }, []);
+
 
   // Navigation
   const navigate = useNavigate();
@@ -160,6 +162,32 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
+
+  // Redirect public landing pages to the new Next.js landing page (unified premium design)
+  // DISABLED: No automatic redirect to prevent port 3000 -> 3002 redirection
+  // useEffect(() => {
+  //   if (!isAuthenticated && !authLoading) {
+  //     const cleanPath = location.pathname.replace(/^\//, '') || 'dual-landing';
+  //     const landingPaths = ['dual-landing', 'enterprise', 'schools', 'features', 'pricing', 'faq'];
+  //     
+  //     if (landingPaths.includes(cleanPath) || location.pathname === '/') {
+  //       const landingUrl = import.meta.env.VITE_LANDING_URL || 'http://localhost:3002';
+  //       
+  //       let targetUrl = landingUrl;
+  //       if (cleanPath === 'schools' || cleanPath === 'enterprise') {
+  //         targetUrl = `${landingUrl}#solucion`;
+  //       else if (cleanPath === 'features') {
+  //         targetUrl = `${landingUrl}#features`;
+  //       } else if (cleanPath === 'pricing') {
+  //         targetUrl = `${landingUrl}#pricing`;
+  //       } else if (cleanPath === 'faq') {
+  //         targetUrl = `${landingUrl}#faq`;
+  //       }
+  //       
+  //       window.location.replace(targetUrl);
+  //     }
+  //   }
+  // }, [location.pathname, isAuthenticated, authLoading]);
 
   const viewFromPath = (path: string): string => {
     const cleanPath = path.replace(/^\//, '');

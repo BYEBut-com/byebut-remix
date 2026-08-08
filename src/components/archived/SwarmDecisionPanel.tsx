@@ -13,7 +13,7 @@ import {
 import { SwarmDecisionSkeleton } from '../ui/Skeleton';
 import { EmptyDecisionsState } from '../ui/EmptyState';
 import { FadeIn } from '../ui/StateTransition';
-import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
+import type { SwarmAutonomyLevel, SwarmDecision } from '../../types/swarm';
 
 interface SwarmDecisionPanelProps {
   decision: SwarmDecision | null;

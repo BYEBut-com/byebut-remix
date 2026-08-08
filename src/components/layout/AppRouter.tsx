@@ -10,7 +10,6 @@ const FamilyDashboard = lazy(() => import('../FamilyDashboard'));
 const AuthenticationSystem = lazy(() => import('../AuthenticationSystem'));
 const PrivacyCenter = lazy(() => import('../PrivacyCenter'));
 const AuthCallback = lazy(() => import('../AuthCallback'));
-const FamilyLanding = lazy(() => import('../FamilyLanding'));
 
 // ============================================================================
 // Page Components (src/components/pages/)
@@ -77,11 +76,23 @@ export default function AppRouter({
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
         {/* ====================================================================
-            HOME & LANDING
+            HOME & LANDING - Redirect to Next.js landing
             ==================================================================== */}
         <Route 
           path="/" 
-          element={<FamilyLanding />} 
+          element={
+            <div className="min-h-screen flex items-center justify-center bg-slate-950">
+              <div className="text-center">
+                <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
+                <a 
+                  href="http://localhost:3000" 
+                  className="text-emerald-400 hover:text-emerald-300 underline"
+                >
+                  Ir a ByeBut Landing
+                </a>
+              </div>
+            </div>
+          } 
         />
         
         {/* ====================================================================
@@ -103,7 +114,19 @@ export default function AppRouter({
           path="/dashboard" 
           element={
             <RequireAuth 
-              fallback={<FamilyLanding />}
+              fallback={
+                <div className="min-h-screen flex items-center justify-center bg-slate-950">
+                  <div className="text-center">
+                    <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
+                    <a 
+                      href="http://localhost:3000" 
+                      className="text-emerald-400 hover:text-emerald-300 underline"
+                    >
+                      Ir a ByeBut Landing
+                    </a>
+                  </div>
+                </div>
+              }
             >
               <FamilyDashboard />
             </RequireAuth>
@@ -113,7 +136,19 @@ export default function AppRouter({
           path="/privacy-center" 
           element={
             <RequireAuth 
-              fallback={<FamilyLanding />}
+              fallback={
+                <div className="min-h-screen flex items-center justify-center bg-slate-950">
+                  <div className="text-center">
+                    <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
+                    <a 
+                      href="http://localhost:3000" 
+                      className="text-emerald-400 hover:text-emerald-300 underline"
+                    >
+                      Ir a ByeBut Landing
+                    </a>
+                  </div>
+                </div>
+              }
             >
               <PrivacyCenter />
             </RequireAuth>
@@ -161,7 +196,19 @@ export default function AppRouter({
             ==================================================================== */}
         <Route 
           path="*" 
-          element={<FamilyLanding />} 
+          element={
+            <div className="min-h-screen flex items-center justify-center bg-slate-950">
+              <div className="text-center">
+                <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
+                <a 
+                  href="http://localhost:3000" 
+                  className="text-emerald-400 hover:text-emerald-300 underline"
+                >
+                  Ir a ByeBut Landing
+                </a>
+              </div>
+            </div>
+          } 
         />
       </Routes>
     </Suspense>
