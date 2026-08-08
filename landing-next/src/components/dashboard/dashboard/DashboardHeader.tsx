@@ -1,7 +1,9 @@
-import Logo from '../brand/Logo';
-import EnforcementLevelIndicator, { type EnforcementLevel } from '../EnforcementLevelIndicator';
+import Logo from '../../brand/brand/Logo';
+import EnforcementLevelIndicator from '../EnforcementLevelIndicator';
 import SystemHealthIndicator from '../SystemHealthIndicator';
 import { Plus, RefreshCw, Wifi, ShieldCheck } from 'lucide-react';
+
+type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
 
 interface DashboardHeaderProps {
   userName: string;
@@ -30,12 +32,7 @@ export default function DashboardHeader({
     <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 relative z-10">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3 group cursor-pointer transition-transform hover:scale-105">
-          <Logo 
-            variant="icon" 
-            size="md" 
-            theme="white"
-            ariaLabel="ByeBut - Dashboard familiar"
-          />
+          <Logo variant="icon" size="md" />
           <div>
             <h1 className="text-lg font-bold text-white flex items-center gap-2">
               Hola, {userName}
@@ -46,11 +43,9 @@ export default function DashboardHeader({
         </div>
 
         <div className="flex items-center gap-3">
-          <EnforcementLevelIndicator
-            currentLevel={enforcementLevel}
-            onLevelChange={onEnforcementLevelChange}
-            readOnly={false}
-            size="sm"
+          <EnforcementLevelIndicator 
+            level={enforcementLevel} 
+            onChange={onEnforcementLevelChange}
           />
           <button
             onClick={onShowGDPRHub}
@@ -73,9 +68,7 @@ export default function DashboardHeader({
           >
             <ShieldCheck className="w-4 h-4" />
           </button>
-          <div className="flex items-center gap-2">
-            <SystemHealthIndicator />
-          </div>
+          <SystemHealthIndicator status="healthy" />
           <button
             onClick={onRefresh}
             title="Sincronizar dispositivos"

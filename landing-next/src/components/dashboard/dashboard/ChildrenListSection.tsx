@@ -1,7 +1,7 @@
 import { AlertTriangle, RefreshCw } from 'lucide-react';
-import { FadeIn } from '../ui/StateTransition';
-import { DeviceCardSkeleton } from '../ui/Skeleton';
-import { EmptyDevicesState } from '../ui/EmptyState';
+import { FadeIn } from '../../ui/StateTransition';
+import { DeviceCardSkeleton } from '../../ui/skeleton';
+import { EmptyDevicesState } from '../../ui/EmptyState';
 import ChildCard from './ChildCard';
 
 interface FamilyChild {
@@ -72,7 +72,7 @@ export default function ChildrenListSection({
           </button>
         </div>
       ) : children.length === 0 ? (
-        <EmptyDevicesState onAddDevice={onAddChild} />
+        <EmptyDevicesState onAddChild={onAddChild} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {children.map((child, index) => {

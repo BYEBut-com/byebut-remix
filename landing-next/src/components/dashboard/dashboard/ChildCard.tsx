@@ -55,7 +55,7 @@ export default function ChildCard({
   
   // Heartbeat status levels (matching backend logic)
   let heartbeatStatus: 'active' | 'warning' | 'critical' | 'offline' | 'none';
-  if (lastHeartbeatTime === null) {
+  if (lastHeartbeatTime === null || secondsSinceHeartbeat === null) {
     heartbeatStatus = 'none';
   } else if (secondsSinceHeartbeat < 60) {
     heartbeatStatus = 'active';

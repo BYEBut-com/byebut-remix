@@ -1,5 +1,5 @@
 import { Pause, Clock, Zap, BarChart3 } from 'lucide-react';
-import { SlideIn } from '../ui/StateTransition';
+import { SlideIn } from '../../ui/StateTransition';
 
 interface QuickAction {
   icon: any;
@@ -78,7 +78,7 @@ export default function QuickActions({
   };
 
   return (
-    <SlideIn direction="up" delay={0.3}>
+    <SlideIn>
       <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
         <Zap className="w-5 h-5 text-orange-400 animate-pulse" />
         Acciones rápidas
