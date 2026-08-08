@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/Button";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { Button } from "@/components/ui";
+import { ScrollReveal } from "@/components/ui";
 
 type OSType = "windows" | "mac" | "linux" | "unknown";
 

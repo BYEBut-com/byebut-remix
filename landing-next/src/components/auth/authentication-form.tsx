@@ -5,26 +5,55 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Building2, ShieldCheck, Smartphone } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/contexts/auth-store';
 import { useI18nStore } from '@/contexts/i18n-store';
+import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 
 type AuthMode = 'login' | 'register';
 type UserType = 'family' | 'enterprise' | 'government' | 'hospital';
 
-// Zod schemas para validación type-safe
+// Zod schemas para validación type-safe con security
 const loginSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(8, 'Mínimo 8 caracteres'),
+  email: z.string()
+    .min(1, 'Email es requerido')
+    .max(254, 'Email demasiado largo')
+    .refine((email) => validateEmail(email).valid, {
+      message: 'Email inválido',
+    })
+    .transform((email) => validateEmail(email).sanitized),
+  password: z.string()
+    .min(8, 'Mínimo 8 caracteres')
+    .max(128, 'Contraseña demasiado larga')
+    .refine((password) => validatePassword(password).valid, {
+      message: 'Contraseña no cumple los requisitos de seguridad',
+    }),
 });
 
 const registerSchema = z.object({
-  email: z.string().email('Email inválido'),
-  password: z.string().min(8, 'Mínimo 8 caracteres'),
-  fullName: z.string().min(2, 'Nombre requerido'),
-  companyName: z.string().optional(),
+  email: z.string()
+    .min(1, 'Email es requerido')
+    .max(254, 'Email demasiado largo')
+    .refine((email) => validateEmail(email).valid, {
+      message: 'Email inválido',
+    })
+    .transform((email) => validateEmail(email).sanitized),
+  password: z.string()
+    .min(8, 'Mínimo 8 caracteres')
+    .max(128, 'Contraseña demasiado larga')
+    .refine((password) => validatePassword(password).valid, {
+      message: 'Contraseña no cumple los requisitos de seguridad',
+    }),
+  fullName: z.string()
+    .min(2, 'Nombre requerido')
+    .max(100, 'Nombre demasiado largo')
+    .transform((name) => sanitizeInput(name)),
+  companyName: z.string()
+    .max(100, 'Nombre de empresa demasiado largo')
+    .optional()
+    .transform((name) => name ? sanitizeInput(name) : undefined),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;

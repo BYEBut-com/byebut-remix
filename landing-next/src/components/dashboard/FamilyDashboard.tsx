@@ -1,16 +1,16 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Plus, User, Pause, Play, Clock, AlertTriangle, CheckCircle, Wifi, WifiOff, BarChart3, Loader2, RefreshCw, Smartphone, QrCode, ShieldCheck, ShieldOff, Sparkles, Zap, MousePointer2, Brain, Bell, BellOff, Mail, Settings } from 'lucide-react';
 import { devicesApi, swarmApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '@/lib/api';
-import { useSwarmDecisions } from '@/hooks/useSwarmDecisions';
+import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
 
 // Lazy-load componentes pesados solo cuando se necesitan
-const SwarmDecisionPanel = lazy(() => import('@/components/archived/SwarmDecisionPanel'));
-const GDPRComplianceHub = lazy(() => import('@/components/GDPRComplianceHub'));
-const SystemHealthIndicator = lazy(() => import('@/components/SystemHealthIndicator'));
-const GamificationPanel = lazy(() => import('@/components/dashboard/GamificationPanel'));
-const LinkDeviceModal = lazy(() => import('@/components/dashboard/LinkDeviceModal'));
-const NotificationSettingsModal = lazy(() => import('@/components/dashboard/NotificationSettingsModal'));
-const NativeSetupModal = lazy(() => import('@/components/dashboard/NativeSetupModal'));
+// const SwarmDecisionPanel = lazy(() => import('@/components/archived/SwarmDecisionPanel'));
+// const GDPRComplianceHub = lazy(() => import('@/components/GDPRComplianceHub'));
+// const SystemHealthIndicator = lazy(() => import('@/components/SystemHealthIndicator'));
+const GamificationPanel = lazy(() => import('@/components/dashboard/dashboard/GamificationPanel'));
+const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/LinkDeviceModal'));
+const NotificationSettingsModal = lazy(() => import('@/components/dashboard/dashboard/NotificationSettingsModal'));
+const NativeSetupModal = lazy(() => import('@/components/dashboard/dashboard/NativeSetupModal'));
 
 import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from '@/components/ui/Skeleton';
 import { EmptyDevicesState, EmptyActivityState } from '@/components/ui/EmptyState';
@@ -19,19 +19,15 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import type { SwarmDecision } from '@/types/swarm';
 import Logo from '@/components/brand/Logo';
 import EnforcementLevelIndicator, { type EnforcementLevel } from '@/components/EnforcementLevelIndicator';
-import DashboardHeader from '@/components/dashboard/DashboardHeader';
-import ConnectivityAlerts from '@/components/dashboard/ConnectivityAlerts';
-import QuickActions from '@/components/dashboard/QuickActions';
-import ToastNotification from '@/components/dashboard/ToastNotification';
-import LinkDeviceModal from '@/components/dashboard/LinkDeviceModal';
-import NotificationSettingsModal from '@/components/dashboard/NotificationSettingsModal';
-import ChildCard from '@/components/dashboard/ChildCard';
-import ChildDeviceCard from '@/components/dashboard/ChildDeviceCard';
-import ChildDevicesSection from '@/components/dashboard/ChildDevicesSection';
-import ChildrenListSection from '@/components/dashboard/ChildrenListSection';
-import ActivityLogSection from '@/components/dashboard/ActivityLogSection';
-import NativeSetupModal from '@/components/dashboard/NativeSetupModal';
-import GamificationPanel from '@/components/dashboard/GamificationPanel';
+import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
+import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';
+import QuickActions from '@/components/dashboard/dashboard/QuickActions';
+import ToastNotification from '@/components/dashboard/dashboard/ToastNotification';
+import ChildCard from '@/components/dashboard/dashboard/ChildCard';
+import ChildDeviceCard from '@/components/dashboard/dashboard/ChildDeviceCard';
+import ChildDevicesSection from '@/components/dashboard/dashboard/ChildDevicesSection';
+import ChildrenListSection from '@/components/dashboard/dashboard/ChildrenListSection';
+import ActivityLogSection from '@/components/dashboard/dashboard/ActivityLogSection';
 
 interface FamilyChild {
   id: string | number;
@@ -137,7 +133,7 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
   const [linkRegistrationCode, setLinkRegistrationCode] = useState('');
   const [linkingDeviceId, setLinkingDeviceId] = useState<string | null>(null);
   const [childDevicesScreenTime, setChildDevicesScreenTime] = useState<Record<string, { total_minutes: number; session_count: number }>>({});
-  const [showGDPRHub, setShowGDPRHub] = useState(false);
+  // const [showGDPRHub, setShowGDPRHub] = useState(false);
 
   const {
     latestDecision,
@@ -810,7 +806,7 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
         </FadeIn>
 
         {/* Swarm Decision */}
-        <Suspense fallback={null}>
+        {/* <Suspense fallback={null}>
           <SwarmDecisionPanel
             decision={latestDecision}
             autonomyLevel={autonomyLevel}
@@ -826,7 +822,7 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
             pendingSwarmCommands={pendingSwarmCommands}
             onDeviceLocked={handleDeviceLocked}
           />
-        </Suspense>
+        </Suspense> */}
 
         {/* Recent Activity */}
         <ActivityLogSection latestDecision={latestDecision} />
@@ -846,7 +842,7 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
       />
 
       {/* GDPR Compliance Hub Modal */}
-      {showGDPRHub && (
+      {/* {showGDPRHub && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
@@ -874,7 +870,7 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
             </div>
           </div>
         </div>
-      )}
+      )} */}
 
       {/* Notification Settings Modal */}
       <NotificationSettingsModal
