@@ -1,9 +1,9 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { DashboardMockup } from "@/components/ui/DashboardMockup";
-import { FloatingParticles } from "@/components/ui/FloatingParticles";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { Button } from "@/components/ui";
+import { DashboardMockup } from "@/components/ui";
+import { FloatingParticles } from "@/components/ui";
+import { ScrollReveal } from "@/components/ui";
 
 export function Hero() {
   const handleAuthRedirect = () => {

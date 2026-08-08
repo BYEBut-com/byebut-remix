@@ -12,8 +12,8 @@
 import { supabase } from './supabase';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
-import { localDB, type StorageMode } from './localDatabase';
-import { syncEngine } from './syncEngine';
+import { localDB, type StorageMode } from './lib/localDatabase';
+import { syncEngine } from './lib/syncEngine';
 
 // Dev: http://localhost:3002 | Prod: /api (Vercel routes /api/* → serverless fn)
 const API_BASE_URL = import.meta.env.MODE === 'production'

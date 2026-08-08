@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { Button } from "@/components/ui";
+import { ScrollReveal } from "@/components/ui";
 
 const freeFeatures = [
   "1 dispositivo móvil",

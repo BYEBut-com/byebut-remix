@@ -1,7 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import { Button } from "@/components/ui";
+import { ScrollReveal } from "@/components/ui";
 
 export function Sustainability() {
   return (
