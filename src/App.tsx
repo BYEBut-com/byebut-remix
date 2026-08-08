@@ -284,16 +284,9 @@ export default function App() {
         {/* <LegalChangeNotifier /> */}
       </Suspense>
 
-      <AppNavigation
-        currentLang={currentLang}
-        setCurrentLang={setCurrentLang}
-        isAuthenticated={isAuthenticated}
-        userType={userType}
-        onLogout={logout}
-        currentView={currentView}
-        setCurrentView={setCurrentView}
-        onLoginClick={() => setShowAuthModal(true)}
-      />
+      {/* Navigation and footer removed to avoid visual inconsistency with Next.js landing */}
+      {/* <AppNavigation ... /> */}
+      {/* <AppFooter ... /> */}
 
       <main className="w-full">
         <AppRouter
@@ -307,8 +300,6 @@ export default function App() {
           setCorporateFormData={setCorporateFormData}
         />
       </main>
-
-      <AppFooter currentLang={currentLang} />
 
       {showInstallWizard && (
         <Suspense fallback={null}>
