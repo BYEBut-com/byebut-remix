@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
+// import { Button } from "@/components/ui/Button"; // TODO: Button component missing
 import { DashboardMockup } from "@/components/ui/DashboardMockup";
 import { FloatingParticles } from "@/components/ui/FloatingParticles";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
@@ -64,12 +64,15 @@ export function Hero() {
 
             <ScrollReveal direction="up" delay={400}>
               <div className="flex gap-4 justify-center lg:justify-start flex-wrap mb-12">
-                <Button variant="glow" size="lg" onClick={handleAuthRedirect}>
+                <button 
+                  onClick={handleAuthRedirect}
+                  className="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-lg hover:from-emerald-600 hover:to-teal-600 transition-all shadow-lg hover:shadow-xl"
+                >
                   Empezar gratis
-                </Button>
-                <Button variant="secondary-dark" size="lg">
+                </button>
+                <button className="px-8 py-4 bg-slate-800 text-white font-bold rounded-lg hover:bg-slate-700 transition-all border border-slate-600">
                   Ver demo (90s)
-                </Button>
+                </button>
               </div>
             </ScrollReveal>
 

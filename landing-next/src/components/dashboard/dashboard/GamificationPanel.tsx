@@ -11,8 +11,8 @@
 
 import { useState } from 'react';
 import { Sparkles, Award, Coins, Flame, MessageSquare, Gift, CheckCircle, Clock, TrendingUp } from 'lucide-react';
-import { useGamification } from '../../hooks/useGamification';
-import type { GamificationState } from '../../lib/gamification/types';
+import { useGamification } from '../../../hooks/hooks/useGamification';
+import type { GamificationState } from '../../../lib/lib/gamification/types';
 
 interface GamificationPanelProps {
   deviceId?: string;
