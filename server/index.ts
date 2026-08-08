@@ -62,6 +62,8 @@ import dataOperationsRoutes from './routes/dataOperations.js';
 import dpaManagementRoutes from './routes/dpaManagement.js';
 import deviceUpdatesRoutes from './routes/deviceUpdates.js';
 import gamificationEventsRoutes from './routes/gamificationEvents.js';
+import contentRoutes from './routes/content.js';
+import communityRoutes from './routes/community.js';
 import { openApiSpec } from './openapi.js';
 // @ts-ignore — swagger-ui-express has no default export type in ESM
 import swaggerUi from 'swagger-ui-express';
@@ -81,7 +83,7 @@ if (!secretManager.initialize()) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3002;
 const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
 
 // ─── Seguridad: Helmet (headers HTTP seguros) ─────────────────────────────
@@ -112,7 +114,6 @@ const allowedOrigins = (
 if (process.env.NODE_ENV === 'production') {
   allowedOrigins.push('https://www.byebut.com');
   allowedOrigins.push('https://byebut.com');
-  allowedOrigins.push('https://byebut-remix-idvt05iuj-byebut.vercel.app');
 }
 
 // Allow any localhost port in development
@@ -167,6 +168,8 @@ apiV1Router.use('/verification', verificationRoutes);
 apiV1Router.use('/data', dataOperationsRoutes);
 apiV1Router.use('/dpa', dpaManagementRoutes);
 apiV1Router.use('/device-updates', deviceUpdatesRoutes);
+apiV1Router.use('/content', contentRoutes);
+apiV1Router.use('/community', communityRoutes);
 
 // Apply user/organization rate limiters to v1 routes
 apiV1Router.use('/organizations', organizationRateLimiter);
@@ -222,64 +225,52 @@ app.get('/api/ping', (_req: Request, res: Response) => {
 
 // Health check (public - basic info only)
 app.get('/api/health', async (req: Request, res: Response) => {
-  try {
-    // Check Rust sidecar & Database
-    const [rustHealth, dbHealth] = await Promise.all([
-      rustBridge.healthCheck(),
-      checkDatabaseHealth(),
-    ]);
+  // Ejecutar checks en paralelo; el sidecar puede fallar sin bloquear la BD
+  const [rustHealthResult, dbHealth] = await Promise.allSettled([
+    rustBridge.healthCheck(),
+    checkDatabaseHealth(),
+  ]);
 
-    const sidecarUp = rustHealth.status === 'ok' || rustHealth.status === 'healthy';
-    const isDegraded = !sidecarUp || dbHealth.status === 'unhealthy';
+  const rustHealth = rustHealthResult.status === 'fulfilled'
+    ? rustHealthResult.value
+    : { status: 'down', error: rustHealthResult.reason instanceof Error ? rustHealthResult.reason.message : 'Rust sidecar unavailable' };
 
-    // Log sidecar_unreachable when sidecar is down
-    if (!sidecarUp) {
-      logger.warn('sidecar_unreachable', {
-        reason: 'Rust sidecar health check returned non-ok status',
-        details: rustHealth,
-      });
-    }
-    
-    res.status(isDegraded ? 503 : 200).json({
-      status: isDegraded ? 'degraded' : 'healthy',
-      timestamp: new Date().toISOString(),
-      sidecar: sidecarUp ? 'up' : 'down',
-      services: {
-        node: {
-          status: 'up',
-          version: process.version,
-        },
-        database: {
-          status: dbHealth.status,
-        },
-        rust: {
-          status: rustHealth.status,
-        },
-      },
-    });
-  } catch (error) {
+  const dbResult = dbHealth.status === 'fulfilled'
+    ? dbHealth.value
+    : { status: 'unhealthy' as const, message: 'DB check threw unexpectedly' };
+
+  const sidecarUp = rustHealth.status === 'ok' || rustHealth.status === 'healthy';
+  const dbUp = dbResult.status === 'healthy';
+  const isDegraded = !sidecarUp || !dbUp;
+
+  if (!sidecarUp) {
     logger.warn('sidecar_unreachable', {
-      reason: 'Rust sidecar health check threw',
-      error: error instanceof Error ? error.message : 'Unknown error',
-    });
-
-    res.status(503).json({
-      status: 'degraded',
-      timestamp: new Date().toISOString(),
-      sidecar: 'down',
-      services: {
-        node: {
-          status: 'up',
-          version: process.version,
-        },
-        rust: {
-          status: 'down',
-          error: error instanceof Error ? error.message : 'Unknown error',
-        },
-      },
+      reason: 'Rust sidecar health check returned non-ok status',
+      details: rustHealth,
     });
   }
+
+  res.status(isDegraded ? 503 : 200).json({
+    status: isDegraded ? 'degraded' : 'healthy',
+    timestamp: new Date().toISOString(),
+    sidecar: sidecarUp ? 'up' : 'down',
+    services: {
+      node: {
+        status: 'up',
+        version: process.version,
+      },
+      database: {
+        status: dbResult.status,
+        latencyMs: dbResult.latencyMs,
+      },
+      rust: {
+        status: sidecarUp ? 'up' : 'down',
+        error: sidecarUp ? undefined : (rustHealth as any).error,
+      },
+    },
+  });
 });
+
 
 // Health check (authenticated - includes internal metrics)
 app.get('/api/health/admin', async (req: Request, res: Response) => {
@@ -538,6 +529,22 @@ app.get('/api/bridge/swarm/status', async (req: Request, res: Response) => {
   }
 });
 
+// Ruta raíz - información básica de la API
+app.get('/', (_req: Request, res: Response) => {
+  res.json({
+    name: 'ByeBut API Server',
+    version: '1.0.0',
+    status: 'running',
+    endpoints: {
+      docs: '/api/docs',
+      health: '/health',
+      api: '/api',
+      openapi: '/api/openapi.json'
+    },
+    environment: process.env.NODE_ENV || 'development'
+  });
+});
+
 // 404 handler
 app.use(notFoundHandler);
 
@@ -579,7 +586,7 @@ async function startServer() {
     // Initialize database connection pool
     await initializePool();
     
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       logger.info(`🚀 ByeBut Backend running on http://localhost:${PORT}`);
       logger.info(`📡 Rust sidecar expected at ${RUST_SIDECAR_URL}`);
       logger.info(`💳 MercadoPago production mode: ${!!(process.env.MERCADOPAGO_ACCESS_TOKEN && process.env.FORCE_SIMULATION_MODE !== 'true')}`);
@@ -588,6 +595,18 @@ async function startServer() {
       logger.info(`📖 API Docs: http://localhost:${PORT}/api/docs`);
       logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
       logger.info(`🗄️  Database pool initialized`);
+    });
+
+    // Handle port conflict explicitly
+    server.on('error', (error: any) => {
+      if (error.code === 'EADDRINUSE') {
+        logger.error(`❌ Port ${PORT} is already in use. Please run 'npm run clean:ports' to clean up.`);
+        logger.error(`   Or manually kill the process using port ${PORT}`);
+        process.exit(1);
+      } else {
+        logger.error('Failed to start server', error);
+        process.exit(1);
+      }
     });
   } catch (error) {
     logger.error('Failed to start server', error);
