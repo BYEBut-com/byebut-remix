@@ -97,10 +97,13 @@ export const defaultSchemas = {
 
 // Component to render structured data
 export function StructuredData({ schema }: { schema: Record<string, unknown> }) {
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
-  );
+  if (typeof window === 'undefined') {
+    return (
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+      />
+    );
+  }
+  return null;
 }

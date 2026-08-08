@@ -10,8 +10,8 @@
  */
 
 import { supabase } from './supabase';
-import type { AppSegmentType } from '../types';
-import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
+import type { AppSegmentType } from '../../types';
+import type { SwarmAutonomyLevel, SwarmDecision } from '../../types/swarm';
 import { localDB, type StorageMode } from './localDatabase';
 import { syncEngine } from './syncEngine';
 
