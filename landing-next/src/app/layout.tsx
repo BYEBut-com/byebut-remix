@@ -4,6 +4,7 @@ import { siteMetadata } from "@/lib/metadata";
 import { viewport } from "./viewport";
 import { Analytics } from "@/components/Analytics";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
+import { ErrorBoundary } from "@/components/error-boundary";
 
 export const metadata: Metadata = siteMetadata;
 export { viewport };
@@ -20,10 +21,12 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body>
-        <ReactQueryProvider>
-          <Analytics />
-          {children}
-        </ReactQueryProvider>
+        <ErrorBoundary>
+          <ReactQueryProvider>
+            <Analytics />
+            {children}
+          </ReactQueryProvider>
+        </ErrorBoundary>
         <script
           dangerouslySetInnerHTML={{
             __html: `
