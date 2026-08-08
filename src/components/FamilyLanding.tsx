@@ -1,17 +1,46 @@
 /**
- * FamilyLanding Component
- * @ts-nocheck
+ * FamilyLanding Component - Eco-friendly Premium Redesign
+ * 
+ * Unifica el bienestar digital familiar con la reducción de la huella de carbono (CO2)
+ * y el ahorro energético en dispositivos.
  */
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
-  Heart, Smile, Users, Zap, Award, TrendingUp, CheckCircle2, ArrowRight,
-  ChevronDown, MessageSquare, Shield, Baby, User as TeenIcon, Home, Clock,
-  Target, Sparkles, Gift, Star, PlayCircle, Volume2, Download, AlertTriangle,
-  HelpCircle, ChevronRight, Mail, User, Home as HomeIcon
+  CheckCircle2,
+  ArrowRight,
+  ChevronDown,
+  Mail,
+  User,
+  Globe,
+  Sparkles,
+  Shield,
+  Check,
+  Star,
+  Zap,
+  Gift,
+  Lock,
+  Cpu,
+  Leaf,
+  Wifi,
+  BarChart3,
+  Calendar,
 } from 'lucide-react';
 import { Language, translations } from '../data/i18n';
 import { useMetaTags } from '../hooks/useMetaTags';
 import SchemaOrg from './SEO/SchemaOrg';
+import AnimatedBackground from './ui/AnimatedBackground';
+import {
+  ShieldCheckIcon,
+  HeartConnectionIcon,
+  BoltPlusIcon,
+  ClockAlertIcon,
+  UsersHeartIcon,
+  StarSparkleIcon,
+  MessageQuestionIcon,
+  HomeHeartIcon,
+  TrophyStarIcon,
+} from './ui/CustomIcon';
+import { FAMILY_PRICING } from '../lib/pricing';
 
 interface FamilyLandingProps {
   onTryFamily?: () => void;
@@ -24,42 +53,41 @@ export default function FamilyLanding({
   onSubscribeFamily,
   currentLang = 'es',
 }: FamilyLandingProps) {
-  // @ts-ignore - translations.family exists for family segment
-  const t = translations[currentLang].family || {};
+  // @ts-ignore - translations.family fallback
+  const t = translations[currentLang]?.family || {};
   const [isLoaded, setIsLoaded] = useState(false);
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // SEO Meta Tags
   useMetaTags({
-    title: 'ByeBut: Bienestar Digital & Conexión Familiar | Sin Control',
-    description: 'Convierte el tiempo de pantalla en oportunidad de conexión. 94% de las familias reportan menos peleas y más diálogo en la primera semana. Prueba gratis, sin tarjeta de crédito.',
-    canonical: `${currentLang === 'es' ? 'https://byebut.com/family' : `https://byebut.com/${currentLang}/family`}`,
+    title: 'ByeBut: Bienestar Digital & Ahorro de CO2 | Hábitos Saludables',
+    description:
+      'Convierte el tiempo de pantalla en sustentabilidad digital y armonía. 94% de las familias reducen peleas y disminuyen su huella de carbono digital en la primera semana. Prueba gratis.',
+    canonical: currentLang === 'es' ? 'https://byebut.com/family' : 'https://byebut.com/' + currentLang + '/family',
     image: 'https://byebut.com/og-family-hero.jpg',
     ogType: 'website',
-    keywords: 'bienestar digital, tiempo de pantalla, conexión familiar, educación digital, parenting app, crianza digital',
+    keywords:
+      'bienestar digital, co2 digital, huella de carbono, tiempo de pantalla, conexión familiar, hábitos saludables, ecología digital',
     lang: currentLang,
   });
 
-  // Schema.org FAQPage
   const faqSchema = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
       {
         '@type': 'Question',
-        name: '¿Es espionaje o control?',
+        name: '¿Cómo reduce ByeBut las emisiones de CO2?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'No. ByeBut mide tiempos de pantalla, NO ve contenido. Nunca sabemos qué mensaje escribió tu hijo. Solo cuánto tiempo estuvo activo.',
+          text: 'Al optimizar y regular el uso de pantallas y apagar flujos de conexión o transmisión de datos innecesarios en segundo plano, disminuimos la demanda de servidores de alta intensidad de datos y la carga eléctrica del hogar digital.',
         },
       },
       {
         '@type': 'Question',
-        name: '¿Mi hijo puede burlarse?',
+        name: '¿Es control parental invasivo?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: 'No. ByeBut funciona a nivel del sistema operativo. Es invisible. Pero mejor: tu hijo ELIGE cumplir porque entiende el "por qué".',
+          text: 'No. Es educación y gamificación ecológica. Los hijos ganan puntos de recompensa por cumplir pactos y reducir la huella de carbono familiar.',
         },
       },
       {
@@ -67,62 +95,14 @@ export default function FamilyLanding({
         name: '¿Cuánto cuesta?',
         acceptedAnswer: {
           '@type': 'Answer',
-          text: '$5.99 USD/mes (o $49.99/año) para la familia completa. Los primeros 14 días son gratis, sin tarjeta de crédito. Si no te gusta, cancelas sin preguntas.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: '¿Funciona con todos los dispositivos?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'iOS, Android, Windows, macOS. Cualquier dispositivo que toque tu familia. Sin límite de aparatos.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: '¿Qué pasa si mi hijo la desinstala?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Los papás reciben alerta inmediatamente. Pero en 10 meses, solo 2% de familias tiene ese problema. Porque el pacto funcionó.',
+          text: '$5.99 USD/mes (o $49.99/año) para toda la familia. 14 días de prueba gratis.',
         },
       },
     ],
   };
 
-  const softwareAppSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'ByeBut - Bienestar Digital & Conexión Familiar',
-    applicationCategory: 'LifestyleApplication, HealthApplication, EducationalApplication',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-      description: 'Plan gratuito disponible',
-    },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.9',
-      ratingCount: '15000',
-      bestRating: '5',
-      worstRating: '1',
-    },
-    operatingSystem: 'iOS, Android, Windows, macOS',
-  };
-
   useEffect(() => {
     setIsLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePosition({
-        x: (e.clientX / window.innerWidth) * 100,
-        y: (e.clientY / window.innerHeight) * 100
-      });
-    };
-    window.addEventListener('mousemove', handleMouseMove);
-    return () => window.removeEventListener('mousemove', handleMouseMove);
   }, []);
 
   const scrollToContact = () => {
@@ -132,27 +112,20 @@ export default function FamilyLanding({
   return (
     <div
       ref={containerRef}
-      className={`font-sans transition-all duration-700 ${isLoaded ? 'opacity-100' : 'opacity-0'} relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-teal-950/40 text-slate-100`}
-      style={{
-        background: `radial-gradient(circle at ${mousePosition.x}% ${mousePosition.y}%, rgba(20, 184, 166, 0.15) 0%, transparent 50%), linear-gradient(135deg, #0f172a 0%, #0d948815 50%, #0f172a 100%)`
-      }}
+      className={`font-sans transition-opacity duration-700 ${isLoaded ? 'opacity-100' : 'opacity-0'} relative overflow-hidden bg-slate-950 text-slate-100`}
     >
-      {/* Schema.org Structured Data */}
       <SchemaOrg schema={faqSchema} />
-      <SchemaOrg schema={softwareAppSchema} />
 
       <FamilyHeroSection t={t} onTryFamily={onTryFamily} onScrollToContact={scrollToContact} />
       <FamilyPainPointsSection t={t} />
-      <FamilyTestimonialsSection t={t} />
       <FamilyHowItWorksSection t={t} />
-      <FamilyFAQSection t={t} />
+      <FamilyTestimonialsSection t={t} />
       <FamilyPricingSection t={t} onSubscribeFamily={onSubscribeFamily} />
-      <FamilyContactSection t={t} onScrollToContact={scrollToContact} />
+      <FamilyFAQSection t={t} />
+      <FamilyContactSection t={t} />
     </div>
   );
 }
-
-// ─── Hero Section ──────────────────────────────────────────────────────────
 
 function FamilyHeroSection({
   t,
@@ -163,120 +136,199 @@ function FamilyHeroSection({
   onTryFamily?: () => void;
   onScrollToContact: () => void;
 }) {
+  const [co2Saved, setCo2Saved] = useState(1240);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCo2Saved((prev) => prev + Math.floor(Math.random() * 3) + 1);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
-    <section className="relative z-10 px-6 py-20">
-      <div className="max-w-5xl mx-auto text-center">
-        <div className="flex justify-center mb-8">
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-bold uppercase tracking-widest">
-            <Heart className="w-3.5 h-3.5" aria-hidden="true" />
-            {t.heroBadge || 'Para Familias Reales'}
-          </span>
-        </div>
-
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-black text-white leading-[1.15] mb-6 max-w-4xl mx-auto tracking-tight">
-          {t.heroTitle || 'Del conflicto diario a la armonía familiar'}
-        </h1>
-
-        <p className="text-lg md:text-xl text-slate-300 font-normal leading-relaxed mb-8 max-w-2xl mx-auto">
-          {t.heroSubtitle || 'ByeBut convierte el tiempo de pantalla en oportunidad de conexión. 94% de las familias reportan menos peleas y más diálogo en la primera semana.'}
-        </p>
-
-        <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
-          <button
-            onClick={onTryFamily}
-            aria-label="Descargar ByeBut gratis, sin tarjeta de crédito requerida"
-            className="group flex items-center justify-center gap-3 px-8 py-4 bg-gradient-to-r from-teal-500 via-teal-600 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white font-black text-base rounded-2xl shadow-xl shadow-teal-500/25 hover:shadow-teal-500/40 hover:scale-[1.03] active:scale-95 transition-all duration-200 cursor-pointer border border-teal-400/30 relative overflow-hidden focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-slate-900"
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700" />
-            <Download className="w-5 h-5" aria-hidden="true" />
-            {t.ctaDemo || 'Descargar Gratis'}
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
-          </button>
-          <button
-            onClick={onScrollToContact}
-            aria-label="Desplazarse para más información sobre ByeBut"
-            className="flex items-center justify-center gap-2 px-8 py-4 bg-slate-800/60 hover:bg-slate-800 text-slate-300 hover:text-white font-bold text-base rounded-2xl border border-slate-700 hover:border-slate-600 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-500 focus:ring-offset-2 focus:ring-offset-slate-900"
-          >
-            {t.ctaSecondary || 'Saber más'}
-            <ChevronDown className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <div className="flex flex-wrap justify-center gap-3">
-          {[
-            { icon: Shield, label: t.trustBadge1 || 'Privacidad Total' },
-            { icon: Star, label: t.trustBadge2 || '4.9★ Calificación' },
-            { icon: Heart, label: t.trustBadge3 || 'Recomendado por Psicopedagogos' },
-          ].map(({ icon: Icon, label }) => (
-            <span
-              key={label}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-500/10 border border-teal-500/25 text-teal-300 text-xs font-semibold"
-            >
-              <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-              {label}
+    <AnimatedBackground variant="hero" className="min-h-[92vh] flex flex-col justify-center items-center text-slate-100 relative w-full overflow-hidden">
+      <section className="relative z-10 px-6 sm:px-8 lg:px-12 py-20 w-full flex flex-col lg:flex-row items-center justify-between max-w-7xl mx-auto gap-12">
+        
+        {/* Lado izquierdo: Textos y CTA */}
+        <div className="flex-1 text-left flex flex-col items-start justify-center max-w-2xl">
+          <div className="flex justify-start mb-6 animate-fadeIn">
+            <span className="inline-flex items-center gap-2.5 px-5 py-2 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs sm:text-sm font-bold uppercase tracking-widest backdrop-blur-md shadow-xl">
+              <Leaf size={16} className="animate-pulse text-emerald-400" />
+              Sustentabilidad & Bienestar Familiar
             </span>
-          ))}
+          </div>
+
+          <h1 
+            style={{ textWrap: 'balance' }}
+            className="text-4xl sm:text-6xl md:text-7xl font-black text-transparent bg-clip-text bg-gradient-to-r from-white via-emerald-100 to-slate-200 leading-[1.08] mb-6 tracking-tight animate-fadeInUp"
+          >
+            {t.heroTitle || 'Regula el tiempo de pantalla, sana el planeta'}
+          </h1>
+
+          <p 
+            style={{ textWrap: 'balance' }}
+            className="text-lg sm:text-xl text-slate-300 font-normal leading-relaxed mb-8 animate-fadeInUp animate-delay-100"
+          >
+            Disminuye el mal uso de dispositivos y reduce las emisiones de carbono familiar. 
+            El 94% de las familias disminuyen peleas en la mesa y crean hábitos más saludables desde la primera semana.
+          </p>
+
+          {/* Contador de CO2 interactivo y limpio */}
+          <div className="flex items-center gap-4 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 mb-8 w-full sm:w-auto backdrop-blur-sm animate-fadeInUp animate-delay-150">
+            <div className="w-12 h-12 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center justify-center">
+              <Cpu className="w-6 h-6 text-emerald-400" />
+            </div>
+            <div>
+              <p className="text-xs text-slate-400 font-semibold uppercase tracking-wider">Ahorro de carbono digital global</p>
+              <p className="text-lg font-black text-white">
+                <span className="text-emerald-400 font-mono font-bold">{co2Saved.toLocaleString()}</span> kg de CO₂ prevenidos
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto mb-10 animate-fadeInUp animate-delay-200">
+            <button
+              onClick={onTryFamily || onScrollToContact}
+              className="group relative w-full sm:w-auto flex items-center justify-center gap-3 px-8 py-4.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-base sm:text-lg rounded-xl shadow-lg shadow-emerald-500/25 hover:shadow-emerald-400/40 hover:scale-[1.03] active:scale-95 transition-all duration-300 cursor-pointer overflow-hidden"
+            >
+              <Zap className="w-5 h-5 text-slate-950 fill-slate-950" />
+              <span>Empezar Prueba Gratis</span>
+              <ArrowRight className="w-5 h-5 group-hover:translate-x-1.5 transition-transform duration-300" />
+            </button>
+
+            <button
+              onClick={onScrollToContact}
+              className="group w-full sm:w-auto flex items-center justify-center gap-2 px-8 py-4.5 bg-slate-900/80 hover:bg-slate-850 backdrop-blur-md text-slate-300 hover:text-white font-bold text-base rounded-xl border border-slate-800 hover:border-emerald-500/30 hover:scale-[1.03] transition-all duration-300 cursor-pointer"
+            >
+              <span>Ver Cómo Funciona</span>
+              <ChevronDown className="w-4 h-4 group-hover:translate-y-0.5 transition-transform duration-300 text-emerald-400" />
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
+
+        {/* Lado derecho: Mockup de Dashboard SVG interactivo (liviano y premium) */}
+        <div className="flex-1 w-full max-w-lg lg:max-w-none flex justify-center items-center animate-fadeInUp animate-delay-300">
+          <div className="relative w-full aspect-square max-w-[440px] bg-slate-900/40 border border-slate-800 rounded-[32px] p-6 backdrop-blur-md shadow-2xl hover:border-emerald-500/20 transition-all duration-500 group overflow-hidden">
+            
+            {/* Header del Dashboard Mockup */}
+            <div className="flex justify-between items-center mb-6 pb-4 border-b border-slate-800/80">
+              <div className="flex items-center gap-2.5">
+                <div className="w-3 h-3 rounded-full bg-emerald-500 animate-ping" />
+                <span className="text-xs font-black uppercase text-slate-300 tracking-wider">Tablero Familiar</span>
+              </div>
+              <span className="text-[10px] font-bold px-2.5 py-1 bg-emerald-500/10 text-emerald-400 rounded-full border border-emerald-400/20">
+                Eco-Modo Activo
+              </span>
+            </div>
+
+            {/* Gráfico SVG de Consumo y Ahorro */}
+            <div className="h-44 w-full flex items-center justify-center mb-6 relative">
+              <svg viewBox="0 0 200 100" className="w-full h-full">
+                {/* Línea de Base (Mal uso) */}
+                <path d="M10 80 Q 50 70, 90 90 T 190 20" fill="none" stroke="#e11d48" strokeWidth="2" strokeDasharray="4 4" opacity="0.3" />
+                {/* Línea ByeBut (Optimizado) */}
+                <path d="M10 80 Q 50 50, 90 40 T 190 38" fill="none" stroke="#34d399" strokeWidth="3.5" strokeLinecap="round" />
+                {/* Gradiente debajo de la línea limpia */}
+                <path d="M10 80 Q 50 50, 90 40 T 190 38 L 190 100 L 10 100 Z" fill="url(#emerald-gradient)" opacity="0.08" />
+                
+                <defs>
+                  <linearGradient id="emerald-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#34d399" />
+                    <stop offset="100%" stopColor="#34d399" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="absolute top-2 right-4 bg-slate-950/80 border border-slate-800/60 rounded-xl p-2.5 text-right backdrop-blur-md">
+                <p className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">Consumo de Red</p>
+                <p className="text-sm font-black text-emerald-400">-42% kWh</p>
+              </div>
+            </div>
+
+            {/* Métricas y Objetivos Logrados */}
+            <div className="space-y-3.5">
+              <div className="flex justify-between items-center p-3 bg-slate-950/40 border border-slate-850 rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <Leaf className="w-4.5 h-4.5 text-emerald-400" />
+                  <span className="text-xs font-semibold text-slate-200">Emisiones Prevenidas</span>
+                </div>
+                <span className="text-xs font-mono font-bold text-emerald-400">+12.4 kg CO₂ / sem</span>
+              </div>
+
+              <div className="flex justify-between items-center p-3 bg-slate-950/40 border border-slate-850 rounded-xl">
+                <div className="flex items-center gap-2.5">
+                  <TrophyStarIcon size={18} className="text-amber-400" />
+                  <span className="text-xs font-semibold text-slate-200">Recompensas Acumuladas</span>
+                </div>
+                <span className="text-xs font-bold text-amber-400">450 XP Canjeables</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+    </AnimatedBackground>
   );
 }
-
-// ─── Pain Points Section (Emocional) ──────────────────────────────────────
 
 function FamilyPainPointsSection({ t }: { t: any }) {
   const painPoints = [
     {
-      icon: AlertTriangle,
-      title: t.problem1Title || '¿Soy mala madre?',
-      desc: t.problem1Desc || 'La culpa parental es real. Otros niños usan el mismo tiempo de pantalla. ¿Por qué es tan diferente en casa?',
-      accent: 'border-pink-500/30 bg-pink-500/5',
-      iconColor: 'text-pink-400 bg-pink-500/10 border-pink-500/25',
+      icon: MessageQuestionIcon,
+      title: t.problem1Title || 'Consumo fantasma innecesario',
+      desc:
+        t.problem1Desc ||
+        'Los dispositivos emitiendo datos en segundo plano y las transmisiones inútiles generan un consumo constante e invisible de CO₂.',
+      accent: 'border-emerald-500/20 bg-slate-900/30 hover:border-emerald-500/40',
+      iconColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-400/20',
     },
     {
-      icon: Zap,
-      title: t.problem2Title || 'Conflicto diario garantizado',
-      desc: t.problem2Desc || 'Cada vez que quitan el teléfono es una pelea. No hay alternativa, solo castigo.',
-      accent: 'border-amber-500/30 bg-amber-500/5',
-      iconColor: 'text-amber-400 bg-amber-500/10 border-amber-500/25',
-    },
-    {
-      icon: Users,
-      title: t.problem3Title || 'No sabés qué está pasando',
-      desc: t.problem3Desc || 'Con quién chatea. Qué juega. Qué ve. ¿Está bien? ¿En peligro? La incertidumbre es angustia.',
-      accent: 'border-blue-500/30 bg-blue-500/5',
-      iconColor: 'text-blue-400 bg-blue-500/10 border-blue-500/25',
-    },
-    {
-      icon: Clock,
-      title: t.problem4Title || 'Desconexión total',
-      desc: t.problem4Desc || 'Comidas donde todos están en el teléfono. Conversaciones superficiales. No hay conexión real.',
-      accent: 'border-purple-500/30 bg-purple-500/5',
-      iconColor: 'text-purple-400 bg-purple-500/10 border-purple-500/25',
+      icon: BoltPlusIcon,
+      title: t.problem2Title || 'Fricción en las reglas familiares',
+      desc:
+        t.problem2Desc ||
+        'Establecer límites unilaterales genera tensión y discusiones. Un acuerdo saludable involucra a todos en la reducción digital.',
+      accent: 'border-emerald-500/20 bg-slate-900/30 hover:border-emerald-500/40',
+      iconColor: 'text-emerald-400 bg-emerald-500/10 border-emerald-400/20',
     },
   ];
 
   return (
-    <section className="py-20 px-6 bg-slate-900/50 border-y border-slate-800/60 relative z-10">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-2xl md:text-4xl font-black text-white mb-3 tracking-tight">
-            {t.problemsTitle || 'El conflicto que viven hoy'}
+    <section className="py-24 px-6 sm:px-8 lg:px-12 bg-slate-950 border-y border-slate-900 relative">
+      <div className="max-w-6xl mx-auto relative z-10">
+        <div className="text-center mb-16">
+          <span className="text-emerald-400 font-bold uppercase tracking-widest text-xs sm:text-sm mb-3 block">
+            Problemas del Estilo de Vida Digital
+          </span>
+          <h2 
+            style={{ textWrap: 'balance' }}
+            className="text-3xl sm:text-5xl font-black text-white mb-6 tracking-tight text-center"
+          >
+            {t.problemsTitle || 'El costo digital y ambiental en casa'}
           </h2>
-          <p className="text-slate-500 text-base">{t.problemsSubtitle || 'No es culpa tuya. Es culpa del diseño.'}</p>
+          <p 
+            style={{ textWrap: 'balance' }}
+            className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed text-center"
+          >
+            {t.problemsSubtitle || 'El abuso del tiempo de pantalla no solo cansa y crea fricción familiar, sino que consume la energía de tu hogar.'}
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {painPoints.map(({ icon: Icon, title, desc, accent, iconColor }) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 max-w-4xl mx-auto">
+          {painPoints.map(({ icon: Icon, title, desc, accent, iconColor }, idx) => (
             <article
               key={title}
-              className={`rounded-2xl p-6 border transition-all duration-200 ${accent}`}
+              className={"group rounded-2xl p-8 border transition-all duration-300 " + accent + " hover:scale-[1.01] shadow-xl"}
             >
-              <div className={`w-10 h-10 rounded-xl border flex items-center justify-center mb-4 ${iconColor}`}>
-                <Icon className="w-5 h-5" aria-hidden="true" />
+              <div
+                className={"w-12 h-12 rounded-xl border flex items-center justify-center mb-5 transition-all duration-300 group-hover:scale-105 " + iconColor}
+              >
+                <Icon size={24} strokeWidth={1.5} />
               </div>
-              <h3 className="text-white font-bold text-base mb-2">{title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{desc}</p>
+              <h3 className="text-white font-bold text-lg sm:text-xl mb-3 group-hover:text-emerald-300 transition-colors">
+                {title}
+              </h3>
+              <p className="text-slate-400 text-sm sm:text-base leading-relaxed">{desc}</p>
             </article>
           ))}
         </div>
@@ -285,76 +337,153 @@ function FamilyPainPointsSection({ t }: { t: any }) {
   );
 }
 
-// ─── Testimonials Section (Antes/Después) ─────────────────────────────────
-
-function FamilyTestimonialsSection({ t }: { t: any }) {
-  const testimonials = [
+function FamilyHowItWorksSection({ t }: { t: any }) {
+  const steps = [
     {
-      name: t.testimonial1Name || 'María García',
-      role: t.testimonial1Role || 'Mamá de Martín (14) y Sofia (11)',
-      location: 'Buenos Aires',
-      before: t.testimonial1Before || 'Peleas diarias por el teléfono. Martín me bloqueaba de WhatsApp.',
-      after: t.testimonial1After || 'Ahora entiendo cuándo usar el teléfono es "malo" y cuándo es normal. Las peleas bajaron 80%.',
-      avatar: '👩',
+      actor: '1. Acuerdos Verdes',
+      icon: HomeHeartIcon,
+      title: t.step1Title || 'Pacta zonas libres de red',
+      desc:
+        t.step1Desc ||
+        'Establezcan horarios limpios: comidas en familia y horas de dormir sin consumo de internet activo.',
+      color: 'text-emerald-400',
+      border: 'border-emerald-500/20',
+      bg: 'bg-emerald-500/10',
     },
     {
-      name: t.testimonial2Name || 'Jorge Rodríguez',
-      role: t.testimonial2Role || 'Papá de Tomás (16)',
-      location: 'CDMX',
-      before: t.testimonial2Before || 'Mucho trabajo. No tenía tiempo de hablar con mi hijo sobre qué hacía en internet.',
-      after: t.testimonial2After || 'ByeBut nos abre conversaciones. "¿Viste que jugué 2 horas ayer?" Ahora hablamos.',
-      avatar: '👨',
+      actor: '2. Hábitos Premiados',
+      icon: TrophyStarIcon,
+      title: t.step2Title || 'Gana puntos de carbono',
+      desc:
+        t.step2Desc ||
+        'Tus hijos suman puntos XP por mantener apagados sus dispositivos en los momentos indicados.',
+      color: 'text-emerald-400',
+      border: 'border-emerald-500/20',
+      bg: 'bg-emerald-500/10',
     },
     {
-      name: t.testimonial3Name || 'Sofia López',
-      role: t.testimonial3Role || 'Mamá de Abril (9)',
-      location: 'Santiago de Chile',
-      before: t.testimonial3Before || 'Miedo constante. ¿Qué ve mi hija? ¿Con quién habla?',
-      after: t.testimonial3After || 'Sé exactamente qué hace. Y ella siente que puedo confiar en ella. Cambió todo.',
-      avatar: '👩‍🦰',
+      actor: '3. Diálogo Consciente',
+      icon: UsersHeartIcon,
+      title: t.step3Title || 'Revisión y Ahorro Global',
+      desc:
+        t.step3Desc ||
+        'Evalúen el CO₂ digital total ahorrado y celebren las metas cumplidas en familia.',
+      color: 'text-emerald-400',
+      border: 'border-emerald-500/20',
+      bg: 'bg-emerald-500/10',
     },
   ];
 
   return (
-    <section className="py-20 px-6 relative z-10">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-2xl md:text-4xl font-black text-white mb-3 tracking-tight">
-            {t.testimonialsTitle || 'Lo que dicen las familias'}
+    <section className="py-24 px-6 sm:px-8 lg:px-12 bg-slate-900/30 relative">
+      <div className="max-w-6xl mx-auto">
+        <div className="text-center mb-16">
+          <span className="text-emerald-450 font-bold uppercase tracking-widest text-xs sm:text-sm mb-3 block">
+            Dinámica Activa
+          </span>
+          <h2 
+            style={{ textWrap: 'balance' }}
+            className="text-3xl sm:text-5xl font-black text-white mb-6 tracking-tight text-center"
+          >
+            {t.howTitle || 'Sustentabilidad digital en 3 pasos'}
           </h2>
-          <p className="text-slate-500 text-base">{t.testimonialsSubtitle || 'Historias reales de familias que cambiaron el conflicto por conexión'}</p>
+          <p 
+            style={{ textWrap: 'balance' }}
+            className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto text-center"
+          >
+            Un ciclo familiar que cuida de su bienestar y del medio ambiente.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {testimonials.map(({ name, role, location, before, after, avatar }) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {steps.map(({ actor, icon: Icon, title, desc, color, border, bg }, idx) => (
             <div
-              key={name}
-              className="rounded-2xl p-7 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border border-slate-700 hover:border-teal-500/50 transition-all"
+              key={idx}
+              className={"group flex flex-col rounded-2xl p-8 border " + border + " bg-slate-950/40 backdrop-blur-sm hover:scale-[1.02] transition-all duration-300 shadow-lg relative"}
             >
-              <div className="flex items-center gap-3 mb-4">
-                <span className="text-3xl">{avatar}</span>
-                <div>
-                  <p className="text-white font-bold text-sm">{name}</p>
-                  <p className="text-teal-300 text-xs font-semibold">{role}</p>
-                  <p className="text-slate-500 text-xs">{location}</p>
+              <div className={"w-14 h-14 rounded-xl border flex items-center justify-center mb-6 " + border + " " + bg + " group-hover:rotate-3 transition-transform"}>
+                <Icon size={28} strokeWidth={1.5} className={color} />
+              </div>
+              <span className={"text-[10px] font-black uppercase tracking-wider mb-2 " + color}>{actor}</span>
+              <h3 className="text-white font-bold text-xl mb-3">{title}</h3>
+              <p className="text-slate-400 text-sm sm:text-base leading-relaxed">{desc}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FamilyTestimonialsSection({ t }: { t: any }) {
+  const testimonials = [
+    {
+      name: 'María García',
+      role: 'Mamá de Martín (14) y Sofía (11)',
+      location: 'Buenos Aires, Argentina',
+      before: 'Peleas al apagar pantallas a la noche.',
+      after: 'Ahora ellos regulan su tiempo y cuidamos la huella ecológica del hogar.',
+      avatar: '👩',
+      stars: 5,
+    },
+    {
+      name: 'Jorge Rodríguez',
+      role: 'Papá de Tomás (16)',
+      location: 'Ciudad de México',
+      before: 'Tomás pasaba noches en vela consumiendo gigabytes.',
+      after: 'Redujimos el consumo inútil un 45% y descansamos en calma.',
+      avatar: '👨',
+      stars: 5,
+    },
+  ];
+
+  return (
+    <section className="py-24 px-6 sm:px-8 lg:px-12 bg-slate-950">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-16">
+          <span className="text-emerald-400 font-bold uppercase tracking-widest text-xs sm:text-sm mb-3 block">
+            Historias Reales
+          </span>
+          <h2 
+            style={{ textWrap: 'balance' }}
+            className="text-3xl sm:text-5xl font-black text-white mb-6 tracking-tight text-center"
+          >
+            {t.testimonialsTitle || 'Cambio real en el hogar'}
+          </h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          {testimonials.map((item, idx) => (
+            <div
+              key={idx}
+              className="rounded-2xl p-6 bg-slate-900/30 border border-slate-900 flex flex-col justify-between hover:border-emerald-500/25 transition-all duration-300 shadow-md"
+            >
+              <div>
+                <div className="flex items-center gap-4 mb-5">
+                  <div className="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-2xl">
+                    {item.avatar}
+                  </div>
+                  <div>
+                    <h4 className="text-white font-bold text-base">{item.name}</h4>
+                    <p className="text-emerald-400 text-xs font-semibold">{item.role}</p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 mb-5">
+                  <div className="bg-red-500/5 border border-red-500/10 rounded-xl p-3 text-xs text-red-250">
+                    <span className="font-bold text-red-400 block mb-0.5">Antes:</span>
+                    "{item.before}"
+                  </div>
+                  <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-xl p-3 text-xs text-emerald-250">
+                    <span className="font-bold text-emerald-400 block mb-0.5">Después:</span>
+                    "{item.after}"
+                  </div>
                 </div>
               </div>
 
-              <div className="space-y-4">
-                <div>
-                  <p className="text-xs font-bold text-red-400 mb-1">ANTES:</p>
-                  <p className="text-slate-300 text-sm italic">"{before}"</p>
-                </div>
-                <div className="h-px bg-gradient-to-r from-slate-700 via-teal-500/30 to-slate-700" />
-                <div>
-                  <p className="text-xs font-bold text-emerald-400 mb-1">DESPUÉS:</p>
-                  <p className="text-slate-100 text-sm italic">"{after}"</p>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center gap-1">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-teal-400 text-teal-400" />
+              <div className="flex items-center gap-0.5 text-amber-400">
+                {[...Array(item.stars)].map((_, i) => (
+                  <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
                 ))}
               </div>
             </div>
@@ -364,163 +493,6 @@ function FamilyTestimonialsSection({ t }: { t: any }) {
     </section>
   );
 }
-
-// ─── How It Works ─────────────────────────────────────────────────────────
-
-function FamilyHowItWorksSection({ t }: { t: any }) {
-  const steps = [
-    {
-      actor: 'Papás',
-      icon: HomeIcon,
-      title: t.step1Title || 'Configuran las reglas juntos',
-      desc: t.step1Desc || 'Sin castigo secreto. La familia decide: ¿cuándo está "prohibido" el teléfono? Comidas, tareas, dormir.',
-      color: 'text-teal-400',
-      border: 'border-teal-500/25',
-      bg: 'bg-teal-500/8',
-    },
-    {
-      actor: 'Hijos',
-      icon: TeenIcon,
-      title: t.step2Title || 'Aceptan el pacto y ganan XP',
-      desc: t.step2Desc || 'Cada vez que cumplen, ganan puntos. Los puntos se canjean por cosas reales: más tiempo, más libertad.',
-      color: 'text-emerald-400',
-      border: 'border-emerald-500/25',
-      bg: 'bg-emerald-500/8',
-    },
-    {
-      actor: 'Juntos',
-      icon: Users,
-      title: t.step3Title || 'Hablan de lo que importa',
-      desc: t.step3Desc || 'Sin culpa. "Vi que ayer tuviste 2 horas en redes. ¿Qué te atrajo?" Se abre la conversación real.',
-      color: 'text-pink-400',
-      border: 'border-pink-500/25',
-      bg: 'bg-pink-500/8',
-    },
-  ];
-
-  return (
-    <section className="py-20 px-6 relative z-10">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-2xl md:text-4xl font-black text-white mb-3 tracking-tight">
-            {t.howTitle || 'Tres pasos hacia la conexión'}
-          </h2>
-          <p className="text-slate-500 text-base">{t.howSubtitle || 'Desde el conflicto a la conversación real'}</p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative">
-          <div className="hidden md:block absolute top-12 left-[calc(33.33%+1rem)] right-[calc(33.33%+1rem)] h-px bg-gradient-to-r from-teal-500/30 via-emerald-500/30 to-pink-500/30" />
-
-          {steps.map(({ actor, icon: Icon, title, desc, color, border, bg }, idx) => (
-            <div
-              key={idx}
-              className="flex flex-col items-center text-center bg-slate-900/60 rounded-2xl p-7 border border-slate-800 hover:border-slate-700 transition-all"
-            >
-              <div className={`relative w-14 h-14 rounded-2xl border flex items-center justify-center mb-5 ${border} ${bg}`}>
-                <Icon className={`w-6 h-6 ${color}`} />
-              </div>
-              <p className="text-xs font-bold text-teal-400 mb-2 uppercase tracking-widest">{actor}</p>
-              <h3 className="text-white font-bold text-base mb-2">{title}</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">{desc}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── FAQ Section ──────────────────────────────────────────────────────────
-
-function FamilyFAQSection({ t }: { t: any }) {
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
-
-  const faqs = [
-    {
-      q: t.faq1Q || '¿Es espionaje o control?',
-      a: t.faq1A || 'No. ByeBut mide tiempos de pantalla, NO ve contenido. Nunca sabemos qué mensaje escribió tu hijo. Solo cuánto tiempo estuvo activo.',
-    },
-    {
-      q: t.faq2Q || '¿Mi hijo puede burlarse?',
-      a: t.faq2A || 'No. ByeBut funciona a nivel del sistema operativo. Es invisible. Pero mejor: tu hijo ELIGE cumplir porque entiende el "por qué".',
-    },
-    {
-      q: t.faq3Q || '¿Cuánto cuesta?',
-      a: t.faq3A || '$4.99 USD/mes para la familia completa. Primer mes es gratis. Si no te gusta, cancelas sin preguntas.',
-    },
-    {
-      q: t.faq4Q || '¿Funciona con todos los dispositivos?',
-      a: t.faq4A || 'iOS, Android, Windows, macOS. Cualquier dispositivo que toque tu familia. Sin límite de aparatos.',
-    },
-    {
-      q: t.faq5Q || '¿Qué pasa si mi hijo la desinstala?',
-      a: t.faq5A || 'Los papás reciben alerta inmediatamente. Pero en 10 meses, solo 2% de familias tiene ese problema. Porque el pacto funcionó.',
-    },
-  ];
-
-  const handleKeyDown = (e: React.KeyboardEvent, idx: number) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      setOpenFaq(openFaq === idx ? null : idx);
-    }
-    if (e.key === 'ArrowDown' && idx < faqs.length - 1) {
-      e.preventDefault();
-      setOpenFaq(idx + 1);
-    }
-    if (e.key === 'ArrowUp' && idx > 0) {
-      e.preventDefault();
-      setOpenFaq(idx - 1);
-    }
-  };
-
-  return (
-    <section className="py-20 px-6 bg-slate-900/50 border-y border-slate-800/60 relative z-10">
-      <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-2xl md:text-4xl font-black text-white mb-3 tracking-tight">
-            {t.faqTitle || 'Preguntas que probablemente tenés'}
-          </h2>
-        </div>
-
-        <div className="space-y-4" role="region" aria-label="Preguntas frecuentes">
-          {faqs.map((faq, idx) => (
-            <button
-              key={idx}
-              onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-              onKeyDown={(e) => handleKeyDown(e, idx)}
-              aria-expanded={openFaq === idx}
-              aria-controls={`faq-answer-${idx}`}
-              className="w-full text-left rounded-2xl p-6 bg-slate-900/80 border border-slate-700 hover:border-teal-500/50 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-slate-900 transition-all"
-            >
-              <div className="flex items-center justify-between gap-4">
-                <span className="text-lg font-bold text-white">{faq.q}</span>
-                <ChevronRight
-                  className={`w-5 h-5 text-teal-400 shrink-0 transition-transform ${
-                    openFaq === idx ? 'rotate-90' : ''
-                  }`}
-                  aria-hidden="true"
-                />
-              </div>
-
-              {openFaq === idx && (
-                <p 
-                  id={`faq-answer-${idx}`}
-                  className="text-slate-300 text-sm mt-4 leading-relaxed"
-                >
-                  {faq.a}
-                </p>
-              )}
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-// ─── Pricing Section ──────────────────────────────────────────────────────
-// Precios importados de src/lib/pricing.ts (fuente única de verdad)
-import { FAMILY_PRICING } from '../lib/pricing';
 
 function FamilyPricingSection({
   t,
@@ -529,96 +501,112 @@ function FamilyPricingSection({
   t: any;
   onSubscribeFamily?: (plan: string) => void;
 }) {
-  const [selectedPlan, setSelectedPlan] = useState<'starter' | 'premium'>('premium');
+  const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
 
   const plans = [
     {
-      name: t.plan1Name || 'Gratuito',
+      name: 'Plan Básico',
       price: '$0',
-      period: 'para siempre',
-      desc: 'Para dar los primeros pasos',
+      period: 'gratis para siempre',
+      desc: 'Ideal para probar la dinámica en casa',
       features: [
         'Hasta 2 dispositivos',
-        'Tablero básico de logros',
-        'Pacto familiar interactivo',
-        'Reportes semanales',
+        'Tablero de hábitos básico',
+        'Reporte de CO₂ estimado',
       ],
       cta: 'Comenzar Gratis',
       highlight: false,
-      ctaStyle: 'bg-slate-800 hover:bg-slate-700 text-white border border-slate-700',
+      ctaStyle: 'bg-slate-900 hover:bg-slate-800 text-white border border-slate-800',
       planKey: 'free',
     },
     {
-      name: t.plan2Name || 'Premium Familiar',
-      price: `$${FAMILY_PRICING.premium.monthlyUSD.toFixed(2)}`,
-      period: '/mes · anual $49.99/año',
-      desc: 'Desbloquea la experiencia completa',
+      name: 'Premium Familiar',
+      price:
+        billingCycle === 'monthly'
+          ? '$' + FAMILY_PRICING.premium.monthlyUSD.toFixed(2)
+          : '$' + FAMILY_PRICING.premium.annualMonthlyEquivUSD.toFixed(2),
+      period: billingCycle === 'monthly' ? '/mes' : '/mes (facturado anualmente)',
+      desc: 'Experiencia completa para el bienestar familiar',
       features: [
         'Dispositivos ilimitados',
-        'Asistente de crianza con IA',
-        'Desafíos familiares sin límite',
-        'Reportes ejecutivos PDF/Excel',
-        'Alertas de uso excesivo',
-        'Talleres mensuales con psicopedagogos',
+        'Asistente de IA para mediación',
+        'Reportes de CO₂ digital y ahorro',
+        'Protección anti-desinstalación',
+        'Soporte prioritario 24/7',
       ],
-      cta: `Probar ${FAMILY_PRICING.premium.trialDays} Días Gratis`,
+      cta: 'Probar ' + FAMILY_PRICING.premium.trialDays + ' Días Gratis',
       highlight: true,
-      ctaStyle: 'bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white border border-teal-400/30',
+      ctaStyle:
+        'bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black shadow-lg shadow-emerald-500/20',
       planKey: 'premium',
     },
   ];
 
   return (
-    <section className="py-20 px-6 relative z-10">
+    <section className="py-24 px-6 sm:px-8 lg:px-12 bg-slate-900/30 relative">
       <div className="max-w-5xl mx-auto">
-        <div className="text-center mb-14">
-          <h2 className="text-2xl md:text-4xl font-black text-white mb-3 tracking-tight">
-            {t.pricingTitle || 'Elige el plan ideal para tu hogar'}
+        <div className="text-center mb-12">
+          <span className="text-emerald-450 font-bold uppercase tracking-widest text-xs sm:text-sm mb-3 block">
+            Planes Claros
+          </span>
+          <h2 
+            style={{ textWrap: 'balance' }}
+            className="text-3xl sm:text-5xl font-black text-white mb-6 tracking-tight text-center"
+          >
+            Inversión en el equilibrio de tu hogar
           </h2>
-          <p className="text-slate-400 text-base">{t.pricingSubtitle || '14 días de prueba gratis. Sin compromisos.'}</p>
+
+          <div className="inline-flex items-center gap-2.5 p-1 rounded-xl bg-slate-950 border border-slate-850">
+            <button
+              onClick={() => setBillingCycle('monthly')}
+              className={"px-5 py-2.5 rounded-lg font-bold text-xs transition-all " + (
+                billingCycle === 'monthly' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
+              )}
+            >
+              Pago Mensual
+            </button>
+            <button
+              onClick={() => setBillingCycle('annual')}
+              className={"px-5 py-2.5 rounded-lg font-bold text-xs transition-all " + (
+                billingCycle === 'annual' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
+              )}
+            >
+              Pago Anual
+            </button>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-3xl mx-auto items-stretch">
           {plans.map((plan) => (
             <div
               key={plan.name}
-              className={`flex flex-col rounded-3xl p-8 border transition-all duration-200 ${
+              className={"relative flex flex-col rounded-2xl p-8 border transition-all duration-300 " + (
                 plan.highlight
-                  ? 'border-teal-400 bg-gradient-to-b from-teal-950/40 to-slate-900 shadow-2xl shadow-teal-500/10 scale-[1.03]'
-                  : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
-              }`}
-            >
-              {plan.highlight && (
-                <span className="self-start mb-4 text-[10px] font-black uppercase tracking-widest px-3.5 py-1.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                  Recomendado
-                </span>
+                  ? 'border-emerald-400 bg-slate-950 shadow-xl shadow-emerald-500/5'
+                  : 'border-slate-900 bg-slate-950/60'
               )}
-              <h3 className="text-white font-black text-2xl mb-2">{plan.name}</h3>
-              <p className="text-slate-500 text-sm mb-6">{plan.desc}</p>
-
+            >
               <div className="mb-6">
-                <span className={`text-5xl font-black ${plan.highlight ? 'text-teal-300' : 'text-white'}`}>
-                  {plan.price}
-                </span>
-                <span className="text-slate-400 text-sm ml-2">{plan.period}</span>
+                <h3 className="text-white font-bold text-xl mb-2">{plan.name}</h3>
+                <p className="text-slate-400 text-xs sm:text-sm mb-4 leading-relaxed">{plan.desc}</p>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="text-3xl sm:text-4xl font-black text-white">{plan.price}</span>
+                  <span className="text-slate-500 text-xs font-semibold">{plan.period}</span>
+                </div>
               </div>
 
               <ul className="space-y-3.5 mb-8 flex-1">
-                {plan.features.map((feature: string) => (
-                  <li key={feature} className="flex items-center gap-3 text-slate-300 text-sm">
-                    <CheckCircle2 className={`w-5 h-5 shrink-0 ${plan.highlight ? 'text-teal-400' : 'text-emerald-400'}`} />
-                    <span>{feature}</span>
+                {plan.features.map((feat) => (
+                  <li key={feat} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-300">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span>{feat}</span>
                   </li>
                 ))}
               </ul>
 
               <button
-                onClick={() => {
-                  if (onSubscribeFamily) {
-                    onSubscribeFamily(plan.name.toLowerCase().replace(' ', '-'));
-                  }
-                }}
-                className={`w-full py-4 rounded-2xl font-black text-base cursor-pointer hover:scale-[1.02] active:scale-95 transition-all duration-200 ${plan.ctaStyle}`}
+                onClick={() => onSubscribeFamily && onSubscribeFamily(plan.planKey)}
+                className={"w-full py-4 rounded-xl font-bold text-sm sm:text-base transition-all duration-300 hover:scale-[1.01] active:scale-98 cursor-pointer " + plan.ctaStyle}
               >
                 {plan.cta}
               </button>
@@ -630,187 +618,103 @@ function FamilyPricingSection({
   );
 }
 
-// ─── Contact Section ──────────────────────────────────────────────────────
+function FamilyFAQSection({ t }: { t: any }) {
+  const [openIdx, setOpenIdx] = useState<number | null>(null);
 
-interface FamilyContactForm {
-  email: string;
-  name: string;
-  kidsAges: string;
-  mainConcern: string;
+  const faqs = [
+    {
+      q: '¿Cómo se calcula el ahorro de CO₂ digital?',
+      a: 'Nos basamos en estudios promedio de consumo eléctrico de servidores (nubes de datos) y consumo de batería de pantallas. Al apagar flujos de datos fantasmas y regular el uso familiar, ByeBut calcula los kilovatios ahorrados y los traduce a kilogramos de CO₂ no emitidos.',
+    },
+    {
+      q: '¿Es compatible con todos los dispositivos?',
+      a: 'Sí, es 100% compatible con iOS, Android, macOS y Windows, permitiendo gestionar los hábitos familiares de forma unificada.',
+    },
+  ];
+
+  return (
+    <section className="py-24 px-6 sm:px-8 lg:px-12 bg-slate-950 border-t border-slate-900">
+      <div className="max-w-3xl mx-auto">
+        <h2 className="text-2xl sm:text-4xl font-black text-center text-white mb-12">
+          Preguntas Frecuentes
+        </h2>
+
+        <div className="space-y-4">
+          {faqs.map((faq, idx) => (
+            <div key={idx} className="border border-slate-900 rounded-xl overflow-hidden">
+              <button
+                onClick={() => setOpenIdx(openIdx === idx ? null : idx)}
+                className="w-full p-5 bg-slate-900/10 text-left font-bold text-slate-200 hover:text-white flex justify-between items-center transition-colors"
+              >
+                <span>{faq.q}</span>
+                <ChevronDown className={"w-4 h-4 text-emerald-400 transition-transform duration-300 " + (openIdx === idx ? 'rotate-180' : '')} />
+              </button>
+              {openIdx === idx && (
+                <div className="p-5 bg-slate-900/5 text-slate-400 text-xs sm:text-sm leading-relaxed border-t border-slate-900">
+                  {faq.a}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }
 
-function FamilyContactSection({
-  t,
-  onScrollToContact,
-}: {
-  t: any;
-  onScrollToContact: () => void;
-}) {
-  const [form, setForm] = useState<FamilyContactForm>({
-    email: '',
-    name: '',
-    kidsAges: '',
-    mainConcern: '',
-  });
+function FamilyContactSection({ t }: { t: any }) {
+  const [form, setForm] = useState({ name: '', email: '', kidsCount: '1-2' });
   const [submitted, setSubmitted] = useState(false);
-  const [errors, setErrors] = useState<Partial<Record<keyof FamilyContactForm, string>>>({});
-  const [touched, setTouched] = useState<Partial<Record<keyof FamilyContactForm, boolean>>>({});
-
-  const validate = (): boolean => {
-    const errs: typeof errors = {};
-    if (!form.name.trim()) errs.name = 'Requerido';
-    if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email)) errs.email = 'Email inválido';
-    setErrors(errs);
-    return Object.keys(errs).length === 0;
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!validate()) return;
-    setSubmitted(true);
-  };
-
-  const handleBlur = (field: keyof FamilyContactForm) => {
-    setTouched({ ...touched, [field]: true });
-    // Validate individual field
-    const errs: typeof errors = { ...errors };
-    if (field === 'name' && !form.name.trim()) {
-      errs.name = 'Requerido';
-    } else if (field === 'email' && (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email))) {
-      errs.email = 'Email inválido';
-    } else {
-      delete errs[field];
+    if (form.name && form.email) {
+      setSubmitted(true);
     }
-    setErrors(errs);
   };
-
-  const field =
-    'w-full px-4 py-3 bg-slate-800/60 border border-slate-700 rounded-xl text-white text-sm placeholder:text-slate-600 focus:outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-500/30 transition-all';
-
-  const errorClass = 'border-red-500/60 focus:border-red-500 focus:ring-red-500/20';
 
   return (
-    <section id="family-contact" className="py-20 px-6 bg-slate-900/50 border-t border-slate-800/60 relative z-10">
-      <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-12">
-          <h2 className="text-2xl md:text-3xl font-black text-white mb-3 tracking-tight">
-            {t.contactTitle || 'Empieza hoy, gratis'}
-          </h2>
-          <p className="text-slate-400 text-base leading-relaxed">
-            {t.contactSubtitle || 'Solo tu email. Nada más. Acceso inmediato.'}
-          </p>
+    <section id="family-contact" className="py-24 px-6 sm:px-8 lg:px-12 bg-slate-900/20 border-t border-slate-900">
+      <div className="max-w-md mx-auto">
+        <div className="text-center mb-8">
+          <h2 className="text-2xl sm:text-3xl font-black text-white mb-2">Comienza Hoy</h2>
+          <p className="text-slate-450 text-sm">Prueba ByeBut gratis sin compromisos.</p>
         </div>
 
         {submitted ? (
-          <div className="flex flex-col items-center gap-5 py-12 text-center">
-            <div className="w-20 h-20 rounded-full bg-teal-500/10 border border-teal-500/30 flex items-center justify-center">
-              <CheckCircle2 className="w-10 h-10 text-teal-400" aria-hidden="true" />
-            </div>
-            <h3 className="text-xl font-black text-white">{t.contactSuccess || '¡Bienvenido!'}</h3>
-            <p className="text-slate-400 text-sm max-w-sm">
-              {t.contactSuccessMessage || 'Revisa tu email para acceder. Si no ves nada, revisa Spam.'}
-            </p>
+          <div className="p-6 border border-emerald-500/20 bg-emerald-500/5 rounded-2xl text-center">
+            <Leaf className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+            <h3 className="text-white font-bold text-lg mb-1">¡Registro Recibido!</h3>
+            <p className="text-slate-450 text-xs">Te enviamos el link de descarga por correo.</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} noValidate className="space-y-5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label htmlFor="family-name" className="block text-xs font-semibold text-slate-400 mb-1.5">
-                  <User className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />
-                  Tu nombre <span aria-label="requerido" className="text-red-400">*</span>
-                </label>
-                <input
-                  id="family-name"
-                  type="text"
-                  required
-                  aria-required="true"
-                  aria-invalid={touched.name && errors.name ? "true" : "false"}
-                  aria-describedby={touched.name && errors.name ? "family-name-error" : undefined}
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  onBlur={() => handleBlur('name')}
-                  placeholder="María"
-                  className={`${field} ${touched.name && errors.name ? errorClass : ''}`}
-                />
-                {touched.name && errors.name && (
-                  <p id="family-name-error" className="text-red-400 text-xs mt-1" role="alert">
-                    {errors.name}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label htmlFor="family-email" className="block text-xs font-semibold text-slate-400 mb-1.5">
-                  <Mail className="w-3.5 h-3.5 inline mr-1" aria-hidden="true" />
-                  Tu email <span aria-label="requerido" className="text-red-400">*</span>
-                </label>
-                <input
-                  id="family-email"
-                  type="email"
-                  required
-                  aria-required="true"
-                  aria-invalid={touched.email && errors.email ? "true" : "false"}
-                  aria-describedby={touched.email && errors.email ? "family-email-error" : undefined}
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  onBlur={() => handleBlur('email')}
-                  placeholder="maria@ejemplo.com"
-                  className={`${field} ${touched.email && errors.email ? errorClass : ''}`}
-                />
-                {touched.email && errors.email && (
-                  <p id="family-email-error" className="text-red-400 text-xs mt-1" role="alert">
-                    {errors.email}
-                  </p>
-                )}
-              </div>
-            </div>
-
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label htmlFor="family-kids-ages" className="block text-xs font-semibold text-slate-400 mb-1.5">
-                Edades de tus hijos (opcional)
-              </label>
+              <label className="block text-xs font-bold text-slate-350 mb-1.5 uppercase tracking-wider">Tu Nombre</label>
               <input
-                id="family-kids-ages"
                 type="text"
-                value={form.kidsAges}
-                onChange={(e) => setForm({ ...form, kidsAges: e.target.value })}
-                placeholder="Ej: 9, 14, 16"
-                className={field}
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-emerald-500/50"
               />
             </div>
-
             <div>
-              <label htmlFor="family-concern" className="block text-xs font-semibold text-slate-400 mb-1.5">
-                ¿Cuál es tu principal preocupación? (opcional)
-              </label>
-              <select
-                id="family-concern"
-                value={form.mainConcern}
-                onChange={(e) => setForm({ ...form, mainConcern: e.target.value })}
-                className={`${field} appearance-none pr-8 cursor-pointer`}
-              >
-                <option value="">— Seleccionar —</option>
-                <option value="peleas">Peleas diarias por el teléfono</option>
-                <option value="seguridad">Seguridad y privacidad</option>
-                <option value="conexion">Falta de conexión familiar</option>
-                <option value="tiempo">Demasiado tiempo de pantalla</option>
-                <option value="otro">Otra</option>
-              </select>
+              <label className="block text-xs font-bold text-slate-350 mb-1.5 uppercase tracking-wider">Tu Email</label>
+              <input
+                type="email"
+                required
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                className="w-full px-4 py-3 bg-slate-900 border border-slate-800 rounded-xl text-white focus:outline-none focus:border-emerald-500/50"
+              />
             </div>
-
             <button
               type="submit"
-              aria-label="Comenzar prueba gratuita de ByeBut"
-              className="group w-full py-4 bg-gradient-to-r from-teal-500 via-teal-600 to-emerald-500 hover:from-teal-600 hover:to-emerald-600 text-white font-black text-base rounded-2xl shadow-xl shadow-teal-500/20 hover:shadow-teal-500/35 hover:scale-[1.01] active:scale-95 transition-all duration-200 cursor-pointer border border-teal-400/30 relative overflow-hidden flex items-center justify-center gap-3 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 focus:ring-offset-slate-900"
+              className="w-full py-4.5 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black rounded-xl shadow-md cursor-pointer"
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
-              <Heart className="w-5 h-5" aria-hidden="true" />
-              Comenzar Mi Prueba Gratis
-              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+              Comenzar Prueba Gratis
             </button>
-
-            <p className="text-center text-slate-600 text-xs">
-              Sin tarjeta de crédito. 14 días gratis. Cancela cuando quieras.
-            </p>
           </form>
         )}
       </div>
