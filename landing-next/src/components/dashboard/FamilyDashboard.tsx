@@ -3,10 +3,15 @@ import { Plus, User, Pause, Play, Clock, AlertTriangle, CheckCircle, Wifi, WifiO
 import { devicesApi, swarmApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '@/lib/api';
 import { useSwarmDecisions } from '@/hooks/useSwarmDecisions';
 
-// Lazy-load archived SwarmDecisionPanel (only loaded when needed)
+// Lazy-load componentes pesados solo cuando se necesitan
 const SwarmDecisionPanel = lazy(() => import('@/components/archived/SwarmDecisionPanel'));
-import GDPRComplianceHub from '@/components/GDPRComplianceHub';
-import SystemHealthIndicator from '@/components/SystemHealthIndicator';
+const GDPRComplianceHub = lazy(() => import('@/components/GDPRComplianceHub'));
+const SystemHealthIndicator = lazy(() => import('@/components/SystemHealthIndicator'));
+const GamificationPanel = lazy(() => import('@/components/dashboard/GamificationPanel'));
+const LinkDeviceModal = lazy(() => import('@/components/dashboard/LinkDeviceModal'));
+const NotificationSettingsModal = lazy(() => import('@/components/dashboard/NotificationSettingsModal'));
+const NativeSetupModal = lazy(() => import('@/components/dashboard/NativeSetupModal'));
+
 import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from '@/components/ui/Skeleton';
 import { EmptyDevicesState, EmptyActivityState } from '@/components/ui/EmptyState';
 import { FadeIn, SlideIn, ScaleIn } from '@/components/ui/StateTransition';
