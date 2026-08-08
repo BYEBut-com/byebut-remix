@@ -40,6 +40,6 @@ export function ReactQueryProvider({ children }: { children: React.ReactNode }) 
     <QueryClientProvider client={queryClient}>
       {children}
       <ReactQueryDevtools initialIsOpen={false} />
-    </QueryQueryProvider>
+    </QueryClientProvider>
   );
 }
