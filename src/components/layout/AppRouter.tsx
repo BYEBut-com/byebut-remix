@@ -76,23 +76,11 @@ export default function AppRouter({
     <Suspense fallback={<LoadingFallback />}>
       <Routes>
         {/* ====================================================================
-            HOME & LANDING - Redirect to Next.js landing
+            HOME & LANDING
             ==================================================================== */}
         <Route 
           path="/" 
-          element={
-            <div className="min-h-screen flex items-center justify-center bg-slate-950">
-              <div className="text-center">
-                <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
-                <a 
-                  href="http://localhost:3000" 
-                  className="text-emerald-400 hover:text-emerald-300 underline"
-                >
-                  Ir a ByeBut Landing
-                </a>
-              </div>
-            </div>
-          } 
+          element={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
         />
         
         {/* ====================================================================
@@ -114,19 +102,7 @@ export default function AppRouter({
           path="/dashboard" 
           element={
             <RequireAuth 
-              fallback={
-                <div className="min-h-screen flex items-center justify-center bg-slate-950">
-                  <div className="text-center">
-                    <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
-                    <a 
-                      href="http://localhost:3000" 
-                      className="text-emerald-400 hover:text-emerald-300 underline"
-                    >
-                      Ir a ByeBut Landing
-                    </a>
-                  </div>
-                </div>
-              }
+              fallback={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />}
             >
               <FamilyDashboard />
             </RequireAuth>
@@ -136,19 +112,7 @@ export default function AppRouter({
           path="/privacy-center" 
           element={
             <RequireAuth 
-              fallback={
-                <div className="min-h-screen flex items-center justify-center bg-slate-950">
-                  <div className="text-center">
-                    <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
-                    <a 
-                      href="http://localhost:3000" 
-                      className="text-emerald-400 hover:text-emerald-300 underline"
-                    >
-                      Ir a ByeBut Landing
-                    </a>
-                  </div>
-                </div>
-              }
+              fallback={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />}
             >
               <PrivacyCenter />
             </RequireAuth>
@@ -196,19 +160,7 @@ export default function AppRouter({
             ==================================================================== */}
         <Route 
           path="*" 
-          element={
-            <div className="min-h-screen flex items-center justify-center bg-slate-950">
-              <div className="text-center">
-                <p className="text-white mb-4">Redirigiendo a la landing principal...</p>
-                <a 
-                  href="http://localhost:3000" 
-                  className="text-emerald-400 hover:text-emerald-300 underline"
-                >
-                  Ir a ByeBut Landing
-                </a>
-              </div>
-            </div>
-          } 
+          element={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
         />
       </Routes>
     </Suspense>
