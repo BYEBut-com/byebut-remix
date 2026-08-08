@@ -12,7 +12,8 @@
       "Exec(cargo check)",
       "Exec(del)",
       "Exec(ls)",
-      "Exec(Select-Object)"
+      "Exec(Select-Object)",
+      "Exec(npm install)"
     ]
   }
 }
