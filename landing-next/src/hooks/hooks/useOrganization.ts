@@ -6,7 +6,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { organizationsApi, type Organization } from '../lib/api';
+import { organizationsApi, type Organization } from '../../lib/api';
 
 export function useOrganization() {
   const [organizations, setOrganizations] = useState<Organization[]>([]);

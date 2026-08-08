@@ -14,7 +14,7 @@
  */
 
 import { useContext } from 'react';
-import { I18nContext } from '../contexts/I18nContext';
+import { I18nContext } from '../../contexts/I18nContext';
 
 export function useI18n() {
   const context = useContext(I18nContext);
