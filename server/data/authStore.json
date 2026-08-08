@@ -80,6 +80,24 @@
       "passwordSalt": "9ce4b0e51daceecd3dc53a19bdae5ad8",
       "createdAt": "2026-08-07T16:37:49.574Z",
       "updatedAt": "2026-08-07T16:37:49.574Z"
+    },
+    {
+      "id": "1e058dc3-ff4e-4b4e-99bc-7710f4276e2e",
+      "email": "test-1786169502608@byebut.local",
+      "displayName": "Test User",
+      "passwordHash": "ff5f113a48781b6912fc56ac52a869bd770d4f149901f5e48b34b35116910aef6440dc74f8a60afbd94a5a5d573881bc4b793dccb1f3ef2304d875ea7b3928fd",
+      "passwordSalt": "9bb74a031d475f436f2590e6d764935f",
+      "createdAt": "2026-08-08T06:11:42.676Z",
+      "updatedAt": "2026-08-08T06:11:42.676Z"
+    },
+    {
+      "id": "a38bdd61-8fd1-4c73-bfcb-d9c34c8a6487",
+      "email": "test-1786177795154@byebut.local",
+      "displayName": "Test User",
+      "passwordHash": "8e7759de511ab5594a9d863d00c7a49453d001ef6ada2633f9a2411c2f1e546cd951aaf3738c8176cfc9e371dd41b6b45cba0f627e0d6192ebca41fe94cbb846",
+      "passwordSalt": "a63bac7cc12df314aa28e987a02440c9",
+      "createdAt": "2026-08-08T08:29:55.222Z",
+      "updatedAt": "2026-08-08T08:29:55.222Z"
     }
   ]
 }

@@ -136,3 +136,29 @@ export function requireRole(...roles: string[]) {
     next();
   };
 }
+
+/**
+ * Middleware: Requires admin role
+ * Must be used AFTER requireAuth
+ */
+export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
+  if (!req.user) {
+    res.status(401).json({
+      error: 'UNAUTHORIZED',
+      message: 'Authentication required',
+    });
+    return;
+  }
+
+  const userRole = req.user.role || req.user.app_metadata?.['role'] || 'user';
+  if (userRole !== 'admin') {
+    res.status(403).json({
+      error: 'FORBIDDEN',
+      message: 'Admin role required',
+      userRole,
+    });
+    return;
+  }
+
+  next();
+}

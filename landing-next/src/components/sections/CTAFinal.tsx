@@ -1,32 +1,76 @@
+"use client";
+
+import { Button } from "@/components/ui/Button";
+import { FloatingParticles } from "@/components/ui/FloatingParticles";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
+
 export function CTAFinal() {
+  const handleAuthRedirect = () => {
+    const appUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? 'http://localhost:3001/auth'
+      : 'http://localhost:3001/auth';
+    window.location.href = appUrl;
+  };
+
   const perks = [
-    "Compatible con Android y Web",
-    "Datos cifrados end-to-end (Q4 2026)",
-    "Cancelá cuando quieras, tus datos son tuyos",
+    "Android & Consola Web listos",
+    "Garantía de reembolso de 30 días",
+    "Exportá tus datos en cualquier momento",
   ];
 
   return (
-    <section className="bg-gradient-to-br from-blue-500 to-blue-700 text-white text-center py-20 px-5">
-      <div className="max-w-2xl mx-auto">
-        <h2 className="text-4xl font-bold mb-5">
-          Empezá hoy. Tus datos, tus reglas.
-        </h2>
-        <p className="text-xl mb-10 opacity-90">
-          Probá ByeBut gratis durante 30 días. Sin tarjeta de crédito. Sin
-          compromisos.
-          <br />
-          Si no te convence, exportás tus datos y listo.
-        </p>
+    <section className="relative bg-gradient-to-br from-blue-700 via-indigo-800 to-slate-900 text-white text-center py-28 px-5 overflow-hidden noise-overlay">
+      
+      {/* Soft overlay blobs */}
+      <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-500/25 rounded-full blur-[100px] animate-blob-1" />
+      <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] bg-violet-600/20 rounded-full blur-[100px] animate-blob-2" />
 
-        <button className="bg-white text-blue-600 font-semibold px-9 py-4 rounded-lg text-lg hover:bg-blue-50 transition-colors">
-          Crear cuenta familiar (gratis)
-        </button>
+      {/* Floating particles */}
+      <FloatingParticles count={15} />
 
-        <ul className="mt-12 space-y-2 text-sm text-blue-100">
-          {perks.map((p) => (
-            <li key={p}>✓ {p}</li>
-          ))}
-        </ul>
+      <div className="max-w-3xl mx-auto relative z-10">
+        <ScrollReveal direction="up">
+          <span className="text-blue-300 font-extrabold uppercase tracking-wider text-xs bg-white/10 px-3 py-1.5 rounded-md backdrop-blur-sm mb-6 inline-block">
+            Acceso Limitado
+          </span>
+          
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black mb-6 leading-tight tracking-tight">
+            Empezá hoy.
+            <br />
+            Tus datos, tus reglas.
+          </h2>
+          
+          <p className="text-base sm:text-lg mb-10 text-slate-300 leading-relaxed max-w-xl mx-auto">
+            Probá ByeBut gratis durante 30 días. Sin tarjeta de crédito. Sin contratos. Si decidís cancelar, te llevás tus datos en formato JSON sin cargos ocultos.
+          </p>
+        </ScrollReveal>
+
+        <ScrollReveal direction="scale" delay={150}>
+          <div className="mb-12">
+            <Button variant="glow" size="lg" className="px-10 py-4 shadow-xl shadow-blue-500/30" onClick={handleAuthRedirect}>
+              Crear cuenta familiar (gratis)
+            </Button>
+          </div>
+        </ScrollReveal>
+
+        {/* Perks list */}
+        <ScrollReveal direction="up" delay={250}>
+          <ul className="flex flex-col sm:flex-row justify-center items-center gap-6 sm:gap-10 text-sm text-blue-200">
+            {perks.map((p) => (
+              <li key={p} className="flex items-center gap-2">
+                <span className="text-emerald-400 font-bold">✓</span>
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+        </ScrollReveal>
+      </div>
+
+      {/* Top wavy divider to blend with white content */}
+      <div className="absolute top-0 left-0 w-full overflow-hidden leading-none z-10">
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="relative block w-full h-10 text-white fill-current">
+          <path d="M0,0 C150,90 350,120 600,90 C850,60 1050,90 1200,0 L1200,120 L0,120 Z" />
+        </svg>
       </div>
     </section>
   );

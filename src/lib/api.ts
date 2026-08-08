@@ -3,21 +3,32 @@
  *
  * Handles all HTTP communication with the backend server.
  * Automatically attaches Supabase auth tokens.
+ *
+ * PATH CONVENTION: All paths MUST start with /api/ — the normalizePath()
+ * function strips /api/ when in Vercel production (where API_BASE = /api),
+ * so the final URL is always correct in both dev and prod.
  */
 
 import { supabase } from './supabase';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
+import { localDB, type StorageMode } from './localDatabase';
+import { syncEngine } from './syncEngine';
 
-const API_BASE_URL = import.meta.env.MODE === 'production' 
-  ? '/api' 
-  : (import.meta.env.VITE_API_URL || 'http://localhost:3001');
+// Dev: http://localhost:3002 | Prod: /api (Vercel routes /api/* → serverless fn)
+const API_BASE_URL = import.meta.env.MODE === 'production'
+  ? '/api'
+  : (import.meta.env.VITE_API_URL || 'http://localhost:3002');
 
+/**
+ * In production, API_BASE_URL is already '/api', so paths like '/api/auth/login'
+ * would become '/api/api/auth/login'. We strip the leading '/api' from the path.
+ * In dev, API_BASE_URL is 'http://localhost:3002' so we keep '/api/auth/login' as-is.
+ */
 function normalizePath(path: string): string {
   if (import.meta.env.MODE === 'production' && path.startsWith('/api/')) {
-    return path.slice(4);
+    return path.slice(4); // '/api/auth/login' → '/auth/login', then prepended with '/api' → '/api/auth/login' ✓
   }
-
   return path;
 }
 
@@ -240,7 +251,7 @@ export async function request<T = unknown>(
   if (method === 'GET' && reqOptions?.cache !== false) {
     const cacheKey = `${method}:${path}:${JSON.stringify(reqOptions?.queryParams || {})}`;
     const cached = apiCache.get(cacheKey);
-    
+
     if (cached && Date.now() - cached.timestamp < (reqOptions?.cacheTTL || CACHE_TTL)) {
       console.log(`[API] Cache hit for ${path}`);
       return {
@@ -257,7 +268,7 @@ export async function request<T = unknown>(
       if (reqOptions?.tenantId) {
         headers['X-Tenant-ID'] = reqOptions.tenantId;
       }
-      
+
       // Build URL with query params
       const normalizedPath = normalizePath(path);
       let url = `${API_BASE_URL}${normalizedPath}`;
@@ -336,7 +347,7 @@ export async function request<T = unknown>(
       };
     } catch (error) {
       lastError = error instanceof Error ? error : new Error('Unknown error');
-      
+
       // Retry on network errors with exponential backoff
       if (attempt < maxRetries) {
         const backoffMs = Math.min(1000 * Math.pow(2, attempt), 5000);
@@ -369,29 +380,29 @@ export async function request<T = unknown>(
 
 export const authApi = {
   register: (email: string, password: string, displayName?: string) =>
-    request<{ user: any; session: any }>('POST', '/auth/register', {
+    request<{ user: any; session: any }>('POST', '/api/auth/register', {
       email,
       password,
       displayName,
     }),
 
   login: (email: string, password: string) =>
-    request<{ user: any; session: any }>('POST', '/auth/login', {
+    request<{ user: any; session: any }>('POST', '/api/auth/login', {
       email,
       password,
     }),
 
-  me: () => request<{ user: any }>('GET', '/auth/me'),
+  me: () => request<{ user: any }>('GET', '/api/auth/me'),
 
-  logout: () => request<{ message: string }>('POST', '/auth/logout'),
+  logout: () => request<{ message: string }>('POST', '/api/auth/logout'),
 
-  refresh: () => request<{ session: any }>('POST', '/auth/refresh'),
+  refresh: () => request<{ session: any }>('POST', '/api/auth/refresh'),
 };
 
 // ─── Organizations API ──────────────────────────────────────────────────────
 
 export const organizationsApi = {
-  list: () => request<{ organizations: Organization[] }>('GET', '/organizations'),
+  list: () => request<{ organizations: Organization[] }>('GET', '/api/organizations'),
 
   get: (id: string) =>
     request<{ organization: Organization }>('GET', `/api/organizations/${id}`),
@@ -405,7 +416,7 @@ export const organizationsApi = {
     country?: string;
     timezone?: string;
     settings?: Record<string, unknown>;
-  }) => request<{ organization: Organization }>('POST', '/organizations', data),
+  }) => request<{ organization: Organization }>('POST', '/api/organizations', data),
 
   update: (id: string, data: Partial<Organization>) =>
     request<{ organization: Organization }>('PUT', `/api/organizations/${id}`, data),
@@ -432,7 +443,7 @@ export const organizationsApi = {
 // ─── Devices API ────────────────────────────────────────────────────────────
 
 export const devicesApi = {
-  list: () => request<{ devices: Device[] }>('GET', '/devices'),
+  list: () => request<{ devices: Device[] }>('GET', '/api/devices'),
 
   get: (id: string) => request<{ device: Device }>('GET', `/api/devices/${id}`),
 
@@ -440,7 +451,7 @@ export const devicesApi = {
     deviceId: string;
     deviceName?: string;
     deviceType?: string;
-  }) => request<{ device: Device }>('POST', '/devices/register', data),
+  }) => request<{ device: Device }>('POST', '/api/devices/register', data),
 
   update: (id: string, data: Partial<Device>) =>
     request<{ device: Device }>('PUT', `/api/devices/${id}`, data),
@@ -467,12 +478,12 @@ export const devicesApi = {
 // ─── Child Devices API (for enforcement on minors' devices) ─────────────────────
 
 export const childDevicesApi = {
-  list: () => request<{ devices: ChildDevice[]; total: number }>('GET', '/child-devices/list'),
+  list: () => request<{ devices: ChildDevice[]; total: number }>('GET', '/api/child-devices/list'),
 
   get: (id: string) => request<{ device: ChildDevice }>('GET', `/api/child-devices/${id}`),
 
   linkByCode: (registrationCode: string) =>
-    request<{ device: ChildDevice; message: string }>('POST', '/child-devices/link-by-code', {
+    request<{ device: ChildDevice; message: string }>('POST', '/api/child-devices/link-by-code', {
       registration_code: registrationCode,
     }),
 
@@ -509,7 +520,6 @@ export const childDevicesApi = {
       message: string;
     }>('POST', `/api/child-devices/${id}/add-extra-time`),
 
-  // Encolar un comando real al agente Rust (pause | resume | set_curfew | unlock)
   enqueueCommand: (
     deviceId: string,
     type: 'pause' | 'resume' | 'set_curfew' | 'unlock',
@@ -520,7 +530,6 @@ export const childDevicesApi = {
       params,
     }),
 
-  // Listar últimos comandos de un dispositivo (para mostrar estado de ack)
   listCommands: (deviceId: string, limit = 10) =>
     request<{
       device_id: string;
@@ -537,7 +546,7 @@ export const swarmApi = {
   getDecisions: (tenantId?: string) =>
     request<{ tenant_id: string; decisions: SwarmDecision[] }>(
       'GET',
-      '/swarm/decisions',
+      '/api/swarm/decisions',
       undefined,
       tenantId ? { tenantId } : undefined
     ),
@@ -553,7 +562,7 @@ export const swarmApi = {
   getAutonomy: (tenantId?: string) =>
     request<{ tenant_id: string; level: SwarmAutonomyLevel; description?: string }>(
       'GET',
-      '/swarm/autonomy',
+      '/api/swarm/autonomy',
       undefined,
       tenantId ? { tenantId } : undefined
     ),
@@ -585,7 +594,7 @@ export const swarmApi = {
   ) =>
     request<{ decisions?: SwarmDecision[] }>(
       'POST',
-      '/swarm/dispatch',
+      '/api/swarm/dispatch',
       event,
       tenantId ? { tenantId } : undefined
     ),
@@ -594,108 +603,108 @@ export const swarmApi = {
 // ─── Health Check ───────────────────────────────────────────────────────────
 
 export const healthApi = {
-  check: () => request<{ status: string; services: any }>('GET', '/health'),
-  metrics: () => request<{ timestamp: string; rust_sidecar: any; node: any }>('GET', '/metrics'),
+  check: () => request<{ status: string; services: any }>('GET', '/api/health'),
+  metrics: () => request<{ timestamp: string; rust_sidecar: any; node: any }>('GET', '/api/metrics'),
 };
 
 // ─── Simulator API ──────────────────────────────────────────────────────────
 
 export const simulatorApi = {
-  getState: () => request<{ state: any }>('GET', '/simulator/state'),
-  updateState: (updates: any) => request<{ state: any }>('PUT', '/simulator/state', updates),
-  initialize: () => request<{ message: string; state: any }>('POST', '/simulator/state/initialize'),
+  getState: () => request<{ state: any }>('GET', '/api/simulator/state'),
+  updateState: (updates: any) => request<{ state: any }>('PUT', '/api/simulator/state', updates),
+  initialize: () => request<{ message: string; state: any }>('POST', '/api/simulator/state/initialize'),
 
-  getMembers: () => request<{ members: any[] }>('GET', '/simulator/members'),
+  getMembers: () => request<{ members: any[] }>('GET', '/api/simulator/members'),
   updateMember: (id: string, updates: any) =>
     request<{ member: any }>('PUT', `/api/simulator/members/${id}`, updates),
 
   getTransactions: (limit?: number) =>
     request<{ transactions: any[] }>('GET', `/api/simulator/transactions?limit=${limit || 50}`),
 
-  getChallenges: () => request<{ challenges: any[] }>('GET', '/simulator/challenges'),
+  getChallenges: () => request<{ challenges: any[] }>('GET', '/api/simulator/challenges'),
   createChallenge: (data: {
     title: string;
     description?: string;
     xp_reward?: number;
     duration_days?: number;
     category?: string;
-  }) => request<{ challenge: any }>('POST', '/simulator/challenges', data),
+  }) => request<{ challenge: any }>('POST', '/api/simulator/challenges', data),
   updateChallenge: (id: string, updates: any) =>
     request<{ challenge: any }>('PUT', `/api/simulator/challenges/${id}`, updates),
   deleteChallenge: (id: string) =>
     request<{ message: string }>('DELETE', `/api/simulator/challenges/${id}`),
 
-  getHabits: () => request<{ habits: any[] }>('GET', '/simulator/habits'),
+  getHabits: () => request<{ habits: any[] }>('GET', '/api/simulator/habits'),
   claimHabit: (id: string) =>
     request<{ habit: any }>('POST', `/api/simulator/habits/${id}/claim`),
-  resetHabits: () => request<{ message: string }>('POST', '/simulator/habits/reset'),
+  resetHabits: () => request<{ message: string }>('POST', '/api/simulator/habits/reset'),
 
-  getRewards: () => request<{ rewards: any[] }>('GET', '/simulator/rewards'),
+  getRewards: () => request<{ rewards: any[] }>('GET', '/api/simulator/rewards'),
   createReward: (title: string, cost: number) =>
-    request<{ reward: any }>('POST', '/simulator/rewards', { title, cost }),
+    request<{ reward: any }>('POST', '/api/simulator/rewards', { title, cost }),
   approveReward: (id: string) =>
     request<{ reward: any }>('POST', `/api/simulator/rewards/${id}/approve`),
 
-  getMessages: () => request<{ messages: any[] }>('GET', '/simulator/messages'),
+  getMessages: () => request<{ messages: any[] }>('GET', '/api/simulator/messages'),
   createMessage: (data: {
     sender_role: 'padre' | 'hijo';
     title: string;
     text: string;
     badge?: string;
     coin_bonus?: number;
-  }) => request<{ message: any }>('POST', '/simulator/messages', data),
+  }) => request<{ message: any }>('POST', '/api/simulator/messages', data),
   claimMessageCoins: (id: string) =>
     request<{ message: any }>('POST', `/api/simulator/messages/${id}/claim`),
 
-  getQuests: () => request<{ quests: any[] }>('GET', '/simulator/quests'),
+  getQuests: () => request<{ quests: any[] }>('GET', '/api/simulator/quests'),
   updateQuest: (id: string, updates: any) =>
     request<{ quest: any }>('PUT', `/api/simulator/quests/${id}`, updates),
   completeQuest: (id: string, xp_reward?: number, coins_reward?: number) =>
     request<{ quest: any }>('POST', `/api/simulator/quests/${id}/complete`, { xp_reward, coins_reward }),
 
-  getMedals: () => request<{ medals: any[] }>('GET', '/simulator/medals'),
+  getMedals: () => request<{ medals: any[] }>('GET', '/api/simulator/medals'),
   claimMedal: (id: string) =>
     request<{ medal: any }>('POST', `/api/simulator/medals/${id}/claim`),
+  progressMedal: (id: string) =>
+    request<{ medal: any }>('POST', `/api/simulator/medals/${id}/progress`),
+  replyToMessage: (id: string, reply: string) =>
+    request<{ message: any }>('POST', `/api/simulator/messages/${id}/reply`, { reply }),
 };
 
 // ─── Gamification API ───────────────────────────────────────────────────────
 
 export const gamificationApi = {
-  // Get current gamification state
-  getState: (deviceId?: string) => 
-    request<{ state: any }>('GET', '/simulator/state'),
-  
-  // Get gamification rules
-  getRules: () => 
-    request<{ rules: any }>('GET', '/gamification/rules'),
-  
-  // Get leaderboard
-  getLeaderboard: () => 
-    request<{ leaderboard: any[] }>('GET', '/gamification/leaderboard'),
-  
-  // Report gamification event (usually called by device agent, but available for manual testing)
+  getState: (_deviceId?: string) =>
+    request<{ state: any }>('GET', '/api/simulator/state'),
+
+  getRules: () =>
+    request<{ rules: any }>('GET', '/api/gamification/rules'),
+
+  getLeaderboard: () =>
+    request<{ leaderboard: any[] }>('GET', '/api/gamification/leaderboard'),
+
   reportEvent: (data: {
     device_id: string;
     event_type: 'screen_time_respected' | 'curfew_complied' | 'healthy_break_taken' | 'content_filtered' | 'positive_behavior';
     timestamp: string;
     data?: Record<string, any>;
-  }) => request<{ success: boolean; reward_applied: boolean; xp_rewarded?: number; coins_rewarded?: number }>('POST', '/gamification/events', data),
-  
-  // Get device-specific gamification data
+  }) => request<{ success: boolean; reward_applied: boolean; xp_rewarded?: number; coins_rewarded?: number }>('POST', '/api/gamification/events', data),
+
   getDeviceData: (deviceId: string) =>
-    request<{ data: any }>('GET', `/gamification/device/${deviceId}`),
+    request<{ data: any }>('GET', `/api/gamification/device/${deviceId}`),
+
   claimMessage: (id: string) =>
     request<{ message: any }>('POST', `/api/simulator/messages/${id}/claim`),
   replyToMessage: (id: string, reply: string) =>
     request<{ message: any }>('POST', `/api/simulator/messages/${id}/reply`, { reply }),
 
-  getQuests: () => request<{ quests: any[] }>('GET', '/simulator/quests'),
+  getQuests: () => request<{ quests: any[] }>('GET', '/api/simulator/quests'),
   updateQuest: (id: string, updates: any) =>
     request<{ quest: any }>('PUT', `/api/simulator/quests/${id}`, updates),
   completeQuest: (id: string, xp_reward?: number, coins_reward?: number) =>
     request<{ quest: any }>('POST', `/api/simulator/quests/${id}/complete`, { xp_reward, coins_reward }),
 
-  getMedals: () => request<{ medals: any[] }>('GET', '/simulator/medals'),
+  getMedals: () => request<{ medals: any[] }>('GET', '/api/simulator/medals'),
   progressMedal: (id: string) =>
     request<{ medal: any }>('POST', `/api/simulator/medals/${id}/progress`),
   claimMedal: (id: string) =>
@@ -711,7 +720,7 @@ export const paymentsApi = {
     tiers: Array<{ minSeats: number; maxSeats: number | null; usdMonthlyPerSeat: number; discountPct: number; name: string }>;
     supportedCurrencies: string[];
     supportedSegments: string[];
-  }>('GET', '/payments/config'),
+  }>('GET', '/api/payments/config'),
 
   createSubscriptionPlan: (data: {
     reason: string;
@@ -724,33 +733,32 @@ export const paymentsApi = {
     clientName: string;
     segment: AppSegmentType;
     taxId?: string;
-  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/payments/subscription-plan', data),
+  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/api/payments/subscription-plan', data),
 
   createCheckout: (data: {
     items: Array<{ title: string; quantity: number; unitPrice: number; currencyId: string }>;
     payerEmail: string;
     externalReference?: string;
-  }) => request<{ success: boolean; preference: any }>('POST', '/payments/checkout', data),
+  }) => request<{ success: boolean; preference: any }>('POST', '/api/payments/checkout', data),
 
-  getSubscriptionStatus: (externalReference?: string) => 
-    request<{ exists: boolean; subscription: any }>('GET', '/payments/subscription/status', undefined, {
+  getSubscriptionStatus: (externalReference?: string) =>
+    request<{ exists: boolean; subscription: any }>('GET', '/api/payments/subscription/status', undefined, {
       ...(externalReference ? { queryParams: { external_reference: externalReference } } : {}),
     }),
 
-  /** Suscripción familiar Premium — MercadoPago preapproval */
   createFamilySubscription: (data: {
     payerEmail: string;
     billingCycle: 'monthly' | 'annual';
     totalAmount: number;
     currency: string;
     externalReference?: string;
-  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/payments/family-subscription', data),
+  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/api/payments/family-subscription', data),
 };
 
 // ─── Stripe API (International / USD) ──────────────────────────────────────
 
 export const stripeApi = {
-  getConfig: () => request<{ configured: boolean; simulationMode: boolean; publishableKey: string; tiers: any[]; trialDays: number }>('GET', '/stripe/config'),
+  getConfig: () => request<{ configured: boolean; simulationMode: boolean; publishableKey: string; tiers: any[]; trialDays: number }>('GET', '/api/stripe/config'),
 
   createCheckout: (data: {
     customerEmail: string;
@@ -759,10 +767,10 @@ export const stripeApi = {
     billingCycle?: 'monthly' | 'annual';
     externalReference?: string;
     metadata?: Record<string, string>;
-  }) => request<{ success: boolean; session: { id: string; url: string; externalReference: string }; pricing: any }>('POST', '/stripe/checkout', data),
+  }) => request<{ success: boolean; session: { id: string; url: string; externalReference: string }; pricing: any }>('POST', '/api/stripe/checkout', data),
 
   createPortalSession: (customerEmail?: string) =>
-    request<{ success: boolean; url: string }>('POST', '/stripe/portal', customerEmail ? { customerEmail } : {}),
+    request<{ success: boolean; url: string }>('POST', '/api/stripe/portal', customerEmail ? { customerEmail } : {}),
 
   getSubscriptionStatus: (externalReference: string) =>
     request<{ exists: boolean; subscription: any }>('GET', `/api/stripe/subscription?externalReference=${encodeURIComponent(externalReference)}`),
@@ -772,13 +780,13 @@ export const stripeApi = {
 
 export const whiteLabelApi = {
   getConfig: (tenantId: string) =>
-    request<{ exists: boolean; config: any }>('GET', '/white-label/config', undefined, { tenantId }),
+    request<{ exists: boolean; config: any }>('GET', '/api/white-label/config', undefined, { tenantId }),
 
   createConfig: (data: Record<string, unknown>, tenantId: string) =>
-    request<{ success: boolean; config: any }>('POST', '/white-label/config', data, { tenantId }),
+    request<{ success: boolean; config: any }>('POST', '/api/white-label/config', data, { tenantId }),
 
   updateConfig: (data: Record<string, unknown>, tenantId: string) =>
-    request<{ success: boolean; config: any }>('PUT', '/white-label/config', data, { tenantId }),
+    request<{ success: boolean; config: any }>('PUT', '/api/white-label/config', data, { tenantId }),
 
   lookupByDomain: (host: string) =>
     request<{ found: boolean; brand: any }>('GET', `/api/white-label/config/domain?host=${encodeURIComponent(host)}`),
@@ -788,13 +796,13 @@ export const whiteLabelApi = {
 
 export const analyticsApi = {
   trackEvent: (event: string, properties?: Record<string, unknown>, distinctId?: string) =>
-    request<{ tracked: boolean }>('POST', '/analytics/event', { event, distinctId, properties }),
+    request<{ tracked: boolean }>('POST', '/api/analytics/event', { event, distinctId, properties }),
 
   identify: (properties: Record<string, unknown>, distinctId?: string) =>
-    request<{ identified: boolean }>('POST', '/analytics/identify', { distinctId, properties }),
+    request<{ identified: boolean }>('POST', '/api/analytics/identify', { distinctId, properties }),
 
   getConversionMetrics: () =>
-    request<{ funnel: any; byProvider: any }>('GET', '/analytics/conversion'),
+    request<{ funnel: any; byProvider: any }>('GET', '/api/analytics/conversion'),
 };
 
 // ─── Consent API (GDPR Compliance) ────────────────────────────────────────
@@ -823,22 +831,22 @@ export interface ConsentStatusResponse {
 
 export const consentApi = {
   status: () =>
-    request<ConsentStatusResponse>('GET', '/consent/status'),
+    request<ConsentStatusResponse>('GET', '/api/consent/status'),
 
   accept: (consentType: string, documentVersion: string, additionalMetadata?: Record<string, any>) =>
-    request<{ message: string; consent: ConsentRecord }>('POST', '/consent/accept', {
+    request<{ message: string; consent: ConsentRecord }>('POST', '/api/consent/accept', {
       consentType,
       documentVersion,
       additionalMetadata,
     }),
 
   revoke: (consentType: string) =>
-    request<{ message: string; consent: ConsentRecord }>('POST', '/consent/revoke', {
+    request<{ message: string; consent: ConsentRecord }>('POST', '/api/consent/revoke', {
       consentType,
     }),
 
   oppose: (consentType: string, reason?: string) =>
-    request<{ message: string; consent: ConsentRecord }>('POST', '/consent/oppose', {
+    request<{ message: string; consent: ConsentRecord }>('POST', '/api/consent/oppose', {
       consentType,
       reason,
     }),
@@ -891,14 +899,14 @@ export interface CarbonReport {
 
 export const carbonApi = {
   getCredentials: () =>
-    request<{ credentials: CarbonCredentials }>('GET', '/carbon/credentials'),
+    request<{ credentials: CarbonCredentials }>('GET', '/api/carbon/credentials'),
 
   createCredits: (data: {
     co2_avoided_kg: number;
     source?: string;
     verification_data?: Record<string, any>;
   }) =>
-    request<{ transaction: CarbonTransaction; credits_earned: number }>('POST', '/carbon/credits', data),
+    request<{ transaction: CarbonTransaction; credits_earned: number }>('POST', '/api/carbon/credits', data),
 
   getTransactions: (params?: { limit?: number; offset?: number; type?: string }) =>
     request<{ transactions: CarbonTransaction[] }>(
@@ -907,7 +915,7 @@ export const carbonApi = {
     ),
 
   getReport: (period: '7d' | '30d' | '90d' = '30d') =>
-    request<{ report: CarbonReport }>(`GET`, `/api/carbon/report?period=${period}`),
+    request<{ report: CarbonReport }>('GET', `/api/carbon/report?period=${period}`),
 
   verify: (data: {
     organization_id: string;
@@ -915,7 +923,7 @@ export const carbonApi = {
   }) =>
     request<{ verified: boolean; verified_at: string; credits_verified: number }>(
       'POST',
-      '/carbon/verify',
+      '/api/carbon/verify',
       data
     ),
 };
@@ -935,18 +943,18 @@ export interface DeletionRequest {
 
 export const meApi = {
   export: () =>
-    request<Record<string, any>>('GET', '/me/export'),
+    request<Record<string, any>>('GET', '/api/me/export'),
 
   requestDeletion: (reason?: string) =>
-    request<{ message: string; deletionRequest: DeletionRequest }>('POST', '/me/request-deletion', {
+    request<{ message: string; deletionRequest: DeletionRequest }>('POST', '/api/me/request-deletion', {
       reason,
     }),
 
   deletionStatus: () =>
-    request<{ hasActiveRequest: boolean; deletionRequest: DeletionRequest | null }>('GET', '/me/deletion-status'),
+    request<{ hasActiveRequest: boolean; deletionRequest: DeletionRequest | null }>('GET', '/api/me/deletion-status'),
 
   cancelDeletion: () =>
-    request<{ message: string }>('POST', '/me/cancel-deletion'),
+    request<{ message: string }>('POST', '/api/me/cancel-deletion'),
 };
 
 // ─── Screen Time API ───────────────────────────────────────────────────────────
@@ -1005,7 +1013,7 @@ export const screenTimeApi = {
     active_window?: string;
     app_name?: string;
   }) =>
-    request<{ success: boolean; session_id: string; message: string }>('POST', '/screen-time/session', {
+    request<{ success: boolean; session_id: string; message: string }>('POST', '/api/screen-time/session', {
       device_id: deviceId,
       ...session,
     }),
@@ -1069,7 +1077,7 @@ export const schoolsApi = {
     contactEmail: string;
     contactPhone?: string;
   }) =>
-    request<{ institution: SchoolInstitution }>('POST', '/schools/institutions', data),
+    request<{ institution: SchoolInstitution }>('POST', '/api/schools/institutions', data),
 
   createClassroom: (data: {
     institutionId: string;
@@ -1077,7 +1085,7 @@ export const schoolsApi = {
     grade?: string;
     subject?: string;
   }) =>
-    request<{ classroom: SchoolClassroom }>('POST', '/schools/classrooms', data),
+    request<{ classroom: SchoolClassroom }>('POST', '/api/schools/classrooms', data),
 };
 
 // ─── Enterprise Metrics API ─────────────────────────────────────────────────────
@@ -1140,18 +1148,47 @@ export const enterpriseMetricsApi = {
     request<EnterpriseCompliance>('GET', `/api/enterprise-metrics/${organizationId}/compliance`),
 };
 
+// ─── Downloads API ─────────────────────────────────────────────────────────────
+
+export const downloadsApi = {
+  getAvailable: () =>
+    request<{
+      success: boolean;
+      data: {
+        version: string;
+        released_at: string;
+        platforms: Record<string, any>;
+      };
+    }>('GET', '/api/downloads/info'),
+};
+
+
+export const privacyApi = {
+  getStorageMode: (): StorageMode => localDB.getStorageMode(),
+  setStorageMode: (mode: StorageMode): void => localDB.setStorageMode(mode),
+  forceSync: (): Promise<void> => syncEngine.forceSync(),
+  subscribeSyncStatus: (listener: (status: any) => void) => syncEngine.subscribe(listener),
+};
+
 export default {
   auth: authApi,
   organizations: organizationsApi,
   devices: devicesApi,
+  childDevices: childDevicesApi,
   swarm: swarmApi,
   health: healthApi,
   simulator: simulatorApi,
+  gamification: gamificationApi,
   payments: paymentsApi,
+  stripe: stripeApi,
+  whiteLabel: whiteLabelApi,
+  analytics: analyticsApi,
   consent: consentApi,
   me: meApi,
   carbon: carbonApi,
   screenTime: screenTimeApi,
   schools: schoolsApi,
   enterpriseMetrics: enterpriseMetricsApi,
+  downloads: downloadsApi,
+  privacy: privacyApi,
 };

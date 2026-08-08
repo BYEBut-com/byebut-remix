@@ -1,0 +1,26 @@
+{
+  "name": "ByeBut - Bienestar Digital Familiar",
+  "short_name": "ByeBut",
+  "description": "Control parental respetuoso y bienestar digital para familias. Local-First, privado y cifrado E2E.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#3b82f6",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/byebut-icon-official.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/byebut-icon-official.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["parenting", "wellness", "productivity"],
+  "lang": "es"
+}

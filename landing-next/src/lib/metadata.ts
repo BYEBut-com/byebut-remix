@@ -12,22 +12,25 @@ export const siteMetadata: Metadata = {
 
   // ── Básico ──────────────────────────────────────────────────────────────
   title: {
-    default: "ByeBut - Bienestar digital familiar | LocalFirst, privacidad por diseño",
+    default: "ByeBut - Transformación de hábitos digitales + sustentabilidad",
     template: "%s | ByeBut",
   },
   description:
-    "Control parental donde TÚ controlas qué datos compartir. Privacidad por diseño. Para padres que quieren acompañar, no espiar. MVP beta disponible hoy.",
+    "Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para familias, escuelas y empresas. Reduce tu tiempo de pantalla y tu impacto ambiental.",
   keywords: [
+    "transformación de hábitos digitales",
+    "sustentabilidad digital",
+    "bienestar digital",
     "control parental",
-    "privacidad digital",
-    "localfirst",
-    "bienestar digital familiar",
+    "tiempo de pantalla",
+    "gamificación",
+    "huella digital",
+    "impacto ambiental",
     "familias",
-    "GDPR",
-    "datos menores",
-    "monitoreo infantil",
-    "e2e encryption",
-    "parental control",
+    "escuelas",
+    "empresas",
+    "localfirst",
+    "privacidad digital",
   ],
   authors: [{ name: "ByeBut Remix", url: BASE_URL }],
   creator: "ByeBut Remix",
@@ -58,15 +61,15 @@ export const siteMetadata: Metadata = {
     url: BASE_URL,
     siteName: "ByeBut",
     locale: "es_UY",
-    title: "ByeBut - Bienestar digital familiar sin comprometer privacidad",
+    title: "ByeBut - Transformación de hábitos digitales + sustentabilidad ambiental",
     description:
-      "Control parental donde TÚ controlas qué datos compartir. Privacidad por diseño. Para padres que quieren acompañar, no espiar.",
+      "Plataforma de transformación de hábitos digitales y sustentabilidad ambiental. Gamificación + enforcement técnico para reducir tiempo de pantalla e impacto ambiental.",
     images: [
       {
         url: "/og-image.svg",
         width: 1200,
         height: 630,
-        alt: "ByeBut — Bienestar digital familiar, privacidad por diseño",
+        alt: "ByeBut — Transformación de hábitos digitales y sustentabilidad ambiental",
       },
     ],
   },
@@ -76,9 +79,9 @@ export const siteMetadata: Metadata = {
     card: "summary_large_image",
     site: "@byebut",
     creator: "@byebut",
-    title: "ByeBut - Bienestar digital familiar",
+    title: "ByeBut - Transformación de hábitos digitales + sustentabilidad",
     description:
-      "Donde TÚ controlas qué datos compartir. Privacidad por diseño. MVP beta disponible hoy.",
+      "Reduce tu tiempo de pantalla y tu impacto ambiental con gamificación y enforcement técnico.",
     images: ["/og-image.svg"],
   },
 

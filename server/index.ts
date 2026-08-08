@@ -83,7 +83,7 @@ if (!secretManager.initialize()) {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3002;
+const PORT = process.env.PORT || 3002; // Backend runs on port 3002 (frontend on 3000, Rust on 8080, Go on 8081)
 const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
 
 // ─── Seguridad: Helmet (headers HTTP seguros) ─────────────────────────────

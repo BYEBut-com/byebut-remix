@@ -85,7 +85,7 @@ npm run local:start:win
 # Terminal 1: Rust sidecar (port 8080)
 npm run local:rust
 
-# Terminal 2: Backend server (port 3001)
+# Terminal 2: Backend server (port 3002)
 npm run local:server
 
 # Terminal 3: Frontend (port 3000)
@@ -117,7 +117,7 @@ npm run staging:stop
 ```
 Frontend (React + TypeScript, port 3000)
     ↓
-Backend (Node.js + Express, port 3001)
+Backend (Node.js + Express, port 3002)
     ↓
 Rust Sidecar (Actix-web, port 8080)
     ↓

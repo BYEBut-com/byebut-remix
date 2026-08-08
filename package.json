@@ -4,9 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "vite",
     "dev:server": "node --import tsx server/index.ts",
-    "dev:all": "concurrently \"npm run dev\" \"npm run dev:server\"",
+    "clean:ports": "node scripts/clean-ports.js",
+    "dev:all": "npm run clean:ports && concurrently \"npm run dev\" \"npm run dev:server\"",
     "build": "vite build",
     "build:analyze": "vite build --mode production && npx vite-bundle-visualizer",
     "build:production": "vite build --mode production",

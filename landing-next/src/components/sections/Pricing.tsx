@@ -1,94 +1,196 @@
+"use client";
+
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
+
+const freeFeatures = [
+  "1 dispositivo móvil",
+  "Almacenamiento 100% local",
+  "Límites de tiempo básicos",
+  "Reportes locales simples",
+  "Sin conexión a internet requerida",
+];
 
 const familyFeatures = [
-  "Hasta 5 dispositivos",
-  "Sincronización E2E (Q4)",
-  "Todas las features",
-  "Curfew dinámico",
-  "Analytics local",
-  "CO₂ tracking",
-  "Soporte por email",
-  "30 días gratis",
+  "Hasta 5 dispositivos activos",
+  "Sincronización E2E (cifrada)",
+  "Curfew dinámico flexible",
+  "Monitoreo de hábitos inteligente",
+  "Seguimiento de huella CO₂",
+  "Soporte prioritario por email",
+  "30 días de prueba sin cargo",
 ];
 
 const institutionalFeatures = [
-  "Deployment on-premise",
-  "Dashboard agregado anónimo",
-  "SSO / SAML",
-  "Onboarding personalizado",
-  "SLA prioritario",
-  "Soporte 24/7",
-  "Análisis de cohortes",
-  "Reportes personalizados",
+  "Despliegue on-premise flexible",
+  "Dashboards agregados anónimos",
+  "Integración SSO / SAML",
+  "Capacitación & Onboarding",
+  "Acuerdo de SLA personalizado",
+  "Soporte técnico 24/7",
+  "Análisis avanzado de cohortes",
 ];
 
 export function Pricing() {
+  const [isAnnual, setIsAnnual] = useState(false);
+
+  const handleAuthRedirect = () => {
+    const appUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? 'http://localhost:3000/auth'
+      : '/auth';
+    window.location.href = appUrl;
+  };
+
   return (
-    <section id="pricing" className="py-20 bg-gray-50">
-      <div className="max-w-6xl mx-auto px-5">
-        <h2 className="text-4xl font-bold text-center mb-4">
-          Transparente. Sin sorpresas. Sin vender tus datos.
-        </h2>
-        <p className="text-center text-gray-500 text-lg mb-12 max-w-xl mx-auto">
-          Cobramos para <strong>no tener que monetizar tus datos</strong>.
-          <br />
-          <strong className="text-emerald-600">
-            MVP actual: Beta gratis | Proyección Q4 2026: break-even Q2 2027
-          </strong>
-        </p>
+    <section id="pricing" className="py-24 bg-slate-50 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute top-[30%] left-[5%] w-[350px] h-[350px] bg-blue-500/5 rounded-full blur-[90px]" />
+      <div className="absolute bottom-[20%] right-[5%] w-[400px] h-[400px] bg-violet-500/5 rounded-full blur-[110px]" />
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-7 max-w-3xl mx-auto">
-          {/* Plan Familiar */}
-          <div className="bg-white border-2 border-gray-200 rounded-xl p-10 text-center">
-            <h3 className="text-2xl font-bold mb-4">Plan Familiar (Q4 2026)</h3>
-            <div className="text-4xl font-bold text-blue-500 mb-2">
-              $7
-              <span className="text-base text-gray-500 font-normal">/mes</span>
-            </div>
-            <p className="text-gray-500 mb-7">o $70/año (2 meses gratis)</p>
-
-            <ul className="text-left space-y-0 mb-7">
-              {familyFeatures.map((f) => (
-                <li
-                  key={f}
-                  className="py-2.5 border-b border-gray-100 text-sm text-gray-600 before:content-['✓_'] before:text-emerald-500 before:font-bold"
-                >
-                  {f}
-                </li>
-              ))}
-            </ul>
-
-            <Button className="w-full mt-2">Acceso beta (hoy gratis)</Button>
-          </div>
-
-          {/* Plan Institucional — Próximamente */}
-          <div className="bg-white border-2 border-blue-500 rounded-xl p-10 text-center shadow-blue-100 shadow-lg scale-105">
-            <h3 className="text-2xl font-bold mb-4">Plan Institucional</h3>
-            <div className="text-2xl font-bold text-gray-400 mb-2">
-              Próximamente
-            </div>
-            <p className="text-gray-500 mb-7">Para escuelas y empresas</p>
-
-            <ul className="text-left space-y-0 mb-7">
-              {institutionalFeatures.map((f) => (
-                <li
-                  key={f}
-                  className="py-2.5 border-b border-gray-100 text-sm text-gray-600 before:content-['✓_'] before:text-emerald-500 before:font-bold"
-                >
-                  {f}
-                </li>
-              ))}
-            </ul>
-
-            <button
-              disabled
-              aria-disabled="true"
-              className="w-full mt-2 px-6 py-3 rounded-lg border-2 border-gray-300 text-gray-400 font-semibold cursor-not-allowed bg-white"
-            >
-              Disponible Q1 2027
-            </button>
-          </div>
+      <div className="max-w-6xl mx-auto px-5 relative z-10">
+        
+        {/* Header */}
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <ScrollReveal direction="up">
+            <span className="text-blue-600 font-extrabold uppercase tracking-wider text-xs bg-blue-50 px-3 py-1.5 rounded-md">
+              Planes Flexibles
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 mb-4">
+              Transparente. Sin vender tus datos.
+            </h2>
+            <p className="text-lg text-slate-500">
+              Cobramos un precio justo para <strong className="text-slate-800 font-semibold">no tener que monetizar tu información</strong>.
+            </p>
+          </ScrollReveal>
         </div>
+
+        {/* Toggle Billing switch */}
+        <ScrollReveal direction="up" delay={150} className="flex justify-center items-center gap-4 mb-16">
+          <span className={`text-sm font-bold ${!isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
+            Pago Mensual
+          </span>
+          <button
+            onClick={() => setIsAnnual(!isAnnual)}
+            className="w-14 h-8 bg-blue-600 rounded-full p-1 cursor-pointer transition-all duration-300 relative border-none"
+            aria-label="Alternar facturación anual"
+            aria-pressed={isAnnual}
+          >
+            <div className={`w-6 h-6 bg-white rounded-full transition-transform duration-300 shadow-md ${isAnnual ? "translate-x-6" : "translate-x-0"}`} />
+          </button>
+          <span className={`text-sm font-bold flex items-center gap-2 ${isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
+            Pago Anual
+            <span className="px-2 py-0.5 text-3xs font-extrabold text-emerald-600 bg-emerald-100/75 rounded-full uppercase tracking-wider">
+              Ahorrá 29%
+            </span>
+          </span>
+        </ScrollReveal>
+
+        {/* Pricing Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch max-w-5xl mx-auto">
+          
+          {/* Plan 1: Gratis (MVP Beta) */}
+          <ScrollReveal direction="up" delay={200} className="h-full">
+            <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-800 mb-2">MVP Free</h3>
+                <p className="text-xs text-slate-400 mb-6">Para explorar el monitoreo Local-First básico</p>
+                <div className="text-3xl font-black text-slate-850 mb-1">
+                  $0
+                  <span className="text-sm text-slate-400 font-normal">/siempre</span>
+                </div>
+                <p className="text-2xs text-slate-400 mb-8">Uso individual local offline</p>
+
+                <ul className="space-y-3 mb-8">
+                  {freeFeatures.map((f) => (
+                    <li key={f} className="text-xs text-slate-500 flex items-start gap-2.5">
+                      <span className="text-emerald-500 font-bold select-none">✓</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <Button variant="secondary" className="w-full" onClick={handleAuthRedirect}>
+                Empezar gratis
+              </Button>
+            </div>
+          </ScrollReveal>
+
+          {/* Plan 2: Premium Familiar (DESTACADO con borde animado) */}
+          <ScrollReveal direction="up" delay={100} className="h-full relative scale-102 lg:scale-105 z-10">
+            {/* Animated conic gradient border card wrapper */}
+            <div className="animated-border rounded-2xl h-full shadow-[0_20px_50px_rgba(59,130,246,0.15)] flex flex-col justify-between p-8 relative overflow-hidden">
+              
+              {/* Recommended Badge */}
+              <span className="absolute top-4 right-4 px-2.5 py-0.5 rounded-full text-3xs font-extrabold text-blue-600 bg-blue-50 border border-blue-200 uppercase tracking-wider z-20">
+                Popular
+              </span>
+
+              <div className="relative z-10">
+                <h3 className="text-lg font-extrabold text-slate-800 mb-2">Premium Familiar</h3>
+                <p className="text-xs text-slate-400 mb-6">Sincronización multi-dispositivo cifrada E2E</p>
+                
+                <div className="text-4xl font-black text-blue-600 mb-1 flex items-baseline gap-1">
+                  ${isAnnual ? "4.16" : "5.99"}
+                  <span className="text-sm text-slate-400 font-normal">/mes</span>
+                </div>
+
+                <p className="text-2xs text-slate-400 mb-8">
+                  {isAnnual ? "Facturado anualmente ($49.99/año)" : "Facturación de renovación mensual"}
+                </p>
+
+                <ul className="space-y-3 mb-8">
+                  {familyFeatures.map((f) => (
+                    <li key={f} className="text-xs text-slate-600 font-medium flex items-start gap-2.5">
+                      <span className="text-emerald-500 font-bold select-none">✓</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="relative z-10">
+                <Button variant="glow" className="w-full" onClick={handleAuthRedirect}>
+                  Prueba Gratis (30 días)
+                </Button>
+              </div>
+            </div>
+          </ScrollReveal>
+
+          {/* Plan 3: Institucional */}
+          <ScrollReveal direction="up" delay={300} className="h-full">
+            <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-800 mb-2">Institucional</h3>
+                <p className="text-xs text-slate-400 mb-6">Para instituciones educativas y empresas</p>
+                <div className="text-2xl font-black text-slate-450 mb-1 mt-1.5">
+                  Consultar
+                </div>
+                <p className="text-2xs text-slate-400 mb-8">Tarifas personalizadas por volumen</p>
+
+                <ul className="space-y-3 mb-8">
+                  {institutionalFeatures.map((f) => (
+                    <li key={f} className="text-xs text-slate-500 flex items-start gap-2.5">
+                      <span className="text-emerald-500 font-bold select-none">✓</span>
+                      {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                disabled
+                aria-disabled="true"
+                className="w-full py-3 rounded-lg border border-slate-200 text-slate-400 font-bold text-sm bg-slate-50/50 cursor-not-allowed select-none transition-colors"
+              >
+                Disponible Q1 2027
+              </button>
+            </div>
+          </ScrollReveal>
+
+        </div>
+
       </div>
     </section>
   );

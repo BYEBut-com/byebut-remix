@@ -49,26 +49,34 @@ export default function OnboardingWizard({
     {
       id: 1,
       title: '¡Bienvenido a ByeBut!',
-      description: 'Transformemos el tiempo de pantalla en conexión familiar.',
+      description: 'Transformemos tus hábitos digitales y reduzcamos tu impacto ambiental.',
       icon: <Sparkles className="w-12 h-12" />,
       content: (
         <div className="space-y-6">
-          <div className="bg-gradient-to-br from-teal-500/10 to-emerald-500/10 rounded-2xl p-6 border border-teal-500/20">
-            <h4 className="text-lg font-bold text-white mb-3">¿Qué vamos a lograr?</h4>
-            <ul className="space-y-2 text-slate-300">
-              <li className="flex items-start gap-2">
-                <CheckCircle className="w-5 h-5 text-teal-400 mt-0.5 flex-shrink-0" />
-                <span>Desafíos familiares colaborativos</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle className="w-5 h-5 text-teal-400 mt-0.5 flex-shrink-0" />
-                <span>Horarios saludables de pantalla</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <CheckCircle className="w-5 h-5 text-teal-400 mt-0.5 flex-shrink-0" />
-                <span>Sistema de recompensas gamificado</span>
-              </li>
-            </ul>
+          <div className="bg-gradient-to-br from-emerald-500/10 to-teal-500/10 rounded-2xl p-6 border border-emerald-500/20">
+            <h4 className="text-lg font-bold text-white mb-3">¿Cuál es tu objetivo principal?</h4>
+            <div className="space-y-3">
+              {[
+                { id: 'family', label: 'Reducir tiempo de pantalla de mis hijos', icon: '👨‍👩‍👧‍👦' },
+                { id: 'personal', label: 'Reducir mi propio tiempo de pantalla', icon: '👤' },
+                { id: 'school', label: 'Gestionar dispositivos en mi escuela', icon: '🏫' },
+                { id: 'enterprise', label: 'Mejorar bienestar digital en mi empresa', icon: '🏢' }
+              ].map((option) => (
+                <button
+                  key={option.id}
+                  onClick={() => {
+                    localStorage.setItem('userObjective', option.id);
+                    markStepComplete(1);
+                  }}
+                  className="w-full text-left p-4 rounded-xl bg-slate-800/60 border border-slate-700 hover:border-emerald-500/50 hover:bg-slate-800/80 transition-all"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="text-2xl">{option.icon}</span>
+                    <span className="text-slate-200">{option.label}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )

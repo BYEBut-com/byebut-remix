@@ -8,7 +8,7 @@
 
 import { useState, useEffect } from 'react';
 import { ShieldCheck, AlertTriangle, X, Check, FileText, Lock, ExternalLink, Loader2 } from 'lucide-react';
-import { consentApi, type ConsentRecord } from '../lib/api';
+import { consentApi, type ConsentRecord } from '../../lib/api';
 
 const CURRENT_TERMS_VERSION = '1.0';
 const CURRENT_PRIVACY_VERSION = '1.1';

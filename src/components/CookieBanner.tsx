@@ -64,13 +64,13 @@ export default function CookieBanner() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-slate-900 border-t border-slate-700 shadow-2xl">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {!showSettings ? (
           // Banner simple
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-start gap-3 flex-1">
-              <div className="p-2 bg-orange-500/20 rounded-xl">
-                <Cookie className="w-5 h-5 text-orange-400" />
+              <div className="p-2 bg-emerald-500/20 rounded-xl">
+                <Cookie className="w-5 h-5 text-emerald-400" />
               </div>
               <div className="flex-1">
                 <p className="text-white font-semibold text-sm mb-1">
@@ -98,7 +98,7 @@ export default function CookieBanner() {
               </button>
               <button
                 onClick={handleAcceptAll}
-                className="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition-colors text-sm"
+                className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors text-sm"
               >
                 Aceptar todas
               </button>
@@ -109,8 +109,8 @@ export default function CookieBanner() {
           <div className="space-y-6">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-orange-500/20 rounded-xl">
-                  <Cookie className="w-5 h-5 text-orange-400" />
+                <div className="p-2 bg-emerald-500/20 rounded-xl">
+                  <Cookie className="w-5 h-5 text-emerald-400" />
                 </div>
                 <div>
                   <h3 className="text-white font-bold">Configuración de Cookies</h3>
@@ -163,7 +163,7 @@ export default function CookieBanner() {
                   <button
                     onClick={() => handleToggle('analytics')}
                     className={`w-12 h-6 rounded-full relative transition-colors ${
-                      preferences.analytics ? 'bg-orange-500' : 'bg-slate-600'
+                      preferences.analytics ? 'bg-emerald-500' : 'bg-slate-600'
                     }`}
                   >
                     <div
@@ -192,7 +192,7 @@ export default function CookieBanner() {
                   <button
                     onClick={() => handleToggle('marketing')}
                     className={`w-12 h-6 rounded-full relative transition-colors ${
-                      preferences.marketing ? 'bg-orange-500' : 'bg-slate-600'
+                      preferences.marketing ? 'bg-emerald-500' : 'bg-slate-600'
                     }`}
                   >
                     <div
@@ -210,7 +210,7 @@ export default function CookieBanner() {
                 href="/cookies"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-slate-400 hover:text-orange-400 text-sm flex items-center gap-1 transition-colors"
+                className="text-slate-400 hover:text-emerald-400 text-sm flex items-center gap-1 transition-colors"
               >
                 <ExternalLink className="w-3 h-3" />
                 Política de Cookies
@@ -224,7 +224,7 @@ export default function CookieBanner() {
                 </button>
                 <button
                   onClick={handleSavePreferences}
-                  className="px-6 py-2 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl transition-colors text-sm"
+                  className="px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-xl transition-colors text-sm"
                 >
                   Guardar preferencias
                 </button>

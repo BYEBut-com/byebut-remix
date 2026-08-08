@@ -169,18 +169,9 @@ async function sendHeartbeat() {
 }
 
 async function getBackendUrl() {
-  // Intentar obtener la URL del backend del cliente
-  const clients = await self.clients.matchAll();
-  if (clients.length > 0) {
-    const urlInfo = await sendMessageToClient(clients[0], {
-      type: 'GET_BACKEND_URL'
-    });
-    if (urlInfo && urlInfo.backendUrl) {
-      return urlInfo.backendUrl;
-    }
-  }
-  // Fallback a localhost
-  return 'http://localhost:3001';
+  // DISABLED: Return null to prevent automatic redirects
+  // El Service Worker no debe configurar URLs de backend automáticamente
+  return null;
 }
 
 function sendMessageToClient(client, message) {

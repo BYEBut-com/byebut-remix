@@ -127,45 +127,23 @@ async function runMigration(fileName: string, dryRun: boolean): Promise<boolean>
     return true;
   }
   
-  // Split SQL into individual statements for better error handling
-  const statements = sql
-    .split(';')
-    .map(stmt => stmt.trim())
-    .filter(stmt => stmt.length > 0);
-  
   try {
-    // Process each statement individually
-    for (const statement of statements) {
-      // Skip statements that are comments
-      if (statement.startsWith('--') || statement.startsWith('/*')) {
-        continue;
-      }
+    // Execute the entire SQL file in a single transaction
+    // This ensures table dependencies are handled correctly
+    const client = await pool.connect();
+    
+    try {
+      await client.query('BEGIN');
       
       try {
-        await pool.query(statement);
-      } catch (stmtError) {
-        // Check if error is "relation already exists" or similar
-        const errorMsg = (stmtError as Error).message;
-        const alreadyExistsPatterns = [
-          'relation.*already exists',
-          'duplicate key.*violates unique constraint',
-          'column.*already exists',
-          'type.*already exists',
-          'function.*already exists',
-          'cannot add.*foreign key.*because it already exists'
-        ];
-        
-        const isAlreadyExists = alreadyExistsPatterns.some(pattern => 
-          new RegExp(pattern, 'i').test(errorMsg)
-        );
-        
-        if (isAlreadyExists) {
-          console.log(`   ⚠️  Skipping (already exists): ${statement.substring(0, 50)}...`);
-          continue;
-        }
-        
-        throw stmtError;
+        await client.query(sql);
+        await client.query('COMMIT');
+      } catch (txError) {
+        await client.query('ROLLBACK');
+        throw txError;
       }
+    } finally {
+      client.release();
     }
     
     // Record migration as applied
@@ -177,6 +155,33 @@ async function runMigration(fileName: string, dryRun: boolean): Promise<boolean>
     console.log(`   ✅ Success`);
     return true;
   } catch (error) {
+    // Check if error is "relation already exists" or similar
+    const errorMsg = (error as Error).message;
+    const alreadyExistsPatterns = [
+      'relation.*already exists',
+      'duplicate key.*violates unique constraint',
+      'column.*already exists',
+      'type.*already exists',
+      'function.*already exists',
+      'cannot add.*foreign key.*because it already exists',
+      'policy.*already exists',
+      'constraint.*already exists'
+    ];
+    
+    const isAlreadyExists = alreadyExistsPatterns.some(pattern => 
+      new RegExp(pattern, 'i').test(errorMsg)
+    );
+    
+    if (isAlreadyExists) {
+      console.log(`   ⚠️  Skipping (already exists)`);
+      // Still record as applied to avoid re-running
+      await pool.query(
+        `INSERT INTO ${MIGRATIONS_TABLE} (version) VALUES ($1)`,
+        [fileName]
+      );
+      return true;
+    }
+    
     console.error(`   ❌ Error:`, error instanceof Error ? error.message : String(error));
     console.error(`\n   Full SQL that failed:`);
     console.error(`   ${sql.substring(0, 200)}...`);
