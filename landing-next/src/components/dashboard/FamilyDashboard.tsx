@@ -12,13 +12,13 @@ const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/Link
 const NotificationSettingsModal = lazy(() => import('@/components/dashboard/dashboard/NotificationSettingsModal'));
 const NativeSetupModal = lazy(() => import('@/components/dashboard/dashboard/NativeSetupModal'));
 
-import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from '@/components/ui/Skeleton';
-import { EmptyDevicesState, EmptyActivityState } from '@/components/ui/EmptyState';
-import { FadeIn, SlideIn, ScaleIn } from '@/components/ui/StateTransition';
-import { EmptyState } from '@/components/ui/EmptyState';
+// import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from '@/components/ui/Skeleton';
+// import { EmptyDevicesState, EmptyActivityState } from '@/components/ui/EmptyState';
+// import { FadeIn, SlideIn, ScaleIn } from '@/components/ui/StateTransition';
+// import { EmptyState } from '@/components/ui/EmptyState';
 import type { SwarmDecision } from '@/types/swarm';
 import Logo from '@/components/brand/Logo';
-import EnforcementLevelIndicator, { type EnforcementLevel } from '@/components/EnforcementLevelIndicator';
+// import EnforcementLevelIndicator, { type EnforcementLevel } from '@/components/EnforcementLevelIndicator';
 import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
 import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';
 import QuickActions from '@/components/dashboard/dashboard/QuickActions';
@@ -28,6 +28,8 @@ import ChildDeviceCard from '@/components/dashboard/dashboard/ChildDeviceCard';
 import ChildDevicesSection from '@/components/dashboard/dashboard/ChildDevicesSection';
 import ChildrenListSection from '@/components/dashboard/dashboard/ChildrenListSection';
 import ActivityLogSection from '@/components/dashboard/dashboard/ActivityLogSection';
+
+type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
 
 interface FamilyChild {
   id: string | number;
@@ -723,7 +725,7 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
         onEnforcementLevelChange={setEnforcementLevel}
         onRefresh={loadBackendData}
         onAddChild={onAddChild}
-        onShowGDPRHub={() => setShowGDPRHub(true)}
+        onShowGDPRHub={() => { /* GDPR Hub temporarily disabled */ }}
         onShowNotificationSettings={() => setShowNotificationSettings(true)}
         onShowNativeSetup={() => setShowNativeSetup(true)}
       />
@@ -762,9 +764,9 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
 
         {/* Overall Status — only when there are devices */}
         {!loading && !error && children.length > 0 && (
-          <FadeIn delay={0.1}>
+          // <FadeIn delay={0.1}>
             <OverallStatusCard status={overallStatus} alerts={activeAlerts} />
-          </FadeIn>
+          // </FadeIn>
         )}
 
         {/* Children List */}
@@ -801,9 +803,9 @@ export default function FamilyDashboard({ userName = 'María', tenantId, onAddCh
         />
 
         {/* Gamification Panel */}
-        <FadeIn delay={0.3}>
+        {/* <FadeIn delay={0.3}> */}
           <GamificationPanel deviceId={children[0]?.deviceId?.toString()} />
-        </FadeIn>
+        {/* </FadeIn> */}
 
         {/* Swarm Decision */}
         {/* <Suspense fallback={null}>
