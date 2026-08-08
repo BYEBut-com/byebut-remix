@@ -79,9 +79,6 @@ const nextConfig: NextConfig = {
     ];
   },
 
-  // Performance optimizations
-  swcMinify: true,
-  
   // Experimental features
   experimental: {
     optimizePackageImports: ['lucide-react', '@supabase/supabase-js'],

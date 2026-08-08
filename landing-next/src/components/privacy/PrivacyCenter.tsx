@@ -28,12 +28,12 @@ import {
   Info,
   GitBranch,
 } from 'lucide-react';
-import { meApi, type DeletionRequest } from '../lib/api';
-import { translations, Language } from '../data/i18n';
+import { meApi, type DeletionRequest } from '@/lib/api';
+import { translations, Language } from '@/data/i18n';
 
 // Lazy-load archived components (only loaded when needed)
-const LegalVersionHistory = lazy(() => import('./archived/LegalVersionHistory'));
-const LegalLanguageSelector = lazy(() => import('./archived/LegalLanguageSelector'));
+// const LegalVersionHistory = lazy(() => import('./archived/LegalVersionHistory'));
+// const LegalLanguageSelector = lazy(() => import('./archived/LegalLanguageSelector'));
 
 type PrivacyTab = 'overview' | 'consents' | 'data' | 'cookies' | 'gdpr' | 'history' | 'language';
 
@@ -424,7 +424,10 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             </div>
 
             <Suspense fallback={null}>
-              <LegalVersionHistory />
+              {/* <LegalVersionHistory /> */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <p className="text-slate-600 text-sm">Historial de versiones no disponible temporalmente</p>
+              </div>
             </Suspense>
           </div>
         )}
@@ -444,7 +447,10 @@ export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps
             </div>
 
             <Suspense fallback={null}>
-              <LegalLanguageSelector />
+              {/* <LegalLanguageSelector /> */}
+              <div className="p-4 bg-slate-50 rounded-xl border border-slate-200">
+                <p className="text-slate-600 text-sm">Selector de idioma no disponible temporalmente</p>
+              </div>
             </Suspense>
           </div>
         )}
