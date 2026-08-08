@@ -10,7 +10,7 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { simulatorApi } from '../lib/api';
+import { simulatorApi } from '../../lib/api';
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Types

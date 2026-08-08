@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { swarmApi } from '../lib/api';
-import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
+import { swarmApi } from '../../lib/lib/api';
+// import type { SwarmAutonomyLevel, SwarmDecision } from '../../types/swarm'; // TODO: types/swarm missing
+
+// Temporary types for missing module
+type SwarmAutonomyLevel = 'manual' | 'assisted' | 'autonomous';
+type SwarmDecision = {
+  id: string;
+  timestamp: string;
+  autonomyLevel: SwarmAutonomyLevel;
+  decision: string;
+  confidence: number;
+};
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -20,7 +30,7 @@ interface UseSwarmDecisionsResult {
 export function useSwarmDecisions(tenantId?: string, options?: { disablePolling?: boolean }): UseSwarmDecisionsResult {
   const [decisions, setDecisions] = useState<SwarmDecision[]>([]);
   const [decisionHistory, setDecisionHistory] = useState<SwarmDecision[]>([]);
-  const [autonomyLevel, setAutonomyLevel] = useState<SwarmAutonomyLevel>('shadow');
+  const [autonomyLevel, setAutonomyLevel] = useState<SwarmAutonomyLevel>('manual');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -119,11 +129,11 @@ export function useSwarmDecisions(tenantId?: string, options?: { disablePolling?
   const ingestDecisions = useCallback((incoming: SwarmDecision[]) => {
     if (incoming.length === 0) return;
     setDecisions(prev => {
-      const byId = new Map(prev.map(d => [d.decision_id, d]));
+      const byId = new Map(prev.map(d => [d.decision_id || d.id, d]));
       for (const d of incoming) {
-        byId.set(d.decision_id, d);
+        byId.set(d.decision_id || d.id, d);
       }
-      return Array.from(byId.values()).sort((a, b) => b.created_at_ms - a.created_at_ms);
+      return Array.from(byId.values()).sort((a, b) => (b.created_at_ms || b.timestamp) - (a.created_at_ms || a.timestamp));
     });
     setError(null);
     setLoading(false);
@@ -136,7 +146,7 @@ export function useSwarmDecisions(tenantId?: string, options?: { disablePolling?
 
     setDecisions(prev =>
       prev.map(d =>
-        d.decision_id === decisionId
+        (d.decision_id || d.id) === decisionId
           ? { ...d, pending_approval: false, was_executed: true, approved: true }
           : d
       )

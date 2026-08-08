@@ -14,7 +14,7 @@ import {
   signInWithEmail,
   signOut,
   getCurrentSession,
-} from '../lib/supabase';
+} from '../../lib/supabase';
 import type { Session, User } from '@supabase/supabase-js';
 
 export type AuthActionState = {

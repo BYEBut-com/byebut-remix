@@ -25,7 +25,7 @@
  */
 
 import { useContext } from 'react';
-import { AppUIContext } from '../contexts/AppUIContext';
+import { AppUIContext } from '../../contexts/AppUIContext';
 
 export function useAppUI() {
   const context = useContext(AppUIContext);

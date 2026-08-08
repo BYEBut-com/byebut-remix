@@ -14,8 +14,8 @@ import {
   MedalOfHonor,
   WeekendQuest,
   FamilyMessage 
-} from '../lib/gamification/types';
-import { simulatorApi, gamificationApi } from '../lib/api';
+} from '../../lib/lib/gamification/types';
+import { simulatorApi, gamificationApi } from '../../lib/lib/api';
 
 interface UseGamificationOptions {
   deviceId?: string;
