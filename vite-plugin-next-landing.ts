@@ -7,6 +7,7 @@ export function nextLandingPlugin(): Plugin {
     name: 'next-landing',
     configureServer(server) {
       return () => {
+        // Insert middleware at the beginning to intercept requests before Vite's default handlers
         server.middlewares.use((req, res, next) => {
           // Serve Next.js static files for root path
           if (req.url === '/' || req.url === '/index.html') {
@@ -18,6 +19,8 @@ export function nextLandingPlugin(): Plugin {
               return;
             } catch (e) {
               console.error('Error serving Next.js landing:', e);
+              next();
+              return;
             }
           }
           // Serve Next.js static assets
@@ -37,6 +40,8 @@ export function nextLandingPlugin(): Plugin {
               return;
             } catch (e) {
               console.error('Error serving Next.js asset:', e);
+              next();
+              return;
             }
           }
           next();
