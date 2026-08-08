@@ -2,10 +2,11 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
+import { nextLandingPlugin } from './vite-plugin-next-landing';
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), nextLandingPlugin()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
