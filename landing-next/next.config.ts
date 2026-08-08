@@ -1,24 +1,38 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Static Site Generation para deploy en Vercel
-  output: "export",
+  // Server-side mode para full image optimization
+  // output: "export" comentado para habilitar next/image con optimización
   
   // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
   assetPrefix: "",
 
-  // Imágenes: unoptimized porque output:export no soporta next/image con servidor
+  // Imágenes: optimización automática de Next.js
   images: {
-    unoptimized: true,
+    // Configurar dominios permitidos para imágenes externas
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+    ],
+    // Formatos de imagen optimizados
+    formats: ['image/avif', 'image/webp'],
+    // Tamaños de dispositivo por defecto
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
+    // Tamaños de imagen por defecto
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
+    // Cache en memoria
+    minimumCacheTTL: 60,
   },
 
-  // Trailing slash para compatibilidad con hosting estático
+  // Trailing slash para compatibilidad
   trailingSlash: false,
 
   // Optimizaciones de Lighthouse
   compress: true,
   
-  // Headers para cache de assets estáticos
+  // Headers para cache de assets estáticos y security
   async headers() {
     return [
       {
@@ -53,9 +67,21 @@ const nextConfig: NextConfig = {
             key: 'Referrer-Policy',
             value: 'strict-origin-when-cross-origin'
           },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()'
+          },
         ],
       },
     ];
+  },
+
+  // Performance optimizations
+  swcMinify: true,
+  
+  // Experimental features
+  experimental: {
+    optimizePackageImports: ['lucide-react', '@supabase/supabase-js'],
   },
 };
 
