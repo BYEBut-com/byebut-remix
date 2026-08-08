@@ -1,0 +1,206 @@
+{
+  "en": {
+    "common": {
+      "loading": "Loading...",
+      "error": "Error",
+      "success": "Success",
+      "cancel": "Cancel",
+      "save": "Save",
+      "delete": "Delete",
+      "edit": "Edit",
+      "back": "Back",
+      "next": "Next",
+      "previous": "Previous",
+      "search": "Search",
+      "filter": "Filter",
+      "sort": "Sort"
+    },
+    "auth": {
+      "login": "Sign In",
+      "register": "Sign Up",
+      "email": "Email",
+      "password": "Password",
+      "fullName": "Full Name",
+      "companyName": "Company Name",
+      "startFree": "Start Free",
+      "alreadyHaveAccount": "Already have an account? Sign in",
+      "dontHaveAccount": "Don't have an account? Sign up",
+      "invalidEmail": "Invalid email",
+      "passwordTooShort": "Password must be at least 8 characters",
+      "passwordTooLong": "Password must be less than 128 characters",
+      "nameRequired": "Name is required",
+      "signInFailed": "Sign in failed",
+      "signUpFailed": "Sign up failed"
+    },
+    "landing": {
+      "hero": {
+        "title": "Transform your habits",
+        "subtitle": "The smartest way to manage screen time and build healthy digital habits for your family.",
+        "cta": "Start free",
+        "trust": "Trusted by 10,000+ families"
+      },
+      "features": {
+        "title": "Features",
+        "subtitle": "Everything you need to protect your family online"
+      },
+      "pricing": {
+        "title": "Pricing",
+        "subtitle": "Simple, transparent pricing",
+        "monthly": "Monthly",
+        "yearly": "Yearly (Save 20%)",
+        "start": "Start free trial"
+      }
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "welcome": "Welcome",
+      "children": "Children",
+      "devices": "Devices",
+      "activity": "Activity",
+      "settings": "Settings",
+      "notAuthenticated": "Not authenticated",
+      "mustSignIn": "You must sign in to access the dashboard",
+      "goToAuth": "Go to authentication"
+    },
+    "privacy": {
+      "title": "Privacy Center",
+      "subtitle": "Manage your data and privacy preferences"
+    }
+  },
+  "es": {
+    "common": {
+      "loading": "Cargando...",
+      "error": "Error",
+      "success": "Éxito",
+      "cancel": "Cancelar",
+      "save": "Guardar",
+      "delete": "Eliminar",
+      "edit": "Editar",
+      "back": "Atrás",
+      "next": "Siguiente",
+      "previous": "Anterior",
+      "search": "Buscar",
+      "filter": "Filtrar",
+      "sort": "Ordenar"
+    },
+    "auth": {
+      "login": "Iniciar Sesión",
+      "register": "Registrarse",
+      "email": "Email",
+      "password": "Contraseña",
+      "fullName": "Nombre completo",
+      "companyName": "Nombre de empresa",
+      "startFree": "Empezar gratis",
+      "alreadyHaveAccount": "¿Ya tienes cuenta? Inicia sesión",
+      "dontHaveAccount": "¿No tienes cuenta? Regístrate",
+      "invalidEmail": "Email inválido",
+      "passwordTooShort": "Mínimo 8 caracteres",
+      "passwordTooLong": "Contraseña demasiado larga",
+      "nameRequired": "Nombre requerido",
+      "signInFailed": "Error al iniciar sesión",
+      "signUpFailed": "Error al registrarse"
+    },
+    "landing": {
+      "hero": {
+        "title": "Transforma tus hábitos",
+        "subtitle": "La forma más inteligente de gestionar el tiempo de pantalla y construir hábitos digitales saludables para tu familia.",
+        "cta": "Empezar gratis",
+        "trust": "Confianza de 10,000+ familias"
+      },
+      "features": {
+        "title": "Características",
+        "subtitle": "Todo lo que necesitas para proteger a tu familia en línea"
+      },
+      "pricing": {
+        "title": "Precios",
+        "subtitle": "Precios simples y transparentes",
+        "monthly": "Mensual",
+        "yearly": "Anual (Ahorra 20%)",
+        "start": "Prueba gratis"
+      }
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "welcome": "Bienvenido",
+      "children": "Hijos",
+      "devices": "Dispositivos",
+      "activity": "Actividad",
+      "settings": "Configuración",
+      "notAuthenticated": "No autenticado",
+      "mustSignIn": "Debes iniciar sesión para acceder al dashboard",
+      "goToAuth": "Ir a autenticación"
+    },
+    "privacy": {
+      "title": "Centro de Privacidad",
+      "subtitle": "Gestiona tus datos y preferencias de privacidad"
+    }
+  },
+  "pt": {
+    "common": {
+      "loading": "Carregando...",
+      "error": "Erro",
+      "success": "Sucesso",
+      "cancel": "Cancelar",
+      "save": "Salvar",
+      "delete": "Excluir",
+      "edit": "Editar",
+      "back": "Voltar",
+      "next": "Próximo",
+      "previous": "Anterior",
+      "search": "Buscar",
+      "filter": "Filtrar",
+      "sort": "Ordenar"
+    },
+    "auth": {
+      "login": "Entrar",
+      "register": "Cadastrar",
+      "email": "Email",
+      "password": "Senha",
+      "fullName": "Nome completo",
+      "companyName": "Nome da empresa",
+      "startFree": "Começar grátis",
+      "alreadyHaveAccount": "Já tem conta? Entre",
+      "dontHaveAccount": "Não tem conta? Cadastre-se",
+      "invalidEmail": "Email inválido",
+      "passwordTooShort": "Mínimo 8 caracteres",
+      "passwordTooLong": "Senha muito longa",
+      "nameRequired": "Nome obrigatório",
+      "signInFailed": "Erro ao entrar",
+      "signUpFailed": "Erro ao cadastrar"
+    },
+    "landing": {
+      "hero": {
+        "title": "Transforme seus hábitos",
+        "subtitle": "A forma mais inteligente de gerenciar o tempo de tela e construir hábitos digitais saudáveis para sua família.",
+        "cta": "Começar grátis",
+        "trust": "Confiança de 10,000+ famílias"
+      },
+      "features": {
+        "title": "Recursos",
+        "subtitle": "Tudo que você precisa para proteger sua família online"
+      },
+      "pricing": {
+        "title": "Preços",
+        "subtitle": "Preços simples e transparentes",
+        "monthly": "Mensal",
+        "yearly": "Anual (Economize 20%)",
+        "start": "Teste grátis"
+      }
+    },
+    "dashboard": {
+      "title": "Painel",
+      "welcome": "Bem-vindo",
+      "children": "Crianças",
+      "devices": "Dispositivos",
+      "activity": "Atividade",
+      "settings": "Configurações",
+      "notAuthenticated": "Não autenticado",
+      "mustSignIn": "Você deve entrar para acessar o painel",
+      "goToAuth": "Ir para autenticação"
+    },
+    "privacy": {
+      "title": "Centro de Privacidade",
+      "subtitle": "Gerencie seus dados e preferências de privacidade"
+    }
+  }
+}
