@@ -10,6 +10,7 @@ const FamilyDashboard = lazy(() => import('../FamilyDashboard'));
 const AuthenticationSystem = lazy(() => import('../AuthenticationSystem'));
 const PrivacyCenter = lazy(() => import('../PrivacyCenter'));
 const AuthCallback = lazy(() => import('../AuthCallback'));
+const Landing = lazy(() => import('../Landing'));
 
 // ============================================================================
 // Page Components (src/components/pages/)
@@ -80,7 +81,7 @@ export default function AppRouter({
             ==================================================================== */}
         <Route 
           path="/" 
-          element={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
+          element={<Landing currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
         />
         
         {/* ====================================================================
@@ -102,7 +103,7 @@ export default function AppRouter({
           path="/dashboard" 
           element={
             <RequireAuth 
-              fallback={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />}
+              fallback={<Landing currentLang={currentLang as 'es' | 'en' | 'pt'} />}
             >
               <FamilyDashboard />
             </RequireAuth>
@@ -112,7 +113,7 @@ export default function AppRouter({
           path="/privacy-center" 
           element={
             <RequireAuth 
-              fallback={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />}
+              fallback={<Landing currentLang={currentLang as 'es' | 'en' | 'pt'} />}
             >
               <PrivacyCenter />
             </RequireAuth>
@@ -160,7 +161,7 @@ export default function AppRouter({
             ==================================================================== */}
         <Route 
           path="*" 
-          element={<AuthenticationSystem onAuthSuccess={() => setCurrentView?.('dashboard')} currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
+          element={<Landing currentLang={currentLang as 'es' | 'en' | 'pt'} />} 
         />
       </Routes>
     </Suspense>
