@@ -1,13 +1,16 @@
 "use client";
 
-import { Button } from "@/components/ui";
-import { DashboardMockup } from "@/components/ui";
-import { FloatingParticles } from "@/components/ui";
-import { ScrollReveal } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
+import { DashboardMockup } from "@/components/ui/DashboardMockup";
+import { FloatingParticles } from "@/components/ui/FloatingParticles";
+import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 export function Hero() {
   const handleAuthRedirect = () => {
-    window.location.href = '/auth';
+    const appUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? 'http://localhost:3001/auth'
+      : 'http://localhost:3001/auth';
+    window.location.href = appUrl;
   };
 
   return (
