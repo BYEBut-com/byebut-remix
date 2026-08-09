@@ -17,6 +17,7 @@ import { asyncHandler, ConflictError, UnauthorizedError } from '../middleware/er
 import { validateBody, schemas, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import type { AuditLogEntry } from '../services/auditLogger.js';
+import { sendOtp, verifyOtp, resendOtp } from '../services/otpService.js';
 
 const router = express.Router();
 
@@ -295,6 +296,132 @@ router.post(
         ? new Date(data.session.expires_at * 1000).toISOString()
         : null,
     });
+  })
+);
+
+/**
+ * POST /api/auth/otp/send
+ * Send OTP to phone number
+ * Body: { phoneNumber, purpose?, userId?, deviceId? }
+ */
+router.post(
+  '/otp/send',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { phoneNumber, purpose = 'phone_verification', userId, deviceId } = req.body;
+
+    if (!phoneNumber) {
+      throw new Error('Phone number is required');
+    }
+
+    const result = await sendOtp(phoneNumber, purpose as any, userId, deviceId);
+
+    if (!result.success) {
+      const auditEntry: AuditLogEntry = {
+        eventType: 'otp_send_failure',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: false,
+        failureReason: result.error,
+        additionalMetadata: { phoneNumber, purpose },
+      };
+      await auditLog(supabaseAdmin, auditEntry);
+      return res.status(400).json(result);
+    }
+
+    const auditEntry: AuditLogEntry = {
+      eventType: 'otp_send_success',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: { phoneNumber, purpose },
+    };
+    await auditLog(supabaseAdmin, auditEntry);
+
+    res.status(200).json(result);
+  })
+);
+
+/**
+ * POST /api/auth/otp/verify
+ * Verify OTP code
+ * Body: { phoneNumber, code, purpose? }
+ */
+router.post(
+  '/otp/verify',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { phoneNumber, code, purpose = 'phone_verification' } = req.body;
+
+    if (!phoneNumber || !code) {
+      throw new Error('Phone number and code are required');
+    }
+
+    const result = await verifyOtp(phoneNumber, code, purpose as any);
+
+    if (!result.success) {
+      const auditEntry: AuditLogEntry = {
+        eventType: 'otp_verify_failure',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: false,
+        failureReason: result.error,
+        additionalMetadata: { phoneNumber, purpose },
+      };
+      await auditLog(supabaseAdmin, auditEntry);
+      return res.status(400).json(result);
+    }
+
+    const auditEntry: AuditLogEntry = {
+      eventType: 'otp_verify_success',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: { phoneNumber, purpose, userId: result.userId },
+    };
+    await auditLog(supabaseAdmin, auditEntry);
+
+    res.status(200).json(result);
+  })
+);
+
+/**
+ * POST /api/auth/otp/resend
+ * Resend OTP (rate limited)
+ * Body: { phoneNumber, purpose?, userId?, deviceId? }
+ */
+router.post(
+  '/otp/resend',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { phoneNumber, purpose = 'phone_verification', userId, deviceId } = req.body;
+
+    if (!phoneNumber) {
+      throw new Error('Phone number is required');
+    }
+
+    const result = await resendOtp(phoneNumber, purpose as any, userId, deviceId);
+
+    if (!result.success) {
+      const auditEntry: AuditLogEntry = {
+        eventType: 'otp_resend_failure',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: false,
+        failureReason: result.error,
+        additionalMetadata: { phoneNumber, purpose },
+      };
+      await auditLog(supabaseAdmin, auditEntry);
+      return res.status(400).json(result);
+    }
+
+    const auditEntry: AuditLogEntry = {
+      eventType: 'otp_resend_success',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: { phoneNumber, purpose },
+    };
+    await auditLog(supabaseAdmin, auditEntry);
+
+    res.status(200).json(result);
   })
 );
 

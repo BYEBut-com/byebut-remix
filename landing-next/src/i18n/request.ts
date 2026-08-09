@@ -10,9 +10,12 @@ export const defaultLocale: Locale = 'es';
 
 export default getRequestConfig(async ({ locale }) => {
   // Validate that the incoming `locale` parameter is valid
-  if (!locales.includes(locale as Locale)) notFound();
+  if (!locale || !locales.includes(locale as Locale)) notFound();
 
+  const messages = (await import(`../i18n/messages.json`)).default;
+  
   return {
-    messages: (await import(`../i18n/messages.json`)).default[locale],
+    locale,
+    messages: messages[locale as Locale] || messages[defaultLocale],
   };
 });

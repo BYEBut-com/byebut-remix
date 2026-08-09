@@ -435,6 +435,72 @@ router.put('/:id/members/:userId', async (req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/organizations/:id/seats
+ * Add seats to organization (solo owner/admin)
+ */
+router.post('/:id/seats', async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const userId = req.user!.id;
+    const { seats, billingCycle } = req.body || {};
+
+    const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
+    if (!member) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can add seats' });
+      return;
+    }
+
+    if (!seats || seats <= 0) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Seats must be a positive number' });
+      return;
+    }
+
+    // Obtener organización actual
+    const { data: org, error: orgError } = await supabaseAdmin
+      .from('organizations')
+      .select('size, settings')
+      .eq('id', id)
+      .single();
+
+    if (orgError || !org) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Organization not found' });
+      return;
+    }
+
+    // Actualizar número de seats
+    const newTotalSeats = (org.size || 0) + seats;
+    const { data: updatedOrg, error: updateError } = await supabaseAdmin
+      .from('organizations')
+      .update({ 
+        size: newTotalSeats,
+        settings: {
+          ...org.settings,
+          last_seat_update: new Date().toISOString(),
+          billing_cycle: billingCycle || org.settings?.billing_cycle || 'monthly'
+        }
+      })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (updateError || !updatedOrg) {
+      console.error('[Organizations] Add seats error:', updateError);
+      res.status(400).json({ error: 'UPDATE_FAILED', message: updateError?.message || 'Failed to add seats' });
+      return;
+    }
+
+    res.status(200).json({ 
+      organization: updatedOrg,
+      seats_added: seats,
+      total_seats: newTotalSeats 
+    });
+  } catch (error) {
+    console.error('[Organizations] Add seats error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to add seats' });
+  }
+});
+
+/**
  * DELETE /api/organizations/:id/members/:userId
  * Remove member from organization (solo owner)
  */

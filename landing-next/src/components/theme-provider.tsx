@@ -1,10 +1,10 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useThemeStore, useEffectiveTheme } from '@/contexts/theme-store';
+import { useThemeStore } from '@/contexts/theme-store';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const { theme, setSystemTheme } = useThemeStore();
+  const { theme, systemTheme, setSystemTheme } = useThemeStore();
 
   // Detectar preferencia del sistema
   useEffect(() => {
@@ -27,12 +27,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   // Aplicar clase de tema al document
   useEffect(() => {
-    const effectiveTheme = useEffectiveTheme();
+    const effectiveTheme = theme === 'system' ? systemTheme : theme;
     const root = document.documentElement;
     
     root.classList.remove('light', 'dark');
     root.classList.add(effectiveTheme);
-  }, [theme]);
+  }, [theme, systemTheme]);
 
   return <>{children}</>;
 }

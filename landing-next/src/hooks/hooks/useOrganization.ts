@@ -30,6 +30,10 @@ export function useOrganization() {
     }
   };
 
+  const refresh = async () => {
+    await loadOrganizations();
+  };
+
   const createOrganization = async (data: {
     name: string;
     slug?: string;
@@ -213,6 +217,7 @@ export function useOrganization() {
     loading,
     error,
     loadOrganizations,
+    refresh,
     createOrganization,
     getOrganization,
     updateOrganization,

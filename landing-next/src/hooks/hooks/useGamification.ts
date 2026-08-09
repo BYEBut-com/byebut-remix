@@ -1,7 +1,7 @@
 /**
  * useGamification Hook
  * 
- * Manages gamification state for FamilyDashboard using real device data
+ * Manages gamification state for AllDashboard using real device data
  * Replaces simulator-specific logic with production-ready gamification
  */
 
@@ -215,8 +215,8 @@ export function useGamification({ deviceId, autoSync = true }: UseGamificationOp
 
       const newChallenge: FamilyChallenge = {
         ...challenge,
-        id: response.data.challenge.id,
-        created_at: response.data.challenge.created_at
+        id: response.data?.challenge?.id || '',
+        created_at: response.data?.challenge?.created_at || ''
       };
 
       setState(prev => ({
@@ -283,7 +283,7 @@ export function useGamification({ deviceId, autoSync = true }: UseGamificationOp
       
       const newRequest: RewardRequest = {
         ...reward,
-        id: response.data.reward.id
+        id: response.data?.reward?.id || ''
       };
 
       setState(prev => ({
@@ -341,8 +341,8 @@ export function useGamification({ deviceId, autoSync = true }: UseGamificationOp
 
       const newMessage: FamilyMessage = {
         ...message,
-        id: response.data.message.id,
-        timestamp: response.data.message.created_at
+        id: response.data?.message?.id || '',
+        timestamp: response.data?.message?.created_at || ''
       };
 
       setState(prev => ({

@@ -66,32 +66,35 @@ export function Pricing() {
         </div>
 
         {/* Toggle Billing switch */}
-        <ScrollReveal direction="up" delay={150} className="flex justify-center items-center gap-4 mb-16">
-          <span className={`text-sm font-bold ${!isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
-            Pago Mensual
-          </span>
-          <button
-            onClick={() => setIsAnnual(!isAnnual)}
-            className="w-14 h-8 bg-blue-600 rounded-full p-1 cursor-pointer transition-all duration-300 relative border-none"
-            aria-label="Alternar facturación anual"
-            aria-pressed={isAnnual}
-          >
-            <div className={`w-6 h-6 bg-white rounded-full transition-transform duration-300 shadow-md ${isAnnual ? "translate-x-6" : "translate-x-0"}`} />
-          </button>
-          <span className={`text-sm font-bold flex items-center gap-2 ${isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
-            Pago Anual
-            <span className="px-2 py-0.5 text-3xs font-extrabold text-emerald-600 bg-emerald-100/75 rounded-full uppercase tracking-wider">
-              Ahorrá 29%
+        <ScrollReveal direction="up" delay={150}>
+          <div className="flex justify-center items-center gap-4 mb-16">
+            <span className={`text-sm font-bold ${!isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
+              Pago Mensual
             </span>
-          </span>
+            <button
+              onClick={() => setIsAnnual(!isAnnual)}
+              className="w-14 h-8 bg-blue-600 rounded-full p-1 cursor-pointer transition-all duration-300 relative border-none"
+              aria-label="Alternar facturación anual"
+              aria-pressed={isAnnual}
+            >
+              <div className={`w-6 h-6 bg-white rounded-full transition-transform duration-300 shadow-md ${isAnnual ? "translate-x-6" : "translate-x-0"}`} />
+            </button>
+            <span className={`text-sm font-bold flex items-center gap-2 ${isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
+              Pago Anual
+              <span className="px-2 py-0.5 text-3xs font-extrabold text-emerald-600 bg-emerald-100/75 rounded-full uppercase tracking-wider">
+                Ahorrá 29%
+              </span>
+            </span>
+          </div>
         </ScrollReveal>
 
         {/* Pricing Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch max-w-5xl mx-auto">
           
           {/* Plan 1: Gratis (MVP Beta) */}
-          <ScrollReveal direction="up" delay={200} className="h-full">
-            <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
+          <ScrollReveal direction="up" delay={200}>
+            <div className="h-full">
+              <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-800 mb-2">MVP Free</h3>
                 <p className="text-xs text-slate-400 mb-6">Para explorar el monitoreo Local-First básico</p>
@@ -115,12 +118,14 @@ export function Pricing() {
                 Empezar gratis
               </Button>
             </div>
+            </div>
           </ScrollReveal>
 
           {/* Plan 2: Premium Familiar (DESTACADO con borde animado) */}
-          <ScrollReveal direction="up" delay={100} className="h-full relative scale-102 lg:scale-105 z-10">
-            {/* Animated conic gradient border card wrapper */}
-            <div className="animated-border rounded-2xl h-full shadow-[0_20px_50px_rgba(59,130,246,0.15)] flex flex-col justify-between p-8 relative overflow-hidden">
+          <ScrollReveal direction="up" delay={100}>
+            <div className="h-full relative scale-102 lg:scale-105 z-10">
+              {/* Animated conic gradient border card wrapper */}
+              <div className="animated-border rounded-2xl h-full shadow-[0_20px_50px_rgba(59,130,246,0.15)] flex flex-col justify-between p-8 relative overflow-hidden">
               
               {/* Recommended Badge */}
               <span className="absolute top-4 right-4 px-2.5 py-0.5 rounded-full text-3xs font-extrabold text-blue-600 bg-blue-50 border border-blue-200 uppercase tracking-wider z-20">
@@ -156,11 +161,13 @@ export function Pricing() {
                 </Button>
               </div>
             </div>
+            </div>
           </ScrollReveal>
 
           {/* Plan 3: Institucional */}
-          <ScrollReveal direction="up" delay={300} className="h-full">
-            <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
+          <ScrollReveal direction="up" delay={300}>
+            <div className="h-full">
+              <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
               <div>
                 <h3 className="text-lg font-extrabold text-slate-800 mb-2">Institucional</h3>
                 <p className="text-xs text-slate-400 mb-6">Para instituciones educativas y empresas</p>
@@ -186,6 +193,7 @@ export function Pricing() {
               >
                 Disponible Q1 2027
               </button>
+            </div>
             </div>
           </ScrollReveal>
 

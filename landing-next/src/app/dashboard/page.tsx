@@ -1,7 +1,7 @@
 'use client';
 
 import { useAuthStore } from '@/contexts/auth-store';
-import FamilyDashboard from '@/components/dashboard/FamilyDashboard';
+import AllDashboard from '@/components/dashboard/AllDashboard';
 
 export default function DashboardPage() {
   const { isAuthenticated, user } = useAuthStore();
@@ -18,5 +18,5 @@ export default function DashboardPage() {
     );
   }
 
-  return <FamilyDashboard userName={user?.user_metadata?.displayName || user?.email || 'Usuario'} />;
+  return <AllDashboard userName={user?.user_metadata?.displayName || user?.email || 'Usuario'} />;
 }

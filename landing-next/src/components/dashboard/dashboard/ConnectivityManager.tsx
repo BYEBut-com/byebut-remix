@@ -20,7 +20,7 @@ export function useConnectivityManager({ tenantId, notificationPreferences, onCo
     if (!tenantId || !notificationPreferences?.connectivityAlerts) return;
 
     try {
-      const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+      const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
       const token = localStorage.getItem('token');
       
       if (!token) return;

@@ -37,6 +37,7 @@ import medalRoutes from './routes/medals.js';
 import stateRoutes from './routes/state.js';
 import paymentRoutes from './routes/payments.js';
 import swarmRoutes from './routes/swarm.js';
+import curfewRoutes from './routes/curfew.js';
 import consentRoutes from './routes/consent.js';
 import meRoutes from './routes/me.js';
 import leaderboardRoutes from './routes/leaderboard.js';
@@ -64,10 +65,19 @@ import deviceUpdatesRoutes from './routes/deviceUpdates.js';
 import gamificationEventsRoutes from './routes/gamificationEvents.js';
 import contentRoutes from './routes/content.js';
 import communityRoutes from './routes/community.js';
+import childProfilesRoutes from './routes/childProfiles.js';
+import deviceRulesRoutes from './routes/deviceRules.js';
+import permissionRequestsRoutes from './routes/permissionRequests.js';
+import specialModesRoutes from './routes/specialModes.js';
+import familyCalendarRoutes from './routes/familyCalendar.js';
+import familyAgreementsRoutes from './routes/familyAgreements.js';
+import storageRoutes from './routes/storage.js';
+import deviceEnrollmentRoutes from './routes/deviceEnrollment.js';
 import { openApiSpec } from './openapi.js';
 // @ts-ignore — swagger-ui-express has no default export type in ESM
 import swaggerUi from 'swagger-ui-express';
 import { authRateLimiter, generalRateLimiter, deviceEnforcementRateLimiter, webhookRateLimiter, closeRedisConnection, userRateLimiter, organizationRateLimiter } from './middleware/rateLimiter.js';
+import { initializeWebSocketServer } from './services/websocketServer.js';
 import { requestLogger } from './middleware/requestLogger.js';
 import { errorTracker } from './middleware/errorTracker.js';
 import { metricsCollector } from './middleware/metrics.js';
@@ -170,6 +180,8 @@ apiV1Router.use('/dpa', dpaManagementRoutes);
 apiV1Router.use('/device-updates', deviceUpdatesRoutes);
 apiV1Router.use('/content', contentRoutes);
 apiV1Router.use('/community', communityRoutes);
+apiV1Router.use('/storage', storageRoutes);
+apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
 
 // Apply user/organization rate limiters to v1 routes
 apiV1Router.use('/organizations', organizationRateLimiter);
@@ -211,6 +223,12 @@ app.use('/api/verification', verificationRoutes);
 app.use('/api/data', dataOperationsRoutes);
 app.use('/api/dpa', dpaManagementRoutes);
 app.use('/api/device-updates', deviceUpdatesRoutes);
+app.use('/api/child-profiles', childProfilesRoutes);
+app.use('/api/device-rules', deviceRulesRoutes);
+app.use('/api/permission-requests', permissionRequestsRoutes);
+app.use('/api/special-modes', specialModesRoutes);
+app.use('/api/family-calendar', familyCalendarRoutes);
+app.use('/api/family-agreements', familyAgreementsRoutes);
 
 // Initialize Rust bridge
 export const rustBridge = new RustSidecarBridge(RUST_SIDECAR_URL, {
@@ -413,6 +431,7 @@ app.use('/api/co2', co2Routes);
 app.use('/api/carbon', carbonRoutes);
 app.use('/api/agent', agentRoutes);
 app.use('/api/swarm', swarmRoutes);
+app.use('/api/curfew', curfewRoutes);
 app.use('/api/organizations', organizationRoutes);
 app.use('/api/devices', deviceRoutes);
 app.use('/api/child-devices', childDevicesRoutes);
@@ -593,6 +612,11 @@ async function startServer() {
       logger.info(`💳 Stripe configured: ${!!process.env.STRIPE_SECRET_KEY}`);
       logger.info(`📊 Analytics (PostHog): ${!!process.env.POSTHOG_API_KEY}`);
       logger.info(`📖 API Docs: http://localhost:${PORT}/api/docs`);
+    });
+
+    // Initialize WebSocket server for real-time family chat
+    const wsServer = initializeWebSocketServer();
+    logger.info(`🔌 WebSocket server initialized on port 8082`);
       logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
       logger.info(`🗄️  Database pool initialized`);
     });

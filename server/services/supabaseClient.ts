@@ -18,12 +18,12 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-// Priorizar nueva Secret Key (sb_secret) sobre legacy Service Role Key
-const serviceRoleKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+// Priorizar SERVICE_ROLE_KEY (legacy pero funcional) sobre nueva Secret Key (placeholder)
+const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
 
 if (!supabaseUrl || !serviceRoleKey) {
   console.error(
-    '[Supabase Service] Missing SUPABASE_URL or SUPABASE_SECRET_KEY/SUPABASE_SERVICE_ROLE_KEY. ' +
+    '[Supabase Service] Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY/SUPABASE_SECRET_KEY. ' +
     'Check your .env file.'
   );
 }
@@ -39,8 +39,10 @@ export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
 });
 
 /**
- * Get the Supabase anon client for user-facing operations
- * (e.g., verifying JWT tokens from frontend requests)
+ * Obtiene el cliente anon de Supabase para operaciones orientadas al usuario
+ * (ej: verificar tokens JWT desde requests del frontend)
+ * 
+ * @returns Cliente de Supabase configurado con la clave anon
  */
 // Priorizar nueva Publishable Key (sb_publishable) sobre legacy Anon Key
 const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';

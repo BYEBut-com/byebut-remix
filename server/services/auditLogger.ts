@@ -49,7 +49,27 @@ export type AuditEventType =
   | 'device_force_reconciled'
   | 'binary_checksum_mismatch'
   | 'binary_downloaded'
-  | 'binary_integrity_verified';
+  | 'binary_integrity_verified'
+  | 'otp_send_success'
+  | 'otp_send_failure'
+  | 'otp_verify_success'
+  | 'otp_verify_failure'
+  | 'otp_resend_success'
+  | 'otp_resend_failure'
+  | 'profile_updated'
+  | 'password_changed'
+  | 'phone_verified'
+  | 'swarm_status_check'
+  | 'swarm_autonomy_changed'
+  | 'swarm_event_dispatched'
+  | 'swarm_decision_approved'
+  | 'swarm_decision_rejected'
+  | 'swarm_decision_feedback'
+  | 'curfew_rule_created'
+  | 'curfew_rule_updated'
+  | 'curfew_rule_deleted'
+  | 'curfew_override_created'
+  | 'curfew_override_cancelled';
 
 export interface AuditLogEntry {
   userId?: string | null;

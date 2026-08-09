@@ -44,7 +44,13 @@ export interface EnforcementStatus {
 
 export class DeviceService {
   /**
-   * Register a new device (or update existing)
+   * Registra un nuevo dispositivo para el usuario
+   * 
+   * @param userId - ID del usuario que registra el dispositivo
+   * @param input - Datos del dispositivo a registrar
+   * @returns Promise con el dispositivo registrado
+   * @throws {BadRequestError} Si el device_id ya existe para otro usuario
+   * @throws {NotFoundError} Si el usuario no existe
    */
   async registerDevice(userId: string, input: RegisterDeviceInput) {
     // Validate device type

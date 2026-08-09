@@ -29,8 +29,20 @@ declare global {
 }
 
 /**
- * Middleware: Requires valid Supabase JWT token
- * Returns 401 if missing or invalid
+ * Middleware que requiere un token JWT válido de Supabase
+ * 
+ * Verifica el token en el header Authorization y adjunta la información del usuario
+ * al objeto request. Retorna 401 si el token falta o es inválido.
+ * 
+ * @param req - Objeto de solicitud Express
+ * @param res - Objeto de respuesta Express
+ * @param next - Función next de Express para continuar al siguiente middleware
+ * @returns Promise<void>
+ * 
+ * @example
+ * ```typescript
+ * router.get('/protected', requireAuth, handler);
+ * ```
  */
 export async function requireAuth(
   req: Request,

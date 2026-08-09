@@ -56,19 +56,21 @@ export function Sustainability() {
               key={idx}
               direction="up"
               delay={idx * 100}
-              className="bg-white rounded-2xl p-8 shadow-lg border border-slate-100 hover:shadow-xl transition-shadow"
             >
-              <div className="text-5xl mb-4">{metric.icon}</div>
-              <div className="text-3xl font-black text-slate-900 mb-2">{metric.value}</div>
-              <div className="text-sm font-semibold text-slate-600 mb-3">{metric.label}</div>
-              <div className="text-xs text-slate-500">{metric.description}</div>
+              <div className="bg-white rounded-2xl p-8 shadow-lg border border-slate-100 hover:shadow-xl transition-shadow">
+                <div className="text-5xl mb-4">{metric.icon}</div>
+                <div className="text-3xl font-black text-slate-900 mb-2">{metric.value}</div>
+                <div className="text-sm font-semibold text-slate-600 mb-3">{metric.label}</div>
+                <div className="text-xs text-slate-500">{metric.description}</div>
+              </div>
             </ScrollReveal>
           ))}
         </div>
 
         {/* How it works */}
-        <ScrollReveal direction="up" delay={400} className="max-w-4xl mx-auto">
-          <div className="bg-white rounded-2xl p-8 shadow-lg border border-slate-100">
+        <ScrollReveal direction="up" delay={400}>
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-2xl p-8 shadow-lg border border-slate-100">
             <h3 className="text-2xl font-bold text-slate-900 mb-6 text-center">
               ¿Cómo funciona?
             </h3>
@@ -99,17 +101,20 @@ export function Sustainability() {
                 </div>
               ))}
             </div>
+            </div>
           </div>
         </ScrollReveal>
 
         {/* CTA */}
-        <ScrollReveal direction="up" delay={500} className="text-center mt-12">
-          <Button variant="glow" size="lg">
-            Calcular mi huella digital
-          </Button>
-          <p className="text-sm text-slate-500 mt-4">
-            Gratis • Sin compromiso • Resultados instantáneos
-          </p>
+        <ScrollReveal direction="up" delay={500}>
+          <div className="text-center mt-12">
+            <Button variant="glow" size="lg">
+              Calcular mi huella digital
+            </Button>
+            <p className="text-sm text-slate-500 mt-4">
+              Gratis • Sin compromiso • Resultados instantáneos
+            </p>
+          </div>
         </ScrollReveal>
 
       </div>

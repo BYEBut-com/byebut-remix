@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { swarmApi } from '../../lib/lib/api';
-// import type { SwarmAutonomyLevel, SwarmDecision } from '../../types/swarm'; // TODO: types/swarm missing
-
-// Temporary types for missing module
-type SwarmAutonomyLevel = 'manual' | 'assisted' | 'autonomous';
-type SwarmDecision = {
-  id: string;
-  timestamp: string;
-  autonomyLevel: SwarmAutonomyLevel;
-  decision: string;
-  confidence: number;
-};
+import type { SwarmAutonomyLevel, SwarmDecision } from '../../types/swarm';
 
 const POLL_INTERVAL_MS = 5000;
 
@@ -133,7 +123,11 @@ export function useSwarmDecisions(tenantId?: string, options?: { disablePolling?
       for (const d of incoming) {
         byId.set(d.decision_id || d.id, d);
       }
-      return Array.from(byId.values()).sort((a, b) => (b.created_at_ms || b.timestamp) - (a.created_at_ms || a.timestamp));
+      return Array.from(byId.values()).sort((a, b) => {
+        const aTime = Number(a.created_at_ms || a.timestamp || 0);
+        const bTime = Number(b.created_at_ms || b.timestamp || 0);
+        return bTime - aTime;
+      });
     });
     setError(null);
     setLoading(false);

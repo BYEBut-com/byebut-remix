@@ -78,11 +78,13 @@ export function Downloads() {
 
         {/* OS Detection Banner */}
         {os !== "unknown" && (
-          <ScrollReveal direction="up" delay={100} className="mb-8">
-            <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-200 rounded-xl p-4 text-center">
-              <p className="text-sm text-slate-700">
-                <span className="font-semibold">Detectamos tu sistema:</span> {downloads[os].icon} {downloads[os].name}
-              </p>
+          <ScrollReveal direction="up" delay={100}>
+            <div className="mb-8">
+              <div className="bg-gradient-to-r from-blue-50 to-emerald-50 border border-blue-200 rounded-xl p-4 text-center">
+                <p className="text-sm text-slate-700">
+                  <span className="font-semibold">Detectamos tu sistema:</span> {downloads[os].icon} {downloads[os].name}
+                </p>
+              </div>
             </div>
           </ScrollReveal>
         )}
@@ -94,17 +96,17 @@ export function Downloads() {
               key={key}
               direction="up"
               delay={idx * 100}
-              className={`h-full ${key === recommendedOS ? "relative" : ""}`}
             >
-              {key === recommendedOS && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-emerald-500 text-white text-xs font-bold rounded-full whitespace-nowrap z-10">
-                  Recomendado
-                </div>
-              )}
-              <div className={`bg-white border rounded-2xl p-8 h-full flex flex-col ${
-                key === recommendedOS
-                  ? "border-emerald-300 shadow-lg shadow-emerald-100"
-                  : "border-slate-200 hover:border-slate-300 hover:shadow-md"
+              <div className={`h-full ${key === recommendedOS ? "relative" : ""}`}>
+                {key === recommendedOS && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 bg-emerald-500 text-white text-xs font-bold rounded-full whitespace-nowrap z-10">
+                    Recomendado
+                  </div>
+                )}
+                <div className={`bg-white border rounded-2xl p-8 h-full flex flex-col ${
+                  key === recommendedOS
+                    ? "border-emerald-300 shadow-lg shadow-emerald-100"
+                    : "border-slate-200 hover:border-slate-300 hover:shadow-md"
               } transition-all duration-300`}>
                 <div className="text-4xl mb-4">{info.icon}</div>
                 <h3 className="text-xl font-bold text-slate-800 mb-2">{info.name}</h3>
@@ -124,14 +126,16 @@ export function Downloads() {
                     Descargar
                   </Button>
                 </div>
+                </div>
               </div>
             </ScrollReveal>
           ))}
         </div>
 
         {/* Installation Instructions */}
-        <ScrollReveal direction="up" delay={400} className="mt-16 max-w-3xl mx-auto">
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8">
+        <ScrollReveal direction="up" delay={400}>
+          <div className="mt-16 max-w-3xl mx-auto">
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8">
             <h3 className="text-lg font-bold text-slate-800 mb-4">Instrucciones de instalación</h3>
             <ol className="space-y-3 text-sm text-slate-600">
               <li className="flex gap-3">
@@ -151,6 +155,7 @@ export function Downloads() {
                 <span>Ingresá el código en el dashboard para vincular el dispositivo</span>
               </li>
             </ol>
+            </div>
           </div>
         </ScrollReveal>
 

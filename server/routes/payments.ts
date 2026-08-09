@@ -288,7 +288,7 @@ router.post(
     maxTimestampAgeSeconds: 300, // 5 minutos
     secret: process.env.MERCADOPAGO_WEBHOOK_SECRET || '',
     clockSkewToleranceSeconds: 60, // 1 minuto de tolerancia
-    redis: undefined, // TODO: Pasar redis client cuando esté disponible
+    redis: process.env.REDIS_URL ? { url: process.env.REDIS_URL } : undefined,
   }),
   async (req: Request, res: Response) => {
     const startTime = Date.now();

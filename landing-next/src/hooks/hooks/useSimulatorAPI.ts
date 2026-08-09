@@ -198,7 +198,7 @@ export function useSimulatorApi() {
   // Challenge actions
   const createChallenge = useCallback(async (d: { title: string; description?: string; xp_reward?: number; duration_days?: number; category?: string; }) => {
     const r = await simulatorApi.createChallenge(d);
-    if (r.data?.challenge) { setChallenges(p => [r.data.challenge, ...p]); return r.data.challenge; }
+    if (r.data?.challenge) { setChallenges(p => [r.data?.challenge, ...p]); return r.data?.challenge; }
     throw new Error('Failed to create challenge');
   }, []);
 
@@ -241,7 +241,7 @@ export function useSimulatorApi() {
   const createReward = useCallback(async (title: string, cost: number) => {
     if (state.kid_coins < cost) return false;
     const r = await simulatorApi.createReward(title, cost);
-    if (r.data?.reward) { addCoins(-cost); setRewardRequests(p => [r.data.reward, ...p]); return true; }
+    if (r.data?.reward) { addCoins(-cost); setRewardRequests(p => [r.data?.reward, ...p]); return true; }
     throw new Error('Failed to create reward');
   }, [state.kid_coins, addCoins]);
 
@@ -253,7 +253,7 @@ export function useSimulatorApi() {
   // Message actions
   const createMessage = useCallback(async (d: { sender_role: 'padre' | 'hijo'; title: string; text: string; badge?: string; coin_bonus?: number; }) => {
     const r = await simulatorApi.createMessage(d);
-    if (r.data?.message) { setMessages(p => [r.data.message, ...p]); return r.data.message; }
+    if (r.data?.message) { setMessages(p => [r.data?.message, ...p]); return r.data?.message; }
     throw new Error('Failed to create message');
   }, []);
 
@@ -283,13 +283,13 @@ export function useSimulatorApi() {
   // Medal actions
   const progressMedal = useCallback(async (id: string) => {
     const r = await simulatorApi.progressMedal(id);
-    if (r.data?.medal) { setMedals(p => p.map(m => m.id === id ? r.data.medal : m)); return; }
+    if (r.data?.medal) { setMedals(p => p.map(m => m.id === id ? r.data?.medal : m)); return; }
     throw new Error('Failed to progress medal');
   }, []);
 
   const claimMedal = useCallback(async (id: string) => {
     const r = await simulatorApi.claimMedal(id);
-    if (r.data?.medal) { setMedals(p => p.map(m => m.id === id ? r.data.medal : m)); addXp(r.data.medal.reward_xp); addCoins(r.data.medal.reward_coins); return; }
+    if (r.data?.medal) { setMedals(p => p.map(m => m.id === id ? r.data?.medal : m)); addXp(r.data?.medal?.reward_xp || 0); addCoins(r.data?.medal?.reward_coins || 0); return; }
     throw new Error('Failed to claim medal');
   }, [addXp, addCoins]);
 

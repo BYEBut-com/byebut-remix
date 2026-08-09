@@ -7,7 +7,7 @@ interface AppUIContextType {
   setTheme: (theme: 'light' | 'dark') => void;
 }
 
-const AppUIContext = createContext<AppUIContextType | undefined>(undefined);
+export const AppUIContext = createContext<AppUIContextType | undefined>(undefined);
 
 export function AppUIProvider({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
