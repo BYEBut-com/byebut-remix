@@ -1,9 +1,9 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": "dist",
-  "devCommand": "npm run dev",
-  "installCommand": "npm ci --prefer-offline",
-  "framework": "vite",
+  "buildCommand": "cd landing-next && npm run build",
+  "outputDirectory": "landing-next/.next",
+  "devCommand": "cd landing-next && npm run dev",
+  "installCommand": "cd landing-next && npm ci --prefer-offline",
+  "framework": "nextjs",
   "regions": ["iad1"],
 
   "headers": [
@@ -49,12 +49,8 @@
   ],
   "rewrites": [
     {
-      "source": "/api/(.*)",
-      "destination": "/api/index"
-    },
-    {
       "source": "/(.*)",
-      "destination": "/index.html"
+      "destination": "/index"
     }
   ],
   "crons": [
