@@ -17,6 +17,8 @@ export function Header() {
   };
 
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
     const handleScroll = () => {
       setShowBackToTop(window.scrollY > 300);
     };
@@ -122,7 +124,7 @@ export function Header() {
       {showBackToTop && (
         <button
           onClick={handleScrollToTop}
-          className="fixed bottom-8 right-8 w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer"
+          className="fixed bottom-8 right-8 w-12 h-12 bg-blue-600/30 hover:bg-blue-600 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm"
           aria-label="Volver arriba"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">

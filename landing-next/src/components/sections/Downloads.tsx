@@ -37,6 +37,8 @@ export function Downloads() {
   const [os, setOS] = useState<OSType>("unknown");
 
   useEffect(() => {
+    if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
+
     const detectOS = (): OSType => {
       const userAgent = navigator.userAgent.toLowerCase();
       if (userAgent.includes("win")) return "windows";
