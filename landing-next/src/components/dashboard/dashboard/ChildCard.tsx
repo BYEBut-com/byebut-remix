@@ -9,7 +9,7 @@ interface FamilyChild {
   status: 'active' | 'paused';
   device: string;
   deviceId?: string;
-  enforcementStatus?: 'unlocked' | 'locked' | 'pending';
+  enforcementStatus?: 'pending' | 'active' | 'disabled' | 'error';
   lastSeenAt?: string | null;
   isTransitioning?: boolean;
 }
@@ -44,8 +44,8 @@ export default function ChildCard({
   const hasScreenTimeData = child.screenTimeToday !== null && child.screenTimeLimit !== null;
 
   // Real enforcement status from backend
-  const isLocked = child.enforcementStatus === 'locked';
-  const isUnlocked = child.enforcementStatus === 'unlocked';
+  const isLocked = child.enforcementStatus === 'disabled';
+  const isUnlocked = child.enforcementStatus === 'active';
   const isPending = child.enforcementStatus === 'pending';
   
   // Heartbeat status - more granular detection
@@ -68,24 +68,24 @@ export default function ChildCard({
   }
 
   // Determine actual status for UI
-  let actualStatus: 'locked' | 'unlocked' | 'heartbeat_lost';
+  let actualStatus: 'disabled' | 'active' | 'heartbeat_lost';
   if (heartbeatStatus === 'offline' || heartbeatStatus === 'none') {
     actualStatus = 'heartbeat_lost';
   } else if (isLocked) {
-    actualStatus = 'locked';
+    actualStatus = 'disabled';
   } else {
-    actualStatus = 'unlocked';
+    actualStatus = 'active';
   }
 
   const statusConfig = {
-    locked: {
+    disabled: {
       bg: 'bg-red-500/10',
       border: 'border-red-500/30',
       text: 'text-red-400',
       icon: ShieldOff,
       label: 'Bloqueado'
     },
-    unlocked: {
+    active: {
       bg: 'bg-emerald-500/10',
       border: 'border-emerald-500/30',
       text: 'text-emerald-400',
@@ -206,19 +206,19 @@ export default function ChildCard({
           {/* Resume button only enabled when device is actually locked */}
           <button
             onClick={onToggleStatus}
-            disabled={isPausing || actualStatus !== 'locked'}
+            disabled={isPausing || actualStatus !== 'disabled'}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${
-              actualStatus === 'locked'
+              actualStatus === 'disabled'
                 ? 'bg-teal-600/20 text-teal-400 border border-teal-600/30 hover:bg-teal-600/30'
                 : 'bg-slate-800 text-slate-500 border border-slate-700'
             }`}
-            title={actualStatus !== 'locked' ? 'Solo disponible cuando el dispositivo está bloqueado' : ''}
+            title={actualStatus !== 'disabled' ? 'Solo disponible cuando el dispositivo está bloqueado' : ''}
           >
             {isPausing ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-brand-teal-400" /> Aplicando...
               </>
-            ) : actualStatus === 'locked' ? (
+            ) : actualStatus === 'disabled' ? (
               <>
                 <Play className="w-3.5 h-3.5" /> Reanudar
               </>
@@ -232,7 +232,7 @@ export default function ChildCard({
       </div>
 
       {/* Swarm decision explanation when locked */}
-      {actualStatus === 'locked' && swarmDecisionExplanation && (
+      {actualStatus === 'disabled' && swarmDecisionExplanation && (
         <div className="bg-orange-950/30 border border-orange-500/30 rounded-xl p-3 space-y-2 animate-fadeIn">
           <div className="flex items-center gap-2 text-orange-400 text-xs font-bold">
             <Brain className="w-3.5 h-3.5" />

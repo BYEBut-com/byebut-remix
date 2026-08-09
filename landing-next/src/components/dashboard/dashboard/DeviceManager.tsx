@@ -14,7 +14,7 @@ interface FamilyChild {
   status: 'active' | 'paused';
   device: string;
   deviceId?: string;
-  enforcementStatus?: 'unlocked' | 'locked' | 'pending';
+  enforcementStatus?: 'pending' | 'active' | 'disabled' | 'error';
   lastSeenAt?: string | null;
   isTransitioning?: boolean;
 }
@@ -33,6 +33,12 @@ export function useDeviceManager(tenantId?: string) {
       : d.device_type === 'web' ? 'Web'
       : 'Dispositivo';
 
+    // Map enforcement_status from backend to frontend values
+    const mappedEnforcementStatus: 'pending' | 'active' | 'disabled' | 'error' = 
+      d.enforcement_status === 'locked' ? 'disabled' :
+      d.enforcement_status === 'unlocked' ? 'active' :
+      d.enforcement_status as 'pending' | 'active' | 'disabled' | 'error';
+
     return {
       id: d.id,
       name: d.device_name || 'Dispositivo sin nombre',
@@ -42,7 +48,7 @@ export function useDeviceManager(tenantId?: string) {
       status: d.is_active === false ? 'paused' : 'active',
       device: `${typeLabel} (${d.device_id})`,
       deviceId: d.device_id,
-      enforcementStatus: d.enforcement_status,
+      enforcementStatus: mappedEnforcementStatus,
       lastSeenAt: d.last_seen_at,
       isTransitioning,
     };

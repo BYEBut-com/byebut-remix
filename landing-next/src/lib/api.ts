@@ -16,9 +16,9 @@ import { localDB, type StorageMode } from './lib/localDatabase';
 import { syncEngine } from './lib/syncEngine';
 
 // Dev: http://localhost:3002 | Prod: /api (Vercel routes /api/* → serverless fn)
-const API_BASE_URL = import.meta.env.MODE === 'production'
+const API_BASE_URL = process.env.NODE_ENV === 'production'
   ? '/api'
-  : (import.meta.env.VITE_API_URL || 'http://localhost:3002');
+  : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002');
 
 /**
  * In production, API_BASE_URL is already '/api', so paths like '/api/auth/login'
@@ -26,7 +26,7 @@ const API_BASE_URL = import.meta.env.MODE === 'production'
  * In dev, API_BASE_URL is 'http://localhost:3002' so we keep '/api/auth/login' as-is.
  */
 function normalizePath(path: string): string {
-  if (import.meta.env.MODE === 'production' && path.startsWith('/api/')) {
+  if (process.env.NODE_ENV === 'production' && path.startsWith('/api/')) {
     return path.slice(4); // '/api/auth/login' → '/auth/login', then prepended with '/api' → '/api/auth/login' ✓
   }
   return path;
@@ -43,25 +43,57 @@ export interface ApiResponse<T = unknown> {
 export interface Organization {
   id: string;
   name: string;
-  industry: string;
-  size: number;
-  country: string;
-  timezone: string;
-  settings: Record<string, unknown>;
+  slug: string;
+  organization_type: 'school' | 'school_district' | 'corporate' | 'non_profit' | 'government' | 'family_center';
+  email: string;
+  phone?: string;
+  website?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  postal_code?: string;
+  branding_config: Record<string, unknown>;
+  enterprise_config: Record<string, unknown>;
+  plan_type: 'free' | 'basic' | 'pro' | 'enterprise' | 'custom';
+  billing_email?: string;
+  billing_cycle?: 'monthly' | 'yearly';
   is_active: boolean;
+  is_verified: boolean;
+  subscription_status: 'active' | 'trial' | 'past_due' | 'cancelled' | 'expired';
   created_at: string;
   updated_at: string;
+  trial_ends_at?: string;
+  subscription_renews_at?: string;
+  
+  // Campos computados/calculados (no en DB)
+  total_members?: number;
+  active_users_30d?: number;
 }
 
 export interface Device {
   id: string;
   device_id: string;
   device_name: string;
-  device_type: 'android' | 'ios' | 'web' | 'desktop';
-  is_active: boolean;
+  name?: string;
+  device_type: 'android' | 'ios' | 'web' | 'desktop' | 'windows' | 'macos' | 'linux';
+  status?: string;
+  owner_user_id?: string;
+  owner_id?: string;
+  child_id?: string;
+  organization_id?: string;
+  public_key?: string;
+  device_fingerprint?: string;
   last_seen_at: string | null;
+  ip_address?: string;
+  user_agent?: string;
+  enforcement_status: 'pending' | 'active' | 'disabled' | 'error';
+  enforcement_enabled: boolean;
+  last_enforcement_check?: string;
   registered_at: string;
-  enforcement_status: 'unlocked' | 'locked' | 'pending';
+  created_at: string;
+  updated_at: string;
+  is_active: boolean;
 }
 
 export interface DeviceEnforcementStatus {

@@ -24,20 +24,6 @@ if (SENTRY_DSN) {
     // Sample rate for errors
     sampleRate: SENTRY_ENVIRONMENT === 'production' ? 0.1 : 1.0,
     
-    // Integrations
-    integrations: [
-      new Sentry.BrowserTracing(),
-      new Sentry.Replay({
-        maskAllText: true,
-        maskAllInputs: true,
-        blockAllMedia: true,
-      }),
-    ],
-    
-    // Session replay
-    replaysSessionSampleRate: SENTRY_ENVIRONMENT === 'production' ? 0.1 : 1.0,
-    replaysOnErrorSampleRate: 1.0,
-    
     // Before send callback for filtering
     beforeSend(event, hint) {
       // Filter out certain errors
@@ -51,14 +37,6 @@ if (SENTRY_DSN) {
       }
       
       return event;
-    },
-    
-    // Add user context if available
-    context: {
-      tags: {
-        framework: 'nextjs',
-        version: process.env.npm_package_version || 'unknown',
-      },
     },
   });
 }

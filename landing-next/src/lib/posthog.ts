@@ -17,9 +17,6 @@ export function initPostHog() {
       api_host: POSTHOG_HOST,
       capture_pageview: true,
       capture_pageleave: true,
-      capture_clicks: true,
-      capture_form_submissions: true,
-      capture_form_interactions: true,
       autocapture: true,
       session_recording: {
         maskAllInputs: true,
@@ -61,7 +58,8 @@ export function resetUser() {
 
 export function isFeatureEnabled(featureFlag: string): boolean {
   if (typeof window !== 'undefined' && POSTHOG_KEY) {
-    return posthog.isFeatureEnabled(featureFlag);
+    const enabled = posthog.isFeatureEnabled(featureFlag);
+    return enabled === true || enabled === false ? enabled : false;
   }
   return false;
 }

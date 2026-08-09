@@ -49,7 +49,7 @@ describe('useDeviceManager', () => {
         is_active: true,
         last_seen_at: '2024-01-01T00:00:00Z',
         registered_at: '2024-01-01T00:00:00Z',
-        enforcement_status: 'unlocked' as const,
+        enforcement_status: 'active' as const,
       },
     ];
     
