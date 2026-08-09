@@ -56,7 +56,7 @@ export class WebSocketClient {
   private isAuthenticated: boolean = false;
   private reconnectTimer: NodeJS.Timeout | null = null;
 
-  constructor(url: string = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws') {
+  constructor(url: string = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws') {
     this.url = url;
   }
 
@@ -339,7 +339,7 @@ export function useWebSocket(url?: string, authToken?: string, enabled: boolean 
 
   useEffect(() => {
     // Don't attempt connection if disabled or no URL in dev mode
-    const wsEnabled = import.meta.env.VITE_WS_ENABLED !== 'false' && enabled;
+    const wsEnabled = process.env.NEXT_PUBLIC_WS_ENABLED !== 'false' && enabled;
     if (!wsEnabled) {
       setConnectionStatus('disconnected');
       return;

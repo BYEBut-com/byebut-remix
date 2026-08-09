@@ -29,10 +29,10 @@ interface CRMConfig {
  */
 export async function sendLeadToCRM(leadData: LeadData): Promise<{ success: boolean; error?: string }> {
   const config: CRMConfig = {
-    enabled: import.meta.env.VITE_CRM_ENABLED === 'true',
-    provider: (import.meta.env.VITE_CRM_PROVIDER as CRMConfig['provider']) || 'none',
-    apiKey: import.meta.env.VITE_CRM_API_KEY,
-    endpoint: import.meta.env.VITE_CRM_ENDPOINT
+    enabled: process.env.NEXT_PUBLIC_CRM_ENABLED === 'true',
+    provider: (process.env.NEXT_PUBLIC_CRM_PROVIDER as CRMConfig['provider']) || 'none',
+    apiKey: process.env.NEXT_PUBLIC_CRM_API_KEY,
+    endpoint: process.env.NEXT_PUBLIC_CRM_ENDPOINT
   };
 
   if (!config.enabled || config.provider === 'none') {

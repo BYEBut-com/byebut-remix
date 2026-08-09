@@ -47,50 +47,61 @@ const pool = new Pool({
 });
 
 /**
- * Seed profiles (uses Supabase Auth)
- * NOTE: In production, users register via Supabase Auth which auto-creates profiles.
- * This seed is for development only - profiles need auth.users entries first.
+ * Seed profiles (uses existing Supabase Auth users)
+ * NOTE: This script only updates profiles for existing auth.users.
+ * Users should be created via the normal auth flow or Supabase dashboard.
  */
 async function seedUsers() {
-  console.log('🌱 Seeding profiles...');
-  console.log('⚠️  Note: This requires manual auth.users creation in Supabase dashboard first.');
+  console.log('🌱 Updating profiles for existing auth.users...');
   
-  const users = [
-    {
-      email: 'demo@byebut.local',
-      display_name: 'Demo Parent',
-      timezone: 'America/Montevideo',
-      language: 'es',
-    },
-    {
-      email: 'parent1@byebut.local',
-      display_name: 'María González',
-      timezone: 'America/Montevideo',
-      language: 'es',
-    },
-    {
-      email: 'parent2@byebut.local',
-      display_name: 'Carlos Rodríguez',
-      timezone: 'America/Montevideo',
-      language: 'es',
-    },
-  ];
+  // Get existing users from auth.users
+  const authUsersResult = await pool.query(
+    'SELECT id, email FROM auth.users ORDER BY created_at DESC LIMIT 10'
+  );
+  const authUsers = authUsersResult.rows;
   
-  for (const user of users) {
-    const result = await pool.query(
-      `INSERT INTO profiles (email, display_name, timezone, language)
-       VALUES ($1, $2, $3, $4)
-       ON CONFLICT (email) DO UPDATE SET
-         display_name = EXCLUDED.display_name,
-         updated_at = NOW()
-       RETURNING id, email`,
-      [user.email, user.display_name, user.timezone, user.language]
-    );
-    
-    console.log(`  ✓ Profile created/updated: ${user.email} (ID: ${result.rows[0].id})`);
+  if (authUsers.length === 0) {
+    console.log('  ⚠ No auth.users found. Skipping profile seeding.');
+    console.log('  💡 Create users via the auth flow or Supabase dashboard first.');
+    return;
   }
   
-  console.log('✅ Profiles seeded successfully\n');
+  console.log(`  Found ${authUsers.length} existing auth.users`);
+  
+  const profileUpdates = [
+    { email_pattern: 'demo', display_name: 'Demo Parent', timezone: 'America/Montevideo', language: 'es' },
+    { email_pattern: 'maria', display_name: 'María González', timezone: 'America/Montevideo', language: 'es' },
+    { email_pattern: 'carlos', display_name: 'Carlos Rodríguez', timezone: 'America/Montevideo', language: 'es' },
+  ];
+  
+  for (const authUser of authUsers) {
+    // Find matching profile update based on email pattern
+    const update = profileUpdates.find(u => authUser.email.toLowerCase().includes(u.email_pattern));
+    
+    if (update) {
+      try {
+        const result = await pool.query(
+          `INSERT INTO profiles (id, email, display_name, timezone, language)
+           VALUES ($1, $2, $3, $4, $5)
+           ON CONFLICT (id) DO UPDATE SET
+             display_name = EXCLUDED.display_name,
+             timezone = EXCLUDED.timezone,
+             language = EXCLUDED.language,
+             updated_at = NOW()
+           RETURNING id, email`,
+          [authUser.id, authUser.email, update.display_name, update.timezone, update.language]
+        );
+        
+        console.log(`  ✓ Profile updated: ${authUser.email} (ID: ${result.rows[0].id})`);
+      } catch (error: any) {
+        console.log(`  ⚠ Failed to update profile for ${authUser.email}: ${error.message}`);
+      }
+    } else {
+      console.log(`  ℹ No update pattern for ${authUser.email}, skipping`);
+    }
+  }
+  
+  console.log('✅ Profiles updated successfully\n');
 }
 
 /**

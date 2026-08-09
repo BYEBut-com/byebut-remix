@@ -13,7 +13,10 @@
       "Exec(del)",
       "Exec(ls)",
       "Exec(Select-Object)",
-      "Exec(npm install)"
+      "Exec(npm install)",
+      "Exec(git add)",
+      "Exec(git commit)",
+      "Exec(node)"
     ]
   }
 }

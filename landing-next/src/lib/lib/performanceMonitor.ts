@@ -286,7 +286,7 @@ class PerformanceMonitor {
 
   private sendToCustomAnalytics(report: PerformanceData): void {
     // Send to custom analytics endpoint
-    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
     
     fetch(`${apiBase}/api/performance/report`, {
       method: 'POST',

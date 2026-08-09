@@ -31,8 +31,8 @@ describe('API Library', () => {
     vi.clearAllMocks();
     // Clear API cache
     apiCache.clear();
-    // Mock environment variables
-    vi.stubEnv('VITE_API_URL', 'http://localhost:3001');
+    // Mock environment variables (Next.js uses NEXT_PUBLIC_ not VITE_)
+    vi.stubEnv('NEXT_PUBLIC_API_URL', 'http://localhost:3002');
     // Mock localStorage
     Object.defineProperty(global, 'localStorage', {
       value: {
@@ -106,7 +106,7 @@ describe('API Library', () => {
       const result = await request('GET', '/api/test');
 
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://localhost:3001/api/test',
+        'http://localhost:3002/api/test',
         expect.objectContaining({
           headers: expect.objectContaining({
             'Authorization': 'Bearer local-token',
@@ -251,7 +251,7 @@ describe('API Library', () => {
       });
 
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://localhost:3001/api/test?page=1&limit=10',
+        'http://localhost:3002/api/test?page=1&limit=10',
         expect.any(Object)
       );
     });
@@ -273,7 +273,7 @@ describe('API Library', () => {
       const result = await request('GET', '/api/test', null, { tenantId: 'tenant-123' });
 
       expect(global.fetch).toHaveBeenCalledWith(
-        'http://localhost:3001/api/test',
+        'http://localhost:3002/api/test',
         expect.objectContaining({
           headers: expect.objectContaining({
             'X-Tenant-ID': 'tenant-123',

@@ -1,9 +1,10 @@
 import Logo from '../../brand/brand/Logo';
 import EnforcementLevelIndicator from '../EnforcementLevelIndicator';
 import SystemHealthIndicator from '../SystemHealthIndicator';
-import { Plus, RefreshCw, Wifi, ShieldCheck } from 'lucide-react';
+import { Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, LayoutGrid, Users, MessageSquare, Building2 } from 'lucide-react';
 
 type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
+type PanelType = 'main' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
 
 interface DashboardHeaderProps {
   userName: string;
@@ -15,6 +16,8 @@ interface DashboardHeaderProps {
   onShowGDPRHub: () => void;
   onShowNotificationSettings: () => void;
   onShowNativeSetup: () => void;
+  activePanel?: PanelType;
+  onPanelChange?: (panel: PanelType) => void;
 }
 
 export default function DashboardHeader({
@@ -26,7 +29,9 @@ export default function DashboardHeader({
   onAddChild,
   onShowGDPRHub,
   onShowNotificationSettings,
-  onShowNativeSetup
+  onShowNativeSetup,
+  activePanel = 'main',
+  onPanelChange
 }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 relative z-10">
@@ -43,6 +48,89 @@ export default function DashboardHeader({
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Panel Navigation */}
+          {onPanelChange && (
+            <div className="flex items-center gap-1 bg-slate-800/50 rounded-xl p-1 border border-slate-700">
+              <button
+                onClick={() => onPanelChange('main')}
+                title="Panel Principal"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'main' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('gamification')}
+                title="Gamificación"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'gamification' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('co2')}
+                title="CO₂ Tracking"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'co2' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <Leaf className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('esg')}
+                title="ESG Dashboard"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'esg' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <Scale className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('family')}
+                title="Gestión Familiar"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'family' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('communication')}
+                title="Comunicación"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'communication' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <MessageSquare className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('enterprise')}
+                title="Enterprise"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'enterprise' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <Building2 className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
           <EnforcementLevelIndicator 
             level={enforcementLevel} 
             onChange={onEnforcementLevelChange}

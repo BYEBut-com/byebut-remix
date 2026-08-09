@@ -18,6 +18,7 @@ export interface LocalDeviceRule {
   blockedCategories: string[];
   allowedApps: string[];
   updatedAt: string;
+  [key: string]: unknown; // Index signature for compatibility
 }
 
 export interface LocalHabit {
@@ -27,6 +28,7 @@ export interface LocalHabit {
   streak: number;
   completedToday: boolean;
   updatedAt: string;
+  [key: string]: unknown; // Index signature for compatibility
 }
 
 export interface LocalSyncQueueItem {

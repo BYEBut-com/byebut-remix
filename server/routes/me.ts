@@ -3,6 +3,7 @@
  *
  * User data export (GDPR Art.20 - Data portability)
  * and account deletion requests (GDPR Art.17 - Right to erasure).
+ * Profile management and settings.
  *
  * All routes require authentication.
  *
@@ -10,6 +11,11 @@
  *   GET  /api/me/export             - Export all user data as JSON
  *   POST /api/me/request-deletion   - Request account deletion
  *   GET  /api/me/deletion-status    - Check status of deletion request
+ *   POST /api/me/cancel-deletion    - Cancel pending deletion request
+ *   GET  /api/me/profile            - Get user profile
+ *   PUT  /api/me/profile            - Update user profile
+ *   POST /api/me/change-password    - Change password
+ *   POST /api/me/verify-phone       - Verify phone number with OTP
  */
 
 import express, { Request, Response } from 'express';
@@ -374,6 +380,257 @@ router.post('/cancel-deletion', async (req: Request, res: Response) => {
   } catch (error) {
     logger.error('[Me] Cancel deletion error', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to cancel deletion request' });
+  }
+});
+
+/**
+ * GET /api/me/profile
+ * Get user profile
+ */
+router.get('/profile', async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+
+    const { data: profile, error } = await supabaseAdmin
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    if (error) {
+      logger.error('[Me] Profile fetch failed', error, { userId });
+      res.status(400).json({ error: 'FETCH_FAILED', message: error.message });
+      return;
+    }
+
+    if (!profile) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Profile not found' });
+      return;
+    }
+
+    res.status(200).json({
+      profile: {
+        id: profile.id,
+        email: profile.email,
+        display_name: profile.display_name,
+        full_name: profile.full_name,
+        timezone: profile.timezone,
+        language: profile.language,
+        phone: profile.phone,
+        phone_verified: profile.phone_verified,
+        user_type: profile.user_type,
+        is_active: profile.is_active,
+        created_at: profile.created_at,
+        updated_at: profile.updated_at,
+      },
+    });
+  } catch (error) {
+    logger.error('[Me] Profile fetch error', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to fetch profile' });
+  }
+});
+
+/**
+ * PUT /api/me/profile
+ * Update user profile
+ * Body: { display_name?, full_name?, timezone?, language?, phone? }
+ */
+router.put('/profile', async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const { display_name, full_name, timezone, language, phone } = req.body;
+
+    const updateData: Record<string, any> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (display_name !== undefined) updateData.display_name = display_name;
+    if (full_name !== undefined) updateData.full_name = full_name;
+    if (timezone !== undefined) updateData.timezone = timezone;
+    if (language !== undefined) updateData.language = language;
+    if (phone !== undefined) {
+      updateData.phone = phone;
+      updateData.phone_verified = false; // Require re-verification if phone changes
+    }
+
+    const { data: profile, error } = await supabaseAdmin
+      .from('profiles')
+      .update(updateData)
+      .eq('id', userId)
+      .select()
+      .single();
+
+    if (error) {
+      logger.error('[Me] Profile update failed', error, { userId });
+      res.status(400).json({ error: 'UPDATE_FAILED', message: error.message });
+      return;
+    }
+
+    // Audit log
+    await auditLog(supabaseAdmin, {
+      userId,
+      eventType: 'profile_updated',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: {
+        action: 'profile_update',
+        fields_updated: Object.keys(updateData),
+      },
+    });
+
+    logger.info('[Me] Profile updated', { userId });
+
+    res.status(200).json({
+      message: 'Profile updated successfully',
+      profile: {
+        id: profile.id,
+        email: profile.email,
+        display_name: profile.display_name,
+        full_name: profile.full_name,
+        timezone: profile.timezone,
+        language: profile.language,
+        phone: profile.phone,
+        phone_verified: profile.phone_verified,
+        user_type: profile.user_type,
+        is_active: profile.is_active,
+        updated_at: profile.updated_at,
+      },
+    });
+  } catch (error) {
+    logger.error('[Me] Profile update error', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to update profile' });
+  }
+});
+
+/**
+ * POST /api/me/change-password
+ * Change user password
+ * Body: { currentPassword, newPassword }
+ */
+router.post('/change-password', async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      res.status(400).json({ error: 'MISSING_FIELDS', message: 'Current password and new password are required' });
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      res.status(400).json({ error: 'WEAK_PASSWORD', message: 'New password must be at least 8 characters' });
+      return;
+    }
+
+    // Verify current password by attempting to sign in
+    const { data: signInData, error: signInError } = await supabaseAdmin.auth.signInWithPassword({
+      email: req.user!.email,
+      password: currentPassword,
+    });
+
+    if (signInError || !signInData.user) {
+      logger.warn('[Me] Password change failed - invalid current password', { userId });
+      res.status(401).json({ error: 'INVALID_PASSWORD', message: 'Current password is incorrect' });
+      return;
+    }
+
+    // Update password
+    const { error: updateError } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      password: newPassword,
+    });
+
+    if (updateError) {
+      logger.error('[Me] Password update failed', updateError, { userId });
+      res.status(400).json({ error: 'UPDATE_FAILED', message: updateError.message });
+      return;
+    }
+
+    // Audit log
+    await auditLog(supabaseAdmin, {
+      userId,
+      eventType: 'password_changed',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: {
+        action: 'password_change',
+      },
+    });
+
+    logger.info('[Me] Password changed', { userId });
+
+    res.status(200).json({
+      message: 'Password changed successfully',
+    });
+  } catch (error) {
+    logger.error('[Me] Password change error', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to change password' });
+  }
+});
+
+/**
+ * POST /api/me/verify-phone
+ * Verify phone number with OTP
+ * Body: { phoneNumber, code }
+ */
+router.post('/verify-phone', async (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const { phoneNumber, code } = req.body;
+
+    if (!phoneNumber || !code) {
+      res.status(400).json({ error: 'MISSING_FIELDS', message: 'Phone number and code are required' });
+      return;
+    }
+
+    // Import OTP service dynamically to avoid circular dependency
+    const { verifyOtp } = await import('../services/otpService.js');
+    const verifyResult = await verifyOtp(phoneNumber, code, 'phone_verification');
+
+    if (!verifyResult.success) {
+      logger.warn('[Me] Phone verification failed', { userId, phoneNumber });
+      res.status(400).json({ error: 'VERIFICATION_FAILED', message: verifyResult.message });
+      return;
+    }
+
+    // Update profile with verified phone
+    const { error: updateError } = await supabaseAdmin
+      .from('profiles')
+      .update({
+        phone: phoneNumber,
+        phone_verified: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', userId);
+
+    if (updateError) {
+      logger.error('[Me] Phone verification update failed', updateError, { userId });
+      res.status(400).json({ error: 'UPDATE_FAILED', message: updateError.message });
+      return;
+    }
+
+    // Audit log
+    await auditLog(supabaseAdmin, {
+      userId,
+      eventType: 'phone_verified',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: {
+        action: 'phone_verification',
+        phone_number: phoneNumber,
+      },
+    });
+
+    logger.info('[Me] Phone verified', { userId, phoneNumber });
+
+    res.status(200).json({
+      message: 'Phone number verified successfully',
+    });
+  } catch (error) {
+    logger.error('[Me] Phone verification error', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to verify phone number' });
   }
 });
 

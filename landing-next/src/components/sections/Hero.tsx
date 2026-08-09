@@ -1,6 +1,6 @@
 "use client";
 
-// import { Button } from "@/components/ui/Button"; // TODO: Button component missing
+import { Button } from "@/components/ui/Button";
 import { DashboardMockup } from "@/components/ui/DashboardMockup";
 import { FloatingParticles } from "@/components/ui/FloatingParticles";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
