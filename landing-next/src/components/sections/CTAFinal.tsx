@@ -6,10 +6,7 @@ import { ScrollReveal } from "@/components/ui";
 
 export function CTAFinal() {
   const handleAuthRedirect = () => {
-    const appUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:3001/auth'
-      : 'http://localhost:3001/auth';
-    window.location.href = appUrl;
+    window.location.href = '/auth';
   };
 
   const perks = [
