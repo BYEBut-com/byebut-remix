@@ -11,9 +11,9 @@
 
 import posthog from 'posthog-js';
 
-const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY || '';
-const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST || 'https://eu.posthog.com';
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY || '';
+const POSTHOG_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.posthog.com';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 
 let initialized = false;
 
@@ -32,7 +32,7 @@ export function initAnalytics(): void {
     // Respect opt-out by default — only enable after consent
     opt_out_capturing_by_default: false,
     loaded: (ph) => {
-      if (import.meta.env.DEV) {
+      if (process.env.NODE_ENV === 'development') {
         ph.debug();
         console.info('[Analytics] PostHog initialized in dev mode');
       }

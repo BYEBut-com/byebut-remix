@@ -13,7 +13,7 @@ interface FamilyChild {
   status: 'active' | 'paused';
   device: string;
   deviceId?: string;
-  enforcementStatus?: 'unlocked' | 'locked' | 'pending';
+  enforcementStatus?: 'pending' | 'active' | 'disabled' | 'error';
   lastSeenAt?: string | null;
   isTransitioning?: boolean;
 }

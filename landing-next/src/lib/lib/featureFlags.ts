@@ -36,7 +36,8 @@ const DEFAULT_FLAGS: FeatureFlags = {
 export function getFeatureFlag<K extends keyof FeatureFlags>(
   flag: K
 ): FeatureFlags[K] {
-  const envValue = import.meta.env[`VITE_${flag.toUpperCase()}`];
+  const envKey = `NEXT_PUBLIC_${flag.toUpperCase()}` as keyof NodeJS.ProcessEnv;
+  const envValue = process.env[envKey];
   
   if (envValue !== undefined) {
     // Handle boolean flags
