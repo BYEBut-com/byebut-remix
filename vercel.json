@@ -1,9 +1,10 @@
 {
-  "buildCommand": "cd landing-next && npm run build",
-  "outputDirectory": "landing-next/.next",
-  "devCommand": "cd landing-next && npm run dev",
-  "installCommand": "cd landing-next && npm ci --prefer-offline",
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
+  "devCommand": "npm run dev",
+  "installCommand": "npm ci --prefer-offline",
   "framework": "nextjs",
+  "rootDirectory": "landing-next",
   "regions": ["iad1"],
 
   "headers": [
