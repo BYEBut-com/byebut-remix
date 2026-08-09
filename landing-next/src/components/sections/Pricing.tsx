@@ -36,10 +36,7 @@ export function Pricing() {
   const [isAnnual, setIsAnnual] = useState(false);
 
   const handleAuthRedirect = () => {
-    const appUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
-      ? 'http://localhost:3000/auth'
-      : '/auth';
-    window.location.href = appUrl;
+    window.location.href = '/auth';
   };
 
   return (

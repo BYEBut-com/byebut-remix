@@ -48,7 +48,12 @@ export function Downloads() {
   }, []);
 
   const handleDownload = (file: string) => {
-    window.location.href = `/downloads/${file}`;
+    const link = document.createElement('a');
+    link.href = `/downloads/${file}`;
+    link.download = file;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   const recommendedOS = os !== "unknown" ? os : "windows";
