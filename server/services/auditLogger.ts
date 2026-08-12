@@ -69,7 +69,16 @@ export type AuditEventType =
   | 'curfew_rule_updated'
   | 'curfew_rule_deleted'
   | 'curfew_override_created'
-  | 'curfew_override_cancelled';
+  | 'curfew_override_cancelled'
+  | 'report_created'
+  | 'report_updated'
+  | 'report_deleted'
+  | 'report_generated'
+  | 'report_scheduled'
+  | 'device_rule_created'
+  | 'device_rule_updated'
+  | 'device_rule_deleted'
+  | 'metaverse_command_executed';
 
 export interface AuditLogEntry {
   userId?: string | null;

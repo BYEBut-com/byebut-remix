@@ -18,6 +18,7 @@ import { validateBody, schemas, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import type { AuditLogEntry } from '../services/auditLogger.js';
 import { sendOtp, verifyOtp, resendOtp } from '../services/otpService.js';
+import { generateOAuthUrl } from '../services/ssoProvider.js';
 
 const router = express.Router();
 
@@ -422,6 +423,129 @@ router.post(
     await auditLog(supabaseAdmin, auditEntry);
 
     res.status(200).json(result);
+  })
+);
+
+// ─── OAuth Endpoints ─────────────────────────────────────────────────────────
+
+/**
+ * GET /api/auth/oauth/:provider
+ * Redirect to OAuth provider (Google, GitHub, etc.)
+ */
+router.get(
+  '/oauth/:provider',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { provider } = req.params;
+    const { redirect_to, mode = 'login' } = req.query;
+
+    if (!redirect_to || typeof redirect_to !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: 'redirect_to parameter is required',
+      });
+    }
+
+    // Validate provider
+    const validProviders = ['google', 'github', 'gitlab', 'bitbucket'];
+    if (!validProviders.includes(provider)) {
+      return res.status(400).json({
+        success: false,
+        error: `Invalid provider. Supported: ${validProviders.join(', ')}`,
+      });
+    }
+
+    try {
+      // Generate OAuth URL using Supabase Auth
+      const supabaseUrl = process.env.SUPABASE_URL;
+      if (!supabaseUrl) {
+        throw new Error('SUPABASE_URL not configured');
+      }
+
+      // Supabase Auth OAuth URL
+      const oauthUrl = `${supabaseUrl}/auth/v1/authorize?provider=${provider}&redirect_to=${encodeURIComponent(redirect_to)}&skip_http_redirect=true`;
+
+      // Add mode to metadata via state parameter
+      const state = JSON.stringify({ mode });
+      const finalUrl = `${oauthUrl}&state=${encodeURIComponent(state)}`;
+
+      res.redirect(finalUrl);
+    } catch (error: any) {
+      console.error('[Auth] OAuth error:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message || 'Failed to generate OAuth URL',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/auth/oauth/callback
+ * Handle OAuth callback from provider
+ */
+router.get(
+  '/oauth/callback',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { code, state, provider } = req.query;
+
+    if (!code) {
+      return res.status(400).json({
+        success: false,
+        error: 'Authorization code is required',
+      });
+    }
+
+    try {
+      // Exchange code for session with Supabase
+      const { data, error } = await supabaseAdmin.auth.exchangeCodeForSession(code as string);
+
+      if (error) {
+        console.error('[Auth] OAuth callback error:', error);
+        return res.status(400).json({
+          success: false,
+          error: error.message,
+        });
+      }
+
+      if (!data.user || !data.session) {
+        return res.status(400).json({
+          success: false,
+          error: 'Failed to create session',
+        });
+      }
+
+      // Parse state to get mode
+      let mode = 'login';
+      try {
+        if (state && typeof state === 'string') {
+          const parsedState = JSON.parse(state);
+          mode = parsedState.mode || 'login';
+        }
+      } catch (e) {
+        // State parsing failed, default to login
+      }
+
+      // Audit log
+      await auditLog(supabaseAdmin, {
+        userId: data.user.id,
+        eventType: mode === 'register' ? 'oauth_register_success' : 'oauth_login_success',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: true,
+        additionalMetadata: { provider },
+      });
+
+      // Redirect to frontend with session token
+      const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${data.session.access_token}&refresh_token=${data.session.refresh_token}&mode=${mode}`;
+      
+      res.redirect(redirectUrl);
+    } catch (error: any) {
+      console.error('[Auth] OAuth callback error:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message || 'OAuth callback failed',
+      });
+    }
   })
 );
 

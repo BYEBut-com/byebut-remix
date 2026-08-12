@@ -9,8 +9,8 @@
  * - Priority-based rule execution
  */
 
-import { useState } from 'react';
-import { Settings, Clock, Shield, Smartphone, Plus, Edit, Trash2, ChevronUp, ChevronDown, AlertTriangle } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Settings, Clock, Shield, Smartphone, Plus, Edit, Trash2, ChevronUp, ChevronDown, AlertTriangle, Loader2, AlertCircle } from 'lucide-react';
 
 const RULE_TYPES = [
   { id: 'screen_time_limit', label: 'Límite de Tiempo', icon: Clock, color: 'blue' },
@@ -35,38 +35,69 @@ interface DeviceRule {
 export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) {
   const [rules, setRules] = useState<DeviceRule[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [expandedRule, setExpandedRule] = useState<string | null>(null);
 
-  // Mock data for development
-  const setMockRules = () => {
-    setRules([
-      {
-        id: '1',
-        child_device_id: deviceId || 'device-1',
-        rule_type: 'screen_time_limit',
-        rule_config: { daily_limit: 120, category_limits: { games: 60, social: 30 } },
-        priority: 80,
-        schedule: { days_of_week: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], start_time: '08:00', end_time: '22:00' },
-        is_active: true,
-        is_enforced: true
-      },
-      {
-        id: '2',
-        child_device_id: deviceId || 'device-1',
-        rule_type: 'app_category_block',
-        rule_config: { blocked_categories: ['games', 'social'], exceptions: ['educational'] },
-        priority: 70,
-        schedule: { days_of_week: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'], start_time: '09:00', end_time: '17:00' },
-        is_active: true,
-        is_enforced: true
+  // Load rules from backend
+  useEffect(() => {
+    if (deviceId) {
+      loadRules();
+    } else {
+      setLoading(false);
+      setError('No device ID provided');
+    }
+  }, [deviceId]);
+
+  const loadRules = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/device-rules/${deviceId}`);
+      if (!response.ok) {
+        throw new Error('Failed to load device rules');
       }
-    ]);
+      const data = await response.json();
+      setRules(data.rules || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load device rules');
+      console.error('Error loading device rules:', err);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  useState(() => {
-    setMockRules();
-    setLoading(false);
-  });
+  const handleToggleActive = async (ruleId: string, currentState: boolean) => {
+    const endpoint = currentState ? 'deactivate' : 'activate';
+    try {
+      const response = await fetch(`/api/device-rules/${ruleId}/${endpoint}`, {
+        method: 'POST',
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to ${endpoint} rule`);
+      }
+      await loadRules(); // Refresh rules
+    } catch (err) {
+      console.error(`Error ${endpoint}ing rule:`, err);
+      alert(`Error al ${currentState ? 'desactivar' : 'activar'} la regla`);
+    }
+  };
+
+  const handleDeleteRule = async (ruleId: string) => {
+    if (!confirm('¿Estás seguro de eliminar esta regla?')) return;
+    
+    try {
+      const response = await fetch(`/api/device-rules/${ruleId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        throw new Error('Failed to delete rule');
+      }
+      await loadRules(); // Refresh rules
+    } catch (err) {
+      console.error('Error deleting rule:', err);
+      alert('Error al eliminar la regla');
+    }
+  };
 
   const getRuleTypeIcon = (type: string) => {
     return RULE_TYPES.find(t => t.id === type)?.icon || Settings;
@@ -92,7 +123,22 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
       </div>
 
       <div className="p-6 space-y-3">
-        {rules.length === 0 ? (
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+          </div>
+        ) : error ? (
+          <div className="text-center py-8 text-red-500">
+            <AlertCircle className="w-12 h-12 mx-auto mb-3" />
+            <p>Error: {error}</p>
+            <button 
+              onClick={loadRules}
+              className="mt-3 text-sm text-blue-600 hover:text-blue-800"
+            >
+              Reintentar
+            </button>
+          </div>
+        ) : rules.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <Settings className="w-12 h-12 mx-auto mb-3 text-gray-300" />
             <p>No hay reglas configuradas</p>
@@ -105,8 +151,8 @@ export default function DeviceRulesManager({ deviceId }: { deviceId?: string }) 
               isExpanded={expandedRule === rule.id}
               onToggle={() => setExpandedRule(expandedRule === rule.id ? null : rule.id)}
               onEdit={() => {}}
-              onDelete={() => setRules(prev => prev.filter(r => r.id !== rule.id))}
-              onToggleActive={() => setRules(prev => prev.map(r => r.id === rule.id ? { ...r, is_active: !r.is_active } : r))}
+              onDelete={() => handleDeleteRule(rule.id)}
+              onToggleActive={() => handleToggleActive(rule.id, rule.is_active)}
             />
           ))
         )}

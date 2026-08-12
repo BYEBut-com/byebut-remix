@@ -15,6 +15,7 @@ import type { AppSegmentType } from '../../src/types';
 import { supabaseAdmin } from './supabaseClient.js';
 import { webhookIdempotency } from './webhookIdempotency.js';
 import { FAMILY_PRICING, getCorporateTier, calculateMaxDevices as calcMaxDevicesCfg } from '../config/pricing.js';
+import { initializeDunningState, updateDunningAfterRetry } from './dunningService.js';
 
 // ─── Config ─────────────────────────────────────────────────────────────────
 
@@ -570,18 +571,49 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
 async function handleRejectedPayment(record: PaymentRecord): Promise<void> {
   if (!record.externalReference) return;
 
-  const { error } = await supabaseAdmin
-    .from('subscriptions')
-    .update({ 
-      status: 'cancelled',
-      updated_at: new Date().toISOString()
-    })
-    .eq('external_reference', record.externalReference);
+  try {
+    // Get subscription details
+    const { data: subscription, error: subError } = await supabaseAdmin
+      .from('subscriptions')
+      .select('*')
+      .eq('external_reference', record.externalReference)
+      .single();
 
-  if (error) {
-    console.warn('[MercadoPago] Error updating rejected payment status:', error.message);
-  } else {
-    console.log(`[MercadoPago] Payment rejected for ref: ${record.externalReference}`);
+    if (subError || !subscription) {
+      console.warn('[MercadoPago] Subscription not found for rejected payment:', record.externalReference);
+      return;
+    }
+
+    // Update subscription status to past_due instead of cancelled
+    const { error: updateError } = await supabaseAdmin
+      .from('subscriptions')
+      .update({ 
+        status: 'past_due',
+        updated_at: new Date().toISOString()
+      })
+      .eq('external_reference', record.externalReference);
+
+    if (updateError) {
+      console.warn('[MercadoPago] Error updating subscription to past_due:', updateError.message);
+      return;
+    }
+
+    console.log(`[MercadoPago] Payment rejected for ref: ${record.externalReference}, status set to past_due`);
+
+    // Initialize dunning process
+    await initializeDunningState({
+      subscriptionId: subscription.id,
+      userId: subscription.user_id,
+      paymentId: record.id,
+      failureReason: 'Payment rejected by MercadoPago',
+      paymentMethod: record.paymentMethod,
+      amount: record.transactionAmount,
+      currency: record.currency,
+      externalReference: record.externalReference,
+    });
+
+  } catch (error) {
+    console.error('[MercadoPago] Error in handleRejectedPayment:', error);
   }
 }
 

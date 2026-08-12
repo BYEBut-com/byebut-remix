@@ -1,17 +1,17 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { DashboardMockup } from "@/components/ui/DashboardMockup";
 import { FloatingParticles } from "@/components/ui/FloatingParticles";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
+import AuthModal from "@/components/auth/auth-modal";
 
 export function Hero() {
-  const handleAuthRedirect = () => {
-    window.location.href = '/auth';
-  };
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  const handleDemoRedirect = () => {
-    window.location.href = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+  const handleAuthClick = () => {
+    setAuthModalOpen(true);
   };
 
   return (
@@ -66,16 +66,10 @@ export function Hero() {
             <ScrollReveal direction="up" delay={400}>
               <div className="flex gap-4 justify-center lg:justify-start flex-wrap mb-12">
                 <button 
-                  onClick={handleAuthRedirect}
+                  onClick={handleAuthClick}
                   className="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-lg hover:from-emerald-600 hover:to-teal-600 transition-all shadow-lg hover:shadow-xl"
                 >
                   Empezar gratis
-                </button>
-                <button 
-                  onClick={handleDemoRedirect}
-                  className="px-8 py-4 bg-slate-800 text-white font-bold rounded-lg hover:bg-slate-700 transition-all border border-slate-600"
-                >
-                  Ver demo (90s)
                 </button>
               </div>
             </ScrollReveal>
@@ -202,6 +196,13 @@ export function Hero() {
           <path d="M0,0 C150,90 350,120 600,90 C850,60 1050,90 1200,0 L1200,120 L0,120 Z" />
         </svg>
       </div>
+
+      {/* Auth Modal */}
+      <AuthModal 
+        isOpen={authModalOpen} 
+        onClose={() => setAuthModalOpen(false)}
+        defaultMode="register"
+      />
     </section>
   );
 }

@@ -20,8 +20,6 @@
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="ProgramFiles64Folder">
         <Directory Id="INSTALLDIR" Name="ByeBut">
-          <Directory Id="PYTHONDIR" Name="python_runtime" />
-          <Directory Id="AGENTDIR" Name="agent" />
         </Directory>
       </Directory>
       
@@ -32,8 +30,8 @@
             <Shortcut Id="StartMenuShortcut"
                       Name="ByeBut Family Agent"
                       Description="ByeBut Family Control Agent"
-                      Target="[AGENTDIR]main.py"
-                      WorkingDirectory="AGENTDIR" />
+                      Target="[INSTALLDIR]ByeButAgent.exe"
+                      WorkingDirectory="INSTALLDIR" />
             <Shortcut Id="UninstallShortcut"
                       Name="Uninstall ByeBut Agent"
                       Description="Uninstall ByeBut Family Agent"
@@ -56,10 +54,10 @@
           <Shortcut Id="DesktopShortcut"
                     Name="ByeBut Family Agent"
                     Description="ByeBut Family Control Agent"
-                    Target="[AGENTDIR]main.py"
-                    WorkingDirectory="AGENTDIR" />
+                    Target="[INSTALLDIR]ByeButAgent.exe"
+                    WorkingDirectory="INSTALLDIR" />
           <RegistryValue Root="HKCU" 
-                       Key="Software\ByeByut" 
+                       Key="Software\ByeBut" 
                        Name="desktop_shortcut" 
                        Type="integer" 
                        Value="1" 
@@ -68,16 +66,10 @@
       </Directory>
     </Directory>
     
-    <!-- Agent Files -->
-    <DirectoryRef Id="AGENTDIR">
+    <!-- Agent Files (standalone executable) -->
+    <DirectoryRef Id="INSTALLDIR">
       <Component Id="AgentFiles" Guid="YOUR-GUID-HERE">
-        <File Id="main_py" Source="main.py" />
-        <File Id="windows_enforcement_py" Source="windows_enforcement.py" />
-        <File Id="screen_time_tracker_py" Source="screen_time_tracker.py" />
-        <File Id="tray_icon_py" Source="tray_icon.py" />
-        <File Id="auto_updater_py" Source="auto_updater.py" />
-        <File Id="anti_tampering_py" Source="anti_tampering.py" />
-        <File Id="requirements_txt" Source="requirements.txt" />
+        <File Id="ByeButAgent_exe" Source="ByeButAgent.exe" />
         <File Id="readme_md" Source="README.md" />
         
         <RegistryValue Root="HKLM" 
@@ -89,23 +81,9 @@
       </Component>
     </DirectoryRef>
     
-    <!-- Python Runtime Files (simplified - in production use embedded Python) -->
-    <DirectoryRef Id="PYTHONDIR">
-      <Component Id="PythonRuntime" Guid="YOUR-GUID-HERE">
-        <!-- In production, include actual Python runtime files -->
-        <!-- For now, assume Python is already installed -->
-        <RegistryValue Root="HKLM" 
-                     Key="Software\ByeBut" 
-                     Name="python_runtime" 
-                     Type="integer" 
-                     Value="1" 
-                     KeyPath="yes" />
-      </Component>
-    </DirectoryRef>
-    
     <!-- Windows Service Installation -->
     <Component Id="ServiceInstall" Guid="YOUR-GUID-HERE">
-      <File Id="ServiceExecutable" Source="main.py" />
+      <File Id="ServiceExecutable" Source="ByeButAgent.exe" />
       
       <ServiceInstall Id="AgentService"
                       Type="ownProcess"
@@ -133,7 +111,6 @@
     <!-- Features -->
     <Feature Id="Complete" Level="1">
       <ComponentRef Id="AgentFiles" />
-      <ComponentRef Id="PythonRuntime" />
       <ComponentRef Id="ProgramMenuShortcuts" />
       <ComponentRef Id="DesktopShortcut" />
       <ComponentRef Id="ServiceInstall" />
@@ -181,8 +158,8 @@
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     
     <CustomAction Id="LaunchApplication" 
-                  Directory="AGENTDIR" 
-                  ExeCommand="python main.py" 
+                  Directory="INSTALLDIR" 
+                  ExeCommand="ByeButAgent.exe" 
                   Return="check" />
     
     <UIRef Id="WixUI_ExitDialog" />

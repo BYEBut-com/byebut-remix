@@ -87,9 +87,9 @@ export const siteMetadata: Metadata = {
 
   // ── Íconos ───────────────────────────────────────────────────────────────
   icons: {
-    icon: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
-    shortcut: "/favicon.ico",
+    icon: "/byebut-icon-official.png",
+    apple: "/byebut-icon-official.png",
+    shortcut: "/byebut-icon-official.png",
   },
 
   // ── Manifest (PWA) ───────────────────────────────────────────────────────

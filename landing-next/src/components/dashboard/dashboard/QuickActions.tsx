@@ -1,11 +1,11 @@
-import { Pause, Clock, Zap, BarChart3, Brain, Shield, Box, GitBranch } from 'lucide-react';
+import { Pause, Clock, Zap, BarChart3 } from 'lucide-react';
 import { SlideIn } from '../../ui/StateTransition';
 
 interface QuickAction {
   icon: any;
   title: string;
   description: string;
-  variant: 'danger' | 'warning' | 'success' | 'normal' | 'imperial' | 'quantum' | 'metaverse' | 'wellness';
+  variant: 'danger' | 'warning' | 'success' | 'normal';
   onClick: () => void;
   loading?: boolean;
 }
@@ -14,10 +14,6 @@ interface QuickActionsProps {
   onPauseAll: () => void;
   onAddExtraTime: () => void;
   onSwarmReports: () => void;
-  onSwarmAI: () => void;
-  onDigitalDNA: () => void;
-  onQuantumSecurity: () => void;
-  onMetaverse: () => void;
   demoLoading?: boolean;
 }
 
@@ -25,10 +21,6 @@ export default function QuickActions({
   onPauseAll,
   onAddExtraTime,
   onSwarmReports,
-  onSwarmAI,
-  onDigitalDNA,
-  onQuantumSecurity,
-  onMetaverse,
   demoLoading
 }: QuickActionsProps) {
   const actions: QuickAction[] = [
@@ -47,34 +39,6 @@ export default function QuickActions({
       onClick: onAddExtraTime
     },
     {
-      icon: Brain,
-      title: 'Swarm AI Dashboard',
-      description: 'Inteligencia artificial multi-agente',
-      variant: 'imperial',
-      onClick: onSwarmAI
-    },
-    {
-      icon: GitBranch,
-      title: 'Digital DNA Wellness',
-      description: 'Perfil wellness digital único',
-      variant: 'wellness',
-      onClick: onDigitalDNA
-    },
-    {
-      icon: Shield,
-      title: 'Quantum Security',
-      description: 'Seguridad post-cuántica',
-      variant: 'quantum',
-      onClick: onQuantumSecurity
-    },
-    {
-      icon: Box,
-      title: 'Metaverse Parenting',
-      description: 'Interfaz parental 3D',
-      variant: 'metaverse',
-      onClick: onMetaverse
-    },
-    {
       icon: BarChart3,
       title: 'Ver reportes de actividad',
       description: 'Últimas decisiones y explicaciones',
@@ -91,14 +55,6 @@ export default function QuickActions({
         return 'bg-amber-950/30 border-amber-600/40 hover:bg-amber-950/50 hover:border-amber-500/60 group-hover:shadow-amber-500/20';
       case 'success':
         return 'bg-emerald-950/30 border-emerald-600/40 hover:bg-emerald-950/50 hover:border-emerald-500/60 group-hover:shadow-emerald-500/20';
-      case 'imperial':
-        return 'bg-gradient-to-br from-purple-950/30 to-slate-900/30 border-purple-500/40 hover:from-purple-950/50 hover:to-slate-900/50 hover:border-purple-400/60 group-hover:shadow-purple-500/20';
-      case 'quantum':
-        return 'bg-gradient-to-br from-cyan-950/30 to-purple-900/30 border-cyan-500/40 hover:from-cyan-950/50 hover:to-purple-900/50 hover:border-cyan-400/60 group-hover:shadow-cyan-500/20';
-      case 'metaverse':
-        return 'bg-gradient-to-br from-indigo-950/30 to-pink-900/30 border-indigo-500/40 hover:from-indigo-950/50 hover:to-pink-900/50 hover:border-indigo-400/60 group-hover:shadow-indigo-500/20';
-      case 'wellness':
-        return 'bg-gradient-to-br from-green-950/30 to-teal-900/30 border-green-500/40 hover:from-green-950/50 hover:to-teal-900/50 hover:border-green-400/60 group-hover:shadow-green-500/20';
       case 'normal':
         return 'bg-slate-800/50 border-slate-700 hover:bg-slate-800 group-hover:shadow-slate-500/20';
       default:
@@ -114,14 +70,6 @@ export default function QuickActions({
         return 'text-amber-400';
       case 'success':
         return 'text-emerald-400';
-      case 'imperial':
-        return 'text-purple-400';
-      case 'quantum':
-        return 'text-cyan-400';
-      case 'metaverse':
-        return 'text-indigo-400';
-      case 'wellness':
-        return 'text-green-400';
       case 'normal':
         return 'text-slate-400';
       default:

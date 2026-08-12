@@ -26,8 +26,17 @@ async fn main() -> std::io::Result<()> {
     
     // Load environment variables
     dotenv::dotenv().ok();
-    
-    let host = env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
+
+    // Railway: Use 0.0.0.0 to accept external connections
+    // Local development: Use 127.0.0.1 for security
+    let host = env::var("HOST")
+        .unwrap_or_else(|_| {
+            if env::var("RAILWAY_ENVIRONMENT").is_ok() || env::var("NODE_ENV").as_deref() == Some("production") {
+                "0.0.0.0".to_string() // Railway/cloud deployment
+            } else {
+                "127.0.0.1".to_string() // Local development
+            }
+        });
     let port = env::var("PORT").unwrap_or_else(|_| "8080".to_string());
     let bind_address = format!("{}:{}", host, port);
     

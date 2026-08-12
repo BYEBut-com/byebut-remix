@@ -73,7 +73,17 @@ import familyCalendarRoutes from './routes/familyCalendar.js';
 import familyAgreementsRoutes from './routes/familyAgreements.js';
 import storageRoutes from './routes/storage.js';
 import deviceEnrollmentRoutes from './routes/deviceEnrollment.js';
+import publicApiRoutes from './routes/publicApi.js';
+import adminSubscriptionsRoutes from './routes/admin/subscriptions.js';
+import userProfileRoutes from './routes/userProfile.js';
+import upsellRoutes from './routes/upsell.js';
+import adminRetentionRoutes from './routes/admin/retention.js';
+import abTestingRoutes from './routes/abTesting.js';
+import adminAbTestingRoutes from './routes/admin/abTesting.js';
+import reportsRoutes from './routes/reports.js';
+import metaverseRoutes from './routes/metaverse.js';
 import { openApiSpec } from './openapi.js';
+import { healthCheck } from './routes/health.js';
 // @ts-ignore — swagger-ui-express has no default export type in ESM
 import swaggerUi from 'swagger-ui-express';
 import { authRateLimiter, generalRateLimiter, deviceEnforcementRateLimiter, webhookRateLimiter, closeRedisConnection, userRateLimiter, organizationRateLimiter } from './middleware/rateLimiter.js';
@@ -94,7 +104,12 @@ if (!secretManager.initialize()) {
 
 const app = express();
 const PORT = process.env.PORT || 3002; // Backend runs on port 3002 (frontend on 3000, Rust on 8080, Go on 8081)
-const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 'http://localhost:8080';
+
+// Railway: Use internal service name for Rust Sidecar communication
+// Local development: Use localhost
+// Production (Railway): Use service name 'rust-sidecar'
+const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 
+  (process.env.NODE_ENV === 'production' ? 'http://rust-sidecar:8080' : 'http://localhost:8080');
 
 // ─── Seguridad: Helmet (headers HTTP seguros) ─────────────────────────────
 app.use(helmet({
@@ -157,6 +172,9 @@ app.use(requestLogger);
 app.use(metricsCollector);
 app.use(errorTracker);
 
+// ─── Health check endpoint (for Railway) ───────────────────────────────────
+app.get('/health', healthCheck);
+
 // ─── Rate limiting general ─────────────────────────────────────────────────
 app.use('/api', generalRateLimiter);
 
@@ -182,6 +200,8 @@ apiV1Router.use('/content', contentRoutes);
 apiV1Router.use('/community', communityRoutes);
 apiV1Router.use('/storage', storageRoutes);
 apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
+apiV1Router.use('/reports', reportsRoutes);
+apiV1Router.use('/metaverse', metaverseRoutes);
 
 // Apply user/organization rate limiters to v1 routes
 apiV1Router.use('/organizations', organizationRateLimiter);
@@ -229,6 +249,8 @@ app.use('/api/permission-requests', permissionRequestsRoutes);
 app.use('/api/special-modes', specialModesRoutes);
 app.use('/api/family-calendar', familyCalendarRoutes);
 app.use('/api/family-agreements', familyAgreementsRoutes);
+app.use('/api/reports', reportsRoutes);
+app.use('/api/metaverse', metaverseRoutes);
 
 // Initialize Rust bridge
 export const rustBridge = new RustSidecarBridge(RUST_SIDECAR_URL, {
@@ -493,6 +515,27 @@ app.use('/api/stripe', stripeRoutes);
 // White-label / ISP / Telco tenant branding config
 app.use('/api/white-label', whiteLabelRoutes);
 
+// Public API for B2B partners (SDK integration)
+app.use('/api/public/v1', publicApiRoutes);
+
+// Admin routes for subscription management (dunning, at-risk subscriptions)
+app.use('/api/admin/subscriptions', adminSubscriptionsRoutes);
+
+// User profile routes (onboarding, profile updates)
+app.use('/api/user', userProfileRoutes);
+
+// Upsell routes (contextual upsell system)
+app.use('/api/upsell', upsellRoutes);
+
+// Admin retention routes (churn management, retention campaigns)
+app.use('/api/admin/retention', adminRetentionRoutes);
+
+// A/B testing routes (user-facing)
+app.use('/api/ab-testing', abTestingRoutes);
+
+// Admin A/B testing routes (experiment management)
+app.use('/api/admin/ab-testing', adminAbTestingRoutes);
+
 // Conversion analytics (PostHog server-side events)
 app.use('/api/analytics', analyticsRoutes);
 
@@ -602,8 +645,13 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 // Initialize database pool and start server
 async function startServer() {
   try {
-    // Initialize database connection pool
-    await initializePool();
+    // Initialize database connection pool (optional for Supabase Auth)
+    try {
+      await initializePool();
+    } catch (dbError) {
+      logger.warn('⚠️  Database pool initialization failed - continuing without direct PostgreSQL connection');
+      logger.warn('   Supabase Auth will still work via API');
+    }
     
     const server = app.listen(PORT, () => {
       logger.info(`🚀 ByeBut Backend running on http://localhost:${PORT}`);
@@ -617,9 +665,8 @@ async function startServer() {
     // Initialize WebSocket server for real-time family chat
     const wsServer = initializeWebSocketServer();
     logger.info(`🔌 WebSocket server initialized on port 8082`);
-      logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
-      logger.info(`🗄️  Database pool initialized`);
-    });
+    logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+    logger.info(`🗄️  Database pool initialized`);
 
     // Handle port conflict explicitly
     server.on('error', (error: any) => {

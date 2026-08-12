@@ -2,14 +2,31 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
+import AuthModal from "@/components/auth/auth-modal";
+import { useAuthStore } from "@/contexts/auth-store";
+import { User, LogOut, Settings, CreditCard, Users, Key, ChevronDown } from "lucide-react";
 
 export function Header() {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  
+  const { isAuthenticated, user, logout } = useAuthStore();
 
-  const handleAuthRedirect = () => {
-    window.location.href = '/auth';
+  const handleAuthClick = (mode: 'login' | 'register' = 'register') => {
+    setAuthMode(mode);
+    setAuthModalOpen(true);
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    setUserMenuOpen(false);
+    router.push('/');
   };
 
   const handleScrollToTop = () => {
@@ -83,9 +100,91 @@ export function Header() {
               {label}
             </a>
           ))}
-          <Button size="sm" variant="glow" onClick={handleAuthRedirect}>
-            Empezar gratis
-          </Button>
+          
+          {isAuthenticated ? (
+            <div className="relative">
+              <button
+                onClick={() => setUserMenuOpen(!userMenuOpen)}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors border-none bg-transparent cursor-pointer"
+              >
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-sm">
+                  {user?.user_metadata?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
+                </div>
+                <span className="text-sm font-medium text-slate-700">
+                  {user?.user_metadata?.displayName || user?.email?.split('@')[0] || 'Usuario'}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              
+              {userMenuOpen && (
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50 animate-fade-in">
+                  <div className="px-4 py-3 border-b border-slate-100">
+                    <p className="text-sm font-semibold text-slate-900">{user?.user_metadata?.displayName || 'Usuario'}</p>
+                    <p className="text-xs text-slate-500">{user?.email}</p>
+                  </div>
+                  
+                  <Link
+                    href="/dashboard"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                  >
+                    <User className="w-4 h-4" />
+                    Dashboard
+                  </Link>
+                  
+                  <Link
+                    href="/dashboard/settings"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                  >
+                    <Settings className="w-4 h-4" />
+                    Ajustes
+                  </Link>
+                  
+                  <Link
+                    href="/dashboard/billing"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                  >
+                    <CreditCard className="w-4 h-4" />
+                    Suscripción
+                  </Link>
+                  
+                  <Link
+                    href="/dashboard/referrals"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                  >
+                    <Users className="w-4 h-4" />
+                    Referidos
+                  </Link>
+                  
+                  <Link
+                    href="/dashboard/api"
+                    onClick={() => setUserMenuOpen(false)}
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                  >
+                    <Key className="w-4 h-4" />
+                    API
+                  </Link>
+                  
+                  <div className="border-t border-slate-100 mt-2 pt-2">
+                    <button
+                      onClick={handleLogout}
+                      className="flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left border-none bg-transparent cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Cerrar sesión
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Button size="sm" variant="glow" onClick={() => handleAuthClick('register')}>
+              Registrarse gratis
+            </Button>
+          )}
         </nav>
 
         {/* Mobile menu button */}
@@ -114,8 +213,8 @@ export function Header() {
               {label}
             </a>
           ))}
-          <Button size="md" variant="glow" className="w-full mt-2" onClick={handleAuthRedirect}>
-            Empezar gratis
+          <Button size="md" variant="glow" className="w-full mt-2" onClick={() => handleAuthClick('register')}>
+            Registrarse gratis
           </Button>
         </nav>
       )}
@@ -124,7 +223,7 @@ export function Header() {
       {showBackToTop && (
         <button
           onClick={handleScrollToTop}
-          className="fixed bottom-8 right-8 w-12 h-12 bg-blue-600/30 hover:bg-blue-600 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm"
+          className="fixed bottom-6 right-6 w-12 h-12 bg-blue-600/30 hover:bg-blue-600 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm"
           aria-label="Volver arriba"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
@@ -132,6 +231,13 @@ export function Header() {
           </svg>
         </button>
       )}
+
+      {/* Auth Modal */}
+      <AuthModal 
+        isOpen={authModalOpen} 
+        onClose={() => setAuthModalOpen(false)}
+        defaultMode={authMode}
+      />
     </header>
   );
 }

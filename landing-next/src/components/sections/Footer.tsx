@@ -19,7 +19,11 @@ const companyLinks = [
 const legalLinks = [
   { label: "Privacidad Local-First", href: "/privacy" },
   { label: "Términos de Servicio", href: "/terms" },
-  { label: "Código Abierto", href: "/open-source" },
+  { label: "Cookies y Rastreo", href: "/cookies" },
+  { label: "Comunicaciones", href: "/communications" },
+  { label: "Política de Reembolso", href: "/refund-policy" },
+  { label: "GDPR/CCPA", href: "/gdpr" },
+  { label: "Protección Infantil (COPPA)", href: "/coppa" },
 ];
 
 export function Footer() {

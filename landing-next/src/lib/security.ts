@@ -39,6 +39,7 @@ export function validateEmail(email: string): { valid: boolean; sanitized: strin
 
 /**
  * Validate password strength
+ * Relaxed requirements for better UX while maintaining security
  */
 export function validatePassword(password: string): { 
   valid: boolean; 
@@ -49,43 +50,38 @@ export function validatePassword(password: string): {
   let strength: 'weak' | 'medium' | 'strong' = 'weak';
   
   if (password.length < 8) {
-    errors.push('Password must be at least 8 characters');
+    errors.push('La contraseña debe tener al menos 8 caracteres');
   }
   
   if (password.length > 128) {
-    errors.push('Password must be less than 128 characters');
-  }
-  
-  if (!/[A-Z]/.test(password)) {
-    errors.push('Password must contain at least one uppercase letter');
-  }
-  
-  if (!/[a-z]/.test(password)) {
-    errors.push('Password must contain at least one lowercase letter');
-  }
-  
-  if (!/[0-9]/.test(password)) {
-    errors.push('Password must contain at least one number');
-  }
-  
-  if (!/[^A-Za-z0-9]/.test(password)) {
-    errors.push('Password must contain at least one special character');
+    errors.push('La contraseña debe tener menos de 128 caracteres');
   }
   
   // Check for common weak passwords
-  const commonPasswords = ['password', '12345678', 'qwerty', 'admin', 'letmein'];
+  const commonPasswords = ['password', '12345678', 'qwerty', 'admin', 'letmein', '123456'];
   if (commonPasswords.includes(password.toLowerCase())) {
-    errors.push('Password is too common');
+    errors.push('La contraseña es muy común');
   }
   
-  // Calculate strength
-  const score = errors.length;
-  if (score === 0) strength = 'strong';
-  else if (score <= 2) strength = 'medium';
-  else strength = 'weak';
+  // Calculate strength based on complexity (but don't require all)
+  let complexityScore = 0;
+  if (/[A-Z]/.test(password)) complexityScore++;
+  if (/[a-z]/.test(password)) complexityScore++;
+  if (/[0-9]/.test(password)) complexityScore++;
+  if (/[^A-Za-z0-9]/.test(password)) complexityScore++;
+  
+  // Password is valid if it meets minimum length and isn't common
+  // We encourage complexity but don't require it for basic registration
+  const valid = errors.length === 0;
+  
+  if (valid) {
+    if (complexityScore >= 3) strength = 'strong';
+    else if (complexityScore >= 2) strength = 'medium';
+    else strength = 'weak';
+  }
   
   return {
-    valid: errors.length === 0,
+    valid,
     strength,
     errors,
   };

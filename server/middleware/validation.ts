@@ -55,6 +55,18 @@ class RulesBuilder {
     return this;
   }
 
+  object(fieldName: string, isRequired: boolean = true) {
+    const base = z.object({}).passthrough();
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
+  array(fieldName: string, isRequired: boolean = true) {
+    const base = z.array(z.any());
+    this.fields[fieldName] = isRequired ? base : base.optional();
+    return this;
+  }
+
   email(fieldName: string, isRequired: boolean = true) {
     const base = z.string().email();
     this.fields[fieldName] = isRequired ? base : base.optional();
@@ -73,6 +85,8 @@ export const rules = {
   enum: (name: string, values: string[], req?: boolean) => new RulesBuilder().enum(name, values, req).build(),
   uuid: (name: string, req?: boolean) => new RulesBuilder().uuid(name, req).build(),
   boolean: (name: string, req?: boolean) => new RulesBuilder().boolean(name, req).build(),
+  object: (name: string, req?: boolean) => new RulesBuilder().object(name, req).build(),
+  array: (name: string, req?: boolean) => new RulesBuilder().array(name, req).build(),
   email: (name: string, req?: boolean) => new RulesBuilder().email(name, req).build(),
 };
 

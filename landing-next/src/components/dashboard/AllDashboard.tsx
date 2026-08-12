@@ -1,12 +1,9 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Plus, User, Pause, Play, Clock, AlertTriangle, CheckCircle, Wifi, WifiOff, BarChart3, Loader2, RefreshCw, Smartphone, QrCode, ShieldCheck, ShieldOff, Sparkles, Zap, MousePointer2, Brain, Bell, BellOff, Mail, Settings } from 'lucide-react';
-import { devicesApi, swarmApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '@/lib/api';
+import { Plus, BarChart3, RefreshCw, Sparkles, Brain, Bell, Settings, Loader2 } from 'lucide-react';
+import { devicesApi, childDevicesApi, screenTimeApi, type Device, type ChildDevice } from '@/lib/api';
 import { useSwarmDecisions } from '@/hooks/hooks/useSwarmDecisions';
 
 // Lazy-load componentes pesados solo cuando se necesitan
-// const SwarmDecisionPanel = lazy(() => import('@/components/archived/SwarmDecisionPanel'));
-// const GDPRComplianceHub = lazy(() => import('@/components/GDPRComplianceHub'));
-// const SystemHealthIndicator = lazy(() => import('@/components/SystemHealthIndicator'));
 const GamificationPanel = lazy(() => import('@/components/dashboard/dashboard/GamificationPanel'));
 const CO2TrackingPanel = lazy(() => import('@/components/dashboard/dashboard/CO2TrackingPanel'));
 const ESGDashboard = lazy(() => import('@/components/dashboard/dashboard/ESGDashboard'));
@@ -20,44 +17,22 @@ const PermissionRequestSystem = lazy(() => import('@/components/dashboard/dashbo
 const FamilyAgreementsSystem = lazy(() => import('@/components/dashboard/dashboard/FamilyAgreementsSystem'));
 const EnterpriseDashboard = lazy(() => import('@/components/dashboard/dashboard/EnterpriseDashboard'));
 const AnalyticsReports = lazy(() => import('@/components/dashboard/dashboard/AnalyticsReports'));
-const SISIntegration = lazy(() => import('@/components/dashboard/dashboard/SISIntegration'));
-const SwarmAIDashboard = lazy(() => import('@/components/dashboard/dashboard/SwarmAIDashboard').then(m => ({ default: m.SwarmAIDashboard })));
-const DigitalDNADashboard = lazy(() => import('@/components/dashboard/dashboard/DigitalDNADashboard').then(m => ({ default: m.DigitalDNADashboard })));
-const QuantumSecurityDashboard = lazy(() => import('@/components/dashboard/dashboard/QuantumSecurityDashboard').then(m => ({ default: m.QuantumSecurityDashboard })));
-const MetaverseParentingDashboard = lazy(() => import('@/components/dashboard/dashboard/MetaverseParentingDashboard').then(m => ({ default: m.MetaverseParentingDashboard })));
 const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/LinkDeviceModal'));
 const NotificationSettingsModal = lazy(() => import('@/components/dashboard/dashboard/NotificationSettingsModal'));
 const NativeSetupModal = lazy(() => import('@/components/dashboard/dashboard/NativeSetupModal'));
 
-import { DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from '@/components/ui/skeleton';
-import { EmptyDevicesState, EmptyActivityState } from '@/components/ui/EmptyState';
-import { FadeIn, SlideIn, ScaleIn } from '@/components/ui/StateTransition';
-import type { SwarmDecision } from '@/types';
+// Componentes especializados extraídos
+import DevicesSection from '@/components/dashboard/dashboard/DevicesSection';
+import ChildrenSection from '@/components/dashboard/dashboard/ChildrenSection';
+import ActivitySection from '@/components/dashboard/dashboard/ActivitySection';
+import SwarmSection from '@/components/dashboard/dashboard/SwarmSection';
+
 import Logo from '@/components/brand/brand/Logo';
 import EnforcementLevelIndicator, { type EnforcementLevel } from '@/components/dashboard/EnforcementLevelIndicator';
 import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
 import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';
 import QuickActions from '@/components/dashboard/dashboard/QuickActions';
 import ToastNotification from '@/components/dashboard/dashboard/ToastNotification';
-import ChildCard from '@/components/dashboard/dashboard/ChildCard';
-import ChildDeviceCard from '@/components/dashboard/dashboard/ChildDeviceCard';
-import ChildDevicesSection from '@/components/dashboard/dashboard/ChildDevicesSection';
-import ChildrenListSection from '@/components/dashboard/dashboard/ChildrenListSection';
-import ActivityLogSection from '@/components/dashboard/dashboard/ActivityLogSection';
-
-interface FamilyChild {
-  id: string | number;
-  name: string;
-  age: number;
-  screenTimeToday: number | null; // null indica que no hay datos reales (en desarrollo)
-  screenTimeLimit: number | null; // null indica que no hay datos reales (en desarrollo)
-  status: 'active' | 'paused';
-  device: string;
-  deviceId?: string;
-  enforcementStatus?: 'pending' | 'active' | 'disabled' | 'error';
-  lastSeenAt?: string | null;
-  isTransitioning?: boolean; // For skeleton/loading state during status changes
-}
 
 interface ActivityLog {
   id: string | number;
@@ -136,7 +111,7 @@ export default function AllDashboard({ userName = 'María', tenantId, onAddChild
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [showNativeSetup, setShowNativeSetup] = useState(false);
   const [nativeSetupStatus, setNativeSetupStatus] = useState<Record<string, 'configured' | 'pending' | 'skipped'>>({});
-  const [activePanel, setActivePanel] = useState<'main' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse'>('main');
+  const [activePanel, setActivePanel] = useState<'main' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise'>('main');
   const dashboardRef = useRef<HTMLDivElement>(null);
 
   // Animate on mount
@@ -826,10 +801,6 @@ export default function AllDashboard({ userName = 'María', tenantId, onAddChild
           onPauseAll={handlePauseAll}
           onAddExtraTime={handleAddExtraTime}
           onSwarmReports={handleSwarmReports}
-          onSwarmAI={() => setActivePanel('swarm-ai')}
-          onDigitalDNA={() => setActivePanel('digital-dna')}
-          onQuantumSecurity={() => setActivePanel('quantum-security')}
-          onMetaverse={() => setActivePanel('metaverse')}
         />
 
         {/* Gamification Panel */}
@@ -870,30 +841,6 @@ export default function AllDashboard({ userName = 'María', tenantId, onAddChild
         {activePanel === 'co2' && (
           <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando tracking de CO₂...</div>}>
             <CO2TrackingPanel userId={tenantId} />
-          </Suspense>
-        )}
-
-        {activePanel === 'swarm-ai' && (
-          <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando Swarm AI...</div>}>
-            <SwarmAIDashboard tenantId={tenantId} />
-          </Suspense>
-        )}
-
-        {activePanel === 'digital-dna' && (
-          <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando Digital DNA...</div>}>
-            <DigitalDNADashboard userId={tenantId} />
-          </Suspense>
-        )}
-
-        {activePanel === 'quantum-security' && (
-          <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando Quantum Security...</div>}>
-            <QuantumSecurityDashboard userId={tenantId} />
-          </Suspense>
-        )}
-
-        {activePanel === 'metaverse' && (
-          <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando Metaverse...</div>}>
-            <MetaverseParentingDashboard childId={children[0]?.deviceId?.toString()} />
           </Suspense>
         )}
 
