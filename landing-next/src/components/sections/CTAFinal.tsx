@@ -1,12 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui";
 import { FloatingParticles } from "@/components/ui";
 import { ScrollReveal } from "@/components/ui";
+import AuthModal from "@/components/auth/auth-modal";
 
 export function CTAFinal() {
-  const handleAuthRedirect = () => {
-    window.location.href = '/auth';
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  const handleAuthClick = () => {
+    setAuthModalOpen(true);
   };
 
   const perks = [
@@ -44,7 +48,7 @@ export function CTAFinal() {
 
         <ScrollReveal direction="scale" delay={150}>
           <div className="mb-12">
-            <Button variant="glow" size="lg" className="px-10 py-4 shadow-xl shadow-blue-500/30" onClick={handleAuthRedirect}>
+            <Button variant="glow" size="lg" className="px-10 py-4 shadow-xl shadow-blue-500/30" onClick={handleAuthClick}>
               Crear cuenta familiar (gratis)
             </Button>
           </div>
@@ -69,6 +73,13 @@ export function CTAFinal() {
           <path d="M0,0 C150,90 350,120 600,90 C850,60 1050,90 1200,0 L1200,120 L0,120 Z" />
         </svg>
       </div>
+
+      {/* Auth Modal */}
+      <AuthModal 
+        isOpen={authModalOpen} 
+        onClose={() => setAuthModalOpen(false)}
+        defaultMode="register"
+      />
     </section>
   );
 }

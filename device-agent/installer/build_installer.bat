@@ -10,6 +10,35 @@ echo ByeBut Family Agent Installer Build
 echo ====================================
 echo.
 
+REM Check if Python is installed
+where python >nul 2>nul
+if %ERRORLEVEL% NEQ 0 (
+    echo ERROR: Python was not found in PATH
+    echo Please install Python 3.8+ from https://www.python.org/
+    pause
+    exit /b 1
+)
+
+echo Python found successfully
+python --version
+echo.
+
+REM Check if PyInstaller is installed
+python -c "import PyInstaller" >nul 2>nul
+if %ERRORLEVEL% NEQ 0 (
+    echo ERROR: PyInstaller was not installed
+    echo Installing PyInstaller...
+    pip install pyinstaller
+    if %ERRORLEVEL% NEQ 0 (
+        echo ERROR: Failed to install PyInstaller
+        pause
+        exit /b 1
+    )
+)
+
+echo PyInstaller found successfully
+echo.
+
 REM Check if WiX Toolset is installed
 where candle >nul 2>nul
 if %ERRORLEVEL% NEQ 0 (
@@ -76,11 +105,67 @@ echo Creating build directories...
 mkdir "%BUILD_DIR%"
 mkdir "%OUTPUT_DIR%"
 
-REM Copy agent files to build directory
-echo Copying agent files...
-xcopy "%AGENT_DIR%\*.py" "%BUILD_DIR%\" /Y /I
-xcopy "%AGENT_DIR%\*.txt" "%BUILD_DIR%\" /Y /I
-xcopy "%AGENT_DIR%\*.md" "%BUILD_DIR%\" /Y /I
+REM ====================================
+REM Step 1: Build standalone executable with PyInstaller
+REM ====================================
+echo ====================================
+echo Building standalone executable with PyInstaller
+echo ====================================
+echo.
+
+cd "%AGENT_DIR%"
+
+REM Install Python dependencies
+echo Installing Python dependencies...
+pip install -r requirements.txt
+if %ERRORLEVEL% NEQ 0 (
+    echo ERROR: Failed to install Python dependencies
+    pause
+    exit /b 1
+)
+
+echo Dependencies installed successfully
+echo.
+
+REM Build standalone executable with PyInstaller
+echo Building standalone executable...
+pyinstaller --clean ByeButAgent.spec
+if %ERRORLEVEL% NEQ 0 (
+    echo ERROR: PyInstaller build failed
+    pause
+    exit /b 1
+)
+
+echo Standalone executable built successfully
+echo.
+
+REM Copy the built executable to build directory
+echo Copying standalone executable to build directory...
+copy "%AGENT_DIR%\dist\ByeButAgent.exe" "%BUILD_DIR%\ByeButAgent.exe"
+if %ERRORLEVEL% NEQ 0 (
+    echo ERROR: Failed to copy executable
+    pause
+    exit /b 1
+)
+
+echo Executable copied successfully
+echo.
+
+REM Copy additional files (README, etc.)
+echo Copying additional files...
+copy "%AGENT_DIR%\README.md" "%BUILD_DIR%\README.md"
+copy "%AGENT_DIR%\requirements.txt" "%BUILD_DIR%\requirements.txt"
+
+cd "%SCRIPT_DIR%"
+echo.
+
+REM ====================================
+REM Step 2: Build MSI installer with WiX
+REM ====================================
+echo ====================================
+echo Building MSI installer with WiX
+echo ====================================
+echo.
 
 REM Compile WiX source
 echo Compiling WiX source...

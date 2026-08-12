@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { ScrollReveal } from "@/components/ui";
+import AuthModal from "@/components/auth/auth-modal";
 
 const freeFeatures = [
   "1 dispositivo móvil",
@@ -34,9 +35,10 @@ const institutionalFeatures = [
 
 export function Pricing() {
   const [isAnnual, setIsAnnual] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  const handleAuthRedirect = () => {
-    window.location.href = '/auth';
+  const handleAuthClick = () => {
+    setAuthModalOpen(true);
   };
 
   return (
@@ -111,7 +113,7 @@ export function Pricing() {
                 </ul>
               </div>
 
-              <Button variant="secondary" className="w-full" onClick={handleAuthRedirect}>
+              <Button variant="secondary" className="w-full" onClick={handleAuthClick}>
                 Empezar gratis
               </Button>
             </div>
@@ -153,7 +155,7 @@ export function Pricing() {
               </div>
 
               <div className="relative z-10">
-                <Button variant="glow" className="w-full" onClick={handleAuthRedirect}>
+                <Button variant="glow" className="w-full" onClick={handleAuthClick}>
                   Prueba Gratis (30 días)
                 </Button>
               </div>
@@ -197,6 +199,13 @@ export function Pricing() {
         </div>
 
       </div>
+
+      {/* Auth Modal */}
+      <AuthModal 
+        isOpen={authModalOpen} 
+        onClose={() => setAuthModalOpen(false)}
+        defaultMode="register"
+      />
     </section>
   );
 }

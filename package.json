@@ -19,6 +19,7 @@
     "test": "vitest",
     "test:mercadopago": "vitest server/tests/mercadoPago.e2e.test.ts --run",
     "test:mercadopago:watch": "vitest server/tests/mercadoPago.e2e.test.ts",
+    "test:new-services": "vitest server/services/dunningService.test.ts server/services/upsellService.test.ts server/services/retentionService.test.ts server/services/abTestingService.test.ts --run",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage",
     "test:e2e": "playwright test --config=e2e/playwright.config.ts",
@@ -37,16 +38,27 @@
     "local:server": "node --import tsx server/index.ts",
     "local:dev": "concurrently \"npm run dev\" \"npm run local:server\"",
     "generate:docs": "node --import tsx scripts/docs-generator.ts",
+    "dunning:cron": "node --import tsx server/scripts/dunningCronJob.ts",
+    "migrate:dunning": "node --import tsx server/scripts/runDunningMigration.ts",
+    "migrate:upsell": "node --import tsx server/scripts/runUpsellMigration.ts",
+    "migrate:retention": "node --import tsx server/scripts/runRetentionMigration.ts",
+    "migrate:ab-testing": "node --import tsx server/scripts/runAbTestingMigration.ts",
+    "retention:cron": "node --import tsx server/scripts/retentionCronJob.ts",
     "lint": "eslint . --ext .ts,.tsx --max-warnings 0",
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md}\"",
     "health-check": "node --import tsx scripts/system-health-check.ts",
     "validate:security": "node --import tsx scripts/validateSecurityFeatures.ts",
+    "health:check": "node --import tsx server/scripts/completeHealthCheck.ts",
+    "validate:config": "node --import tsx server/scripts/validateConfig.ts",
     "analyze:size": "node scripts/analyze-size.js",
     "predeploy": "npm run clean && npm install && npm run build && npm run validate:security",
     "deploy:vercel": "vercel --prod",
-    "deploy:vercel:preview": "vercel"
+    "deploy:vercel:preview": "vercel",
+    "railway:prepare": "bash scripts/build-railway.sh",
+    "railway:build": "docker build -t byebut-backend .",
+    "railway:build:rust": "docker build -f Dockerfile.rust -t byebut-sidecar ."
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",
@@ -55,10 +67,11 @@
     "@sendgrid/mail": "^8.1.6",
     "@sentry/node": "^10.69.0",
     "@sentry/react": "^10.69.0",
+    "@supabase/server": "^1.4.1",
     "@supabase/ssr": "^0.12.3",
     "@supabase/supabase-js": "^2.110.8",
     "@tanstack/react-query": "^5.101.4",
-    "@vercel/node": "^5.9.5",
+    "@vercel/node": "^4.0.0",
     "axios": "^1.6.2",
     "bcrypt": "^6.0.0",
     "canvas-confetti": "^1.9.4",
@@ -134,5 +147,12 @@
     "esbuild@0.25.12": true,
     "esbuild@0.28.1": true,
     "protobufjs@7.6.5": true
+  },
+  "overrides": {
+    "ajv": "^8.17.1",
+    "minimatch": "^10.2.3",
+    "undici": "^6.27.1",
+    "js-yaml": "^4.3.1",
+    "smol-toml": "^1.6.1"
   }
 }

@@ -1,0 +1,50 @@
+# Railway Configuration for ByeBut Backend
+# This file configures the deployment of both Node.js backend and Rust sidecar
+
+[build]
+  builder = "NIXPACKS"
+
+[deploy]
+  healthcheckPath = "/health"
+  healthcheckTimeout = 300
+  restartPolicyType = "ON_FAILURE"
+  restartPolicyMaxRetries = 10
+
+# Backend Node.js Service
+[[services]]
+  name = "byebut-backend"
+  memory = "512mb"
+  cpu = "0.5"
+
+  [services.env]
+    PORT = "3002"
+    NODE_ENV = "production"
+    RUST_SIDECAR_URL = "http://rust-sidecar:8080"
+    FRONTEND_URL = "https://www.byebut.com"
+    VITE_API_URL = "https://byebut-backend-production.railway.app"
+    VITE_LANDING_URL = "https://byebut.com"
+
+  [services.healthcheck]
+    path = "/health"
+    interval = 30
+    timeout = 10
+    retries = 3
+
+# Rust Sidecar Service
+[[services]]
+  name = "rust-sidecar"
+  memory = "512mb"
+  cpu = "0.5"
+
+  [services.env]
+    PORT = "8080"
+    HOST = "0.0.0.0"
+    RUST_LOG = "info"
+    DATABASE_URL = "${{DATABASE_URL}}"
+    JWT_SECRET = "${{JWT_SECRET}}"
+
+  [services.healthcheck]
+    path = "/api/health"
+    interval = 30
+    timeout = 10
+    retries = 3

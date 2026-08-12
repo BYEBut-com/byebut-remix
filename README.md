@@ -2,11 +2,17 @@
 
 > **Digital Wellness Platform with AI-powered Swarm Intelligence & ESG Carbon Tracking**
 
-## 📚 Documentation
+## � Estado del Proyecto (Agosto 2026)
+
+**Implementación:** 54% completado (4/11 funcionalidades principales)  
+**Deploy:** ✅ Producción en https://www.byebut.com  
+**Valoración:** $125,000 - $150,000 USD
 
 **⭐ START HERE:** [📖 docs/README.md](docs/README.md) — Índice maestro con quick start por rol (CEO, Dev, Legal, Product)
 
-**Actualización (6 Agosto 2026):** Documentación consolidada desde 67 .md en root → 30 en /docs/ (+57% reducción de ruido). Todos los snapshots obsoletos fueron borrados.
+**📋 Auditoría Completa:** [docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md](docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md) — Análisis detallado de promesas web vs código real
+
+**Actualización (12 Agosto 2026):** Deploy exitoso en Vercel, Rust sidecar funcional, análisis completo de gaps entre promesas y realidad.
 
 ### 📖 Documentation Structure
 

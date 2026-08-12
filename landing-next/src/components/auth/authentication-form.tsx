@@ -4,13 +4,15 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Mail, Lock, User, Eye, EyeOff, ArrowRight, Building2, ShieldCheck, Smartphone } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { Mail, Lock, User, Eye, EyeOff, ArrowRight, ShieldCheck, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthStore } from '@/contexts/auth-store';
 import { useI18nStore } from '@/contexts/i18n-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
+import GoogleOAuthButton from './google-oauth-button';
 
 type AuthMode = 'login' | 'register';
 type UserType = 'family' | 'enterprise' | 'government' | 'hospital';
@@ -50,22 +52,19 @@ const registerSchema = z.object({
     .min(2, 'Nombre requerido')
     .max(100, 'Nombre demasiado largo')
     .transform((name) => sanitizeInput(name)),
-  companyName: z.string()
-    .max(100, 'Nombre de empresa demasiado largo')
-    .optional()
-    .transform((name) => name ? sanitizeInput(name) : undefined),
 });
 
 type LoginFormData = z.infer<typeof loginSchema>;
 type RegisterFormData = z.infer<typeof registerSchema>;
 
 export default function AuthenticationForm() {
+  const router = useRouter();
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [userType, setUserType] = useState<UserType>('family');
   const [showPassword, setShowPassword] = useState(false);
   
   const { currentLang } = useI18nStore();
-  const { login, register, actionLoading, actionError, actionSuccess, clearActionState } = useAuthStore();
+  const { login, register, actionLoading, actionError, actionSuccess, clearActionState, isAuthenticated } = useAuthStore();
 
   // Login form
   const loginForm = useForm<LoginFormData>({
@@ -83,7 +82,6 @@ export default function AuthenticationForm() {
       email: '',
       password: '',
       fullName: '',
-      companyName: '',
     },
   });
 
@@ -91,6 +89,8 @@ export default function AuthenticationForm() {
     clearActionState();
     try {
       await login(data.email, data.password);
+      // Redirect to dashboard after successful login
+      router.push('/dashboard');
     } catch (error) {
       // Error ya manejado en el store
     }
@@ -100,8 +100,8 @@ export default function AuthenticationForm() {
     clearActionState();
     try {
       await register(data.email, data.password, data.fullName);
-      // Switch to login after successful registration
-      setAuthMode('login');
+      // Redirect to dashboard after successful registration
+      router.push('/dashboard');
     } catch (error) {
       // Error ya manejado en el store
     }
@@ -109,7 +109,7 @@ export default function AuthenticationForm() {
 
   const userTypeOptions = [
     { type: 'family' as UserType, icon: User, label: 'Familia', color: 'from-emerald-500 to-teal-400' },
-    { type: 'enterprise' as UserType, icon: Building2, label: 'Empresa', color: 'from-blue-500 to-cyan-500' },
+    { type: 'enterprise' as UserType, icon: ShieldCheck, label: 'Empresa', color: 'from-blue-500 to-cyan-500' },
     { type: 'government' as UserType, icon: ShieldCheck, label: 'Gobierno', color: 'from-purple-500 to-indigo-500' },
     { type: 'hospital' as UserType, icon: Smartphone, label: 'Hospital', color: 'from-amber-500 to-orange-500' }
   ];
@@ -148,6 +148,23 @@ export default function AuthenticationForm() {
               ))}
             </div>
           )}
+
+          {/* Google OAuth Button */}
+          <div className="mb-6">
+            <GoogleOAuthButton mode={authMode} />
+          </div>
+
+          {/* Divider */}
+          <div className="relative mb-6">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-200 dark:border-slate-700"></div>
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="px-2 bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                O continúa con email
+              </span>
+            </div>
+          </div>
 
           {/* Error Message */}
           {actionError && (
@@ -217,43 +234,22 @@ export default function AuthenticationForm() {
           ) : (
             /* Register Form */
             <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
-              {userType === 'family' && (
-                <div className="space-y-2">
-                  <Label htmlFor="fullName">Nombre completo</Label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
-                    <Input
-                      id="fullName"
-                      type="text"
-                      placeholder="Juan Pérez"
-                      className="pl-10"
-                      {...registerForm.register('fullName')}
-                    />
-                  </div>
-                  {registerForm.formState.errors.fullName && (
-                    <p className="text-sm text-red-500">{registerForm.formState.errors.fullName.message}</p>
-                  )}
+              <div className="space-y-2">
+                <Label htmlFor="fullName">Nombre completo</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
+                  <Input
+                    id="fullName"
+                    type="text"
+                    placeholder="Juan Pérez"
+                    className="pl-10"
+                    {...registerForm.register('fullName')}
+                  />
                 </div>
-              )}
-
-              {userType !== 'family' && (
-                <div className="space-y-2">
-                  <Label htmlFor="companyName">Nombre de la empresa</Label>
-                  <div className="relative">
-                    <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
-                    <Input
-                      id="companyName"
-                      type="text"
-                      placeholder="Empresa S.A."
-                      className="pl-10"
-                      {...registerForm.register('companyName')}
-                    />
-                  </div>
-                  {registerForm.formState.errors.companyName && (
-                    <p className="text-sm text-red-500">{registerForm.formState.errors.companyName.message}</p>
-                  )}
-                </div>
-              )}
+                {registerForm.formState.errors.fullName && (
+                  <p className="text-sm text-red-500">{registerForm.formState.errors.fullName.message}</p>
+                )}
+              </div>
 
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>

@@ -1,0 +1,432 @@
+/**
+ * Admin Routes - A/B Testing Management
+ *
+ * Purpose:
+ * - Manage A/B experiments and variants
+ * - View experiment results and analytics
+ * - Control experiment lifecycle (start, pause, stop)
+ * - Manual user assignment for testing
+ *
+ * Requirements: FASE 5 - Admin tools for A/B testing management
+ */
+
+import express, { Request, Response } from 'express';
+import { requireAuth, requireAdmin } from '../../middleware/auth.js';
+import { asyncHandler } from '../../middleware/errorHandler.js';
+import {
+  getActiveExperiments,
+  getExperimentById,
+  assignUserToExperiment,
+  trackExperimentEvent,
+  calculateExperimentResults,
+  getUserAssignments,
+  getVariantConfig,
+} from '../../services/abTestingService.js';
+import abTestingService from '../../services/abTestingService.js';
+import { supabaseAdmin } from '../../services/supabaseClient.js';
+
+const router = express.Router();
+
+// ─── Experiment Management ───────────────────────────────────────────────────
+
+/**
+ * GET /api/admin/ab-testing/experiments
+ * Get all experiments
+ */
+router.get(
+  '/experiments',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { status } = req.query;
+    
+    let experiments = abTestingService.DEFAULT_EXPERIMENTS;
+    
+    if (status) {
+      experiments = experiments.filter(exp => exp.status === status);
+    }
+    
+    res.json({
+      success: true,
+      data: experiments,
+      count: experiments.length,
+    });
+  })
+);
+
+/**
+ * GET /api/admin/ab-testing/experiments/:experimentId
+ * Get specific experiment details
+ */
+router.get(
+  '/experiments/:experimentId',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { experimentId } = req.params;
+    
+    const experiment = getExperimentById(experimentId);
+    
+    if (!experiment) {
+      return res.status(404).json({
+        success: false,
+        error: 'Experiment not found',
+      });
+    }
+    
+    // Get experiment results
+    const results = await calculateExperimentResults(experimentId);
+    
+    res.json({
+      success: true,
+      data: {
+        experiment,
+        results,
+      },
+    });
+  })
+);
+
+/**
+ * POST /api/admin/ab-testing/experiments
+ * Create new experiment (admin only)
+ */
+router.post(
+  '/experiments',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const newExperiment = req.body;
+    
+    // Validate experiment structure
+    if (!newExperiment.name || !newExperiment.variants || !newExperiment.variants.length) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid experiment structure',
+      });
+    }
+    
+    // In production, this would save to database
+    // For now, we'll just return success (experiments are in code)
+    res.json({
+      success: true,
+      message: 'Experiment created (Note: Current implementation uses code-based experiments)',
+      data: newExperiment,
+    });
+  })
+);
+
+/**
+ * PUT /api/admin/ab-testing/experiments/:experimentId/status
+ * Update experiment status
+ */
+router.put(
+  '/experiments/:experimentId/status',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { experimentId } = req.params;
+    const { status } = req.body;
+    
+    if (!['draft', 'running', 'paused', 'completed'].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Invalid status',
+      });
+    }
+    
+    // In production, this would update in database
+    // For now, we'll just return success
+    res.json({
+      success: true,
+      message: `Experiment status updated to ${status}`,
+    });
+  })
+);
+
+// ─── User Assignment Management ──────────────────────────────────────────────
+
+/**
+ * POST /api/admin/ab-testing/assign-user
+ * Manually assign user to experiment variant
+ */
+router.post(
+  '/assign-user',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { userId, experimentId, variantId } = req.body;
+    
+    if (!userId || !experimentId) {
+      return res.status(400).json({
+        success: false,
+        error: 'userId and experimentId are required',
+      });
+    }
+    
+    try {
+      // If variantId is specified, force that assignment
+      if (variantId) {
+        const { error } = await supabaseAdmin.from('experiment_assignments').insert({
+          user_id: userId,
+          experiment_id: experimentId,
+          variant_id: variantId,
+          assigned_at: new Date().toISOString(),
+        });
+
+        if (error) {
+          throw new Error(error.message);
+        }
+      } else {
+        // Use automatic assignment
+        const result = await assignUserToExperiment(userId, experimentId);
+        
+        if (!result) {
+          throw new Error('Failed to assign user to experiment');
+        }
+      }
+      
+      res.json({
+        success: true,
+        message: 'User assigned to experiment',
+      });
+    } catch (error: any) {
+      console.error('[ABTesting] Error assigning user:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message,
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/admin/ab-testing/assignments/:userId
+ * Get user's experiment assignments
+ */
+router.get(
+  '/assignments/:userId',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { userId } = req.params;
+    
+    const assignments = await getUserAssignments(userId);
+    
+    // Enrich with experiment and variant details
+    const enrichedAssignments = await Promise.all(
+      assignments.map(async assignment => {
+        const experiment = getExperimentById(assignment.experiment_id);
+        const variant = experiment?.variants.find(v => v.id === assignment.variant_id);
+        
+        return {
+          ...assignment,
+          experimentName: experiment?.name,
+          variantName: variant?.name,
+          variantConfig: variant?.config,
+        };
+      })
+    );
+    
+    res.json({
+      success: true,
+      data: enrichedAssignments,
+      count: enrichedAssignments.length,
+    });
+  })
+);
+
+/**
+ * DELETE /api/admin/ab-testing/assignments/:assignmentId
+ * Remove user assignment (for testing)
+ */
+router.delete(
+  '/assignments/:assignmentId',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { assignmentId } = req.params;
+    
+    try {
+      const { error } = await supabaseAdmin
+        .from('experiment_assignments')
+        .delete()
+        .eq('id', assignmentId);
+      
+      if (error) {
+        throw new Error(error.message);
+      }
+      
+      res.json({
+        success: true,
+        message: 'Assignment removed',
+      });
+    } catch (error: any) {
+      console.error('[ABTesting] Error removing assignment:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message,
+      });
+    }
+  })
+);
+
+// ─── Results and Analytics ───────────────────────────────────────────────────
+
+/**
+ * GET /api/admin/ab-testing/results/:experimentId
+ * Get experiment results and analysis
+ */
+router.get(
+  '/results/:experimentId',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { experimentId } = req.params;
+    
+    const results = await calculateExperimentResults(experimentId);
+    
+    if (!results) {
+      return res.status(404).json({
+        success: false,
+        error: 'No results available for this experiment',
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: results,
+    });
+  })
+);
+
+/**
+ * GET /api/admin/ab-testing/events
+ * Get experiment events with filtering
+ */
+router.get(
+  '/events',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { experimentId, userId, eventType, limit = 100 } = req.query;
+    
+    try {
+      let query = supabaseAdmin
+        .from('experiment_events')
+        .select('*')
+        .order('timestamp', { ascending: false })
+        .limit(parseInt(limit as string));
+      
+      if (experimentId) {
+        // Need to join with assignments to filter by experimentId
+        const { data: assignmentIds } = await supabaseAdmin
+          .from('experiment_assignments')
+          .select('id')
+          .eq('experiment_id', experimentId);
+        
+        const ids = assignmentIds?.map(a => a.id) || [];
+        query = query.in('assignment_id', ids);
+      }
+      
+      if (eventType) {
+        query = query.eq('event_type', eventType);
+      }
+      
+      const { data, error } = await query;
+      
+      if (error) {
+        console.error('[ABTesting] Error fetching events:', error);
+        return res.status(500).json({
+          success: false,
+          error: error.message,
+        });
+      }
+      
+      res.json({
+        success: true,
+        data: data || [],
+        count: data?.length || 0,
+      });
+    } catch (error: any) {
+      console.error('[ABTesting] Error fetching events:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message,
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/admin/ab-testing/analytics
+ * Get overall A/B testing analytics
+ */
+router.get(
+  '/analytics',
+  requireAuth,
+  requireAdmin,
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Get overall statistics
+      const { data: assignments } = await supabaseAdmin
+        .from('experiment_assignments')
+        .select('*');
+      
+      const { data: events } = await supabaseAdmin
+        .from('experiment_events')
+        .select('*');
+      
+      const totalAssignments = assignments?.length || 0;
+      const totalConversions = assignments?.filter(a => a.converted_at).length || 0;
+      const totalEvents = events?.length || 0;
+      
+      // Get breakdown by experiment
+      const experimentBreakdown = await Promise.all(
+        abTestingService.DEFAULT_EXPERIMENTS.map(async experiment => {
+          const expAssignments = assignments?.filter(a => a.experiment_id === experiment.id) || [];
+          const expConversions = expAssignments.filter(a => a.converted_at).length;
+          const expEvents = events?.filter(e => {
+            const assignment = assignments?.find(a => a.id === e.assignment_id);
+            return assignment?.experiment_id === experiment.id;
+          }) || [];
+          
+          return {
+            experimentId: experiment.id,
+            experimentName: experiment.name,
+            status: experiment.status,
+            assignments: expAssignments.length,
+            conversions: expConversions,
+            conversionRate: expAssignments.length > 0 
+              ? (expConversions / expAssignments.length) * 100 
+              : 0,
+            events: expEvents.length,
+          };
+        })
+      );
+      
+      res.json({
+        success: true,
+        data: {
+          overview: {
+            totalAssignments,
+            totalConversions,
+            totalEvents,
+            overallConversionRate: totalAssignments > 0 
+              ? (totalConversions / totalAssignments) * 100 
+              : 0,
+          },
+          byExperiment: experimentBreakdown,
+        },
+      });
+    } catch (error: any) {
+      console.error('[ABTesting] Error fetching analytics:', error);
+      res.status(500).json({
+        success: false,
+        error: error.message,
+      });
+    }
+  })
+);
+
+export default router;

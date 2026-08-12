@@ -36,12 +36,41 @@ Python-based device agent for child devices with full enforcement capabilities.
 
 ### Prerequisites
 
+**For Users:**
 - **Windows 10/11**: 64-bit
-- **Python 3.8+**: Must be installed system-wide
 - **Administrative privileges**: Required for enforcement features
 - **Network connectivity**: For backend communication
+- **No Python installation required** - Included in installer
 
-### Method 1: Manual Installation
+**For Developers:**
+- **Python 3.8+**: Required for building
+- **PyInstaller**: For creating standalone executable
+- **WiX Toolset**: For creating Windows installer
+
+### Method 1: MSI Installer (Recommended for Users)
+
+For production deployment, use the Windows installer:
+
+1. Build the installer:
+```bash
+cd device-agent/installer
+build_installer.bat
+```
+
+2. Run the generated MSI:
+```bash
+output\ByeButAgent.msi
+```
+
+The installer will:
+- Install the standalone agent executable
+- Install as a Windows service
+- Create start menu shortcuts
+- Configure auto-start on boot
+- Set up system tray icon
+- **No Python installation required**
+
+### Method 2: Manual Installation (For Developers)
 
 1. Navigate to the device-agent directory:
 ```bash
@@ -58,33 +87,32 @@ pip install -r requirements.txt
 python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3001
 ```
 
-### Method 2: Windows Installer (MSI)
 
-For production deployment, use the Windows installer:
-
-1. Build the installer:
-```bash
-cd device-agent/installer
-build_installer.bat
-```
-
-2. Run the generated MSI:
-```bash
-output\ByeButAgent.msi
-```
-
-The installer will:
-- Install the agent as a Windows service
-- Create start menu shortcuts
-- Configure auto-start on boot
-- Set up system tray icon
 
 ## 🚀 Usage
 
+### For Installed Users (MSI)
+
+After installation via MSI:
+- The agent runs automatically as a Windows service
+- Access the local dashboard at http://127.0.0.1:8081
+- Use the system tray icon for quick access
+- Registration code is displayed in the dashboard
+
+### For Developers
+
+When running manually (not via MSI installer):
+
 ### Command Line Options
 
+**For manual Python execution:**
 ```bash
 python main.py [OPTIONS]
+```
+
+**For standalone executable:**
+```bash
+ByeButAgent.exe [OPTIONS]
 ```
 
 **Options:**
@@ -99,14 +127,21 @@ python main.py [OPTIONS]
 
 ### Examples
 
-**Basic usage:**
+**Basic usage (Python):**
 ```bash
 python main.py --device-name "Laptop de Sofía" --platform windows
+```
+
+**Basic usage (Standalone):**
+```bash
+ByeButAgent.exe --device-name "Laptop de Sofía" --platform windows
 ```
 
 **Production with backend:**
 ```bash
 python main.py --device-name "Laptop de Sofía" --backend-url https://api.byebut.com
+# or
+ByeButAgent.exe --device-name "Laptop de Sofía" --backend-url https://api.byebut.com
 ```
 
 **Development mode:**
@@ -357,6 +392,24 @@ curl http://localhost:3001/api/health
 ```
 
 ## 📦 Deployment
+
+### Building the Installer
+
+**For creating the distributable MSI:**
+
+```bash
+cd device-agent/installer
+build_installer.bat
+```
+
+This process:
+1. Installs PyInstaller if needed
+2. Installs Python dependencies
+3. Creates standalone executable with PyInstaller
+4. Builds Windows MSI installer
+5. Optionally signs the installer
+
+**Detailed build guide:** See `installer/PYINSTALLER_BUILD_GUIDE.md`
 
 ### Production Deployment
 

@@ -25,6 +25,7 @@ import uuid
 from typing import Optional, Dict, Any
 import requests
 import logging
+from pathlib import Path
 
 # Platform-specific enforcement modules
 try:
@@ -66,12 +67,59 @@ except ImportError:
     DPAPI_ENCRYPTION_AVAILABLE = False
     logger.warning("DPAPI encryption module not available")
 
+# Tray icon and local UI module
+try:
+    from tray_icon import LocalUI
+    TRAY_ICON_AVAILABLE = True
+except ImportError:
+    TRAY_ICON_AVAILABLE = False
+    logger.warning("Tray icon module not available")
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+
+def load_env_file(env_path: str = None) -> None:
+    """Load environment variables from .env file if it exists"""
+    if env_path is None:
+        env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.env')
+    
+    if not os.path.exists(env_path):
+        logger.debug(f"No .env file found at {env_path}")
+        return
+    
+    logger.info(f"Loading environment variables from {env_path}")
+    
+    try:
+        with open(env_path, 'r') as f:
+            for line in f:
+                line = line.strip()
+                # Skip comments and empty lines
+                if not line or line.startswith('#'):
+                    continue
+                
+                # Parse KEY=VALUE format
+                if '=' in line:
+                    key, value = line.split('=', 1)
+                    key = key.strip()
+                    value = value.strip()
+                    
+                    # Remove quotes if present
+                    if value.startswith('"') and value.endswith('"'):
+                        value = value[1:-1]
+                    elif value.startswith("'") and value.endswith("'"):
+                        value = value[1:-1]
+                    
+                    # Set environment variable
+                    os.environ[key] = value
+                    logger.debug(f"Set {key}={value}")
+    
+    except Exception as e:
+        logger.warning(f"Failed to load .env file: {e}")
 
 
 class DeviceAgent:
@@ -175,6 +223,10 @@ class DeviceAgent:
                 logger.info("Anti-tampering system initialized")
             except Exception as e:
                 logger.error(f"Failed to initialize anti-tampering: {e}")
+        
+        # Initialize local UI (tray icon and web server)
+        self.local_ui = None
+        self.enable_tray = True  # Default to enabled
         
         # Load state from file if exists
         self.load_state()
@@ -857,6 +909,9 @@ class DeviceAgent:
         logger.info("Cleaning up enforcement rules and restoring system settings")
         
         try:
+            # Stop local UI
+            self.stop_local_ui()
+            
             # Cleanup anti-tampering system
             if self.anti_tampering:
                 self.anti_tampering.cleanup()
@@ -1006,11 +1061,25 @@ class DeviceAgent:
             print("Use this code to link this device in the parent dashboard")
             print("="*60 + "\n")
         
+        # Start local UI (tray icon and web server)
+        if self.enable_tray:
+            self.start_local_ui()
+        
+        # Start screen time tracking
+        if self.screen_time_tracker:
+            self.start_screen_time_tracking()
+        
+        # Start anti-tampering watchdog
+        if self.anti_tampering:
+            self.anti_tampering.start_watchdog()
+        
         # Main loop
         logger.info("Starting main loop...")
         last_heartbeat = 0
         last_rules_check = 0
         last_update_check = 0
+        last_screen_time_report = 0
+        screen_time_report_interval = 300  # Report screen time every 5 minutes
         
         while self.should_run:
             current_time = time.time()
@@ -1030,11 +1099,83 @@ class DeviceAgent:
                 self.check_for_updates()
                 last_update_check = current_time
             
+            # Track and report screen time
+            if self.screen_time_tracker:
+                self.track_screen_time()
+                if current_time - last_screen_time_report >= screen_time_report_interval:
+                    self.report_screen_time()
+                    last_screen_time_report = current_time
+            
             # Sleep for a short time to avoid busy loop
             time.sleep(5)
         
         logger.info("Device agent stopped")
     
+    def unlink_device(self) -> bool:
+        """Unlink device from parent account"""
+        try:
+            if not self.device_id or not self.device_token:
+                logger.warning("Cannot unlink: device not registered")
+                return False
+            
+            url = f"{self.backend_url}/api/child-devices/{self.device_id}/unlink"
+            headers = {
+                'Authorization': f'Bearer {self.device_token}'
+            }
+            
+            response = requests.post(url, headers=headers, timeout=10)
+            response.raise_for_status()
+            
+            # Reset device state
+            self.is_linked = False
+            self.device_token = None
+            self.registration_code = None
+            self.current_enforcement_status = 'active'
+            self.is_network_blocked = False
+            
+            # Unblock network if it was blocked
+            if self.platform == 'windows' and self.windows_enforcement:
+                self.windows_enforcement.cleanup()
+            
+            self.save_state()
+            
+            logger.info("Device unlinked successfully")
+            return True
+            
+        except requests.exceptions.RequestException as e:
+            logger.error(f"Failed to unlink device: {e}")
+            return False
+
+    def start_local_ui(self) -> bool:
+        """Start the local UI (tray icon and web server)"""
+        if not TRAY_ICON_AVAILABLE or not self.enable_tray:
+            logger.info("Local UI disabled or not available")
+            return False
+        
+        try:
+            self.local_ui = LocalUI(self)
+            if self.local_ui.start():
+                logger.info("Local UI started successfully")
+                return True
+            else:
+                logger.error("Failed to start local UI")
+                return False
+        except Exception as e:
+            logger.error(f"Failed to start local UI: {e}")
+            return False
+    
+    def stop_local_ui(self) -> bool:
+        """Stop the local UI"""
+        if self.local_ui:
+            try:
+                self.local_ui.stop()
+                logger.info("Local UI stopped successfully")
+                return True
+            except Exception as e:
+                logger.error(f"Failed to stop local UI: {e}")
+                return False
+        return False
+
     def stop(self) -> None:
         """Stop the agent"""
         self.should_run = False
@@ -1042,12 +1183,15 @@ class DeviceAgent:
 
 def main():
     """Main entry point"""
+    # Load environment variables from .env file if present
+    load_env_file()
+    
     parser = argparse.ArgumentParser(description='ByeBut Device Agent')
     parser.add_argument(
         '--device-name',
         type=str,
-        default=f"{sys_platform.node()}'s Device",
-        help='Device name (default: hostname)'
+        default=os.getenv('BYEBUT_DEVICE_NAME', f"{sys_platform.node()}'s Device"),
+        help='Device name (default: hostname or BYEBUT_DEVICE_NAME env var)'
     )
     parser.add_argument(
         '--platform',
@@ -1059,17 +1203,51 @@ def main():
     parser.add_argument(
         '--backend-url',
         type=str,
-        default='http://localhost:3001',
-        help='Backend API URL (default: http://localhost:3001)'
+        default=os.getenv('BYEBUT_BACKEND_URL', 'http://localhost:3001'),
+        help='Backend API URL (default: http://localhost:3001 or BYEBUT_BACKEND_URL env var)'
     )
     parser.add_argument(
         '--polling-interval',
         type=int,
         default=30,
-        help='Polling interval in seconds (default: 30)'
+        help='Enforcement polling interval in seconds (default: 30)'
+    )
+    parser.add_argument(
+        '--heartbeat-interval',
+        type=int,
+        default=15,
+        help='Heartbeat interval in seconds (default: 15)'
+    )
+    parser.add_argument(
+        '--enable-tray',
+        type=lambda x: x.lower() in ['true', '1', 'yes'],
+        default=True,
+        help='Enable system tray icon (default: true)'
+    )
+    parser.add_argument(
+        '--enable-updater',
+        type=lambda x: x.lower() in ['true', '1', 'yes'],
+        default=True,
+        help='Enable auto-update checks (default: true)'
+    )
+    parser.add_argument(
+        '--enable-anti-tampering',
+        type=lambda x: x.lower() in ['true', '1', 'yes'],
+        default=True,
+        help='Enable anti-tampering protection (default: true)'
+    )
+    parser.add_argument(
+        '--log-level',
+        type=str,
+        choices=['DEBUG', 'INFO', 'WARNING', 'ERROR'],
+        default=os.getenv('BYEBUT_LOG_LEVEL', 'INFO'),
+        help='Logging level (default: INFO or BYEBUT_LOG_LEVEL env var)'
     )
     
     args = parser.parse_args()
+    
+    # Set log level
+    logging.getLogger().setLevel(getattr(logging, args.log_level))
     
     # Create and run agent
     agent = DeviceAgent(
@@ -1078,6 +1256,18 @@ def main():
         backend_url=args.backend_url
     )
     agent.polling_interval = args.polling_interval
+    agent.heartbeat_interval = args.heartbeat_interval
+    agent.enable_tray = args.enable_tray
+    
+    # Disable updater if requested
+    if not args.enable_updater and agent.auto_updater:
+        agent.auto_updater = None
+        logger.info("Auto-updater disabled")
+    
+    # Disable anti-tampering if requested
+    if not args.enable_anti_tampering and agent.anti_tampering:
+        agent.anti_tampering = None
+        logger.info("Anti-tampering disabled")
     
     try:
         agent.run()

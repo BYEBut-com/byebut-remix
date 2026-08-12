@@ -10,13 +10,21 @@
  */
 
 import { useState, useEffect } from 'react';
-import { Building2, Users, CreditCard, Settings, BarChart3, Plus, Edit, Trash2, Shield, Globe, Loader2 } from 'lucide-react';
+import { Building2, Users, CreditCard, Settings, BarChart3, Plus, Edit, Trash2, Shield, Globe, Loader2, AlertCircle, Crown, UserMinus, Check, X } from 'lucide-react';
 import { useOrganization } from '../../../hooks/hooks/useOrganization';
 import { type Organization } from '../../../lib/api';
 
 export default function EnterpriseDashboard({ organizationId }: { organizationId?: string }) {
   const [activeTab, setActiveTab] = useState<'overview' | 'members' | 'billing' | 'branding'>('overview');
+  const [selectedOrgId, setSelectedOrgId] = useState<string | null>(organizationId || null);
   const { organizations, loading, error, refresh } = useOrganization();
+
+  // Auto-select first organization if none selected
+  useEffect(() => {
+    if (!selectedOrgId && organizations.length > 0) {
+      setSelectedOrgId(organizations[0].id);
+    }
+  }, [organizations, selectedOrgId]);
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
@@ -117,28 +125,408 @@ function OverviewTab({ organizations }: { organizations: Organization[] }) {
 }
 
 function MembersTab() {
+  const [members, setMembers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadMembers();
+  }, []);
+
+  const loadMembers = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/organizations/:id/members');
+      if (!response.ok) {
+        throw new Error('Failed to load members');
+      }
+      const data = await response.json();
+      setMembers(data.members || []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load members');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRemoveMember = async (userId: string) => {
+    if (!confirm('¿Estás seguro de eliminar este miembro?')) return;
+    
+    try {
+      const response = await fetch(`/api/organizations/:id/members/${userId}`, {
+        method: 'DELETE',
+      });
+      if (!response.ok) {
+        throw new Error('Failed to remove member');
+      }
+      await loadMembers();
+    } catch (err) {
+      console.error('Error removing member:', err);
+      alert('Error al eliminar miembro');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8 text-red-500">
+        <AlertCircle className="w-12 h-12 mx-auto mb-3" />
+        <p>Error: {error}</p>
+        <button 
+          onClick={loadMembers}
+          className="mt-3 text-sm text-blue-600 hover:text-blue-800"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="text-center py-8 text-gray-500">
-      <Users className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-      <p>Gestión de miembros</p>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h4 className="font-semibold text-gray-900">Miembros de la Organización</h4>
+        <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+          <Plus className="w-4 h-4" />
+          Invitar Miembro
+        </button>
+      </div>
+      
+      {members.length === 0 ? (
+        <div className="text-center py-8 text-gray-500">
+          <Users className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <p>No hay miembros en la organización</p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {members.map(member => (
+            <div key={member.id} className="border rounded-xl p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
+                  <Users className="w-5 h-5 text-gray-600" />
+                </div>
+                <div>
+                  <h5 className="font-medium text-gray-900">{member.name || 'Usuario'}</h5>
+                  <p className="text-sm text-gray-500">{member.email}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className={`text-xs px-2 py-0.5 rounded-full ${
+                  member.role === 'owner' ? 'bg-purple-100 text-purple-700' : 
+                  member.role === 'admin' ? 'bg-blue-100 text-blue-700' : 
+                  'bg-gray-100 text-gray-700'
+                }`}>
+                  {member.role === 'owner' && <Crown className="w-3 h-3 inline mr-1" />}
+                  {member.role}
+                </span>
+                {member.role !== 'owner' && (
+                  <button 
+                    onClick={() => handleRemoveMember(member.id)}
+                    className="p-2 hover:bg-red-100 rounded-lg"
+                    title="Eliminar miembro"
+                  >
+                    <UserMinus className="w-4 h-4 text-gray-600" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 function BillingTab() {
+  const [billingInfo, setBillingInfo] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadBillingInfo();
+  }, []);
+
+  const loadBillingInfo = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/organizations/:id/billing');
+      if (!response.ok) {
+        throw new Error('Failed to load billing info');
+      }
+      const data = await response.json();
+      setBillingInfo(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load billing info');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8 text-red-500">
+        <AlertCircle className="w-12 h-12 mx-auto mb-3" />
+        <p>Error: {error}</p>
+        <button 
+          onClick={loadBillingInfo}
+          className="mt-3 text-sm text-blue-600 hover:text-blue-800"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="text-center py-8 text-gray-500">
-      <CreditCard className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-      <p>Gestión de facturación</p>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h4 className="font-semibold text-gray-900">Información de Facturación</h4>
+        <button className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2">
+          <Edit className="w-4 h-4" />
+          Actualizar
+        </button>
+      </div>
+
+      {billingInfo ? (
+        <div className="space-y-4">
+          <div className="border rounded-xl p-4">
+            <h5 className="font-medium text-gray-900 mb-3">Plan Actual</h5>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-lg font-bold text-gray-900 capitalize">{billingInfo.plan_type || 'Free'}</p>
+                <p className="text-sm text-gray-500">{billingInfo.subscription_status || 'active'}</p>
+              </div>
+              <span className={`text-xs px-2 py-0.5 rounded-full ${
+                billingInfo.subscription_status === 'active' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
+              }`}>
+                {billingInfo.subscription_status || 'Active'}
+              </span>
+            </div>
+          </div>
+
+          <div className="border rounded-xl p-4">
+            <h5 className="font-medium text-gray-900 mb-3">Método de Pago</h5>
+            <div className="flex items-center gap-3">
+              <CreditCard className="w-8 h-8 text-gray-400" />
+              <div>
+                <p className="text-sm font-medium text-gray-900">**** **** **** {billingInfo.last4 || '****'}</p>
+                <p className="text-xs text-gray-500">Expira: {billingInfo.expiry_date || 'MM/YY'}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="border rounded-xl p-4">
+            <h5 className="font-medium text-gray-900 mb-3">Historial de Pagos</h5>
+            <div className="space-y-2">
+              {(billingInfo.payments || []).map((payment: any) => (
+                <div key={payment.id} className="flex items-center justify-between text-sm">
+                  <div>
+                    <p className="font-medium text-gray-900">{payment.description}</p>
+                    <p className="text-xs text-gray-500">{payment.date}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-gray-900">${payment.amount}</span>
+                    {payment.status === 'paid' ? (
+                      <Check className="w-4 h-4 text-green-600" />
+                    ) : (
+                      <X className="w-4 h-4 text-red-600" />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="text-center py-8 text-gray-500">
+          <CreditCard className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+          <p>No hay información de facturación disponible</p>
+        </div>
+      )}
     </div>
   );
 }
 
 function BrandingTab() {
+  const [branding, setBranding] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadBranding();
+  }, []);
+
+  const loadBranding = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await fetch('/api/white-label');
+      if (!response.ok) {
+        throw new Error('Failed to load branding');
+      }
+      const data = await response.json();
+      setBranding(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load branding');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveBranding = async () => {
+    try {
+      const response = await fetch('/api/white-label', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(branding),
+      });
+      if (!response.ok) {
+        throw new Error('Failed to save branding');
+      }
+      alert('Branding guardado exitosamente');
+    } catch (err) {
+      console.error('Error saving branding:', err);
+      alert('Error al guardar branding');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8 text-red-500">
+        <AlertCircle className="w-12 h-12 mx-auto mb-3" />
+        <p>Error: {error}</p>
+        <button 
+          onClick={loadBranding}
+          className="mt-3 text-sm text-blue-600 hover:text-blue-800"
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="text-center py-8 text-gray-500">
-      <Globe className="w-12 h-12 mx-auto mb-3 text-gray-300" />
-      <p>Configuración de branding white-label</p>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h4 className="font-semibold text-gray-900">Configuración de Branding White-Label</h4>
+        <button 
+          onClick={handleSaveBranding}
+          className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg px-4 py-2 text-sm font-medium transition-colors flex items-center gap-2"
+        >
+          <Settings className="w-4 h-4" />
+          Guardar Cambios
+        </button>
+      </div>
+
+      <div className="space-y-4">
+        <div className="border rounded-xl p-4">
+          <h5 className="font-medium text-gray-900 mb-3">Identidad Visual</h5>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Nombre de la Marca</label>
+              <input
+                type="text"
+                value={branding?.brand_name || ''}
+                onChange={(e) => setBranding({ ...branding, brand_name: e.target.value })}
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+                placeholder="Tu Marca"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Color Primario</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={branding?.primary_color || '#000000'}
+                  onChange={(e) => setBranding({ ...branding, primary_color: e.target.value })}
+                  className="w-10 h-10 rounded border"
+                />
+                <input
+                  type="text"
+                  value={branding?.primary_color || '#000000'}
+                  onChange={(e) => setBranding({ ...branding, primary_color: e.target.value })}
+                  className="flex-1 border rounded-lg px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Logo URL</label>
+              <input
+                type="url"
+                value={branding?.logo_url || ''}
+                onChange={(e) => setBranding({ ...branding, logo_url: e.target.value })}
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+                placeholder="https://example.com/logo.png"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="border rounded-xl p-4">
+          <h5 className="font-medium text-gray-900 mb-3">Dominio Personalizado</h5>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Dominio</label>
+              <input
+                type="text"
+                value={branding?.custom_domain || ''}
+                onChange={(e) => setBranding({ ...branding, custom_domain: e.target.value })}
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+                placeholder="app.tuempresa.com"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <Globe className="w-4 h-4" />
+              <span>Requiere configuración DNS adicional</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="border rounded-xl p-4">
+          <h5 className="font-medium text-gray-900 mb-3">Email Personalizado</h5>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Email Sender</label>
+              <input
+                type="email"
+                value={branding?.email_sender || ''}
+                onChange={(e) => setBranding({ ...branding, email_sender: e.target.value })}
+                className="w-full border rounded-lg px-3 py-2 text-sm"
+                placeholder="noreply@tuempresa.com"
+              />
+            </div>
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              <Check className="w-4 h-4 text-green-600" />
+              <span>Requiere verificación de dominio</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

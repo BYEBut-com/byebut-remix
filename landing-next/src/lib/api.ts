@@ -15,17 +15,24 @@ import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 import { localDB, type StorageMode } from './lib/localDatabase';
 import { syncEngine } from './lib/syncEngine';
 
-// Dev: http://localhost:3002 | Prod: /api (Vercel routes /api/* → serverless fn)
+// Dev: http://localhost:3002 | Prod Railway: https://byebut-backend-production.railway.app | Prod Vercel: /api
 const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? '/api'
+  ? (process.env.NEXT_PUBLIC_API_URL || 'https://byebut-backend-production.railway.app')
   : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002');
 
 /**
- * In production, API_BASE_URL is already '/api', so paths like '/api/auth/login'
- * would become '/api/api/auth/login'. We strip the leading '/api' from the path.
- * In dev, API_BASE_URL is 'http://localhost:3002' so we keep '/api/auth/login' as-is.
+ * Normalize API path based on deployment target.
+ * - Railway production: API_BASE_URL is full URL (https://byebut-backend-production.railway.app)
+ * - Vercel production: API_BASE_URL is '/api' (serverless function)
+ * - Development: API_BASE_URL is 'http://localhost:3002'
  */
 function normalizePath(path: string): string {
+  // Railway: Keep full path as-is since API_BASE_URL is complete URL
+  if (process.env.NEXT_PUBLIC_API_URL?.includes('railway.app')) {
+    return path; // '/api/auth/login' stays '/api/auth/login'
+  }
+
+  // Vercel: Strip '/api' to avoid double prefix
   if (process.env.NODE_ENV === 'production' && path.startsWith('/api/')) {
     return path.slice(4); // '/api/auth/login' → '/auth/login', then prepended with '/api' → '/api/auth/login' ✓
   }
@@ -410,16 +417,26 @@ export async function request<T = unknown>(
 
 // ─── Auth API ───────────────────────────────────────────────────────────────
 
+export interface BackendAuthPayload {
+  message: string;
+  userId: string;
+  email: string;
+  displayName?: string;
+  token?: string | null;
+  refreshToken?: string | null;
+  expiresAt?: string | null;
+}
+
 export const authApi = {
   register: (email: string, password: string, displayName?: string) =>
-    request<{ user: any; session: any }>('POST', '/api/auth/register', {
+    request<BackendAuthPayload>('POST', '/api/auth/register', {
       email,
       password,
       displayName,
     }),
 
   login: (email: string, password: string) =>
-    request<{ user: any; session: any }>('POST', '/api/auth/login', {
+    request<BackendAuthPayload>('POST', '/api/auth/login', {
       email,
       password,
     }),

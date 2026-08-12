@@ -32,9 +32,26 @@ export function ScrollReveal({
           observer.unobserve(el);
         }
       },
-      { threshold, rootMargin: "0px 0px -50px 0px" }
+      { threshold, rootMargin: "0px 0px -100px 0px" }
     );
 
+    // Check if element is already in view on mount
+    const initialCheck = () => {
+      const rect = el.getBoundingClientRect();
+      const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+      
+      if (isVisible) {
+        setTimeout(() => {
+          el.classList.add("revealed");
+        }, delay);
+        observer.unobserve(el);
+      }
+    };
+
+    // Initial check
+    initialCheck();
+    
+    // Also observe for scroll events
     observer.observe(el);
     return () => observer.disconnect();
   }, [delay, threshold]);
