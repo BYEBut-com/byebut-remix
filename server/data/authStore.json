@@ -98,6 +98,15 @@
       "passwordSalt": "a63bac7cc12df314aa28e987a02440c9",
       "createdAt": "2026-08-08T08:29:55.222Z",
       "updatedAt": "2026-08-08T08:29:55.222Z"
+    },
+    {
+      "id": "ce4ca5c6-c8b3-4a5b-bfff-22c2b6df42b9",
+      "email": "test-1786286068729@byebut.local",
+      "displayName": "Test User",
+      "passwordHash": "70a222d0927959c60e973f506f10b3abc0c2c9cdd1ec9f2d15824f92e1e15a9593d34886127842ae562b6d494410222a44e06d1ff645311c6726064619b1aa47",
+      "passwordSalt": "444cacdf4bdd8f2dce66fe569d43c255",
+      "createdAt": "2026-08-09T14:34:28.796Z",
+      "updatedAt": "2026-08-09T14:34:28.796Z"
     }
   ]
 }
