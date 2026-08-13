@@ -15,7 +15,8 @@
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 
-dotenv.config();
+// Try to load .env file for local development, but don't fail if it doesn't exist (Railway environment)
+dotenv.config({ path: '.env' });
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
 // Priorizar SERVICE_ROLE_KEY (legacy pero funcional) sobre nueva Secret Key (placeholder)
@@ -24,8 +25,13 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPA
 if (!supabaseUrl || !serviceRoleKey) {
   console.error(
     '[Supabase Service] Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY/SUPABASE_SECRET_KEY. ' +
-    'Check your .env file.'
+    'Check your environment variables (Railway dashboard or .env file).'
   );
+  console.error('Current env vars:', {
+    SUPABASE_URL: supabaseUrl ? '***' : 'MISSING',
+    SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey ? '***' : 'MISSING',
+    NODE_ENV: process.env.NODE_ENV
+  });
 }
 
 export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
