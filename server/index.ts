@@ -653,8 +653,8 @@ async function startServer() {
       logger.warn('   Supabase Auth will still work via API');
     }
     
-    const server = app.listen(PORT, () => {
-      logger.info(`🚀 ByeBut Backend running on http://localhost:${PORT}`);
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      logger.info(`🚀 ByeBut Backend running on http://0.0.0.0:${PORT}`);
       logger.info(`📡 Rust sidecar expected at ${RUST_SIDECAR_URL}`);
       logger.info(`💳 MercadoPago production mode: ${!!(process.env.MERCADOPAGO_ACCESS_TOKEN && process.env.FORCE_SIMULATION_MODE !== 'true')}`);
       logger.info(`💳 Stripe configured: ${!!process.env.STRIPE_SECRET_KEY}`);
