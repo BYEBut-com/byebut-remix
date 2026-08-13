@@ -15,23 +15,37 @@ describe('DunningService', () => {
 
   describe('Dunning State Management', () => {
     it('should create a new dunning state for failed payment', async () => {
-      const subscriptionId = 'test-subscription-id';
-      const userId = 'test-user-id';
+      const event = {
+        subscriptionId: 'test-subscription-id',
+        userId: 'test-user-id',
+        paymentId: 'test-payment-id',
+        failureReason: 'insufficient_funds',
+        paymentMethod: 'credit_card',
+        amount: 9.99,
+        currency: 'USD',
+        externalReference: 'test-ref',
+      };
 
-      const result = await dunningService.initializeDunningState(subscriptionId, userId);
+      const result = await dunningService.initializeDunningState(event);
 
-      // With mocks, we just verify the function executes
-      expect(result !== null || result !== undefined).toBe(true);
+      expect(result).toBeDefined();
+      expect(result?.subscriptionId).toBe('test-subscription-id');
+      expect(result?.userId).toBe('test-user-id');
+      expect(result?.status).toBe('active');
+      expect(result?.failedPaymentCount).toBe(1);
     });
 
     it('should update dunning state after retry attempt', async () => {
       const subscriptionId = 'test-subscription-id';
+      const attemptNumber = 1;
       const success = false;
-      const amount = 9.99;
+      const failureReason = 'insufficient_funds';
 
-      const result = await dunningService.updateDunningAfterRetry(subscriptionId, success, amount);
+      const result = await dunningService.updateDunningAfterRetry(subscriptionId, attemptNumber, success, failureReason);
 
-      expect(result !== null || result !== undefined).toBe(true);
+      expect(result).toBeDefined();
+      expect(result?.subscriptionId).toBe('test-subscription-id');
+      expect(result?.failedPaymentCount).toBeGreaterThan(0);
     });
 
     it('should get dunning state by subscription ID', async () => {
@@ -41,18 +55,31 @@ describe('DunningService', () => {
 
       // May return null if state doesn't exist
       expect(state === null || typeof state === 'object').toBe(true);
+      if (state) {
+        expect(state.subscriptionId).toBe(subscriptionId);
+      }
     });
 
     it('should get all at-risk subscriptions', async () => {
       const atRiskSubs = await dunningService.getAtRiskSubscriptions();
 
       expect(Array.isArray(atRiskSubs)).toBe(true);
+      // Each subscription should have required fields
+      atRiskSubs.forEach(sub => {
+        expect(sub).toHaveProperty('subscriptionId');
+        expect(sub).toHaveProperty('userId');
+      });
     });
 
     it('should get subscriptions due for retry', async () => {
       const dueForRetry = await dunningService.getSubscriptionsDueForRetry();
 
       expect(Array.isArray(dueForRetry)).toBe(true);
+      // Each subscription should have retry information
+      dueForRetry.forEach(sub => {
+        expect(sub).toHaveProperty('subscriptionId');
+        expect(sub).toHaveProperty('nextRetryDate');
+      });
     });
   });
 
@@ -64,6 +91,8 @@ describe('DunningService', () => {
       const result = await dunningService.manualRetrySubscription(subscriptionId, adminId);
 
       expect(result).toBeDefined();
+      expect(result).toHaveProperty('success');
+      expect(result).toHaveProperty('message');
     });
 
     it('should cancel dunning process', async () => {
@@ -74,6 +103,8 @@ describe('DunningService', () => {
       const result = await dunningService.cancelDunningProcess(subscriptionId, reason, adminId);
 
       expect(result).toBeDefined();
+      expect(result).toHaveProperty('success');
+      expect(result).toHaveProperty('message');
     });
   });
 
@@ -82,9 +113,12 @@ describe('DunningService', () => {
       const result = await dunningService.processScheduledRetries();
 
       expect(result).toBeDefined();
-      expect(result.processed).toBeDefined();
-      expect(result.successful).toBeDefined();
-      expect(result.failed).toBeDefined();
+      expect(result).toHaveProperty('processed');
+      expect(result).toHaveProperty('successful');
+      expect(result).toHaveProperty('failed');
+      expect(typeof result.processed).toBe('number');
+      expect(typeof result.successful).toBe('number');
+      expect(typeof result.failed).toBe('number');
     });
   });
 
@@ -93,6 +127,10 @@ describe('DunningService', () => {
       const config = dunningService.getDunningConfig();
 
       expect(config).toBeDefined();
+      expect(config).toHaveProperty('maxRetryAttempts');
+      expect(config).toHaveProperty('retryScheduleDays');
+      expect(config).toHaveProperty('gracePeriodDays');
+      expect(Array.isArray(config.retryScheduleDays)).toBe(true);
     });
   });
 
@@ -110,6 +148,18 @@ describe('DunningService', () => {
       const adminId = 'admin-id';
 
       const result = await dunningService.manualRetrySubscription(invalidId, adminId);
+
+      expect(result).toBeDefined();
+      expect(result.success).toBe(false);
+      expect(result.error).toBeDefined();
+    });
+
+    it('should handle cancellation for non-existent subscription', async () => {
+      const invalidId = 'invalid-id';
+      const reason = 'Test cancellation';
+      const adminId = 'admin-id';
+
+      const result = await dunningService.cancelDunningProcess(invalidId, reason, adminId);
 
       expect(result).toBeDefined();
       expect(result.success).toBe(false);

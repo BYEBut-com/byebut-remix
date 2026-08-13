@@ -82,6 +82,7 @@ export interface VariantResult {
   };
   pValue?: number;
   isSignificant: boolean;
+  isControl?: boolean;
 }
 
 // ─── Default Experiments ─────────────────────────────────────────────────────

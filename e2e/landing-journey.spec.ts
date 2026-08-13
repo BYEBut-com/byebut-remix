@@ -449,7 +449,7 @@ test.describe('Landing Page Complete Journey', () => {
     // Measure scroll performance
     const scrollPerformance = await page.evaluate(() => {
       let scrollCount = 0;
-      let startTime = performance.now();
+      const startTime = performance.now();
 
       return new Promise<{ scrolls: number; time: number }>((resolve) => {
         const interval = setInterval(() => {

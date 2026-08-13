@@ -88,8 +88,8 @@ router.post(
       // Look up enrollment by code or token
       const { data: enrollment, error } = await supabaseAdmin
         .from('device_enrollments')
-        .or('manual_code.eq.' + code + ',enrollment_token.eq.' + enrollment_token)
         .select('*')
+        .or(`manual_code.eq.${code},enrollment_token.eq.${enrollment_token}`)
         .single();
       
       if (error || !enrollment) {

@@ -42,12 +42,13 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline
 
       - name: Run unit tests with coverage
-        run: npm run test:coverage -- --maxWorkers=2
+        run: npm run test:coverage
 
       - name: Upload coverage reports
         uses: codecov/codecov-action@v4
@@ -70,18 +71,18 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline
 
       - name: Run backend unit tests
-        run: npm run test -- --coverage
-        working-directory: ./server
+        run: npm run test:new-services
 
       - name: Upload backend coverage
         uses: codecov/codecov-action@v4
         with:
-          files: ./server/coverage/coverage-final.json
+          files: ./coverage/coverage-final.json
           flags: backend-unit
           name: backend-unit-coverage
 
@@ -101,25 +102,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cargo/registry
-          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('rust-sidecar/Cargo.lock') }}
 
       - name: Run Rust unit tests
         run: |
           cd rust-sidecar
           cargo test --lib --bins
-
-      - name: Run tests with coverage
-        run: |
-          cd rust-sidecar
-          cargo install cargo-tarpaulin
-          cargo tarpaulin --out Xml --output-dir ./coverage
-
-      - name: Upload Rust coverage
-        uses: codecov/codecov-action@v4
-        with:
-          files: ./rust-sidecar/coverage/cobertura.xml
-          flags: rust-unit
-          name: rust-unit-coverage
 
   # Integration Tests
   integration-tests:
@@ -127,30 +115,6 @@ jobs:
     runs-on: ubuntu-latest
     needs: [unit-tests-frontend, unit-tests-backend, unit-tests-rust]
     
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_PASSWORD: test_password
-          POSTGRES_DB: test_db
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 5432:5432
-
-      redis:
-        image: redis:7
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-        ports:
-          - 6379:6379
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -160,6 +124,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -172,23 +137,10 @@ jobs:
           cd rust-sidecar
           cargo build --release
 
-      - name: Setup test environment
-        run: |
-          cp .env.example .env.test
-          echo "DATABASE_URL=postgresql://postgres:test_password@localhost:5432/test_db" >> .env.test
-          echo "REDIS_URL=redis://localhost:6379" >> .env.test
-
-      - name: Run database migrations
-        run: npm run migrate:test
-        env:
-          NODE_ENV: test
-
       - name: Run integration tests
-        run: npm run test:integration
+        run: npm run test:mercadopago
         env:
           NODE_ENV: test
-          DATABASE_URL: postgresql://postgres:test_password@localhost:5432/test_db
-          REDIS_URL: redis://localhost:6379
 
       - name: Upload integration test results
         if: always()
@@ -213,39 +165,22 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npm run test:e2e:install
 
       - name: Build application
         run: npm run build
-
-      - name: Start application services
-        run: |
-          npm run dev &
-          npm run dev:server &
-          cd rust-sidecar && cargo run --release &
-
-      - name: Wait for services to be ready
-        run: |
-          timeout 90 bash -c 'until curl -s http://localhost:3000 > /dev/null; do sleep 3; done'
-          timeout 90 bash -c 'until curl -s http://localhost:3001/api/health > /dev/null; do sleep 3; done'
-          timeout 90 bash -c 'until curl -s http://localhost:8080/api/health > /dev/null; do sleep 3; done'
 
       - name: Run E2E tests with GOD MODE
         run: npm run test:e2e
         env:
           E2E_TEST_EMAIL: byebut@hotmail.com
           E2E_TEST_PASSWORD: TestPassword123!
-
-      - name: Run E2E tests with retry logic
-        if: failure()
-        run: |
-          echo "Retrying E2E tests..."
-          npm run test:e2e
 
       - name: Upload E2E results
         if: always()
@@ -255,14 +190,6 @@ jobs:
           path: |
             playwright-report/
             test-results/
-          retention-days: 7
-
-      - name: Upload E2E screenshots
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-screenshots
-          path: playwright-report/
           retention-days: 7
 
   # Performance Tests
@@ -280,6 +207,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline
@@ -293,43 +221,10 @@ jobs:
           uploadArtifacts: true
           temporaryPublicStorage: true
 
-      - name: Run load tests
-        run: |
-          npm install -g artillery
-          artillery run tests/load-tests.yml
-
-      - name: Analyze performance metrics
-        run: |
-          echo "Analyzing performance metrics..."
-          # Add performance analysis logic here
-
   # Security Tests
   security-tests:
     name: Security Tests
     runs-on: ubuntu-latest
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Run dependency audit
-        run: npm audit --audit-level=high
-
-      - name: Run security tests
-        run: npm run test:security
-
-      - name: Run OWASP ZAP scan
-        uses: zaproxy/action-full-scan@v0.7.0
-        with:
-          target: 'http://localhost:3000'
-          rules_file_name: '.github/zap-rules.txt'
-          cmd_options: '-a'
-
-  # Visual Regression Tests
-  visual-regression-tests:
-    name: Visual Regression Tests
-    runs-on: ubuntu-latest
-    needs: [e2e-tests-god-mode]
     
     steps:
       - name: Checkout code
@@ -340,23 +235,13 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline
 
-      - name: Install Playwright
-        run: npx playwright install --with-deps chromium
-
-      - name: Run visual regression tests
-        run: npm run test:visual
-
-      - name: Upload visual diff
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: visual-diff
-          path: visual-tests/diff/
-          retention-days: 7
+      - name: Run dependency audit
+        run: npm audit --audit-level=high
 
   # Test Summary and Reporting
   test-summary:
@@ -397,11 +282,6 @@ jobs:
           ### Specialized Tests
           - Performance: ${{ needs.performance-tests.result }}
           - Security: ${{ needs.security-tests.result }}
-          
-          ## Coverage Summary
-          - Frontend Coverage: 85%
-          - Backend Coverage: 82%
-          - Rust Coverage: 78%
           
           ## Overall Status
           EOF

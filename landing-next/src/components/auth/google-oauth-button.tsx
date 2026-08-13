@@ -23,9 +23,10 @@ export default function GoogleOAuthButton({
     setIsLoading(true);
     
     try {
-      // Redirect to backend OAuth endpoint
+      // Use backend OAuth endpoint that redirects to Supabase Auth
       const redirectUrl = window.location.origin + '/auth/callback';
-      const authUrl = `/api/auth/oauth/google?redirect_to=${encodeURIComponent(redirectUrl)}&mode=${mode}`;
+      const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
+      const authUrl = `${backendUrl}/api/auth/oauth/google?redirect_to=${encodeURIComponent(redirectUrl)}&mode=${mode}`;
       
       window.location.href = authUrl;
     } catch (error) {
@@ -34,6 +35,13 @@ export default function GoogleOAuthButton({
       setIsLoading(false);
     }
   };
+
+  // Check if Google OAuth is configured
+  const isGoogleOAuthEnabled = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== 'false';
+
+  if (!isGoogleOAuthEnabled) {
+    return null; // Don't render button if Google OAuth is disabled
+  }
 
   return (
     <Button

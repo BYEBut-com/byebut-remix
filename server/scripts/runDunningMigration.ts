@@ -41,15 +41,15 @@ async function runMigration() {
         if (error) {
           // If exec_sql doesn't exist, try direct execution
           logger.warn(`[Migration] exec_sql not available, trying direct execution for statement ${i + 1}`);
-          
+
           // For Supabase, we need to use the SQL editor or REST API
           // For now, we'll log the statement for manual execution
-          logger.info(`[Migration] Statement ${i + 1} (requires manual execution):`, statement.substring(0, 100) + '...');
+          logger.info(`[Migration] Statement ${i + 1} (requires manual execution): ${statement.substring(0, 100)}...`);
         } else {
           logger.info(`[Migration] Executed statement ${i + 1}/${statements.length}`);
         }
       } catch (err) {
-        logger.warn(`[Migration] Statement ${i + 1} failed (may need manual execution):`, err);
+        logger.warn(`[Migration] Statement ${i + 1} failed (may need manual execution): ${String(err)}`);
       }
     }
     

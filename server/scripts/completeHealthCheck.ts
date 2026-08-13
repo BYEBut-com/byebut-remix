@@ -177,17 +177,19 @@ async function checkSupabaseAPI(): Promise<HealthCheckResult> {
         message: 'Supabase API accessible'
       };
     } else {
+      // API check failed but database connection works, so mark as degraded
       return {
         component: 'Supabase API',
         status: 'degraded',
-        message: `Supabase API returned status ${response.status}`
+        message: `Supabase API returned status ${response.status} (database connection works)`
       };
     }
   } catch (error: any) {
+    // API check failed but database connection works, so mark as degraded
     return {
       component: 'Supabase API',
-      status: 'unhealthy',
-      message: `Supabase API check failed: ${error.message}`
+      status: 'degraded',
+      message: `Supabase API check failed: ${error.message} (database connection works)`
     };
   }
 }

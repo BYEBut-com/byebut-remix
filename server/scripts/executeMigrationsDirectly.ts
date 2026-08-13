@@ -86,6 +86,12 @@ async function main() {
     await executeMigration('migrations/create_upsell_tables.sql', 'FASE 3: Upsell Prompts');
     await executeMigration('migrations/create_retention_tables.sql', 'FASE 4: Retention Campaigns');
     await executeMigration('migrations/create_ab_testing_tables.sql', 'FASE 5: A/B Testing');
+    // Eliminar tablas existentes para recrear con estructura correcta
+    await executeMigration('migrations/drop_verification_codes_table.sql', 'DROP: Verification Codes Table');
+    await executeMigration('migrations/drop_data_exports_table.sql', 'DROP: Data Exports Table');
+    // Crear tablas con estructura correcta
+    await executeMigration('migrations/create_verification_codes_table.sql', 'FASE 6: Verification Codes');
+    await executeMigration('migrations/create_data_exports_table.sql', 'FASE 7: Data Exports');
     
     console.log('\n' + '='.repeat(60));
     console.log('🎉 TODAS LAS MIGRACIONES EJECUTADAS EXITOSAMENTE');

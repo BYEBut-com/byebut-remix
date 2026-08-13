@@ -39,12 +39,12 @@ async function runMigration() {
         const { error } = await supabaseAdmin.rpc('exec_sql', { sql: statement });
         
         if (error) {
-          logger.warn(`[Migration] Statement ${i + 1} failed (may need manual execution):`, error.message);
+          logger.warn(`[Migration] Statement ${i + 1} failed (may need manual execution): ${String(error)}`);
         } else {
           logger.info(`[Migration] Executed statement ${i + 1}/${statements.length}`);
         }
       } catch (err) {
-        logger.warn(`[Migration] Statement ${i + 1} failed (may need manual execution):`, err);
+        logger.warn(`[Migration] Statement ${i + 1} failed (may need manual execution): ${String(err)}`);
       }
     }
     

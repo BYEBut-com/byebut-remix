@@ -109,9 +109,10 @@ class SecretManager {
     }
 
     logger.info('Initializing Secret Manager...');
-    logger.info('Available environment variables:', Object.keys(process.env).filter(k => 
+    const availableEnvVars = Object.keys(process.env).filter(k =>
       k.includes('SUPABASE') || k.includes('JWT') || k.includes('DATABASE') || k.includes('SWARM')
-    ));
+    );
+    logger.info(`Available environment variables: ${availableEnvVars.join(', ')}`);
 
     this.validationErrors = [];
 

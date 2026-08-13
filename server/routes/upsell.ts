@@ -78,7 +78,7 @@ router.get(
 
     try {
       // Find campaign in default campaigns
-      const campaign = DEFAULT_CAMPAIGNS.find(c => c.id === campaignId);
+      const campaign = upsellService.DEFAULT_CAMPAIGNS.find((c: any) => c.id === campaignId);
       
       if (!campaign) {
         return res.status(404).json({
@@ -88,7 +88,8 @@ router.get(
       }
 
       // Check if user should see this campaign
-      const shouldShow = await shouldShowUpsell(userId, campaignId);
+      const campaignIdStr = Array.isArray(campaignId) ? campaignId[0] : campaignId;
+      const shouldShow = await shouldShowUpsell(userId, campaignIdStr);
       
       if (!shouldShow.show) {
         return res.json({
@@ -180,7 +181,7 @@ router.get(
     }
 
     try {
-      const campaigns = DEFAULT_CAMPAIGNS.filter(c => c.enabled);
+      const campaigns = upsellService.DEFAULT_CAMPAIGNS.filter((c: any) => c.enabled);
       
       res.json({
         success: true,
@@ -218,7 +219,8 @@ router.get(
     const { campaignId } = req.params;
 
     try {
-      const metrics = await getCampaignMetrics(campaignId);
+      const campaignIdStr = Array.isArray(campaignId) ? campaignId[0] : campaignId;
+      const metrics = await getCampaignMetrics(campaignIdStr);
       
       res.json({
         success: true,
