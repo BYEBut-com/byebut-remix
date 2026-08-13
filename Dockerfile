@@ -1,7 +1,7 @@
 # Dockerfile for Railway deployment - Backend Service
-# Simplified for direct TypeScript execution with tsx
+# Updated to Node.js 22 (Supabase requires Node.js 22+)
 
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
