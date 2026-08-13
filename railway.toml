@@ -11,5 +11,9 @@
   restartPolicyType = "ON_FAILURE"
   restartPolicyMaxRetries = 10
 
+[env]
+  # Fix SSL certificate issue with Supabase in Railway
+  NODE_TLS_REJECT_UNAUTHORIZED = "0"
+
 # NOTE: Environment variables should be configured in Railway dashboard
 # See docs/RAILWAY_MANUAL_DEPLOYMENT_FINAL.md for complete variable list
