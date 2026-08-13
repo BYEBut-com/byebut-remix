@@ -62,6 +62,10 @@
     "railway:test": "bash scripts/railway-test.sh",
     "railway:setup:win": "scripts\\railway-cli-setup.bat",
     "railway:deploy:win": "scripts\\railway-deploy.bat",
+    "deploy:all": "bash scripts/deploy-all.sh",
+    "deploy:all:win": "scripts\\deploy-all.bat",
+    "deploy:auto": "bash scripts/auto-deploy.sh",
+    "setup:secrets": "bash scripts/setup-github-secrets.sh",
     "railway:prepare": "bash scripts/build-railway.sh",
     "railway:build": "docker build -t byebut-backend .",
     "railway:build:rust": "docker build -f Dockerfile.rust -t byebut-sidecar ."
