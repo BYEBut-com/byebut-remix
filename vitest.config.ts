@@ -7,10 +7,10 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
+    setupFiles: ['./src/test/setup.ts', './server/vitest.setup.ts'],
     css: true,
     exclude: ['node_modules', 'dist', '.idea', '.git', '.cache', 'rust-sidecar', 'e2e', 'landing-next'],
-    include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)', 'server/tests/**/*.test.ts'],
+    include: ['**/*.{test,spec}.?(c|m)[jt]s?(x)', 'server/tests/**/*.test.ts', 'server/services/**/*.test.ts'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
