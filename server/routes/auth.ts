@@ -445,9 +445,10 @@ router.get(
       });
     }
 
-    // Validate provider
+    const providerStr = Array.isArray(provider) ? provider[0] : provider;
+
     const validProviders = ['google', 'github', 'gitlab', 'bitbucket'];
-    if (!validProviders.includes(provider)) {
+    if (!validProviders.includes(providerStr)) {
       return res.status(400).json({
         success: false,
         error: `Invalid provider. Supported: ${validProviders.join(', ')}`,

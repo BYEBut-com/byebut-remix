@@ -24,18 +24,15 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-          cache-dependency-path: landing-next/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ./landing-next
         run: npm ci
 
       - name: Run ESLint
-        working-directory: ./landing-next
         run: npm run lint
 
       - name: Run TypeScript check
-        working-directory: ./landing-next
         run: npm run type-check
 
   # Unit Tests
@@ -52,21 +49,19 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-          cache-dependency-path: landing-next/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ./landing-next
         run: npm ci
 
       - name: Run unit tests
-        working-directory: ./landing-next
-        run: npm run test:unit
+        run: npm run test
 
       - name: Upload coverage reports
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./landing-next/coverage/lcov.info
+          files: ./coverage/coverage-final.json
           flags: unittests
           name: codecov-umbrella
 
@@ -84,22 +79,18 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-          cache-dependency-path: landing-next/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ./landing-next
         run: npm ci
 
       - name: Install Playwright browsers
-        working-directory: ./landing-next
-        run: npx playwright install --with-deps
+        run: npm run test:e2e:install
 
       - name: Build application
-        working-directory: ./landing-next
         run: npm run build
 
       - name: Run E2E tests
-        working-directory: ./landing-next
         run: npm run test:e2e
 
       - name: Upload test results
@@ -107,7 +98,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
-          path: landing-next/playwright-report/
+          path: playwright-report/
           retention-days: 7
 
   # Build
@@ -124,14 +115,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-          cache-dependency-path: landing-next/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ./landing-next
         run: npm ci
 
       - name: Build application
-        working-directory: ./landing-next
         run: npm run build
 
       - name: Upload build artifacts
@@ -159,14 +148,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-          cache-dependency-path: landing-next/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ./landing-next
         run: npm ci
 
       - name: Build application
-        working-directory: ./landing-next
         run: npm run build
 
       - name: Deploy to Vercel (Staging)
@@ -196,14 +183,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
-          cache-dependency-path: landing-next/package-lock.json
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
-        working-directory: ./landing-next
         run: npm ci
 
       - name: Build application
-        working-directory: ./landing-next
         run: npm run build
 
       - name: Deploy to Vercel (Production - Blue)

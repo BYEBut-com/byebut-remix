@@ -35,8 +35,9 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { userId } = req.params;
-    
-    const riskProfile = await calculateChurnRisk(userId);
+    const userIdStr = Array.isArray(userId) ? userId[0] : userId;
+
+    const riskProfile = await calculateChurnRisk(userIdStr);
     
     res.json({
       success: true,

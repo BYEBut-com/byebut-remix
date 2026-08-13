@@ -29,6 +29,8 @@ npm run migrate:ab-testing     # FASE 5: A/B Testing
 ```bash
 npm run dunning:cron           # Process dunning management
 npm run retention:cron         # Process retention campaigns
+npm run verification:cron      # Clean up expired verification codes
+npm run data-exports:cron      # Clean up expired data exports
 ```
 
 ### Health & Validation
@@ -67,6 +69,8 @@ node --import tsx server/scripts/verifyMigrations.ts           # Verify migratio
 - `create_upsell_tables.sql` - Upsell and usage tracking tables
 - `create_retention_tables.sql` - Retention and engagement tables
 - `create_ab_testing_tables.sql` - A/B testing tables
+- `create_verification_codes_table.sql` - Verification codes for email/phone/2FA
+- `create_data_exports_table.sql` - Data export requests (GDPR compliance)
 
 ### Scripts (server/scripts/)
 - `completeHealthCheck.ts` - Complete system health check

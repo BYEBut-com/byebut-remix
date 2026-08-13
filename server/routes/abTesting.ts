@@ -52,20 +52,19 @@ router.get(
       // Enrich with experiment details
       const enrichedAssignments = await Promise.all(
         assignments.map(async assignment => {
-          const { DEFAULT_EXPERIMENTS } = await import('../services/abTestingService.js');
-          const experiment = DEFAULT_EXPERIMENTS.find(e => e.id === assignment.experiment_id);
-          const variant = experiment?.variants.find(v => v.id === assignment.variant_id);
+          const abTestingService = await import('../services/abTestingService.js');
+          const experiment = abTestingService.default.DEFAULT_EXPERIMENTS.find((e: any) => e.id === assignment.experimentId);
+          const variant = experiment?.variants.find((v: any) => v.id === assignment.variantId);
           
           return {
-            experimentId: assignment.experiment_id,
-            experimentName: experiment?.name,
-            experimentType: experiment?.type,
+            experimentId: assignment.experimentId,
             variantId: assignment.variantId,
+            assignedAt: assignment.assignedAt,
+            convertedAt: assignment.convertedAt,
+            experimentType: experiment?.type,
             variantName: variant?.name,
             variantConfig: variant?.config,
             isControl: variant?.isControl || false,
-            assignedAt: assignment.assigned_at,
-            convertedAt: assignment.converted_at,
           };
         })
       );
@@ -93,10 +92,11 @@ router.get(
   '/variant/:experimentId',
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const userId = req.user?.id;
-    const { experimentId } = req.params;
+    const { userId, experimentId } = req.params;
+    const userIdStr = Array.isArray(userId) ? userId[0] : userId;
+    const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
     
-    if (!userId) {
+    if (!userIdStr) {
       return res.status(401).json({
         success: false,
         error: 'Unauthorized',
@@ -104,7 +104,7 @@ router.get(
     }
 
     try {
-      const config = await getVariantConfig(userId, experimentId);
+      const config = await getVariantConfig(userIdStr, experimentIdStr);
       
       if (!config) {
         return res.status(404).json({

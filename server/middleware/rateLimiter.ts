@@ -152,7 +152,7 @@ export const deviceEnforcementRateLimiter = rateLimit({
   store: store || undefined,
   keyGenerator: (req) => {
     // Use device_id from JWT token if available, otherwise fall back to IP
-    return (req as any).device?.device_id || ipKeyGenerator(req);
+    return (req as any).device?.device_id || ipKeyGenerator(req as any);
   },
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -215,9 +215,9 @@ export const userRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 200,
   store: store || undefined,
-  keyGenerator: (req: Request) => {
-    // Use user_id from JWT token if available, otherwise fall back to IP
-    return (req as any).user?.id || ipKeyGenerator(req);
+  keyGenerator: (req) => {
+    // Use user ID from JWT token if available, otherwise fall back to IP
+    return (req as any).user?.id || ipKeyGenerator(req as any);
   },
   message: {
     error: 'TOO_MANY_REQUESTS',
@@ -248,9 +248,9 @@ export const organizationRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
   max: 1000,
   store: store || undefined,
-  keyGenerator: (req: Request) => {
-    // Use organization_id from JWT token if available, otherwise fall back to user_id or IP
-    return (req as any).user?.organization_id || (req as any).user?.id || ipKeyGenerator(req);
+  keyGenerator: (req) => {
+    // Use organization ID from JWT token if available, otherwise fall back to user ID or IP
+    return (req as any).user?.organization_id || (req as any).user?.id || ipKeyGenerator(req as any);
   },
   message: {
     error: 'TOO_MANY_REQUESTS',

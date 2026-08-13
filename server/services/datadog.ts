@@ -25,7 +25,7 @@ const DD_VERSION = process.env.DD_VERSION || '1.0.0';
 export const isDatadogConfigured = Boolean(DD_API_KEY);
 
 // Datadog client singleton
-let datadogClient: any = null;
+const datadogClient: any = null;
 
 /**
  * Initialize Datadog monitoring

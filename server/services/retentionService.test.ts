@@ -20,8 +20,10 @@ describe('RetentionService', () => {
       const riskProfile = await retentionService.calculateChurnRisk(userId);
 
       expect(riskProfile).toBeDefined();
-      // Since we're using mocks, the data structure may vary
-      // Just verify the function executes without error
+      expect(riskProfile).toHaveProperty('userId');
+      expect(riskProfile).toHaveProperty('riskLevel');
+      expect(riskProfile).toHaveProperty('riskScore');
+      expect(typeof riskProfile.riskScore).toBe('number');
     });
 
     it('should handle risk calculation gracefully', async () => {
@@ -30,6 +32,7 @@ describe('RetentionService', () => {
       const riskProfile = await retentionService.calculateChurnRisk(userId);
 
       expect(riskProfile).toBeDefined();
+      expect(['low', 'medium', 'high', 'critical']).toContain(riskProfile.riskLevel);
     });
   });
 
@@ -38,7 +41,14 @@ describe('RetentionService', () => {
       const segmentation = await retentionService.segmentUsersByRisk();
 
       expect(segmentation).toBeDefined();
-      // Just verify the function executes with mocks
+      expect(segmentation).toHaveProperty('low');
+      expect(segmentation).toHaveProperty('medium');
+      expect(segmentation).toHaveProperty('high');
+      expect(segmentation).toHaveProperty('critical');
+      expect(Array.isArray(segmentation.low)).toBe(true);
+      expect(Array.isArray(segmentation.medium)).toBe(true);
+      expect(Array.isArray(segmentation.high)).toBe(true);
+      expect(Array.isArray(segmentation.critical)).toBe(true);
     });
   });
 
@@ -49,16 +59,26 @@ describe('RetentionService', () => {
       const userIds = await retentionService.getUsersForSequence(sequenceId);
 
       expect(Array.isArray(userIds)).toBe(true);
+      // Each user ID should be a string
+      userIds.forEach(id => {
+        expect(typeof id).toBe('string');
+      });
     });
 
     it('should send retention email to user', async () => {
       const userId = 'test-user-id';
-      const emailTemplate = 'welcome_back';
-      const variables = { name: 'Test User' };
+      const emailTemplate = {
+        dayOffset: 0,
+        subject: 'Welcome back',
+        template: 'welcome_back',
+      };
+      const sequenceId = 'test-sequence-id';
 
-      const result = await retentionService.sendRetentionEmail(userId, emailTemplate, variables);
+      const result = await retentionService.sendRetentionEmail(userId, emailTemplate, sequenceId);
 
       expect(result).toBeDefined();
+      expect(result).toHaveProperty('success');
+      expect(result).toHaveProperty('message');
     });
   });
 
@@ -67,6 +87,12 @@ describe('RetentionService', () => {
       const result = await retentionService.processRetentionCampaigns();
 
       expect(result).toBeDefined();
+      expect(result).toHaveProperty('processed');
+      expect(result).toHaveProperty('successful');
+      expect(result).toHaveProperty('failed');
+      expect(typeof result.processed).toBe('number');
+      expect(typeof result.successful).toBe('number');
+      expect(typeof result.failed).toBe('number');
     });
   });
 
@@ -77,6 +103,7 @@ describe('RetentionService', () => {
       const riskProfile = await retentionService.calculateChurnRisk(invalidId);
 
       expect(riskProfile).toBeDefined();
+      expect(riskProfile.userId).toBe(invalidId);
     });
 
     it('should handle invalid sequence ID gracefully', async () => {
@@ -85,6 +112,7 @@ describe('RetentionService', () => {
       const userIds = await retentionService.getUsersForSequence(invalidSequenceId);
 
       expect(Array.isArray(userIds)).toBe(true);
+      expect(userIds.length).toBe(0); // Should return empty array for invalid sequence
     });
   });
 });

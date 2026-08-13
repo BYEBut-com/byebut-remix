@@ -64,8 +64,9 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId } = req.params;
-    
-    const experiment = getExperimentById(experimentId);
+    const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
+
+    const experiment = getExperimentById(experimentIdStr);
     
     if (!experiment) {
       return res.status(404).json({
@@ -75,7 +76,7 @@ router.get(
     }
     
     // Get experiment results
-    const results = await calculateExperimentResults(experimentId);
+    const results = await calculateExperimentResults(experimentIdStr);
     
     res.json({
       success: true,
@@ -210,14 +211,15 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { userId } = req.params;
+    const userIdStr = Array.isArray(userId) ? userId[0] : userId;
     
-    const assignments = await getUserAssignments(userId);
+    const assignments = await getUserAssignments(userIdStr);
     
     // Enrich with experiment and variant details
     const enrichedAssignments = await Promise.all(
       assignments.map(async assignment => {
-        const experiment = getExperimentById(assignment.experiment_id);
-        const variant = experiment?.variants.find(v => v.id === assignment.variant_id);
+        const experiment = getExperimentById(assignment.experimentId);
+        const variant = experiment?.variants.find(v => v.id === assignment.variantId);
         
         return {
           ...assignment,
@@ -283,8 +285,9 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId } = req.params;
+    const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
     
-    const results = await calculateExperimentResults(experimentId);
+    const results = await calculateExperimentResults(experimentIdStr);
     
     if (!results) {
       return res.status(404).json({

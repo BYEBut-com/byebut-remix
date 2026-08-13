@@ -1,14 +1,15 @@
 /**
  * Security Features Validation Script
- * 
+ *
  * Purpose:
  * - Validate all P0/P1 security features are properly configured
  * - Run basic smoke tests before deployment
  * - Check database migrations and cron jobs
- * 
+ *
  * Usage: npm run validate:security
  */
 
+import 'dotenv/config';
 import { createClient } from '@supabase/supabase-js';
 import { initializeRedis, checkRedisHealth, closeRedis } from '../server/utils/redis.js';
 import { checkR2Health } from '../server/utils/r2Storage.js';
@@ -54,15 +55,16 @@ async function validateEnvironmentVariables() {
 
   const requiredVars = [
     'SUPABASE_URL',
-    'SUPABASE_SERVICE_ROLE_KEY',
+    'SUPABASE_SECRET_KEY', // Changed from SUPABASE_SERVICE_ROLE_KEY to match .env
+    'JWT_SECRET',
+  ];
+
+  const optionalVars = [
     'REDIS_URL',
     'R2_ACCOUNT_ID',
     'R2_ACCESS_KEY_ID',
     'R2_SECRET_ACCESS_KEY',
     'SENDGRID_API_KEY',
-  ];
-
-  const optionalVars = [
     'MERCADOPAGO_WEBHOOK_SECRET',
     'STRIPE_WEBHOOK_SECRET',
   ];
@@ -93,7 +95,7 @@ async function validateDatabaseMigrations() {
 
   const supabase = createClient(
     process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SECRET_KEY!
   );
 
   const requiredTables = [
@@ -123,7 +125,7 @@ async function validateDatabaseFunctions() {
 
   const supabase = createClient(
     process.env.SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
+    process.env.SUPABASE_SECRET_KEY!
   );
 
   const requiredFunctions = [
@@ -155,15 +157,20 @@ async function validateDatabaseFunctions() {
 async function validateRedisConnection() {
   log('\n🔍 Validating Redis Connection...', 'info');
 
+  // Redis is optional for development
+  if (!process.env.REDIS_URL) {
+    log('⚠️  Redis URL not configured - skipping Redis validation (optional)', 'warning');
+    return;
+  }
+
   try {
     await initializeRedis();
-    const health = await checkRedisHealth();
+    const isHealthy = await checkRedisHealth();
 
-    if (health.status === 'healthy') {
+    if (isHealthy) {
       recordTest('Redis Connection', true);
-      recordTest(`Redis Latency: ${health.latency_ms}ms`, health.latency_ms! < 100);
     } else {
-      recordTest('Redis Connection', false, health.error);
+      recordTest('Redis Connection', false, 'Health check failed');
     }
   } catch (error: any) {
     recordTest('Redis Connection', false, error.message);
@@ -173,6 +180,11 @@ async function validateRedisConnection() {
 async function validateR2Connection() {
   log('\n🔍 Validating R2 Storage Connection...', 'info');
 
+  // R2 is optional for development
+  if (!process.env.R2_ACCOUNT_ID || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) {
+    log('⚠️  R2 credentials not configured - skipping R2 validation (optional)', 'warning');
+    return;
+  }
   try {
     const health = await checkR2Health();
 

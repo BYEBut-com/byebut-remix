@@ -83,8 +83,9 @@ router.get(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { subscriptionId } = req.params;
-    
-    const dunningState = await getDunningState(subscriptionId);
+    const subscriptionIdStr = Array.isArray(subscriptionId) ? subscriptionId[0] : subscriptionId;
+
+    const dunningState = await getDunningState(subscriptionIdStr);
     
     if (!dunningState) {
       res.status(404).json({
@@ -130,9 +131,10 @@ router.post(
   requireAdmin,
   asyncHandler(async (req: Request, res: Response) => {
     const { subscriptionId } = req.params;
-    const adminId = req.user?.id; // Assuming req.user is set by auth middleware
-    
-    const result = await manualRetrySubscription(subscriptionId, adminId);
+    const subscriptionIdStr = Array.isArray(subscriptionId) ? subscriptionId[0] : subscriptionId;
+    const adminId = req.user?.id || 'system';
+
+    const result = await manualRetrySubscription(subscriptionIdStr, adminId);
     
     if (result.success) {
       res.json({
@@ -161,17 +163,10 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { subscriptionId } = req.params;
     const { reason } = req.body;
-    const adminId = req.user?.id;
-    
-    if (!reason) {
-      res.status(400).json({
-        success: false,
-        error: 'Cancellation reason is required',
-      });
-      return;
-    }
-    
-    const result = await cancelDunningProcess(subscriptionId, reason, adminId);
+    const subscriptionIdStr = Array.isArray(subscriptionId) ? subscriptionId[0] : subscriptionId;
+    const adminId = req.user?.id || 'system';
+
+    const result = await cancelDunningProcess(subscriptionIdStr, reason, adminId);
     
     if (result.success) {
       res.json({

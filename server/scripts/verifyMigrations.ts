@@ -49,6 +49,8 @@ const expectedTables = [
   'community_groups',
   'community_members',
   'community_messages',
+  'verification_codes',
+  'data_exports',
 ];
 
 async function verifyMigrations() {

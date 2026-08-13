@@ -272,7 +272,7 @@ export async function usageLimitCheck(
     const usageResult = await checkUsageLimits(userId);
     
     // Add usage info to request for use in routes
-    req.usage = usageResult;
+    (req as any).usage = usageResult;
     
     // Add upsell opportunity headers if triggered
     if (usageResult.upsellTriggered && usageResult.upsellOpportunity) {
@@ -295,7 +295,7 @@ export function canPerformAction(
   req: Request,
   action: 'add_device' | 'add_family_member' | 'use_premium_feature'
 ): { allowed: boolean; reason?: string; upsellAvailable?: boolean } {
-  const usage = req.usage;
+  const usage = (req as any).usage;
   
   if (!usage) {
     return { allowed: true }; // Allow if no usage data

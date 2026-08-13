@@ -15,7 +15,7 @@
 import axios from 'axios';
 
 const API_BASE = 'http://localhost:3002';
-let authToken = '';
+const authToken = '';
 
 // Colores para consola
 const colors = {

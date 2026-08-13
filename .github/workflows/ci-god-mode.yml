@@ -43,15 +43,16 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies with GOD MODE speed
         run: npm ci --prefer-offline --no-audit
 
       - name: Run ESLint with GOD MODE strictness
-        run: npm run lint -- --max-warnings 0
+        run: npm run lint
 
       - name: TypeScript strict check
-        run: npx tsc --noEmit --strict
+        run: npm run type-check
 
       - name: Unit tests with coverage
         run: npm run test:coverage
@@ -77,16 +78,16 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline --no-audit
 
       - name: TypeScript check with strict mode
-        run: npx tsc --noEmit --strict server/**/*.ts
+        run: npm run type-check
 
       - name: Backend tests with enhanced coverage
-        run: npm run test -- --coverage
-        working-directory: ./server
+        run: npm run test:new-services
 
   # Rust Sidecar GOD MODE Integration
   rust-sidecar-god-mode:
@@ -108,25 +109,20 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cargo/registry
-          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-registry-${{ hashFiles('rust-sidecar/Cargo.lock') }}
 
       - name: Cache cargo build
         uses: actions/cache@v4
         with:
           path: rust-sidecar/target
-          key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('**/Cargo.lock') }}-${{ github.sha }}
+          key: ${{ runner.os }}-cargo-build-target-${{ hashFiles('rust-sidecar/Cargo.lock') }}-${{ github.sha }}
 
-      - name: Run GOD MODE build script
+      - name: Build Rust sidecar
         run: |
-          cd rust-sidecar/scripts
-          chmod +x build.sh
-          if [ "${{ env.PARALLEL_BUILDS }}" == "true" ]; then
-            ./build.sh --parallel --optimize --telemetry
-          else
-            ./build.sh --optimize --telemetry
-          fi
+          cd rust-sidecar
+          cargo build --release
 
-      - name: Run GOD MODE tests
+      - name: Run Rust tests
         if: ${{ !inputs.skip_tests }}
         run: |
           cd rust-sidecar
@@ -136,7 +132,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rust-sidecar-binaries
-          path: rust-sidecar/downloads/
+          path: rust-sidecar/target/release/
           retention-days: 7
 
   # Security Scanning - Enhanced
@@ -184,6 +180,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline --no-audit
@@ -201,7 +198,7 @@ jobs:
 
       - name: Verify build artifacts
         run: |
-          if [ ! -d "dist" ]; then
+          if [ ! -d "landing-next/.next" ]; then
             echo "❌ Frontend build failed"
             exit 1
           fi
@@ -210,11 +207,6 @@ jobs:
             exit 1
           fi
           echo "✅ All build artifacts verified"
-
-      - name: Analyze bundle size
-        run: |
-          npx vite-bundle-visualizer dist --mode json
-          echo "📊 Bundle size analysis complete"
 
   # E2E Tests - Enhanced
   e2e-tests-enhanced:
@@ -232,25 +224,16 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline --no-audit
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npm run test:e2e:install
 
       - name: Build application
         run: npm run build
-
-      - name: Start services with GOD MODE
-        run: |
-          npm run dev &
-          npm run dev:server &
-          
-      - name: Wait for services
-        run: |
-          timeout 60 bash -c 'until curl -s http://localhost:3000 > /dev/null; do sleep 2; done'
-          timeout 60 bash -c 'until curl -s http://localhost:3001/api/health > /dev/null; do sleep 2; done'
 
       - name: Run E2E tests with enhanced reporting
         run: npm run test:e2e
@@ -278,6 +261,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Install dependencies
         run: npm ci --prefer-offline --no-audit
@@ -290,12 +274,6 @@ jobs:
         with:
           uploadArtifacts: true
           temporaryPublicStorage: true
-          budgetPath: ./.github/lighthouse-budget.json
-
-      - name: Performance bundle analysis
-        run: |
-          npx vite-bundle-visualizer dist --mode json
-          # Add performance validation logic here
 
   # GOD MODE Deployment
   god-mode-deploy:

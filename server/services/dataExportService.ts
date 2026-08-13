@@ -182,12 +182,15 @@ async function processExport(exportId: string, options: ExportOptions): Promise<
     console.log(`[DataExport] ✅ Export completed: ${exportId}`);
 
     // Send notification email
-    const { sendEmailNotification } = await import('./notifications.js');
-    await sendEmailNotification(userId, {
+    const { sendNotification } = await import('./notifications.js');
+    await sendNotification({
+      userId,
+      channels: ['email'],
       type: 'data_export_ready',
-      subject: 'Your data export is ready',
+      title: 'Your data export is ready',
       body: `Your data export is ready for download. The link will expire in 5 minutes.`,
-      downloadUrl,
+      data: { downloadUrl },
+      priority: 'normal',
     });
   } catch (error: any) {
     console.error(`[DataExport] ❌ Export failed for ${exportId}:`, error);
