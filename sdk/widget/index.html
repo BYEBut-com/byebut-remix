@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByeBut Widget</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: transparent;
+      overflow: hidden;
+    }
+    
+    .widget-container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .widget-header {
+      padding: 16px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    
+    .widget-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #6b7280;
+    }
+    
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #3498db;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    /* Dark theme */
+    .dark .widget-header {
+      background: #1a1a1a;
+      border-color: #333;
+      color: #fff;
+    }
+    
+    .dark .widget-content {
+      background: #1a1a1a;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div id="widget-root" class="widget-container">
+    <div class="loading">
+      <div class="spinner"></div>
+    </div>
+  </div>
+  
+  <script>
+    // Parse URL parameters
+    const params = new URLSearchParams(window.location.search);
+    const config = {
+      orgId: params.get('orgId'),
+      apiKey: params.get('apiKey'),
+      type: params.get('type') || 'device-list',
+      theme: params.get('theme') || 'auto',
+      lang: params.get('lang') || 'en'
+    };
+    
+    // Apply theme
+    if (config.theme === 'dark') {
+      document.body.classList.add('dark');
+    }
+    
+    // Initialize widget
+    async function initWidget() {
+      const root = document.getElementById('widget-root');
+      
+      try {
+        // Fetch branding and data from API
+        const response = await fetch(`https://api.byebut.com/api/v1/white-label/config/domain?host=${window.location.hostname}`, {
+          headers: {
+            'Authorization': `Bearer ${config.apiKey}`,
+            'X-Tenant-ID': config.orgId
+          }
+        });
+        
+        const data = await response.json();
+        
+        if (data.found) {
+          renderWidget(data.brand, config.type);
+        } else {
+          renderError('Configuration not found');
+        }
+      } catch (error) {
+        renderError('Failed to load widget');
+      }
+    }
+    
+    function renderWidget(branding, widgetType) {
+      const root = document.getElementById('widget-root');
+      
+      const header = document.createElement('div');
+      header.className = 'widget-header';
+      header.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 12px;">
+          ${branding.logoUrl ? `<img src="${branding.logoUrl}" alt="${branding.brandName}" style="height: 32px;">` : ''}
+          <span style="font-weight: 600; color: ${branding.primaryColor}">${branding.brandName}</span>
+        </div>
+      `;
+      
+      const content = document.createElement('div');
+      content.className = 'widget-content';
+      content.innerHTML = getWidgetContent(widgetType);
+      
+      root.innerHTML = '';
+      root.appendChild(header);
+      root.appendChild(content);
+      
+      // Apply custom CSS if provided
+      if (branding.customCss) {
+        const style = document.createElement('style');
+        style.textContent = branding.customCss;
+        document.head.appendChild(style);
+      }
+    }
+    
+    function getWidgetContent(type) {
+      switch (type) {
+        case 'device-list':
+          return `
+            <div style="text-align: center; padding: 40px 20px;">
+              <h3 style="margin-bottom: 12px;">Device List</h3>
+              <p style="color: #6b7280;">Connect your devices to get started</p>
+              <button style="margin-top: 16px; padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">
+                Add Device
+              </button>
+            </div>
+          `;
+        case 'schedule-manager':
+          return `
+            <div style="text-align: center; padding: 40px 20px;">
+              <h3 style="margin-bottom: 12px;">Schedule Manager</h3>
+              <p style="color: #6b7280;">Create and manage screen time schedules</p>
+            </div>
+          `;
+        case 'usage-report':
+          return `
+            <div style="text-align: center; padding: 40px 20px;">
+              <h3 style="margin-bottom: 12px;">Usage Report</h3>
+              <p style="color: #6b7280;">View screen time and CO₂ savings</p>
+            </div>
+          `;
+        case 'full-dashboard':
+          return `
+            <div style="text-align: center; padding: 40px 20px;">
+              <h3 style="margin-bottom: 12px;">Dashboard</h3>
+              <p style="color: #6b7280;">Full dashboard view</p>
+            </div>
+          `;
+        default:
+          return '<p>Unknown widget type</p>';
+      }
+    }
+    
+    function renderError(message) {
+      const root = document.getElementById('widget-root');
+      root.innerHTML = `
+        <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #ef4444; text-align: center; padding: 20px;">
+          <div>
+            <p style="margin-bottom: 8px;">⚠️ ${message}</p>
+            <button onclick="initWidget()" style="padding: 8px 16px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer;">
+              Retry
+            </button>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Initialize
+    initWidget();
+    
+    // Listen for messages from parent
+    window.addEventListener('message', (event) => {
+      if (event.data.source === 'byebut-sdk') {
+        console.log('[Widget] Received data:', event.data);
+        // Handle data from parent
+      }
+    });
+    
+    // Send ready message to parent
+    if (window.parent) {
+      window.parent.postMessage({
+        source: 'byebut-widget',
+        event: 'ready',
+        data: { config }
+      }, '*');
+    }
+  </script>
+</body>
+</html>

@@ -12,7 +12,7 @@
 
 **📋 Auditoría Completa:** [docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md](docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md) — Análisis detallado de promesas web vs código real
 
-**Actualización (12 Agosto 2026):** Deploy exitoso en Vercel, Rust sidecar funcional, análisis completo de gaps entre promesas y realidad.
+**Actualización (12 Agosto 2026):** Deploy exitoso en Vercel, Rust sidecar funcional, análisis completo de gaps entre promesas y realidad. **PREPARACIÓN COMPLETA PARA RAILWAY DEPLOYMENT** - Scripts automatizados, guía manual, secrets generados para mover backend de local a nube.
 
 ### 📖 Documentation Structure
 

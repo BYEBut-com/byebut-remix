@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByeBut SDK - Basic Integration Example</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    h1 { color: #333; margin-bottom: 20px; }
+    h2 { color: #666; margin-top: 30px; margin-bottom: 15px; }
+    .section {
+      margin-bottom: 30px;
+    }
+    button {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-bottom: 10px;
+    }
+    button:hover { background: #2563eb; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    #output {
+      background: #1a1a1a;
+      color: #10b981;
+      padding: 15px;
+      border-radius: 6px;
+      font-family: monospace;
+      font-size: 14px;
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+    .widget-container {
+      border: 2px dashed #ccc;
+      padding: 20px;
+      margin-top: 20px;
+      border-radius: 8px;
+      min-height: 400px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ByeBut SDK - Basic Integration Example</h1>
+    
+    <div class="section">
+      <h2>SDK Configuration</h2>
+      <div>
+        <label>API Key: </label>
+        <input type="text" id="apiKey" placeholder="bb_..." value="bb_test_key_1234567890abcdef">
+      </div>
+      <div style="margin-top: 10px;">
+        <label>Organization ID: </label>
+        <input type="text" id="orgId" placeholder="org-..." value="org-test-123">
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>SDK Methods</h2>
+      <button onclick="testGetBranding()">Get Branding</button>
+      <button onclick="testListDevices()">List Devices</button>
+      <button onclick="testCreateDevice()">Create Device</button>
+      <button onclick="testGetMetrics()">Get Metrics</button>
+    </div>
+
+    <div class="section">
+      <h2>Output</h2>
+      <div id="output">Click a button to test SDK methods...</div>
+    </div>
+
+    <div class="section">
+      <h2>Widget Embed</h2>
+      <div class="widget-container">
+        <div id="byebut-widget"></div>
+      </div>
+      <button onclick="initWidget()">Initialize Widget</button>
+      <button onclick="destroyWidget()">Destroy Widget</button>
+    </div>
+  </div>
+
+  <!-- Load SDK from CDN (in production, use the actual CDN URL) -->
+  <script>
+    // Mock SDK for demonstration (in production, load from CDN)
+    class ByeButSDK {
+      constructor(config) {
+        this.apiKey = config.apiKey;
+        this.organizationId = config.organizationId;
+        this.environment = config.environment || 'development';
+      }
+
+      async getBranding() {
+        return this.mockRequest('GET', '/branding', {
+          brandName: 'Example ISP',
+          primaryColor: '#3b82f6',
+          accentColor: '#f59e0b',
+          supportEmail: 'support@example.com'
+        });
+      }
+
+      async listDevices() {
+        return this.mockRequest('GET', '/devices', [
+          { id: 'dev-1', name: 'Family iPad', platform: 'ios', status: 'active' },
+          { id: 'dev-2', name: 'Kids Phone', platform: 'android', status: 'paused' }
+        ]);
+      }
+
+      async createDevice(input) {
+        return this.mockRequest('POST', '/devices', {
+          id: 'dev-new',
+          name: input.name,
+          platform: input.platform,
+          status: 'active'
+        });
+      }
+
+      async getOrganizationMetrics() {
+        return this.mockRequest('GET', '/metrics', [
+          { date: '2024-01-15', totalDevices: 2, activeDevices: 1, co2Saved: 1.5 }
+        ]);
+      }
+
+      async mockRequest(method, endpoint, data) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return { success: true, data };
+      }
+    }
+
+    // Mock Widget for demonstration
+    class ByeButWidget {
+      constructor(config) {
+        this.config = config;
+        this.iframe = null;
+      }
+
+      mount() {
+        const container = document.getElementById(this.config.containerId);
+        if (!container) return;
+
+        this.iframe = document.createElement('iframe');
+        this.iframe.srcdoc = `
+          <html>
+            <body style="font-family: sans-serif; padding: 20px; text-align: center;">
+              <h3 style="color: #3b82f6;">${this.config.organizationId}</h3>
+              <p>Widget Type: ${this.config.widgetType}</p>
+              <p>Theme: ${this.config.theme}</p>
+              <button style="padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px;">
+                Add Device
+              </button>
+            </body>
+          </html>
+        `;
+        this.iframe.style.width = '100%';
+        this.iframe.style.height = '400px';
+        this.iframe.style.border = 'none';
+        this.iframe.style.borderRadius = '8px';
+        container.appendChild(this.iframe);
+      }
+
+      unmount() {
+        if (this.iframe && this.iframe.parentNode) {
+          this.iframe.parentNode.removeChild(this.iframe);
+          this.iframe = null;
+        }
+      }
+    }
+
+    // SDK instance
+    let sdk = null;
+    let widget = null;
+
+    function initSDK() {
+      const apiKey = document.getElementById('apiKey').value;
+      const orgId = document.getElementById('orgId').value;
+      
+      sdk = new ByeButSDK({
+        apiKey: apiKey,
+        organizationId: orgId,
+        environment: 'development'
+      });
+    }
+
+    function log(message) {
+      const output = document.getElementById('output');
+      output.textContent += message + '\n';
+      output.scrollTop = output.scrollHeight;
+    }
+
+    async function testGetBranding() {
+      initSDK();
+      log('Testing getBranding()...');
+      const result = await sdk.getBranding();
+      log(JSON.stringify(result, null, 2));
+    }
+
+    async function testListDevices() {
+      initSDK();
+      log('Testing listDevices()...');
+      const result = await sdk.listDevices();
+      log(JSON.stringify(result, null, 2));
+    }
+
+    async function testCreateDevice() {
+      initSDK();
+      log('Testing createDevice()...');
+      const result = await sdk.createDevice({
+        name: 'Test Device',
+        platform: 'ios'
+      });
+      log(JSON.stringify(result, null, 2));
+    }
+
+    async function testGetMetrics() {
+      initSDK();
+      log('Testing getOrganizationMetrics()...');
+      const result = await sdk.getOrganizationMetrics();
+      log(JSON.stringify(result, null, 2));
+    }
+
+    function initWidget() {
+      const apiKey = document.getElementById('apiKey').value;
+      const orgId = document.getElementById('orgId').value;
+
+      widget = new ByeButWidget({
+        containerId: 'byebut-widget',
+        organizationId: orgId,
+        apiKey: apiKey,
+        widgetType: 'device-list',
+        theme: 'light'
+      });
+
+      widget.mount();
+      log('Widget initialized');
+    }
+
+    function destroyWidget() {
+      if (widget) {
+        widget.unmount();
+        log('Widget destroyed');
+      }
+    }
+  </script>
+</body>
+</html>
