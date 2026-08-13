@@ -1,0 +1,61 @@
+name: Vercel Deployment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'landing-next/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - preview
+
+env:
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  deploy-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy to Vercel
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
+          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
+          vercel-args: '${{ github.event.inputs.environment == 'preview' && '' || '--prod' }}'
+          working-directory: ./landing-next
+
+      - name: Get Vercel URL
+        id: vercel-url
+        run: |
+          if [ "${{ github.event.inputs.environment }}" == "preview" ]; then
+            URL=$(curl -s https://api.vercel.com/v9/deployments -H "Authorization: Bearer ${{ secrets.VERCEL_TOKEN }}" | jq -r '.[0].url')
+          else
+            URL="https://www.byebut.com"
+          fi
+          echo "url=$URL" >> $GITHUB_OUTPUT
+          echo "Deployed to: $URL"
+
+      - name: Run E2E Tests
+        run: |
+          cd landing-next
+          npm install
+          npx playwright test --project=chromium
+        env:
+          CI: true
+
+      - name: Notify Deployment
+        run: |
+          echo "🚀 Frontend deployed successfully to ${{ steps.vercel-url.outputs.url }}"
