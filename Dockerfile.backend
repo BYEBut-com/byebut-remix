@@ -9,7 +9,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies (including tsx for TypeScript execution)
-RUN npm ci
+RUN npm install
 
 # Copy source code
 COPY . .
