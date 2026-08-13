@@ -51,7 +51,15 @@ export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
  * @returns Cliente de Supabase configurado con la clave anon
  */
 // Priorizar nueva Publishable Key (sb_publishable) sobre legacy Anon Key
-const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
+
+// Log environment variable status for debugging
+console.log('[Supabase Client] Environment variables status:', {
+  supabaseUrl: supabaseUrl ? 'LOADED' : 'MISSING',
+  serviceRoleKey: serviceRoleKey ? 'LOADED' : 'MISSING',
+  anonKey: anonKey ? 'LOADED' : 'MISSING',
+  allEnvVars: Object.keys(process.env).filter(k => k.includes('SUPABASE'))
+});
 
 export const supabaseAnon = createClient(supabaseUrl, anonKey);
 
