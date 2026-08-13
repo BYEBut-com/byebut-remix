@@ -56,6 +56,12 @@
     "predeploy": "npm run clean && npm install && npm run build && npm run validate:security",
     "deploy:vercel": "vercel --prod",
     "deploy:vercel:preview": "vercel",
+    "railway:setup": "bash scripts/railway-cli-setup.sh",
+    "railway:deploy": "bash scripts/railway-deploy.sh",
+    "railway:env": "bash scripts/railway-env-setup.sh",
+    "railway:test": "bash scripts/railway-test.sh",
+    "railway:setup:win": "scripts\\railway-cli-setup.bat",
+    "railway:deploy:win": "scripts\\railway-deploy.bat",
     "railway:prepare": "bash scripts/build-railway.sh",
     "railway:build": "docker build -t byebut-backend .",
     "railway:build:rust": "docker build -f Dockerfile.rust -t byebut-sidecar ."
