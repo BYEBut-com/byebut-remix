@@ -109,6 +109,9 @@ class SecretManager {
     }
 
     logger.info('Initializing Secret Manager...');
+    logger.info('Available environment variables:', Object.keys(process.env).filter(k => 
+      k.includes('SUPABASE') || k.includes('JWT') || k.includes('DATABASE') || k.includes('SWARM')
+    ));
 
     this.validationErrors = [];
 
@@ -120,6 +123,7 @@ class SecretManager {
           this.validationErrors.push(
             `Missing required secret: ${config.name} (${config.envVar})`
           );
+          logger.error(`Missing required secret: ${config.name} (${config.envVar})`);
         } else {
           logger.info(`Optional secret not set: ${config.name} (${config.envVar})`);
         }
@@ -131,6 +135,7 @@ class SecretManager {
         this.validationErrors.push(
           `Invalid secret format: ${config.name} (${config.envVar})`
         );
+        logger.error(`Invalid secret format: ${config.name} (${config.envVar})`);
         continue;
       }
 
@@ -139,6 +144,7 @@ class SecretManager {
         this.validationErrors.push(
           `Secret too short: ${config.name} (${config.envVar}) - minimum ${config.minLength} characters`
         );
+        logger.error(`Secret too short: ${config.name} (${config.envVar})`);
         continue;
       }
 
