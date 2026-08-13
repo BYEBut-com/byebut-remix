@@ -1,39 +1,18 @@
-# Dockerfile for Railway deployment
-# Multi-stage build for Node.js backend
+# Dockerfile for Railway deployment - Backend Service
+# Simplified for direct TypeScript execution with tsx
 
-# Stage 1: Build
-FROM node:20-alpine AS builder
+FROM node:20-alpine
 
 WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
-COPY server/package*.json ./server/
 
-# Install dependencies
+# Install dependencies (including tsx for TypeScript execution)
 RUN npm ci
 
 # Copy source code
 COPY . .
-
-# Build TypeScript (if needed)
-RUN npm run build
-
-# Stage 2: Production
-FROM node:20-alpine AS production
-
-WORKDIR /app
-
-# Copy package files
-COPY package*.json ./
-COPY server/package*.json ./server/
-
-# Install production dependencies only
-RUN npm ci --only=production
-
-# Copy built artifacts from builder
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/server ./server
 
 # Expose port
 EXPOSE 3002
@@ -42,5 +21,5 @@ EXPOSE 3002
 HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
   CMD node -e "require('http').get('http://localhost:3002/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})"
 
-# Start server
+# Start server with tsx for TypeScript execution
 CMD ["node", "--import", "tsx", "server/index.ts"]
