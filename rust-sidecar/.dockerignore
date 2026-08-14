@@ -1,0 +1,6 @@
+# Ignorar todo excepto los archivos necesarios para el build de Rust
+*
+!Cargo.toml
+!Cargo.lock
+!src/
+!Dockerfile

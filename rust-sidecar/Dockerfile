@@ -1,58 +1,49 @@
-# Multi-stage Dockerfile for ByeBut Sidecar
+# Dockerfile for Rust Sidecar deployment on Railway
 
-# Stage 1: Build
-FROM rust:1.75-slim as builder
+# Build stage
+FROM rust:1.75-alpine AS builder
 
 WORKDIR /app
 
 # Install build dependencies
-RUN apt-get update && apt-get install -y \
-    pkg-config \
-    libssl-dev \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache musl-dev pkg-config openssl-dev
 
 # Copy Cargo files
 COPY Cargo.toml Cargo.lock ./
 
-# Create dummy source file to cache dependencies
+# Create dummy source to cache dependencies
 RUN mkdir src && \
     echo "fn main() {}" > src/main.rs && \
     echo "pub fn dummy() {}" > src/lib.rs && \
     cargo build --release && \
     rm -rf src
 
-# Copy actual source code
+# Copy actual source
 COPY src ./src
 
-# Build the application
+# Build release
 RUN cargo build --release
 
-# Stage 2: Runtime
-FROM debian:bookworm-slim
+# Runtime stage
+FROM alpine:latest
 
 WORKDIR /app
 
 # Install runtime dependencies
-RUN apt-get update && apt-get install -y \
-    ca-certificates \
-    libssl3 \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache ca-certificates curl
 
-# Copy the binary from builder
+# Copy binary from builder
 COPY --from=builder /app/target/release/byebut-sidecar /app/byebut-sidecar
 
-# Create non-root user
-RUN useradd -m -u 1000 byebut && \
-    chown -R byebut:byebut /app
-
-USER byebut
+# Copy runtime data directory structure
+RUN mkdir -p /var/lib/byebut/swarm
 
 # Expose port
 EXPOSE 8080
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8080/api/health || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/api/health || exit 1
 
-# Run the application
+# Run binary
 CMD ["/app/byebut-sidecar"]
