@@ -9,6 +9,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { EnforcementFixtures } from './fixtures/enforcement-fixtures';
 
 const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:3001';
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:3000';
@@ -18,7 +19,10 @@ const TEST_EMAIL = 'enforcement-test@byebut.local';
 const TEST_PASSWORD = 'TestPassword123!';
 
 test.describe('Child Device Enforcement', () => {
-  test.beforeEach(async ({ page }) => {
+  test.beforeEach(async ({ page, request }) => {
+    // Ensure test user exists
+    await EnforcementFixtures.ensureTestUser(request, TEST_EMAIL, TEST_PASSWORD);
+    
     // Navigate to login page
     await page.goto(FRONTEND_URL);
     
@@ -109,37 +113,77 @@ test.describe('Child Device Enforcement', () => {
     await expect(modal).not.toBeVisible();
   });
 
-  test('should display child device card when linked', async ({ page }) => {
-    // This test requires a pre-registered child device
-    // For now, we'll skip this as it requires backend setup
+  test('should display child device card when linked', async ({ page, request }) => {
+    // Setup: Register and link a child device
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device UI');
+    await EnforcementFixtures.linkChildDevice(request, auth.accessToken, device.registration_code);
     
-    test.skip(true, 'Requires pre-registered child device');
+    // Refresh the page to see the new device
+    await page.reload();
     
-    // Future implementation:
-    // 1. Register child device via API
-    // 2. Link device via modal
-    // 3. Verify device card appears
-    // 4. Verify device status
+    // Wait for device card to appear
+    await page.waitForSelector(`text=${device.device_name}`, { timeout: 10000 });
+    
+    // Verify device card is visible
+    const deviceCard = page.locator(`text=${device.device_name}`);
+    await expect(deviceCard).toBeVisible();
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, auth.accessToken, device.device_id);
   });
 
-  test('should pause child device', async ({ page }) => {
-    test.skip(true, 'Requires pre-registered child device');
+  test('should pause child device', async ({ page, request }) => {
+    // Setup: Register and link a child device
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device Pause');
+    await EnforcementFixtures.linkChildDevice(request, auth.accessToken, device.registration_code);
     
-    // Future implementation:
-    // 1. Ensure device is in active state
-    // 2. Click pause button
-    // 3. Verify status changes to paused
-    // 4. Verify enforcement status shows blocked
+    // Refresh the page to see the new device
+    await page.reload();
+    
+    // Find the pause button for the device
+    const pauseButton = page.locator(`button:has-text("Pausar")`).first();
+    await expect(pauseButton).toBeVisible();
+    
+    // Click pause button
+    await pauseButton.click();
+    
+    // Verify status changes to paused
+    await page.waitForSelector('text=Pausado', { timeout: 5000 });
+    const status = page.locator('text=Pausado');
+    await expect(status).toBeVisible();
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, auth.accessToken, device.device_id);
   });
 
-  test('should resume child device', async ({ page }) => {
-    test.skip(true, 'Requires pre-registered child device');
+  test('should resume child device', async ({ page, request }) => {
+    // Setup: Register and link a child device
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device Resume');
+    await EnforcementFixtures.linkChildDevice(request, auth.accessToken, device.registration_code);
     
-    // Future implementation:
-    // 1. Ensure device is in paused state
-    // 2. Click resume button
-    // 3. Verify status changes to active
-    // 4. Verify enforcement status shows allowed
+    // Refresh the page to see the new device
+    await page.reload();
+    
+    // First pause the device
+    const pauseButton = page.locator(`button:has-text("Pausar")`).first();
+    await pauseButton.click();
+    await page.waitForSelector('text=Pausado', { timeout: 5000 });
+    
+    // Now resume the device
+    const resumeButton = page.locator(`button:has-text("Reanudar")`).first();
+    await expect(resumeButton).toBeVisible();
+    await resumeButton.click();
+    
+    // Verify status changes back to active
+    await page.waitForSelector('text=Activo', { timeout: 5000 });
+    const status = page.locator('text=Activo');
+    await expect(status).toBeVisible();
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, auth.accessToken, device.device_id);
   });
 });
 
@@ -159,6 +203,9 @@ test.describe('Child Device API', () => {
     expect(data).toHaveProperty('device_token');
     expect(data).toHaveProperty('registration_code');
     expect(data.registration_code).toHaveLength(6);
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, data.device_token, data.device_id);
   });
 
   test('should require device_name and platform', async ({ request }) => {
@@ -181,50 +228,118 @@ test.describe('Child Device API', () => {
   });
 
   test('should list child devices with auth', async ({ request }) => {
-    // This test requires authentication
-    test.skip(true, 'Requires authentication setup');
+    // Setup authentication
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
     
-    // Future implementation:
-    // 1. Login and get auth token
-    // 2. Call list endpoint with auth header
-    // 3. Verify response contains devices array
+    // Register and link a test device
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device List');
+    await EnforcementFixtures.linkChildDevice(request, auth.accessToken, device.registration_code);
+    
+    // List devices
+    const response = await request.get(`${API_BASE_URL}/api/child-devices`, {
+      headers: {
+        'Authorization': `Bearer ${auth.accessToken}`
+      }
+    });
+    
+    expect(response.ok()).toBeTruthy();
+    
+    const data = await response.json();
+    expect(Array.isArray(data.devices)).toBeTruthy();
+    expect(data.devices.length).toBeGreaterThan(0);
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, auth.accessToken, device.device_id);
   });
 
   test('should link device with valid code', async ({ request }) => {
-    test.skip(true, 'Requires authentication and registered device');
+    // Setup authentication
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
     
-    // Future implementation:
-    // 1. Register child device
-    // 2. Login as parent
-    // 3. Link device with registration code
-    // 4. Verify link successful
+    // Register child device
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device Link');
+    
+    // Link device with registration code
+    const response = await EnforcementFixtures.linkChildDevice(
+      request, 
+      auth.accessToken, 
+      device.registration_code
+    );
+    
+    expect(response.success).toBeTruthy();
+    expect(response.device_id).toBe(device.device_id);
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, auth.accessToken, device.device_id);
   });
 
   test('should reject invalid registration code', async ({ request }) => {
-    test.skip(true, 'Requires authentication');
+    // Setup authentication
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
     
-    // Future implementation:
-    // 1. Login as parent
-    // 2. Try to link with invalid code
-    // 3. Verify error response
+    // Try to link with invalid code
+    const response = await request.post(`${API_BASE_URL}/api/child-devices/link`, {
+      headers: {
+        'Authorization': `Bearer ${auth.accessToken}`
+      },
+      data: { registration_code: 'INVALID' }
+    });
+    
+    expect(response.status()).toBe(400);
+    
+    const data = await response.json();
+    expect(data).toHaveProperty('error');
   });
 
   test('should pause device', async ({ request }) => {
-    test.skip(true, 'Requires authentication and linked device');
+    // Setup authentication and device
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device API Pause');
+    await EnforcementFixtures.linkChildDevice(request, auth.accessToken, device.registration_code);
     
-    // Future implementation:
-    // 1. Login as parent
-    // 2. Call pause endpoint
-    // 3. Verify enforcement_status changed to paused
+    // Pause device via API
+    const response = await request.post(`${API_BASE_URL}/api/child-devices/${device.device_id}/pause`, {
+      headers: {
+        'Authorization': `Bearer ${auth.accessToken}`
+      }
+    });
+    
+    expect(response.ok()).toBeTruthy();
+    
+    const data = await response.json();
+    expect(data.enforcement_status).toBe('paused');
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, auth.accessToken, device.device_id);
   });
 
   test('should resume device', async ({ request }) => {
-    test.skip(true, 'Requires authentication and linked device');
+    // Setup authentication and device
+    const auth = await EnforcementFixtures.setupAuth(request, TEST_EMAIL, TEST_PASSWORD);
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device API Resume');
+    await EnforcementFixtures.linkChildDevice(request, auth.accessToken, device.registration_code);
     
-    // Future implementation:
-    // 1. Login as parent
-    // 2. Call resume endpoint
-    // 3. Verify enforcement_status changed to active
+    // First pause the device
+    await request.post(`${API_BASE_URL}/api/child-devices/${device.device_id}/pause`, {
+      headers: {
+        'Authorization': `Bearer ${auth.accessToken}`
+      }
+    });
+    
+    // Resume device via API
+    const response = await request.post(`${API_BASE_URL}/api/child-devices/${device.device_id}/resume`, {
+      headers: {
+        'Authorization': `Bearer ${auth.accessToken}`
+      }
+    });
+    
+    expect(response.ok()).toBeTruthy();
+    
+    const data = await response.json();
+    expect(data.enforcement_status).toBe('active');
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, auth.accessToken, device.device_id);
   });
 
   test('should require device token for enforcement rules', async ({ request }) => {
@@ -234,11 +349,23 @@ test.describe('Child Device API', () => {
   });
 
   test('should accept device token for enforcement rules', async ({ request }) => {
-    test.skip(true, 'Requires registered device');
+    // Register device to get token
+    const device = await EnforcementFixtures.registerChildDevice(request, 'Test Device Rules');
     
-    // Future implementation:
-    // 1. Register device to get token
-    // 2. Call enforcement rules endpoint with token
-    // 3. Verify response contains rules
+    // Call enforcement rules endpoint with device token
+    const response = await request.get(`${API_BASE_URL}/api/enforcement/rules?device_id=${device.device_id}`, {
+      headers: {
+        'X-Device-Token': device.device_token
+      }
+    });
+    
+    expect(response.ok()).toBeTruthy();
+    
+    const data = await response.json();
+    expect(data).toHaveProperty('rules');
+    expect(Array.isArray(data.rules)).toBeTruthy();
+    
+    // Cleanup
+    await EnforcementFixtures.cleanup(request, device.device_token, device.device_id);
   });
 });
