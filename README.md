@@ -2,15 +2,22 @@
 
 > **Digital Wellness Platform with AI-powered Swarm Intelligence & ESG Carbon Tracking**
 
-## � Estado del Proyecto (Agosto 2026)
+## 📊 Estado del Proyecto (Agosto 2026)
 
-**Implementación:** 54% completado (4/11 funcionalidades principales)  
+**Implementación:** ~85% completado (FASE 1-4 completadas, infraestructura enterprise-ready)  
 **Deploy:** ✅ Producción en https://www.byebut.com  
-**Valoración:** $125,000 - $150,000 USD
+**Base de Datos:** ✅ 12 tablas nuevas creadas (FASE 4.1 + FASE 4.3)  
+**Valoración:** $150,000 - $200,000 USD (con nuevas capacidades enterprise)
 
 **⭐ START HERE:** [📖 docs/README.md](docs/README.md) — Índice maestro con quick start por rol (CEO, Dev, Legal, Product)
 
 **📋 Auditoría Completa:** [docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md](docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md) — Análisis detallado de promesas web vs código real
+
+**📋 Documentación de Fases:** [docs/phases/](docs/phases/) — FASE 1, FASE 2 completadas
+
+**📖 Mejores Prácticas:** [docs/BEST_PRACTICES.md](docs/BEST_PRACTICES.md) — Guía de desarrollo y convenciones
+
+**🏗️ Arquitectura:** [ARCHITECTURE.md](ARCHITECTURE.md) — Documentación completa de arquitectura
 
 **Actualización (12 Agosto 2026):** Deploy exitoso en Vercel, Rust sidecar funcional, análisis completo de gaps entre promesas y realidad. **PREPARACIÓN COMPLETA PARA RAILWAY DEPLOYMENT** - Scripts automatizados, guía manual, secrets generados para mover backend de local a nube.
 
@@ -18,20 +25,19 @@
 
 ```
 docs/
-├── audit/          # Auditoría, decisiones, roadmap (⭐ CEO: START HERE)
-├── architecture/   # Diseño técnico y decisiones de arquitectura
-├── testing/        # Estrategia y guías de testing
-├── deployment/     # Deployment, releases, operaciones
-├── landing/        # Landing page (legacy HTML; nuevo: /landing-next/)
-├── security/       # Seguridad, compliance, GDPR
-├── changes/        # Code reviews y refactors importantes
-├── analysis/       # Análisis de producto, estrategia
-├── integrations/   # Third-party: MercadoPago, Stripe, OAuth
-├── api/           # API documentation
-├── legal/         # Legal, GDPR, compliance docs
-├── operations/    # Setup, deployment, operaciones
-├── roadmap/       # Technical roadmap y planning
-└── rust-implementation/ # Rust sidecar specifics
+├── archive/          # Documentación de sesiones pasadas (legacy)
+├── audit/           # Auditoría, decisiones, roadmap (⭐ CEO: START HERE)
+├── architecture/    # Diseño técnico y decisiones de arquitectura
+├── testing/         # Estrategia y guías de testing
+├── deployment/      # Deployment, releases, operaciones
+├── security/        # Seguridad, compliance, GDPR
+├── analysis/        # Análisis de producto, estrategia
+├── integrations/    # Third-party: MercadoPago, Stripe, OAuth, SendGrid, Twilio
+├── phases/          # Documentación de fases de desarrollo
+├── operations/      # Setup, deployment, operaciones
+├── api/            # API documentation
+├── legal/          # Legal, GDPR, compliance docs
+└── roadmap/        # Technical roadmap y planning
 ```
 
 ### ⚡ Quick Links by Role
@@ -41,7 +47,8 @@ docs/
 - Action: [Acciones Inmediatas](docs/audit/05-immediate-actions.md) (10 min)
 
 **👨‍💻 Developer:**
-- Start: [Architecture](docs/architecture/) (20 min)
+- Start: [Architecture](ARCHITECTURE.md) (20 min)
+- Best Practices: [Development Guidelines](docs/BEST_PRACTICES.md) (15 min)
 - Build: [Local Development](docs/operations/LOCAL_DEVELOPMENT_NO_DOCKER.md)
 - Test: [Testing Strategy](docs/testing/TESTING_STRATEGY.md)
 
@@ -150,32 +157,39 @@ PostgreSQL (Local or Supabase)
 
 ```
 byebut-remix/
-├── src/              # Frontend React components
+├── landing-next/     # Frontend Next.js (React + SSR)
 ├── server/           # Backend Node.js/Express API
 ├── rust-sidecar/     # Rust sidecar for heavy computations
+├── device-agent/     # Python device agent for enforcement
 ├── docs/             # Documentation (organized by category)
 ├── migrations/       # Database migrations
 ├── e2e/              # E2E tests (Playwright)
-└── public/           # Static assets
+└── ARCHITECTURE.md   # Architecture documentation
 ```
+
+**⚠️ IMPORTANTE:** Todo el frontend vive en `landing-next/`. El directorio `src/` fue eliminado (React legacy). Ver [ARCHITECTURE.md](ARCHITECTURE.md) para detalles completos.
 
 ## 🔧 Services
 
-- **Frontend**: React 19 + TypeScript + Vite + Tailwind CSS
+- **Frontend**: Next.js 16 + React 19 + TypeScript + Tailwind CSS
 - **Backend**: Node.js + Express + Supabase Auth
 - **Sidecar**: Rust + Actix-web + Tokio
+- **Device Agent**: Python (Windows enforcement)
 - **Database**: PostgreSQL (Supabase)
 - **Storage**: Cloudflare R2
 - **Payments**: Mercado Pago
 - **Notifications**: SendGrid/AWS SES
 
+**📖 Arquitectura detallada:** Ver [ARCHITECTURE.md](ARCHITECTURE.md) para explicación completa de tecnologías y responsabilidades.
+
 ## 📝 Development Guidelines
 
-- All documentation is auto-generated from code (see `scripts/docs-generator.ts`)
-- Pre-commit hooks ensure docs stay synchronized
-- Use TypeScript strict mode
-- Follow existing code style
-- Write tests for new features
+- **Frontend:** Todo en `landing-next/` (Next.js 16). NO usar React puro.
+- **Backend:** Todo en `server/` (Node.js + Express).
+- **Arquitectura:** Ver [ARCHITECTURE.md](ARCHITECTURE.md) para reglas detalladas.
+- TypeScript strict mode habilitado
+- Seguir estilo de código existente
+- Escribir tests para nuevas features
 - **Desarrollo local sin Docker** para mayor velocidad
 - **Docker solo para staging/producción**
 

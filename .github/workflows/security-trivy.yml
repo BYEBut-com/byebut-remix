@@ -1,0 +1,65 @@
+name: Security Scanning - Trivy
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    # Run daily at 4 AM UTC
+    - cron: '0 4 * * *'
+
+jobs:
+  trivy-scan:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Build Docker images
+        run: |
+          docker build -f Dockerfile -t byebut-backend:latest .
+          docker build -f Dockerfile.rust -t byebut-rust-sidecar:latest .
+      
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'byebut-backend:latest'
+          format: 'sarif'
+          output: 'trivy-results-backend.sarif'
+          severity: 'CRITICAL,HIGH'
+      
+      - name: Run Trivy on Rust sidecar
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'byebut-rust-sidecar:latest'
+          format: 'sarif'
+          output: 'trivy-results-rust.sarif'
+          severity: 'CRITICAL,HIGH'
+      
+      - name: Upload Trivy results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-results-backend.sarif'
+      
+      - name: Upload Trivy Rust results to GitHub Security
+        uses: github/codeql-action/upload-sarif@v2
+        with:
+          sarif_file: 'trivy-results-rust.sarif'
+      
+      - name: Trivy filesystem scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          output: 'trivy-fs-results.txt'
+          severity: 'CRITICAL,HIGH'
+          skip-dirs: '/node_modules,/coverage,.next,.git'
+      
+      - name: Upload Trivy filesystem results
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-fs-results
+          path: trivy-fs-results.txt

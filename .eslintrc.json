@@ -1,6 +1,6 @@
 {
   "env": {
-    "browser": true,
+    "browser": false,
     "es2021": true,
     "node": true
   },
@@ -11,9 +11,6 @@
   ],
   "parser": "@typescript-eslint/parser",
   "parserOptions": {
-    "ecmaFeatures": {
-      "jsx": true
-    },
     "ecmaVersion": "latest",
     "sourceType": "module"
   },
@@ -21,16 +18,16 @@
     "@typescript-eslint"
   ],
   "rules": {
-    "@typescript-eslint/no-unused-vars": "off",
-    "@typescript-eslint/no-explicit-any": "off",
-    "no-console": "off",
-    "prefer-const": "off",
-    "no-var": "off",
-    "@typescript-eslint/no-require-imports": "off",
-    "no-case-declarations": "off",
-    "@typescript-eslint/no-namespace": "off",
-    "@typescript-eslint/ban-ts-comment": "off",
-    "@typescript-eslint/no-unsafe-function-type": "off"
+    "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }],
+    "@typescript-eslint/no-explicit-any": "warn",
+    "no-console": ["warn", { "allow": ["warn", "error"] }],
+    "prefer-const": "error",
+    "no-var": "error",
+    "@typescript-eslint/no-require-imports": "error",
+    "no-case-declarations": "error",
+    "@typescript-eslint/no-namespace": "warn",
+    "@typescript-eslint/ban-ts-comment": "warn",
+    "@typescript-eslint/no-unsafe-function-type": "warn"
   },
   "ignorePatterns": [
     "dist",
@@ -39,6 +36,8 @@
     "coverage",
     "*.config.js",
     "*.config.ts",
-    "landing-next"
+    "landing-next",
+    "rust-sidecar",
+    "device-agent"
   ]
 }
