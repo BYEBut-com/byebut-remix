@@ -1,4 +1,0 @@
-[variables]
-PORT = "8080"
-HOST = "0.0.0.0"
-RUST_LOG = "info"
