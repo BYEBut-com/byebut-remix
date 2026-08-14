@@ -87,7 +87,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
@@ -105,7 +105,7 @@ jobs:
       - name: Analyze bundle size
         run: |
           npx vite-bundle-visualizer dist --mode json
-          node scripts/analyze-bundle-size.js
+          node scripts/utils/analyze-bundle-size.js
 
       - name: Run performance benchmarks
         run: |

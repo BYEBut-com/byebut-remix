@@ -17,7 +17,7 @@ on:
           - production
 
 env:
-  NODE_VERSION: '20'
+  NODE_VERSION: '22'
   E2E_FRONTEND_URL: http://localhost:3000
   E2E_BACKEND_URL: http://localhost:3001
 
@@ -74,7 +74,7 @@ jobs:
           echo "E2E_TEST_PASSWORD=${{ secrets.E2E_TEST_PASSWORD }}" >> .env
 
       - name: Run database migrations
-        run: node scripts/apply_migrations.js
+        run: node scripts/migrations/apply_migrations.js
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

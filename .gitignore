@@ -132,7 +132,3 @@ test-results/
 .eslintcache
 
 .vercel
-.env*
-
-.env*
-.vercel
