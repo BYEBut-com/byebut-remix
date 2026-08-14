@@ -92,6 +92,9 @@ async function main() {
     // Crear tablas con estructura correcta
     await executeMigration('migrations/create_verification_codes_table.sql', 'FASE 6: Verification Codes');
     await executeMigration('migrations/create_data_exports_table.sql', 'FASE 7: Data Exports');
+    // Security compliance migrations
+    await executeMigration('migrations/create_dpa_providers.sql', 'FASE 8: DPA Providers (GDPR Art. 28)');
+    await executeMigration('migrations/create_malware_scan_logs.sql', 'FASE 9: Malware Scan Logs');
     
     console.log('\n' + '='.repeat(60));
     console.log('🎉 TODAS LAS MIGRACIONES EJECUTADAS EXITOSAMENTE');
