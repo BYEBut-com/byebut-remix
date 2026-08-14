@@ -8,18 +8,8 @@ WORKDIR /app
 # Install build dependencies
 RUN apk add --no-cache musl-dev pkg-config openssl-dev
 
-# Copy Cargo files
-COPY Cargo.toml Cargo.lock ./
-
-# Create dummy source to cache dependencies
-RUN mkdir src && \
-    echo "fn main() {}" > src/main.rs && \
-    echo "pub fn dummy() {}" > src/lib.rs && \
-    cargo build --release && \
-    rm -rf src
-
-# Copy actual source
-COPY src ./src
+# Copy all source files
+COPY . .
 
 # Build release
 RUN cargo build --release
