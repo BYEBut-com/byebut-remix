@@ -1,20 +1,13 @@
-# Railway Configuration for ByeBut Backend
-# Simplified configuration - variables should be set in Railway dashboard
+# Railway Configuration for Rust Sidecar Service
+# This configures the rust-sidecar service specifically
 
 [build]
-  builder = "DOCKERFILE"
-  dockerfilePath = "Dockerfile.backend"
+builder = "DOCKERFILE"
+dockerfilePath = "rust-sidecar/Dockerfile"
+dockerContext = "rust-sidecar"
 
 [deploy]
-  healthcheckPath = "/health"
-  healthcheckTimeout = 300
-  restartPolicyType = "ON_FAILURE"
-  restartPolicyMaxRetries = 10
-
-[env]
-  # Fix SSL certificate issue with Supabase in Railway
-  NODE_TLS_REJECT_UNAUTHORIZED = "0"
-  PORT = "3002"
-
-# NOTE: Environment variables should be configured in Railway dashboard
-# See docs/RAILWAY_MANUAL_DEPLOYMENT_FINAL.md for complete variable list
+healthcheckPath = "/api/health"
+healthcheckTimeout = 300
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10
