@@ -1,0 +1,67 @@
+{
+  "EventBridgeRules": {
+    "DunningManagement": {
+      "Name": "ByeBut-Dunning-Retries",
+      "ScheduleExpression": "rate(1 hour)",
+      "Description": "Process payment retries for dunning management every hour",
+      "Target": {
+        "Arn": "arn:aws:lambda:REGION:ACCOUNT:function:byebut-dunning-cron",
+        "Input": "{}"
+      },
+      "State": "ENABLED"
+    },
+    "RetentionCampaigns": {
+      "Name": "ByeBut-Retention-Campaigns",
+      "ScheduleExpression": "cron(0 2 * * ? *)",
+      "Description": "Process retention campaigns daily at 2 AM UTC",
+      "Target": {
+        "Arn": "arn:aws:lambda:REGION:ACCOUNT:function:byebut-retention-cron",
+        "Input": "{}"
+      },
+      "State": "ENABLED"
+    },
+    "VerificationCleanup": {
+      "Name": "ByeBut-Verification-Cleanup",
+      "ScheduleExpression": "rate(6 hours)",
+      "Description": "Clean expired verification codes every 6 hours",
+      "Target": {
+        "Arn": "arn:aws:lambda:REGION:ACCOUNT:function:byebut-verification-cron",
+        "Input": "{}"
+      },
+      "State": "ENABLED"
+    },
+    "DataExportsCleanup": {
+      "Name": "ByeBut-Data-Exports-Cleanup",
+      "ScheduleExpression": "cron(0 3 * * ? *)",
+      "Description": "Clean expired data export requests daily at 3 AM UTC",
+      "Target": {
+        "Arn": "arn:aws:lambda:REGION:ACCOUNT:function:byebut-data-exports-cron",
+        "Input": "{}"
+      },
+      "State": "ENABLED"
+    }
+  },
+  "CloudWatchAlarms": {
+    "CronJobFailures": {
+      "Name": "ByeBut-Cron-Failures",
+      "MetricName": "Errors",
+      "Namespace": "ByeBut/CronJobs",
+      "Statistic": "Sum",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "Threshold": 1,
+      "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+      "TreatMissingData": "breaching"
+    },
+    "CronJobDuration": {
+      "Name": "ByeBut-Cron-Duration",
+      "MetricName": "Duration",
+      "Namespace": "ByeBut/CronJobs",
+      "Statistic": "Average",
+      "Period": 300,
+      "EvaluationPeriods": 1,
+      "Threshold": 300,
+      "ComparisonOperator": "GreaterThanThreshold"
+    }
+  }
+}
