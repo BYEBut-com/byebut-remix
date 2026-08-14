@@ -75,10 +75,10 @@ export function Downloads() {
               Descargar Agente
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 mb-4">
-              Disponible para Android y Web
+              Descarga el Agente Desktop
             </h2>
             <p className="text-lg text-slate-500">
-              Descargá la app móvil o usá el dashboard web para monitorear el tiempo de pantalla de forma segura y privada.
+              Instalá el agente local en tu dispositivo para control parental sin conexión a internet. Funciona incluso offline.
             </p>
           </ScrollReveal>
         </div>
@@ -96,24 +96,8 @@ export function Downloads() {
           </ScrollReveal>
         )}
 
-        {/* Desktop Agents Coming Soon Banner */}
-        <ScrollReveal direction="up" delay={100}>
-          <div className="mb-8 max-w-3xl mx-auto">
-            <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-8 text-center">
-              <div className="text-4xl mb-4">🖥️</div>
-              <h3 className="text-xl font-bold text-slate-800 mb-2">Agentes Desktop - Próximamente</h3>
-              <p className="text-sm text-slate-600 mb-4">
-                Los agentes para Windows, macOS y Linux estarán disponibles en <strong className="text-amber-700">Q2 2027</strong>.
-              </p>
-              <p className="text-xs text-slate-500">
-                Actualmente ByeBut está disponible para <strong className="text-blue-600">Android</strong> y <strong className="text-blue-600">Web</strong>.
-              </p>
-            </div>
-          </div>
-        </ScrollReveal>
-
-        {/* Download Cards - Hidden until Q2 2027 */}
-        {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+        {/* Download Cards - Desktop Agents Available NOW */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
           {Object.entries(downloads).map(([key, info], idx) => (
             <ScrollReveal
               key={key}
@@ -153,10 +137,10 @@ export function Downloads() {
               </div>
             </ScrollReveal>
           ))}
-        </div> */}
+        </div>
 
-        {/* Installation Instructions - Hidden until desktop agents are available */}
-        {/* <ScrollReveal direction="up" delay={400}>
+        {/* Installation Instructions */}
+        <ScrollReveal direction="up" delay={400}>
           <div className="mt-16 max-w-3xl mx-auto">
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8">
             <h3 className="text-lg font-bold text-slate-800 mb-4">Instrucciones de instalación</h3>
@@ -180,7 +164,7 @@ export function Downloads() {
             </ol>
             </div>
           </div>
-        </ScrollReveal> */}
+        </ScrollReveal>
 
       </div>
     </section>
