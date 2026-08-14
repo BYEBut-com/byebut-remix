@@ -1,7 +1,7 @@
 # ByeBut Documentation — Índice Maestro
 
-**Última actualización:** 6 de Agosto, 2026  
-**Estructura:** Consolidada desde 67 .md en root → 30 en /docs/
+**Última actualización:** 13 de Agosto, 2026  
+**Estructura:** Consolidada y organizada con documentación de FASE 3 y FASE 4
 
 ---
 
@@ -9,35 +9,45 @@
 
 ### 👨‍💼 **Para CEO / Founder**
 ```
-1. audit/00-index.md                    (5 min) - Auditoría overview
-2. audit/02-executive-summary.md        (5 min) - TL;DR ejecutivo
-3. audit/05-immediate-actions.md        (10 min) - Qué hacer ahora
+1. docs/phases/fase-4-bajos-completa.md     (5 min) - Últimas capacidades enterprise
+2. docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md  (10 min) - Estado actual
+3. docs/ANALISIS_ORGANIZACION_CODIGO_Y_DOCUMENTACION_AGOSTO_2026.md  (5 min) - Organización
 ```
 
 ### 👨‍💻 **Para Dev Lead / Engineering**
 ```
-1. architecture/                         (20 min) - Cómo está construido
-2. testing/                              (15 min) - Cómo testeamos
-3. deployment/00-deployment-guide.md    (10 min) - Cómo deployamos
+1. AGENTS.md                            (10 min) - Guía rápida de desarrollo
+2. docs/phases/fase-3-medios-completa.md  (10 min) - FASE 3 implementación
+3. docs/phases/fase-4-bajos-completa.md   (15 min) - FASE 4 implementación
+4. architecture/                         (20 min) - Arquitectura técnica
 ```
 
 ### 🛡️ **Para Legal / Compliance**
 ```
 1. security/                             (30 min) - Estado de seguridad
 2. legal/RoPA.md + DPIA.md              (15 min) - GDPR docs
-3. audit/04-risks-mitigation.md         (10 min) - Riesgos y mitigaciones
+3. docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md  (10 min) - Gaps y riesgos
 ```
 
 ### 📊 **Para Product / Marketing**
 ```
-1. audit/02-executive-summary.md        (5 min) - El producto hoy
-2. landing/                              (10 min) - Landing messaging (legacy)
-3. analysis/00-component-cheatsheet.md  (10 min) - Features disponibles
+1. docs/phases/fase-4-bajos-completa.md   (10 min) - Nuevas capacidades AI/ML
+2. analysis/00-component-cheatsheet.md  (10 min) - Features disponibles
+3. docs/ANALISIS_ESTRATEGICO_SEGMENTOS.md  (15 min) - Estrategia de segmentos
 ```
 
 ---
 
 ## 📁 Estructura de Carpetas
+
+### 🔍 **phases/** — Documentación por fases (NUEVO)
+```
+fase-2-altos-completa.md       ⭐ FASE 2: Security, Redis, Loki, MFA
+fase-3-medios-completa.md      ⭐ FASE 3: Dashboard, Backup, Cookies, Tests
+fase-4-bajos-completa.md        ⭐ FASE 4: Geo-routing, Monitoring, AI/ML
+```
+
+**Propósito:** Documentación detallada de implementación de cada fase.
 
 ### 🔍 **audit/** — Auditoría, decisiones, roadmap
 ```
