@@ -5,6 +5,7 @@
 
 import { RefreshCw, Activity, Clock, CheckCircle, AlertTriangle, Info } from 'lucide-react';
 import ActivityLogSection from './ActivityLogSection';
+import { SwarmDecision } from '@/types/dashboard';
 
 interface ActivityLog {
   id: string | number;
@@ -14,14 +15,14 @@ interface ActivityLog {
 }
 
 interface ActivitySectionProps {
-  activityLogs: ActivityLog[];
-  loading: boolean;
-  onRefresh: () => void;
+  latestDecision: SwarmDecision | null;
+  loading?: boolean;
+  onRefresh?: () => void;
 }
 
 export default function ActivitySection({
-  activityLogs,
-  loading,
+  latestDecision,
+  loading = false,
   onRefresh,
 }: ActivitySectionProps) {
   if (loading) {
@@ -54,7 +55,7 @@ export default function ActivitySection({
         </button>
       </div>
 
-      {activityLogs.length === 0 ? (
+      {!latestDecision ? (
         <div className="text-center py-8">
           <Activity className="w-12 h-12 mx-auto mb-3 text-slate-300" />
           <p className="text-slate-600 dark:text-slate-400">
@@ -62,13 +63,13 @@ export default function ActivitySection({
           </p>
         </div>
       ) : (
-        <ActivityLogSection activityLogs={activityLogs} />
+        <ActivityLogSection latestDecision={latestDecision} />
       )}
 
       {/* Resumen de actividad */}
       <div className="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
         <h3 className="font-medium text-slate-900 dark:text-white mb-4">
-          Resumen de Hoy
+          Resumen de Swarm AI
         </h3>
         <div className="grid grid-cols-3 gap-4">
           <div className="flex items-center gap-3 p-3 bg-slate-50 dark:bg-slate-700 rounded-lg">
@@ -77,10 +78,10 @@ export default function ActivitySection({
             </div>
             <div>
               <div className="text-lg font-bold text-slate-900 dark:text-white">
-                {activityLogs.filter(l => l.type === 'success').length}
+                {latestDecision?.was_executed ? 1 : 0}
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-400">
-                Exitosos
+                Ejecutados
               </div>
             </div>
           </div>
@@ -90,10 +91,10 @@ export default function ActivitySection({
             </div>
             <div>
               <div className="text-lg font-bold text-slate-900 dark:text-white">
-                {activityLogs.filter(l => l.type === 'alert').length}
+                {latestDecision?.pending_approval ? 1 : 0}
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-400">
-                Alertas
+                Pendientes
               </div>
             </div>
           </div>
@@ -103,10 +104,10 @@ export default function ActivitySection({
             </div>
             <div>
               <div className="text-lg font-bold text-slate-900 dark:text-white">
-                {activityLogs.filter(l => l.type === 'info').length}
+                {latestDecision?.confidence ? Math.round(latestDecision.confidence * 100) : 0}%
               </div>
               <div className="text-xs text-slate-600 dark:text-slate-400">
-                Informativos
+                Confianza
               </div>
             </div>
           </div>

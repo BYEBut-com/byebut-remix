@@ -5,26 +5,36 @@
 
 import { useState } from 'react';
 import { Plus, RefreshCw, Smartphone, QrCode, Settings } from 'lucide-react';
-import { devicesApi, type Device } from '@/lib/api';
+import { devicesApi, childDevicesApi, type Device, type ChildDevice } from '@/lib/api';
 import ChildDeviceCard from './ChildDeviceCard';
 import { EmptyDevicesState } from '@/components/ui/EmptyState';
 
 interface DevicesSectionProps {
   devices: Device[];
-  loading: boolean;
-  error: string | null;
-  onRefresh: () => void;
+  childDevices: ChildDevice[];
+  childDevicesScreenTime?: Record<string, { total_minutes: number; session_count: number }>;
+  onPauseChildDevice?: (deviceId: string) => Promise<void>;
+  onResumeChildDevice?: (deviceId: string) => Promise<void>;
+  onForceReactivation?: (deviceId: string) => Promise<void>;
+  onShowLinkModal: () => void;
   onToggleDevice: (deviceId: string) => Promise<void>;
-  onLinkDevice: () => void;
+  onRefresh?: () => void;
+  loading?: boolean;
+  error?: string | null;
 }
 
 export default function DevicesSection({
   devices,
-  loading,
-  error,
-  onRefresh,
+  childDevices,
+  childDevicesScreenTime = {},
+  onPauseChildDevice,
+  onResumeChildDevice,
+  onForceReactivation,
+  onShowLinkModal,
   onToggleDevice,
-  onLinkDevice,
+  onRefresh,
+  loading = false,
+  error = null,
 }: DevicesSectionProps) {
   const [showSettings, setShowSettings] = useState(false);
 
@@ -54,10 +64,10 @@ export default function DevicesSection({
     );
   }
 
-  if (devices.length === 0) {
+  if (childDevices.length === 0 && devices.length === 0) {
     return (
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
-        <EmptyDevicesState onAddDevice={onLinkDevice} />
+        <EmptyDevicesState onAddDevice={onShowLinkModal} />
       </div>
     );
   }
@@ -74,13 +84,15 @@ export default function DevicesSection({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            onClick={onRefresh}
-            className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
-            title="Actualizar"
-          >
-            <RefreshCw className="w-4 h-4 text-slate-600 dark:text-slate-400" />
-          </button>
+          {onRefresh && (
+            <button
+              onClick={onRefresh}
+              className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
+              title="Actualizar"
+            >
+              <RefreshCw className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+            </button>
+          )}
           <button
             onClick={() => setShowSettings(!showSettings)}
             className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
@@ -89,7 +101,7 @@ export default function DevicesSection({
             <Settings className="w-4 h-4 text-slate-600 dark:text-slate-400" />
           </button>
           <button
-            onClick={onLinkDevice}
+            onClick={onShowLinkModal}
             className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg font-medium transition-colors"
           >
             <Plus className="w-4 h-4" />
@@ -99,11 +111,13 @@ export default function DevicesSection({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {devices.map((device) => (
+        {childDevices.map((device) => (
           <ChildDeviceCard
             key={device.id}
             device={device}
-            onToggle={() => onToggleDevice(String(device.id))}
+            onPause={() => onPauseChildDevice?.(device.device_id)}
+            onResume={() => onResumeChildDevice?.(device.device_id)}
+            onForceReactivation={() => onForceReactivation?.(device.device_id)}
           />
         ))}
       </div>

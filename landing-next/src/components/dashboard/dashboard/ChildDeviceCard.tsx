@@ -1,12 +1,12 @@
 import { Pause, Play, RefreshCw, Clock, CheckCircle, XCircle, Loader2 } from 'lucide-react';
-import type { ChildDevice } from '../../../lib/lib/api';
+import type { ChildDevice } from '@/lib/api';
 
 interface ChildDeviceCardProps {
   device: ChildDevice;
   onPause: () => void;
   onResume: () => void;
-  screenTimeData?: { total_minutes: number; session_count: number };
   onForceReactivation?: () => void;
+  screenTimeData?: { total_minutes: number; session_count: number };
   isPausing?: boolean;
   lastCommand?: {
     id: string;

@@ -1,7 +1,8 @@
 import ActivityItem from './ActivityItem';
+import { SwarmDecision } from '@/types/dashboard';
 
 interface ActivityLogSectionProps {
-  latestDecision: any;
+  latestDecision: SwarmDecision | null;
 }
 
 export default function ActivityLogSection({ latestDecision }: ActivityLogSectionProps) {
@@ -16,8 +17,8 @@ export default function ActivityLogSection({ latestDecision }: ActivityLogSectio
         ) : (
           <ActivityItem
             activity={{
-              id: latestDecision.decision_id,
-              text: `${latestDecision.agent_role}: ${latestDecision.action_proposed}`,
+              id: latestDecision.id,
+              text: `${latestDecision.decision || latestDecision.action_proposed || 'Decisión Swarm'}`,
               time: 'Reciente',
               type: latestDecision.was_executed ? 'success' : 'info',
             }}

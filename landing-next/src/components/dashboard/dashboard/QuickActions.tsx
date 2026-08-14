@@ -11,40 +11,46 @@ interface QuickAction {
 }
 
 interface QuickActionsProps {
-  onPauseAll: () => void;
-  onAddExtraTime: () => void;
-  onSwarmReports: () => void;
+  onAddChild?: () => void;
+  onLinkDevice?: () => void;
+  onRefresh?: () => void;
+  onPauseAll?: () => void;
+  onAddExtraTime?: () => void;
+  onSwarmReports?: () => void;
   demoLoading?: boolean;
 }
 
 export default function QuickActions({
-  onPauseAll,
-  onAddExtraTime,
-  onSwarmReports,
-  demoLoading
+  onAddChild = () => {},
+  onLinkDevice = () => {},
+  onRefresh = () => {},
+  onPauseAll = () => {},
+  onAddExtraTime = () => {},
+  onSwarmReports = () => {},
+  demoLoading = false
 }: QuickActionsProps) {
   const actions: QuickAction[] = [
-    {
+    ...(onPauseAll !== (() => {}) ? [{
       icon: Pause,
       title: 'Pausar internet',
       description: 'Desconectar todos los dispositivos ahora',
-      variant: 'danger',
+      variant: 'danger' as const,
       onClick: onPauseAll
-    },
-    {
+    }] : []),
+    ...(onAddExtraTime !== (() => {}) ? [{
       icon: Clock,
       title: 'Agregar tiempo extra',
       description: 'Dar 30 minutos adicionales a la familia',
-      variant: 'warning',
+      variant: 'warning' as const,
       onClick: onAddExtraTime
-    },
-    {
+    }] : []),
+    ...(onSwarmReports !== (() => {}) ? [{
       icon: BarChart3,
       title: 'Ver reportes de actividad',
       description: 'Últimas decisiones y explicaciones',
-      variant: 'normal',
+      variant: 'normal' as const,
       onClick: onSwarmReports
-    }
+    }] : [])
   ];
 
   const getVariantStyles = (variant: QuickAction['variant']) => {

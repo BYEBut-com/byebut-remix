@@ -2,6 +2,7 @@ import { Smartphone, Clock, Plus } from 'lucide-react';
 
 interface EmptyDevicesStateProps {
   onAddChild?: () => void;
+  onAddDevice?: () => void;
 }
 
 export function EmptyDevicesState({ onAddChild }: EmptyDevicesStateProps) {

@@ -1,17 +1,17 @@
 interface LinkDeviceModalProps {
-  isOpen: boolean;
-  registrationCode: string;
-  onCodeChange: (code: string) => void;
-  onLink: () => void;
-  onClose: () => void;
+  isOpen?: boolean;
+  registrationCode?: string;
+  onCodeChange?: (code: string) => void;
+  onLink?: () => void;
+  onClose?: () => void;
 }
 
 export default function LinkDeviceModal({
-  isOpen,
-  registrationCode,
-  onCodeChange,
-  onLink,
-  onClose
+  isOpen = false,
+  registrationCode = '',
+  onCodeChange = () => {},
+  onLink = () => {},
+  onClose = () => {}
 }: LinkDeviceModalProps) {
   if (!isOpen) return null;
 
