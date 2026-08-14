@@ -31,7 +31,7 @@ async fn main() -> std::io::Result<()> {
     // Local development: Use 127.0.0.1 for security
     let host = env::var("HOST")
         .unwrap_or_else(|_| {
-            if env::var("RAILWAY_ENVIRONMENT").is_ok() || env::var("NODE_ENV").as_deref() == Some("production") {
+            if env::var("RAILWAY_ENVIRONMENT").is_ok() || env::var("NODE_ENV").as_deref() == Ok("production") {
                 "0.0.0.0".to_string() // Railway/cloud deployment
             } else {
                 "127.0.0.1".to_string() // Local development
