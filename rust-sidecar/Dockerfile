@@ -1,12 +1,9 @@
 # Dockerfile for Rust Sidecar deployment on Railway
 
 # Build stage
-FROM rust:1.85-alpine AS builder
+FROM rust:1.75 AS builder
 
 WORKDIR /app
-
-# Install build dependencies
-RUN apk add --no-cache musl-dev pkgconf openssl-dev
 
 # Copy all source files
 COPY . .
@@ -15,12 +12,12 @@ COPY . .
 RUN cargo build --release
 
 # Runtime stage
-FROM alpine:latest
+FROM debian:bookworm-slim
 
 WORKDIR /app
 
 # Install runtime dependencies
-RUN apk add --no-cache ca-certificates curl
+RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder
 COPY --from=builder /app/target/release/byebut-sidecar /app/byebut-sidecar
