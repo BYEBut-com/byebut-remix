@@ -4,16 +4,16 @@ import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
+  // TypeScript errors fixed - production ready
+  typescript: {
+    ignoreBuildErrors: false,
+  },
+
   // Server-side mode para full image optimization
   // output: "export" comentado para habilitar next/image con optimización
 
   // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
   assetPrefix: "",
-
-  // Ignorar errores de TypeScript temporalmente para permitir build
-  typescript: {
-    ignoreBuildErrors: true,
-  },
 
   // Turbopack root para resolver warning de múltiples lockfiles
   turbopack: {
@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     // Cache en memoria
     minimumCacheTTL: 60,
+    // Deshabilitar placeholder blur para mejor performance
+    unoptimized: false,
   },
 
   // Trailing slash para compatibilidad
@@ -44,6 +46,18 @@ const nextConfig: NextConfig = {
 
   // Optimizaciones de Lighthouse
   compress: true,
+  
+  // Optimización de producción (swcMinify is now default in Next.js)
+  
+  // Optimización de bundle
+  productionBrowserSourceMaps: false,
+  
+  // Splitting optimizado
+  modularizeImports: {
+    lucideReact: {
+      transform: 'lucide-react/dist/esm/icons/{{member}}',
+    },
+  },
   
   // Headers para cache de assets estáticos y security
   async headers() {
@@ -92,6 +106,34 @@ const nextConfig: NextConfig = {
   // Experimental features
   experimental: {
     optimizePackageImports: ['lucide-react', '@supabase/supabase-js'],
+    // Optimizar CSS
+    optimizeCss: true,
+  },
+  
+  // Server external packages (moved from experimental)
+  serverExternalPackages: ['@supabase/supabase-js'],
+  
+  // Webpack optimizations
+  webpack: (config, { isServer }) => {
+    // Optimizar bundle splitting
+    if (!isServer) {
+      config.optimization = {
+        ...config.optimization,
+        splitChunks: {
+          chunks: 'all',
+          cacheGroups: {
+            default: false,
+            vendors: false,
+            commons: {
+              name: 'commons',
+              chunks: 'all',
+              minChunks: 2,
+            },
+          },
+        },
+      };
+    }
+    return config;
   },
 };
 

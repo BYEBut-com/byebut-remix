@@ -8,27 +8,36 @@ import { Plus, RefreshCw, User, Clock, AlertTriangle } from 'lucide-react';
 import { childDevicesApi, screenTimeApi, type ChildDevice } from '@/lib/api';
 import ChildCard from './ChildCard';
 import { EmptyDevicesState } from '@/components/ui/EmptyState';
+import { FamilyChild, SwarmDecision } from '@/types/dashboard';
 
 interface ChildrenSectionProps {
-  childDevices: ChildDevice[];
-  screenTimeData: Record<string, { total_minutes: number; session_count: number }>;
+  children: FamilyChild[];
   loading: boolean;
   error: string | null;
-  onRefresh: () => void;
+  latestDecision?: SwarmDecision | null;
+  pausingDeviceId?: string | number | null;
+  hoveredCard?: string | null;
+  formatMinutes?: (m: number) => string;
+  formatTimeAgo?: (s: number) => string;
+  toggleChildStatus?: (childId: string | number) => void;
+  setHoveredCard?: (cardId: string | null) => void;
   onAddChild: () => void;
-  onPauseChild: (deviceId: string) => Promise<void>;
-  onResumeChild: (deviceId: string) => Promise<void>;
+  onRetry: () => Promise<void>;
 }
 
 export default function ChildrenSection({
-  childDevices,
-  screenTimeData,
+  children,
   loading,
   error,
-  onRefresh,
+  latestDecision,
+  pausingDeviceId,
+  hoveredCard,
+  formatMinutes,
+  formatTimeAgo,
+  toggleChildStatus,
+  setHoveredCard,
   onAddChild,
-  onPauseChild,
-  onResumeChild,
+  onRetry,
 }: ChildrenSectionProps) {
   const [showRules, setShowRules] = useState(false);
 
@@ -49,7 +58,7 @@ export default function ChildrenSection({
           <AlertTriangle className="w-12 h-12 mx-auto mb-3" />
           <p>Error: {error}</p>
           <button
-            onClick={onRefresh}
+            onClick={onRetry}
             className="mt-3 text-sm text-blue-600 hover:text-blue-800"
           >
             Reintentar
@@ -59,11 +68,11 @@ export default function ChildrenSection({
     );
   }
 
-  if (childDevices.length === 0) {
+  if (children.length === 0) {
     return (
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6">
         <EmptyDevicesState
-          onAddChild={() => {/* TODO: Implementar agregar hijo */}}
+          onAddChild={onAddChild}
         />
       </div>
     );
@@ -82,7 +91,7 @@ export default function ChildrenSection({
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={onRefresh}
+            onClick={onRetry}
             className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg transition-colors"
             title="Actualizar"
           >
@@ -106,24 +115,27 @@ export default function ChildrenSection({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {childDevices.map((child) => {
-          const screenTime = screenTimeData[child.device_id] || { total_minutes: 0, session_count: 0 };
+        {children.map((child, index) => {
+          const isLockDecisionForDevice = latestDecision && 
+            latestDecision.action_proposed?.toLowerCase().includes('lock_device') &&
+            latestDecision.action_proposed?.toLowerCase().includes(child.deviceId?.toLowerCase() || '');
+          
+          const swarmExplanation = isLockDecisionForDevice 
+            ? latestDecision.explanation?.summary 
+            : undefined;
+
           return (
             <ChildCard
               key={child.id}
-              child={{
-                id: child.id,
-                name: child.child_name || 'Sin nombre',
-                age: child.age || 8,
-                screenTimeToday: screenTime.total_minutes,
-                screenTimeLimit: child.daily_limit_minutes || null,
-                status: child.is_paused ? 'paused' : 'active',
-                device: child.device_type || 'Dispositivo',
-                deviceId: child.device_id,
-                enforcementStatus: child.enforcement_status,
-              }}
-              onPause={() => onPauseChild(child.device_id)}
-              onResume={() => onResumeChild(child.device_id)}
+              child={child}
+              formatMinutes={formatMinutes || ((m: number) => `${m}m`)}
+              formatTimeAgo={formatTimeAgo || ((s: number) => `${s}s`)}
+              isPausing={pausingDeviceId === child.id}
+              onToggleStatus={() => toggleChildStatus?.(child.id)}
+              isHovered={hoveredCard === String(child.id)}
+              onHover={() => setHoveredCard?.(String(child.id))}
+              onLeave={() => setHoveredCard?.(null)}
+              swarmDecisionExplanation={swarmExplanation}
             />
           );
         })}
@@ -137,7 +149,15 @@ export default function ChildrenSection({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {childDevices.filter(c => c.curfew_enabled).length}
+                {children.filter(c => c.status === 'paused').length}
+              </div>
+              <div className="text-sm text-slate-600 dark:text-slate-400">
+                Con enforcement pausado
+              </div>
+            </div>
+            <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
+              <div className="text-2xl font-bold text-slate-900 dark:text-white">
+                {children.filter(c => c.curfew_enabled).length}
               </div>
               <div className="text-sm text-slate-600 dark:text-slate-400">
                 Con horario de descanso
@@ -145,18 +165,10 @@ export default function ChildrenSection({
             </div>
             <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
               <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {childDevices.filter(c => c.app_limits_enabled).length}
+                {children.filter(c => c.app_limits_enabled).length}
               </div>
               <div className="text-sm text-slate-600 dark:text-slate-400">
                 Con límites de apps
-              </div>
-            </div>
-            <div className="p-4 bg-slate-50 dark:bg-slate-700 rounded-lg">
-              <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {childDevices.filter(c => c.content_filtering_enabled).length}
-              </div>
-              <div className="text-sm text-slate-600 dark:text-slate-400">
-                Con filtro de contenido
               </div>
             </div>
           </div>

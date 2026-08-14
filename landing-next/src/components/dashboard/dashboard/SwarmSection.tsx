@@ -76,7 +76,7 @@ export default function SwarmSection({
                   Swarm Sidecar desconectado
                 </h3>
                 <p className="text-sm text-red-700 dark:text-red-300">
-                  {pendingCommands > 0 && `${pendingCommands} comandos pendientes`}
+                  {typeof pendingCommands === 'number' && pendingCommands > 0 && `${pendingCommands} comandos pendientes`}
                 </p>
               </div>
             </div>
@@ -104,7 +104,7 @@ export default function SwarmSection({
               Última decisión
             </h3>
             <p className="text-sm text-purple-700 dark:text-purple-300 mb-3">
-              {latestDecision.description || 'Sin descripción'}
+              {latestDecision.explanation?.summary || latestDecision.decision || 'Sin descripción'}
             </p>
             <div className="flex items-center gap-2">
               <button
@@ -114,7 +114,7 @@ export default function SwarmSection({
                 Aprobar
               </button>
               <button
-                onClick={() => submitFeedback?.(latestDecision.id, false)}
+                onClick={() => submitFeedback?.(latestDecision.id, 0)}
                 className="text-sm bg-slate-600 hover:bg-slate-700 text-white px-3 py-1 rounded"
               >
                 Rechazar

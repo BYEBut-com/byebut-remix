@@ -7,29 +7,29 @@ type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
 type PanelType = 'main' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
 
 interface DashboardHeaderProps {
-  userName: string;
-  isRefreshing: boolean;
-  enforcementLevel: EnforcementLevel;
-  onEnforcementLevelChange: (level: EnforcementLevel) => void;
-  onRefresh: () => void;
-  onAddChild: () => void;
-  onShowGDPRHub: () => void;
-  onShowNotificationSettings: () => void;
-  onShowNativeSetup: () => void;
+  userName?: string;
+  isRefreshing?: boolean;
+  enforcementLevel?: EnforcementLevel;
+  onEnforcementLevelChange?: (level: EnforcementLevel) => void;
+  onRefresh?: () => void;
+  onAddChild?: () => void;
+  onShowGDPRHub?: () => void;
+  onShowNotificationSettings?: () => void;
+  onShowNativeSetup?: () => void;
   activePanel?: PanelType;
   onPanelChange?: (panel: PanelType) => void;
 }
 
 export default function DashboardHeader({
-  userName,
-  isRefreshing,
-  enforcementLevel,
-  onEnforcementLevelChange,
-  onRefresh,
-  onAddChild,
-  onShowGDPRHub,
-  onShowNotificationSettings,
-  onShowNativeSetup,
+  userName = 'Usuario',
+  isRefreshing = false,
+  enforcementLevel = 'moderate_signal',
+  onEnforcementLevelChange = () => {},
+  onRefresh = () => {},
+  onAddChild = () => {},
+  onShowGDPRHub = () => {},
+  onShowNotificationSettings = () => {},
+  onShowNativeSetup = () => {},
   activePanel = 'main',
   onPanelChange
 }: DashboardHeaderProps) {
@@ -131,10 +131,12 @@ export default function DashboardHeader({
             </div>
           )}
 
-          <EnforcementLevelIndicator 
-            level={enforcementLevel} 
-            onChange={onEnforcementLevelChange}
-          />
+          {enforcementLevel && (
+            <EnforcementLevelIndicator 
+              level={enforcementLevel} 
+              onChange={onEnforcementLevelChange}
+            />
+          )}
           <button
             onClick={onShowGDPRHub}
             title="Centro de Privacidad GDPR"

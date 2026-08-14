@@ -1,18 +1,5 @@
 import { ShieldCheck, ShieldOff, Wifi, WifiOff, AlertTriangle, Clock, Pause, Play, Loader2, Brain } from 'lucide-react';
-
-interface FamilyChild {
-  id: string | number;
-  name: string;
-  age: number;
-  screenTimeToday: number | null;
-  screenTimeLimit: number | null;
-  status: 'active' | 'paused';
-  device: string;
-  deviceId?: string;
-  enforcementStatus?: 'pending' | 'active' | 'disabled' | 'error';
-  lastSeenAt?: string | null;
-  isTransitioning?: boolean;
-}
+import { FamilyChild } from '@/types/dashboard';
 
 interface ChildCardProps {
   child: FamilyChild;
@@ -37,11 +24,11 @@ export default function ChildCard({
   onLeave = () => {},
   swarmDecisionExplanation
 }: ChildCardProps) {
-  const isOverLimit = child.screenTimeLimit !== null && child.screenTimeToday !== null && child.screenTimeLimit > 0 && child.screenTimeToday >= child.screenTimeLimit;
-  const progressPct = child.screenTimeLimit !== null && child.screenTimeLimit > 0 && child.screenTimeToday !== null
+  const isOverLimit = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeToday !== undefined && child.screenTimeToday !== null && child.screenTimeLimit > 0 && child.screenTimeToday >= child.screenTimeLimit;
+  const progressPct = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeLimit > 0 && child.screenTimeToday !== undefined && child.screenTimeToday !== null
     ? Math.min(100, Math.round((child.screenTimeToday / child.screenTimeLimit) * 100))
     : 0;
-  const hasScreenTimeData = child.screenTimeToday !== null && child.screenTimeLimit !== null;
+  const hasScreenTimeData = child.screenTimeToday !== undefined && child.screenTimeToday !== null && child.screenTimeLimit !== undefined && child.screenTimeLimit !== null;
 
   // Real enforcement status from backend
   const isLocked = child.enforcementStatus === 'disabled';
@@ -177,10 +164,10 @@ export default function ChildCard({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-white">
-            {child.name.charAt(0)}
+            {child.name?.charAt(0) || child.child_name?.charAt(0) || '?'}
           </div>
           <div>
-            <h3 className="font-bold text-white text-base">{child.name}</h3>
+            <h3 className="font-bold text-white text-base">{child.name || child.child_name || 'Dispositivo'}</h3>
             <p className="text-xs text-slate-400">{child.device}</p>
           </div>
         </div>

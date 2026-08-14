@@ -1,19 +1,19 @@
 import { WifiOff, AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface ConnectivityAlertsProps {
-  sidecarDown: boolean;
-  sidecarDownTimestamp: Date | null;
-  connectivityAlerts: string[];
-  onDismissAlert: (alert: string) => void;
-  onRetrySwarm: () => void;
+  sidecarDown?: boolean;
+  sidecarDownTimestamp?: Date | null;
+  connectivityAlerts?: string[];
+  onDismissAlert?: (alert: string) => void;
+  onRetrySwarm?: () => void;
 }
 
 export default function ConnectivityAlerts({
-  sidecarDown,
-  sidecarDownTimestamp,
-  connectivityAlerts,
-  onDismissAlert,
-  onRetrySwarm
+  sidecarDown = false,
+  sidecarDownTimestamp = null,
+  connectivityAlerts = [],
+  onDismissAlert = () => {},
+  onRetrySwarm = () => {}
 }: ConnectivityAlertsProps) {
   const formatDowntime = (timestamp: Date | null) => {
     if (!timestamp) return '';

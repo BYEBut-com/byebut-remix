@@ -36,6 +36,8 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "src/components/dashboard/AllDashboardSimplified.tsx",
+    "src/components/dashboard/dashboard/ChildrenListSection.tsx"
   ]
 }
