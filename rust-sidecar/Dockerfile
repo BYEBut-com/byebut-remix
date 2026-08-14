@@ -1,7 +1,7 @@
 # Dockerfile for Rust Sidecar deployment on Railway
 
 # Build stage
-FROM rust:1.75 AS builder
+FROM rust:1.86 AS builder
 
 WORKDIR /app
 
