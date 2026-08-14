@@ -6,7 +6,7 @@ FROM rust:1.75-alpine AS builder
 WORKDIR /app
 
 # Install build dependencies
-RUN apk add --no-cache musl-dev pkg-config openssl-dev
+RUN apk add --no-cache musl-dev pkgconf openssl-dev
 
 # Copy all source files
 COPY . .
