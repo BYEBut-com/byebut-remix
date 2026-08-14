@@ -1,7 +1,7 @@
 # Dockerfile for Rust Sidecar deployment on Railway
 
 # Build stage
-FROM rust:latest AS builder
+FROM rust:1.85-alpine AS builder
 
 WORKDIR /app
 
