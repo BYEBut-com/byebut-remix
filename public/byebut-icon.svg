@@ -1,16 +1,22 @@
 <svg width="512" height="512" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
+    <!-- Teal squircle background gradient matching official design -->
     <linearGradient id="tealBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stopColor="#1b859d" />
-      <stop offset="100%" stopColor="#13697d" />
+      <stop offset="0%" stop-color="#1b859d" />
+      <stop offset="100%" stop-color="#13697d" />
     </linearGradient>
+    <!-- Dynamic curved arrow gradient matching official design -->
     <linearGradient id="orangeArrow" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stopColor="#ff8a00" />
-      <stop offset="100%" stopColor="#e65100" />
+      <stop offset="0%" stop-color="#ff8a00" />
+      <stop offset="100%" stop-color="#e65100" />
     </linearGradient>
+    <!-- Premium drop shadow filter for the arrow to look identical to official PNG shadow -->
+    <filter id="arrowShadow" x="-20%" y="-20%" width="150%" height="150%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" flood-color="#0a2540" flood-opacity="0.3" />
+    </filter>
   </defs>
 
-  <!-- Teal squircle background matching exact App Icon design -->
+  <!-- Teal squircle background -->
   <rect width="100" height="100" rx="24" fill="url(#tealBg)" />
 
   <!-- Crisp White Letter B -->
@@ -19,9 +25,10 @@
     fill="#FFFFFF"
   />
 
-  <!-- Dynamic Curved Orange Arrow Swoosh sweeping diagonally -->
+  <!-- Dynamic Curved Orange Arrow Swoosh sweeping diagonally with shadow -->
   <path
     d="M 21 61.5 C 26.5 45.5 42 33 66.5 20.5 L 59.5 29.5 L 75 18 L 68.5 34.5 L 63 26.5 C 41.5 37 28 48.5 21 61.5 Z"
     fill="url(#orangeArrow)"
+    filter="url(#arrowShadow)"
   />
 </svg>
