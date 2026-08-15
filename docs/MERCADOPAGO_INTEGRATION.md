@@ -2,10 +2,11 @@
 
 ## Overview
 
-This implementation provides a robust Mercado Pago integration with webhook handling, payment reconciliation, and subscription management for the ByeBut platform.
+This implementation provides a robust Mercado Pago integration with webhook handling, payment reconciliation, and subscription management for the ByeBut platform using **Orders API** for enterprise robustness.
 
 ## Features
 
+- ✅ **Orders API Integration**: Enterprise-grade payment management with Orders API
 - ✅ **Webhook Signature Validation**: HMAC-SHA256 signature verification for security
 - ✅ **Idempotency Handling**: Prevents duplicate event processing
 - ✅ **Rate Limiting**: 60 requests/minute per IP for webhook endpoint
@@ -13,38 +14,127 @@ This implementation provides a robust Mercado Pago integration with webhook hand
 - ✅ **Status Tracking**: Real-time subscription status via polling
 - ✅ **Audit Trail**: Complete payment event logging
 - ✅ **Error Handling**: Graceful fallbacks and comprehensive logging
+- ✅ **Card Updater Support**: Automatic card updates for recurring payments
+- ✅ **Merchant Order Handling**: Advanced order management and tracking
 
 ## Architecture
 
 ```
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│  Mercado Pago   │────▶│  Webhook Endpoint│────▶│  Reconciliation │
-│   Webhooks      │     │  /api/payments/  │     │     Service     │
-└─────────────────┘     │     webhook      │     └─────────────────┘
-                        └─────────────────┘             │
-                                                          ▼
-                                                   ┌─────────────────┐
-                                                   │   Supabase DB    │
-                                                   │  subscriptions   │
-                                                   │  payment_events  │
-                                                   └─────────────────┘
+┌─────────────────┐     ┌─────────────────────┐     ┌─────────────────┐     ┌─────────────────┐
+│  Mercado Pago   │────▶│  Next.js Webhook    │────▶│  Backend         │────▶│  Reconciliation │
+│   Webhooks      │     │  /api/mercado-pago/ │     │  /api/payments/  │     │     Service     │
+└─────────────────┘     │      webhook        │     │     webhook      │     └─────────────────┘
+                        └─────────────────────┘     └─────────────────┘             │
+                                                               │                      ▼
+                                                               │               ┌─────────────────┐
+                                                               │               │   Supabase DB    │
+                                                               └──────────────▶│  subscriptions   │
+                                                                               │  payment_events  │
+                                                                               └─────────────────┘
 ```
+
+**Updated Architecture (August 2026):**
+- **Next.js Proxy**: `https://byebut.vercel.app/api/mercado-pago/webhook` receives webhooks from Mercado Pago
+- **Backend Processing**: Forwards to Railway backend for business logic
+- **Orders API**: Enterprise-grade payment management using Mercado Pago Orders API
+- **Signature Validation**: Double-layer security (Next.js + Backend)
+- **Idempotency**: Redis-backed with in-memory fallback
+
+## API Migration: Preference API → Orders API
+
+### Why Orders API for ByeBut Enterprise?
+
+**Preference API (Legacy):**
+- Simple checkout creation
+- Limited order management
+- Basic webhook integration
+- Good for simple use cases
+
+**Orders API (Current - Enterprise):**
+- Advanced order lifecycle management
+- Better control and consistency
+- Enhanced webhook integration
+- Improved reconciliation
+- Better for enterprise scalability
+- Support for complex payment flows
+
+### Migration Benefits
+
+1. **Robustness**: Better error handling and state management
+2. **Scalability**: Handles high-volume transactions efficiently
+3. **Control**: Granular control over order lifecycle
+4. **Integration**: Better webhook and notification handling
+5. **Enterprise**: Designed for enterprise-level operations
+
+### API Changes
+
+**Before (Preference API):**
+```typescript
+const preference = await createCheckoutPreference({
+  items: [...],
+  payerEmail: '...',
+  externalReference: '...',
+  backUrls: {...},
+  autoReturn: 'approved',
+});
+```
+
+**After (Orders API):**
+```typescript
+const order = await createOrder({
+  items: [...],
+  payerEmail: '...',
+  externalReference: '...',
+  backUrls: {...},
+  autoReturn: 'approved',
+});
+// Returns additional orderStatus field
+```
+
+### Enhanced Features with Orders API
+
+1. **Order Status Tracking**: Real-time order status updates
+2. **Expiration Management**: Built-in order expiration (24 hours)
+3. **Metadata Support**: Enhanced metadata for enterprise tracking
+4. **Network Preferences**: Control over payment networks
+5. **Notification URLs**: Dedicated webhook configuration per order
 
 ## Setup Instructions
 
 ### 1. Environment Variables
 
-Add the following to your `.env` file:
+**⚠️ SECURITY CRITICAL**: Never commit real credentials to version control. Always use environment variables.
 
+For detailed security guidelines, see [MERCADOPAGO_CREDENTIALS_SECURITY.md](MERCADOPAGO_CREDENTIALS_SECURITY.md).
+
+**Backend (.env, .env.railway, .env.railway.production):**
 ```env
-# Mercado Pago Credentials
-MERCADOPAGO_ACCESS_TOKEN=your_access_token_here
+# Mercado Pago Credentials (BACKEND ONLY)
+MERCADOPAGO_ACCESS_TOKEN=your_access_token_here  # ⚠️ NEVER in frontend
 MERCADOPAGO_PUBLIC_KEY=your_public_key_here
 MERCADOPAGO_WEBHOOK_SECRET=your_webhook_secret_here
+MERCADOPAGO_WEBHOOK_URL=https://byebut.vercel.app/api/mercado-pago/webhook
 
 # Frontend URL for callbacks
 FRONTEND_URL=http://localhost:3000
 ```
+
+**Frontend (landing-next/.env.local):**
+```env
+# Backend URL for webhook forwarding
+BACKEND_URL=http://localhost:3002
+
+# Mercado Pago Webhook Configuration
+MERCADOPAGO_WEBHOOK_SECRET=your_webhook_secret_here
+MERCADOPAGO_WEBHOOK_URL=https://byebut.vercel.app/api/mercado-pago/webhook
+
+# Mercado Pago Public Key (FRONTEND ONLY - SAFE)
+NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=your_public_key_here
+```
+
+**❌ NEVER include in frontend:**
+- `MERCADOPAGO_ACCESS_TOKEN` - Backend only
+- `CLIENT_SECRET` - Backend only
 
 ### 2. Database Migrations
 
@@ -62,18 +152,67 @@ node --import tsx server/runMigration.ts supabase/migrations/20260730000002_upda
 
 1. Go to [Mercado Pago Developer Dashboard](https://developer.mercadopago.com/)
 2. Navigate to your application
-3. Add webhook URL: `https://your-domain.com/api/payments/webhook`
+3. Add webhook URL: `https://byebut.vercel.app/api/mercado-pago/webhook`
 4. Configure events:
-   - `payment`
-   - `preapproval`
-   - `preapproval_plan`
-   - `merchant_order`
+   - `payment` - Cambios de estado de pagos
+   - `preapproval` - Cambios en suscripciones (para suscripciones sin planes asociados)
+   - `preapproval_plan` - Cambios en planes de suscripción (para suscripciones con planes asociados)
+   - `merchant_order` - Órdenes comerciales
+   - `automatic-payments` - Actualizaciones automáticas de tarjetas (Card Updater)
 
 5. Generate and set the webhook secret
+6. Test mode URL: `https://byebut.vercel.app/api/mercado-pago/webhook`
+7. Production mode URL: `https://byebut.vercel.app/api/mercado-pago/webhook`
 
 ## API Endpoints
 
-### POST /api/payments/webhook
+### POST /api/mercado-pago/webhook (Next.js - New Primary Endpoint)
+
+**Purpose**: Receive Mercado Pago webhook notifications (Next.js proxy)
+
+**URL**: `https://byebut.vercel.app/api/mercado-pago/webhook`
+
+**Headers**:
+- `x-signature`: HMAC signature from Mercado Pago
+- `x-timestamp`: Timestamp for replay attack prevention
+- `x-request-id`: Request ID from Mercado Pago
+
+**Response**:
+```json
+{
+  "received": true,
+  "handled": true,
+  "action": "payment_processed",
+  "processingTimeMs": 45
+}
+```
+
+### POST /api/payments/webhook (Backend - Internal)
+
+**Purpose**: Internal backend endpoint for webhook processing (called by Next.js)
+
+**Headers**:
+- `x-signature`: HMAC signature from Mercado Pago
+- `x-timestamp`: Timestamp for replay attack prevention
+- `x-request-id`: Request ID from Mercado Pago
+
+### GET /api/payments/order/:orderId (New - Orders API)
+
+**Purpose**: Get order details by ID using Orders API
+
+**Response**:
+```json
+{
+  "success": true,
+  "order": {
+    "id": "123456789",
+    "status": "created",
+    "external_reference": "BB-ORDER-123456789",
+    "total_amount": 100.00,
+    "items": [...]
+  }
+}
+```
 
 **Purpose**: Receive Mercado Pago webhook notifications
 
@@ -130,13 +269,24 @@ node --import tsx server/runMigration.ts supabase/migrations/20260730000002_upda
 
 ## Testing with Mercado Pago Sandbox
 
-### 1. Get Sandbox Credentials
+### 1. Get Test Accounts and Credentials
 
 1. Create a Mercado Pago developer account
 2. Create a test application
-3. Copy the Access Token and Public Key for sandbox mode
+3. **Create test accounts** (Vendedor and Comprador) - See [MERCADOPAGO_TEST_ACCOUNTS_GUIDE.md](MERCADOPAGO_TEST_ACCOUNTS_GUIDE.md)
+4. Copy the Access Token and Public Key for test mode
+5. Configure test user credentials in environment variables
 
-### 2. Test Payment Flow
+### 2. Test Cards
+
+Use Mercado Pago test cards with verified expiration dates:
+- **Mastercard**: 5031 7557 3453 0604 | Code: 123 | Expiration: 11/30
+- **Visa Credit**: 4509 9535 6623 3704 | Code: 123 | Expiration: 11/30  
+- **Visa Debit**: 4410 1036 7243 6886 | Code: 123 | Expiration: 11/30
+
+**Note:** All test cards use expiration 11/30 (November 2030) for validity during testing period.
+
+### 3. Test Payment Flow
 
 ```bash
 # Create a subscription plan
@@ -389,16 +539,62 @@ The system logs the following events:
 
 ## Production Checklist
 
-- [ ] Set production Mercado Pago credentials
-- [ ] Configure webhook URL in Mercado Pago dashboard
-- [ ] Enable HTTPS for webhook endpoint
-- [ ] Set up monitoring and alerting
-- [ ] Configure backup for payment_events table
-- [ ] Test payment flow in sandbox environment
-- [ ] Set up error logging and notification
-- [ ] Configure rate limiting appropriately
-- [ ] Enable Redis for distributed rate limiting (if needed)
-- [ ] Document escalation procedures for payment issues
+### Basic Configuration
+- [x] Set production Mercado Pago credentials
+- [x] Configure webhook URL in Mercado Pago dashboard
+- [x] Enable HTTPS for webhook endpoint
+- [x] Set up monitoring and alerting
+- [x] Configure backup for payment_events table
+- [x] Test payment flow in sandbox environment
+- [x] Set up error logging and notification
+- [x] Configure rate limiting appropriately
+- [x] Enable Redis for distributed rate limiting (if needed)
+- [x] Document escalation procedures for payment issues
+- [x] Update Next.js webhook proxy endpoint
+- [x] Configure Railway environment variables
+- [x] Configure Vercel environment variables
+- [x] Test webhook end-to-end in production
+
+### Application Details (Mercado Pago Dashboard)
+- [ ] Configure application basic details:
+  - [ ] Set application name: "ByeBut Digital Wellness Platform"
+  - [ ] Set short name: "byebut-platform"
+  - [ ] Add description: "Plataforma de bienestar digital con monitoreo parental y control de tiempo de pantalla"
+  - [ ] Select sector: "Tecnología/Salud"
+  - [ ] Set production URL: "https://www.byebut.com"
+  - [ ] Configure payment solution: "Pagos online" → "No platform" → "Checkout Pro"
+
+### Advanced Settings
+- [ ] Configure redirect URLs:
+  - [ ] Production: "https://www.byebut.com/success"
+  - [ ] Production: "https://www.byebut.com/failure"
+  - [ ] Production: "https://www.byebut.com/pending"
+  - [ ] Development: "http://localhost:3000/success"
+  - [ ] Development: "http://localhost:3000/failure"
+  - [ ] Development: "http://localhost:3000/pending"
+
+- [ ] Enable PKCE for OAuth Authorization Code flow (recommended)
+- [ ] Verify application permissions:
+  - [ ] Read permissions enabled
+  - [ ] Write permissions enabled
+  - [ ] Offline access enabled (for recurring payments)
+
+### Quality Measurement
+- [ ] Complete manual quality measurement:
+  - [ ] Have a production payment ID ready
+  - [ ] Access "Calidad de integración" in Mercado Pago dashboard
+  - [ ] Follow step-by-step quality validation
+  - [ ] Address any quality recommendations
+- [ ] Prepare for automatic quality measurement (1st-7th of each month)
+
+### Integration Testing
+- [ ] Complete integration testing guide:
+  - [ ] Test payment creation flow
+  - [ ] Test webhook reception
+  - [ ] Test subscription provisioning
+  - [ ] Test payment status updates
+  - [ ] Test error handling
+  - [ ] Test refund processing
 
 ## Support
 

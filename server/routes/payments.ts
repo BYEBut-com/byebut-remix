@@ -10,11 +10,14 @@
  */
 
 import express, { Request, Response } from 'express';
-import type { AppSegmentType } from '../../src/types';
 import {
   createSubscriptionPlan,
   createFamilySubscription,
+  createFamilySubscriptionWithCardToken,
+  createSubscriptionWithCardToken,
   createCheckoutPreference,
+  createOrder,
+  getOrder,
   processWebhook,
   verifyWebhookSignature,
   getTierPricing,
@@ -22,6 +25,25 @@ import {
   isConfigured,
   isProductionMode,
   isSimulationMode,
+  getPaymentById,
+  searchPayments,
+  searchPaymentsPaginated,
+  getRevenueMetrics,
+  getApprovalRateByMethod,
+  getRecentPayments,
+  getPaymentsBySubscription,
+  getRecurringPayments,
+  searchPaymentsByEmail,
+  cancelPayment,
+  refundPayment,
+  partialRefundPayment,
+  getRefundDetails,
+  checkAvailableBalance,
+  cancelExpiredPayments,
+  validateCardToken,
+  calculateProrating,
+  changeFamilyPlanWithProrating,
+  changeEnterprisePlanWithProrating,
   type WebhookEvent,
 } from '../services/mercadoPago.js';
 import { FAMILY_PRICING, CORPORATE_TIERS, getCorporateTier } from '../config/pricing.js';
@@ -107,7 +129,7 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
       billingCycle: billingCycle || 'monthly',
       backUrl: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/success`,
       clientName: clientName || 'Cliente',
-      segment: (segment as AppSegmentType) || 'enterprise',
+      segment: (segment as 'enterprise' | 'family' | 'individual') || 'enterprise',
       taxId: taxId || '',
     });
 
@@ -219,11 +241,11 @@ router.get('/subscription/status', optionalAuth, async (req: Request, res: Respo
   }
 });
 
-// ─── One-Time Checkout ──────────────────────────────────────────────────────
+// ─── One-Time Checkout (Orders API - Enterprise Robust) ──────────────────
 
 /**
  * POST /api/payments/checkout
- * Creates a one-time checkout preference
+ * Creates an order using Mercado Pago Orders API for enterprise robustness
  */
 router.post('/checkout', optionalAuth, async (req: Request, res: Response) => {
   try {
@@ -237,7 +259,7 @@ router.post('/checkout', optionalAuth, async (req: Request, res: Response) => {
       return;
     }
 
-    const preference = await createCheckoutPreference({
+    const order = await createOrder({
       items: items.map((item: any) => ({
         title: item.title,
         quantity: item.quantity || 1,
@@ -256,13 +278,45 @@ router.post('/checkout', optionalAuth, async (req: Request, res: Response) => {
 
     res.status(201).json({
       success: true,
-      preference,
+      order,
+      apiType: 'orders-api', // Indicate we're using Orders API
     });
   } catch (error) {
-    console.error('[Payments] Error creating checkout:', error);
+    console.error('[Payments] Error creating order:', error);
     res.status(500).json({
-      error: 'CHECKOUT_CREATION_FAILED',
-      message: error instanceof Error ? error.message : 'Failed to create checkout',
+      error: 'ORDER_CREATION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to create order',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/order/:orderId
+ * Get order details by ID
+ */
+router.get('/order/:orderId', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { orderId } = req.params;
+
+    if (!orderId) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'orderId is required',
+      });
+      return;
+    }
+
+    const order = await getOrder(Array.isArray(orderId) ? orderId[0] : orderId);
+
+    res.status(200).json({
+      success: true,
+      order,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching order:', error);
+    res.status(500).json({
+      error: 'ORDER_FETCH_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch order',
     });
   }
 });
@@ -361,6 +415,798 @@ router.post(
     }
   }
 );
+
+// ─── Payment Management Endpoints ─────────────────────────────────────────────
+
+/**
+ * GET /api/payments/payment/:paymentId
+ * Get payment details by ID
+ */
+router.get('/payment/:paymentId', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { paymentId } = req.params;
+    
+    if (!paymentId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'paymentId is required',
+      });
+    }
+
+    const payment = await getPaymentById(Array.isArray(paymentId) ? paymentId[0] : paymentId);
+    
+    res.status(200).json({
+      success: true,
+      payment,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching payment:', error);
+    res.status(500).json({
+      error: 'PAYMENT_FETCH_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch payment',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/search
+ * Search payments with filters
+ */
+router.get('/search', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const {
+      externalReference,
+      status,
+      payerId,
+      paymentMethodId,
+      beginDate,
+      endDate,
+      page = '0',
+      pageSize = '50',
+    } = req.query;
+
+    const result = await searchPaymentsPaginated({
+      externalReference: externalReference as string,
+      status: status as string,
+      payerId: payerId as string,
+      paymentMethodId: paymentMethodId as string,
+      beginDate: beginDate as string,
+      endDate: endDate as string,
+      page: parseInt(page as string),
+      pageSize: parseInt(pageSize as string),
+    });
+
+    res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error('[Payments] Error searching payments:', error);
+    res.status(500).json({
+      error: 'SEARCH_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to search payments',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/recent
+ * Get recent payments (last 24 hours)
+ */
+router.get('/recent', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 50;
+    
+    const payments = await getRecentPayments(limit);
+    
+    res.status(200).json({
+      success: true,
+      payments: payments.results,
+      total: payments.paging?.total || 0,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching recent payments:', error);
+    res.status(500).json({
+      error: 'RECENT_PAYMENTS_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch recent payments',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/subscription/:externalReference
+ * Get payments for a specific subscription
+ */
+router.get('/subscription/:externalReference', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { externalReference } = req.params;
+    
+    if (!externalReference) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'externalReference is required',
+      });
+    }
+
+    const payments = await getPaymentsBySubscription(Array.isArray(externalReference) ? externalReference[0] : externalReference);
+    
+    res.status(200).json({
+      success: true,
+      payments,
+      total: payments.length,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching subscription payments:', error);
+    res.status(500).json({
+      error: 'SUBSCRIPTION_PAYMENTS_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch subscription payments',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/recurring
+ * Get recurring payments
+ */
+router.get('/recurring', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const days = parseInt(req.query.days as string) || 30;
+    
+    const payments = await getRecurringPayments(days);
+    
+    res.status(200).json({
+      success: true,
+      payments: payments.results,
+      total: payments.paging?.total || 0,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching recurring payments:', error);
+    res.status(500).json({
+      error: 'RECURRING_PAYMENTS_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch recurring payments',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/email/:payerEmail
+ * Search payments by payer email
+ */
+router.get('/email/:payerEmail', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { payerEmail } = req.params;
+    
+    if (!payerEmail) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'payerEmail is required',
+      });
+    }
+
+    const payments = await searchPaymentsByEmail(Array.isArray(payerEmail) ? payerEmail[0] : payerEmail);
+    
+    res.status(200).json({
+      success: true,
+      payments,
+      total: payments.length,
+    });
+  } catch (error) {
+    console.error('[Payments] Error searching payments by email:', error);
+    res.status(500).json({
+      error: 'EMAIL_SEARCH_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to search payments by email',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/metrics/revenue
+ * Get revenue metrics for a date range
+ */
+router.get('/metrics/revenue', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { startDate, endDate } = req.query;
+    
+    if (!startDate || !endDate) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'startDate and endDate are required (ISO 8601 format)',
+      });
+    }
+
+    const start = new Date(startDate as string);
+    const end = new Date(endDate as string);
+    
+    const metrics = await getRevenueMetrics(start, end);
+    
+    res.status(200).json({
+      success: true,
+      metrics,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching revenue metrics:', error);
+    res.status(500).json({
+      error: 'REVENUE_METRICS_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch revenue metrics',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/metrics/approval-rate
+ * Get approval rate by payment method
+ */
+router.get('/metrics/approval-rate', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { startDate, endDate } = req.query;
+    
+    if (!startDate || !endDate) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'startDate and endDate are required (ISO 8601 format)',
+      });
+    }
+
+    const start = new Date(startDate as string);
+    const end = new Date(endDate as string);
+    
+    const approvalRates = await getApprovalRateByMethod(start, end);
+    
+    res.status(200).json({
+      success: true,
+      approvalRates,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching approval rates:', error);
+    res.status(500).json({
+      error: 'APPROVAL_RATE_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch approval rates',
+    });
+  }
+});
+
+// ─── Refund and Cancellation Endpoints ───────────────────────────────────────
+
+/**
+ * POST /api/payments/cancel-payment
+ * Cancel a payment (only for pending or in_process payments)
+ */
+router.post('/cancel-payment', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { paymentId, reason } = req.body;
+    const userId = req.user?.id;
+
+    if (!paymentId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'paymentId is required',
+      });
+    }
+
+    // Verificar estado del pago antes de cancelar
+    const payment = await getPaymentById(paymentId);
+    
+    if (payment.status !== 'pending' && payment.status !== 'in_process') {
+      return res.status(400).json({
+        error: 'INVALID_STATUS',
+        message: `Cannot cancel payment with status ${payment.status}. Only pending or in_process payments can be cancelled.`,
+      });
+    }
+
+    const cancelledPayment = await cancelPayment(paymentId);
+
+    // Actualizar suscripción si aplica
+    if (payment.external_reference) {
+      await supabaseAdmin
+        .from('subscriptions')
+        .update({
+          status: 'cancelled',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('external_reference', payment.external_reference);
+    }
+
+    // Log de cancelación
+    if (userId) {
+      await supabaseAdmin.from('cancellation_log').insert({
+        user_id: userId,
+        payment_id: paymentId,
+        reason: reason || 'Cliente solicitó cancelación',
+        original_status: payment.status,
+        cancelled_at: new Date().toISOString(),
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      payment: cancelledPayment,
+    });
+  } catch (error) {
+    console.error('[Payments] Error cancelling payment:', error);
+    res.status(500).json({
+      error: 'CANCELLATION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to cancel payment',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/refund-payment
+ * Full refund of a payment
+ */
+router.post('/refund-payment', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { paymentId, reason } = req.body;
+    const userId = req.user?.id;
+
+    if (!paymentId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'paymentId is required',
+      });
+    }
+
+    // Verificar estado del pago
+    const payment = await getPaymentById(paymentId);
+    
+    if (payment.status !== 'approved') {
+      return res.status(400).json({
+        error: 'INVALID_STATUS',
+        message: `Cannot refund payment with status ${payment.status}. Only approved payments can be refunded.`,
+      });
+    }
+
+    // Verificar límite de 180 días
+    const daysSinceApproval = Math.floor(
+      (Date.now() - new Date(payment.date_created).getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    if (daysSinceApproval > 180) {
+      return res.status(400).json({
+        error: 'REFUND_TOO_OLD',
+        message: 'El pago tiene más de 180 días y no puede ser reembolsado',
+      });
+    }
+
+    const refund = await refundPayment(paymentId);
+
+    // Log de reembolso
+    if (userId) {
+      await supabaseAdmin.from('refund_log').insert({
+        user_id: userId,
+        payment_id: paymentId,
+        refund_amount: payment.transaction_amount,
+        original_amount: payment.transaction_amount,
+        reason: reason || 'Reembolso total',
+        refund_type: 'total',
+        refunded_at: new Date().toISOString(),
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      refund,
+    });
+  } catch (error) {
+    console.error('[Payments] Error refunding payment:', error);
+    res.status(500).json({
+      error: 'REFUND_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to refund payment',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/partial-refund
+ * Partial refund of a payment
+ */
+router.post('/partial-refund', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { paymentId, amount, reason } = req.body;
+    const userId = req.user?.id;
+
+    if (!paymentId || !amount) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'paymentId and amount are required',
+      });
+    }
+
+    // Verificar estado del pago
+    const payment = await getPaymentById(paymentId);
+    
+    if (payment.status !== 'approved') {
+      return res.status(400).json({
+        error: 'INVALID_STATUS',
+        message: `Cannot refund payment with status ${payment.status}. Only approved payments can be refunded.`,
+      });
+    }
+
+    // Verificar límite de 180 días
+    const daysSinceApproval = Math.floor(
+      (Date.now() - new Date(payment.date_created).getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    if (daysSinceApproval > 180) {
+      return res.status(400).json({
+        error: 'REFUND_TOO_OLD',
+        message: 'El pago tiene más de 180 días y no puede ser reembolsado',
+      });
+    }
+
+    // Verificar que el monto no exceda el original
+    if (amount > payment.transaction_amount) {
+      return res.status(400).json({
+        error: 'REFUND_EXCEEDS_AMOUNT',
+        message: 'El monto a reembolsar excede el monto original',
+      });
+    }
+
+    const refund = await partialRefundPayment(paymentId, amount, reason);
+
+    // Log de reembolso parcial
+    if (userId) {
+      await supabaseAdmin.from('refund_log').insert({
+        user_id: userId,
+        payment_id: paymentId,
+        refund_amount: amount,
+        original_amount: payment.transaction_amount,
+        reason: reason || 'Reembolso parcial',
+        refund_type: 'partial',
+        refunded_at: new Date().toISOString(),
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      refund,
+    });
+  } catch (error) {
+    console.error('[Payments] Error processing partial refund:', error);
+    res.status(500).json({
+      error: 'PARTIAL_REFUND_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to process partial refund',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/refund-with-balance-check
+ * Refund with balance verification
+ */
+router.post('/refund-with-balance-check', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { paymentId, amount } = req.body;
+
+    if (!paymentId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'paymentId is required',
+      });
+    }
+
+    // Obtener monto del pago si no se especifica
+    const payment = await getPaymentById(paymentId);
+    const refundAmount = amount || payment.transaction_amount;
+
+    // Verificar saldo disponible
+    const hasBalance = await checkAvailableBalance(refundAmount);
+
+    if (!hasBalance) {
+      return res.status(400).json({
+        error: 'INSUFFICIENT_BALANCE',
+        message: 'Saldo insuficiente para procesar el reembolso',
+      });
+    }
+
+    // Procesar reembolso
+    const refund = await refundPayment(paymentId);
+
+    res.status(200).json({
+      success: true,
+      refund,
+    });
+  } catch (error) {
+    console.error('[Payments] Error refunding with balance check:', error);
+    res.status(500).json({
+      error: 'REFUND_WITH_BALANCE_CHECK_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to refund',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/refund-details/:paymentId
+ * Get refund details for a payment
+ */
+router.get('/refund-details/:paymentId', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { paymentId } = req.params;
+    
+    if (!paymentId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'paymentId is required',
+      });
+    }
+
+    const details = await getRefundDetails(Array.isArray(paymentId) ? paymentId[0] : paymentId);
+    
+    res.status(200).json({
+      success: true,
+      details,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching refund details:', error);
+    res.status(500).json({
+      error: 'REFUND_DETAILS_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch refund details',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/cancel-expired
+ * Cancel expired payments (admin only)
+ */
+router.post('/cancel-expired', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    // Verificar que sea admin
+    if (req.user?.role !== 'admin') {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Only admins can cancel expired payments',
+      });
+    }
+
+    const result = await cancelExpiredPayments();
+    
+    res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error('[Payments] Error cancelling expired payments:', error);
+    res.status(500).json({
+      error: 'CANCEL_EXPIRED_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to cancel expired payments',
+    });
+  }
+});
+
+// ─── Card Token Endpoints ───────────────────────────────────────────────────────
+
+/**
+ * POST /api/payments/family-subscription-with-card
+ * Create family subscription with card token (CRITICAL for associated plans)
+ */
+router.post('/family-subscription-with-card', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { payerEmail, billingCycle, currency, externalReference, cardTokenId } = req.body;
+
+    if (!payerEmail || !cardTokenId) {
+      return res.status(400).json({ 
+        error: 'VALIDATION_ERROR', 
+        message: 'payerEmail and cardTokenId are required' 
+      });
+    }
+
+    // Validate card token format
+    const tokenValidation = await validateCardToken(cardTokenId);
+    if (!tokenValidation.valid) {
+      return res.status(400).json({
+        error: 'INVALID_CARD_TOKEN',
+        message: tokenValidation.error || 'Invalid card token format',
+      });
+    }
+
+    const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
+    const plan = await createFamilySubscriptionWithCardToken({ 
+      payerEmail, 
+      billingCycle: billingCycle || 'annual', 
+      currency: currency || 'USD', 
+      externalReference: ref,
+      cardTokenId,
+    });
+
+    res.status(201).json({ 
+      success: true, 
+      plan, 
+      pricing: { 
+        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD, 
+        annualUSD: FAMILY_PRICING.premium.annualUSD, 
+        trialDays: FAMILY_PRICING.premium.trialDays 
+      } 
+    });
+  } catch (error) {
+    console.error('[Payments] Error creating family subscription with card:', error);
+    res.status(500).json({
+      error: 'FAMILY_SUBSCRIPTION_CARD_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to create family subscription with card',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/subscription-with-card
+ * Create enterprise subscription with card token
+ */
+router.post('/subscription-with-card', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { preapprovalPlanId, cardTokenId, payerEmail, externalReference, reason } = req.body;
+
+    if (!preapprovalPlanId || !cardTokenId || !payerEmail) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'preapprovalPlanId, cardTokenId, and payerEmail are required',
+      });
+    }
+
+    // Validate card token format
+    const tokenValidation = await validateCardToken(cardTokenId);
+    if (!tokenValidation.valid) {
+      return res.status(400).json({
+        error: 'INVALID_CARD_TOKEN',
+        message: tokenValidation.error || 'Invalid card token format',
+      });
+    }
+
+    const ref = externalReference || `BB-ENT-${Date.now().toString().slice(-10)}`;
+    const plan = await createSubscriptionWithCardToken({
+      preapprovalPlanId,
+      cardTokenId,
+      payerEmail,
+      externalReference: ref,
+      reason: reason || 'ByeBut Enterprise Subscription',
+    });
+
+    res.status(201).json({
+      success: true,
+      plan,
+    });
+  } catch (error) {
+    console.error('[Payments] Error creating subscription with card:', error);
+    res.status(500).json({
+      error: 'SUBSCRIPTION_CARD_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to create subscription with card',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/validate-card-token
+ * Validate a card token before using it
+ */
+router.post('/validate-card-token', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { cardTokenId } = req.body;
+
+    if (!cardTokenId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'cardTokenId is required',
+      });
+    }
+
+    const validation = await validateCardToken(cardTokenId);
+
+    res.status(200).json({
+      success: true,
+      validation,
+    });
+  } catch (error) {
+    console.error('[Payments] Error validating card token:', error);
+    res.status(500).json({
+      error: 'CARD_TOKEN_VALIDATION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to validate card token',
+    });
+  }
+});
+
+// ─── Prorating Endpoints ───────────────────────────────────────────────────────
+
+/**
+ * POST /api/payments/calculate-prorating
+ * Calculate prorating for plan change
+ */
+router.post('/calculate-prorating', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { subscriptionId, newPlanAmount } = req.body;
+
+    if (!subscriptionId || !newPlanAmount) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'subscriptionId and newPlanAmount are required',
+      });
+    }
+
+    const proratingCalc = await calculateProrating(subscriptionId, newPlanAmount);
+
+    res.status(200).json({
+      success: true,
+      prorating: proratingCalc,
+    });
+  } catch (error) {
+    console.error('[Payments] Error calculating prorating:', error);
+    res.status(500).json({
+      error: 'PRORATING_CALCULATION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to calculate prorating',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/change-family-plan
+ * Change family plan with prorating
+ */
+router.post('/change-family-plan', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { subscriptionId, newBillingCycle, enableProrating = true } = req.body;
+    const userId = req.user?.id;
+
+    if (!subscriptionId || !newBillingCycle) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'subscriptionId and newBillingCycle are required',
+      });
+    }
+
+    const result = await changeFamilyPlanWithProrating({
+      subscriptionId,
+      newBillingCycle,
+      enableProrating,
+      userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error('[Payments] Error changing family plan:', error);
+    res.status(500).json({
+      error: 'FAMILY_PLAN_CHANGE_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to change family plan',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/change-enterprise-plan
+ * Change enterprise plan with prorating
+ */
+router.post('/change-enterprise-plan', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { subscriptionId, newSeats, newBillingCycle, enableProrating = true } = req.body;
+    const userId = req.user?.id;
+
+    if (!subscriptionId || !newSeats || !newBillingCycle) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'subscriptionId, newSeats, and newBillingCycle are required',
+      });
+    }
+
+    const result = await changeEnterprisePlanWithProrating({
+      subscriptionId,
+      newSeats,
+      newBillingCycle,
+      enableProrating,
+      userId,
+    });
+
+    res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error('[Payments] Error changing enterprise plan:', error);
+    res.status(500).json({
+      error: 'ENTERPRISE_PLAN_CHANGE_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to change enterprise plan',
+    });
+  }
+});
 
 export default router;
 
