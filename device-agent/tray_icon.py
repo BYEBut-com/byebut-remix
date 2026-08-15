@@ -17,6 +17,14 @@ import time
 
 logger = logging.getLogger(__name__)
 
+# Import QR code generator
+try:
+    from qr_generator import qr_generator
+    QR_GENERATOR_AVAILABLE = True
+except ImportError:
+    QR_GENERATOR_AVAILABLE = False
+    logger.warning("QR code generator not available")
+
 
 class TrayIcon:
     """
@@ -61,18 +69,27 @@ class TrayIcon:
     
     def _create_menu(self) -> pystray.Menu:
         """Create the context menu for the tray icon"""
-        return pystray.Menu(
+        menu_items = [
             pystray.MenuItem("Ver Estado", self.show_status, default=True),
             pystray.MenuItem("Dashboard Local", self.open_local_dashboard),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Código de Registro", self.show_registration_code),
+        ]
+        
+        # Add QR code option if available
+        if QR_GENERATOR_AVAILABLE:
+            menu_items.append(pystray.MenuItem("Mostrar QR de Vinculación", self.show_qr_code))
+        
+        menu_items.extend([
             pystray.MenuItem("Estadísticas de Uso", self.show_usage_stats),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Configuración", self.open_settings),
             pystray.MenuItem("Ayuda", self.show_help),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Salir", self.quit, default=False)
-        )
+        ])
+        
+        return pystray.Menu(*menu_items)
     
     def show_status(self, icon=None, item=None) -> None:
         """Show current device status"""
@@ -97,6 +114,35 @@ class TrayIcon:
             )
         else:
             self._show_message("Código de Registro", "No hay código de registro disponible")
+    
+    def show_qr_code(self, icon=None, item=None) -> None:
+        """Show QR code for device linking (inverted flow)"""
+        if not QR_GENERATOR_AVAILABLE:
+            self._show_message("QR Code", "Generador de QR no disponible. Usa el código manual.")
+            return
+            
+        if self.agent.registration_code:
+            try:
+                # Generate QR code with instructions
+                qr_img = qr_generator.generate_pairing_qr_with_instructions(
+                    self.agent.registration_code,
+                    self.agent.device_name
+                )
+                
+                # Save to temporary file
+                import tempfile
+                temp_dir = tempfile.gettempdir()
+                qr_path = os.path.join(temp_dir, "byebut_qr_code.png")
+                qr_generator.save_qr_to_file(qr_img, qr_path)
+                
+                # Show QR code in a dialog
+                self._show_qr_dialog(qr_path)
+                
+            except Exception as e:
+                logger.error(f"Failed to show QR code: {e}")
+                self._show_message("QR Code", "Error al generar QR code. Usa el código manual.")
+        else:
+            self._show_message("QR Code", "No hay código de registro disponible")
     
     def show_usage_stats(self, icon=None, item=None) -> None:
         """Show screen time usage statistics"""
@@ -229,6 +275,60 @@ Para soporte, contacta a support@byebut.com
             
             tk.Button(button_frame, text="Guardar", command=save_settings).pack(side=tk.LEFT, padx=5)
             tk.Button(button_frame, text="Cancelar", command=root.destroy).pack(side=tk.LEFT, padx=5)
+            
+            root.mainloop()
+        
+        threading.Thread(target=show_dialog, daemon=True).start()
+    
+    def _show_qr_dialog(self, qr_path: str) -> None:
+        """Show QR code in a dialog window"""
+        def show_dialog():
+            root = tk.Tk()
+            root.title("ByeBut - Código QR de Vinculación")
+            root.geometry("550x650")
+            
+            # Create QR code display
+            tk.Label(root, text="Escanea este QR con tu celular", font=('Arial', 14, 'bold')).pack(pady=10)
+            
+            try:
+                # Load and display QR code image
+                from PIL import Image, ImageTk
+                qr_image = Image.open(qr_path)
+                qr_photo = ImageTk.PhotoImage(qr_image)
+                
+                qr_label = tk.Label(root, image=qr_photo)
+                qr_label.image = qr_photo  # Keep reference
+                qr_label.pack(pady=10)
+                
+            except Exception as e:
+                logger.error(f"Failed to load QR image: {e}")
+                tk.Label(root, text="Error al cargar QR code", fg='red').pack()
+            
+            # Instructions
+            instructions = (
+                "1. Abre la app ByeBut en tu celular\n"
+                "2. Ve a 'Agregar dispositivo'\n"
+                "3. Selecciona 'Escanear QR'\n"
+                "4. Apunta tu cámara a este código"
+            )
+            tk.Label(root, text=instructions, justify=tk.LEFT, font=('Arial', 10)).pack(pady=10)
+            
+            # Manual code fallback
+            if self.agent.registration_code:
+                tk.Label(root, text="O ingresa este código manualmente:", font=('Arial', 10, 'bold')).pack(pady=5)
+                code_label = tk.Label(root, text=self.agent.registration_code, 
+                                     font=('Arial', 20, 'bold'), fg='#0078d4')
+                code_label.pack(pady=5)
+                
+                def copy_code():
+                    root.clipboard_clear()
+                    root.clipboard_append(self.agent.registration_code)
+                    messagebox.showinfo("Copiado", "Código copiado al portapapeles")
+                
+                tk.Button(root, text="Copiar Código", command=copy_code).pack(pady=5)
+            
+            # Close button
+            tk.Button(root, text="Cerrar", command=root.destroy, width=15).pack(pady=20)
             
             root.mainloop()
         

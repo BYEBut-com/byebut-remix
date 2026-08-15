@@ -1099,8 +1099,8 @@ mod tests {
         let context2 = agent.build_context("tenant1", "device1", AutonomyLevel::Full, WebFilterAgent::now_ms()).await;
         
         // Context should be identical (cached)
-        assert_eq!(context1.device_id, context2.device_id);
-        assert_eq!(context1.tenant_id, context2.tenant_id);
+        assert_eq!(context1._device_id, context2._device_id);
+        assert_eq!(context1._tenant_id, context2._tenant_id);
     }
 
     #[tokio::test]

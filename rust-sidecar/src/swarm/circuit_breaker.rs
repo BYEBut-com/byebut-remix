@@ -378,7 +378,7 @@ mod tests {
         assert_eq!(breaker.get_state().await, CircuitState::Open);
         
         // Wait for cooldown (set to 0 for test)
-        let _config = breaker.config.clone();
+        let mut _config = breaker.config.clone();
         _config.cooldown_seconds = 0;
         
         // Force transition to HalfOpen by manipulating state
