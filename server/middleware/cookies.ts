@@ -29,6 +29,13 @@ const DEFAULT_COOKIE_OPTIONS: CookieOptions = {
 };
 
 /**
+ * Get secure flag based on current environment
+ */
+function getSecureFlag(): boolean {
+  return process.env.NODE_ENV === 'production';
+}
+
+/**
  * Set authentication cookies
  */
 export function setAuthCookies(
@@ -37,7 +44,11 @@ export function setAuthCookies(
   refreshToken: string,
   options?: Partial<CookieOptions>
 ): void {
-  const cookieOptions = { ...DEFAULT_COOKIE_OPTIONS, ...options };
+  const cookieOptions = { 
+    ...DEFAULT_COOKIE_OPTIONS, 
+    secure: getSecureFlag(), // Evaluate dynamically
+    ...options 
+  };
 
   // Set access token cookie
   res.cookie('access_token', accessToken, {
