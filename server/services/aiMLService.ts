@@ -785,10 +785,10 @@ class RecommendationSystem {
         items.push(...this.generateContentRecommendations(profile));
         break;
       case 'upgrade':
-        items.push(...this.generateUpgradeRecommendations(userId, profile));
+        items.push(...(await this.generateUpgradeRecommendations(userId, profile)));
         break;
       case 'retention':
-        items.push(...this.generateRetentionRecommendations(userId, profile));
+        items.push(...(await this.generateRetentionRecommendations(userId, profile)));
         break;
     }
 

@@ -15,7 +15,7 @@ import {
   checkLockoutStatus,
   getAttemptsRemaining,
 } from '../services/verificationCodeService.js';
-import { sendVerificationEmail } from '../services/emailService.js';
+import { sendEmail } from '../services/emailService.js';
 
 const router = Router();
 
@@ -88,16 +88,15 @@ router.post('/generate', async (req: Request, res: Response) => {
     }
 
     // Send email with verification code
-    const emailResult = await sendVerificationEmail({
+    const emailResult = await sendEmail({
       to: email,
-      code: codeResult.code,
-      purpose,
-      recipientName,
-      childName,
+      subject: `Código de verificación - ${purpose}`,
+      text: `Tu código de verificación es: ${codeResult.code}`,
+      html: `<p>Tu código de verificación es: <strong>${codeResult.code}</strong></p>`,
     });
 
-    if (!emailResult.success) {
-      console.error('[Verification] Failed to send email:', emailResult.error);
+    if (!emailResult) {
+      console.error('[Verification] Failed to send email');
       return res.status(500).json({
         success: false,
         error: 'Failed to send verification email',

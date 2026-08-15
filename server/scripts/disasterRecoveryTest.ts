@@ -7,7 +7,7 @@
 
 import DatabaseBackup from './databaseBackup.js';
 import { createClient } from '@supabase/supabase-js';
-import { logger } from '../utils/logger.js';
+import { logger } from '../services/logger.js';
 
 interface TestResult {
   testName: string;

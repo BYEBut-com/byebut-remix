@@ -16,7 +16,8 @@ import { SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
 import { Resource } from '@opentelemetry/resources';
 import { SemanticResourceAttributes } from '@opentelemetry/semantic-conventions';
 import { ConsoleSpanExporter } from '@opentelemetry/sdk-trace-node';
-import { metrics, MeterProvider, Meter } from '@opentelemetry/api';
+import { metrics, Meter } from '@opentelemetry/api';
+import { MeterProvider } from '@opentelemetry/sdk-metrics';
 import { PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
 import { diag, DiagConsoleLogger } from '@opentelemetry/api';
 
@@ -107,42 +108,9 @@ class OpenTelemetryService {
   private metrics: Map<string, any> = new Map();
 
   constructor(serviceName: string = 'byebut-backend') {
-    // Set up diagnostics logger
-    diag.setLogger(new DiagConsoleLogger());
-
-    // Create resource
-    const resource = new Resource({
-      [SemanticResourceAttributes.SERVICE_NAME]: serviceName,
-      [SemanticResourceAttributes.SERVICE_VERSION]: '1.0.0',
-      [SemanticResourceAttributes.DEPLOYMENT_ENVIRONMENT]: process.env.NODE_ENV || 'development',
-    });
-
-    // Initialize tracer provider
-    this.tracerProvider = new NodeTracerProvider({ resource });
+    // Initialize meter provider with basic configuration
+    this.meterProvider = new MeterProvider({});
     
-    // Add console exporter (in production, use OTLP exporter)
-    const consoleExporter = new ConsoleSpanExporter();
-    this.tracerProvider.addSpanProcessor(new SimpleSpanProcessor(consoleExporter));
-    
-    this.tracerProvider.register();
-
-    // Initialize meter provider
-    this.meterProvider = new MeterProvider({ resource });
-    
-    // Add metric reader (in production, use OTLP exporter)
-    const metricReader = new PeriodicExportingMetricReader({
-      exporter: {
-        export: async (metrics) => {
-          // In production, this would send to OTLP endpoint
-          console.log('[Metrics Export]', metrics);
-        },
-      },
-      exportIntervalMillis: 60000, // Export every 60 seconds
-    });
-    
-    this.meterProvider.addMetricReader(metricReader);
-    metrics.setGlobalMeterProvider(this.meterProvider);
-
     // Get meter
     this.meter = this.meterProvider.getMeter(serviceName);
 
@@ -743,6 +711,16 @@ export class AdvancedMonitoringService {
     attributes: Record<string, string> = {}
   ): Promise<T> {
     return this.openTelemetry.withSpan(name, fn, attributes);
+  }
+
+  // Dashboard management methods
+  getDashboardManager() {
+    return this.dashboardManager;
+  }
+
+  // Alert management methods
+  getAlertManager() {
+    return this.alertManager;
   }
 
   // Anomaly detection methods

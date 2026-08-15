@@ -112,7 +112,7 @@ router.put('/dashboards/:id', (req, res) => {
     const { id } = req.params;
     const updates = req.body;
 
-    const dashboard = advancedMonitoring.dashboardManager.updateDashboard(id, updates);
+    const dashboard = advancedMonitoring.getDashboardManager().updateDashboard(id, updates);
 
     if (!dashboard) {
       return res.status(404).json({
@@ -141,7 +141,7 @@ router.put('/dashboards/:id', (req, res) => {
 router.delete('/dashboards/:id', (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = advancedMonitoring.dashboardManager.deleteDashboard(id);
+    const deleted = advancedMonitoring.getDashboardManager().deleteDashboard(id);
 
     if (!deleted) {
       return res.status(404).json({
@@ -253,7 +253,7 @@ router.put('/alerts/:id', (req, res) => {
     const { id } = req.params;
     const updates = req.body;
 
-    const alert = advancedMonitoring.alertManager.updateAlertRule(id, updates);
+    const alert = advancedMonitoring.getAlertManager().updateAlertRule(id, updates);
 
     if (!alert) {
       return res.status(404).json({
@@ -282,7 +282,7 @@ router.put('/alerts/:id', (req, res) => {
 router.delete('/alerts/:id', (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = advancedMonitoring.alertManager.deleteAlertRule(id);
+    const deleted = advancedMonitoring.getAlertManager().deleteAlertRule(id);
 
     if (!deleted) {
       return res.status(404).json({

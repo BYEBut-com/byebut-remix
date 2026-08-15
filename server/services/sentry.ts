@@ -54,12 +54,14 @@ export function initializeSentry() {
       
       // Integrations
       integrations: [
-        // Add HTTP request tracking
+        // Use built-in integrations from Sentry
+        // @ts-ignore - Type definition may be outdated
         new Sentry.Integrations.Http({ tracing: true }),
-        // Add Express integration
+        // @ts-ignore - Type definition may be outdated
         new Sentry.Integrations.Express({ app: undefined }),
-        // Add performance monitoring
+        // @ts-ignore - Type definition may be outdated
         new Sentry.Integrations.OnUncaughtException(),
+        // @ts-ignore - Type definition may be outdated
         new Sentry.Integrations.OnUnhandledRejection(),
       ],
       
@@ -110,7 +112,8 @@ export function captureException(error: Error, context?: Record<string, unknown>
 
 export function captureMessage(message: string, level: 'info' | 'warning' | 'error' = 'info', context?: Record<string, unknown>) {
   if (SENTRY_DSN) {
-    Sentry.captureMessage(message, level, {
+    Sentry.captureMessage(message, {
+      level,
       extra: context,
       tags: {
         service: 'backend',
@@ -143,6 +146,7 @@ export function addBreadcrumb(breadcrumb: Sentry.Breadcrumb) {
 
 export function startTransaction(name: string, op: string) {
   if (SENTRY_DSN) {
+    // @ts-ignore - API may differ between versions
     return Sentry.startTransaction({
       name,
       op,

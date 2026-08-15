@@ -9,15 +9,15 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { logger } from '../services/logger.js';
 
 interface WebSocketMessage {
-  type: 'message' | 'typing' | 'read_receipt' | 'presence';
-  conversation_id: string;
+  type: 'message' | 'typing' | 'read_receipt' | 'presence' | 'storage_migration';
+  conversation_id?: string;
   user_id: string;
   data: any;
 }
 
 interface ClientInfo {
   userId: string;
-  conversationId: string;
+  conversationId?: string;
   ws: WebSocket;
 }
 
@@ -34,10 +34,21 @@ class FamilyChatWebSocket {
   private setupServer() {
     this.wss.on('connection', (ws: WebSocket, req) => {
       const clientId = `client_${++this.clientIdCounter}`;
+
+      // Initialize client placeholder
+      this.clients.set(clientId, { userId: '', ws });
       
       ws.on('message', (data: string) => {
         try {
           const message: WebSocketMessage = JSON.parse(data);
+          // Register user ID if provided
+          if (message.user_id) {
+            const existing = this.clients.get(clientId);
+            if (existing) {
+              existing.userId = message.user_id;
+              if (message.conversation_id) existing.conversationId = message.conversation_id;
+            }
+          }
           this.handleMessage(clientId, message);
         } catch (error) {
           logger.error('WebSocket message parse error', { error, clientId });
@@ -84,7 +95,7 @@ class FamilyChatWebSocket {
 
   private handleNewMessage(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
-    if (!client) return;
+    if (!client || !message.conversation_id) return;
 
     // Store client info
     this.clients.set(clientId, {
@@ -104,7 +115,7 @@ class FamilyChatWebSocket {
 
   private handleTypingIndicator(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
-    if (!client) return;
+    if (!client || !message.conversation_id) return;
 
     this.broadcastToConversation(message.conversation_id, {
       type: 'typing',
@@ -115,7 +126,7 @@ class FamilyChatWebSocket {
 
   private handleReadReceipt(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
-    if (!client) return;
+    if (!client || !message.conversation_id) return;
 
     this.broadcastToConversation(message.conversation_id, {
       type: 'read_receipt',
@@ -136,11 +147,13 @@ class FamilyChatWebSocket {
     });
 
     // Broadcast presence to conversation
-    this.broadcastToConversation(message.conversation_id, {
-      type: 'presence',
-      user_id: message.user_id,
-      status: message.data.status || 'online'
-    }, clientId);
+    if (message.conversation_id) {
+      this.broadcastToConversation(message.conversation_id, {
+        type: 'presence',
+        user_id: message.user_id,
+        status: message.data.status || 'online'
+      }, clientId);
+    }
   }
 
   private broadcastToConversation(conversationId: string, data: any, excludeClientId?: string) {
@@ -155,15 +168,36 @@ class FamilyChatWebSocket {
     });
   }
 
+  /**
+   * Envía una señal o comando directamente a los sockets conectados de un usuario específico.
+   * Retorna true si al menos un socket abierto recibió la señal.
+   */
+  public sendToUser(userId: string, payload: any): boolean {
+    const message = JSON.stringify(payload);
+    let sentCount = 0;
+
+    this.clients.forEach((client) => {
+      if (client.userId === userId && client.ws.readyState === WebSocket.OPEN) {
+        client.ws.send(message);
+        sentCount++;
+      }
+    });
+
+    logger.info(`[WebSocket] Envíada señal a usuario ${userId}: ${sentCount} sockets receptores.`);
+    return sentCount > 0;
+  }
+
   private handleDisconnect(clientId: string) {
     const client = this.clients.get(clientId);
     if (client) {
       // Broadcast user offline to conversation
-      this.broadcastToConversation(client.conversationId, {
-        type: 'presence',
-        user_id: client.userId,
-        status: 'offline'
-      });
+      if (client.conversationId) {
+        this.broadcastToConversation(client.conversationId, {
+          type: 'presence',
+          user_id: client.userId,
+          status: 'offline'
+        });
+      }
 
       this.clients.delete(clientId);
       logger.info('WebSocket client disconnected', { clientId, userId: client.userId });

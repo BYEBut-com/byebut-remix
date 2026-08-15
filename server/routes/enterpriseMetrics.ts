@@ -16,8 +16,10 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler, NotFoundError, UnauthorizedError } from '../middleware/errorHandler.js';
 import { logger } from '../services/logger.js';
+import { redisCache } from '../services/redisCache.js';
 
 const router = express.Router();
+const METRICS_CACHE_TTL = 300; // 5 minutos TTL
 
 /**
  * GET /api/enterprise-metrics/:organizationId/wellbeing
@@ -40,6 +42,13 @@ router.get(
 
     if (memberError || !member) {
       throw new UnauthorizedError('You do not have access to this organization');
+    }
+
+    // Try cache hit
+    const cacheKey = `enterprise:${organizationId}:wellbeing`;
+    const cachedData = await redisCache.get(cacheKey);
+    if (cachedData) {
+      return res.status(200).json(cachedData);
     }
 
     // Get organization metrics
@@ -70,7 +79,7 @@ router.get(
       ? Math.round((wellbeingMetrics.avgWellbeingScore / metrics.length) * 10) / 10 
       : 0;
 
-    res.status(200).json({
+    const responsePayload = {
       organization_id: organizationId,
       activeFocusHours: wellbeingMetrics.totalFocusHours || 0,
       ergonomicPausasCompleted: wellbeingMetrics.totalErgonomicPausas || 0,
@@ -78,7 +87,10 @@ router.get(
       totalEmployees: wellbeingMetrics.totalEmployees || 0,
       burnoutReductionRate: 0, // Calculated from historical data
       historicalData: metrics || [],
-    });
+    };
+
+    await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
+    res.status(200).json(responsePayload);
   })
 );
 
@@ -103,6 +115,13 @@ router.get(
 
     if (memberError || !member) {
       throw new UnauthorizedError('You do not have access to this organization');
+    }
+
+    // Try cache hit
+    const cacheKey = `enterprise:${organizationId}:burnout`;
+    const cachedData = await redisCache.get(cacheKey);
+    if (cachedData) {
+      return res.status(200).json(cachedData);
     }
 
     // Get organization metrics for burnout risk calculation
@@ -134,7 +153,7 @@ router.get(
 
     const riskLevel = burnoutRisk < 30 ? 'low' : burnoutRisk < 60 ? 'medium' : 'high';
 
-    res.status(200).json({
+    const responsePayload = {
       organization_id: organizationId,
       burnoutRisk: Math.round(burnoutRisk),
       riskLevel,
@@ -147,7 +166,10 @@ router.get(
         'Review stress management programs'
       ] : [],
       historicalData: metrics || [],
-    });
+    };
+
+    await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
+    res.status(200).json(responsePayload);
   })
 );
 
@@ -172,6 +194,13 @@ router.get(
 
     if (memberError || !member) {
       throw new UnauthorizedError('You do not have access to this organization');
+    }
+
+    // Try cache hit
+    const cacheKey = `enterprise:${organizationId}:esg`;
+    const cachedData = await redisCache.get(cacheKey);
+    if (cachedData) {
+      return res.status(200).json(cachedData);
     }
 
     // Get ESG reports
@@ -200,7 +229,7 @@ router.get(
 
     const totalCarbonCredits = carbonCredits?.total_credits || 0;
 
-    res.status(200).json({
+    const responsePayload = {
       organization_id: organizationId,
       eScore: latestReport?.e_score || 75,
       sScore: latestReport?.s_score || 80,
@@ -210,7 +239,10 @@ router.get(
       co2Avoided: latestReport?.co2_avoided_tons || 0,
       lastReportDate: latestReport?.report_date || null,
       historicalData: reports || [],
-    });
+    };
+
+    await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
+    res.status(200).json(responsePayload);
   })
 );
 
@@ -237,6 +269,13 @@ router.get(
       throw new UnauthorizedError('You do not have access to this organization');
     }
 
+    // Try cache hit
+    const cacheKey = `enterprise:${organizationId}:compliance`;
+    const cachedData = await redisCache.get(cacheKey);
+    if (cachedData) {
+      return res.status(200).json(cachedData);
+    }
+
     // Get compliance data from organization metrics
     const { data: metrics, error: metricsError } = await supabaseAdmin
       .from('organization_metrics')
@@ -252,7 +291,7 @@ router.get(
 
     const latestMetrics = metrics?.[0];
 
-    res.status(200).json({
+    const responsePayload = {
       organization_id: organizationId,
       complianceIndex: latestMetrics?.compliance_score || 95,
       dataRetentionCompliance: latestMetrics?.data_retention_compliance || true,
@@ -261,7 +300,10 @@ router.get(
       lastAuditDate: latestMetrics?.last_audit_date || null,
       openIssues: latestMetrics?.open_compliance_issues || 0,
       resolvedIssues: latestMetrics?.resolved_compliance_issues || 0,
-    });
+    };
+
+    await redisCache.set(cacheKey, responsePayload, METRICS_CACHE_TTL);
+    res.status(200).json(responsePayload);
   })
 );
 

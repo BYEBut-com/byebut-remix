@@ -17,7 +17,7 @@
  */
 
 import { supabaseAdmin } from './supabaseClient.js';
-import { sendDunningNotificationEmail } from './emailService.js';
+import { sendEmail } from './emailService.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -124,11 +124,10 @@ export async function initializeDunningState(
     console.log(`[Dunning] ✅ Initialized dunning state for subscription ${event.subscriptionId}`);
     
     // Send immediate notification to user
-    await sendDunningNotificationEmail(event.userId, 'first_failure', {
-      subscriptionId: event.subscriptionId,
-      amount: event.amount,
-      currency: event.currency,
-      nextRetryDate: retrySchedule[0].scheduledDate,
+    await sendEmail({
+      to: event.userId,
+      subject: 'Payment Failed - First Attempt',
+      text: `Your payment of ${event.amount} failed. We will retry automatically.`,
     });
 
     return mapDbToDunningState(data);
@@ -225,8 +224,10 @@ export async function updateDunningAfterRetry(
         
         // Send final notification
         const userId = currentState.user_id;
-        await sendDunningNotificationEmail(userId, 'final_failure', {
-          subscriptionId,
+        await sendEmail({
+          to: userId,
+          subject: 'Subscription Cancelled - Payment Failed',
+          text: `Your subscription has been cancelled due to repeated payment failures.`,
         });
 
         return mapDbToDunningState({ ...currentState, status: 'dunning_expired', next_retry_date: null });
@@ -253,10 +254,10 @@ export async function updateDunningAfterRetry(
         
         // Send retry notification
         const userId = currentState.user_id;
-        await sendDunningNotificationEmail(userId, 'retry_scheduled', {
-          subscriptionId,
-          nextRetryDate,
-          attemptNumber: nextAttempt.attemptNumber,
+        await sendEmail({
+          to: userId,
+          subject: 'Payment Retry Scheduled',
+          text: `Your payment will be retried on ${nextRetryDate}.`,
         });
 
         return mapDbToDunningState({ 

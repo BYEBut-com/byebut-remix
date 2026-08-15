@@ -6,8 +6,20 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import DatabaseBackup from './databaseBackup.js';
 
 // Mock dependencies
-vi.mock('fs');
-vi.mock('child_process');
+vi.mock('fs', () => ({
+  default: {
+    existsSync: vi.fn(),
+    mkdirSync: vi.fn(),
+    statSync: vi.fn(),
+    readdirSync: vi.fn(),
+    unlinkSync: vi.fn(),
+    readFileSync: vi.fn(),
+  },
+}));
+
+vi.mock('child_process', () => ({
+  exec: vi.fn(),
+}));
 
 describe('Database Backup', () => {
   let backup: DatabaseBackup;
@@ -26,10 +38,6 @@ describe('Database Backup', () => {
     };
 
     mockExec = vi.fn();
-
-    // Mock fs and child_process
-    (await import('fs')).default = mockFs;
-    (await import('child_process')).default = { exec: mockExec };
 
     backup = new DatabaseBackup({
       supabaseUrl: 'https://test.supabase.co',

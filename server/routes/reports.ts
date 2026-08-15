@@ -19,6 +19,22 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateBody, validateParams, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
+import {
+  getReleasedMoneyReport,
+  getAccountMoneyReport,
+  getAllTransactionsReport,
+  getSplitPaymentsReport,
+  reconcilePaymentsWithAccountMoney,
+  getFinancialMetrics,
+  getPaymentPerformanceMetrics,
+  exportAccountMoneyReportToCSV,
+  exportReleasedMoneyReportToCSV,
+  generateDailyReports,
+  getHistoricalReports,
+  getCachedReport,
+  cacheReport,
+  cleanExpiredReportCache,
+} from '../services/reports.js';
 
 const router = express.Router();
 
@@ -492,5 +508,494 @@ async function generateCustomReport(config: any, userId: string): Promise<any> {
     generated_at: new Date().toISOString(),
   };
 }
+
+// ─── Mercado Pago Financial Reports Endpoints ───────────────────────────────
+
+/**
+ * GET /api/reports/financial/released-money
+ * Get released money report (composición del saldo disponible)
+ */
+router.get(
+  '/financial/released-money',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      // Check cache first
+      const cached = await getCachedReport('released_money', {
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      });
+
+      if (cached) {
+        return res.status(200).json({
+          success: true,
+          cached: true,
+          report: cached,
+        });
+      }
+
+      const report = await getReleasedMoneyReport({
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      });
+
+      // Cache the result
+      await cacheReport('released_money', {
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      }, report);
+
+      res.status(200).json({
+        success: true,
+        cached: false,
+        report,
+      });
+    } catch (error) {
+      console.error('[Reports] Error fetching released money report:', error);
+      res.status(500).json({
+        error: 'REPORT_FETCH_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to fetch released money report',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/account-money
+ * Get account money report (transacciones que afectaron el saldo)
+ */
+router.get(
+  '/financial/account-money',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      // Check cache first
+      const cached = await getCachedReport('account_money', {
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      });
+
+      if (cached) {
+        return res.status(200).json({
+          success: true,
+          cached: true,
+          report: cached,
+        });
+      }
+
+      const report = await getAccountMoneyReport({
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      });
+
+      // Cache the result
+      await cacheReport('account_money', {
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      }, report);
+
+      res.status(200).json({
+        success: true,
+        cached: false,
+        report,
+      });
+    } catch (error) {
+      console.error('[Reports] Error fetching account money report:', error);
+      res.status(500).json({
+        error: 'REPORT_FETCH_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to fetch account money report',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/all-transactions
+ * Get all transactions report
+ */
+router.get(
+  '/financial/all-transactions',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      const report = await getAllTransactionsReport({
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      });
+
+      res.status(200).json({
+        success: true,
+        report,
+      });
+    } catch (error) {
+      console.error('[Reports] Error fetching all transactions report:', error);
+      res.status(500).json({
+        error: 'REPORT_FETCH_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to fetch all transactions report',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/split-payments
+ * Get split payments report (solo si aplica para partners)
+ */
+router.get(
+  '/financial/split-payments',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      const report = await getSplitPaymentsReport({
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+      });
+
+      res.status(200).json({
+        success: true,
+        report,
+      });
+    } catch (error) {
+      console.error('[Reports] Error fetching split payments report:', error);
+      res.status(500).json({
+        error: 'REPORT_FETCH_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to fetch split payments report',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/dashboard
+ * Get consolidated financial dashboard
+ */
+router.get(
+  '/financial/dashboard',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      const startDate = new Date(beginDate as string);
+      const endDateObj = new Date(endDate as string);
+
+      const [
+        releasedMoney,
+        accountMoney,
+        reconciliation,
+        financialMetrics,
+        paymentPerformance,
+      ] = await Promise.all([
+        getReleasedMoneyReport({
+          beginDate: beginDate as string,
+          endDate: endDate as string,
+        }),
+        getAccountMoneyReport({
+          beginDate: beginDate as string,
+          endDate: endDate as string,
+        }),
+        reconcilePaymentsWithAccountMoney(
+          beginDate as string,
+          endDate as string
+        ),
+        getFinancialMetrics(startDate, endDateObj),
+        getPaymentPerformanceMetrics(startDate, endDateObj),
+      ]);
+
+      res.status(200).json({
+        success: true,
+        dashboard: {
+          releasedMoney,
+          accountMoney,
+          reconciliation,
+          financialMetrics,
+          paymentPerformance,
+        },
+      });
+    } catch (error) {
+      console.error('[Reports] Error fetching financial dashboard:', error);
+      res.status(500).json({
+        error: 'DASHBOARD_FETCH_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to fetch financial dashboard',
+      });
+    }
+  })
+);
+
+/**
+ * POST /api/reports/financial/reconcile
+ * Reconcile payments with account money
+ */
+router.post(
+  '/financial/reconcile',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.body;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      const reconciliation = await reconcilePaymentsWithAccountMoney(
+        beginDate,
+        endDate
+      );
+
+      res.status(200).json({
+        success: true,
+        reconciliation,
+      });
+    } catch (error) {
+      console.error('[Reports] Error reconciling payments:', error);
+      res.status(500).json({
+        error: 'RECONCILIATION_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to reconcile payments',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/metrics
+ * Get financial metrics for a period
+ */
+router.get(
+  '/financial/metrics',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      const startDate = new Date(beginDate as string);
+      const endDateObj = new Date(endDate as string);
+
+      const metrics = await getFinancialMetrics(startDate, endDateObj);
+
+      res.status(200).json({
+        success: true,
+        metrics,
+      });
+    } catch (error) {
+      console.error('[Reports] Error calculating financial metrics:', error);
+      res.status(500).json({
+        error: 'METRICS_CALCULATION_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to calculate financial metrics',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/export/account-money
+ * Export account money report to CSV
+ */
+router.get(
+  '/financial/export/account-money',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      const { csv, filename } = await exportAccountMoneyReportToCSV(
+        beginDate as string,
+        endDate as string
+      );
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(csv);
+    } catch (error) {
+      console.error('[Reports] Error exporting account money report:', error);
+      res.status(500).json({
+        error: 'EXPORT_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to export report',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/export/released-money
+ * Export released money report to CSV
+ */
+router.get(
+  '/financial/export/released-money',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { beginDate, endDate } = req.query;
+
+      if (!beginDate || !endDate) {
+        return res.status(400).json({
+          error: 'VALIDATION_ERROR',
+          message: 'beginDate and endDate are required (ISO 8601 format)',
+        });
+      }
+
+      const { csv, filename } = await exportReleasedMoneyReportToCSV(
+        beginDate as string,
+        endDate as string
+      );
+
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.send(csv);
+    } catch (error) {
+      console.error('[Reports] Error exporting released money report:', error);
+      res.status(500).json({
+        error: 'EXPORT_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to export report',
+      });
+    }
+  })
+);
+
+/**
+ * POST /api/reports/financial/generate-daily
+ * Generate daily reports (admin only)
+ */
+router.post(
+  '/financial/generate-daily',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Verify admin role
+      if (req.user?.role !== 'admin') {
+        return res.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Only admins can generate daily reports',
+        });
+      }
+
+      const result = await generateDailyReports();
+
+      res.status(200).json({
+        success: true,
+        ...result,
+      });
+    } catch (error) {
+      console.error('[Reports] Error generating daily reports:', error);
+      res.status(500).json({
+        error: 'DAILY_REPORTS_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to generate daily reports',
+      });
+    }
+  })
+);
+
+/**
+ * GET /api/reports/financial/historical
+ * Get historical reports
+ */
+router.get(
+  '/financial/historical',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const { reportType, beginDate, endDate, limit } = req.query;
+
+      const reports = await getHistoricalReports({
+        reportType: reportType as string,
+        beginDate: beginDate as string,
+        endDate: endDate as string,
+        limit: limit ? parseInt(limit as string) : undefined,
+      });
+
+      res.status(200).json({
+        success: true,
+        reports,
+        total: reports.length,
+      });
+    } catch (error) {
+      console.error('[Reports] Error fetching historical reports:', error);
+      res.status(500).json({
+        error: 'HISTORICAL_REPORTS_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to fetch historical reports',
+      });
+    }
+  })
+);
+
+/**
+ * POST /api/reports/financial/clean-cache
+ * Clean expired report cache (admin only)
+ */
+router.post(
+  '/financial/clean-cache',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      // Verify admin role
+      if (req.user?.role !== 'admin') {
+        return res.status(403).json({
+          error: 'FORBIDDEN',
+          message: 'Only admins can clean cache',
+        });
+      }
+
+      await cleanExpiredReportCache();
+
+      res.status(200).json({
+        success: true,
+        message: 'Expired cache cleaned successfully',
+      });
+    } catch (error) {
+      console.error('[Reports] Error cleaning cache:', error);
+      res.status(500).json({
+        error: 'CACHE_CLEAN_FAILED',
+        message: error instanceof Error ? error.message : 'Failed to clean cache',
+      });
+    }
+  })
+);
 
 export default router;

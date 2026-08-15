@@ -15,6 +15,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler, NotFoundError } from '../middleware/errorHandler.js';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { getWebSocketServer } from '../services/websocketServer.js';
 
 const router = express.Router();
 
@@ -100,25 +101,37 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const user = req.user as any;
     const { from, to, user_id } = req.body;
-    
+    const targetUserId = user_id || user.id;
+
     try {
-      // Initiate migration process
-      // In production, this would:
-      // 1. Fetch all user data from cloud
-      // 2. Package it for local storage
-      // 3. Send to device via WebSocket
-      // 4. Wait for confirmation
-      // 5. Update storage mode
-      
-      logger.info(`[Storage] Migration initiated: ${from} → ${to} for user ${user_id}`);
-      
-      // For now, return success (migration would happen in background)
+      logger.info(`[Storage] Migration initiated: ${from} → ${to} for user ${targetUserId}`);
+
+      // Emit real-time WebSocket signal to connected Device Agent
+      const wsServer = getWebSocketServer();
+      let wsNotified = false;
+
+      if (wsServer) {
+        wsNotified = wsServer.sendToUser(targetUserId, {
+          type: 'storage_migration',
+          command: 'STORAGE_MIGRATION_COMMAND',
+          user_id: targetUserId,
+          payload: {
+            from: from || 'cloud',
+            to: to || 'local',
+            timestamp: new Date().toISOString(),
+          },
+        });
+      } else {
+        logger.warn('[Storage] WebSocket server not active; signal not sent via WS');
+      }
+
       return res.json({
         success: true,
         message: 'Migration initiated',
-        from,
-        to,
+        from: from || 'cloud',
+        to: to || 'local',
         progress: 0,
+        websocket_notified: wsNotified,
       });
     } catch (err) {
       logger.error('[Storage] Error initiating migration:', err);
