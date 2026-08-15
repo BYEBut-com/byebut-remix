@@ -11,4 +11,4 @@ pub use llm_client::{
     GenerationParams, GenerationResult, ToolDefinition, ToolCall,
     CodeAnalysis, LLMConfig, StreamingChunk, TokenUsage
 };
-pub use rag_system::{RAGSystem, RAGConfig, RetrievalResult, DocumentEmbedding, EmbeddingStats};
+pub use rag_system::{RAGSystem, RAGConfig, RetrievalResult, EmbeddingStats, KnowledgeDocument, KnowledgeBase};

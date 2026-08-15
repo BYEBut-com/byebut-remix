@@ -1,0 +1,119 @@
+{
+  "documents": [
+    {
+      "id": "doc_001",
+      "title": "Guía de reducción de tiempo de pantallas para niños 6-12 años",
+      "content": "Para niños de 6-12 años, se recomienda limitar el tiempo de pantallas a 1-2 horas diarias de contenido educativo. Establecer reglas claras: no pantallas durante comidas, 1 hora antes de dormir, y siempre en áreas comunes de la casa. Fomentar actividades alternativas como deportes, lectura, y juegos al aire libre. Los padres deben dar ejemplo con su propio uso de tecnología.",
+      "category": "familia",
+      "target_age": "6-12",
+      "tags": ["pantallas", "limites", "niños", "reglas"],
+      "context": "familia"
+    },
+    {
+      "id": "doc_002",
+      "title": "Gestión saludable de tecnología para adolescentes 13-18 años",
+      "content": "Adolescentes de 13-18 años necesitan más autonomía pero con supervisión. Establecer límites de tiempo durante la semana (2-3 horas) pero ser más flexibles los fines de semana. Discutir juntos sobre contenido apropiado y privacidad. Enseñar sobre cyberbullying, sexting, y seguridad online. Mantener comunicación abierta sin juicios. Considerar herramientas de control parental con consentimiento del adolescente.",
+      "category": "familia",
+      "target_age": "13-18",
+      "tags": ["adolescentes", "autonomia", "seguridad", "comunicacion"],
+      "context": "familia"
+    },
+    {
+      "id": "doc_003",
+      "title": "Hábitos de sueño y tecnología: Guía para familias",
+      "content": "La luz azul de pantallas afecta la producción de melatonina, dificultando el sueño. Recomendación: apagar todas las pantallas 1-2 horas antes de dormir. Modo noche activado después de las 8 PM. No tener dispositivos en el dormitorio. Crear rutina relajante antes de dormir: lectura, música suave, conversación familiar. Los niños necesitan 9-11 horas de sueño, adolescentes 8-10 horas.",
+      "category": "familia",
+      "target_age": "all",
+      "tags": ["sueño", "luz_azul", "melatonina", "rutinas"],
+      "context": "familia"
+    },
+    {
+      "id": "doc_004",
+      "title": "Aulas digitales: Estrategias para maestros contra distracciones",
+      "content": "Maestros enfrentan el desafío de competir con smartphones por atención de estudiantes. Estrategias efectivas: zonas sin tecnología en el aula, pausas digitales programadas cada 45 minutos, integrar tecnología educativa de forma controlada, usar gamificación que involucre participación activa, establecer reglas claras desde el primer día, involucrar a padres en el proceso, modelar comportamiento responsable (maestros sin celulares durante clase). Implementar sistema de puntos por participación sin dispositivos.",
+      "category": "educacion",
+      "target_age": "all",
+      "tags": ["maestros", "aulas", "distracciones", "educacion"],
+      "context": "escuela"
+    },
+    {
+      "id": "doc_005",
+      "title": "Políticas institucionales de tecnología para escuelas",
+      "content": "Escuelas necesitan políticas claras de uso de tecnología: horarios específicos para uso de dispositivos, protocolos de infracciones, programas de educación digital para estudiantes, formación para docentes en integración tecnológica, sistemas de monitoreo no invasivos, colaboración con padres en implementación, revisión periódica de políticas basada en datos. Las políticas deben ser consistentes pero flexibles según edad y nivel educativo. Documentar éxitos y ajustar según resultados.",
+      "category": "educacion",
+      "target_age": "all",
+      "tags": ["politicas", "escuela", "administracion", "protocolos"],
+      "context": "escuela"
+    },
+    {
+      "id": "doc_006",
+      "title": "Empresas de software: Gestión de productividad en ambiente tecnológico",
+      "content": "Empresas de software como Microsoft, Google, MercadoLibre tienen programadores que trabajan 8+ horas en computadoras. El riesgo es distracción en la misma herramienta de trabajo. Estrategias: monitoreo productivo de uso de navegadores durante horas de trabajo, bloqueo de sitios de distracción en devices corporativos, pausas programadas de 'focus time' vs 'break time', herramientas de desarrollo integradas que limitan multitasking, ambientes de trabajo sin notificaciones de redes sociales, KPIs de productividad basados en código entregado vs tiempo en pantalla. La empresa tiene control sobre los dispositivos corporativos.",
+      "category": "empresa_software",
+      "target_age": "all",
+      "tags": ["software", "programadores", "productividad", "dispositivos_corporativos"],
+      "context": "empresa"
+    },
+    {
+      "id": "doc_007",
+      "title": "Trabajo remoto: Gestión de dispositivos corporativos en casa",
+      "content": "Empresas que brindan laptops corporativas para trabajo remoto (Antel, Vodafone, etc.) tienen control sobre los dispositivos. Estrategias: instalación de software de monitoreo productivo en laptops corporativas, bloqueo de sitios de distracción durante horario laboral, VPNs que filtran tráfico no laboral, protocolos claros de uso de device corporativo vs personal, herramientas de time tracking que distinguen trabajo productivo vs navegación recreativa, incentivos por productividad sostenible en home office, derecho a desconexión fuera de horario. La laptop corporativa es para trabajo, no personal.",
+      "category": "empresa_remoto",
+      "target_age": "all",
+      "tags": ["remoto", "laptops_corporativas", "home_office", "monitoreo"],
+      "context": "empresa"
+    },
+    {
+      "id": "doc_008",
+      "title": "Oficinas corporativas con múltiples computadoras: Políticas de uso",
+      "content": "Empresas como BMW, Samsung, Nike con oficinas donde cada empleado tiene computadora corporativa. Estrategias: políticas de uso de devices corporativos solo para trabajo, software de monitoreo que reporta uso productivo vs distracción, días sin reuniones para trabajo profundo en computadoras, incentivos por entregas de calidad no tiempo en pantalla, formación en gestión de atención digital, líderes que modelan uso responsable de tecnología corporativa, áreas de trabajo sin redes sociales en devices corporativos. La empresa invierte en las computadoras, debe asegurar uso productivo.",
+      "category": "empresa_oficina",
+      "target_age": "all",
+      "tags": ["oficina", "computadoras_corporativas", "politicas", "productividad"],
+      "context": "empresa"
+    },
+    {
+      "id": "doc_009",
+      "title": "Call centers: Gestión de tecnología en dispositivos corporativos",
+      "content": "Call centers donde operadores usan computadoras corporativas para atender clientes. Estrategias: software de monitoreo productivo en devices corporativos, bloqueo de sitios de distracción durante llamadas, pausas programadas para uso personal de tecnología, incentivos por calidad de atención vs velocidad, protocolos claros de uso de sistema corporativo vs personal, entrenamiento en servicio al cliente con atención plena, monitoreo de multitasking destructivo en mismo device. La computadora corporativa es herramienta de trabajo, no entretenimiento.",
+      "category": "empresa_callcenter",
+      "target_age": "all",
+      "tags": ["call_center", "computadoras_corporativas", "atencion", "calidad"],
+      "context": "empresa"
+    },
+    {
+      "id": "doc_010",
+      "title": "Aseguradoras y servicios financieros: Control de tecnología en oficinas",
+      "content": "Aseguradoras y bancos con oficinas donde cada empleado tiene computadora corporativa para procesar datos sensibles. Estrategias: software de monitoreo productivo en devices corporativos, bloqueo de sitios no relacionados con trabajo financiero, protocolos de seguridad que limitan uso recreativo, formación en manejo responsable de datos y tecnología, auditorías de uso de tecnología corporativa, incentivos por procesamiento eficiente de solicitudes, ambiente donde la computadora es exclusivamente para trabajo financiero. Control estricto por sensibilidad de datos.",
+      "category": "empresa_financiera",
+      "target_age": "all",
+      "tags": ["aseguradora", "banco", "datos_sensibles", "seguridad"],
+      "context": "empresa"
+    },
+    {
+      "id": "doc_011",
+      "title": "RRHH y gestión de dispositivos corporativos: Estrategias para equipos saludables",
+      "content": "RRHH en empresas con múltiples computadoras debe gestionar uso de dispositivos corporativos: programas de educación digital para uso productivo de technology, software de monitoreo en devices corporativos (no invasivo), políticas de uso de laptop corporativa vs personal, métricas de productividad vs tiempo en distracción, workshops de gestión de atención digital, canales para reportar problemas de distracción en computadoras de trabajo, incentivos por productividad sostenible en dispositivos corporativos, formación para managers en liderazgo con balance tecnológico. La computadora corporativa es activo de la empresa.",
+      "category": "empresa_rrhh",
+      "target_age": "all",
+      "tags": ["rrhh", "dispositivos_corporativos", "productividad", "cultura"],
+      "context": "empresa"
+    },
+    {
+      "id": "doc_012",
+      "title": "Funcionarios públicos: Gestión de tecnología en dispositivos de gobierno",
+      "content": "Gobierno y servicios públicos donde funcionarios usan computadoras corporativas. Estrategias: software de monitoreo productivo en devices gubernamentales, bloqueo de sitios de distracción durante horario laboral, protocolos de uso de dispositivo oficial vs personal, formación en servicio ciudadano prioritario, sistemas de feedback ciudadanos sobre calidad de atención, monitoreo de tiempos de respuesta, incentivos por productividad sin distracciones en computadoras de trabajo. Liderazgo debe modelar uso responsable de tecnología gubernamental durante horario laboral. La computadora pública es para servicio público.",
+      "category": "gobierno",
+      "target_age": "all",
+      "tags": ["gobierno", "computadoras_publicas", "servicios", "funcionarios"],
+      "context": "gobierno"
+    }
+  ],
+  "metadata": {
+    "version": "3.0",
+    "last_updated": "2026-08-15",
+    "total_documents": 12,
+    "categories": ["familia", "educacion", "empresa_software", "empresa_remoto", "empresa_oficina", "empresa_callcenter", "empresa_financiera", "empresa_rrhh", "gobierno"],
+    "contexts": ["familia", "escuela", "empresa", "gobierno"]
+  }
+}
