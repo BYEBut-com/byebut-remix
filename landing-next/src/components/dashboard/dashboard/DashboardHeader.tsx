@@ -1,8 +1,15 @@
+'use client';
+
 import Logo from '../../brand/brand/Logo';
 import EnforcementLevelIndicator from '../EnforcementLevelIndicator';
 import SystemHealthIndicator from '../SystemHealthIndicator';
 import DashboardModeToggle from '../DashboardModeToggle';
-import { Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar, Crown } from 'lucide-react';
+import { 
+  Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, 
+  LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar, 
+  Crown, Layers
+} from 'lucide-react';
+import { useContextTheme } from '@/contexts/context-theme';
 
 type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
 type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
@@ -19,6 +26,7 @@ interface DashboardHeaderProps {
   onShowNotificationSettings?: () => void;
   onShowNativeSetup?: () => void;
   onShowSubscription?: () => void;
+  onOpenContextSelector?: () => void;
   activePanel?: PanelType;
   onPanelChange?: (panel: PanelType) => void;
   dashboardMode?: DashboardMode;
@@ -36,26 +44,53 @@ export default function DashboardHeader({
   onShowNotificationSettings = () => {},
   onShowNativeSetup = () => {},
   onShowSubscription = () => {},
+  onOpenContextSelector = () => {},
   activePanel = 'main',
   onPanelChange,
   dashboardMode = 'simple',
   onDashboardModeChange = () => {}
 }: DashboardHeaderProps) {
+  const { config } = useContextTheme();
+  const term = config.terminology;
+  const { palette, icon, label } = config.option;
+
   return (
-    <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 relative z-10">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        <div className="flex items-center gap-3 group cursor-pointer transition-transform hover:scale-105">
+    <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-3.5 relative z-10">
+      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        {/* Left: Logo + Greeting */}
+        <div className="flex items-center gap-3 group cursor-pointer transition-transform hover:scale-[1.02]">
           <Logo variant="icon" size="md" />
           <div>
-            <h1 className="text-lg font-bold text-white flex items-center gap-2">
+            <h1 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
               Hola, {userName}
-              {isRefreshing && <RefreshCw className="w-4 h-4 text-brand-orange-400 animate-spin" />}
+              {isRefreshing && <RefreshCw className="w-3.5 h-3.5 text-blue-400 animate-spin" />}
             </h1>
-            <p className="text-xs text-slate-500 group-hover:text-brand-teal-400 transition-colors">Panel de control familiar conectado</p>
+            <p className="text-xs text-slate-400 group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
+              <span>{icon}</span>
+              <span>{term.dashboardSubtitle}</span>
+            </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Right: Context Switcher + Mode + Panels + Actions */}
+        <div className="flex items-center gap-2.5 flex-wrap justify-end">
+          
+          {/* Prominent Context Selector Button */}
+          <button
+            onClick={onOpenContextSelector}
+            title="Cambiar entorno / contexto"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white transition-all cursor-pointer hover:scale-105 border"
+            style={{
+              background: `linear-gradient(135deg, ${palette.gradientFrom}40, ${palette.gradientTo}40)`,
+              borderColor: `${palette.primary}50`,
+              boxShadow: `0 0 12px ${palette.primary}20`,
+            }}
+          >
+            <span>{icon}</span>
+            <span className="hidden sm:inline">{label}</span>
+            <Layers className="w-3 h-3 text-slate-300 ml-0.5" />
+          </button>
+
           {/* Dashboard Mode Toggle */}
           {onDashboardModeChange && (
             <DashboardModeToggle 
@@ -66,14 +101,14 @@ export default function DashboardHeader({
 
           {/* Panel Navigation */}
           {onPanelChange && (
-            <div className="flex items-center gap-1 bg-slate-800/50 rounded-xl p-1 border border-slate-700">
+            <div className="flex items-center gap-0.5 bg-slate-800/60 rounded-xl p-1 border border-slate-700/80">
               <button
                 onClick={() => onPanelChange('main')}
                 title="Panel Principal"
-                className={`p-2 rounded-lg transition-all ${
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'main' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -81,10 +116,10 @@ export default function DashboardHeader({
               <button
                 onClick={() => onPanelChange('executive')}
                 title="Dashboard Ejecutivo"
-                className={`p-2 rounded-lg transition-all ${
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'executive' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <BarChart3 className="w-4 h-4" />
@@ -92,54 +127,54 @@ export default function DashboardHeader({
               <button
                 onClick={() => onPanelChange('calendar')}
                 title="Calendarios"
-                className={`p-2 rounded-lg transition-all ${
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'calendar' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <Calendar className="w-4 h-4" />
               </button>
               <button
                 onClick={() => onPanelChange('gamification')}
-                title="Gamificación"
-                className={`p-2 rounded-lg transition-all ${
+                title={term.gamificationTitle}
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'gamification' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <Sparkles className="w-4 h-4" />
               </button>
               <button
                 onClick={() => onPanelChange('co2')}
-                title="CO₂ Tracking"
-                className={`p-2 rounded-lg transition-all ${
+                title={config.co2esg.title}
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'co2' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <Leaf className="w-4 h-4" />
               </button>
               <button
                 onClick={() => onPanelChange('esg')}
-                title="ESG Dashboard"
-                className={`p-2 rounded-lg transition-all ${
+                title="ESG Score"
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'esg' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <Scale className="w-4 h-4" />
               </button>
               <button
                 onClick={() => onPanelChange('family')}
-                title="Gestión Familiar"
-                className={`p-2 rounded-lg transition-all ${
+                title={term.teamTitle}
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'family' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <Users className="w-4 h-4" />
@@ -147,10 +182,10 @@ export default function DashboardHeader({
               <button
                 onClick={() => onPanelChange('communication')}
                 title="Comunicación"
-                className={`p-2 rounded-lg transition-all ${
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'communication' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <MessageSquare className="w-4 h-4" />
@@ -158,10 +193,10 @@ export default function DashboardHeader({
               <button
                 onClick={() => onPanelChange('enterprise')}
                 title="Enterprise"
-                className={`p-2 rounded-lg transition-all ${
+                className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'enterprise' 
-                    ? 'bg-brand-teal-500 text-white' 
-                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
                 <Building2 className="w-4 h-4" />
@@ -175,48 +210,48 @@ export default function DashboardHeader({
               onChange={onEnforcementLevelChange}
             />
           )}
+
           <button
             onClick={onShowGDPRHub}
-            title="Centro de Privacidad GDPR"
-            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
+            title="Centro de Privacidad"
+            className="p-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-105"
           >
             <ShieldCheck className="w-4 h-4" />
           </button>
+
           <button
             onClick={onShowNotificationSettings}
-            title="Configuración de Notificaciones"
-            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
+            title="Conectividad y Notificaciones"
+            className="p-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-105"
           >
             <Wifi className="w-4 h-4" />
           </button>
-          <button
-            onClick={onShowNativeSetup}
-            title="Configuración Nativa del Sistema"
-            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
-          >
-            <ShieldCheck className="w-4 h-4" />
-          </button>
+
           <SystemHealthIndicator status="healthy" />
+
           <button
             onClick={onRefresh}
-            title="Sincronizar dispositivos"
-            className="p-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-110 hover:shadow-lg hover:shadow-teal-500/20"
+            title="Sincronizar"
+            className="p-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-105"
           >
             <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
           </button>
+
+          {/* Contextual Add Member button */}
           <button
             onClick={onAddChild}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-sm font-bold text-white transition-all flex items-center gap-2 cursor-pointer hover:scale-105 hover:shadow-lg hover:shadow-teal-500/20 group"
+            className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs md:text-sm font-bold text-white transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 shadow-sm group"
           >
-            <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
-            Agregar hijo
+            <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300 text-blue-400" />
+            <span>{term.addMemberLabel}</span>
           </button>
+
           <button
             onClick={onShowSubscription}
-            className="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 border border-blue-500 rounded-xl text-sm font-bold text-white transition-all flex items-center gap-2 cursor-pointer hover:scale-105 hover:shadow-lg hover:shadow-blue-500/20 group"
+            className="px-3.5 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 border border-blue-500/40 rounded-xl text-xs md:text-sm font-bold text-white transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 shadow-md shadow-blue-500/20 group"
           >
-            <Crown className="w-4 h-4 group-hover:scale-110 transition-transform duration-300" />
-            Suscripción
+            <Crown className="w-4 h-4 group-hover:scale-110 transition-transform duration-300 text-amber-300" />
+            <span className="hidden sm:inline">Plan Pro</span>
           </button>
         </div>
       </div>

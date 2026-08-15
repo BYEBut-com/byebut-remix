@@ -1,5 +1,18 @@
-import { Pause, Clock, Zap, BarChart3 } from 'lucide-react';
-import { SlideIn } from '../../ui/StateTransition';
+'use client';
+
+/**
+ * QuickActions — Acciones Rápidas con Adaptabilidad Contextual
+ * 
+ * Acciones rápidas motivadoras y contextualizadas para cualquier entorno:
+ * - Corporativo: Pausa de notificaciones, tiempo de enfoque, reportes de equipo
+ * - Escolar: Bloque de estudio, tiempo de investigación, progreso del grupo
+ * - Familiar: Tiempo en familia, tiempo libre guiado, resumen familiar
+ * - Otro/Personal: Desconexión consciente, tiempo extra, progreso
+ */
+
+import { Pause, Clock, Zap, BarChart3, ShieldCheck, Heart } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useContextTheme } from '@/contexts/context-theme';
 
 interface QuickAction {
   icon: any;
@@ -29,93 +42,149 @@ export default function QuickActions({
   onSwarmReports = () => {},
   demoLoading = false
 }: QuickActionsProps) {
+  const { config } = useContextTheme();
+  const contextType = config.type;
+
+  // Context-tailored copy for the actions
+  const getContextualCopy = () => {
+    switch (contextType) {
+      case 'corporate':
+        return {
+          pauseTitle: 'Pausa de desconexión',
+          pauseDesc: 'Suspender alertas y notificaciones del equipo',
+          timeTitle: 'Bloque de enfoque +30m',
+          timeDesc: 'Extender tiempo de trabajo profundo',
+          reportsTitle: 'Reportes de bienestar',
+          reportsDesc: 'Métricas de productividad saludable del equipo',
+        };
+      case 'school':
+        return {
+          pauseTitle: 'Modo clase / Enfoque',
+          pauseDesc: 'Pausar distracciones digitales en el aula',
+          timeTitle: 'Tiempo de estudio +30m',
+          timeDesc: 'Habilitar acceso adicional para investigación',
+          reportsTitle: 'Progreso del grupo',
+          reportsDesc: 'Resumen de atención y bienestar educativo',
+        };
+      case 'family':
+        return {
+          pauseTitle: 'Tiempo en familia',
+          pauseDesc: 'Desconectar todos los dispositivos para compartir',
+          timeTitle: 'Tiempo extra de uso',
+          timeDesc: 'Otorgar 30 minutos adicionales de bienestar',
+          reportsTitle: 'Actividad de la familia',
+          reportsDesc: 'Resumen de hábitos y acuerdos familiares',
+        };
+      default:
+        return {
+          pauseTitle: 'Pausa digital',
+          pauseDesc: 'Desconectar dispositivos ahora',
+          timeTitle: 'Tiempo adicional',
+          timeDesc: 'Añadir 30 minutos de sesión',
+          reportsTitle: 'Resumen de hábitos',
+          reportsDesc: 'Ver estadísticas de avance y bienestar',
+        };
+    }
+  };
+
+  const copy = getContextualCopy();
+
   const actions: QuickAction[] = [
-    ...(onPauseAll !== (() => {}) ? [{
+    {
       icon: Pause,
-      title: 'Pausar internet',
-      description: 'Desconectar todos los dispositivos ahora',
-      variant: 'danger' as const,
-      onClick: onPauseAll
-    }] : []),
-    ...(onAddExtraTime !== (() => {}) ? [{
-      icon: Clock,
-      title: 'Agregar tiempo extra',
-      description: 'Dar 30 minutos adicionales a la familia',
+      title: copy.pauseTitle,
+      description: copy.pauseDesc,
       variant: 'warning' as const,
-      onClick: onAddExtraTime
-    }] : []),
-    ...(onSwarmReports !== (() => {}) ? [{
+      onClick: onPauseAll,
+    },
+    {
+      icon: Clock,
+      title: copy.timeTitle,
+      description: copy.timeDesc,
+      variant: 'success' as const,
+      onClick: onAddExtraTime,
+    },
+    {
       icon: BarChart3,
-      title: 'Ver reportes de actividad',
-      description: 'Últimas decisiones y explicaciones',
+      title: copy.reportsTitle,
+      description: copy.reportsDesc,
       variant: 'normal' as const,
-      onClick: onSwarmReports
-    }] : [])
+      onClick: onSwarmReports,
+    }
   ];
 
   const getVariantStyles = (variant: QuickAction['variant']) => {
     switch (variant) {
       case 'danger':
-        return 'bg-red-950/30 border-red-600/40 hover:bg-red-950/50 hover:border-red-500/60 group-hover:shadow-red-500/20';
+        return 'bg-rose-950/25 border-rose-600/30 hover:bg-rose-950/40 hover:border-rose-500/50 hover:shadow-rose-500/10';
       case 'warning':
-        return 'bg-amber-950/30 border-amber-600/40 hover:bg-amber-950/50 hover:border-amber-500/60 group-hover:shadow-amber-500/20';
+        return 'bg-amber-950/25 border-amber-600/30 hover:bg-amber-950/40 hover:border-amber-500/50 hover:shadow-amber-500/10';
       case 'success':
-        return 'bg-emerald-950/30 border-emerald-600/40 hover:bg-emerald-950/50 hover:border-emerald-500/60 group-hover:shadow-emerald-500/20';
+        return 'bg-emerald-950/25 border-emerald-600/30 hover:bg-emerald-950/40 hover:border-emerald-500/50 hover:shadow-emerald-500/10';
       case 'normal':
-        return 'bg-slate-800/50 border-slate-700 hover:bg-slate-800 group-hover:shadow-slate-500/20';
+        return 'bg-slate-800/40 border-slate-700/60 hover:bg-slate-800/70 hover:border-slate-600/60 hover:shadow-blue-500/10';
       default:
-        return 'bg-slate-800/50 border-slate-700 hover:bg-slate-800';
+        return 'bg-slate-800/40 border-slate-700/60 hover:bg-slate-800/70';
     }
   };
 
   const getIconColor = (variant: QuickAction['variant']) => {
     switch (variant) {
       case 'danger':
-        return 'text-red-400';
+        return 'text-rose-400 bg-rose-500/10';
       case 'warning':
-        return 'text-amber-400';
+        return 'text-amber-400 bg-amber-500/10';
       case 'success':
-        return 'text-emerald-400';
+        return 'text-emerald-400 bg-emerald-500/10';
       case 'normal':
-        return 'text-slate-400';
+        return 'text-blue-400 bg-blue-500/10';
       default:
-        return 'text-slate-400';
+        return 'text-slate-400 bg-slate-500/10';
     }
   };
 
   return (
-    <SlideIn>
-      <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
-        <Zap className="w-5 h-5 text-orange-400 animate-pulse" />
-        Acciones rápidas
-      </h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div className="w-full">
+      <div className="flex items-center justify-between mb-3.5">
+        <h2 className="text-lg font-bold text-white flex items-center gap-2">
+          <Zap className="w-4 h-4 text-amber-400" />
+          Acciones Rápidas
+        </h2>
+        <span className="text-xs text-slate-400 font-medium">Respuestas en un clic</span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
         {actions.map((action, index) => {
           const Icon = action.icon;
           return (
-            <button
+            <motion.button
               key={index}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.08 }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
               onClick={action.onClick}
               disabled={action.loading}
-              className={`group relative p-4 rounded-2xl border transition-all duration-300 cursor-pointer hover:scale-105 hover:shadow-lg ${getVariantStyles(action.variant)} ${action.loading ? 'opacity-50 cursor-not-allowed' : ''}`}
+              className={`group relative p-4 rounded-2xl border transition-all duration-200 text-left cursor-pointer hover:shadow-lg ${getVariantStyles(action.variant)} ${action.loading ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              <div className="flex items-start gap-3">
-                <div className={`p-2 rounded-xl bg-slate-900/50 ${getIconColor(action.variant)}`}>
+              <div className="flex items-start gap-3.5">
+                <div className={`p-2.5 rounded-xl shrink-0 ${getIconColor(action.variant)}`}>
                   {action.loading ? (
                     <div className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                   ) : (
                     <Icon className="w-5 h-5" />
                   )}
                 </div>
-                <div className="flex-1 text-left">
-                  <p className="text-white font-bold text-sm">{action.title}</p>
-                  <p className="text-slate-400 text-xs mt-1">{action.description}</p>
+                <div className="flex-1 min-w-0">
+                  <p className="text-white font-bold text-sm leading-tight">{action.title}</p>
+                  <p className="text-slate-400 text-xs mt-1 leading-relaxed line-clamp-2">{action.description}</p>
                 </div>
               </div>
-            </button>
+            </motion.button>
           );
         })}
       </div>
-    </SlideIn>
+    </div>
   );
 }
