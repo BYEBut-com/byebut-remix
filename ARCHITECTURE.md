@@ -144,6 +144,41 @@ cargo build --release # Build optimizado
 
 ---
 
+### Go Backend (Carbon Engine) 🌍
+
+**¿Por qué Go?**
+
+- ✅ **High Performance:** Ideal para telemetry de alta frecuencia
+- ✅ **Concurrency:** Goroutines para procesamiento paralelo masivo
+- ✅ **Binary Size:** Binarios estáticos pequeños (~10 MB)
+- ✅ **Deployment:** Fácil deployment en contenedores
+- ✅ **Carbon Calculations:** Perfecto para cálculos en tiempo real
+
+**Responsabilidades:**
+- 🌍 **Carbon Engine:** Cálculo de huella de carbono en tiempo real
+- 📊 **ESG Scoring:** Sistema de puntuación de sostenibilidad empresarial
+- 💰 **Carbon Credits:** Generación y gestión de créditos de carbono
+- ⚡ **Telemetry Ingestion:** Ingesta ultrarrápida de señales de dispositivos
+- 🔒 **Anti-Tampering:** Procesamiento de eventos de seguridad en tiempo real
+- 📈 **Real-time Analytics:** Pipeline de analytics streaming
+
+**Ubicación:** `go-backend/`
+
+**Comandos:**
+```bash
+cd go-backend
+go run main.go         # Desarrollo (port 8081)
+go build -o byebut-go  # Build optimizado
+```
+
+**API Endpoints:**
+- `POST /api/v1/carbon/calculate` - Calcular huella de carbono
+- `POST /api/v1/carbon/credits/generate` - Generar créditos de carbono
+- `GET /api/v1/esg/score/{organizationId}` - Obtener puntaje ESG
+- `GET /api/v1/carbon/organization/{organizationId}` - Métricas de carbono organizacional
+
+---
+
 ### Device Agent: Python
 
 **¿Por qué Python?**
@@ -240,6 +275,85 @@ Frontend (Next.js) → Backend API (Node.js) → Rust Sidecar
 
 ---
 
+## 🌍 Carbon Engine - Monetización de Sostenibilidad
+
+### Business Model: Carbon Accounting as a Service
+
+**Mercado Objetivo:**
+- 🏢 **Empresas:** $35B+ mercado ESG global
+- 📊 **Carbon Credits:** $100B+ mercado anual
+- 🏆 **Certificaciones:** Valor de marca y compliance
+
+**Productos:**
+1. **Carbon Reporting Tiers:**
+   - Basic: Reportes mensuales de carbono
+   - Pro: Analytics en tiempo real + ESG scoring
+   - Enterprise: White label + Carbon credits marketplace
+
+2. **Carbon Credits Program:**
+   - Generación de créditos por ahorro real
+   - Certificación ByeBut Carbon Positive
+   - Marketplace interno de trading
+
+3. **ESG Certification:**
+   - Niveles: Basic → Silver → Gold → Platinum
+   - Badge para websites y marketing
+   - Annual recertification
+
+### Cálculos de Carbono (Científicamente Basados)
+
+**Constants Globales:**
+- Carbon intensity: 450g CO2/kWh (promedio global)
+- Battery manufacturing: 75kg CO2/laptop battery
+- Device manufacturing: 300kg CO2/laptop
+- Device lifetime: 3 años (1095 días)
+- Costo kWh: $0.14 USD (promedio global)
+
+**Métricas Calculadas:**
+- Ahorro energía (kWh) → CO2 savings (g)
+- Longevidad devices → e-waste reduction (kg)
+- Productivity → valor económico (USD)
+- ESG score → certificación level
+
+### API Endpoints del Carbon Engine
+
+**Cálculo de Carbono:**
+```bash
+POST /api/v1/carbon/calculate
+{
+  "device_id": "device-123",
+  "user_id": "user-456",
+  "organization_id": "org-789",
+  "screen_time_reduction_kwh": 5.2,
+  "battery_optimization_kwh": 1.8,
+  "network_efficiency_kwh": 0.5,
+  "productivity_hours_saved": 2.5
+}
+```
+
+**Generación de Carbon Credits:**
+```bash
+POST /api/v1/carbon/credits/generate
+{
+  "organization_id": "org-789",
+  "period_start": "2026-01-01T00:00:00Z",
+  "period_end": "2026-01-31T23:59:59Z",
+  "certification_level": "enterprise"
+}
+```
+
+**ESG Scoring:**
+```bash
+GET /api/v1/esg/score/{organizationId}
+```
+
+**Métricas Organizacionales:**
+```bash
+GET /api/v1/carbon/organization/{organizationId}
+```
+
+---
+
 ## 📦 Dependencias y Versiones
 
 ### Frontend (landing-next/package.json)
@@ -309,7 +423,9 @@ npm run dev
 - Frontend (Next.js): `3000`
 - Backend (Express): `3002`
 - Rust Sidecar: `8080`
-- Device Agent (local dashboard): `8081`
+- Go Backend (Carbon Engine): `8081` 🌍
+- WebSocket (family chat): `8082`
+- Device Agent (local dashboard): `8083`
 
 ---
 
