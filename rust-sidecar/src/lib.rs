@@ -17,6 +17,7 @@ pub mod code_evolution;
 pub mod swarm;
 pub mod llm_integration;
 pub mod api;
+pub mod data_aggregation;
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
@@ -26,6 +27,7 @@ pub use modules::xp_calculator;
 pub use modules::co2_tracker;
 pub use modules::policy_validator;
 pub use modules::sentiment_analyzer;
+pub use modules::context_detection;
 pub use autonomous::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, LearningMemory};
 pub use extraordinary::IntelligenceCore;
 pub use agent_interface::AgentCommandProcessor;

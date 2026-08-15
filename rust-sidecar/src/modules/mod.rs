@@ -11,3 +11,4 @@ pub mod xp_calculator;
 pub mod co2_tracker;
 pub mod policy_validator;
 pub mod sentiment_analyzer;
+pub mod context_detection;

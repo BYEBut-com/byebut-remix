@@ -14,6 +14,7 @@ use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
 use byebut_sidecar::swarm::database::CurfewDatabase;
 use byebut_sidecar::api;
+use byebut_sidecar::data_aggregation::LicenseManager;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 use std::sync::Arc;
@@ -78,6 +79,9 @@ async fn main() -> std::io::Result<()> {
     // Initialize autonomous Swarm Orchestrator
     let swarm_orchestrator = Arc::new(byebut_sidecar::swarm::SwarmOrchestrator::new());
 
+    // Initialize License Manager for data products
+    let license_manager = Arc::new(LicenseManager::new());
+
     let experimental_enabled = env::var("ENABLE_EXPERIMENTAL_SYSTEMS")
         .map(|value| value == "true" || value == "1")
         .unwrap_or(false);
@@ -129,6 +133,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(habit_tracker.clone()))
             .app_data(web::Data::new(xp_calculator.clone()))
             .app_data(web::Data::new(policy_validator.clone()))
+            .app_data(web::Data::new(license_manager.clone()))
             .service(
                 web::scope("/api")
                     .service(api::health::health_routes())
@@ -144,6 +149,8 @@ async fn main() -> std::io::Result<()> {
                     .service(api::agent_learning::agent_learning_routes())
                     .service(api::swarm::swarm_routes())
                     .service(api::heartbeat::heartbeat_routes())
+                    .service(api::context::context_routes())
+                    .service(api::data_products::data_products_routes())
             )
             .route("/ws/relay", web::get().to(blind_relay::ws_connect))
     })

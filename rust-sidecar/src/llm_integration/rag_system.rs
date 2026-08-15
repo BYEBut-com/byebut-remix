@@ -1,26 +1,43 @@
 //! Retrieval Augmented Generation (RAG) System
 //! 
 //! This module provides:
-//! - Vector embeddings for documents and queries
+//! - Vector embeddings for documents and queries (REAL OpenAI embeddings)
 //! - Similarity search and retrieval
 //! - Context augmentation for LLM responses
 //! - Integration with project knowledge base
 //! - Hybrid search (semantic + keyword)
+//! - Knowledge base loading from JSON
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-use crate::error::Result;
+use anyhow::Result;
 
-/// Document embedding
+/// Knowledge base document
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DocumentEmbedding {
-    pub doc_id: String,
-    pub embedding: Vec<f32>,
-    pub content_hash: String,
-    pub chunk_index: usize,
-    pub total_chunks: usize,
+pub struct KnowledgeDocument {
+    pub id: String,
+    pub title: String,
+    pub content: String,
+    pub category: String,
+    pub target_age: String,
+    pub tags: Vec<String>,
+}
+
+/// Knowledge base structure
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KnowledgeBase {
+    pub documents: Vec<KnowledgeDocument>,
+    pub metadata: KnowledgeMetadata,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct KnowledgeMetadata {
+    pub version: String,
+    pub last_updated: String,
+    pub total_documents: usize,
+    pub categories: Vec<String>,
 }
 
 /// Retrieval result
@@ -65,103 +82,83 @@ impl Default for RAGConfig {
     }
 }
 
-/// RAG system for retrieval-augmented generation
+/// RAG system for retrieval-augmented generation with REAL OpenAI embeddings
 pub struct RAGSystem {
     config: RAGConfig,
-    embeddings: Arc<RwLock<HashMap<String, DocumentEmbedding>>>,
-    documents: Arc<RwLock<HashMap<String, String>>>, // Simple document storage
-    llm_client: Arc<super::llm_client::AdvancedLLMClient>,
+    embeddings: Arc<RwLock<HashMap<String, Vec<f32>>>>, // doc_id -> embedding
+    documents: Arc<RwLock<HashMap<String, KnowledgeDocument>>>, // doc_id -> document
+    openai_api_key: Option<String>,
 }
 
 impl RAGSystem {
-    pub fn new(
-        config: RAGConfig,
-        llm_client: Arc<super::llm_client::AdvancedLLMClient>,
-    ) -> Self {
+    pub fn new(config: RAGConfig) -> Self {
+        let openai_api_key = std::env::var("OPENAI_API_KEY").ok();
+        
         Self {
             config,
             embeddings: Arc::new(RwLock::new(HashMap::new())),
             documents: Arc::new(RwLock::new(HashMap::new())),
-            llm_client,
+            openai_api_key,
         }
     }
-
-    /// Add a document to the system
-    pub async fn add_document(&self, doc_id: String, content: String) -> Result<()> {
-        let chunks = self.chunk_document(&content, self.config.chunk_size, self.config.chunk_overlap);
+    
+    /// Load knowledge base from JSON file
+    pub async fn load_knowledge_base(&self, json_path: &str) -> Result<usize> {
+        let json_content = tokio::fs::read_to_string(json_path).await?;
+        let knowledge_base: KnowledgeBase = serde_json::from_str(&json_content)?;
         
-        for (chunk_index, chunk) in chunks.iter().enumerate() {
-            let embedding = self.generate_embedding(chunk).await?;
-            
-            let doc_embedding = DocumentEmbedding {
-                doc_id: doc_id.clone(),
-                embedding,
-                content_hash: format!("{:x}", md5::compute(chunk.as_bytes())),
-                chunk_index,
-                total_chunks: chunks.len(),
-            };
-
-            let embedding_id = format!("{}-{}", doc_id, chunk_index);
-            self.embeddings.write().await.insert(embedding_id, doc_embedding);
+        let mut docs = self.documents.write().await;
+        let mut loaded_count = 0;
+        
+        for doc in knowledge_base.documents {
+            docs.insert(doc.id.clone(), doc);
+            loaded_count += 1;
         }
-
-        self.documents.write().await.insert(doc_id, content);
-        Ok(())
+        
+        tracing::info!("Loaded {} documents from knowledge base", loaded_count);
+        Ok(loaded_count)
     }
-
-    /// Index all documents from knowledge base
+    
+    /// Generate embeddings for all loaded documents using OpenAI
     pub async fn index_documents(&self) -> Result<usize> {
         let docs = self.documents.read().await;
         let mut indexed_count = 0;
-
-        for (doc_id, content) in docs.iter() {
-            let chunks = self.chunk_document(content, self.config.chunk_size, self.config.chunk_overlap);
-            
-            for (chunk_index, chunk) in chunks.iter().enumerate() {
-                let embedding = self.generate_embedding(chunk).await?;
-                
-                let doc_embedding = DocumentEmbedding {
-                    doc_id: doc_id.clone(),
-                    embedding,
-                    content_hash: format!("{:x}", md5::compute(chunk.as_bytes())),
-                    chunk_index,
-                    total_chunks: chunks.len(),
-                };
-
-                let embedding_id = format!("{}-{}", doc_id, chunk_index);
-                self.embeddings.write().await.insert(embedding_id, doc_embedding);
+        
+        for (doc_id, doc) in docs.iter() {
+            if let Some(embedding) = self.generate_openai_embedding(&doc.content).await? {
+                let mut embeddings = self.embeddings.write().await;
+                embeddings.insert(doc_id.clone(), embedding);
+                indexed_count += 1;
             }
-
-            indexed_count += 1;
         }
-
+        
+        tracing::info!("Indexed {} documents with OpenAI embeddings", indexed_count);
         Ok(indexed_count)
     }
 
-    /// Retrieve relevant documents for a query
+    /// Retrieve relevant documents for a query using REAL OpenAI embeddings
     pub async fn retrieve(&self, query: &str) -> Result<Vec<RetrievalResult>> {
-        let query_embedding = self.generate_embedding(query).await?;
+        let query_embedding = self.generate_openai_embedding(query).await?
+            .ok_or_else(|| anyhow::anyhow!("Failed to generate query embedding"))?;
         
         let embeddings = self.embeddings.read().await;
         let docs = self.documents.read().await;
 
         let mut results: Vec<RetrievalResult> = Vec::new();
 
-        for (_embedding_id, doc_embedding) in embeddings.iter() {
-            let similarity = self.cosine_similarity(&query_embedding, &doc_embedding.embedding);
+        for (doc_id, doc_embedding) in embeddings.iter() {
+            let similarity = self.cosine_similarity(&query_embedding, doc_embedding);
 
             if similarity >= self.config.min_relevance_threshold {
-                if let Some(content) = docs.get(&doc_embedding.doc_id) {
-                    let chunk_content = self.extract_chunk(content, doc_embedding.chunk_index, self.config.chunk_size, self.config.chunk_overlap);
-                    
+                if let Some(doc) = docs.get(doc_id) {
                     results.push(RetrievalResult {
-                        doc_id: doc_embedding.doc_id.clone(),
-                        content: chunk_content,
+                        doc_id: doc_id.clone(),
+                        content: doc.content.clone(),
                         relevance_score: similarity,
                         metadata: RetrievalMetadata {
-                            doc_title: doc_embedding.doc_id.clone(),
-                            doc_category: "document".to_string(),
-                            chunk_index: doc_embedding.chunk_index,
+                            doc_title: doc.title.clone(),
+                            doc_category: doc.category.clone(),
+                            chunk_index: 0,
                             similarity,
                         },
                     });
@@ -176,24 +173,15 @@ impl RAGSystem {
         Ok(results)
     }
 
-    /// Generate augmented response using retrieved context
-    pub async fn generate_augmented_response(
-        &self,
-        query: &str,
-        max_context_length: usize,
-    ) -> Result<String> {
+    /// Generate augmented response using retrieved context (for external LLM to use)
+    pub async fn build_context_for_query(&self, query: &str, max_context_length: usize) -> Result<String> {
         let retrieved_docs = self.retrieve(query).await?;
         
         if retrieved_docs.is_empty() {
-            // No relevant context found, generate without augmentation
-            return self.generate_without_context(query).await;
+            return Ok(String::from("No relevant context found in knowledge base."));
         }
 
-        // Build context from retrieved documents
-        let context = self.build_context(&retrieved_docs, max_context_length);
-        
-        // Generate response with context
-        self.generate_with_context(query, &context).await
+        Ok(self.build_context(&retrieved_docs, max_context_length))
     }
 
     /// Hybrid search combining semantic and keyword search
@@ -231,53 +219,63 @@ impl RAGSystem {
         Ok(combined)
     }
 
-    /// Generate embedding for text (simplified implementation)
-    async fn generate_embedding(&self, text: &str) -> Result<Vec<f32>> {
-        // In a real implementation, this would call an embedding API
-        // For now, we'll use a simple hash-based embedding
-        let mut embedding = Vec::with_capacity(1536); // OpenAI embedding size
+    /// Generate REAL OpenAI embedding for text
+    async fn generate_openai_embedding(&self, text: &str) -> Result<Option<Vec<f32>>> {
+        let api_key = match &self.openai_api_key {
+            Some(key) => key,
+            None => {
+                tracing::warn!("OpenAI API key not configured, using fallback embeddings");
+                return Ok(Some(self.generate_fallback_embedding(text)));
+            }
+        };
         
+        let client = reqwest::Client::new();
+        let response = client
+            .post("https://api.openai.com/v1/embeddings")
+            .header("Authorization", format!("Bearer {}", api_key))
+            .header("Content-Type", "application/json")
+            .json(&serde_json::json!({
+                "model": "text-embedding-ada-002",
+                "input": text
+            }))
+            .send()
+            .await
+            .map_err(|e| anyhow::anyhow!("OpenAI embedding request failed: {}", e))?;
+        
+        if !response.status().is_success() {
+            tracing::warn!("OpenAI embedding API returned error, using fallback");
+            return Ok(Some(self.generate_fallback_embedding(text)));
+        }
+        
+        let response_json: serde_json::Value = response
+            .json()
+            .await
+            .map_err(|e| anyhow::anyhow!("Failed to parse OpenAI embedding response: {}", e))?;
+        
+        let embedding = response_json["data"][0]["embedding"]
+            .as_array()
+            .ok_or_else(|| anyhow::anyhow!("Invalid OpenAI embedding response format"))?;
+        
+        let embedding_vec: Vec<f32> = embedding
+            .iter()
+            .map(|v| v.as_f64().unwrap_or(0.0) as f32)
+            .collect();
+        
+        Ok(Some(embedding_vec))
+    }
+    
+    /// Generate fallback embedding (simple hash-based) when OpenAI is not available
+    fn generate_fallback_embedding(&self, text: &str) -> Vec<f32> {
+        let mut embedding = Vec::with_capacity(1536);
         let bytes = text.as_bytes();
+        
         for i in 0..1536 {
             let byte_index = i % bytes.len();
             let hash_val = (bytes[byte_index] as u32).wrapping_mul(i as u32 + 1);
             embedding.push((hash_val as f32) / u32::MAX as f32);
         }
         
-        Ok(embedding)
-    }
-
-    /// Chunk document into smaller pieces
-    fn chunk_document(&self, content: &str, chunk_size: usize, overlap: usize) -> Vec<String> {
-        let words: Vec<&str> = content.split_whitespace().collect();
-        let mut chunks = Vec::new();
-        
-        let mut start = 0;
-        while start < words.len() {
-            let end = (start + chunk_size).min(words.len());
-            let chunk = words[start..end].join(" ");
-            chunks.push(chunk);
-            
-            start += chunk_size - overlap;
-            if start >= words.len() {
-                break;
-            }
-        }
-        
-        chunks
-    }
-
-    /// Extract specific chunk from document
-    fn extract_chunk(&self, content: &str, chunk_index: usize, chunk_size: usize, overlap: usize) -> String {
-        let words: Vec<&str> = content.split_whitespace().collect();
-        let start = chunk_index * (chunk_size - overlap);
-        let end = (start + chunk_size).min(words.len());
-        
-        if start < words.len() {
-            words[start..end].join(" ")
-        } else {
-            String::new()
-        }
+        embedding
     }
 
     /// Calculate cosine similarity between two embeddings
@@ -322,66 +320,6 @@ impl RAGSystem {
         context
     }
 
-    /// Generate response with context
-    async fn generate_with_context(&self, query: &str, context: &str) -> Result<String> {
-        let system_prompt = "You are an intelligent assistant with access to relevant project documentation. \
-        Use the provided context to answer questions accurately and comprehensively. \
-        If the context doesn't contain relevant information, acknowledge this and provide your best response based on general knowledge.";
-
-        let user_prompt = format!(
-            "Context:\n{}\n\nQuestion: {}\n\nAnswer:",
-            context, query
-        );
-
-        let messages = vec![
-            super::llm_client::ChatMessage {
-                role: super::llm_client::MessageRole::System,
-                content: system_prompt.to_string(),
-                tool_calls: None,
-                tool_call_id: None,
-            },
-            super::llm_client::ChatMessage {
-                role: super::llm_client::MessageRole::User,
-                content: user_prompt,
-                tool_calls: None,
-                tool_call_id: None,
-            },
-        ];
-
-        let params = super::llm_client::GenerationParams {
-            temperature: 0.3,
-            max_tokens: 2048,
-            ..Default::default()
-        };
-
-        let result = self.llm_client.generate(messages, params, None).await?;
-        Ok(result.content)
-    }
-
-    /// Generate response without context
-    async fn generate_without_context(&self, query: &str) -> Result<String> {
-        let system_prompt = "You are an intelligent assistant. Provide accurate and helpful responses.";
-
-        let messages = vec![
-            super::llm_client::ChatMessage {
-                role: super::llm_client::MessageRole::System,
-                content: system_prompt.to_string(),
-                tool_calls: None,
-                tool_call_id: None,
-            },
-            super::llm_client::ChatMessage {
-                role: super::llm_client::MessageRole::User,
-                content: query.to_string(),
-                tool_calls: None,
-                tool_call_id: None,
-            },
-        ];
-
-        let params = super::llm_client::GenerationParams::default();
-        let result = self.llm_client.generate(messages, params, None).await?;
-        Ok(result.content)
-    }
-
     /// Keyword-based search (fallback)
     async fn keyword_search(&self, query: &str) -> Result<Vec<RetrievalResult>> {
         let docs = self.documents.read().await;
@@ -390,8 +328,8 @@ impl RAGSystem {
 
         let mut results: Vec<RetrievalResult> = Vec::new();
 
-        for (doc_id, content) in docs.iter() {
-            let content_lower = content.to_lowercase();
+        for (doc_id, doc) in docs.iter() {
+            let content_lower = doc.content.to_lowercase();
             let mut match_score = 0.0;
 
             for word in &query_words {
@@ -405,11 +343,11 @@ impl RAGSystem {
 
                 results.push(RetrievalResult {
                     doc_id: doc_id.clone(),
-                    content: content.clone(),
+                    content: doc.content.clone(),
                     relevance_score: match_score,
                     metadata: RetrievalMetadata {
-                        doc_title: doc_id.clone(),
-                        doc_category: "document".to_string(),
+                        doc_title: doc.title.clone(),
+                        doc_category: doc.category.clone(),
                         chunk_index: 0,
                         similarity: match_score,
                     },
@@ -426,15 +364,11 @@ impl RAGSystem {
     /// Get embedding statistics
     pub async fn get_embedding_stats(&self) -> EmbeddingStats {
         let embeddings = self.embeddings.read().await;
-        let total_embeddings = embeddings.len();
-        let unique_docs = embeddings.values()
-            .map(|e| e.doc_id.clone())
-            .collect::<std::collections::HashSet<_>>()
-            .len();
-
+        let docs = self.documents.read().await;
+        
         EmbeddingStats {
-            total_embeddings,
-            unique_documents: unique_docs,
+            total_embeddings: embeddings.len(),
+            unique_documents: docs.len(),
             embedding_dimension: 1536,
             last_updated: chrono::Utc::now().to_rfc3339(),
         }
@@ -455,31 +389,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_chunk_document() {
-        let content = "This is a test document with several words that should be chunked properly";
-        let rag = RAGSystem::new(
-            RAGConfig::default(),
-            Arc::new(crate::llm_integration::llm_client::AdvancedLLMClient::new(
-                crate::llm_integration::llm_client::LLMConfig::default()
-            )),
-        );
-        
-        let result = rag.chunk_document(content, 10, 2);
-        assert!(!result.is_empty());
-    }
-
-    #[test]
     fn test_cosine_similarity() {
-        let rag = RAGSystem::new(
-            RAGConfig::default(),
-            Arc::new(crate::llm_integration::llm_client::AdvancedLLMClient::new(
-                crate::llm_integration::llm_client::LLMConfig::default()
-            )),
-        );
+        let rag = RAGSystem::new(RAGConfig::default());
         
         let vec1 = vec![1.0, 0.0, 0.0];
         let vec2 = vec![1.0, 0.0, 0.0];
         let similarity = rag.cosine_similarity(&vec1, &vec2);
         assert!((similarity - 1.0).abs() < 0.01);
+    }
+    
+    #[test]
+    fn test_fallback_embedding() {
+        let rag = RAGSystem::new(RAGConfig::default());
+        let embedding = rag.generate_fallback_embedding("test text");
+        assert_eq!(embedding.len(), 1536);
     }
 }
