@@ -1,0 +1,9 @@
+{
+  "device_id": "test-device-001",
+  "user_id": "user-123",
+  "organization_id": "123e4567-e89b-12d3-a456-426614174000",
+  "screen_time_reduction_kwh": 1.5,
+  "battery_optimization_kwh": 0.8,
+  "network_efficiency_kwh": 0.3,
+  "timestamp": "2026-08-15T09:00:00Z"
+}
