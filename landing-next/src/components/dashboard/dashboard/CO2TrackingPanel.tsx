@@ -46,36 +46,37 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
         }
       });
       
-      if (!response.ok) throw new Error('Failed to fetch CO₂ data');
+      if (!response.ok) {
+        throw new Error(`Failed to fetch CO₂ data: ${response.status} ${response.statusText}`);
+      }
       
       const data = await response.json();
       
       // Process the data for visualization
       const processedData: CO2Data[] = data.historicalData || [];
-      setCO2Data(processedData);
-      setTotalCO2Avoided(data.totalCO2Avoided || 0);
-      setMonthlyTrend(data.monthlyTrend || 0);
+      
+      if (processedData.length === 0) {
+        // Show empty state instead of mock data
+        setCO2Data([]);
+        setTotalCO2Avoided(0);
+        setMonthlyTrend(0);
+      } else {
+        setCO2Data(processedData);
+        setTotalCO2Avoided(data.totalCO2Avoided || 0);
+        setMonthlyTrend(data.monthlyTrend || 0);
+      }
     } catch (error) {
       console.error('Error fetching CO₂ data:', error);
-      // Set mock data for demo
-      setMockData();
+      // Show error state instead of mock data
+      setCO2Data([]);
+      setTotalCO2Avoided(0);
+      setMonthlyTrend(0);
     } finally {
       setLoading(false);
     }
   };
 
-  const setMockData = () => {
-    const days = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 90;
-    const mockData: CO2Data[] = Array.from({ length: days }, (_, i) => ({
-      date: new Date(Date.now() - (days - i - 1) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      co2_avoided_kg: Math.random() * 2 + 0.5,
-      screen_time_hours: Math.random() * 3 + 1
-    }));
-    
-    setCO2Data(mockData);
-    setTotalCO2Avoided(mockData.reduce((sum, d) => sum + d.co2_avoided_kg, 0));
-    setMonthlyTrend(Math.random() * 20 - 5);
-  };
+
 
   // Calculate environmental equivalents
   const getEnvironmentalEquivalents = (co2Kg: number) => ({
@@ -93,6 +94,21 @@ export default function CO2TrackingPanel({ organizationId, userId }: CO2Tracking
         <div className="animate-pulse space-y-4">
           <div className="h-8 bg-gray-200 rounded w-1/3" />
           <div className="h-32 bg-gray-200 rounded" />
+        </div>
+      </div>
+    );
+  }
+
+  if (co2Data.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-200 p-6">
+        <div className="text-center py-8">
+          <Leaf className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-600 mb-2">Sin datos de CO₂</h3>
+          <p className="text-sm text-gray-500">
+            No hay datos de impacto ambiental disponibles para este período.
+            Comienza a reducir tu tiempo de pantalla para ver el impacto aquí.
+          </p>
         </div>
       </div>
     );
@@ -343,18 +359,22 @@ function ComparisonsTab({ totalCO2Avoided, organizationId }: {
 
   const fetchComparisonData = async () => {
     try {
-      // Mock comparison data - in production, fetch from leaderboard API
-      const mockComparisons = [
+      // In production, fetch from leaderboard API
+      // For now, show placeholder when no data available
+      if (totalCO2Avoided === 0) {
+        setComparisonData([]);
+        return;
+      }
+
+      // Placeholder for future leaderboard integration
+      const placeholderComparisons = [
         { name: 'Tu familia', co2: totalCO2Avoided, isUser: true },
-        { name: 'Familia García', co2: totalCO2Avoided * 0.8, isUser: false },
-        { name: 'Familia Rodríguez', co2: totalCO2Avoided * 1.2, isUser: false },
-        { name: 'Familia Martínez', co2: totalCO2Avoided * 0.6, isUser: false },
-        { name: 'Promedio regional', co2: totalCO2Avoided * 0.9, isUser: false },
       ];
       
-      setComparisonData(mockComparisons.sort((a, b) => b.co2 - a.co2));
+      setComparisonData(placeholderComparisons);
     } catch (error) {
       console.error('Error fetching comparison data:', error);
+      setComparisonData([]);
     } finally {
       setLoading(false);
     }
@@ -362,6 +382,17 @@ function ComparisonsTab({ totalCO2Avoided, organizationId }: {
 
   if (loading) {
     return <div className="text-center py-8 text-gray-500">Cargando comparaciones...</div>;
+  }
+
+  if (comparisonData.length === 0) {
+    return (
+      <div className="text-center py-8">
+        <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+        <p className="text-sm text-gray-500">
+          Las comparaciones estarán disponibles cuando tengas datos de CO₂ acumulados.
+        </p>
+      </div>
+    );
   }
 
   const maxCO2 = Math.max(...comparisonData.map(d => d.co2));

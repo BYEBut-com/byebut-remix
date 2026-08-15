@@ -1,10 +1,8 @@
 import { Hero } from "@/components/sections/Hero";
 import { Header } from "@/components/sections/Header";
-import { Problem } from "@/components/sections/Problem";
-import { Solution } from "@/components/sections/Solution";
+import { InteractiveDemo } from "@/components/sections/InteractiveDemo";
 import { Features } from "@/components/sections/Features";
 import { Pricing } from "@/components/sections/Pricing";
-import { Sustainability } from "@/components/sections/Sustainability";
 import { Testimonials } from "@/components/sections/Testimonials";
 import { FAQ } from "@/components/sections/FAQ";
 import { Downloads } from "@/components/sections/Downloads";
@@ -18,11 +16,9 @@ export default function LandingPage() {
     <main>
       <Header />
       <Hero />
-      <Problem />
-      <Solution />
+      <InteractiveDemo />
       <Features />
       <Pricing />
-      <Sustainability />
       <Testimonials />
       <FAQ />
       <Downloads />

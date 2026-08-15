@@ -9,7 +9,7 @@
  * so the final URL is always correct in both dev and prod.
  */
 
-import { supabase } from './supabase';
+import { supabase } from '../lib/supabase';
 import type { AppSegmentType } from '../../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../../types/swarm';
 import { localDB, type StorageMode } from './localDatabase';
@@ -126,9 +126,11 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   }
 
   // Fallback to Supabase token if available
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.access_token) {
-    headers['Authorization'] = `Bearer ${data.session.access_token}`;
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.access_token) {
+      headers['Authorization'] = `Bearer ${data.session.access_token}`;
+    }
   }
 
   return headers;
@@ -137,6 +139,8 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 // ─── Token Refresh Helper ─────────────────────────────────────────────────────
 
 async function refreshAuthToken(): Promise<boolean> {
+  if (!supabase) return false;
+  
   try {
     const { data, error } = await supabase.auth.refreshSession();
     if (error) {

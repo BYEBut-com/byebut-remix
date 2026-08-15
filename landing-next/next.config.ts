@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
     root: process.cwd(),
   },
 
+  // Allow dev origins for browser preview
+  allowedDevOrigins: ['127.0.0.1'],
+
   // Imágenes: optimización automática de Next.js
   images: {
     // Configurar dominios permitidos para imágenes externas
@@ -105,7 +108,7 @@ const nextConfig: NextConfig = {
 
   // Experimental features
   experimental: {
-    optimizePackageImports: ['lucide-react', '@supabase/supabase-js'],
+    optimizePackageImports: ['lucide-react'],
     // Optimizar CSS
     optimizeCss: true,
   },

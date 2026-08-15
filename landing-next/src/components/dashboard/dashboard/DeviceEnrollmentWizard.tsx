@@ -51,21 +51,24 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
       name: 'Windows',
       icon: Monitor,
       description: 'Windows 10/11',
-      downloadUrl: '/downloads/ByeButAgent_Windows.zip',
+      downloadUrl: '/downloads/ByeButAgent_Setup.exe',
+      isExe: true,
     },
     {
       id: 'macos',
       name: 'macOS',
       icon: Apple,
       description: 'macOS 11+',
-      downloadUrl: '/downloads/ByeButAgent_macOS.tar.gz',
+      downloadUrl: '/downloads/ByeButAgent_macOS.dmg',
+      isExe: false,
     },
     {
       id: 'linux',
       name: 'Linux',
       icon: Smartphone,
       description: 'Ubuntu 20.04+, Debian 11+',
-      downloadUrl: '/downloads/ByeButAgent_Linux.tar.gz',
+      downloadUrl: '/downloads/ByeButAgent_Linux.deb',
+      isExe: false,
     },
   ];
 
@@ -170,7 +173,9 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
                 <Download className="w-8 h-8 text-indigo-400" />
                 <div>
                   <h4 className="font-semibold">ByeBut Agent para {selectedPlatform}</h4>
-                  <p className="text-xs text-gray-400">Agente de enforcement local</p>
+                  <p className="text-xs text-gray-400">
+                    {selectedPlatform === 'windows' ? 'Instalador .exe directo' : 'Agente de enforcement local'}
+                  </p>
                 </div>
               </div>
               
@@ -179,16 +184,17 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
                 className="w-full bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg py-3 px-4 font-medium transition-colors flex items-center justify-center gap-2"
               >
                 <Download className="w-5 h-5" />
-                Descargar Instalador
+                {selectedPlatform === 'windows' ? 'Descargar .exe (Click directo)' : 'Descargar Instalador'}
               </button>
               
               <div className="mt-4 p-4 bg-slate-900/50 rounded-lg">
                 <h5 className="font-medium mb-2 text-sm">Instrucciones:</h5>
                 <ol className="text-xs text-gray-400 space-y-1 list-decimal list-inside">
-                  <li>Descarga el instalador</li>
+                  <li>Descarga el instalador ({selectedPlatform === 'windows' ? '.exe' : 'paquete'})</li>
                   <li>Ejecuta el instalador en el dispositivo del hijo</li>
                   <li>Sigue las instrucciones del instalador</li>
                   <li>El agente se iniciará automáticamente</li>
+                  {selectedPlatform === 'windows' && <li className="text-green-400">✨ Nuevo: Instalación con un solo click</li>}
                 </ol>
               </div>
             </div>
