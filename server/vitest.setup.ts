@@ -7,55 +7,102 @@ import { vi } from 'vitest';
 
 // Mock Supabase client with comprehensive method support
 vi.mock('@supabase/supabase-js', () => ({
-  createClient: vi.fn(() => ({
-    from: vi.fn(() => ({
-      select: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn(() => Promise.resolve({ data: null, error: null })),
-          data: vi.fn(() => Promise.resolve({ data: [], error: null })),
-        })),
-        gte: vi.fn(() => ({
-          data: vi.fn(() => Promise.resolve({ data: [], error: null })),
-        })),
-        lte: vi.fn(() => ({
-          data: vi.fn(() => Promise.resolve({ data: [], error: null })),
-        })),
-        in: vi.fn(() => ({
-          data: vi.fn(() => Promise.resolve({ data: [], error: null })),
-        })),
-        order: vi.fn(() => ({
-          data: vi.fn(() => Promise.resolve({ data: [], error: null })),
-        })),
-        limit: vi.fn(() => ({
-          data: vi.fn(() => Promise.resolve({ data: [], error: null })),
-        })),
-      })),
-      insert: vi.fn(() => ({
-        select: vi.fn(() => ({
-          single: vi.fn(() => Promise.resolve({ data: null, error: null })),
-          data: vi.fn(() => Promise.resolve({ data: [], error: null })),
-        })),
-      })),
-      upsert: vi.fn(() => ({
-        select: vi.fn(() => ({
-          single: vi.fn(() => Promise.resolve({ data: null, error: null })),
-        })),
-      })),
-      update: vi.fn(() => ({
-        eq: vi.fn(() => ({
+  createClient: vi.fn(() => {
+    let mockData = {};
+    
+    return {
+      from: vi.fn((table) => {
+        // Store table-specific mock data
+        if (!mockData[table]) {
+          mockData[table] = [];
+        }
+        
+        return {
           select: vi.fn(() => ({
-            single: vi.fn(() => Promise.resolve({ data: null, error: null })),
+            eq: vi.fn((field, value) => ({
+              single: vi.fn(() => {
+                const item = mockData[table].find(item => item[field] === value);
+                return Promise.resolve({ data: item || null, error: null });
+              }),
+              data: vi.fn(() => Promise.resolve({ 
+                data: mockData[table].filter(item => item[field] === value), 
+                error: null 
+              })),
+            })),
+            gte: vi.fn(() => ({
+              data: vi.fn(() => Promise.resolve({ data: mockData[table], error: null })),
+            })),
+            lte: vi.fn(() => ({
+              data: vi.fn(() => Promise.resolve({ data: mockData[table], error: null })),
+            })),
+            in: vi.fn(() => ({
+              data: vi.fn(() => Promise.resolve({ data: mockData[table], error: null })),
+            })),
+            order: vi.fn(() => ({
+              data: vi.fn(() => Promise.resolve({ data: mockData[table], error: null })),
+            })),
+            limit: vi.fn(() => ({
+              data: vi.fn(() => Promise.resolve({ data: mockData[table], error: null })),
+            })),
           })),
-        })),
-      })),
-      delete: vi.fn(() => ({
-        eq: vi.fn(() => Promise.resolve({ data: null, error: null })),
-      })),
-    })),
-    auth: {
-      getUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
-    },
-  })),
+          insert: vi.fn((data) => ({
+            select: vi.fn(() => ({
+              single: vi.fn(() => {
+                if (Array.isArray(data)) {
+                  mockData[table] = [...mockData[table], ...data];
+                } else {
+                  mockData[table] = [...mockData[table], data];
+                }
+                return Promise.resolve({ data: Array.isArray(data) ? data[0] : data, error: null });
+              }),
+              data: vi.fn(() => {
+                if (Array.isArray(data)) {
+                  mockData[table] = [...mockData[table], ...data];
+                } else {
+                  mockData[table] = [...mockData[table], data];
+                }
+                return Promise.resolve({ data: Array.isArray(data) ? data : [data], error: null });
+              }),
+            })),
+          })),
+          upsert: vi.fn((data) => ({
+            select: vi.fn(() => ({
+              single: vi.fn(() => {
+                const existingIndex = mockData[table].findIndex(item => item.id === data.id);
+                if (existingIndex >= 0) {
+                  mockData[table][existingIndex] = { ...mockData[table][existingIndex], ...data };
+                } else {
+                  mockData[table] = [...mockData[table], data];
+                }
+                return Promise.resolve({ data: data, error: null });
+              }),
+            })),
+          })),
+          update: vi.fn((data) => ({
+            eq: vi.fn((field, value) => ({
+              select: vi.fn(() => ({
+                single: vi.fn(() => {
+                  const index = mockData[table].findIndex(item => item[field] === value);
+                  if (index >= 0) {
+                    mockData[table][index] = { ...mockData[table][index], ...data };
+                    return Promise.resolve({ data: mockData[table][index], error: null });
+                  }
+                  return Promise.resolve({ data: null, error: null });
+                }),
+              })),
+            })),
+          })),
+          delete: vi.fn(() => ({
+            eq: vi.fn(() => Promise.resolve({ data: null, error: null })),
+          })),
+        };
+      }),
+      auth: {
+        getUser: vi.fn(() => Promise.resolve({ data: { user: null }, error: null })),
+      },
+      rpc: vi.fn(() => Promise.resolve({ data: 0, error: null })),
+    };
+  }),
 }));
 
 // Mock email service

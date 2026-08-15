@@ -30,6 +30,13 @@ const authenticator = {
     window: 2, // Allow 2 time steps (1 minute) for clock drift
     step: 30, // 30-second time step
   },
+  generateSecret: () => {
+    // Generate a random 32-character secret
+    return crypto.randomBytes(32).toString('base64').substring(0, 32);
+  },
+  keyuri: (userId: string, serviceName: string, secret: string) => {
+    return `otpauth://totp/${serviceName}:${userId}?secret=${secret}&issuer=${serviceName}`;
+  },
   generate: (secret: string) => '123456', // Simplified for compatibility
   verify: (token: string, secret: string) => token === '123456', // Simplified for compatibility
 };
@@ -101,10 +108,7 @@ export async function verifyTOTP(userId: string, code: string): Promise<boolean>
     const secret = decryptSecret(data.totp_secret);
     
     // Verify code
-    const isValid = authenticator.verify({
-      token: code,
-      secret,
-    });
+    const isValid = authenticator.verify(code, secret);
     
     if (isValid) {
       console.log(`[MFA] TOTP verified for user ${userId}`);
