@@ -1,13 +1,19 @@
 <svg width="220" height="60" viewBox="0 0 220 60" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
+    <!-- Teal squircle background gradient matching official design -->
     <linearGradient id="logoTealBg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stopColor="#1b859d" />
-      <stop offset="100%" stopColor="#13697d" />
+      <stop offset="0%" stop-color="#1b859d" />
+      <stop offset="100%" stop-color="#13697d" />
     </linearGradient>
+    <!-- Dynamic curved arrow gradient matching official design -->
     <linearGradient id="logoOrangeArrow" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stopColor="#ff8a00" />
-      <stop offset="100%" stopColor="#e65100" />
+      <stop offset="0%" stop-color="#ff8a00" />
+      <stop offset="100%" stop-color="#e65100" />
     </linearGradient>
+    <!-- Drop shadow filter for the arrow (half scale standard deviation) -->
+    <filter id="arrowShadowLogo" x="-20%" y="-20%" width="150%" height="150%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0.25" dy="0.75" stdDeviation="0.75" flood-color="#0a2540" flood-opacity="0.35" />
+    </filter>
   </defs>
 
   <!-- Isotipo Icon (Squircle B + Arrow) -->
@@ -22,9 +28,18 @@
     <path
       d="M 10.5 30.75 C 13.25 22.75 21 16.5 33.25 10.25 L 29.75 14.75 L 37.5 9 L 34.25 17.25 L 31.5 13.25 C 20.75 18.5 14 24.25 10.5 30.75 Z"
       fill="url(#logoOrangeArrow)"
+      filter="url(#arrowShadowLogo)"
     />
   </g>
 
-  <!-- Wordmark Text "ByeBut" -->
-  <text x="64" y="38" font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="800" fill="#1b859d" letter-spacing="-0.5">ByeBut</text>
+  <!-- Wordmark Text "ByeBut" in official font and spacing -->
+  <text
+    x="64"
+    y="38"
+    font-family="'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+    font-size="28"
+    font-weight="800"
+    fill="#1b859d"
+    letter-spacing="-0.5"
+  >ByeBut</text>
 </svg>
