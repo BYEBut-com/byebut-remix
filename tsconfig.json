@@ -11,7 +11,13 @@
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",
-    "paths": { "@/*": ["./*"] },
+    "paths": {
+      "@/*": ["./*"],
+      "@server/*": ["./server/*"],
+      "@sdk/*": ["./sdk/*"],
+      "@landing/*": ["./landing-next/*"],
+      "@shared/*": ["./shared/*"]
+    },
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "types": ["vite/client", "vitest/globals"]
