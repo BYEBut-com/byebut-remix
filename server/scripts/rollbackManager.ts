@@ -29,10 +29,10 @@ export async function executeRollback(config: RollbackConfig): Promise<boolean> 
       await rollbackBackend(sha, config.reason, config.skipHealthCheck);
     }
     
-    logger.info('Rollback completed successfully', config as Record<string, unknown>);
+    logger.info('Rollback completed successfully', config as unknown as Record<string, unknown>);
     return true;
   } catch (error: any) {
-    logger.error('Rollback failed', { error, config: config as Record<string, unknown> });
+    logger.error('Rollback failed', { error, config: config as unknown as Record<string, unknown> });
     return false;
   }
 }

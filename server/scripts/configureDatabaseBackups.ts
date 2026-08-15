@@ -60,7 +60,7 @@ export async function configureSupabaseBackups() {
     `);
     
     if (tableError) {
-      logger.warn('Could not create backup tracking table:', tableError.message);
+      logger.warn('Could not create backup tracking table:', { error: tableError.message });
     } else {
       logger.info('Backup tracking table created successfully');
     }
@@ -87,7 +87,7 @@ export async function configureR2CrossRegionReplication() {
     
     logger.info('5. For cross-region replication:');
     logger.info('   - Create R2 bucket in secondary region');
-    logger.io('   - Use Cloudflare Workers for replication');
+    logger.info('   - Use Cloudflare Workers for replication');
     logger.info('   - Configure Worker script to sync objects');
     
     // Check R2 configuration

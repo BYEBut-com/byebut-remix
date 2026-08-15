@@ -11,7 +11,7 @@
  */
 
 import { supabaseAdmin } from './supabaseClient.js';
-import { sendNotificationEmail } from './emailService.js';
+import { sendEmail } from './emailService.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -568,19 +568,20 @@ export async function sendRetentionEmail(
     );
 
     // Send email
-    const result = await sendNotificationEmail(
-      userData.email,
-      emailTemplate.subject,
-      htmlContent,
-      textContent
-    );
+    const result = await sendEmail({
+      to: userData.email,
+      subject: emailTemplate.subject,
+      html: htmlContent,
+      text: textContent,
+    });
 
-    if (result.success) {
+    if (result) {
       // Track email sent
       await trackRetentionEvent(userId, sequenceId, emailTemplate.dayOffset.toString(), 'sent');
+      return { success: true };
     }
 
-    return result;
+    return { success: false, error: 'Failed to send email' };
   } catch (error: any) {
     console.error('[Retention] Error sending retention email:', error);
     return { success: false, error: error.message };

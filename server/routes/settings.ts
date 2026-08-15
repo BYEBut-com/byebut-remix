@@ -7,7 +7,7 @@
 import { Router, Request, Response } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.js';
-import { supabase } from '../services/supabaseClient.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 
 const router = Router();
 
@@ -42,7 +42,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
     }
 
     // Get user profile from Supabase
-    const { data: user, error } = await supabase
+    const { data: user, error } = await supabaseAdmin
       .from('users')
       .select('*')
       .eq('id', userId)
@@ -53,7 +53,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
     }
 
     // Get user preferences
-    const { data: preferences } = await supabase
+    const { data: preferences } = await supabaseAdmin
       .from('user_preferences')
       .select('*')
       .eq('user_id', userId)
@@ -92,7 +92,7 @@ router.put('/profile', requireAuth, async (req: Request, res: Response) => {
     const validatedData = updateProfileSchema.parse(req.body);
 
     // Update user profile
-    const { error: updateError } = await supabase
+    const { error: updateError } = await supabaseAdmin
       .from('users')
       .update({
         display_name: validatedData.displayName,
@@ -107,7 +107,7 @@ router.put('/profile', requireAuth, async (req: Request, res: Response) => {
 
     // Update preferences if provided
     if (validatedData.language || validatedData.notifications) {
-      const { error: prefError } = await supabase
+      const { error: prefError } = await supabaseAdmin
         .from('user_preferences')
         .upsert({
           user_id: userId,
@@ -124,7 +124,7 @@ router.put('/profile', requireAuth, async (req: Request, res: Response) => {
     return res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.errors });
+      return res.status(400).json({ error: error.issues });
     }
     console.error('Error updating profile:', error);
     return res.status(500).json({ error: 'Internal server error' });
@@ -143,7 +143,7 @@ router.put('/password', requireAuth, async (req: Request, res: Response) => {
     const validatedData = updatePasswordSchema.parse(req.body);
 
     // Update password via Supabase Auth
-    const { error: updateError } = await supabase.auth.updateUser({
+    const { error: updateError } = await supabaseAdmin.auth.updateUser({
       password: validatedData.newPassword,
     });
 
@@ -154,7 +154,7 @@ router.put('/password', requireAuth, async (req: Request, res: Response) => {
     return res.json({ success: true });
   } catch (error) {
     if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.errors });
+      return res.status(400).json({ error: error.issues });
     }
     console.error('Error updating password:', error);
     return res.status(500).json({ error: 'Internal server error' });

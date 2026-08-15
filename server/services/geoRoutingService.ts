@@ -376,7 +376,11 @@ export class GeoRoutingService {
     );
 
     const results = await Promise.all(healthPromises);
-    results.forEach(([id, region]) => this.regions.set(id, region));
+    results.forEach(([id, region]) => {
+      if (typeof id === 'string' && typeof region === 'object') {
+        this.regions.set(id, region);
+      }
+    });
 
     return this.regions;
   }

@@ -13,6 +13,7 @@
  */
 
 import { logger } from './logger.js';
+import { sendAlertEmail } from './emailService.js';
 
 // Configuration
 const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL;
@@ -116,7 +117,7 @@ export async function sendSlackAlert(alert: Alert): Promise<boolean> {
 }
 
 /**
- * Send email alert (basic implementation)
+ * Send email alert
  */
 export async function sendEmailAlert(alert: Alert): Promise<boolean> {
   if (ALERT_EMAIL_TO.length === 0) {
@@ -125,19 +126,15 @@ export async function sendEmailAlert(alert: Alert): Promise<boolean> {
   }
 
   try {
-    // This is a basic implementation. In production, use a proper email service
-    // like SendGrid, AWS SES, or similar
-    logger.info('Email alert would be sent', {
-      to: ALERT_EMAIL_TO,
-      from: ALERT_EMAIL_FROM,
-      subject: `[${alert.severity.toUpperCase()}] ${alert.title}`,
+    // Use SendGrid email service
+    return await sendAlertEmail({
+      severity: alert.severity,
+      title: alert.title,
+      message: alert.message,
+      service: alert.service,
+      timestamp: alert.timestamp,
+      metadata: alert.metadata,
     });
-
-    // TODO: Implement actual email sending using SendGrid or similar
-    // const emailService = await import('./emailService');
-    // await emailService.sendAlertEmail(alert);
-
-    return true;
   } catch (error) {
     logger.error('Failed to send email alert', error);
     return false;

@@ -5,7 +5,22 @@
  * and production environments. Never commit these secrets to version control.
  */
 
-import { generateJwtSecret, generateEncryptionKey, generateSecret } from '../server/services/secretManager.js';
+import crypto from 'crypto';
+
+// Generate cryptographically secure random string
+function generateSecret(length: number): string {
+  return crypto.randomBytes(Math.ceil(length / 2)).toString('hex').slice(0, length);
+}
+
+// Generate JWT secret (base64url encoded)
+function generateJwtSecret(): string {
+  return crypto.randomBytes(32).toString('base64url');
+}
+
+// Generate encryption key (hex encoded)
+function generateEncryptionKey(): string {
+  return crypto.randomBytes(32).toString('hex');
+}
 
 console.log('🔐 Generating Secure Secrets for ByeBut Platform\n');
 

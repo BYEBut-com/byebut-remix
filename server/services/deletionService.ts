@@ -10,6 +10,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
+import { sendDeletionNotification, sendDeletionCancellationEmail } from './emailService.js';
 
 const supabaseUrl = process.env.SUPABASE_URL!;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
@@ -82,7 +83,20 @@ export async function createDeletionRequest(
     console.log(`[Deletion] ✅ Created deletion request: ${requestId} (grace period: ${gracePeriodDays} days)`);
 
     // Send notification email
-    // TODO: Implement email notification
+    try {
+      // Get user email
+      const { data: userData } = await supabase.auth.admin.getUserById(userId);
+      if (userData?.user?.email) {
+        await sendDeletionNotification(
+          userData.user.email,
+          requestedBy,
+          new Date(gracePeriodEndsAt)
+        );
+      }
+    } catch (emailError) {
+      console.error('[Deletion] ⚠️ Failed to send notification email:', emailError);
+      // Don't fail the deletion request if email fails
+    }
 
     return {
       success: true,
@@ -125,7 +139,24 @@ export async function cancelDeletionRequest(
     console.log(`[Deletion] ✅ Cancelled deletion request: ${requestId}`);
 
     // Send notification email
-    // TODO: Implement email notification
+    try {
+      // Get user email from deletion request
+      const { data: deletionRequest } = await supabase
+        .from('deletion_requests')
+        .select('user_id')
+        .eq('id', requestId)
+        .single();
+
+      if (deletionRequest?.user_id) {
+        const { data: userData } = await supabase.auth.admin.getUserById(deletionRequest.user_id);
+        if (userData?.user?.email) {
+          await sendDeletionCancellationEmail(userData.user.email, reason);
+        }
+      }
+    } catch (emailError) {
+      console.error('[Deletion] ⚠️ Failed to send cancellation email:', emailError);
+      // Don't fail the cancellation if email fails
+    }
 
     return {
       success: true,

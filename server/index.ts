@@ -21,6 +21,8 @@ import { initializePool, closePool, getPoolStats } from './services/dbPool.js';
 import { RustSidecarBridge } from './services/rustBridge.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { secretManager } from './services/secretManager.js';
+import { startOAuthTokenRefreshCron } from './cron/oauthTokenRefresh.js';
+import { loadAccessTokenFromDatabase } from './services/mercadoPago.js';
 import authRoutes from './routes/auth.js';
 import relayRoutes from './routes/relay.js';
 import co2Routes from './routes/co2.js';
@@ -46,6 +48,9 @@ import monitoringRoutes from './routes/monitoring.js';
 import childDevicesRoutes from './routes/childDevices.js';
 import performanceRoutes from './routes/performance.js';
 import schedulesRoutes from './routes/schedules.js';
+import oauthRoutes from './routes/oauth.js';
+import validationRoutes from './routes/validation.js';
+import reportsRoutes from './routes/reports.js';
 
 import ssoRoutes from './routes/sso.js';
 import notificationRoutes from './routes/notifications.js';
@@ -72,6 +77,7 @@ import specialModesRoutes from './routes/specialModes.js';
 import familyCalendarRoutes from './routes/familyCalendar.js';
 import familyAgreementsRoutes from './routes/familyAgreements.js';
 import storageRoutes from './routes/storage.js';
+import qualityMetricsRoutes from './routes/qualityMetrics.js';
 import deviceEnrollmentRoutes from './routes/deviceEnrollment.js';
 import publicApiRoutes from './routes/publicApi.js';
 import adminSubscriptionsRoutes from './routes/admin/subscriptions.js';
@@ -80,7 +86,6 @@ import upsellRoutes from './routes/upsell.js';
 import adminRetentionRoutes from './routes/admin/retention.js';
 import abTestingRoutes from './routes/abTesting.js';
 import adminAbTestingRoutes from './routes/admin/abTesting.js';
-import reportsRoutes from './routes/reports.js';
 import metaverseRoutes from './routes/metaverse.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck } from './routes/health.js';
@@ -199,9 +204,11 @@ apiV1Router.use('/device-updates', deviceUpdatesRoutes);
 apiV1Router.use('/content', contentRoutes);
 apiV1Router.use('/community', communityRoutes);
 apiV1Router.use('/storage', storageRoutes);
+apiV1Router.use('/quality-metrics', qualityMetricsRoutes);
 apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
 apiV1Router.use('/reports', reportsRoutes);
 apiV1Router.use('/metaverse', metaverseRoutes);
+apiV1Router.use('/validation', validationRoutes);
 
 // Apply user/organization rate limiters to v1 routes
 apiV1Router.use('/organizations', organizationRateLimiter);
@@ -249,8 +256,10 @@ app.use('/api/permission-requests', permissionRequestsRoutes);
 app.use('/api/special-modes', specialModesRoutes);
 app.use('/api/family-calendar', familyCalendarRoutes);
 app.use('/api/family-agreements', familyAgreementsRoutes);
+app.use('/api/quality-metrics', qualityMetricsRoutes);
 app.use('/api/reports', reportsRoutes);
 app.use('/api/metaverse', metaverseRoutes);
+app.use('/api/validation', validationRoutes);
 
 // Initialize Rust bridge
 export const rustBridge = new RustSidecarBridge(RUST_SIDECAR_URL, {
@@ -479,6 +488,15 @@ app.use('/api/payments/webhook', webhookRateLimiter);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/performance', performanceRoutes);
 
+// OAuth routes for Mercado Pago client credentials (admin only)
+app.use('/api/oauth', oauthRoutes);
+
+// Validation routes for document validation
+app.use('/api/validation', validationRoutes);
+
+// Financial reports routes (admin and authenticated users)
+app.use('/api/reports', reportsRoutes);
+
 // Consent & Me routes (GDPR compliance - require auth)
 app.use('/api/consent', consentRoutes);
 app.use('/api/me', meRoutes);
@@ -651,6 +669,19 @@ async function startServer() {
     } catch (dbError) {
       logger.warn('⚠️  Database pool initialization failed - continuing without direct PostgreSQL connection');
       logger.warn('   Supabase Auth will still work via API');
+    }
+
+    // Initialize OAuth token refresh cron job
+    try {
+      // Load token from database on startup
+      await loadAccessTokenFromDatabase();
+      
+      // Start automatic token refresh cron job
+      startOAuthTokenRefreshCron();
+      logger.info('🔐 OAuth token refresh cron job initialized');
+    } catch (oauthError) {
+      logger.warn('⚠️  OAuth token refresh initialization failed - continuing without automatic refresh');
+      logger.warn('   Manual refresh may be required via /api/oauth/refresh-token');
     }
     
     const server = app.listen(Number(PORT), '0.0.0.0', () => {

@@ -6,7 +6,7 @@
  */
 
 import DatabaseBackup from './databaseBackup.js';
-import { logger } from '../utils/logger.js';
+import { logger } from '../services/logger.js';
 
 const backupConfig = {
   supabaseUrl: process.env.SUPABASE_URL || '',
