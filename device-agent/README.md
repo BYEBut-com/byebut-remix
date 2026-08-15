@@ -26,7 +26,7 @@ Python-based device agent for child devices with full enforcement capabilities.
 
 ### User Experience
 - 🎨 **System tray icon** for easy access
-- 🎨 **Local web dashboard** on http://127.0.0.1:8081
+- 🎨 **Local web dashboard** on http://127.0.0.1:8083
 - 🎨 **Registration code display** with copy functionality
 - 🎨 **Real-time status monitoring**
 - 🎨 **Usage statistics** and reports

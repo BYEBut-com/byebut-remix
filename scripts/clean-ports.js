@@ -15,7 +15,7 @@
 import { execSync } from 'child_process';
 import { platform } from 'os';
 
-const PORTS = [3000, 3002, 8080];
+const PORTS = [3000, 3002, 8080, 8081, 8082];
 const IS_WINDOWS = platform() === 'win32';
 
 function killPortWindows(port) {

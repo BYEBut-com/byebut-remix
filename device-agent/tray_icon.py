@@ -99,7 +99,7 @@ class TrayIcon:
     def open_local_dashboard(self, icon=None, item=None) -> None:
         """Open the local web dashboard"""
         if self.local_server:
-            webbrowser.open('http://127.0.0.1:8081')
+            webbrowser.open('http://127.0.0.1:8083')
         else:
             self._show_message("Error", "Dashboard local no disponible")
     
@@ -385,7 +385,7 @@ Para soporte, contacta a support@byebut.com
 class LocalWebServer:
     """
     Local web server for parental control interface.
-    Runs on http://127.0.0.1:8081
+    Runs on http://127.0.0.1:8083 (changed from 8081 to avoid conflict with Go Backend)
     """
     
     def __init__(self, agent):
@@ -393,7 +393,7 @@ class LocalWebServer:
         self.app = Flask(__name__)
         self.server_thread = None
         self.running = False
-        self.port = 8081
+        self.port = 8083
         
         # Setup routes
         self._setup_routes()

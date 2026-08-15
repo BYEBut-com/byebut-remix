@@ -85,5 +85,5 @@ FunctionEnd
 
 Function .onInstSuccess
   ; Optional: Launch the application after installation
-  ; ExecShell "open" "http://127.0.0.1:8081"
+  ; ExecShell "open" "http://127.0.0.1:8083"
 FunctionEnd
