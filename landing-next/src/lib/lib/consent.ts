@@ -4,7 +4,7 @@
  * Functions for managing user consents via the backend API
  */
 
-import { supabase } from './supabase';
+import { supabase } from '../lib/supabase';
 
 const CONSENT_API_URL = '/api/consent';
 
@@ -77,6 +77,10 @@ export interface RevokeConsentResponse {
  */
 export async function getConsentStatus(): Promise<{ data: ConsentStatusResponse | null; error: string | null; status: number }> {
   try {
+    if (!supabase) {
+      return { data: null, error: 'Supabase not configured', status: 500 };
+    }
+    
     const { data: { session } } = await supabase.auth.getSession();
     
     if (!session) {
@@ -112,6 +116,10 @@ export async function getConsentStatus(): Promise<{ data: ConsentStatusResponse 
  */
 export async function acceptConsent(request: AcceptConsentRequest): Promise<{ data: AcceptConsentResponse | null; error: string | null; status: number }> {
   try {
+    if (!supabase) {
+      return { data: null, error: 'Supabase not configured', status: 500 };
+    }
+    
     const { data: { session } } = await supabase.auth.getSession();
     
     if (!session) {
@@ -148,6 +156,10 @@ export async function acceptConsent(request: AcceptConsentRequest): Promise<{ da
  */
 export async function revokeConsent(request: RevokeConsentRequest): Promise<{ data: RevokeConsentResponse | null; error: string | null; status: number }> {
   try {
+    if (!supabase) {
+      return { data: null, error: 'Supabase not configured', status: 500 };
+    }
+    
     const { data: { session } } = await supabase.auth.getSession();
     
     if (!session) {

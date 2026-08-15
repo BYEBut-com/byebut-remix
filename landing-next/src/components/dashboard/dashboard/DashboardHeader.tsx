@@ -1,10 +1,12 @@
 import Logo from '../../brand/brand/Logo';
 import EnforcementLevelIndicator from '../EnforcementLevelIndicator';
 import SystemHealthIndicator from '../SystemHealthIndicator';
-import { Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, LayoutGrid, Users, MessageSquare, Building2 } from 'lucide-react';
+import DashboardModeToggle from '../DashboardModeToggle';
+import { Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar, Crown } from 'lucide-react';
 
 type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
-type PanelType = 'main' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
+type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
+type DashboardMode = 'simple' | 'advanced';
 
 interface DashboardHeaderProps {
   userName?: string;
@@ -16,8 +18,11 @@ interface DashboardHeaderProps {
   onShowGDPRHub?: () => void;
   onShowNotificationSettings?: () => void;
   onShowNativeSetup?: () => void;
+  onShowSubscription?: () => void;
   activePanel?: PanelType;
   onPanelChange?: (panel: PanelType) => void;
+  dashboardMode?: DashboardMode;
+  onDashboardModeChange?: (mode: DashboardMode) => void;
 }
 
 export default function DashboardHeader({
@@ -30,8 +35,11 @@ export default function DashboardHeader({
   onShowGDPRHub = () => {},
   onShowNotificationSettings = () => {},
   onShowNativeSetup = () => {},
+  onShowSubscription = () => {},
   activePanel = 'main',
-  onPanelChange
+  onPanelChange,
+  dashboardMode = 'simple',
+  onDashboardModeChange = () => {}
 }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-4 relative z-10">
@@ -48,6 +56,14 @@ export default function DashboardHeader({
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Dashboard Mode Toggle */}
+          {onDashboardModeChange && (
+            <DashboardModeToggle 
+              mode={dashboardMode} 
+              onModeChange={onDashboardModeChange} 
+            />
+          )}
+
           {/* Panel Navigation */}
           {onPanelChange && (
             <div className="flex items-center gap-1 bg-slate-800/50 rounded-xl p-1 border border-slate-700">
@@ -61,6 +77,28 @@ export default function DashboardHeader({
                 }`}
               >
                 <LayoutGrid className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('executive')}
+                title="Dashboard Ejecutivo"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'executive' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <BarChart3 className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('calendar')}
+                title="Calendarios"
+                className={`p-2 rounded-lg transition-all ${
+                  activePanel === 'calendar' 
+                    ? 'bg-brand-teal-500 text-white' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700'
+                }`}
+              >
+                <Calendar className="w-4 h-4" />
               </button>
               <button
                 onClick={() => onPanelChange('gamification')}
@@ -172,6 +210,13 @@ export default function DashboardHeader({
           >
             <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300" />
             Agregar hijo
+          </button>
+          <button
+            onClick={onShowSubscription}
+            className="px-4 py-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 border border-blue-500 rounded-xl text-sm font-bold text-white transition-all flex items-center gap-2 cursor-pointer hover:scale-105 hover:shadow-lg hover:shadow-blue-500/20 group"
+          >
+            <Crown className="w-4 h-4 group-hover:scale-110 transition-transform duration-300" />
+            Suscripción
           </button>
         </div>
       </div>

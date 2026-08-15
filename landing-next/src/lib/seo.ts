@@ -134,4 +134,38 @@ export const pageMetadata = {
       keywords: ['painel', 'painel de controle', 'gerenciamento'],
     },
   },
+  blog: {
+    es: {
+      title: 'Blog de Crianza Digital & Ciberseguridad Familiar - ByeBut',
+      description: 'Artículos, guías y análisis de especialistas en control parental, bienestar digital infantil y ciberseguridad con privacidad local-first.',
+      keywords: ['blog control parental', 'bienestar digital', 'seguridad internet ninos', 'crianza consciente', 'byebut recursos'],
+    },
+    en: {
+      title: 'Digital Parenting & Family Cybersecurity Blog - ByeBut',
+      description: 'Expert articles, guides and analysis on parental control, children\'s digital wellness and cybersecurity with local-first privacy.',
+      keywords: ['parental control blog', 'digital wellness', 'kids internet safety', 'conscious parenting', 'byebut resources'],
+    },
+    pt: {
+      title: 'Blog de Criação Digital & Cibersegurança Familiar - ByeBut',
+      description: 'Artigos, guias e análises de especialistas em controle parental, bem-estar digital infantil e cibersegurança com privacidade local-first.',
+      keywords: ['blog controle parental', 'bem-estar digital', 'segurança internet criancas', 'criacao consciente', 'byebut recursos'],
+    },
+  },
+  interactiveDemo: {
+    es: {
+      title: 'Demo Interactiva del Agente IA Local-First - ByeBut',
+      description: 'Probá en vivo cómo el agente de inteligencia parental de ByeBut detecta grooming, adicción y riesgos digitales directamente en el dispositivo sin subir datos a la nube.',
+      keywords: ['demo ia parental', 'agente local-first', 'control parental interactivo', 'seguridad on-device'],
+    },
+    en: {
+      title: 'Interactive Local-First AI Agent Demo - ByeBut',
+      description: 'Try live how ByeBut\'s parental intelligence agent detects grooming, addiction and digital risks directly on-device without uploading data to the cloud.',
+      keywords: ['parental ai demo', 'local-first agent', 'interactive parental control', 'on-device security'],
+    },
+    pt: {
+      title: 'Demo Interativa do Agente IA Local-First - ByeBut',
+      description: 'Teste ao vivo como o agente de inteligência parental do ByeBut detecta grooming, vício e riscos digitais diretamente no dispositivo sem enviar dados para a nuvem.',
+      keywords: ['demo ia parental', 'agente local-first', 'controle parental interativo', 'seguranca on-device'],
+    },
+  },
 };

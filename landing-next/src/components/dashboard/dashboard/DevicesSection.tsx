@@ -13,8 +13,8 @@ interface DevicesSectionProps {
   devices: Device[];
   childDevices: ChildDevice[];
   childDevicesScreenTime?: Record<string, { total_minutes: number; session_count: number }>;
-  onPauseChildDevice?: (deviceId: string) => Promise<void>;
-  onResumeChildDevice?: (deviceId: string) => Promise<void>;
+  onPauseChildDevice?: (deviceId: string) => Promise<void | { success: boolean; message?: string; error?: string }>;
+  onResumeChildDevice?: (deviceId: string) => Promise<void | { success: boolean; message?: string; error?: string }>;
   onForceReactivation?: (deviceId: string) => Promise<void>;
   onShowLinkModal: () => void;
   onToggleDevice: (deviceId: string) => Promise<void>;

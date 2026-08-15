@@ -6,6 +6,17 @@ const supabaseAnonKey =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
+// Validar que la URL sea válida antes de crear el cliente
+const isValidUrl = (url: string | undefined): boolean => {
+  if (!url) return false;
+  try {
+    new URL(url);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn(
     'Supabase environment variables are missing. ' +
@@ -13,13 +24,16 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-export const supabase = createClient(supabaseUrl || '', supabaseAnonKey || '', {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-  },
-});
+// Solo crear el cliente si tenemos una URL válida
+export const supabase = isValidUrl(supabaseUrl) && supabaseAnonKey
+  ? createClient(supabaseUrl!, supabaseAnonKey, {
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: true,
+      },
+    })
+  : null;
 
 // ─── Auth State Types ────────────────────────────────────────────────────────
 
@@ -41,6 +55,7 @@ export const initialAuthState: AuthState = {
  * Get the current auth session (server-safe for SSR)
  */
 export async function getCurrentSession(): Promise<Session | null> {
+  if (!supabase) return null;
   const { data } = await supabase.auth.getSession();
   return data.session;
 }
@@ -49,6 +64,7 @@ export async function getCurrentSession(): Promise<Session | null> {
  * Get the current user
  */
 export async function getCurrentUser(): Promise<User | null> {
+  if (!supabase) return null;
   const { data } = await supabase.auth.getUser();
   return data.user;
 }
@@ -64,6 +80,10 @@ export async function signUpWithEmail(
   displayName?: string,
   userType?: 'family' | 'corporate'
 ) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
+  
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -132,6 +152,9 @@ export async function signUpWithEmail(
  * Sign in with email & password
  */
 export async function signInWithEmail(email: string, password: string) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   return { data, error };
 }
@@ -140,6 +163,9 @@ export async function signInWithEmail(email: string, password: string) {
  * Sign out
  */
 export async function signOut() {
+  if (!supabase) {
+    return { error: { message: 'Supabase no está configurado' } };
+  }
   const { error } = await supabase.auth.signOut();
   return { error };
 }
@@ -150,6 +176,9 @@ export async function signOut() {
  * Sign in with Google
  */
 export async function signInWithGoogle() {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -163,6 +192,9 @@ export async function signInWithGoogle() {
  * Send password reset email
  */
 export async function resetPassword(email: string) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${window.location.origin}/auth/callback`,
   });
@@ -175,6 +207,9 @@ export async function resetPassword(email: string) {
  * Update user profile metadata
  */
 export async function updateProfile(updates: { display_name?: string; avatar_url?: string }) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.updateUser({ data: updates });
   return { data, error };
 }
@@ -190,6 +225,9 @@ export async function updateProfile(updates: { display_name?: string; avatar_url
  * y un proveedor SMS configurado (Twilio / Vonage).
  */
 export async function sendPhoneOTP(phone: string) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.signInWithOtp({ phone });
   return { data, error };
 }
@@ -201,6 +239,9 @@ export async function sendPhoneOTP(phone: string) {
  * @param token  - Código de 6 dígitos recibido por SMS
  */
 export async function verifyPhoneOTP(phone: string, token: string) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' });
   return { data, error };
 }
@@ -210,6 +251,9 @@ export async function verifyPhoneOTP(phone: string, token: string) {
  * Envía un OTP al nuevo número que debe verificarse con verifyPhoneChange().
  */
 export async function updatePhone(newPhone: string) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.updateUser({ phone: newPhone });
   return { data, error };
 }
@@ -218,6 +262,9 @@ export async function updatePhone(newPhone: string) {
  * Verifica el OTP enviado al nuevo número de teléfono durante un cambio.
  */
 export async function verifyPhoneChange(phone: string, token: string) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
   const { data, error } = await supabase.auth.verifyOtp({ phone, token, type: 'phone_change' });
   return { data, error };
 }

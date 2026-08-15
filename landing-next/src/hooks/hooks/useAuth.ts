@@ -80,21 +80,27 @@ export function useAuth(): UseAuthResult {
     initialize();
 
     // Listen for auth state changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) {
-        setAuthState({
-          session,
-          user: session?.user ?? null,
-          loading: false,
-        });
-      }
-    });
+    let subscription: { unsubscribe: () => void } | null = null;
+    if (supabase) {
+      const {
+        data: { subscription: sub },
+      } = supabase.auth.onAuthStateChange((_event, session) => {
+        if (mounted) {
+          setAuthState({
+            session,
+            user: session?.user ?? null,
+            loading: false,
+          });
+        }
+      });
+      subscription = sub;
+    }
 
     return () => {
       mounted = false;
-      subscription.unsubscribe();
+      if (subscription) {
+        subscription.unsubscribe();
+      }
     };
   }, []);
 

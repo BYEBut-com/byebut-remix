@@ -20,7 +20,7 @@ interface AllDashboardProps {
 }
 
 // Use DashboardHeader's PanelType for consistency
-type PanelType = 'main' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
+type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
 
 // Lazy-load componentes pesados solo cuando se necesitan
 const GamificationPanel = lazy(() => import('@/components/dashboard/dashboard/GamificationPanel'));
@@ -39,6 +39,7 @@ const AnalyticsReports = lazy(() => import('@/components/dashboard/dashboard/Ana
 const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/LinkDeviceModal'));
 const NotificationSettingsModal = lazy(() => import('@/components/dashboard/dashboard/NotificationSettingsModal'));
 const NativeSetupModal = lazy(() => import('@/components/dashboard/dashboard/NativeSetupModal'));
+const SubscriptionModal = lazy(() => import('@/components/payment/SubscriptionManager'));
 
 // Componentes especializados extraídos
 import DevicesSection from '@/components/dashboard/dashboard/DevicesSection';
@@ -137,6 +138,7 @@ export default function AllDashboard({ userName = 'María', tenantId, onAddChild
   });
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [showNativeSetup, setShowNativeSetup] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [nativeSetupStatus, setNativeSetupStatus] = useState<Record<string, 'configured' | 'pending' | 'skipped'>>({});
   const [activePanel, setActivePanel] = useState<PanelType>('main');
   const dashboardRef = useRef<HTMLDivElement>(null);
@@ -745,6 +747,7 @@ export default function AllDashboard({ userName = 'María', tenantId, onAddChild
         onShowGDPRHub={() => { /* GDPR Hub temporarily disabled */ }}
         onShowNotificationSettings={() => setShowNotificationSettings(true)}
         onShowNativeSetup={() => setShowNativeSetup(true)}
+        onShowSubscription={() => setShowSubscriptionModal(true)}
         activePanel={activePanel}
         onPanelChange={(panel: PanelType) => setActivePanel(panel)}
       />
@@ -993,6 +996,18 @@ export default function AllDashboard({ userName = 'María', tenantId, onAddChild
         onClose={() => setShowNativeSetup(false)}
         onConfigureDevice={(deviceId) => console.log('Open native setup for device:', deviceId)}
       />
+
+      {/* Subscription Modal */}
+      <Suspense fallback={<div className="text-center py-8"><Loader2 className="w-8 h-8 animate-spin mx-auto text-blue-600" /></div>}>
+        <SubscriptionModal
+          isOpen={showSubscriptionModal}
+          userEmail={userName || ''}
+          onSubscriptionUpdated={() => {
+            setShowSubscriptionModal(false);
+            loadBackendData();
+          }}
+        />
+      </Suspense>
     </div>
   );
 }
