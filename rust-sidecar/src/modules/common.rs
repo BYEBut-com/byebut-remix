@@ -147,6 +147,7 @@ impl ScoringUtils {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::Duration;
 
     #[test]
     fn test_in_memory_storage() {

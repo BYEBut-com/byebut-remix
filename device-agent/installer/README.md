@@ -2,35 +2,63 @@
 
 Esta guía explica cómo construir e instalar el instalador de Windows para el agente familiar ByeBut.
 
+## 🎯 Novedades - Versión 2.0
+
+### ✨ Nuevas Características:
+- **Instalador .exe Directo**: Wrapper NSIS para instalación con un solo click
+- **QR Code Invertido**: El agente ahora muestra QR code para vinculación
+- **Escáner QR en Dashboard**: Los padres pueden escanear QR desde el celular
+- **Flujo Automático**: Instalación y vinculación completamente automáticas
+
 ## Requisitos Previos
 
 ### Para Construir el Installer
 - **WiX Toolset v3.11+**: Herramienta para crear instaladores MSI
   - Descargar desde: https://wixtoolset.org/releases/
   - Asegurar que `candle.exe` y `light.exe` estén en el PATH
+- **NSIS (Nullsoft Scriptable Install System)**: Para crear wrapper .exe
+  - Descargar desde: https://nsis.sourceforge.io/
+  - Asegurar que `makensis.exe` esté en el PATH
 
 ### Para Ejecutar el Agente
 - **Windows 10/11**: 64-bit
-- **Python 3.8+**: Debe estar instalado en el sistema
 - **Privilegios de Administrador**: Para instalar el servicio de Windows
+- **No requiere Python**: Incluido en el instalador
 
 ## Construcción del Installer
 
-### 1. Preparar el Entorno
+### Opción 1: Instalador .exe Directo (Recomendado)
+
+Esta opción crea un instalador .exe auto-extraíble que contiene el MSI y lo ejecuta automáticamente.
 
 ```bash
 # Navegar al directorio del installer
 cd device-agent/installer
 
-# Ejecutar el script de construcción
+# Ejecutar el script de construcción del .exe
+build_exe_installer.bat
+```
+
+**Salida del Build:**
+- `build/`: Directorio temporal con archivos compilados
+- `output/ByeButAgent_Setup.exe`: Instalador .exe final (Recomendado)
+- `output/ByeButAgent.msi`: Instalador MSI (Fallback)
+
+### Opción 2: Instalador MSI Solamente
+
+Si prefieres solo el instalador MSI tradicional:
+
+```bash
+# Navegar al directorio del installer
+cd device-agent/installer
+
+# Ejecutar el script de construcción MSI
 build_installer.bat
 ```
 
-### 2. Salida del Build
-
-El script creará:
+**Salida del Build:**
 - `build/`: Directorio temporal con archivos compilados
-- `output/ByeButAgent.msi`: Instalador final
+- `output/ByeButAgent.msi`: Instalador MSI final
 
 ## Instalación Manual
 

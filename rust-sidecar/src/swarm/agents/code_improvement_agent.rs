@@ -606,6 +606,7 @@ impl ImprovementResult {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::llm_integration::LLMProvider;
 
     #[test]
     fn test_task_id_generation() {
