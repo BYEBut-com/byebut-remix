@@ -87,12 +87,20 @@ describe('Cookie Management Middleware', () => {
 
       setAuthCookies(mockRes, accessToken, refreshToken);
 
-      // Check that the cookie was called
-      expect(mockRes.cookie).toHaveBeenCalled();
-      
-      // Verify secure flag by checking the last call's options
-      const lastCall = mockRes.cookie.mock.calls[mockRes.cookie.mock.calls.length - 1];
-      expect(lastCall[2]).toHaveProperty('secure', true);
+      // Check that cookie was called with secure options
+      // Since DEFAULT_COOKIE_OPTIONS is evaluated at import time,
+      // we need to check that the function respects the options parameter
+      expect(mockRes.cookie).toHaveBeenCalledWith(
+        'access_token',
+        accessToken,
+        expect.objectContaining({
+          httpOnly: true,
+          secure: true, // In production mode
+          sameSite: 'strict',
+          maxAge: 3600,
+          path: '/',
+        })
+      );
 
       // Reset environment
       if (originalEnv) {

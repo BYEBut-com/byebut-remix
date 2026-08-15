@@ -19,16 +19,34 @@ vi.mock('@supabase/supabase-js', () => ({
         
         return {
           select: vi.fn(() => ({
-            eq: vi.fn((field, value) => ({
-              single: vi.fn(() => {
-                const item = mockData[table].find(item => item[field] === value);
-                return Promise.resolve({ data: item || null, error: null });
-              }),
-              data: vi.fn(() => Promise.resolve({ 
-                data: mockData[table].filter(item => item[field] === value), 
-                error: null 
-              })),
-            })),
+            eq: vi.fn((field, value) => {
+              // Support chaining by returning an object that also has eq
+              const filterConditions = [{ field, value }];
+              
+              const chainable = {
+                eq: vi.fn((field2, value2) => {
+                  filterConditions.push({ field: field2, value: value2 });
+                  return chainable;
+                }),
+                single: vi.fn(() => {
+                  let filtered = mockData[table];
+                  filterConditions.forEach(({ field, value }) => {
+                    filtered = filtered.filter(item => item[field] === value);
+                  });
+                  const item = filtered[0] || null;
+                  return Promise.resolve({ data: item, error: null });
+                }),
+                data: vi.fn(() => {
+                  let filtered = mockData[table];
+                  filterConditions.forEach(({ field, value }) => {
+                    filtered = filtered.filter(item => item[field] === value);
+                  });
+                  return Promise.resolve({ data: filtered, error: null });
+                }),
+              };
+              
+              return chainable;
+            }),
             gte: vi.fn(() => ({
               data: vi.fn(() => Promise.resolve({ data: mockData[table], error: null })),
             })),
