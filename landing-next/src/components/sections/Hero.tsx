@@ -2,194 +2,379 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { DashboardMockup } from "@/components/ui/DashboardMockup";
 import { FloatingParticles } from "@/components/ui/FloatingParticles";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import AuthModal from "@/components/auth/auth-modal";
+import { motion, AnimatePresence } from "motion/react";
+import { Building2, GraduationCap, Home, UserCheck, Shield, Sparkles, ArrowRight, Zap, CheckCircle2 } from "lucide-react";
+
+interface ContextType {
+  id: string;
+  label: string;
+  badge: string;
+  headline: string;
+  subheadline: string;
+  description: string;
+  icon: any;
+  color: string;
+  gradient: string;
+  stat1: { value: string; label: string };
+  stat2: { value: string; label: string };
+  stat3: { value: string; label: string };
+  bullet: string;
+}
+
+const CONTEXTS: ContextType[] = [
+  {
+    id: "productivity",
+    label: "🏢 Productividad",
+    badge: "Confianza Corporativa y Foco Real",
+    headline: "Bienestar digital y productividad en tu empresa",
+    subheadline: "Menos burnout y distracciones. Más trabajo profundo y desconexión garantizada.",
+    description: "ByeBut ayuda a equipos y corporaciones a regular el tiempo de pantalla en computadoras de trabajo. Protege el descanso post-jornada con opciones de nube o despliegue Local-First para compliance.",
+    icon: Building2,
+    color: "blue",
+    gradient: "from-blue-500/20 to-indigo-600/10",
+    stat1: { value: "+40%", label: "Foco en deep work" },
+    stat2: { value: "100%", label: "Desconexión post-jornada" },
+    stat3: { value: "Soberanía", label: "Cloud o Local" },
+    bullet: "Flotas de laptops corporativas gestionadas sin monitorización invasiva",
+  },
+  {
+    id: "remote",
+    label: "🏠 Trabajo Remoto",
+    badge: "Equilibrio en Home Office",
+    headline: "Límites saludables en laptops corporativas",
+    subheadline: "Separa trabajo y vida personal en la misma computadora.",
+    description: "Gestión de laptops corporativas en ambientes de trabajo remoto. Cierre automático de jornada y bloques de concentración profunda para equipos distribuidos.",
+    icon: UserCheck,
+    color: "emerald",
+    gradient: "from-emerald-500/20 to-teal-600/10",
+    stat1: { value: "2 Horas", label: "Tiempo diario recuperado" },
+    stat2: { value: "Auto", label: "Cierre de jornada" },
+    stat3: { value: "100%", label: "Compliance" },
+    bullet: "Compatible con Windows, macOS y Linux sin ralentizar tu PC",
+  },
+  {
+    id: "meetings",
+    label: "📞 Reuniones Efectivas",
+    badge: "Productividad en Reuniones",
+    headline: "Reuniones sin distracciones digitales",
+    subheadline: "Participación plena y decisiones más rápidas.",
+    description: "Políticas de uso de tecnología en reuniones corporativas. Bloqueo de sitios de distracción durante sesiones importantes y seguimiento de productividad de reuniones.",
+    icon: Building2,
+    color: "purple",
+    gradient: "from-purple-500/20 to-violet-600/10",
+    stat1: { value: "50%", label: "Más eficiencia" },
+    stat2: { value: "100%", label: "Participación activa" },
+    stat3: { value: "Políticas", label: "Automáticas" },
+    bullet: "Integración con calendarios y salas de reuniones",
+  },
+  {
+    id: "callcenter",
+    label: "🎧 Call Center",
+    badge: "Calidad de Atención",
+    headline: "Monitoreo de productividad en atención al cliente",
+    subheadline: "Mejora calidad de servicio reduciendo distracciones.",
+    description: "Gestión de dispositivos en call centers. Monitoreo productivo no invasivo y mejoras en tiempos de respuesta y satisfacción del cliente.",
+    icon: Building2,
+    color: "orange",
+    gradient: "from-orange-500/20 to-pink-600/10",
+    stat1: { value: "+30%", label: "Calidad CSAT" },
+    stat2: { value: "Real-time", label: "Monitoreo" },
+    stat3: { value: "No invasivo", label: "Privacidad" },
+    bullet: "Integración con sistemas CRM y telefónicos",
+  },
+  {
+    id: "rrhh",
+    label: "👥 RRHH",
+    badge: "Burnout Digital",
+    headline: "Estrategias para equipos saludables",
+    subheadline: "Prevención de burnout y work-life balance.",
+    description: "Gestión de dispositivos corporativos desde RRHH. Métricas de bienestar digital y programas de desconexión para prevenir burnout.",
+    icon: Building2,
+    color: "blue",
+    gradient: "from-blue-500/20 to-cyan-600/10",
+    stat1: { value: "25%", label: "Menos burnout" },
+    stat2: { value: "Dashboard", label: "De bienestar" },
+    stat3: { value: "Proactivo", label: "Alertas" },
+    bullet: "Programas de educación digital y desconexión",
+  },
+  {
+    id: "school",
+    label: "🎓 Escuela",
+    badge: "Educación Consciente",
+    headline: "Atención plena en clase sin distracciones digitales",
+    subheadline: "Dispositivos educativos al servicio del aprendizaje real.",
+    description: "Permite a los docentes activar el Modo Clase en Chromebooks y tablets de la institución. Los alumnos se concentran en la materia activa sin distracciones web.",
+    icon: GraduationCap,
+    color: "emerald",
+    gradient: "from-emerald-500/20 to-teal-600/10",
+    stat1: { value: "1 Clic", label: "Modo Clase activo" },
+    stat2: { value: "95%", label: "Atención en el aula" },
+    stat3: { value: "30 Días", label: "Prueba sin costo" },
+    bullet: "Gestión centralizada para Chromebooks, tablets y aulas digitales",
+  },
+  {
+    id: "family",
+    label: "🏠 Familia",
+    badge: "Validado por Empresas y Escuelas",
+    headline: "La tecnología que usan las empresas, ahora para tu hogar",
+    subheadline: "Límites saludables acordados en familia. Sin discusiones, con confianza.",
+    description: "Establece horarios saludables y descansos nocturnos por mutuo acuerdo con registro rápido en 30 segundos. Sin espionaje de fotos ni mensajes, con gamificación positiva.",
+    icon: Home,
+    color: "orange",
+    gradient: "from-orange-500/20 to-pink-600/10",
+    stat1: { value: "7 Días", label: "Primeros hábitos logrados" },
+    stat2: { value: "30s", label: "Registro Google/Apple" },
+    stat3: { value: "Gamificado", label: "Medallas y logros" },
+    bullet: "Acuerdos consensuados y cenas familiares libres de pantallas",
+  },
+  {
+    id: "government",
+    label: "🏛️ Gobierno",
+    badge: "Servicios Públicos",
+    headline: "Mejora de atención ciudadana",
+    subheadline: "Servicios públicos más eficientes sin distracciones digitales.",
+    description: "Gestión de computadoras gubernamentales para mejorar calidad de servicio. Monitoreo productivo y políticas de uso para funcionarios públicos.",
+    icon: Shield,
+    color: "blue",
+    gradient: "from-blue-500/20 to-indigo-600/10",
+    stat1: { value: "+35%", label: "Eficiencia" },
+    stat2: { value: "Compliance", label: "Normativo" },
+    stat3: { value: "Local-First", label: "Seguridad" },
+    bullet: "Integración con sistemas de gestión pública",
+  },
+];
 
 export function Hero() {
+  const [selectedContext, setSelectedContext] = useState<string>("productivity");
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
+  const activeCtx = CONTEXTS.find((c) => c.id === selectedContext) || CONTEXTS[0];
+
   const handleAuthClick = () => {
+    // Si es contexto empresarial, ir a onboarding empresarial
+    if (['productivity', 'remote', 'meetings', 'callcenter', 'rrhh'].includes(selectedContext)) {
+      window.location.href = '/onboarding/enterprise';
+      return;
+    }
+    // Si es escuela, ir a onboarding escolar (cuando exista)
+    if (selectedContext === 'school') {
+      window.location.href = '/onboarding/enterprise'; // Por ahora usar el mismo
+      return;
+    }
+    // Si es familia o gobierno, usar auth modal normal
     setAuthModalOpen(true);
   };
 
   return (
-    <section className="relative bg-slate-950 text-white py-24 md:py-32 overflow-hidden noise-overlay">
-      {/* 🌊 Fluid and Soft Background Shapes (Blobs) */}
+    <section className="relative bg-slate-950 text-white py-20 md:py-28 overflow-hidden noise-overlay">
+      {/* 🌊 Fluid Background Blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-600/15 rounded-full blur-[100px] animate-blob-1" />
       <div className="absolute bottom-[-15%] right-[-10%] w-[60%] h-[60%] bg-violet-600/15 rounded-full blur-[120px] animate-blob-2" />
       <div className="absolute top-[30%] right-[10%] w-[35%] h-[35%] bg-emerald-600/10 rounded-full blur-[90px] animate-blob-1" />
 
-      {/* Ambient Animated Particles */}
+      {/* Ambient Particles */}
       <FloatingParticles count={15} />
 
       <div className="max-w-6xl mx-auto px-5 relative z-10">
+        
+        {/* Context Selector Pills (Prominent Strategy) */}
+        <ScrollReveal direction="up" delay={0}>
+          <div className="flex flex-col items-center mb-8">
+            <span className="text-xs uppercase tracking-widest text-slate-400 font-bold mb-3 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              ¿Para qué entorno necesitas ByeBut?
+            </span>
+            <div className="flex flex-wrap justify-center gap-2 p-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl backdrop-blur-md shadow-2xl">
+              {CONTEXTS.map((ctx) => {
+                const isSelected = selectedContext === ctx.id;
+                return (
+                  <button
+                    key={ctx.id}
+                    onClick={() => setSelectedContext(ctx.id)}
+                    className={`px-4 py-2 rounded-xl text-xs md:text-sm font-bold transition-all duration-300 flex items-center gap-2 cursor-pointer ${
+                      isSelected
+                        ? "bg-blue-600 text-white shadow-lg shadow-blue-500/25 scale-105"
+                        : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                    }`}
+                  >
+                    <span>{ctx.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </ScrollReveal>
+
+        {/* Dynamic Context Header */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-          
+
           {/* Left Text Column */}
-          <div className="lg:col-span-6 text-center lg:text-left">
-            <ScrollReveal direction="up" delay={0}>
-              {/* Trust Badge */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-6">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                Transformación de hábitos + sustentabilidad digital
-              </div>
-            </ScrollReveal>
-
-            <ScrollReveal direction="up" delay={100}>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight mb-6">
-                Transforma tus hábitos
-                <br />
-                <span className="text-gradient bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
-                  digitales,
-                </span>
-                <br />
-                reduce tu impacto.
-              </h1>
-            </ScrollReveal>
-
-            <ScrollReveal direction="up" delay={200}>
-              <h2 className="text-xl sm:text-2xl font-semibold mb-6 text-slate-300">
-                Para familias, escuelas y empresas que buscan bienestar digital real.
-              </h2>
-            </ScrollReveal>
-
-            <ScrollReveal direction="up" delay={300}>
-              <p className="text-base sm:text-lg mb-10 text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
-                La primera plataforma que combina{" "}
-                <strong className="text-emerald-400 font-semibold">gamificación + enforcement técnico</strong>{" "}
-                para transformar hábitos digitales y medir tu impacto ambiental en tiempo real.
-              </p>
-            </ScrollReveal>
-
-            <ScrollReveal direction="up" delay={400}>
-              <div className="flex gap-4 justify-center lg:justify-start flex-wrap mb-12">
-                <button 
-                  onClick={handleAuthClick}
-                  className="px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold rounded-lg hover:from-emerald-600 hover:to-teal-600 transition-all shadow-lg hover:shadow-xl"
-                >
-                  Empezar gratis
-                </button>
-              </div>
-            </ScrollReveal>
-
-            {/* Stat Badges / Counters */}
-            <ScrollReveal direction="up" delay={500}>
-              <div className="grid grid-cols-3 gap-4 border-t border-slate-800/80 pt-8 max-w-md mx-auto lg:mx-0 text-left">
-                <div>
-                  <div className="text-2xl sm:text-3xl font-black text-white">100%</div>
-                  <div className="text-xs text-slate-500 uppercase font-semibold tracking-wider mt-1">Privado</div>
+          <div className="lg:col-span-7 text-center lg:text-left">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeCtx.id}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -15 }}
+                transition={{ duration: 0.3 }}
+              >
+                {/* Trust Badge */}
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-300 text-xs font-semibold mb-6">
+                  <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+                  {activeCtx.badge}
                 </div>
-                <div>
-                  <div className="text-2xl sm:text-3xl font-black text-blue-400">E2E</div>
-                  <div className="text-xs text-slate-500 uppercase font-semibold tracking-wider mt-1">Cifrado</div>
+
+                <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black leading-tight tracking-tight mb-4">
+                  {activeCtx.headline.split(" ")[0]}{" "}
+                  <span
+                    className="text-gradient"
+                    style={{
+                      background: "linear-gradient(135deg, #38bdf8, #818cf8, #34d399)",
+                      WebkitBackgroundClip: "text",
+                      WebkitTextFillColor: "transparent",
+                      backgroundClip: "text",
+                    }}
+                  >
+                    {activeCtx.headline.split(" ").slice(1, 3).join(" ")}
+                  </span>{" "}
+                  {activeCtx.headline.split(" ").slice(3).join(" ")}
+                </h1>
+
+                <h2 className="text-lg sm:text-xl font-medium mb-5 text-slate-300">
+                  {activeCtx.subheadline}
+                </h2>
+
+                <p className="text-sm sm:text-base mb-8 text-slate-400 leading-relaxed max-w-xl mx-auto lg:mx-0">
+                  {activeCtx.description}
+                </p>
+
+                {/* CTAs */}
+                <div className="flex gap-4 justify-center lg:justify-start flex-wrap mb-4">
+                  <button
+                    onClick={handleAuthClick}
+                    className="px-8 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg hover:shadow-blue-500/25 hover:scale-105 flex items-center gap-2 cursor-pointer"
+                  >
+                    <Zap className="w-4 h-4 text-amber-300" />
+                    <span>Comenzar gratis en 30 segundos</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <a
+                    href="#interactive-demo"
+                    className="px-6 py-3.5 bg-white/8 border border-white/15 text-white font-semibold rounded-xl hover:bg-white/12 transition-all backdrop-blur-sm"
+                  >
+                    Ver simulador en vivo
+                  </a>
                 </div>
-                <div>
-                  <div className="text-2xl sm:text-3xl font-black text-emerald-400">🌱 Eco</div>
-                  <div className="text-xs text-slate-500 uppercase font-semibold tracking-wider mt-1">Sostenible</div>
+
+                <div className="flex items-center justify-center lg:justify-start gap-3 text-xs text-slate-400 mb-8">
+                  <span className="flex items-center gap-1 text-emerald-400 font-medium">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> 30 días de prueba sin tarjeta
+                  </span>
+                  <span>•</span>
+                  <span>Google / Apple / Email</span>
                 </div>
-              </div>
-            </ScrollReveal>
+
+                {/* Stat Badges */}
+                <div className="grid grid-cols-3 gap-4 border-t border-slate-800/80 pt-6 max-w-md mx-auto lg:mx-0 text-left">
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-black text-white">{activeCtx.stat1.value}</div>
+                    <div className="text-xs text-slate-400 font-medium mt-0.5">{activeCtx.stat1.label}</div>
+                  </div>
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-black text-emerald-400">{activeCtx.stat2.value}</div>
+                    <div className="text-xs text-slate-400 font-medium mt-0.5">{activeCtx.stat2.label}</div>
+                  </div>
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-black text-blue-400">{activeCtx.stat3.value}</div>
+                    <div className="text-xs text-slate-400 font-medium mt-0.5">{activeCtx.stat3.label}</div>
+                  </div>
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          {/* Right Visual Column — Monitor + Dashboard + Happy Family Circle Overlay */}
-          <div className="lg:col-span-6 flex justify-center items-center relative">
-            <ScrollReveal direction="scale" delay={200} className="w-full max-w-lg relative">
-              
-              {/* Monitor Visual (DashboardMockup) */}
-              <div className="relative z-10 drop-shadow-[0_20px_50px_rgba(59,130,246,0.15)] animate-float-slow">
-                <DashboardMockup glow={true} variant="main" className="w-full" />
-              </div>
+          {/* Right Visual Column — Interactive Preview Card */}
+          <div className="lg:col-span-5 flex justify-center items-center relative">
+            <ScrollReveal direction="scale" delay={150} className="w-full max-w-md relative">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeCtx.id}
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  transition={{ duration: 0.35 }}
+                  className="relative rounded-3xl p-6 md:p-8 border border-white/10 backdrop-blur-xl shadow-2xl overflow-hidden"
+                  style={{
+                    background: "linear-gradient(135deg, rgba(15,23,42,0.95) 0%, rgba(30,41,59,0.95) 100%)",
+                    boxShadow: "0 25px 60px rgba(0,0,0,0.5), 0 0 40px rgba(59,130,246,0.15)",
+                  }}
+                >
+                  {/* Card ambient glow */}
+                  <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/15 rounded-full blur-2xl pointer-events-none" />
 
-              {/* 👨‍👩‍👧‍👦 Círculo superpuesto: Ilustración de familia feliz con teléfono */}
-              <div className="absolute bottom-[-10px] right-[-10px] sm:right-[-20px] z-20 w-32 h-32 sm:w-40 sm:h-40 rounded-full glass-light p-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.25)] border-2 border-white/80 animate-float">
-                <div className="w-full h-full rounded-full overflow-hidden bg-gradient-to-tr from-sky-100 to-indigo-100 flex items-center justify-center">
-                  <svg
-                    viewBox="0 0 100 100"
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-full h-full"
-                    aria-hidden="true"
-                  >
-                    <defs>
-                      <linearGradient id="familyGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#4F46E5" />
-                        <stop offset="100%" stopColor="#06B6D4" />
-                      </linearGradient>
-                    </defs>
-                    
-                    {/* Sky/Sun Background */}
-                    <circle cx="50" cy="50" r="50" fill="#E0F2FE" />
-                    <circle cx="20" cy="25" r="12" fill="#FEF08A" opacity="0.6" />
-                    <circle cx="80" cy="30" r="8" fill="#BAE6FD" opacity="0.5" />
+                  {/* Header of Preview */}
+                  <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-800">
+                    <div className="flex items-center gap-3">
+                      <div className="p-3 rounded-2xl bg-blue-600/20 border border-blue-500/30 text-blue-400">
+                        <activeCtx.icon className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <h3 className="font-bold text-white text-base">{activeCtx.label.replace(/^[^\s]+\s/, '')}</h3>
+                        <p className="text-xs text-slate-400">Panel de Bienestar Activo</p>
+                      </div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                      ● Sincronizado
+                    </span>
+                  </div>
 
-                    {/* Happy Father (Left) */}
-                    <g transform="translate(18, 25)">
-                      {/* Body */}
-                      <path d="M5 45 C5 35 15 30 25 30 C35 30 45 35 45 45 Z" fill="#0EA5E9" />
-                      {/* Head */}
-                      <circle cx="25" cy="20" r="10" fill="#FDBA74" />
-                      {/* Hair */}
-                      <path d="M13 18 C13 12 18 10 25 10 C32 10 37 12 37 18 C37 14 32 12 25 12 C18 12 13 14 13 18 Z" fill="#1E293B" />
-                      {/* Smile & Eyes */}
-                      <circle cx="22" cy="20" r="1.2" fill="#1E293B" />
-                      <circle cx="28" cy="20" r="1.2" fill="#1E293B" />
-                      <path d="M22 24 Q25 27 28 24" stroke="#1E293B" strokeWidth="1" fill="none" strokeLinecap="round" />
-                    </g>
+                  {/* Visual Preview Item 1 */}
+                  <div className="bg-slate-800/60 rounded-2xl p-4 mb-3 border border-slate-700/50">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-xs text-slate-300 font-semibold">Sesión de Foco & Bienestar</span>
+                      <span className="text-xs font-bold text-blue-400">88% En sincronía</span>
+                    </div>
+                    <div className="h-2 bg-slate-900 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full w-[88%]" />
+                    </div>
+                  </div>
 
-                    {/* Happy Mother (Right) */}
-                    <g transform="translate(42, 22)">
-                      {/* Body */}
-                      <path d="M5 48 C5 36 15 32 25 32 C35 32 45 36 45 48 Z" fill="#EC4899" />
-                      {/* Head */}
-                      <circle cx="25" cy="20" r="10" fill="#FED7AA" />
-                      {/* Hair (flowing) */}
-                      <path d="M12 22 C12 10 18 8 25 8 C32 8 38 10 38 22 C39 24 39 28 37 28 C37 20 34 10 25 10 C16 10 13 20 13 28 Z" fill="#D97706" />
-                      {/* Smile & Eyes */}
-                      <circle cx="21" cy="20" r="1.2" fill="#1E293B" />
-                      <circle cx="27" cy="20" r="1.2" fill="#1E293B" />
-                      <path d="M21 24 Q24 27 27 24" stroke="#1E293B" strokeWidth="1" fill="none" strokeLinecap="round" />
-                    </g>
+                  {/* Visual Preview Item 2 */}
+                  <div className="bg-slate-800/60 rounded-2xl p-4 mb-4 border border-slate-700/50 flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-slate-400">Racha de hábitos positivos</p>
+                      <p className="text-base font-bold text-white flex items-center gap-1.5 mt-0.5">
+                        <span>🔥 14 días consecutivos</span>
+                      </p>
+                    </div>
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      Nivel 5
+                    </span>
+                  </div>
 
-                    {/* Happy Kid in Front Center */}
-                    <g transform="translate(30, 42)">
-                      {/* Body */}
-                      <path d="M8 38 C8 30 15 28 20 28 C25 28 32 30 32 38 Z" fill="#10B981" />
-                      {/* Head */}
-                      <circle cx="20" cy="18" r="8" fill="#FDBA74" />
-                      {/* Hair */}
-                      <path d="M12 16 C12 11 16 9 20 9 C24 9 28 11 28 16 C28 12 24 10 20 10 C16 10 12 12 12 16 Z" fill="#78350F" />
-                      {/* Smile & Eyes */}
-                      <circle cx="18" cy="18" r="1" fill="#1E293B" />
-                      <circle cx="22" cy="18" r="1" fill="#1E293B" />
-                      <path d="M17 21 Q20 23 23 21" stroke="#1E293B" strokeWidth="0.8" fill="none" strokeLinecap="round" />
-                    </g>
+                  {/* Highlight feature text */}
+                  <div className="flex items-center gap-2 text-xs text-slate-300 bg-blue-500/10 border border-blue-500/20 rounded-2xl p-3.5">
+                    <Shield className="w-4 h-4 text-blue-400 shrink-0" />
+                    <span>{activeCtx.bullet}</span>
+                  </div>
 
-                    {/* The shared phone glowing */}
-                    <g transform="translate(43, 62)">
-                      {/* Hand holding it */}
-                      <path d="M2 13 C2 11 5 10 7 12 L11 15" stroke="#FDBA74" strokeWidth="3" strokeLinecap="round" />
-                      {/* Phone body */}
-                      <rect x="5" y="0" width="9" height="15" rx="1.5" fill="#334155" transform="rotate(-15)" />
-                      {/* Glowing screen */}
-                      <rect x="6" y="1" width="7" height="13" rx="1" fill="#22D3EE" transform="rotate(-15)" opacity="0.9" />
-                      {/* Ray lines of screen glow */}
-                      <line x1="3" y1="2" x2="0" y2="0" stroke="#22D3EE" strokeWidth="1" strokeLinecap="round" />
-                      <line x1="13" y1="-1" x2="16" y2="-4" stroke="#22D3EE" strokeWidth="1" strokeLinecap="round" />
-                      <line x1="8" y1="-2" x2="8" y2="-6" stroke="#22D3EE" strokeWidth="1" strokeLinecap="round" />
-                    </g>
-                  </svg>
-                </div>
-              </div>
-
-              {/* Decorative radial gradient glow behind monitor */}
-              <div className="absolute inset-0 bg-blue-500/10 rounded-full filter blur-[60px] z-0 animate-pulse-glow" />
+                  {/* Flexible Deployment Badge */}
+                  <div className="mt-4 text-center">
+                    <p className="text-[11px] text-slate-400">
+                      ☁️ Nube estándar para máxima comodidad o 🔒 Local-First para soberanía de datos
+                    </p>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
             </ScrollReveal>
           </div>
 
         </div>
       </div>
-      
+
       {/* Wave bottom decoration */}
       <div className="absolute bottom-0 left-0 w-full overflow-hidden leading-none z-10 rotate-180">
         <svg viewBox="0 0 1200 120" preserveAspectRatio="none" className="relative block w-full h-12 text-slate-50 fill-current">
@@ -198,8 +383,8 @@ export function Hero() {
       </div>
 
       {/* Auth Modal */}
-      <AuthModal 
-        isOpen={authModalOpen} 
+      <AuthModal
+        isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         defaultMode="register"
       />

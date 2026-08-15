@@ -383,4 +383,61 @@
     pointer-events: none;
     z-index: 1;
   }
+
+  /* ── Universal Wellness Experience CSS ──────────────────────────────────── */
+  @keyframes streak-fire {
+    0%, 100% { transform: scale(1) rotate(-2deg); filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.6)); }
+    50% { transform: scale(1.12) rotate(2deg); filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.8)); }
+  }
+
+  @keyframes medal-shine {
+    0% { transform: translateX(-100%) rotate(45deg); opacity: 0; }
+    50% { opacity: 0.8; }
+    100% { transform: translateX(200%) rotate(45deg); opacity: 0; }
+  }
+
+  @keyframes pulse-ring {
+    0% { transform: scale(0.95); opacity: 0.8; }
+    50% { transform: scale(1.05); opacity: 1; }
+    100% { transform: scale(0.95); opacity: 0.8; }
+  }
+
+  .animate-streak-fire {
+    animation: streak-fire 2s ease-in-out infinite;
+  }
+
+  .medal-card {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .medal-card:hover::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(
+      60deg,
+      transparent,
+      rgba(255, 255, 255, 0.25),
+      transparent
+    );
+    animation: medal-shine 1s ease forwards;
+  }
+
+  .wellness-card {
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.85) 0%, rgba(30, 41, 59, 0.85) 100%);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 1.5rem;
+  }
+
+  .wellness-card-glow {
+    box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5), 0 0 20px -5px rgba(59, 130, 246, 0.15);
+  }
 }
+

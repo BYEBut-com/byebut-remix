@@ -17,7 +17,7 @@ import { syncEngine } from './lib/syncEngine';
 
 // Dev: http://localhost:3002 | Prod Railway: https://byebut-backend-production.railway.app | Prod Vercel: /api
 const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? (process.env.NEXT_PUBLIC_API_URL || 'https://byebut-backend-production.railway.app')
+  ? (process.env.NEXT_PUBLIC_API_URL || '/api')
   : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002');
 
 /**
@@ -658,6 +658,82 @@ export const swarmApi = {
 export const healthApi = {
   check: () => request<{ status: string; services: any }>('GET', '/api/health'),
   metrics: () => request<{ timestamp: string; rust_sidecar: any; node: any }>('GET', '/api/metrics'),
+};
+
+// ─── Context Detection & RAG API ─────────────────────────────────────────────
+
+export interface ContextDetectionRequest {
+  description: string;
+  metadata: Record<string, unknown>;
+}
+
+export interface ContextDetectionResponse {
+  context_type: string;
+  context_name: string;
+  requires_b2b_contact: boolean;
+  dashboard_config: {
+    context_type: string;
+    available_features: string[];
+    pricing_model: {
+      model_type: string;
+      base_price: number;
+      device_price: number;
+      billing_cycle: string;
+      max_devices_included: number;
+    };
+    kpi_categories: string[];
+    theme: string;
+  };
+}
+
+export interface PricingRequest {
+  context_type: string;
+  device_count: number;
+  organization_size?: string;
+}
+
+export interface PricingResponse {
+  context_type: string;
+  device_count: number;
+  setup_fee: number;
+  monthly_device_cost: number;
+  monthly_total_cost: number;
+  annual_total_cost: number;
+  billing_cycle: string;
+  summary: string;
+}
+
+export interface RAGQueryRequest {
+  query: string;
+  context_type?: string;
+  max_results?: number;
+}
+
+export interface RAGQueryResponse {
+  query: string;
+  context: string;
+  documents: Array<{
+    id: string;
+    title: string;
+    content: string;
+    category: string;
+    relevance_score: number;
+  }>;
+  insights: string;
+}
+
+export const contextApi = {
+  detect: (data: ContextDetectionRequest) =>
+    request<ContextDetectionResponse>('POST', '/api/context/detect', data),
+
+  getPricing: (data: PricingRequest) =>
+    request<PricingResponse>('POST', '/api/context/pricing', data),
+
+  getDashboardConfig: (contextType: string) =>
+    request<ContextDetectionResponse['dashboard_config']>('GET', `/api/context/dashboard/${contextType}`),
+
+  ragQuery: (data: RAGQueryRequest) =>
+    request<RAGQueryResponse>('POST', '/api/context/rag-query', data),
 };
 
 // ─── Simulator API ──────────────────────────────────────────────────────────

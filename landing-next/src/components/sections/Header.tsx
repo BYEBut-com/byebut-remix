@@ -7,6 +7,7 @@ import { Button } from "@/components/ui";
 import AuthModal from "@/components/auth/auth-modal";
 import { useAuthStore } from "@/contexts/auth-store";
 import { User, LogOut, Settings, CreditCard, Users, Key, ChevronDown } from "lucide-react";
+import Logo from "@/components/brand/brand/Logo";
 
 export function Header() {
   const router = useRouter();
@@ -34,19 +35,17 @@ export function Header() {
   };
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-
     const handleScroll = () => {
-      setShowBackToTop(window.scrollY > 300);
+      setShowBackToTop(window.scrollY > 500);
     };
 
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   const navLinks = [
     { label: "Funcionalidades", href: "#features" },
-    { label: "Sustentabilidad", href: "#sustainability" },
+    { label: "Cómo Funciona", href: "#how-it-works" },
     { label: "Precios", href: "#pricing" },
     { label: "Descargar", href: "#downloads" },
     { label: "FAQ", href: "#faq" },
@@ -58,35 +57,10 @@ export function Header() {
         {/* Logo */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-slate-900 no-underline group"
+          className="no-underline"
           aria-label="ByeBut - Inicio"
         >
-          <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-violet-600 shadow-md group-hover:scale-105 transition-transform duration-300">
-            <svg
-              viewBox="0 0 100 100"
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-5.5 h-5.5 text-white stroke-white"
-              aria-hidden="true"
-            >
-              <circle
-                cx="50"
-                cy="50"
-                r="42"
-                fill="none"
-                strokeWidth="8"
-              />
-              <path
-                d="M35 50 L45 60 L68 37"
-                strokeWidth="8"
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </div>
-          <span className="bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
-            ByeBut
-          </span>
+          <Logo variant="full" size={36} theme="default" />
         </Link>
 
         {/* Desktop Nav */}

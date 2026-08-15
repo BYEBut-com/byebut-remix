@@ -72,13 +72,13 @@ export function Downloads() {
         <div className="text-center max-w-2xl mx-auto mb-16">
           <ScrollReveal direction="up">
             <span className="text-blue-600 font-extrabold uppercase tracking-wider text-xs bg-blue-50 px-3 py-1.5 rounded-md">
-              Descargar Agente
+              Instalar ByeBut
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 mb-4">
-              Descarga el Agente Desktop
+              Listo en tu dispositivo en minutos
             </h2>
             <p className="text-lg text-slate-500">
-              Instalá el agente local en tu dispositivo para control parental sin conexión a internet. Funciona incluso offline.
+              Descargá el agente para tu sistema operativo. Funciona en oficinas, hogares y cualquier entorno — incluso sin conexión a internet.
             </p>
           </ScrollReveal>
         </div>
@@ -143,23 +143,23 @@ export function Downloads() {
         <ScrollReveal direction="up" delay={400}>
           <div className="mt-16 max-w-3xl mx-auto">
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-8">
-            <h3 className="text-lg font-bold text-slate-800 mb-4">Instrucciones de instalación</h3>
+            <h3 className="text-lg font-bold text-slate-800 mb-4">Configuración en 4 pasos simples</h3>
             <ol className="space-y-3 text-sm text-slate-600">
               <li className="flex gap-3">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center text-xs">1</span>
-                <span>Descargá el instalador correspondiente a tu sistema operativo</span>
+                <span>Descargá el instalador para tu sistema operativo</span>
               </li>
               <li className="flex gap-3">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center text-xs">2</span>
-                <span>Ejecutá el instalador con privilegios de administrador</span>
+                <span>Ejecutá el instalador — no se requieren conocimientos técnicos</span>
               </li>
               <li className="flex gap-3">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center text-xs">3</span>
-                <span>El agente se registrará automáticamente y generará un código de vinculación</span>
+                <span>El agente genera un código único para vincular tu dispositivo</span>
               </li>
               <li className="flex gap-3">
                 <span className="flex-shrink-0 w-6 h-6 rounded-full bg-blue-100 text-blue-600 font-bold flex items-center justify-center text-xs">4</span>
-                <span>Ingresá el código en el dashboard para vincular el dispositivo</span>
+                <span>Ingresá el código en el panel web y listo — tu entorno está configurado</span>
               </li>
             </ol>
             </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Logo from "@/components/brand/brand/Logo";
 
 const productLinks = [
   { label: "Funcionalidades", href: "#features" },
@@ -41,23 +42,10 @@ export function Footer() {
           <div className="lg:col-span-4">
             <Link
               href="/"
-              className="flex items-center gap-2.5 text-2xl font-black tracking-tight text-white no-underline mb-6 group inline-block"
+              className="mb-6 inline-block no-underline"
               aria-label="ByeBut - Inicio"
             >
-              <div className="relative flex items-center justify-center w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-violet-600 shadow-md group-hover:scale-105 transition-transform duration-300">
-                <svg
-                  viewBox="0 0 100 100"
-                  xmlns="http://www.w3.org/2000/svg"
-                  className="w-4.5 h-4.5 text-white stroke-white"
-                  aria-hidden="true"
-                >
-                  <circle cx="50" cy="50" r="42" fill="none" strokeWidth="8" />
-                  <path d="M35 50 L45 60 L68 37" strokeWidth="8" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </div>
-              <span className="bg-gradient-to-r from-white to-slate-300 bg-clip-text text-transparent">
-                ByeBut
-              </span>
+              <Logo variant="full" size={32} theme="dark" />
             </Link>
             
             <p className="text-slate-400 text-sm leading-relaxed mb-6">

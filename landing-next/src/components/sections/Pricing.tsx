@@ -4,41 +4,65 @@ import { useState } from "react";
 import { Button } from "@/components/ui";
 import { ScrollReveal } from "@/components/ui";
 import AuthModal from "@/components/auth/auth-modal";
+import { Check, Sparkles, Shield, ArrowRight, Zap, Building2 } from "lucide-react";
+import { contextApi } from "@/lib/api";
 
-const freeFeatures = [
-  "1 dispositivo móvil",
-  "Almacenamiento 100% local",
-  "Límites de tiempo básicos",
-  "Reportes locales simples",
-  "Sin conexión a internet requerida",
+const starterFeatures = [
+  "Registro rápido en 30s con Google, Apple o Email",
+  "Hábitos y límites saludables individuales",
+  "Informes básicos de progreso",
+  "Modo foco guiado individual",
+  "Cloud estándar (opción de modo Local disponible)",
 ];
 
-const familyFeatures = [
-  "Hasta 5 dispositivos activos",
-  "Sincronización E2E (cifrada)",
-  "Curfew dinámico flexible",
-  "Monitoreo de hábitos inteligente",
-  "Seguimiento de huella CO₂",
-  "Soporte prioritario por email",
-  "30 días de prueba sin cargo",
+const teamFeatures = [
+  "Hasta 10 integrantes o dispositivos",
+  "Entorno Empresa, Escuela o Familia",
+  "Sincronización multi-dispositivo en tiempo real",
+  "Panel de sincronía de hábitos y bienestar",
+  "Gamificación completa, medallas y logros",
+  "Analytics avanzados de bienestar",
+  "Opción Local-First disponible (alta privacidad)",
+  "30 días de prueba gratis sin tarjeta",
 ];
 
-const institutionalFeatures = [
-  "Despliegue on-premise flexible",
-  "Dashboards agregados anónimos",
-  "Integración SSO / SAML",
-  "Capacitación & Onboarding",
-  "Acuerdo de SLA personalizado",
-  "Soporte técnico 24/7",
-  "Análisis avanzado de cohortes",
+const orgFeatures = [
+  "Local-First / On-Premise por defecto (Data Sovereignty)",
+  "Soporte de compliance (GDPR, protección de menores)",
+  "Despliegue masivo silencioso (MSI, PKG, MDM)",
+  "Gestión centralizada de flotas corporativas o escolares",
+  "Paneles agregados por departamento, sede o aula",
+  "Integración SSO / SAML empresarial",
+  "Acuerdo de SLA personalizado y soporte 24/7",
 ];
 
 export function Pricing() {
   const [isAnnual, setIsAnnual] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [showEnterpriseCalculator, setShowEnterpriseCalculator] = useState(false);
+  const [enterpriseDeviceCount, setEnterpriseDeviceCount] = useState(50);
+  const [enterprisePricing, setEnterprisePricing] = useState<any>(null);
+  const [loadingPricing, setLoadingPricing] = useState(false);
 
   const handleAuthClick = () => {
     setAuthModalOpen(true);
+  };
+
+  const handleCalculateEnterprisePricing = async () => {
+    setLoadingPricing(true);
+    try {
+      const response = await contextApi.getPricing({
+        context_type: 'EnterpriseSoftware',
+        device_count: enterpriseDeviceCount,
+      });
+      if (response.data) {
+        setEnterprisePricing(response.data);
+      }
+    } catch (error) {
+      console.error('Error calculating enterprise pricing:', error);
+    } finally {
+      setLoadingPricing(false);
+    }
   };
 
   return (
@@ -48,18 +72,19 @@ export function Pricing() {
       <div className="absolute bottom-[20%] right-[5%] w-[400px] h-[400px] bg-violet-500/5 rounded-full blur-[110px]" />
 
       <div className="max-w-6xl mx-auto px-5 relative z-10">
-        
+
         {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
           <ScrollReveal direction="up">
             <span className="text-blue-600 font-extrabold uppercase tracking-wider text-xs bg-blue-50 px-3 py-1.5 rounded-md">
-              Planes Flexibles
+              PLANES CLAROS Y FLEXIBLES
             </span>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 mb-4">
-              Transparente. Sin vender tus datos.
+              La libertad de elegir: Cloud o Soberanía de Datos
             </h2>
             <p className="text-lg text-slate-500">
-              Cobramos un precio justo para <strong className="text-slate-800 font-semibold">no tener que monetizar tu información</strong>.
+              Comodidad en la nube para el día a día, o Local-First para sectores regulados.{" "}
+              <strong className="text-slate-800 font-semibold">Comienza en 30 segundos sin tarjeta.</strong>
             </p>
           </ScrollReveal>
         </div>
@@ -80,8 +105,8 @@ export function Pricing() {
             </button>
             <span className={`text-sm font-bold flex items-center gap-2 ${isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
               Pago Anual
-              <span className="px-2 py-0.5 text-3xs font-extrabold text-emerald-600 bg-emerald-100/75 rounded-full uppercase tracking-wider">
-                Ahorrá 29%
+              <span className="px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 bg-emerald-100 rounded-full uppercase tracking-wider">
+                Ahorrá 25%
               </span>
             </span>
           </div>
@@ -89,110 +114,129 @@ export function Pricing() {
 
         {/* Pricing Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch max-w-5xl mx-auto">
-          
-          {/* Plan 1: Gratis (MVP Beta) */}
+
+          {/* Plan 1: Pro Universal (PRIMERO - PRIORIDAD EMPRESAS) */}
           <ScrollReveal direction="up" delay={200}>
-            <div className="h-full">
-              <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
-              <div>
-                <h3 className="text-lg font-extrabold text-slate-800 mb-2">MVP Free</h3>
-                <p className="text-xs text-slate-400 mb-6">Para explorar el monitoreo Local-First básico</p>
-                <div className="text-3xl font-black text-slate-850 mb-1">
-                  $0
-                  <span className="text-sm text-slate-400 font-normal">/siempre</span>
-                </div>
-                <p className="text-2xs text-slate-400 mb-8">Uso individual local offline</p>
-
-                <ul className="space-y-3 mb-8">
-                  {freeFeatures.map((f) => (
-                    <li key={f} className="text-xs text-slate-500 flex items-start gap-2.5">
-                      <span className="text-emerald-500 font-bold select-none">✓</span>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <Button variant="secondary" className="w-full" onClick={handleAuthClick}>
-                Empezar gratis
-              </Button>
-            </div>
-            </div>
-          </ScrollReveal>
-
-          {/* Plan 2: Premium Familiar (DESTACADO con borde animado) */}
-          <ScrollReveal direction="up" delay={100}>
-            <div className="h-full relative scale-102 lg:scale-105 z-10">
-              {/* Animated conic gradient border card wrapper */}
-              <div className="animated-border rounded-2xl h-full shadow-[0_20px_50px_rgba(59,130,246,0.15)] flex flex-col justify-between p-8 relative overflow-hidden">
-              
-              {/* Recommended Badge */}
-              <span className="absolute top-4 right-4 px-2.5 py-0.5 rounded-full text-3xs font-extrabold text-blue-600 bg-blue-50 border border-blue-200 uppercase tracking-wider z-20">
-                Popular
-              </span>
-
-              <div className="relative z-10">
-                <h3 className="text-lg font-extrabold text-slate-800 mb-2">Premium Familiar</h3>
-                <p className="text-xs text-slate-400 mb-6">Sincronización multi-dispositivo cifrada E2E</p>
+            <div className="h-full relative">
+              <div className="bg-slate-900 border-2 border-blue-500 text-white rounded-3xl p-8 flex flex-col justify-between h-full shadow-2xl shadow-blue-500/15 relative overflow-hidden">
                 
-                <div className="text-4xl font-black text-blue-600 mb-1 flex items-baseline gap-1">
-                  ${isAnnual ? "4.16" : "5.99"}
-                  <span className="text-sm text-slate-400 font-normal">/mes</span>
+                {/* Popular Badge */}
+                <div className="absolute top-4 right-4 px-3 py-1 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-[10px] font-bold rounded-full uppercase tracking-wider flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 text-amber-300" />
+                  Más Elegido
                 </div>
 
-                <p className="text-2xs text-slate-400 mb-8">
-                  {isAnnual ? "Facturado anualmente ($49.99/año)" : "Facturación de renovación mensual"}
-                </p>
+                <div>
+                  <h3 className="text-xl font-bold text-white mb-1">Pro Universal</h3>
+                  <p className="text-xs text-slate-400 mb-6">Para empresas, escuelas o familias</p>
+                  
+                  <div className="mb-6">
+                    <span className="text-4xl font-extrabold text-white">
+                      ${isAnnual ? "9" : "12"}
+                    </span>
+                    <span className="text-xs text-slate-400 ml-1">/ mes</span>
+                  </div>
 
-                <ul className="space-y-3 mb-8">
-                  {familyFeatures.map((f) => (
-                    <li key={f} className="text-xs text-slate-600 font-medium flex items-start gap-2.5">
-                      <span className="text-emerald-500 font-bold select-none">✓</span>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                  <div className="space-y-3 pt-6 border-t border-slate-800">
+                    {teamFeatures.map((feature) => (
+                      <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-300">
+                        <Check className="w-4 h-4 text-blue-400 shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-              <div className="relative z-10">
-                <Button variant="glow" className="w-full" onClick={handleAuthClick}>
-                  Prueba Gratis (30 días)
-                </Button>
+                <div className="mt-8">
+                  <button
+                    onClick={handleAuthClick}
+                    className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-sm hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
+                  >
+                    <span>Probar 30 Días Gratis</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-            </div>
             </div>
           </ScrollReveal>
 
-          {/* Plan 3: Institucional */}
+          {/* Plan 2: Starter (SEGUNDO) */}
           <ScrollReveal direction="up" delay={300}>
             <div className="h-full">
-              <div className="bg-white border border-slate-100 rounded-2xl p-8 flex flex-col justify-between h-full hover:shadow-lg transition-all duration-300 hover:border-slate-200">
-              <div>
-                <h3 className="text-lg font-extrabold text-slate-800 mb-2">Institucional</h3>
-                <p className="text-xs text-slate-400 mb-6">Para instituciones educativas y empresas</p>
-                <div className="text-2xl font-black text-slate-450 mb-1 mt-1.5">
-                  Consultar
+              <div className="bg-white border border-slate-200/80 rounded-3xl p-8 flex flex-col justify-between h-full hover:shadow-xl transition-all duration-300">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="text-xl font-bold text-slate-900">Starter</h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 flex items-center gap-1">
+                      <Zap className="w-3 h-3 text-amber-500" /> Registro Rápido
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-6">Exploración individual en 30 segundos</p>
+                  
+                  <div className="mb-6">
+                    <span className="text-4xl font-extrabold text-slate-900">$0</span>
+                    <span className="text-xs text-slate-500 ml-1">/ para siempre</span>
+                  </div>
+
+                  <div className="space-y-3 pt-6 border-t border-slate-100">
+                    {starterFeatures.map((feature) => (
+                      <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
+                        <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-                <p className="text-2xs text-slate-400 mb-8">Tarifas personalizadas por volumen</p>
 
-                <ul className="space-y-3 mb-8">
-                  {institutionalFeatures.map((f) => (
-                    <li key={f} className="text-xs text-slate-500 flex items-start gap-2.5">
-                      <span className="text-emerald-500 font-bold select-none">✓</span>
-                      {f}
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-8">
+                  <button
+                    onClick={handleAuthClick}
+                    className="w-full py-3 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors cursor-pointer"
+                  >
+                    Comenzar Gratis en 30s
+                  </button>
+                </div>
               </div>
-
-              <button
-                disabled
-                aria-disabled="true"
-                className="w-full py-3 rounded-lg border border-slate-200 text-slate-400 font-bold text-sm bg-slate-50/50 cursor-not-allowed select-none transition-colors"
-              >
-                Disponible Q1 2027
-              </button>
             </div>
+          </ScrollReveal>
+
+          {/* Plan 3: Enterprise / Institucional (TERCERO) */}
+          <ScrollReveal direction="up" delay={400}>
+            <div className="h-full">
+              <div className="bg-white border border-slate-200/80 rounded-3xl p-8 flex flex-col justify-between h-full hover:shadow-xl transition-all duration-300">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <h3 className="text-xl font-bold text-slate-900">Institucional</h3>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 flex items-center gap-1 border border-emerald-200">
+                      <Shield className="w-3 h-3 text-emerald-600" /> Data Sovereignty
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mb-6">Gobiernos, colegios y empresas reguladas</p>
+                  
+                  <div className="mb-6">
+                    <span className="text-4xl font-extrabold text-slate-900">A Medida</span>
+                    <span className="text-xs text-slate-500 ml-1">/ según despliegue</span>
+                  </div>
+
+                  <div className="space-y-3 pt-6 border-t border-slate-100">
+                    {orgFeatures.map((feature) => (
+                      <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
+                        <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <span>{feature}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-8">
+                  <a
+                    href="/onboarding/enterprise"
+                    className="w-full py-3 rounded-xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition-colors flex items-center justify-center no-underline cursor-pointer"
+                  >
+                    Contactar Especialista
+                  </a>
+                </div>
+              </div>
             </div>
           </ScrollReveal>
 
@@ -200,9 +244,8 @@ export function Pricing() {
 
       </div>
 
-      {/* Auth Modal */}
-      <AuthModal 
-        isOpen={authModalOpen} 
+      <AuthModal
+        isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         defaultMode="register"
       />

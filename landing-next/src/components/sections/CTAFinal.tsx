@@ -14,9 +14,9 @@ export function CTAFinal() {
   };
 
   const perks = [
-    "Android & Consola Web listos",
-    "Garantía de reembolso de 30 días",
-    "Exportá tus datos en cualquier momento",
+    "Configuración en menos de 10 minutos",
+    "30 días de prueba gratis",
+    "Cancelá cuando quieras",
   ];
 
   return (
@@ -32,24 +32,24 @@ export function CTAFinal() {
       <div className="max-w-3xl mx-auto relative z-10">
         <ScrollReveal direction="up">
           <span className="text-blue-300 font-extrabold uppercase tracking-wider text-xs bg-white/10 px-3 py-1.5 rounded-md backdrop-blur-sm mb-6 inline-block">
-            Acceso Limitado
+            Empieza hoy
           </span>
           
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-black mb-6 leading-tight tracking-tight">
-            Empezá hoy.
+            Mejores hábitos digitales.
             <br />
-            Tus datos, tus reglas.
+            Para cualquier entorno.
           </h2>
           
           <p className="text-base sm:text-lg mb-10 text-slate-300 leading-relaxed max-w-xl mx-auto">
-            Probá ByeBut gratis durante 30 días. Sin tarjeta de crédito. Sin contratos. Si decidís cancelar, te llevás tus datos en formato JSON sin cargos ocultos.
+            30 días gratis. Sin tarjeta de crédito. Sin contratos. Si en algún momento decías cancelar, te llevás tus datos sin cargos ocultos.
           </p>
         </ScrollReveal>
 
         <ScrollReveal direction="scale" delay={150}>
           <div className="mb-12">
             <Button variant="glow" size="lg" className="px-10 py-4 shadow-xl shadow-blue-500/30" onClick={handleAuthClick}>
-              Crear cuenta familiar (gratis)
+              Comenzar con mi equipo
             </Button>
           </div>
         </ScrollReveal>
