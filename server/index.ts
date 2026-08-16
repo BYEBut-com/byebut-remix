@@ -23,6 +23,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { secretManager } from './services/secretManager.js';
 import { startOAuthTokenRefreshCron } from './cron/oauthTokenRefresh.js';
 import { loadAccessTokenFromDatabase } from './services/mercadoPago.js';
+import { graphqlHandler } from './graphql/handler.js';
 import authRoutes from './routes/auth.js';
 import relayRoutes from './routes/relay.js';
 import co2Routes from './routes/co2.js';
@@ -53,6 +54,7 @@ import validationRoutes from './routes/validation.js';
 import reportsRoutes from './routes/reports.js';
 
 import ssoRoutes from './routes/sso.js';
+import enterpriseSSORoutes from './routes/enterpriseSSO.js';
 import notificationRoutes from './routes/notifications.js';
 import carbonCreditsRoutes from './routes/carbonCredits.js';
 import downloadRoutes from './routes/downloads.js';
@@ -63,6 +65,7 @@ import whiteLabelRoutes from './routes/whiteLabel.js';
 import analyticsRoutes from './routes/analytics.js';
 import screenTimeRoutes from './routes/screenTime.js';
 import enterpriseMetricsRoutes from './routes/enterpriseMetrics.js';
+import dashboardAnalyticsRoutes from './routes/dashboardAnalytics.js';
 import verificationRoutes from './routes/verification.js';
 import dataOperationsRoutes from './routes/dataOperations.js';
 import dpaManagementRoutes from './routes/dpaManagement.js';
@@ -177,6 +180,9 @@ app.use(requestLogger);
 app.use(metricsCollector);
 app.use(errorTracker);
 
+// ─── GraphQL endpoint (before rate limiting) ───────────────────────────────
+app.post('/graphql', graphqlHandler);
+
 // ─── Health check endpoint (for Railway) ───────────────────────────────────
 app.get('/health', healthCheck);
 
@@ -188,6 +194,7 @@ app.use('/api', generalRateLimiter);
 const apiV1Router = express.Router();
 apiV1Router.use('/auth', authRoutes);
 apiV1Router.use('/organizations', organizationRoutes);
+apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
 apiV1Router.use('/devices', deviceRoutes);
 apiV1Router.use('/payments', paymentRoutes);
 apiV1Router.use('/stripe', stripeRoutes);
@@ -197,6 +204,7 @@ apiV1Router.use('/monitoring', monitoringRoutes);
 apiV1Router.use('/analytics', analyticsRoutes);
 apiV1Router.use('/screen-time', screenTimeRoutes);
 apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
+apiV1Router.use('/dashboard-analytics', dashboardAnalyticsRoutes);
 apiV1Router.use('/verification', verificationRoutes);
 apiV1Router.use('/data', dataOperationsRoutes);
 apiV1Router.use('/dpa', dpaManagementRoutes);
@@ -246,6 +254,7 @@ app.use('/api/monitoring', monitoringRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/screen-time', screenTimeRoutes);
 app.use('/api/enterprise-metrics', enterpriseMetricsRoutes);
+app.use('/api/dashboard-analytics', dashboardAnalyticsRoutes);
 app.use('/api/verification', verificationRoutes);
 app.use('/api/data', dataOperationsRoutes);
 app.use('/api/dpa', dpaManagementRoutes);
@@ -619,6 +628,7 @@ app.get('/', (_req: Request, res: Response) => {
       docs: '/api/docs',
       health: '/health',
       api: '/api',
+      graphql: '/graphql',
       openapi: '/api/openapi.json'
     },
     environment: process.env.NODE_ENV || 'development'

@@ -87,7 +87,11 @@ export type AuditEventType =
   | 'device_rule_created'
   | 'device_rule_updated'
   | 'device_rule_deleted'
-  | 'metaverse_command_executed';
+  | 'metaverse_command_executed'
+  | 'user_created_bulk_import'
+  | 'bulk_import_completed'
+  | 'sso_configured'
+  | 'sso_disabled';
 
 export interface AuditLogEntry {
   userId?: string | null;
