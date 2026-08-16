@@ -19,6 +19,7 @@ import { asyncHandler, NotFoundError, UnauthorizedError } from '../middleware/er
 import { validateBody, rules } from '../middleware/validation.js';
 import { logger } from '../services/logger.js';
 import { requireChildDeviceOwnership } from '../services/accessControl.js';
+import { invalidateOrganizationCache } from '../services/dashboardAnalytics.js';
 
 const router = express.Router();
 
@@ -59,7 +60,7 @@ router.post(
     // Get child device ID from device_id
     const { data: childDevice, error: deviceError } = await supabaseAdmin
       .from('child_devices')
-      .select('id')
+      .select('id, organization_id')
       .eq('device_id', device_id)
       .single();
 
@@ -85,6 +86,11 @@ router.post(
     if (sessionError) {
       logger.error('[ScreenTime] Failed to insert session', sessionError, { device_id });
       throw new Error('Failed to record screen time session');
+    }
+
+    // Invalidate cache for this organization
+    if (childDevice.organization_id) {
+      await invalidateOrganizationCache(childDevice.organization_id);
     }
 
     logger.info('[ScreenTime] Session recorded', {

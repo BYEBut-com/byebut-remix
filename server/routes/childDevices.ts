@@ -28,6 +28,7 @@ import { validateBody, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import { logger } from '../services/logger.js';
 import jwt from 'jsonwebtoken';
+import { invalidateOrganizationCache } from '../services/dashboardAnalytics.js';
 import crypto from 'crypto';
 import {
   processHeartbeat,
@@ -535,7 +536,7 @@ router.post(
       .from('child_devices')
       .update({ last_heartbeat_at: new Date().toISOString() })
       .eq('device_id', device_id)
-      .select()
+      .select('id, organization_id')
       .single();
 
     if (updateError || !data) {
@@ -564,6 +565,11 @@ router.post(
         });
       if (sessionError) {
         logger.error('[ChildDevices] Failed to record screen time session', sessionError, { device_id });
+      } else {
+        // Invalidate cache for this organization
+        if (data.organization_id) {
+          await invalidateOrganizationCache(data.organization_id);
+        }
       }
 
       const today = new Date().toISOString().split('T')[0];

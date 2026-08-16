@@ -29,9 +29,30 @@ const router = express.Router();
  */
 router.post(
   '/register',
-  validateBody(schemas.register),
   asyncHandler(async (req: Request, res: Response) => {
+    // Manual validation
     const { email, password, displayName } = req.body;
+    
+    if (!email || !password) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Email and password are required',
+      });
+    }
+    
+    if (!email.includes('@') || !email.includes('.')) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Invalid email format',
+      });
+    }
+    
+    if (password.length < 8) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'Password must be at least 8 characters',
+      });
+    }
 
     // Register with Supabase Auth
     const { data, error } = await supabaseAdmin.auth.admin.createUser({

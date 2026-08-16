@@ -6,16 +6,19 @@
  * Todas las rutas requieren autenticación y usan RLS.
  *
  * Endpoints:
- *   POST   /api/organizations                    - Create organization (usa función create_organization_with_owner)
- *   GET    /api/organizations                    - List user's organizations (via organization_members)
- *   GET    /api/organizations/:id                - Get organization details
- *   PUT    /api/organizations/:id                - Update organization
- *   DELETE /api/organizations/:id                - Delete organization
- *   GET    /api/organizations/:id/metrics       - Get organization metrics
- *   GET    /api/organizations/:id/esg-report    - Get ESG report
- *   POST   /api/organizations/:id/members       - Invite member
- *   PUT    /api/organizations/:id/members/:userId - Update member role
- *   DELETE /api/organizations/:id/members/:userId - Remove member
+ *   POST   /api/organizations                        - Create organization (usa función create_organization_with_owner)
+ *   GET    /api/organizations                        - List user's organizations (via organization_members)
+ *   GET    /api/organizations/:id                    - Get organization details
+ *   PUT    /api/organizations/:id                    - Update organization
+ *   DELETE /api/organizations/:id                    - Delete organization
+ *   GET    /api/organizations/:id/metrics           - Get organization metrics
+ *   GET    /api/organizations/:id/esg-report        - Get ESG report
+ *   POST   /api/organizations/:id/members           - Invite member
+ *   PUT    /api/organizations/:id/members/:userId    - Update member role
+ *   DELETE /api/organizations/:id/members/:userId    - Remove member
+ *   POST   /api/organizations/:id/seats             - Add seats to organization
+ *   GET    /api/organizations/:id/bulk-import/template - Get CSV template for bulk import
+ *   POST   /api/organizations/:id/bulk-import        - Bulk import users from CSV
  */
 
 import express, { Request, Response } from 'express';
@@ -23,6 +26,8 @@ import { requireAuth } from '../middleware/auth.js';
 import { validateBody, schemas } from '../middleware/validation.js';
 import { requireOrganizationMembership } from '../services/accessControl.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { bulkImportUsers, generateCSVTemplate } from '../services/bulkUserImport.js';
+import { auditLog, extractIp } from '../services/auditLogger.js';
 
 const router = express.Router();
 
@@ -532,6 +537,89 @@ router.delete('/:id/members/:userId', async (req: Request, res: Response) => {
   } catch (error) {
     console.error('[Organizations] Remove member error:', error);
     res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to remove member' });
+  }
+});
+
+/**
+ * GET /api/organizations/:id/bulk-import/template
+ * Get CSV template for bulk user import
+ */
+router.get('/:id/bulk-import/template', async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const userId = req.user!.id;
+
+    const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
+    if (!member) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can access bulk import' });
+      return;
+    }
+
+    const template = generateCSVTemplate();
+
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename="byebut-bulk-import-template.csv"');
+    res.status(200).send(template);
+  } catch (error) {
+    console.error('[Organizations] Get template error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to generate template' });
+  }
+});
+
+/**
+ * POST /api/organizations/:id/bulk-import
+ * Bulk import users from CSV (solo owner/admin)
+ */
+router.post('/:id/bulk-import', validateBody(schemas.bulkImport), async (req: Request, res: Response) => {
+  try {
+    const id = req.params.id as string;
+    const userId = req.user!.id;
+    const { csvContent, defaultRole, sendInvitations, skipExisting } = req.body;
+
+    const member = await requireOrganizationMembership(userId, id, ['owner', 'admin']);
+    if (!member) {
+      res.status(403).json({ error: 'FORBIDDEN', message: 'Only owners and admins can bulk import users' });
+      return;
+    }
+
+    if (!csvContent) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'CSV content is required' });
+      return;
+    }
+
+    // Validate CSV content size (max 5MB)
+    if (csvContent.length > 5 * 1024 * 1024) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'CSV content too large (max 5MB)' });
+      return;
+    }
+
+    const result = await bulkImportUsers(csvContent, {
+      organizationId: id,
+      defaultRole: defaultRole || 'member',
+      sendInvitations: sendInvitations !== false,
+      skipExisting: skipExisting !== false,
+    }, {
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      userId,
+    });
+
+    if (!result.success) {
+      res.status(400).json({
+        error: 'IMPORT_PARTIAL_FAILURE',
+        message: 'Import completed with errors',
+        result,
+      });
+      return;
+    }
+
+    res.status(200).json({
+      message: 'Bulk import completed successfully',
+      result,
+    });
+  } catch (error) {
+    console.error('[Organizations] Bulk import error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to bulk import users' });
   }
 });
 

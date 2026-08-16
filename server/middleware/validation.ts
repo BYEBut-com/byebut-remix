@@ -233,6 +233,13 @@ export const schemas = {
     }).optional(),
   }),
 
+  bulkImport: z.object({
+    csvContent: z.string().min(1, 'CSV content is required').max(5 * 1024 * 1024, 'CSV content too large (max 5MB)'),
+    defaultRole: z.enum(['owner', 'admin', 'member', 'viewer']).optional(),
+    sendInvitations: z.boolean().optional(),
+    skipExisting: z.boolean().optional(),
+  }),
+
   // Devices
   registerDevice: z.object({
     deviceName: z.string().min(1).max(100),

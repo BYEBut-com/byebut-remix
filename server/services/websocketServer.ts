@@ -9,15 +9,17 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { logger } from '../services/logger.js';
 
 interface WebSocketMessage {
-  type: 'message' | 'typing' | 'read_receipt' | 'presence' | 'storage_migration';
+  type: 'message' | 'typing' | 'read_receipt' | 'presence' | 'storage_migration' | 'metrics_update' | 'burnout_alert' | 'esg_update';
   conversation_id?: string;
-  user_id: string;
+  user_id?: string;
+  organization_id?: string;
   data: any;
 }
 
 interface ClientInfo {
   userId: string;
   conversationId?: string;
+  organizationId?: string;
   ws: WebSocket;
 }
 
@@ -90,6 +92,15 @@ class FamilyChatWebSocket {
       case 'presence':
         this.handlePresence(clientId, message);
         break;
+      case 'metrics_update':
+        this.handleMetricsUpdate(clientId, message);
+        break;
+      case 'burnout_alert':
+        this.handleBurnoutAlert(clientId, message);
+        break;
+      case 'esg_update':
+        this.handleESGUpdate(clientId, message);
+        break;
     }
   }
 
@@ -161,6 +172,62 @@ class FamilyChatWebSocket {
 
     this.clients.forEach((client, clientId) => {
       if (client.conversationId === conversationId && clientId !== excludeClientId) {
+        if (client.ws.readyState === WebSocket.OPEN) {
+          client.ws.send(message);
+        }
+      }
+    });
+  }
+
+  private handleMetricsUpdate(clientId: string, message: WebSocketMessage) {
+    const client = this.clients.get(clientId);
+    if (!client || !message.organization_id) return;
+
+    // Register organization
+    this.clients.set(clientId, {
+      userId: client.userId,
+      organizationId: message.organization_id,
+      ws: client.ws
+    });
+
+    // Broadcast metrics update to all clients in the organization
+    this.broadcastToOrganization(message.organization_id, {
+      type: 'metrics_update',
+      data: message.data,
+      timestamp: new Date().toISOString()
+    }, clientId);
+  }
+
+  private handleBurnoutAlert(clientId: string, message: WebSocketMessage) {
+    const client = this.clients.get(clientId);
+    if (!client || !message.organization_id) return;
+
+    // Broadcast burnout alert to all clients in the organization
+    this.broadcastToOrganization(message.organization_id, {
+      type: 'burnout_alert',
+      data: message.data,
+      severity: message.data.severity || 'medium',
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  private handleESGUpdate(clientId: string, message: WebSocketMessage) {
+    const client = this.clients.get(clientId);
+    if (!client || !message.organization_id) return;
+
+    // Broadcast ESG update to all clients in the organization
+    this.broadcastToOrganization(message.organization_id, {
+      type: 'esg_update',
+      data: message.data,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  private broadcastToOrganization(organizationId: string, data: any, excludeClientId?: string) {
+    const message = JSON.stringify(data);
+
+    this.clients.forEach((client, clientId) => {
+      if (client.organizationId === organizationId && clientId !== excludeClientId) {
         if (client.ws.readyState === WebSocket.OPEN) {
           client.ws.send(message);
         }
