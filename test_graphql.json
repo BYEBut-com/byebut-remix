@@ -1,0 +1,3 @@
+{
+  "query": "{ organizations { id name plan memberCount } }"
+}
