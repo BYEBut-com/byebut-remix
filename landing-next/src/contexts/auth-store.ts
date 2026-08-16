@@ -87,7 +87,7 @@ interface AuthState {
   setActionLoading: (loading: boolean) => void;
   setActionError: (error: string | null) => void;
   setActionSuccess: (success: boolean) => void;
-  setAuthData: (data: { token: string; refreshToken: string; isAuthenticated: boolean }) => void;
+  setAuthData: (data: { token: string; refreshToken: string; isAuthenticated: boolean; user?: { id: string; email: string; displayName: string } }) => void;
   
   // Auth methods (estas se implementarán con TanStack Query mutations)
   login: (email: string, password: string) => Promise<void>;
@@ -121,6 +121,9 @@ export const useAuthStore = create<AuthState>()(
         const session = toSupabaseSession({
           token: data.token,
           refreshToken: data.refreshToken,
+          userId: data.user?.id,
+          email: data.user?.email,
+          displayName: data.user?.displayName,
         });
         const user = session?.user;
         

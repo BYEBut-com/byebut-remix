@@ -174,15 +174,66 @@ export async function signOut() {
 
 /**
  * Sign in with Google
+ * Usa el flujo OAuth estándar de Supabase Auth
  */
 export async function signInWithGoogle() {
   if (!supabase) {
     return { data: null, error: { message: 'Supabase no está configurado' } };
   }
+  
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${window.location.origin}/auth/callback` },
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+      queryParams: {
+        access_type: 'offline',
+        prompt: 'consent',
+      },
+    },
   });
+  
+  return { data, error };
+}
+
+/**
+ * Sign in with Google usando ID Token (Google One Tap)
+ * Esta función es útil cuando usas el Google Identity Services
+ */
+export async function signInWithGoogleIdToken(idToken: string, nonce?: string) {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
+  
+  const options: any = {
+    provider: 'google',
+    token: idToken,
+  };
+  
+  if (nonce) {
+    options.nonce = nonce;
+  }
+  
+  const { data, error } = await supabase.auth.signInWithIdToken(options);
+  
+  return { data, error };
+}
+
+/**
+ * Sign in with Facebook
+ * Usa el flujo OAuth estándar de Supabase Auth
+ */
+export async function signInWithFacebook() {
+  if (!supabase) {
+    return { data: null, error: { message: 'Supabase no está configurado' } };
+  }
+  
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: 'facebook',
+    options: {
+      redirectTo: `${window.location.origin}/auth/callback`,
+    },
+  });
+  
   return { data, error };
 }
 

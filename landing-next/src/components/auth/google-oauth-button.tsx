@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { signInWithGoogle } from '@/lib/supabase';
 
 interface GoogleOAuthButtonProps {
   onSuccess?: (user: any) => void;
@@ -23,12 +24,19 @@ export default function GoogleOAuthButton({
     setIsLoading(true);
     
     try {
-      // Use backend OAuth endpoint that redirects to Supabase Auth
-      const redirectUrl = window.location.origin + '/auth/callback';
-      const backendUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
-      const authUrl = `${backendUrl}/api/auth/oauth/google?redirect_to=${encodeURIComponent(redirectUrl)}&mode=${mode}`;
+      // Usar directamente el SDK de Supabase para Google OAuth
+      const { data, error } = await signInWithGoogle();
       
-      window.location.href = authUrl;
+      if (error) {
+        console.error('Google OAuth error:', error);
+        onError?.(error.message || 'Error al iniciar sesión con Google');
+        setIsLoading(false);
+        return;
+      }
+      
+      // Supabase maneja la redirección automáticamente
+      // El callback se manejará en /auth/callback
+      onSuccess?.(data);
     } catch (error) {
       console.error('Google OAuth error:', error);
       onError?.('Error al iniciar sesión con Google');
