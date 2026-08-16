@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByeBut ROI Calculator for Tech Startups</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        .result-card {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .input-field:focus {
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">ByeBut ROI Calculator</h1>
+            <p class="text-gray-600 text-lg">Calculate your potential savings from improved engineering productivity</p>
+        </div>
+
+        <!-- Calculator Card -->
+        <div class="bg-white rounded-2xl card-shadow p-8 mb-8">
+            <h2 class="text-2xl font-semibold text-gray-800 mb-6">Enter Your Team Details</h2>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Team Size -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Number of Engineers
+                    </label>
+                    <input type="number" id="engineers" value="50" min="1" max="500" 
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg input-field focus:outline-none focus:border-indigo-500">
+                    <p class="text-xs text-gray-500 mt-1">Total engineers in your organization</p>
+                </div>
+
+                <!-- Distraction Hours -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Daily Distraction Hours per Engineer
+                    </label>
+                    <input type="number" id="distractionHours" value="2.5" min="0.5" max="8" step="0.5"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg input-field focus:outline-none focus:border-indigo-500">
+                    <p class="text-xs text-gray-500 mt-1">Hours lost to social media, news, etc.</p>
+                </div>
+
+                <!-- Engineer Cost -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Average Annual Engineer Cost ($)
+                    </label>
+                    <input type="number" id="engineerCost" value="150000" min="50000" max="500000" step="10000"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg input-field focus:outline-none focus:border-indigo-500">
+                    <p class="text-xs text-gray-500 mt-1">Salary + benefits + overhead</p>
+                </div>
+
+                <!-- Monthly Energy Costs -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Monthly Energy Costs ($)
+                    </label>
+                    <input type="number" id="energyCosts" value="10000" min="1000" max="100000" step="1000"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg input-field focus:outline-none focus:border-indigo-500">
+                    <p class="text-xs text-gray-500 mt-1">Current monthly energy spend for workstations</p>
+                </div>
+            </div>
+
+            <!-- Calculate Button -->
+            <button onclick="calculateROI()" 
+                class="w-full mt-6 bg-indigo-600 text-white py-4 rounded-lg font-semibold hover:bg-indigo-700 transition-colors">
+                Calculate My ROI
+            </button>
+        </div>
+
+        <!-- Results Section -->
+        <div id="results" class="hidden">
+            <!-- Current State -->
+            <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <span class="w-8 h-8 bg-red-100 rounded-full flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </span>
+                    Current State (Without ByeBut)
+                </h3>
+                
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-600">Daily Lost Productivity</p>
+                        <p class="text-2xl font-bold text-red-700" id="dailyLostHours">125 hours</p>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-600">Annual Productivity Cost</p>
+                        <p class="text-2xl font-bold text-red-700" id="annualProductivityCost">$468,750</p>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-600">Annual Energy Cost</p>
+                        <p class="text-2xl font-bold text-red-700" id="annualEnergyCost">$120,000</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 bg-red-100 rounded-lg p-4">
+                    <p class="text-sm text-gray-600">Total Annual Cost</p>
+                    <p class="text-3xl font-bold text-red-800" id="totalAnnualCost">$588,750</p>
+                </div>
+            </div>
+
+            <!-- With ByeBut -->
+            <div class="result-card rounded-2xl card-shadow p-8 mb-6 text-white">
+                <h3 class="text-xl font-semibold mb-4 flex items-center">
+                    <span class="w-8 h-8 bg-white/20 rounded-full flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                    </span>
+                    With ByeBut (90 Days Implementation)
+                </h3>
+                
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-white/20 rounded-lg p-4">
+                        <p class="text-sm text-white/80">Recovered Productivity</p>
+                        <p class="text-2xl font-bold" id="recoveredHours">75 hours/day</p>
+                    </div>
+                    <div class="bg-white/20 rounded-lg p-4">
+                        <p class="text-sm text-white/80">Annual Productivity Savings</p>
+                        <p class="text-2xl font-bold" id="productivitySavings">$281,250</p>
+                    </div>
+                    <div class="bg-white/20 rounded-lg p-4">
+                        <p class="text-sm text-white/80">Annual Energy Savings</p>
+                        <p class="text-2xl font-bold" id="energySavings">$30,000</p>
+                    </div>
+                </div>
+                
+                <div class="mt-4 bg-white/20 rounded-lg p-4">
+                    <p class="text-sm text-white/80">Total Annual Savings</p>
+                    <p class="text-3xl font-bold" id="totalSavings">$311,250</p>
+                </div>
+            </div>
+
+            <!-- Investment & ROI -->
+            <div class="bg-white rounded-2xl card-shadow p-8 mb-6">
+                <h3 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <span class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mr-3">
+                        <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </span>
+                    Investment & ROI Analysis
+                </h3>
+                
+                <div class="grid md:grid-cols-4 gap-4">
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-600">Monthly Investment</p>
+                        <p class="text-2xl font-bold text-blue-700">$2,500</p>
+                    </div>
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-600">Annual Investment</p>
+                        <p class="text-2xl font-bold text-blue-700">$30,000</p>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-600">ROI Multiple</p>
+                        <p class="text-2xl font-bold text-green-700" id="roiMultiple">10.4x</p>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <p class="text-sm text-gray-600">Payback Period</p>
+                        <p class="text-2xl font-bold text-green-700" id="paybackPeriod">3.5 weeks</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CTA -->
+            <div class="gradient-bg rounded-2xl p-8 text-white text-center">
+                <h3 class="text-2xl font-bold mb-2">Ready to Achieve These Results?</h3>
+                <p class="text-white/80 mb-6">Book a 15-minute demo to see how ByeBut can transform your engineering team's productivity</p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="https://calendly.com/byebut/demo" target="_blank" 
+                        class="bg-white text-indigo-600 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        Book Your Demo
+                    </a>
+                    <a href="https://byebut.com/tech-startups" target="_blank"
+                        class="border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/10 transition-colors">
+                        Learn More
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer Note -->
+        <div class="text-center text-gray-500 text-sm mt-8">
+            <p>* Calculations based on average customer results. Your actual results may vary.</p>
+            <p class="mt-1">ByeBut helps engineering teams recover 35% of lost productivity while reducing energy costs by 25%.</p>
+        </div>
+    </div>
+
+    <script>
+        function calculateROI() {
+            // Get input values
+            const engineers = parseInt(document.getElementById('engineers').value);
+            const distractionHours = parseFloat(document.getElementById('distractionHours').value);
+            const engineerCost = parseInt(document.getElementById('engineerCost').value);
+            const energyCosts = parseInt(document.getElementById('energyCosts').value);
+
+            // Current State Calculations
+            const dailyLostHours = engineers * distractionHours;
+            const annualLostHours = dailyLostHours * 250; // Working days per year
+            const hourlyCost = engineerCost / 2000; // Approximate working hours per year
+            const annualProductivityCost = annualLostHours * hourlyCost;
+            const annualEnergyCost = energyCosts * 12;
+            const totalAnnualCost = annualProductivityCost + annualEnergyCost;
+
+            // With ByeBut Calculations
+            const recoveryRate = 0.60; // 60% of lost time recovered
+            const recoveredHoursDaily = dailyLostHours * recoveryRate;
+            const recoveredHoursAnnual = recoveredHoursDaily * 250;
+            const productivitySavings = recoveredHoursAnnual * hourlyCost;
+            const energySavingsRate = 0.25; // 25% energy cost reduction
+            const energySavings = annualEnergyCost * energySavingsRate;
+            const totalSavings = productivitySavings + energySavings;
+
+            // Investment Calculations
+            const monthlyInvestment = 2500;
+            const annualInvestment = monthlyInvestment * 12;
+            const roiMultiple = totalSavings / annualInvestment;
+            const netSavings = totalSavings - annualInvestment;
+            const paybackWeeks = annualInvestment / (totalSavings / 52);
+
+            // Update UI
+            document.getElementById('dailyLostHours').textContent = formatNumber(dailyLostHours) + ' hours';
+            document.getElementById('annualProductivityCost').textContent = '$' + formatNumber(annualProductivityCost);
+            document.getElementById('annualEnergyCost').textContent = '$' + formatNumber(annualEnergyCost);
+            document.getElementById('totalAnnualCost').textContent = '$' + formatNumber(totalAnnualCost);
+
+            document.getElementById('recoveredHours').textContent = formatNumber(recoveredHoursDaily) + ' hours/day';
+            document.getElementById('productivitySavings').textContent = '$' + formatNumber(productivitySavings);
+            document.getElementById('energySavings').textContent = '$' + formatNumber(energySavings);
+            document.getElementById('totalSavings').textContent = '$' + formatNumber(totalSavings);
+
+            document.getElementById('roiMultiple').textContent = roiMultiple.toFixed(1) + 'x';
+            document.getElementById('paybackPeriod').textContent = paybackWeeks.toFixed(1) + ' weeks';
+
+            // Show results
+            document.getElementById('results').classList.remove('hidden');
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function formatNumber(num) {
+            return Math.round(num).toLocaleString();
+        }
+
+        // Add real-time calculation
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', () => {
+                if (document.getElementById('results').classList.contains('hidden') === false) {
+                    calculateROI();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

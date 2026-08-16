@@ -13,6 +13,7 @@ import { useAuthStore } from '@/contexts/auth-store';
 import { useI18nStore } from '@/contexts/i18n-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 import GoogleOAuthButton from './google-oauth-button';
+import FacebookOAuthButton from './facebook-oauth-button';
 
 type AuthMode = 'login' | 'register';
 type UserType = 'family' | 'enterprise' | 'government' | 'hospital';
@@ -149,9 +150,10 @@ export default function AuthenticationForm() {
             </div>
           )}
 
-          {/* Google OAuth Button */}
-          <div className="mb-6">
+          {/* OAuth Buttons */}
+          <div className="space-y-3 mb-6">
             <GoogleOAuthButton mode={authMode} />
+            <FacebookOAuthButton mode={authMode} />
           </div>
 
           {/* Divider */}

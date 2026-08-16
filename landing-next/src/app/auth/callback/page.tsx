@@ -4,6 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
+import { supabase, getCurrentSession, getCurrentUser } from '@/lib/supabase';
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -14,38 +15,112 @@ function AuthCallbackContent() {
 
   useEffect(() => {
     const handleCallback = async () => {
-      const token = searchParams.get('token');
-      const refreshToken = searchParams.get('refresh_token');
-      const mode = searchParams.get('mode') || 'login';
-
-      if (!token) {
-        setStatus('error');
-        setMessage('No se recibió token de autenticación');
-        setTimeout(() => router.push('/auth'), 3000);
-        return;
-      }
-
       try {
-        // Set auth data in store
-        setAuthData({
-          token,
-          refreshToken: refreshToken || '',
-          isAuthenticated: true,
-        });
+        // Verificar si hay un código de autorización de Supabase OAuth
+        const code = searchParams.get('code');
+        const error = searchParams.get('error');
+        const errorDescription = searchParams.get('error_description');
+        
+        // Verificar si hay tokens directos (flujo personalizado del backend)
+        const token = searchParams.get('token');
+        const refreshToken = searchParams.get('refresh_token');
+        const mode = searchParams.get('mode') || 'login';
 
-        setStatus('success');
-        setMessage(mode === 'register' ? '¡Cuenta creada exitosamente!' : '¡Sesión iniciada correctamente!');
+        // Manejar errores de OAuth
+        if (error) {
+          setStatus('error');
+          setMessage(errorDescription || error || 'Error en la autenticación con Google');
+          setTimeout(() => router.push('/auth'), 3000);
+          return;
+        }
 
-        // Redirect based on mode
-        setTimeout(() => {
-          if (mode === 'register') {
-            // For new users, check if they need onboarding
-            // For now, redirect to dashboard (you can add onboarding logic here)
-            router.push('/dashboard');
-          } else {
-            router.push('/dashboard');
+        // Si hay código de autorización de Supabase, procesar el intercambio
+        if (code) {
+          // Supabase maneja automáticamente el intercambio de código por sesión
+          // Esperar a que Supabase procese la sesión
+          const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+          
+          if (sessionError || !session) {
+            setStatus('error');
+            setMessage('Error al procesar la sesión de Google');
+            setTimeout(() => router.push('/auth'), 3000);
+            return;
           }
-        }, 1500);
+
+          // Obtener información del usuario
+          const { data: { user } } = await supabase.auth.getUser();
+          
+          if (user) {
+            // Actualizar el store de autenticación
+            setAuthData({
+              token: session.access_token,
+              refreshToken: session.refresh_token || '',
+              isAuthenticated: true,
+              user: {
+                id: user.id,
+                email: user.email,
+                displayName: user.user_metadata?.full_name || user.email?.split('@')[0] || '',
+              },
+            });
+
+            setStatus('success');
+            setMessage('¡Sesión iniciada correctamente con Google!');
+
+            setTimeout(() => {
+              router.push('/dashboard');
+            }, 1500);
+          } else {
+            setStatus('error');
+            setMessage('No se pudo obtener la información del usuario');
+            setTimeout(() => router.push('/auth'), 3000);
+          }
+          return;
+        }
+
+        // Si hay tokens directos (flujo personalizado existente)
+        if (token) {
+          setAuthData({
+            token,
+            refreshToken: refreshToken || '',
+            isAuthenticated: true,
+          });
+
+          setStatus('success');
+          setMessage(mode === 'register' ? '¡Cuenta creada exitosamente!' : '¡Sesión iniciada correctamente!');
+
+          setTimeout(() => {
+            router.push('/dashboard');
+          }, 1500);
+          return;
+        }
+
+        // Si no hay ni código ni tokens, verificar si hay una sesión activa
+        const session = await getCurrentSession();
+        const user = await getCurrentUser();
+
+        if (session && user) {
+          setAuthData({
+            token: session.access_token,
+            refreshToken: session.refresh_token || '',
+            isAuthenticated: true,
+            user: {
+              id: user.id,
+              email: user.email,
+              displayName: user.user_metadata?.full_name || user.email?.split('@')[0] || '',
+            },
+          });
+
+          setStatus('success');
+          setMessage('¡Sesión verificada correctamente!');
+
+          setTimeout(() => {
+            router.push('/dashboard');
+          }, 1500);
+        } else {
+          setStatus('error');
+          setMessage('No se recibió información de autenticación');
+          setTimeout(() => router.push('/auth'), 3000);
+        }
       } catch (error) {
         console.error('Auth callback error:', error);
         setStatus('error');
