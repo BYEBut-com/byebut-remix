@@ -4,7 +4,7 @@
 
 set -e
 
-echo "🚀 Starting Railway deployment for ByeBut Backend..."
+echo "🚀 Starting Railway deployment for ByeBut byebut-remix backend..."
 
 # Check if Railway CLI is installed
 if ! command -v railway &> /dev/null; then
@@ -52,8 +52,8 @@ echo "✅ Project linked to Railway"
 echo "🚀 Deploying services to Railway..."
 
 # Deploy backend
-echo "📦 Deploying Node.js backend..."
-railway up --service backend
+echo "📦 Deploying Node.js backend (byebut-remix)..."
+railway up --service byebut-remix
 
 # Deploy rust sidecar
 echo "🦀 Deploying Rust sidecar..."
@@ -62,11 +62,11 @@ railway up --service rust-sidecar
 echo "✅ Deployment complete!"
 echo ""
 echo "🌐 Service URLs:"
-echo "Backend: $(railway domain --service backend)"
+echo "Backend: $(railway domain --service byebut-remix)"
 echo "Rust Sidecar: $(railway domain --service rust-sidecar)"
 echo ""
 echo "🧪 Next steps:"
-echo "1. Test health check: curl $(railway domain --service backend)/health"
+echo "1. Test health check: curl $(railway domain --service byebut-remix)/health"
 echo "2. Test rust sidecar: curl $(railway domain --service rust-sidecar)/api/health"
 echo "3. Update Vercel with new backend URL"
 echo "4. Run: bash scripts/railway-test.sh"

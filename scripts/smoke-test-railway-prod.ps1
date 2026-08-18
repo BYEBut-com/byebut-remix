@@ -3,11 +3,29 @@
 
 $ErrorActionPreference = "Stop"
 
-$RailwayUrl = "https://byebut-remix-production.up.railway.app"
+function Get-BackendUrl {
+    if ($env:RAILWAY_BACKEND_URL) {
+        return $env:RAILWAY_BACKEND_URL
+    }
+
+    if (Get-Command railway -ErrorAction SilentlyContinue) {
+        try {
+            $domain = (& railway domain --service backend 2>$null).Trim()
+            if ($domain) {
+                return $domain
+            }
+        } catch {
+        }
+    }
+
+    return "https://byebut-remix-production.up.railway.app"
+}
+
+$RailwayUrl = Get-BackendUrl
 
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host "Railway Production - Smoke Tests Post Fase 1" -ForegroundColor Cyan
-Write-Host "URL: $RailwayUrl" -ForegroundColor Cyan
+Write-Host "Backend service URL: $RailwayUrl" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -50,7 +68,7 @@ Write-Host "📋 TEST 3: Redis health específico (/api/health/redis) - CRÍTICO
 Write-Host "-----------------------------------------" -ForegroundColor Gray
 try {
     $response3 = Invoke-RestMethod -Uri "$RailwayUrl/api/health/redis" -Method Get
-    Write-Host "✓ HTTP 200 - Endpoint existe (Fase 1 deploy exitoso)" -ForegroundColor Green
+    Write-Host "✓ HTTP 200 - Endpoint existe en el backend" -ForegroundColor Green
     Write-Host "Response: $($response3 | ConvertTo-Json -Compress)" -ForegroundColor Gray
     
     Write-Host ""
@@ -71,9 +89,9 @@ try {
     $statusCode = if ($_.Exception.Response) { $_.Exception.Response.StatusCode.value__ } else { 0 }
     
     if ($statusCode -eq 404) {
-        Write-Host "✗ HTTP 404 - Endpoint NO existe (Fase 1 NO deploy)" -ForegroundColor Red
+        Write-Host "✗ HTTP 404 - Backend antiguo o servicio equivocado" -ForegroundColor Red
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Gray
-        Write-Host "⚠ Acción requerida: Deploy código Fase 1" -ForegroundColor Yellow
+        Write-Host "⚠ Acción requerida: verificar que el request vaya al servicio backend correcto" -ForegroundColor Yellow
     } else {
         Write-Host "✗ HTTP $statusCode" -ForegroundColor Red
         Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Gray
@@ -87,7 +105,7 @@ Write-Host "==========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Test 1 (/health): Completado"
 Write-Host "Test 2 (/api/health): Completado"
-Write-Host "Test 3 (/api/health/redis): Completado"
+Write-Host "Test 3 (/api/health/redis): Completado contra el backend"
 Write-Host ""
 
 Write-Host "==========================================" -ForegroundColor Cyan

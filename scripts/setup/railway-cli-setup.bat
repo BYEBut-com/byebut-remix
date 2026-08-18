@@ -28,4 +28,4 @@ echo ✅ Railway CLI setup complete!
 echo.
 echo Next steps:
 echo 1. Run: scripts\railway-deploy.bat
-echo 2. This will deploy both backend and rust-sidecar services
+echo 2. This will deploy both byebut-remix and rust-sidecar services
