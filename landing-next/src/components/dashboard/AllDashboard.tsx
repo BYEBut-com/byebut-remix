@@ -370,7 +370,7 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
             )}
 
             {/* Data Analytics Dashboard - For Enterprise Users */}
-            {!contextLoading && context && (context.context_type === 'Enterprise' || context.context_type === 'School') && (
+            {!contextLoading && context && (context.context_type?.startsWith('Enterprise') || context.context_type === 'School') && (
               <DataAnalyticsDashboard />
             )}
           </>
