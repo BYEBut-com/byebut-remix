@@ -167,7 +167,14 @@ router.get('/history', requireAuth, asyncHandler(async (req: Request, res: Respo
 router.post('/connectivity-alert', asyncHandler(async (req: Request, res: Response) => {
   // Verify API key for internal service communication
   const apiKey = req.headers['x-api-key'] as string;
-  const internalApiKey = process.env.INTERNAL_API_KEY || 'dev-internal-key-12345';
+  
+  // SECURITY: INTERNAL_API_KEY must be set in environment (Railway secrets)
+  const internalApiKey = process.env.INTERNAL_API_KEY;
+  if (!internalApiKey) {
+    logger.error('CRITICAL: INTERNAL_API_KEY not configured');
+    res.status(500).json({ error: 'SERVER_ERROR', message: 'Internal API key not configured' });
+    return;
+  }
   
   if (apiKey !== internalApiKey) {
     res.status(401).json({
