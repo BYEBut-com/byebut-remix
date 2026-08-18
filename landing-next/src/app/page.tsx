@@ -12,7 +12,7 @@ import { Footer } from "@/components/sections/Footer";
 import DataProductPricingCalculator from "@/components/sections/DataProductPricingCalculator";
 import { SegmentSelector } from "@/components/sections/SegmentSelector";
 
-export const dynamic = 'force-static';
+export const dynamic = 'auto';
 
 export default function LandingPage() {
   return (

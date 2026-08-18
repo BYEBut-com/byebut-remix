@@ -9,13 +9,13 @@
 //!   cargo run --example autonomous_code_improvement
 
 use byebut_sidecar::swarm::agents::code_improvement_agent::{
-    CodeImprovementAgent, ImprovementTask, ImprovementResult
+    CodeImprovementAgent, ImprovementTask
 };
 use byebut_sidecar::swarm::types::{
     SwarmMessage, SwarmMessagePayload, AgentRole, AutonomyLevel, CorrelationId
 };
 use byebut_sidecar::llm_integration::llm_client::{
-    AdvancedLLMClient, LLMConfig, LLMProvider
+    LLMConfig, LLMProvider
 };
 use byebut_sidecar::swarm::agent::SwarmAgent;
 use tokio::time::{sleep, Duration};

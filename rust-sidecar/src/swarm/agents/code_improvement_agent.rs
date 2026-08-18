@@ -76,7 +76,6 @@ pub struct CodeChangeProposal {
 #[derive(Debug, Clone)]
 struct ImprovementContext {
     project_root: String,
-    current_branch: String,
     autonomy_level: AutonomyLevel,
     task_history: Vec<ImprovementResult>,
 }
@@ -98,7 +97,6 @@ impl CodeImprovementAgent {
         
         let context = ImprovementContext {
             project_root,
-            current_branch: "main".to_string(),
             autonomy_level: AutonomyLevel::Shadow,
             task_history: Vec::new(),
         };

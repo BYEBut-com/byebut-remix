@@ -82,7 +82,7 @@ test.describe('Child Management Flow', () => {
         const childAgeInput = page.locator('input[type="number"]').or(page.getByPlaceholder(/edad|age/i)).first();
 
         const hasNameInput = await childNameInput.isVisible({ timeout: 3000 }).catch(() => false);
-        const hasAgeInput = await childAgeInput.isVisible({ timeout: 3000 }.catch(() => false));
+        const hasAgeInput = await childAgeInput.isVisible({ timeout: 3000 }).catch(() => false);
 
         if (hasNameInput && hasAgeInput) {
           console.log('[Child Management] Child creation form found');
@@ -199,7 +199,7 @@ test.describe('Child Management Flow', () => {
       }
     } else if (hasLinkButton) {
       console.log('[Child Management] Using alternative link button');
-      await linkButton.click();
+      await linkDeviceButton.click();
       await page.waitForTimeout(2000);
     }
   });

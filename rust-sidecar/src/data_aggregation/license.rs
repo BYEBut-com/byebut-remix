@@ -162,27 +162,29 @@ mod tests {
     #[test]
     fn test_generate_license() {
         let manager = LicenseManager::new();
-        let license = manager.generate_license(
-            "test_product".to_string(),
-            "test_org".to_string(),
-            LicenseType::Annual,
-        ).unwrap();
-        
-        assert_eq!(license.license_type, LicenseType::Annual);
-        assert!(license.status, LicenseStatus::Active);
-        assert!(license.expires_at.is_some());
+        tokio::runtime::Runtime::new().unwrap().block_on(async {
+            let license = manager.generate_license(
+                "test_product".to_string(),
+                "test_org".to_string(),
+                LicenseType::Annual,
+            ).await.unwrap();
+            
+            assert_eq!(license.license_type, LicenseType::Annual);
+            assert_eq!(license.status, LicenseStatus::Active);
+            assert!(license.expires_at.is_some());
+        });
     }
 
     #[test]
     fn test_validate_license() {
         let manager = LicenseManager::new();
-        let license = manager.generate_license(
-            "test_product".to_string(),
-            "test_org".to_string(),
-            LicenseType::Annual,
-        ).unwrap();
-        
         tokio::runtime::Runtime::new().unwrap().block_on(async {
+            let license = manager.generate_license(
+                "test_product".to_string(),
+                "test_org".to_string(),
+                LicenseType::Annual,
+            ).await.unwrap();
+            
             let valid = manager.validate_license(&license.license_key).await.unwrap();
             assert!(valid);
         });
