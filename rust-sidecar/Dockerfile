@@ -5,8 +5,17 @@ FROM rust:1.88 AS builder
 
 WORKDIR /app
 
-# Copy all source files
-COPY . .
+# Copy Cargo files first for better caching
+COPY Cargo.toml Cargo.lock ./
+
+# Create dummy source to cache dependencies
+RUN mkdir src && \
+    echo "fn main() {}" > src/main.rs && \
+    cargo build --release && \
+    rm -rf src
+
+# Copy actual source files
+COPY src ./src
 
 # Build release
 RUN cargo build --release
