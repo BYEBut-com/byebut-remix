@@ -11,7 +11,7 @@
     "mercadopago-mcp-server": {
       "serverUrl": "https://mcp.mercadopago.com/mcp",
       "headers": {
-        "Authorization": "Bearer APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460"
+        "Authorization": "Bearer <SET_MERCADOPAGO_ACCESS_TOKEN_IN_ENV>"
       }
     }
   }
