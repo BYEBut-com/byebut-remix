@@ -1,13 +1,15 @@
-# Railway Configuration for Rust Sidecar Service
-# This configures the rust-sidecar service specifically
+# Railway Configuration for Backend Service (Node.js)
+# This configures the main backend service
 
 [build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile.rust-sidecar"
-dockerContext = "."
+builder = "NIXPACKS"
 
 [deploy]
-healthcheckPath = "/api/health"
+healthcheckPath = "/health"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 10
+
+[variables]
+NODE_ENV = "production"
+PORT = "3002"
