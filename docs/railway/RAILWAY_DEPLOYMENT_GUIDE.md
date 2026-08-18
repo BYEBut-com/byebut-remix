@@ -54,7 +54,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ### **Paso 4: Configurar Railway Services**
 Railway detectará automáticamente dos servicios:
 
-**Servicio 1: byebut-backend**
+**Servicio 1: byebut-remix**
 - Build Command: `npm install`
 - Start Command: `node --import tsx server/index.ts`
 - Port: 3002
@@ -70,13 +70,13 @@ Railway incluye Redis automáticamente. Activar en Railway dashboard.
 ### **Paso 6: Deploy y Verificar**
 1. Railway hará deploy automático
 2. Verificar logs en Railway dashboard
-3. Test health check: `https://byebut-backend-production.railway.app/health`
+3. Test health check: `https://byebut-remix-production.up.railway.app/health`
 4. Test Rust sidecar: `https://rust-sidecar-production.railway.app/api/health`
 
 ### **Paso 7: Actualizar Frontend (Vercel)**
 **En Vercel dashboard → Settings → Environment Variables:**
 ```
-NEXT_PUBLIC_API_URL=https://byebut-backend-production.railway.app
+NEXT_PUBLIC_API_URL=https://byebut-remix-production.up.railway.app
 ```
 
 **Deploy Vercel:**
@@ -130,7 +130,7 @@ const API_BASE_URL = process.env.NODE_ENV === 'production' ? '/api' : 'http://lo
 **Después (Railway):**
 ```typescript
 const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? (process.env.NEXT_PUBLIC_API_URL || 'https://byebut-backend-production.railway.app')
+  ? (process.env.NEXT_PUBLIC_API_URL || 'https://byebut-remix-production.up.railway.app')
   : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002');
 ```
 
@@ -182,7 +182,7 @@ Frontend (Vercel) → Backend (Railway:3002) → Rust Sidecar (Railway:8080) →
 
 ### **Test 1: Health Check**
 ```bash
-curl https://byebut-backend-production.railway.app/health
+curl https://byebut-remix-production.up.railway.app/health
 ```
 
 **Respuesta esperada:**
@@ -199,7 +199,7 @@ curl https://byebut-backend-production.railway.app/health
 
 ### **Test 2: Backend API**
 ```bash
-curl https://byebut-backend-production.railway.app/api/auth/me
+curl https://byebut-remix-production.up.railway.app/api/auth/me
 ```
 
 ### **Test 3: Rust Sidecar**

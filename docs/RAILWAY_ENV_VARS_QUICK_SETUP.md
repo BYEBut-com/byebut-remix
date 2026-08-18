@@ -20,7 +20,7 @@
 PORT=3002
 NODE_ENV=production
 FRONTEND_URL=https://www.byebut.com
-VITE_API_URL=https://byebut-backend-production.railway.app
+VITE_API_URL=https://byebut-remix-production.up.railway.app
 VITE_LANDING_URL=https://byebut.com
 ```
 
@@ -91,7 +91,7 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 
 **CORS:**
 ```
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 ### **STEP 3: Redeploy Service**

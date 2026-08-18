@@ -91,7 +91,7 @@ SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
 PORT=3002
 NODE_ENV=production
 FRONTEND_URL=https://www.byebut.com
-VITE_API_URL=https://byebut-backend-production.railway.app
+VITE_API_URL=https://byebut-remix-production.up.railway.app
 VITE_LANDING_URL=https://byebut.com
 ```
 
@@ -159,7 +159,7 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 
 **CORS:**
 ```
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 **Redis (si Railway crea instancia Redis):**
@@ -188,8 +188,8 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 1. Ir al servicio "backend" (o el nombre que Railway le dio)
 2. Click en "Deployments"
 3. Verificar que el build sea exitoso
-4. Click en el URL generado (ej: `https://byebut-backend-production.railway.app`)
-5. Test health check: `https://byebut-backend-production.railway.app/health`
+4. Click en el URL generado (ej: `https://byebut-remix-production.up.railway.app`)
+5. Test health check: `https://byebut-remix-production.up.railway.app/health`
 
 **Respuesta esperada:**
 ```json
@@ -229,7 +229,7 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 
 ### **5.2 Configurar DNS**
 Railway te dará registros como:
-- CNAME: `api.byebut.com` → `byebut-backend-production.railway.app`
+- CNAME: `api.byebut.com` → `byebut-remix-production.up.railway.app`
 
 Ve a tu proveedor de dominios (GoDaddy, Namecheap, etc.) y configura estos registros.
 
@@ -240,13 +240,13 @@ Ve a tu proveedor de dominios (GoDaddy, Namecheap, etc.) y configura estos regis
 ### **6.1 Test Backend API**
 ```bash
 # Test health check
-curl https://byebut-backend-production.railway.app/health
+curl https://byebut-remix-production.up.railway.app/health
 
 # Test endpoint de autenticación
-curl https://byebut-backend-production.railway.app/api/me
+curl https://byebut-remix-production.up.railway.app/api/me
 
 # Test endpoint de dispositivos
-curl https://byebut-backend-production.railway.app/api/devices
+curl https://byebut-remix-production.up.railway.app/api/devices
 ```
 
 ### **6.2 Test Rust Sidecar**
@@ -255,7 +255,7 @@ curl https://byebut-backend-production.railway.app/api/devices
 curl https://rust-sidecar-production.railway.app/api/health
 
 # Test Swarm status
-curl https://byebut-backend-production.railway.app/api/bridge/swarm/status
+curl https://byebut-remix-production.up.railway.app/api/bridge/swarm/status
 ```
 
 ### **6.3 Test Integración Frontend**
@@ -275,7 +275,7 @@ curl https://byebut-backend-production.railway.app/api/bridge/swarm/status
 4. Agregar/actualizar:
 
 ```
-NEXT_PUBLIC_API_URL=https://byebut-backend-production.railway.app
+NEXT_PUBLIC_API_URL=https://byebut-remix-production.up.railway.app
 ```
 
 ### **7.2 Deploy Vercel**
@@ -342,7 +342,7 @@ vercel --prod
 - ✅ Rust Sidecar en Railway (no depende de tu PC)
 - ✅ Frontend en Vercel (ya estaba)
 - ✅ Aplicación funcional 24/7
-- ✅ URL backend: `https://byebut-backend-production.railway.app`
+- ✅ URL backend: `https://byebut-remix-production.up.railway.app`
 - ✅ URL frontend: `https://www.byebut.com`
 
 **Estado:** Backend migrado de local → nube Railway ✅

@@ -3,7 +3,7 @@
 **Your Railway Project Details:**
 - **Project Name:** BYEBUT
 - **Project ID:** de077c0f-c023-46d8-85c0-53dc5d2e9eed
-- **Service Name:** byebut-remix
+- **Backend Service Name:** backend
 - **Service ID:** ef604c0d-19ec-4a86-adc9-8663b3012c7a
 - **Environment:** production
 - **Private Domain:** byebut-remix.railway.internal
@@ -123,11 +123,14 @@ ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-p
 
 ## 🧪 **TEST YOUR DEPLOYMENT**
 
-**Your Railway URL:** `https://byebut-remix-production.up.railway.app`
+**Backend URL:** `https://byebut-remix-production.up.railway.app`
+
+**Important:** `/api/health/redis` lives on the backend service. Do not test it against the `rust-sidecar` service, which only exposes Rust-sidecar health endpoints.
 
 **Test Health Check:**
 ```bash
 curl https://byebut-remix-production.up.railway.app/health
+curl https://byebut-remix-production.up.railway.app/api/health/redis
 ```
 
 **Expected Response:**
