@@ -47,8 +47,8 @@ fi
 # Step 2: Deploy Backend to Railway
 print_status "Step 2: Deploying Backend to Railway..."
 if command -v railway &> /dev/null; then
-    railway up --service backend
-    BACKEND_URL=$(railway domain --service backend)
+    railway up --service byebut-remix
+    BACKEND_URL=$(railway domain --service byebut-remix)
     print_success "Backend deployed to: $BACKEND_URL"
 else
     print_error "Railway CLI not found. Install with: npm install -g @railway/cli"

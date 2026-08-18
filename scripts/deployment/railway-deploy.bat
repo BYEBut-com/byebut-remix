@@ -2,7 +2,7 @@
 REM Railway Deployment Script for Windows
 REM Automatiza el despliegue completo en Railway CLI
 
-echo 🚀 Starting Railway deployment for ByeBut Backend...
+echo 🚀 Starting Railway deployment for ByeBut byebut-remix backend...
 
 REM Check if Railway CLI is installed
 where railway >nul 2>nul
@@ -55,8 +55,8 @@ REM Deploy both services
 echo 🚀 Deploying services to Railway...
 
 REM Deploy backend
-echo 📦 Deploying Node.js backend...
-call railway up --service backend
+echo 📦 Deploying Node.js backend (byebut-remix)...
+call railway up --service byebut-remix
 
 REM Deploy rust sidecar
 echo 🦀 Deploying Rust sidecar...
@@ -65,7 +65,7 @@ call railway up --service rust-sidecar
 echo ✅ Deployment complete!
 echo.
 echo 🌐 Service URLs:
-for /f "tokens=*" %%i in ('railway domain --service backend') do set BACKEND_URL=%%i
+for /f "tokens=*" %%i in ('railway domain --service byebut-remix') do set BACKEND_URL=%%i
 for /f "tokens=*" %%i in ('railway domain --service rust-sidecar') do set RUST_URL=%%i
 echo Backend: %BACKEND_URL%
 echo Rust Sidecar: %RUST_URL%

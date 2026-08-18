@@ -37,13 +37,13 @@ set_secret() {
 
 # Railway Secrets
 echo "🚀 Setting Railway secrets..."
-set_secret "RAILWAY_TOKEN" "7207b598-5988-4e17-9df1-13439da320fd"
+set_secret "RAILWAY_TOKEN" "<SET_IN_RAILWAY_SECRETS>"
 
 # Supabase Secrets
 echo "🗄️  Setting Supabase secrets..."
-set_secret "SUPABASE_URL" "https://mkshoaosrtjhsxvwskxe.supabase.co"
-set_secret "SUPABASE_ANON_KEY" "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ"
-set_secret "SUPABASE_SERVICE_ROLE_KEY" "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A"
+set_secret "SUPABASE_URL" "<SET_IN_RAILWAY_SECRETS>"
+set_secret "SUPABASE_ANON_KEY" "<SET_IN_RAILWAY_SECRETS>"
+set_secret "SUPABASE_SERVICE_ROLE_KEY" "<SET_IN_RAILWAY_SECRETS_CRITICAL>"
 set_secret "SUPABASE_DB_PASSWORD" "YOUR_SUPABASE_DB_PASSWORD"
 set_secret "DATABASE_URL" "postgresql://postgres.YOUR_PROJECT_ID:YOUR_PASSWORD@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require"
 

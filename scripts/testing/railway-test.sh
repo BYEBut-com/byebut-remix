@@ -13,7 +13,7 @@ if ! command -v railway &> /dev/null; then
 fi
 
 # Get service URLs
-BACKEND_URL=$(railway domain --service backend)
+BACKEND_URL=$(railway domain --service byebut-remix)
 RUST_URL=$(railway domain --service rust-sidecar)
 
 echo "🌐 Service URLs:"

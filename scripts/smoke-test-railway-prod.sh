@@ -5,11 +5,29 @@
 
 set -e
 
-RAILWAY_URL="https://byebut-remix-production.up.railway.app"
+resolve_backend_url() {
+    if [ -n "$RAILWAY_BACKEND_URL" ]; then
+        echo "$RAILWAY_BACKEND_URL"
+        return 0
+    fi
+
+    if command -v railway >/dev/null 2>&1; then
+        local railway_domain
+        railway_domain=$(railway domain --service backend 2>/dev/null || true)
+        if [ -n "$railway_domain" ]; then
+            echo "$railway_domain"
+            return 0
+        fi
+    fi
+
+    echo "https://byebut-remix-production.up.railway.app"
+}
+
+RAILWAY_URL="$(resolve_backend_url)"
 
 echo "=========================================="
 echo "Railway Production - Smoke Tests Post Fase 1"
-echo "URL: $RAILWAY_URL"
+echo "Backend service URL: $RAILWAY_URL"
 echo "=========================================="
 echo ""
 
@@ -61,7 +79,7 @@ http_code3=$(echo "$response3" | grep "HTTP_CODE" | cut -d: -f2)
 body3=$(echo "$response3" | grep -v "HTTP_CODE")
 
 if [ "$http_code3" = "200" ]; then
-    echo -e "${GREEN}✓ HTTP 200 - Endpoint existe (Fase 1 deploy exitoso)${NC}"
+    echo -e "${GREEN}✓ HTTP 200 - Endpoint existe en el backend${NC}"
     echo "Response: $body3"
     
     # Parse Redis status
@@ -80,9 +98,9 @@ if [ "$http_code3" = "200" ]; then
         echo -e "  ${YELLOW}⚠ Redis: $redis_status (configured: $redis_configured)${NC}"
     fi
 elif [ "$http_code3" = "404" ]; then
-    echo -e "${RED}✗ HTTP 404 - Endpoint NO existe (Fase 1 NO deploy)${NC}"
+    echo -e "${RED}✗ HTTP 404 - Backend antiguo o servicio equivocado${NC}"
     echo "Response: $body3"
-    echo -e "${YELLOW}⚠ Acción requerida: Deploy código Fase 1${NC}"
+    echo -e "${YELLOW}⚠ Acción requerida: verificar que el request vaya al servicio backend correcto${NC}"
 else
     echo -e "${RED}✗ HTTP $http_code3${NC}"
     echo "Response: $body3"
@@ -99,7 +117,7 @@ echo "Test 3 (/api/health/redis): HTTP $http_code3"
 echo ""
 
 if [ "$http_code3" = "200" ]; then
-    echo -e "${GREEN}✅ Fase 1 código está desplegado${NC}"
+    echo -e "${GREEN}✅ El endpoint responde desde el backend correcto${NC}"
     if [ "$redis_configured" = "true" ]; then
         echo -e "${GREEN}✅ Redis está configurado${NC}"
         echo -e "${GREEN}🎯 FASE 1 COMPLETADA - Go para Fase 2${NC}"
@@ -108,8 +126,8 @@ if [ "$http_code3" = "200" ]; then
         echo -e "${YELLOW}🎯 FASE 1 PARCIAL - Completar Redis addon${NC}"
     fi
 else
-    echo -e "${RED}❌ Fase 1 código NO está desplegado${NC}"
-    echo -e "${RED}🎯 FASE 1 INCOMPLETA - Deploy código Fase 1${NC}"
+    echo -e "${RED}❌ El endpoint no está respondiendo desde el backend${NC}"
+    echo -e "${RED}🎯 FASE 1 INCOMPLETA - corregir servicio o despliegue del backend${NC}"
 fi
 echo ""
 

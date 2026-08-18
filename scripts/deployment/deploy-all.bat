@@ -22,8 +22,8 @@ REM Step 2: Deploy Backend to Railway
 echo Step 2: Deploying Backend to Railway...
 where railway >nul 2>nul
 if %errorlevel% equ 0 (
-    railway up --service backend
-    for /f "tokens=*" %%i in ('railway domain --service backend') do set BACKEND_URL=%%i
+    railway up --service byebut-remix
+    for /f "tokens=*" %%i in ('railway domain --service byebut-remix') do set BACKEND_URL=%%i
     echo ✅ Backend deployed to: %BACKEND_URL%
 ) else (
     echo ❌ Railway CLI not found. Install with: npm install -g @railway/cli
