@@ -3,8 +3,8 @@
 
 [build]
 builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile.rust-sidecar"
-dockerContext = "."
+dockerfilePath = "rust-sidecar/Dockerfile"
+dockerContext = "rust-sidecar"
 
 [deploy]
 healthcheckPath = "/api/health"

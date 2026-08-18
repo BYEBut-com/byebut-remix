@@ -49,6 +49,11 @@ if (!secretManager.initialize()) {
 const app = express();
 const PORT = process.env.PORT || 3002;
 
+// ─── Trust Proxy (Railway/reverse proxy compatibility) ───────────────────────
+// Railway and other cloud providers use reverse proxies, so we need to trust
+// the X-Forwarded-* headers for proper IP detection and rate limiting
+app.set('trust proxy', 1);
+
 const RUST_SIDECAR_URL = process.env.RUST_SIDECAR_URL || 
   (process.env.NODE_ENV === 'production' ? 'http://rust-sidecar:8080' : 'http://localhost:8080');
 
