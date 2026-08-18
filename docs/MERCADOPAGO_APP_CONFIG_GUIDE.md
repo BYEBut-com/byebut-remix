@@ -66,11 +66,11 @@ Verifica que los siguientes permisos estén activados:
 ## 🎯 Configuración de Webhooks
 
 ### 1. Modo de Prueba
-- **URL para prueba**: `https://byebut.vercel.app/api/mercado-pago/webhook`
+- **URL para prueba**: `https://www.byebut.com/api/mercado-pago/webhook`
 - **Clave secreta**: `cc8f63db961a8459333469db519064bdd8af1821ab7bdfd00671f705c0af08ce`
 
 ### 2. Modo Productivo
-- **URL de producción**: `https://byebut.vercel.app/api/mercado-pago/webhook`
+- **URL de producción**: `https://www.byebut.com/api/mercado-pago/webhook`
 - **Clave secreta**: `cc8f63db961a8459333469db519064bdd8af1821ab7bdfd00671f705c0af08ce`
 
 ### 3. Eventos a Suscribir

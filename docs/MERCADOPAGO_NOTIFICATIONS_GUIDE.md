@@ -122,7 +122,7 @@ ByeBut utiliza ambos tipos:
 
 ```json
 {
-  "webhook_url": "https://byebut.vercel.app/api/mercado-pago/webhook",
+  "webhook_url": "https://www.byebut.com/api/mercado-pago/webhook",
   "events": [
     "payment",
     "preapproval",
