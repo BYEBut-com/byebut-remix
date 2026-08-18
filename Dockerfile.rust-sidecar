@@ -8,9 +8,8 @@ WORKDIR /app
 # Install build dependencies
 RUN apk add --no-cache musl-dev
 
-# Copy Cargo files
+# Copy Cargo.toml
 COPY rust-sidecar/Cargo.toml ./rust-sidecar/
-COPY rust-sidecar/Cargo.lock ./rust-sidecar/
 
 # Create dummy source to cache dependencies
 RUN mkdir rust-sidecar/src && \
