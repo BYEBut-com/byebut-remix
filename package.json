@@ -98,7 +98,12 @@
     "test:load": "k6 run k6/load-test.js",
     "test:stress": "k6 run k6/stress-test.js",
     "test:spike": "k6 run k6/spike-test.js",
-    "test:soak": "k6 run k6/soak-test.js"
+    "test:soak": "k6 run k6/soak-test.js",
+    "smoke:health": "bash scripts/smoke-test-health.sh",
+    "smoke:health:win": "powershell -ExecutionPolicy Bypass -File scripts/smoke-test-health.ps1",
+    "smoke:curl": "bash scripts/smoke-test-curl.sh",
+    "smoke:railway:prod": "bash scripts/smoke-test-railway-prod.sh",
+    "smoke:railway:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/smoke-test-railway-prod.ps1"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",
