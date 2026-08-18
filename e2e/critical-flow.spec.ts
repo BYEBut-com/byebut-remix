@@ -67,7 +67,7 @@ test.describe('Complete Critical Flow', () => {
     // ── Step 2: Complete Onboarding (if shown) ─────────────────────────────
     console.log('[Critical Flow] Step 2: Check for onboarding');
     
-    if (currentUrl.includes('onboarding') || page.getByText(/Bienvenido|Configure/i).isVisible()) {
+    if (currentUrl.includes('onboarding') || (await page.getByText(/Bienvenido|Configure/i).isVisible().catch(() => false))) {
       // Skip onboarding for E2E test speed
       const skipButton = page.getByRole('button', { name: /Saltar|Omitir|Skip/i }).first();
       if (await skipButton.isVisible({ timeout: 3000 }).catch(() => false)) {

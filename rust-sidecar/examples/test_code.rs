@@ -2,8 +2,8 @@ fn calculate_average(numbers: &[i32]) -> f64 {
     if numbers.is_empty() {
         return 0.0;
     }
-    let sum: f64 = numbers.iter().sum();
-    sum / numbers.len() as f64
+    let sum: i32 = numbers.iter().sum();
+    sum as f64 / numbers.len() as f64
 }
 
 fn main() {
