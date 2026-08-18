@@ -8,21 +8,11 @@ WORKDIR /app
 # Install build dependencies
 RUN apk add --no-cache musl-dev
 
-# Copy Cargo.toml
-COPY rust-sidecar/Cargo.toml ./rust-sidecar/
+# Copy all source files
+COPY rust-sidecar ./rust-sidecar
 
-# Create dummy source to cache dependencies
-RUN mkdir rust-sidecar/src && \
-    echo "fn main() {}" > rust-sidecar/src/main.rs && \
-    cd rust-sidecar && \
-    cargo build --release && \
-    rm -rf src
-
-# Copy actual source
-COPY rust-sidecar/src ./rust-sidecar/src
-
-# Build release
-RUN cd rust-sidecar && cargo build --release
+# Build release (skip problematic bench)
+RUN cd rust-sidecar && cargo build --release --bins
 
 # Runtime stage
 FROM alpine:latest
