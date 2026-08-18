@@ -21,6 +21,7 @@ import {
   Database,
   Bell
 } from "lucide-react";
+import { getBackendBaseUrl } from "@/lib/backendUrl";
 
 interface KPIData {
   mrr: number;
@@ -44,6 +45,7 @@ export function OverviewModule() {
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const backendUrl = getBackendBaseUrl();
 
   useEffect(() => {
     loadOverviewData();
@@ -82,7 +84,7 @@ export function OverviewModule() {
 
   const fetchRevenueMetrics = async () => {
     try {
-      const response = await fetch('/api/reports/financial/metrics?beginDate=2026-08-01&endDate=2026-08-14');
+      const response = await fetch(`${backendUrl}/api/reports/financial/metrics?beginDate=2026-08-01&endDate=2026-08-14`);
       const data = await response.json();
       
       return {
@@ -98,7 +100,7 @@ export function OverviewModule() {
 
   const fetchPaymentMetrics = async () => {
     try {
-      const response = await fetch('/api/payments/metrics/approval-rate?beginDate=2026-08-01&endDate=2026-08-14');
+      const response = await fetch(`${backendUrl}/api/payments/metrics/approval-rate?startDate=2026-08-01&endDate=2026-08-14`);
       const data = await response.json();
       
       return {
