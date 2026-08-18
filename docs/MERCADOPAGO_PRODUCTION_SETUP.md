@@ -7,8 +7,8 @@ Para procesar pagos reales en producción, es necesario obtener credenciales de 
 ## 🔴 Estado Actual
 
 - **Modo:** TEST
-- **Public Key:** APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
-- **Access Token:** APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460
+- **Public Key:** `<SET_IN_RAILWAY_SECRETS_TEST>`
+- **Access Token:** `<SET_IN_RAILWAY_SECRETS_TEST>`
 - **Estado:** No se pueden procesar pagos reales con estas credenciales
 
 ## ✅ Pasos para Obtener Credenciales de Producción

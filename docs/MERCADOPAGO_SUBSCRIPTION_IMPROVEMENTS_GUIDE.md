@@ -388,7 +388,7 @@ const DEFAULT_DUNNING_CONFIG: DunningConfig = {
   - ✅ Automatic Payments (Card Updater)
 
 **Webhooks Configurados:**
-- URL: `https://byebut.vercel.app/api/mercado-pago/webhook`
+- URL: `https://www.byebut.com/api/mercado-pago/webhook`
 - Events: `payment`, `preapproval`, `preapproval_plan`, `merchant_order`, `automatic-payments`
 - Secret: Configurado en environment variables
 

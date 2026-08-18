@@ -136,7 +136,7 @@ export async function createCheckoutPreference(...)
     "failure": "https://byebut.com/failure",
     "pending": "https://byebut.com/pending"
   },
-  "notification_url": "https://byebut.vercel.app/api/mercado-pago/webhook",
+  "notification_url": "https://www.byebut.com/api/mercado-pago/webhook",
   "metadata": {
     "integration": "byebut-platform",
     "api_version": "v1",

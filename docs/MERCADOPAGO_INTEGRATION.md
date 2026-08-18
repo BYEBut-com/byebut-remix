@@ -34,7 +34,7 @@ This implementation provides a robust Mercado Pago integration with webhook hand
 ```
 
 **Updated Architecture (August 2026):**
-- **Next.js Proxy**: `https://byebut.vercel.app/api/mercado-pago/webhook` receives webhooks from Mercado Pago
+- **Next.js Proxy**: `https://www.byebut.com/api/mercado-pago/webhook` receives webhooks from Mercado Pago
 - **Backend Processing**: Forwards to Railway backend for business logic
 - **Orders API**: Enterprise-grade payment management using Mercado Pago Orders API
 - **Signature Validation**: Double-layer security (Next.js + Backend)
@@ -113,7 +113,7 @@ For detailed security guidelines, see [MERCADOPAGO_CREDENTIALS_SECURITY.md](MERC
 MERCADOPAGO_ACCESS_TOKEN=your_access_token_here  # ⚠️ NEVER in frontend
 MERCADOPAGO_PUBLIC_KEY=your_public_key_here
 MERCADOPAGO_WEBHOOK_SECRET=your_webhook_secret_here
-MERCADOPAGO_WEBHOOK_URL=https://byebut.vercel.app/api/mercado-pago/webhook
+MERCADOPAGO_WEBHOOK_URL=https://www.byebut.com/api/mercado-pago/webhook
 
 # Frontend URL for callbacks
 FRONTEND_URL=http://localhost:3000
@@ -126,7 +126,7 @@ BACKEND_URL=http://localhost:3002
 
 # Mercado Pago Webhook Configuration
 MERCADOPAGO_WEBHOOK_SECRET=your_webhook_secret_here
-MERCADOPAGO_WEBHOOK_URL=https://byebut.vercel.app/api/mercado-pago/webhook
+MERCADOPAGO_WEBHOOK_URL=https://www.byebut.com/api/mercado-pago/webhook
 
 # Mercado Pago Public Key (FRONTEND ONLY - SAFE)
 NEXT_PUBLIC_MERCADOPAGO_PUBLIC_KEY=your_public_key_here
@@ -152,7 +152,7 @@ node --import tsx server/runMigration.ts supabase/migrations/20260730000002_upda
 
 1. Go to [Mercado Pago Developer Dashboard](https://developer.mercadopago.com/)
 2. Navigate to your application
-3. Add webhook URL: `https://byebut.vercel.app/api/mercado-pago/webhook`
+3. Add webhook URL: `https://www.byebut.com/api/mercado-pago/webhook`
 4. Configure events:
    - `payment` - Cambios de estado de pagos
    - `preapproval` - Cambios en suscripciones (para suscripciones sin planes asociados)
@@ -161,8 +161,8 @@ node --import tsx server/runMigration.ts supabase/migrations/20260730000002_upda
    - `automatic-payments` - Actualizaciones automáticas de tarjetas (Card Updater)
 
 5. Generate and set the webhook secret
-6. Test mode URL: `https://byebut.vercel.app/api/mercado-pago/webhook`
-7. Production mode URL: `https://byebut.vercel.app/api/mercado-pago/webhook`
+6. Test mode URL: `https://www.byebut.com/api/mercado-pago/webhook`
+7. Production mode URL: `https://www.byebut.com/api/mercado-pago/webhook`
 
 ## API Endpoints
 
@@ -170,7 +170,7 @@ node --import tsx server/runMigration.ts supabase/migrations/20260730000002_upda
 
 **Purpose**: Receive Mercado Pago webhook notifications (Next.js proxy)
 
-**URL**: `https://byebut.vercel.app/api/mercado-pago/webhook`
+**URL**: `https://www.byebut.com/api/mercado-pago/webhook`
 
 **Headers**:
 - `x-signature`: HMAC signature from Mercado Pago
