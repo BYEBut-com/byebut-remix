@@ -227,7 +227,7 @@ stringData:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: byebut-backend
+  name: byebut-remix
 spec:
   template:
     spec:
@@ -249,7 +249,7 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: byebut-backend
+  name: byebut-remix
 spec:
   template:
     spec:
@@ -282,7 +282,7 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: 'byebut-backend'
+  - job_name: 'byebut-remix'
     static_configs:
       - targets: ['localhost:3001']
     metrics_path: '/api/metrics'
@@ -294,7 +294,7 @@ scrape_configs:
 ```yaml
 # prometheus.yml - for internal ops monitoring only
 scrape_configs:
-  - job_name: 'byebut-backend-admin'
+  - job_name: 'byebut-remix-admin'
     static_configs:
       - targets: ['localhost:3001']
     metrics_path: '/api/metrics/admin'

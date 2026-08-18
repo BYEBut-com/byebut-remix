@@ -219,11 +219,11 @@ export MERCADOPAGO_ACCESS_TOKEN="NEW_TOKEN"
 # ... otras keys
 
 # Reiniciar servicios
-systemctl restart byebut-backend
+systemctl restart byebut-remix
 systemctl restart byebut-scheduler
 
 # Verificar estado
-systemctl status byebut-backend
+systemctl status byebut-remix
 EOF
 ```
 

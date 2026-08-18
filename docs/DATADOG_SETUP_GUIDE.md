@@ -18,7 +18,7 @@ DD_API_KEY=your_datadog_api_key_here
 DD_APP_KEY=your_datadog_app_key_here
 DD_SITE=datadoghq.com
 DD_ENV=development
-DD_SERVICE=byebut-backend
+DD_SERVICE=byebut-remix
 DD_VERSION=1.0.0
 ```
 

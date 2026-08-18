@@ -77,16 +77,16 @@ Si prefieres configurar los secrets manualmente en GitHub:
 
 **Supabase:**
 - Name: `SUPABASE_URL`
-- Value: `https://mkshoaosrtjhsxvwskxe.supabase.co`
+- Value: `<SET_IN_RAILWAY_SECRETS>`
 
 - Name: `SUPABASE_ANON_KEY`
-- Value: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ`
+- Value: `<SET_IN_RAILWAY_SECRETS>`
 
 - Name: `SUPABASE_SERVICE_ROLE_KEY`
-- Value: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A`
+- Value: `<SET_IN_RAILWAY_SECRETS_CRITICAL>`
 
 - Name: `SUPABASE_DB_PASSWORD`
-- Value: `5HmpA2HNxtVQb`
+- Value: `<SET_IN_RAILWAY_SECRETS>`
 
 - Name: `DATABASE_URL`
 - Value: `postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`

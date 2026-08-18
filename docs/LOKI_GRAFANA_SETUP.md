@@ -45,7 +45,7 @@ sum(rate({level="error"}[5m])) by (service)
 
 #### Panel 2: Request Rate
 ```logql
-sum(rate({job="byebut-backend"}[5m])) by (service)
+sum(rate({job="byebut-remix"}[5m])) by (service)
 ```
 
 #### Panel 3: Circuit Breaker Status
@@ -60,7 +60,7 @@ sum(rate({job="byebut-backend"}[5m])) by (service)
 
 #### Panel 5: Authentication Events
 ```logql
-{job="byebut-backend"} |= "auth"
+{job="byebut-remix"} |= "auth"
 ```
 
 ## Integration with Application
@@ -98,22 +98,22 @@ LOKI_BATCH_INTERVAL_MS=5000
 
 ### Filter by Service
 ```
-{service="byebut-backend"}
+{service="byebut-remix"}
 ```
 
 ### Filter by Multiple Labels
 ```
-{level="error", service="byebut-backend"}
+{level="error", service="byebut-remix"}
 ```
 
 ### Search for Text
 ```
-{service="byebut-backend"} |= "Circuit breaker"
+{service="byebut-remix"} |= "Circuit breaker"
 ```
 
 ### Regex Search
 ```
-{service="byebut-backend"} |=~ `error.*payment`
+{service="byebut-remix"} |=~ `error.*payment`
 ```
 
 ### Rate Calculation

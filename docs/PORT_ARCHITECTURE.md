@@ -134,7 +134,7 @@ services:
     image: byebut-frontend
     ports: ["3000:3000"]
   backend:
-    image: byebut-backend
+    image: byebut-remix
     ports: ["3001:3001"]
   rust-sidecar:
     image: byebut-sidecar
