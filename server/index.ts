@@ -236,37 +236,23 @@ app.get('/api/health/r2', async (req: Request, res: Response) => {
   res.status(statusCode).json({ service: 'r2-storage', ...health });
 });
 
-// Redis health check with defensive import for production safety
-try {
-  const { checkRedisHealth } = await import('./services/redisCheck.js');
-  app.get('/api/health/redis', async (_req: Request, res: Response) => {
-    try {
-      const result = await checkRedisHealth();
-      // Redis is optional - always return 200 for graceful degradation
-      res.status(200).json({ service: 'redis', ...result });
-    } catch (error) {
-      // If checkRedisHealth fails, return degraded status
-      logger.warn('[RedisHealth] Check failed, returning degraded status', { error: error instanceof Error ? error.message : String(error) });
-      res.status(200).json({ 
-        service: 'redis', 
-        status: 'degraded', 
-        configured: true,
-        message: 'Redis health check failed. System will work without caching.' 
-      });
-    }
-  });
-} catch (importError) {
-  // If redisCheck.js doesn't exist or import fails, provide fallback endpoint
-  logger.warn('[RedisHealth] Import failed, providing fallback endpoint', { error: importError instanceof Error ? importError.message : String(importError) });
-  app.get('/api/health/redis', (_req: Request, res: Response) => {
+// Redis health check endpoint (using static import)
+app.get('/api/health/redis', async (_req: Request, res: Response) => {
+  try {
+    const result = await checkRedisHealth();
+    // Redis is optional - always return 200 for graceful degradation
+    res.status(200).json({ service: 'redis', ...result });
+  } catch (error) {
+    // If checkRedisHealth fails, return degraded status
+    logger.warn('[RedisHealth] Check failed, returning degraded status', { error: error instanceof Error ? error.message : String(error) });
     res.status(200).json({ 
       service: 'redis', 
-      status: 'not_configured', 
-      configured: false,
-      message: 'Redis health check module not available. Redis is optional - system works without caching.' 
+      status: 'degraded', 
+      configured: true,
+      message: 'Redis health check failed. System will work without caching.' 
     });
-  });
-}
+  }
+});
 
 app.get('/api/r2/config', (req: Request, res: Response) => {
   res.json({
