@@ -225,7 +225,7 @@ CDN_API_KEY=your-cdn-api-key
 
 # FASE 4.2: Advanced Monitoring
 OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
-OTEL_SERVICE_NAME=byebut-backend
+OTEL_SERVICE_NAME=byebut-remix
 ALERT_EMAIL_ENABLED=true
 ALERT_SLACK_WEBHOOK=https://hooks.slack.com/...
 
