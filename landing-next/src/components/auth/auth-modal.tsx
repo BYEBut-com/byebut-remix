@@ -5,9 +5,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Mail, Lock, User, Eye, EyeOff, X, Building2, ShieldCheck, Smartphone, Check, AlertCircle } from 'lucide-react';
-import { Button } from '@/components/ui';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { Button, Input, Label } from '@/components/ui';
 import { useAuthStore } from '@/contexts/auth-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 
