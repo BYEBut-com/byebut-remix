@@ -14,6 +14,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js node_modules/.vite",
     "clean:all": "rm -rf dist node_modules .vite coverage playwright-report e2e-test-results",
+    "cleanup:workspace": "node scripts/cleanup-workspace.cjs",
     "type-check": "tsc --noEmit",
     "type-check:core": "tsc --noEmit -p tsconfig.core.json",
     "test": "vitest",
@@ -103,7 +104,9 @@
     "smoke:health:win": "powershell -ExecutionPolicy Bypass -File scripts/smoke-test-health.ps1",
     "smoke:curl": "bash scripts/smoke-test-curl.sh",
     "smoke:railway:prod": "bash scripts/smoke-test-railway-prod.sh",
-    "smoke:railway:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/smoke-test-railway-prod.ps1"
+    "smoke:railway:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/smoke-test-railway-prod.ps1",
+    "smoke:mercadopago:prod": "bash scripts/testing/smoke-mercadopago-prod.sh",
+    "smoke:mercadopago:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/testing/smoke-mercadopago-prod.ps1"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",
