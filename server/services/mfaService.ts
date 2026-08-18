@@ -427,7 +427,11 @@ export async function regenerateBackupCodes(userId: string): Promise<string[]> {
 // Encryption Utilities
 // ============================================
 
-const ENCRYPTION_KEY = process.env.JWT_SECRET || 'default-key-32-chars-long-!!';
+// SECURITY: ENCRYPTION_KEY must come from environment (Railway secrets)
+const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY;
+if (!ENCRYPTION_KEY || ENCRYPTION_KEY.length < 32) {
+  throw new Error('ENCRYPTION_KEY environment variable is required and must be at least 32 characters (set in Railway secrets)');
+}
 const ALGORITHM = 'aes-256-gcm';
 
 /**

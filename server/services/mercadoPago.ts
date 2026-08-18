@@ -1581,7 +1581,9 @@ export async function createOrder(params: {
         failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/failure`,
         pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/pending`,
       },
-      notification_url: process.env.MERCADOPAGO_WEBHOOK_URL || 'https://byebut.vercel.app/api/mercado-pago/webhook',
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
       metadata: {
         integration: 'byebut-platform',
         api_version: 'v1',

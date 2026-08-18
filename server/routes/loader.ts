@@ -1,0 +1,183 @@
+import { Express, Router } from 'express';
+import { 
+  authRateLimiter, 
+  organizationRateLimiter, 
+  userRateLimiter, 
+  webhookRateLimiter 
+} from '../middleware/rateLimiter.js';
+
+import authRoutes from './auth.js';
+import relayRoutes from './relay.js';
+import co2Routes from './co2.js';
+import carbonRoutes from './carbon.js';
+import agentRoutes from './agent.js';
+import organizationRoutes from './organizations.js';
+import deviceRoutes from './devices.js';
+import challengeRoutes from './challenges.js';
+import habitRoutes from './habits.js';
+import rewardRoutes from './rewards.js';
+import messageRoutes from './messages.js';
+import questRoutes from './quests.js';
+import medalRoutes from './medals.js';
+import stateRoutes from './state.js';
+import paymentRoutes from './payments.js';
+import swarmRoutes from './swarm.js';
+import curfewRoutes from './curfew.js';
+import consentRoutes from './consent.js';
+import meRoutes from './me.js';
+import leaderboardRoutes from './leaderboard.js';
+import webhookRoutes from './webhooks.js';
+import monitoringRoutes from './monitoring.js';
+import childDevicesRoutes from './childDevices.js';
+import performanceRoutes from './performance.js';
+import schedulesRoutes from './schedules.js';
+import oauthRoutes from './oauth.js';
+import validationRoutes from './validation.js';
+import reportsRoutes from './reports.js';
+import ssoRoutes from './sso.js';
+import enterpriseSSORoutes from './enterpriseSSO.js';
+import notificationRoutes from './notifications.js';
+import carbonCreditsRoutes from './carbonCredits.js';
+import downloadRoutes from './downloads.js';
+import tamperingRoutes from './tampering.js';
+import schoolsRoutes from './schools.js';
+import stripeRoutes from './stripe.js';
+import whiteLabelRoutes from './whiteLabel.js';
+import analyticsRoutes from './analytics.js';
+import screenTimeRoutes from './screenTime.js';
+import enterpriseMetricsRoutes from './enterpriseMetrics.js';
+import dashboardAnalyticsRoutes from './dashboardAnalytics.js';
+import verificationRoutes from './verification.js';
+import dataOperationsRoutes from './dataOperations.js';
+import dpaManagementRoutes from './dpaManagement.js';
+import deviceUpdatesRoutes from './deviceUpdates.js';
+import gamificationEventsRoutes from './gamificationEvents.js';
+import contentRoutes from './content.js';
+import communityRoutes from './community.js';
+import childProfilesRoutes from './childProfiles.js';
+import deviceRulesRoutes from './deviceRules.js';
+import permissionRequestsRoutes from './permissionRequests.js';
+import specialModesRoutes from './specialModes.js';
+import familyCalendarRoutes from './familyCalendar.js';
+import familyAgreementsRoutes from './familyAgreements.js';
+import storageRoutes from './storage.js';
+import qualityMetricsRoutes from './qualityMetrics.js';
+import deviceEnrollmentRoutes from './deviceEnrollment.js';
+import publicApiRoutes from './publicApi.js';
+import adminSubscriptionsRoutes from './admin/subscriptions.js';
+import userProfileRoutes from './userProfile.js';
+import upsellRoutes from './upsell.js';
+import adminRetentionRoutes from './admin/retention.js';
+import abTestingRoutes from './abTesting.js';
+import adminAbTestingRoutes from './admin/abTesting.js';
+import metaverseRoutes from './metaverse.js';
+import ageVerificationRoutes from './ageVerification.js';
+import minorDataProtectionRoutes from './minorDataProtection.js';
+
+export function loadRoutes(app: Express) {
+  const apiV1Router = Router();
+
+  // 1. Core & Auth
+  apiV1Router.use('/auth', authRateLimiter, authRoutes);
+  apiV1Router.use('/organizations', organizationRateLimiter, organizationRoutes);
+  apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
+  apiV1Router.use('/me', userRateLimiter, meRoutes);
+  apiV1Router.use('/user', userProfileRoutes);
+  apiV1Router.use('/sso', ssoRoutes);
+  apiV1Router.use('/oauth', oauthRoutes);
+  apiV1Router.use('/consent', consentRoutes);
+  apiV1Router.use('/permission-requests', permissionRequestsRoutes);
+  apiV1Router.use('/age-verification', userRateLimiter, ageVerificationRoutes);
+  apiV1Router.use('/minor-protection', userRateLimiter, minorDataProtectionRoutes);
+
+  // 2. Devices & Agent
+  apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
+  apiV1Router.use('/devices', deviceRoutes);
+  apiV1Router.use('/child-devices', childDevicesRoutes);
+  apiV1Router.use('/device-updates', deviceUpdatesRoutes);
+  apiV1Router.use('/device-rules', deviceRulesRoutes);
+  apiV1Router.use('/schedules', schedulesRoutes);
+  apiV1Router.use('/special-modes', specialModesRoutes);
+  apiV1Router.use('/curfew', curfewRoutes);
+  apiV1Router.use('/agent', agentRoutes);
+  apiV1Router.use('/agent', tamperingRoutes); 
+
+  // 3. Sidecar & Swarm
+  apiV1Router.use('/relay', relayRoutes);
+  apiV1Router.use('/swarm', swarmRoutes);
+
+  // 4. Payments & Monetization
+  apiV1Router.use('/payments/webhook', webhookRateLimiter, webhookRoutes);
+  apiV1Router.use('/payments', paymentRoutes);
+  apiV1Router.use('/stripe/webhook', webhookRateLimiter, webhookRoutes);
+  apiV1Router.use('/stripe', stripeRoutes);
+  apiV1Router.use('/upsell', upsellRoutes);
+  apiV1Router.use('/admin/subscriptions', adminSubscriptionsRoutes);
+  apiV1Router.use('/admin/retention', adminRetentionRoutes);
+
+  // 5. Analytics, Admin & Monitoring
+  apiV1Router.use('/analytics', analyticsRoutes);
+  apiV1Router.use('/dashboard-analytics', dashboardAnalyticsRoutes);
+  apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
+  apiV1Router.use('/performance', performanceRoutes);
+  apiV1Router.use('/monitoring', monitoringRoutes);
+  apiV1Router.use('/reports', reportsRoutes);
+  apiV1Router.use('/quality-metrics', qualityMetricsRoutes);
+  apiV1Router.use('/ab-testing', abTestingRoutes);
+  apiV1Router.use('/admin/ab-testing', adminAbTestingRoutes);
+
+  // 6. Environment & ESG
+  apiV1Router.use('/co2', co2Routes);
+  apiV1Router.use('/carbon', carbonRoutes);
+  apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
+
+  // 7. Gamification & Simulator
+  apiV1Router.use('/gamification', gamificationEventsRoutes);
+  apiV1Router.use('/simulator/challenges', challengeRoutes);
+  apiV1Router.use('/simulator/habits', habitRoutes);
+  apiV1Router.use('/simulator/rewards', rewardRoutes);
+  apiV1Router.use('/simulator/messages', messageRoutes);
+  apiV1Router.use('/simulator/quests', questRoutes);
+  apiV1Router.use('/simulator/medals', medalRoutes);
+  apiV1Router.use('/simulator', stateRoutes);
+  apiV1Router.use('/leaderboard', leaderboardRoutes);
+
+  // 8. Misc / Integrations
+  apiV1Router.use('/schools', schoolsRoutes);
+  apiV1Router.use('/downloads', downloadRoutes);
+  apiV1Router.use('/white-label', whiteLabelRoutes);
+  apiV1Router.use('/public/v1', publicApiRoutes);
+  apiV1Router.use('/validation', validationRoutes);
+  apiV1Router.use('/verification', verificationRoutes);
+  apiV1Router.use('/data', dataOperationsRoutes);
+  apiV1Router.use('/dpa', dpaManagementRoutes);
+  apiV1Router.use('/content', contentRoutes);
+  apiV1Router.use('/community', communityRoutes);
+  apiV1Router.use('/child-profiles', childProfilesRoutes);
+  apiV1Router.use('/family-calendar', familyCalendarRoutes);
+  apiV1Router.use('/family-agreements', familyAgreementsRoutes);
+  apiV1Router.use('/storage', storageRoutes);
+  apiV1Router.use('/metaverse', metaverseRoutes);
+  apiV1Router.use('/webhooks', webhookRoutes);
+  apiV1Router.use('/notifications', notificationRoutes);
+
+  // Mount API v1
+  app.use('/api/v1', apiV1Router);
+
+  // API v2 routes (beta features - opt-in)
+  const apiV2Router = Router();
+  app.use('/api/v2', apiV2Router);
+
+  // Deprecation Middleware for Legacy Routes
+  app.use('/api', (req, res, next) => {
+    if (!req.path.startsWith('/v1') && !req.path.startsWith('/v2')) {
+      res.setHeader('X-API-Deprecation', 'true');
+      res.setHeader('X-API-Deprecation-Date', '2026-12-31');
+      res.setHeader('X-API-Migrate-To', '/api/v1' + req.path);
+    }
+    next();
+  });
+
+  // Mount Legacy Routes (Alias of v1)
+  app.use('/api', apiV1Router);
+}

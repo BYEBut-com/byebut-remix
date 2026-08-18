@@ -44,7 +44,7 @@ export interface CircuitBreakerOptions {
   onHalfOpen?: () => void;      // Callback when circuit enters half-open state
 }
 
-class CircuitBreaker {
+export class CircuitBreaker {
   private state: CircuitState = CircuitState.Closed;
   private consecutiveFailures = 0;
   private consecutiveSuccesses = 0;
@@ -219,7 +219,7 @@ class CircuitBreaker {
 /**
  * Circuit Breaker Registry
  */
-class CircuitBreakerRegistry {
+export class CircuitBreakerRegistry {
   private breakers = new Map<string, CircuitBreaker>();
 
   register(

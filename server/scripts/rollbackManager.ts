@@ -68,16 +68,15 @@ async function rollbackBackend(sha: string, reason: string, skipHealthCheck = fa
   execSync(`git checkout ${sha}`, { stdio: 'inherit' });
   
   // Deploy to Railway
-  execSync('railway up --service backend', { stdio: 'inherit' });
-  
+  execSync('railway up --service byebut-remix', { stdio: 'inherit' });
+
   if (!skipHealthCheck) {
     // Wait for deployment to complete
     await new Promise(resolve => setTimeout(resolve, 30000));
     
     // Run health check
-    const healthCheck = execSync('curl -f https://byebut-remix-production.up.railway.app/api/health', {
-      encoding: 'utf-8'
-    });
+    const backendUrl = getBackendServiceUrl();
+    const healthCheck = execSync(`curl -f ${backendUrl}/api/health`, { encoding: 'utf-8' });
     
     if (!healthCheck.includes('healthy')) {
       throw new Error('Health check failed after rollback');
@@ -95,6 +94,23 @@ export async function rollbackOnHealthCheckFailure(service: 'frontend' | 'backen
     reason: 'Automatic rollback due to health check failure',
     skipHealthCheck: true, // Skip health check to avoid infinite loop
   });
+}
+
+function getBackendServiceUrl(): string {
+  if (process.env.RAILWAY_BACKEND_URL) {
+    return process.env.RAILWAY_BACKEND_URL;
+  }
+
+  try {
+    const domain = execSync('railway domain --service backend', { encoding: 'utf-8' }).trim();
+    if (domain) {
+      return domain;
+    }
+  } catch {
+    // Fall back to the known production URL if Railway CLI is unavailable.
+  }
+
+  return 'https://byebut-remix-production.up.railway.app';
 }
 
 export async function listRecentDeployments(): Promise<Array<{ sha: string; message: string; date: string }>> {

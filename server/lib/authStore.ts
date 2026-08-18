@@ -31,7 +31,12 @@ interface AuthStoreFile {
 const STORE_DIR = path.resolve(process.cwd(), 'server', 'data');
 const STORE_FILE = path.join(STORE_DIR, 'authStore.json');
 const SESSION_TTL_MS = 1000 * 60 * 60 * 8;
-const DEFAULT_JWT_SECRET = 'byebut-dev-secret-change-me';
+
+// SECURITY: Use process.env, never hardcode secrets
+const DEFAULT_JWT_SECRET = process.env.JWT_SECRET;
+if (!DEFAULT_JWT_SECRET || DEFAULT_JWT_SECRET.length < 32) {
+  throw new Error('JWT_SECRET environment variable is required and must be at least 32 characters (set in Railway secrets)');
+}
 
 function ensureStoreFile() {
   if (!fs.existsSync(STORE_DIR)) {
