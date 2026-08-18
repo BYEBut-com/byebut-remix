@@ -37,19 +37,27 @@ export function useUserContext() {
       const savedContext = localStorage.getItem('user_context_type');
       
       if (savedContext) {
-        const config = await contextApi.getDashboardConfig(savedContext);
+        const response = await contextApi.getDashboardConfig(savedContext);
         setContext({
           context_type: savedContext as UserContextType,
           context_name: getContextName(savedContext as UserContextType),
-          dashboard_config: config,
+          dashboard_config: response.data || {
+            available_features: [],
+            kpi_categories: [],
+            theme: 'default',
+          },
         });
       } else {
         // Default a Family si no hay contexto guardado
-        const config = await contextApi.getDashboardConfig('Family');
+        const response = await contextApi.getDashboardConfig('Family');
         setContext({
           context_type: 'Family',
           context_name: 'Familia',
-          dashboard_config: config,
+          dashboard_config: response.data || {
+            available_features: [],
+            kpi_categories: [],
+            theme: 'default',
+          },
         });
       }
     } catch (err) {
@@ -62,12 +70,16 @@ export function useUserContext() {
 
   const setContextType = async (contextType: UserContextType) => {
     try {
-      const config = await contextApi.getDashboardConfig(contextType);
+      const response = await contextApi.getDashboardConfig(contextType);
       localStorage.setItem('user_context_type', contextType);
       setContext({
-        context_type,
+        context_type: contextType,
         context_name: getContextName(contextType),
-        dashboard_config: config,
+        dashboard_config: response.data || {
+          available_features: [],
+          kpi_categories: [],
+          theme: 'default',
+        },
       });
     } catch (err) {
       setError('Failed to set user context');

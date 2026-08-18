@@ -38,8 +38,15 @@ function AuthCallbackContent() {
         if (code) {
           // Supabase maneja automáticamente el intercambio de código por sesión
           // Esperar a que Supabase procese la sesión
+          if (!supabase) {
+            setStatus('error');
+            setMessage('Error: Supabase client not initialized');
+            setTimeout(() => router.push('/auth'), 3000);
+            return;
+          }
+
           const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-          
+
           if (sessionError || !session) {
             setStatus('error');
             setMessage('Error al procesar la sesión de Google');
@@ -58,7 +65,7 @@ function AuthCallbackContent() {
               isAuthenticated: true,
               user: {
                 id: user.id,
-                email: user.email,
+                email: user.email || '',
                 displayName: user.user_metadata?.full_name || user.email?.split('@')[0] || '',
               },
             });
@@ -105,7 +112,7 @@ function AuthCallbackContent() {
             isAuthenticated: true,
             user: {
               id: user.id,
-              email: user.email,
+              email: user.email || '',
               displayName: user.user_metadata?.full_name || user.email?.split('@')[0] || '',
             },
           });

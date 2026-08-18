@@ -109,7 +109,7 @@ export default function ROICalculator() {
               <input
                 type="number"
                 value={engineerCost}
-                onChange={(e) => setEngineCost(parseInt(e.target.value) || 0)}
+                onChange={(e) => setEngineerCost(parseInt(e.target.value) || 0)}
                 min="50000"
                 max="500000"
                 step="10000"
