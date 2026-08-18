@@ -45,7 +45,7 @@ Due to Railway CLI authentication issues in GitHub Actions, we'll use the **Rail
 
 2. **Configure Build Settings**
    - **Builder:** Dockerfile
-   - **Dockerfile path:** `Dockerfile.backend`
+   - **Dockerfile path:** `Dockerfile`
    - **Build Command:** (auto-detected)
    - **Start Command:** (auto-detected)
 
@@ -58,7 +58,7 @@ Due to Railway CLI authentication issues in GitHub Actions, we'll use the **Rail
 NODE_ENV=production
 PORT=3002
 FRONTEND_URL=https://www.byebut.com
-VITE_API_URL=https://byebut-backend-production.railway.app
+VITE_API_URL=https://byebut-remix-production.up.railway.app
 VITE_LANDING_URL=https://byebut.com
 ```
 
@@ -129,7 +129,7 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 
 **CORS:**
 ```
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 4. **Configure Health Check**
@@ -257,7 +257,7 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
 ## ✅ **DEPLOYMENT SUCCESS CHECKLIST**
 
 - [ ] Railway project created from GitHub repo
-- [ ] Backend service configured with Dockerfile.backend
+- [ ] Backend service configured with Dockerfile
 - [ ] All environment variables configured
 - [ ] Backend deployed successfully
 - [ ] Backend health check passing
@@ -275,12 +275,12 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
 ## 🎯 **EXPECTED RESULT**
 
 **Services Running:**
-- Backend: `https://byebut-backend-production.railway.app`
+- Backend: `https://byebut-remix-production.up.railway.app`
 - Rust Sidecar: `https://rust-sidecar-production.railway.app`
 - Frontend: `https://www.byebut.com`
 
 **Health Endpoints:**
-- Backend: `https://byebut-backend-production.railway.app/health`
+- Backend: `https://byebut-remix-production.up.railway.app/health`
 - Rust: `https://rust-sidecar-production.railway.app/api/health`
 
 ---

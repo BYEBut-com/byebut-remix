@@ -58,7 +58,7 @@ Due to Railway CLI authentication issues in GitHub Actions, we'll use the **Rail
 NODE_ENV=production
 PORT=3002
 FRONTEND_URL=https://www.byebut.com
-VITE_API_URL=https://byebut-backend-production.railway.app
+VITE_API_URL=https://byebut-remix-production.up.railway.app
 VITE_LANDING_URL=https://byebut.com
 ```
 
@@ -67,21 +67,21 @@ VITE_LANDING_URL=https://byebut.com
 SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
 SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
-SUPABASE_JWKS_URL=https://mkshoaosrtjhsxvwskxe.supabase.co/auth/v1/.well-known/jwks.json
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A
-SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ
-SUPABASE_PROJECT_REF=mkshoaosrtjhsxvwskxe
-SUPABASE_DB_PASSWORD=5HmpA2HNxtVQb
-SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
-DATABASE_URL=postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+SUPABASE_JWKS_URL=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_SERVICE_ROLE_KEY=<SET_IN_RAILWAY_SECRETS_CRITICAL>
+SUPABASE_ANON_KEY=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_PROJECT_REF=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_DB_PASSWORD=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_DB_HOST=<SET_IN_RAILWAY_SECRETS>
+DATABASE_URL=<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>
 ```
 
 **Security Secrets:**
 ```
-JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
-SESSION_SECRET=ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b
-ENCRYPTION_KEY=f8a2c3d4e5f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2
-SWARM_ENCRYPTION_KEY=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2
+JWT_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
+SESSION_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
+ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
+SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
 ```
 
 **Rust Sidecar Communication:**
@@ -129,7 +129,7 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 
 **CORS:**
 ```
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 4. **Configure Health Check**
@@ -275,12 +275,12 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
 ## 🎯 **EXPECTED RESULT**
 
 **Services Running:**
-- Backend: `https://byebut-backend-production.railway.app`
+- Backend: `https://byebut-remix-production.up.railway.app`
 - Rust Sidecar: `https://rust-sidecar-production.railway.app`
 - Frontend: `https://www.byebut.com`
 
 **Health Endpoints:**
-- Backend: `https://byebut-backend-production.railway.app/health`
+- Backend: `https://byebut-remix-production.up.railway.app/health`
 - Rust: `https://rust-sidecar-production.railway.app/api/health`
 
 ---

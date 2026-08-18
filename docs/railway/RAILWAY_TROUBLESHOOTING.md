@@ -96,7 +96,7 @@ has been blocked by CORS policy
 
 **Solución:**
 1. Verificar `ALLOWED_ORIGINS` en Railway variables
-2. Asegurar que incluya: `https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app`
+2. Asegurar que incluya: `https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app`
 3. Verificar `FRONTEND_URL` está configurado
 4. Redeploy backend después de cambios
 

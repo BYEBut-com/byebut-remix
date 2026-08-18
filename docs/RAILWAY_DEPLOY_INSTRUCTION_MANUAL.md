@@ -46,7 +46,7 @@ Ir a "Settings" → "Variables" para cada servicio:
 NODE_ENV=production
 PORT=3002
 FRONTEND_URL=https://www.byebut.com
-VITE_API_URL=https://byebut-backend-production.railway.app
+VITE_API_URL=https://byebut-remix-production.up.railway.app
 VITE_LANDING_URL=https://byebut.com
 SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
@@ -81,7 +81,7 @@ TWILIO_AUTH_TOKEN=2adf0a565fed7ea0811aa497d73a7b9d
 TWILIO_API_KEY=SK2d95260b6b552c54432db0eb96740807
 TWILIO_FROM_NUMBER=+17372508034
 TWILIO_TEST_PHONE_NUMBER=+59899402936
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
 SESSION_SECRET=ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b
 ENCRYPTION_KEY=f8a2c3d4e5f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2

@@ -122,10 +122,13 @@ curl https://rust-sidecar-production.up.railway.app/api/health
 ```bash
 # Backend
 curl https://byebut-remix-production.up.railway.app/health
+curl https://byebut-remix-production.up.railway.app/api/health/redis
 
 # Rust Sidecar
 curl https://rust-sidecar-production.up.railway.app/api/health
 ```
+
+`/api/health/redis` belongs to the backend service. The Rust sidecar does not expose that endpoint.
 
 ### **Test 2: Verificar comunicación interna**
 En los logs del backend, buscar:
@@ -176,7 +179,7 @@ Si el Rust sidecar está online, el backend debería poder conectarse.
 ```
 Frontend (Vercel: https://www.byebut.com)
     ↓
-Backend (Railway: https://byebut-remix-production.up.railway.app:3002)
+Backend (Railway: https://byebut-remix-production.up.railway.app)
     ↓
 Rust Sidecar (Railway: http://rust-sidecar:8080) ← ESTE ES EL SERVICIO A CONFIGURAR
     ↓

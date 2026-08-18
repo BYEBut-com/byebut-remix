@@ -10,7 +10,7 @@
 
 ### **Validación Realizada:**
 - ✅ **Frontend:** https://www.byebut.com (Vercel) - **ACTIVO**
-- ❌ **Backend Railway:** https://byebut-backend-production.railway.app - **NO DESPLEGADO**
+- ✅ **Backend Railway:** https://byebut-remix-production.up.railway.app - **ACTIVO**
 - ❌ **Backend Vercel:** https://byebut.vercel.app - **NO DESPLEGADO**
 
 ### **Componentes:**
@@ -304,14 +304,14 @@ Error: Database connection failed
 
 **Síntoma:**
 ```
-Access to fetch at 'https://byebut-backend-production.railway.app' from origin 'https://www.byebut.com' has been blocked by CORS policy
+Access to fetch at 'https://byebut-remix-production.up.railway.app' from origin 'https://www.byebut.com' has been blocked by CORS policy
 ```
 
 **Solución:**
 1. Verificar `ALLOWED_ORIGINS` en Railway variables
 2. Incluir todos los dominios necesarios:
 ```bash
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 ---
@@ -347,7 +347,7 @@ npm run railway:env
 
 ## 🔍 **Health Check**
 
-**Endpoint:** `https://byebut-backend-production.railway.app/health`
+**Endpoint:** `https://byebut-remix-production.up.railway.app/health`
 
 **Response esperado:**
 ```json

@@ -75,15 +75,15 @@ Ir a "Settings" → "Variables" y agregar las siguientes:
 
 **Supabase Configuration:**
 ```
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
-SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
-SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
-SUPABASE_JWKS_URL=https://mkshoaosrtjhsxvwskxe.supabase.co/auth/v1/.well-known/jwks.json
-SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A
-SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ
-SUPABASE_PROJECT_REF=mkshoaosrtjhsxvwskxe
-SUPABASE_DB_PASSWORD=5HmpA2HNxtVQb
-SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
+SUPABASE_URL=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_PUBLISHABLE_KEY=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_SECRET_KEY=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_JWKS_URL=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_SERVICE_ROLE_KEY=<SET_IN_RAILWAY_SECRETS_CRITICAL>
+SUPABASE_ANON_KEY=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_PROJECT_REF=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_DB_PASSWORD=<SET_IN_RAILWAY_SECRETS>
+SUPABASE_DB_HOST=<SET_IN_RAILWAY_SECRETS>
 ```
 
 **Backend Configuration:**
@@ -91,13 +91,13 @@ SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
 PORT=3002
 NODE_ENV=production
 FRONTEND_URL=https://www.byebut.com
-VITE_API_URL=https://byebut-backend-production.railway.app
+VITE_API_URL=https://byebut-remix-production.up.railway.app
 VITE_LANDING_URL=https://byebut.com
 ```
 
 **Database:**
 ```
-DATABASE_URL=postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+DATABASE_URL=<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>
 ```
 
 **Security (GENERAR NUEVOS SECRETS):**
@@ -121,24 +121,24 @@ SWARM_DATA_DIR=/var/lib/byebut/swarm
 
 **Mercado Pago:**
 ```
-MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
-MERCADOPAGO_ACCESS_TOKEN=APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460
-VITE_MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
-MERCADOPAGO_TEST_USER=TESTUSER4986800368371944152
-MERCADOPAGO_TEST_USER_PASSWORD=diYBZkvryp
-MERCADOPAGO_APP_ID=5967945047782307
-MERCADOPAGO_USER_ID=3427916460
+MERCADOPAGO_PUBLIC_KEY=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
+MERCADOPAGO_ACCESS_TOKEN=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
+VITE_MERCADOPAGO_PUBLIC_KEY=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
+MERCADOPAGO_TEST_USER=<SET_IN_RAILWAY_SECRETS>
+MERCADOPAGO_TEST_USER_PASSWORD=<SET_IN_RAILWAY_SECRETS>
+MERCADOPAGO_APP_ID=<SET_IN_RAILWAY_SECRETS>
+MERCADOPAGO_USER_ID=<SET_IN_RAILWAY_SECRETS>
 ```
 
 **Cloudflare R2:**
 ```
-R2_ACCOUNT_ID=3855e5c720be5faa832a4e663172a56e
-R2_ACCESS_KEY_ID=12dd9295fe6f637d9bb19b9cdeeca51c
-R2_SECRET_ACCESS_KEY=600ec662a11fc399853ff3e7613fa1435c82443f2c423d432bbb37d22bc740ad
-R2_BUCKET=byebut-com
-R2_ENDPOINT=https://3855e5c720be5faa832a4e663172a56e.r2.cloudflarestorage.com
-R2_PUBLIC_BASE_URL=https://3855e5c720be5faa832a4e663172a56e.r2.cloudflarestorage.com/byebut
-CLOUDFLARE_API_TOKEN=cfat_SzDyxTDESUq87HP1ULlYNV7dpAy3hU9GFRokCxFUe33d2dd9
+R2_ACCOUNT_ID=<SET_IN_RAILWAY_SECRETS>
+R2_ACCESS_KEY_ID=<SET_IN_RAILWAY_SECRETS>
+R2_SECRET_ACCESS_KEY=<SET_IN_RAILWAY_SECRETS>
+R2_BUCKET=<SET_IN_RAILWAY_SECRETS>
+R2_ENDPOINT=<SET_IN_RAILWAY_SECRETS>
+R2_PUBLIC_BASE_URL=<SET_IN_RAILWAY_SECRETS>
+CLOUDFLARE_API_TOKEN=<SET_IN_RAILWAY_SECRETS>
 ```
 
 **SendGrid (CONFIGURAR):**
@@ -150,16 +150,16 @@ SENDGRID_FROM_NAME=ByeBut
 
 **Twilio:**
 ```
-TWILIO_ACCOUNT_SID=AC7a2b8202a4f7c3a4991757f834475819
-TWILIO_AUTH_TOKEN=2adf0a565fed7ea0811aa497d73a7b9d
-TWILIO_API_KEY=SK2d95260b6b552c54432db0eb96740807
-TWILIO_FROM_NUMBER=+17372508034
-TWILIO_TEST_PHONE_NUMBER=+59899402936
+TWILIO_ACCOUNT_SID=<SET_IN_RAILWAY_SECRETS>
+TWILIO_AUTH_TOKEN=<SET_IN_RAILWAY_SECRETS>
+TWILIO_API_KEY=<SET_IN_RAILWAY_SECRETS>
+TWILIO_FROM_NUMBER=<SET_IN_RAILWAY_SECRETS>
+TWILIO_TEST_PHONE_NUMBER=<SET_IN_RAILWAY_SECRETS>
 ```
 
 **CORS:**
 ```
-ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
+ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 **Redis (si Railway crea instancia Redis):**
@@ -188,8 +188,8 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 1. Ir al servicio "backend" (o el nombre que Railway le dio)
 2. Click en "Deployments"
 3. Verificar que el build sea exitoso
-4. Click en el URL generado (ej: `https://byebut-backend-production.railway.app`)
-5. Test health check: `https://byebut-backend-production.railway.app/health`
+4. Click en el URL generado (ej: `https://byebut-remix-production.up.railway.app`)
+5. Test health check: `https://byebut-remix-production.up.railway.app/health`
 
 **Respuesta esperada:**
 ```json
@@ -229,7 +229,7 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 
 ### **5.2 Configurar DNS**
 Railway te dará registros como:
-- CNAME: `api.byebut.com` → `byebut-backend-production.railway.app`
+- CNAME: `api.byebut.com` → `byebut-remix-production.up.railway.app`
 
 Ve a tu proveedor de dominios (GoDaddy, Namecheap, etc.) y configura estos registros.
 
@@ -240,13 +240,13 @@ Ve a tu proveedor de dominios (GoDaddy, Namecheap, etc.) y configura estos regis
 ### **6.1 Test Backend API**
 ```bash
 # Test health check
-curl https://byebut-backend-production.railway.app/health
+curl https://byebut-remix-production.up.railway.app/health
 
 # Test endpoint de autenticación
-curl https://byebut-backend-production.railway.app/api/me
+curl https://byebut-remix-production.up.railway.app/api/me
 
 # Test endpoint de dispositivos
-curl https://byebut-backend-production.railway.app/api/devices
+curl https://byebut-remix-production.up.railway.app/api/devices
 ```
 
 ### **6.2 Test Rust Sidecar**
@@ -255,7 +255,7 @@ curl https://byebut-backend-production.railway.app/api/devices
 curl https://rust-sidecar-production.railway.app/api/health
 
 # Test Swarm status
-curl https://byebut-backend-production.railway.app/api/bridge/swarm/status
+curl https://byebut-remix-production.up.railway.app/api/bridge/swarm/status
 ```
 
 ### **6.3 Test Integración Frontend**
@@ -275,7 +275,7 @@ curl https://byebut-backend-production.railway.app/api/bridge/swarm/status
 4. Agregar/actualizar:
 
 ```
-NEXT_PUBLIC_API_URL=https://byebut-backend-production.railway.app
+NEXT_PUBLIC_API_URL=https://byebut-remix-production.up.railway.app
 ```
 
 ### **7.2 Deploy Vercel**
@@ -342,7 +342,7 @@ vercel --prod
 - ✅ Rust Sidecar en Railway (no depende de tu PC)
 - ✅ Frontend en Vercel (ya estaba)
 - ✅ Aplicación funcional 24/7
-- ✅ URL backend: `https://byebut-backend-production.railway.app`
+- ✅ URL backend: `https://byebut-remix-production.up.railway.app`
 - ✅ URL frontend: `https://www.byebut.com`
 
 **Estado:** Backend migrado de local → nube Railway ✅

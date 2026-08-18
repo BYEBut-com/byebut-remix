@@ -27,15 +27,15 @@
 
 **Variable 2:**
 - **Name:** `SUPABASE_SERVICE_ROLE_KEY`
-- **Value:** `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A`
+- **Value:** `<SET_IN_RAILWAY_SECRETS_CRITICAL>`
 
 **Variable 3:**
 - **Name:** `DATABASE_URL`
-- **Value:** `postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+- **Value:** `<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>`
 
 **Variable 4:**
 - **Name:** `JWT_SECRET`
-- **Value:** `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
+- **Value:** `<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>`
 
 ### **STEP 3: Add Additional Variables (For Full Functionality)**
 
