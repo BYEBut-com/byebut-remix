@@ -2,15 +2,16 @@
  * ByeBut Frontend - Mercado Pago Webhook Endpoint
  * 
  * Este endpoint recibe notificaciones de Mercado Pago y las reenvía al backend
- * URL: https://byebut.vercel.app/api/mercado-pago/webhook
+ * URL canonical: {FRONTEND_URL}/api/mercado-pago/webhook
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
+import { getBackendBaseUrl } from '@/lib/backendUrl';
 
 // Configuración
 const WEBHOOK_SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:3002';
+const BACKEND_URL = getBackendBaseUrl();
 
 export async function POST(request: NextRequest) {
   try {

@@ -23,6 +23,7 @@ import {
   User,
   ChevronRight
 } from "lucide-react";
+import { getBackendBaseUrl } from "@/lib/backendUrl";
 
 interface Payment {
   id: string;
@@ -44,6 +45,7 @@ export function PaymentsModule() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [dateRange, setDateRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
+  const backendUrl = getBackendBaseUrl();
 
   useEffect(() => {
     loadPayments();
@@ -69,7 +71,7 @@ export function PaymentsModule() {
       }
 
       const response = await fetch(
-        `/api/payments/search?beginDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}&limit=100`
+        `${backendUrl}/api/payments/search?beginDate=${startDate.toISOString().split('T')[0]}&endDate=${endDate.toISOString().split('T')[0]}&limit=100`
       );
       
       const data = await response.json();
@@ -108,7 +110,7 @@ export function PaymentsModule() {
   const handleExport = async () => {
     try {
       const response = await fetch(
-        `/api/reports/financial/export/account-money?beginDate=${new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}&endDate=${new Date().toISOString().split('T')[0]}`
+        `${backendUrl}/api/reports/financial/export/account-money?beginDate=${new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}&endDate=${new Date().toISOString().split('T')[0]}`
       );
       
       if (response.ok) {

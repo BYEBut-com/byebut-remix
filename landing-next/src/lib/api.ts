@@ -15,14 +15,14 @@ import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 import { localDB, type StorageMode } from './lib/localDatabase';
 import { syncEngine } from './lib/syncEngine';
 
-// Dev: http://localhost:3002 | Prod Railway: https://byebut-backend-production.railway.app | Prod Vercel: /api
+// Dev: http://localhost:3002 | Prod Railway: https://byebut-remix-production.up.railway.app | Prod Vercel: /api
 const API_BASE_URL = process.env.NODE_ENV === 'production'
   ? (process.env.NEXT_PUBLIC_API_URL || '/api')
   : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002');
 
 /**
  * Normalize API path based on deployment target.
- * - Railway production: API_BASE_URL is full URL (https://byebut-backend-production.railway.app)
+ * - Railway production: API_BASE_URL is full URL (https://byebut-remix-production.up.railway.app)
  * - Vercel production: API_BASE_URL is '/api' (serverless function)
  * - Development: API_BASE_URL is 'http://localhost:3002'
  */
