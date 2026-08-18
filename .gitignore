@@ -45,13 +45,16 @@ ENV/
 *.egg-info/
 .pytest_cache/
 
-# Environment files
+# Environment files - NEVER commit these
 .env
+.env.*
 .env.local
 .env.*.local
 .env.production
 .env.development
 .env.staging
+.env.railway
+.env.railway.*
 !.env.example
 
 # IDE
@@ -101,6 +104,8 @@ Thumbs.db
 secrets/
 credentials/
 .auth/
+.codeium/        # MCP server configs may contain API keys
+.env.production  # Never commit production env files
 
 # Rust specific
 rust-sidecar/target/
