@@ -6,6 +6,7 @@ import { Analytics } from "@/components/Analytics";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 
 export const metadata: Metadata = siteMetadata;
 export { viewport };
@@ -34,6 +35,7 @@ export default function RootLayout({
             </ReactQueryProvider>
           </ErrorBoundary>
         </ThemeProvider>
+        <SpeedInsights />
         <script
           dangerouslySetInnerHTML={{
             __html: `
