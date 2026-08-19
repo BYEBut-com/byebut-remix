@@ -10,5 +10,17 @@
   },
   "buildCommand": "npm run build",
   "installCommand": "npm install",
-  "framework": null
+  "framework": null,
+  "deploymentProtection": {
+    "bypassToken": {
+      "runtimes": ["nodejs"]
+    }
+  },
+  "env": [
+    {
+      "key": "VERCEL_AUTOMATION_BYPASS_SECRET",
+      "target": ["production"],
+      "gitBranch": "main"
+    }
+  ]
 }
