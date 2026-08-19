@@ -20,6 +20,7 @@ const pricing = {
         ],
         cta: 'Empezar gratis',
         highlighted: false,
+        planId: 'free',
       },
       {
         name: 'Premium Familiar',
@@ -34,6 +35,7 @@ const pricing = {
         ],
         cta: 'Empezar trial 30 días',
         highlighted: true,
+        planId: 'trial-30',
       },
       {
         name: 'Familia Extendida',
@@ -48,6 +50,7 @@ const pricing = {
         ],
         cta: 'Empezar trial 30 días',
         highlighted: false,
+        planId: 'family-14.99',
       },
     ],
   },
@@ -68,6 +71,7 @@ const pricing = {
         ],
         cta: 'Solicitar piloto',
         highlighted: false,
+        planId: 'schools-pilot',
       },
       {
         name: 'Escuela',
@@ -82,6 +86,7 @@ const pricing = {
         ],
         cta: 'Solicitar cotización',
         highlighted: true,
+        planId: 'schools-individual',
       },
       {
         name: 'Red de Escuelas',
@@ -96,6 +101,7 @@ const pricing = {
         ],
         cta: 'Contactar ventas',
         highlighted: false,
+        planId: 'schools-enterprise',
       },
     ],
   },
@@ -116,6 +122,7 @@ const pricing = {
         ],
         cta: 'Comenzar',
         highlighted: false,
+        planId: 'enterprise-startup',
       },
       {
         name: 'Scale-Up',
@@ -130,6 +137,7 @@ const pricing = {
         ],
         cta: 'Comenzar',
         highlighted: true,
+        planId: 'enterprise-scaleup',
       },
       {
         name: 'Enterprise',
@@ -144,6 +152,7 @@ const pricing = {
         ],
         cta: 'Contactar ventas',
         highlighted: false,
+        planId: 'enterprise-custom',
       },
     ],
   },
@@ -197,7 +206,13 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
               </ul>
 
               <Link
-                href={`/${segment}`}
+                href={
+                  segment === 'families' && plan.planId?.includes('trial')
+                    ? `/signup?plan=${plan.planId}`
+                    : segment === 'families' && plan.planId === 'free'
+                    ? `/${segment}`
+                    : `/contact?type=${segment}&plan=${plan.planId}`
+                }
                 className={`block w-full text-center py-4 rounded-xl font-semibold transition-colors ${
                   plan.highlighted
                     ? 'bg-blue-600 text-white hover:bg-blue-700'
@@ -206,6 +221,30 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
               >
                 {plan.cta}
               </Link>
+
+              {/* Métodos de pago - Agregar para planes que requieren pago */}
+              {(segment === 'families' || plan.planId?.includes('trial')) && (
+                <div className="mt-6 pt-6 border-t border-gray-200">
+                  <p className="text-xs text-gray-500 text-center mb-3">Pago seguro con:</p>
+                  <div className="flex justify-center gap-3 items-center flex-wrap mb-3">
+                    <img 
+                      src="/logos/mercadopago-logo.svg" 
+                      alt="Mercado Pago" 
+                      className="h-6 opacity-80 hover:opacity-100 transition"
+                      title="Mercado Pago - Método de pago recomendado en Latinoamérica"
+                    />
+                    <span className="text-gray-300">|</span>
+                    <img src="/logos/visa.svg" alt="Visa" className="h-4 opacity-60" />
+                    <img src="/logos/mastercard.svg" alt="Mastercard" className="h-4 opacity-60" />
+                  </div>
+                  <div className="flex justify-center gap-1 items-center text-xs text-gray-400">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
+                    </svg>
+                    <span>Datos encriptados y seguros</span>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>

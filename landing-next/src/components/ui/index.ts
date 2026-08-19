@@ -12,6 +12,7 @@
 export { FadeIn, ScaleIn, SlideIn, Bounce, HoverScale } from './animations';
 export { ButtonProps } from './button-component';
 export { ButtonProps } from './Button';
+export { CTAButton, type CTAButtonProps } from './CTAButton';
 export { DashboardMockup } from './DashboardMockup';
 export { DigitalWellbeingIcon } from './DigitalWellbeingIcon';
 export { EmptyDevicesState, EmptyActivityState } from './EmptyState';
@@ -19,10 +20,8 @@ export { ExitIntentModal } from './ExitIntentModal';
 export { FloatingParticles } from './FloatingParticles';
 export { OptimizedImage } from './image';
 export { InputProps } from './input';
-export { DashboardMockup, FloatingParticles, ScrollReveal, DigitalWellbeingIcon, ScrollToTop } from './landing-components';
 export { Loading, SuspenseLoading } from './loading';
 export { ScrollReveal } from './ScrollReveal';
 export { ScrollToTop } from './ScrollToTop';
 export { Skeleton, SkeletonText, SkeletonCard, SkeletonAvatar, SkeletonButton, DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from './skeleton';
-export { FadeIn, SlideIn, ScaleIn } from './StateTransition';
 export { VirtualList, useVirtualItem } from './VirtualList';

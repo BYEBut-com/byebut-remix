@@ -6,19 +6,19 @@ const segmentCopy = {
     title: "¿Cansado de pelear por las pantallas?",
     subtitle: "Deja de perder tu energía en discusiones diarias. Empieza a disfrutar de tu familia de verdad.",
     ctaText: "Ver Soluciones para Familias",
-    subText: "30 días gratis. Sin tarjeta. Sin contratos."
+    subText: "✓ Sin tarjeta los primeros 30 días | ✓ Acceso completo | ✓ Cancela cuando quieras"
   },
   schools: {
     title: "¿Tu aula merece más que distracciones?",
     subtitle: "Los profesores merecen enseñar. Los estudiantes merecen aprender. Tu escuela merece resultados.",
     ctaText: "Ver Soluciones para Escuelas",
-    subText: "Piloto gratis para tu escuela. Sin costo."
+    subText: "✓ Piloto gratis 30 días | ✓ Hasta 100 estudiantes | ✓ Sin compromiso"
   },
   enterprise: {
     title: "¿Tu equipo pierde 2-3 horas por día?",
     subtitle: "Cada hora de distracción es dinero que se va. Tu productividad merece más.",
     ctaText: "Ver Soluciones para Empresas",
-    subText: "ROI en 30 días. O no pagas."
+    subText: "✓ ROI en 30 días | ✓ O no pagas | ✓ Garantía de satisfacción"
   }
 };
 
