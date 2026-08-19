@@ -97,9 +97,9 @@
 
 **SSO Providers**:
 - UI: ✅ Configuration module completo
-- Backend: ❌ passport-saml no instalado
-- SAML: ❌ No implementado
-- OAuth: ❌ No implementado
+- Backend: ✅ OAuth implementado con Supabase Auth
+- SAML: ❌ Deshabilitado por vulnerabilidades de seguridad en passport-saml
+- OAuth: ✅ Implementado (Google, GitHub, GitLab)
 
 **Notificaciones**:
 - UI: ✅ Simuladores

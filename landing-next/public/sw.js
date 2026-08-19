@@ -18,11 +18,15 @@ self.addEventListener('install', (event) => {
 self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request).then((response) => {
-      // Cache the fresh response for offline use
-      const responseToCache = response.clone();
-      caches.open(CACHE_NAME).then((cache) => {
-        cache.put(event.request, responseToCache);
-      });
+      // Solo cachear requests GET con protocolo http o https
+      const url = new URL(event.request.url);
+      if (event.request.method === 'GET' && url.protocol.startsWith('http')) {
+        // Cache the fresh response for offline use
+        const responseToCache = response.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, responseToCache);
+        });
+      }
       return response;
     }).catch(() => {
       // If network fails, try cache

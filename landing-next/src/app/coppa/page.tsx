@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -17,7 +17,7 @@ export default function COPPAPage() {
           <div className="prose prose-slate max-w-none">
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Compromiso con la Seguridad Infantil</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              ByeBut cumple con la Children's Online Privacy Protection Act (COPPA) y leyes similares de protección de datos de menores en todo el mundo. Nuestra arquitectura Local-First está diseñada específicamente para proteger la privacidad de niños y adolescentes.
+              ByeBut cumple con la Children's Online Privacy Protection Act (COPPA) y leyes similares de protección de datos de menores en todo el mundo. Nuestra arquitectura híbrida permite adaptarse a diferentes regulaciones: cloud-first con cumplimiento COPPA para familias, y on-prem/local-first para instituciones que requieren soberanía de datos de menores.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Servicio para Control Parental</h2>
@@ -92,7 +92,7 @@ export default function COPPAPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Seguridad y Encriptación</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Todos los datos de control parental están protegidos con encriptación de extremo a extremo (E2E). La arquitectura Local-First garantiza que la información de configuración familiar no salga del dispositivo del hogar sin autorización explícita.
+              Todos los datos de control parental están protegidos con encriptación de extremo a extremo (E2E). En modo cloud-first, los datos se protegen con estándares industriales. En modo on-prem, la información reside exclusivamente en la infraestructura del cliente, garantizando que no salga de su jurisdicción.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Modificaciones del Servicio</h2>
@@ -122,7 +122,7 @@ export default function COPPAPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

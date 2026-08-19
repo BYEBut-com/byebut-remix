@@ -44,11 +44,9 @@ export function Header() {
   }, []);
 
   const navLinks = [
-    { label: "Funcionalidades", href: "#features" },
-    { label: "Cómo Funciona", href: "#how-it-works" },
-    { label: "Precios", href: "#pricing" },
-    { label: "Descargar", href: "#downloads" },
-    { label: "FAQ", href: "#faq" },
+    { label: "Familias", href: "/families" },
+    { label: "Escuelas", href: "/schools" },
+    { label: "Empresas", href: "/enterprise" },
   ];
 
   return (
@@ -69,7 +67,7 @@ export function Header() {
             <a
               key={href}
               href={href}
-              className="text-slate-600 font-medium no-underline text-sm hover:text-blue-600 transition-colors"
+              className="text-slate-600 font-medium no-underline text-sm hover:text-blue-600 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 rounded px-1 transition-colors"
             >
               {label}
             </a>
@@ -156,7 +154,7 @@ export function Header() {
             </div>
           ) : (
             <Button size="sm" variant="glow" onClick={() => handleAuthClick('register')}>
-              Registrarse gratis
+              Probar Premium 30 Días
             </Button>
           )}
         </nav>
@@ -182,13 +180,13 @@ export function Header() {
               key={href}
               href={href}
               onClick={() => setIsOpen(false)}
-              className="text-slate-700 font-semibold no-underline text-base py-2 border-b border-slate-50 hover:text-blue-600 transition-colors"
+              className="text-slate-700 font-semibold no-underline text-base py-3 px-2 border-b border-slate-50 hover:text-blue-600 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 rounded transition-colors"
             >
               {label}
             </a>
           ))}
           <Button size="md" variant="glow" className="w-full mt-2" onClick={() => handleAuthClick('register')}>
-            Registrarse gratis
+            Probar Premium 30 Días
           </Button>
         </nav>
       )}
@@ -197,7 +195,7 @@ export function Header() {
       {showBackToTop && (
         <button
           onClick={handleScrollToTop}
-          className="fixed bottom-6 right-6 w-12 h-12 bg-blue-600/30 hover:bg-blue-600 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm"
+          className="fixed bottom-6 right-6 w-12 h-12 bg-blue-600/50 hover:bg-blue-600/70 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white"
           aria-label="Volver arriba"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">

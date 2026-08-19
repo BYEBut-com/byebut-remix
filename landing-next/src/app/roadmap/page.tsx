@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -21,7 +21,7 @@ export default function RoadmapPage() {
                 <h3 className="text-xl font-bold text-slate-900">Lanzamiento MVP Android</h3>
               </div>
               <p className="text-slate-600 text-sm">
-                Versión inicial con funcionalidades core de control parental Local-First.
+                Versión inicial con funcionalidades core de control parental y modo cloud-first.
               </p>
             </div>
 
@@ -31,7 +31,7 @@ export default function RoadmapPage() {
                 <h3 className="text-xl font-bold text-slate-900">iOS App</h3>
               </div>
               <p className="text-slate-600 text-sm mb-2">
-                Versión nativa para iPhone y iPad con las mismas funcionalidades Local-First.
+                Versión nativa para iPhone y iPad con las mismas funcionalidades híbridas.
               </p>
               <p className="text-slate-400 text-xs">Estimado: Octubre 2026</p>
             </div>
@@ -92,18 +92,18 @@ export default function RoadmapPage() {
             </div>
           </div>
 
-          <div className="mt-12 bg-gradient-to-br from-blue-50 to-violet-50 p-6 rounded-lg">
+          <div className="mt-12 bg-gradient-to-br from-slate-50 to-slate-100 p-6 rounded-lg">
             <h3 className="font-bold text-slate-900 mb-2">¿Tienes sugerencias?</h3>
             <p className="text-slate-600 text-sm mb-4">
               Nos encanta escuchar ideas de nuestra comunidad. ¡Comparte tu funcionalidad soñada!
             </p>
-            <a href="mailto:hello@byebut.com" className="text-blue-600 hover:underline text-sm">
+            <a href="mailto:hello@byebut.com" className="text-slate-700 hover:underline text-sm">
               Enviar sugerencia →
             </a>
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

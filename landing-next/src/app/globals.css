@@ -50,20 +50,44 @@
 
   /* ── Custom CSS Properties ──────────────────────────────────────────────── */
   :root {
+    /* Primary - Blue */
     --color-primary: #3B82F6;
     --color-primary-dark: #2563EB;
     --color-primary-light: #60A5FA;
+    
+    /* Secondary - Violet */
     --color-violet: #8B5CF6;
+    --color-violet-dark: #7C3AED;
+    --color-violet-light: #A78BFA;
+    
+    /* Success - Emerald */
     --color-emerald: #10B981;
-    --color-amber: #F59E0B;
-    --color-rose: #F43F5E;
+    --color-emerald-dark: #059669;
+    
+    /* Neutral - Slate */
+    --color-slate-50: #F8FAFC;
+    --color-slate-100: #F1F5F9;
+    --color-slate-200: #E2E8F0;
+    --color-slate-300: #CBD5E1;
+    --color-slate-400: #94A3B8;
+    --color-slate-500: #64748B;
+    --color-slate-600: #475569;
+    --color-slate-700: #334155;
+    --color-slate-800: #1E293B;
+    --color-slate-900: #0F172A;
+    
+    /* Dark backgrounds */
     --color-dark-900: #0F172A;
     --color-dark-800: #1E293B;
     --color-dark-700: #334155;
+    
+    /* Glassmorphism */
     --glass-bg: rgba(255, 255, 255, 0.08);
     --glass-border: rgba(255, 255, 255, 0.15);
     --glass-bg-light: rgba(255, 255, 255, 0.75);
     --glass-border-light: rgba(255, 255, 255, 0.5);
+    
+    /* Glow effects */
     --glow-blue: 0 0 30px rgba(59, 130, 246, 0.4);
     --glow-violet: 0 0 30px rgba(139, 92, 246, 0.4);
     --glow-emerald: 0 0 30px rgba(16, 185, 129, 0.4);

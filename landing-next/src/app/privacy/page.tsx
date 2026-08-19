@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -9,31 +9,32 @@ export default function PrivacyPage() {
       <Header />
       <div className="min-h-screen bg-white py-20">
         <div className="max-w-4xl mx-auto px-5">
-          <h1 className="text-4xl font-black text-slate-900 mb-6">Política de Privacidad Local-First</h1>
+          <h1 className="text-4xl font-black text-slate-900 mb-6">Política de Privacidad</h1>
           <p className="text-slate-600 leading-relaxed mb-8">
-            En ByeBut, tu privacidad es nuestra prioridad absoluta. Nuestra arquitectura Local-First garantiza que tus datos nunca salgan de tu dispositivo.
+            En ByeBut, tu privacidad es nuestra prioridad absoluta. Ofrecemos un modelo híbrido flexible: cloud-first para familias y pymes, y modo on-prem/local-first para instituciones cuando la normativa lo exige.
           </p>
-          
+
           <div className="prose prose-slate max-w-none">
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Arquitectura Local-First</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Modelo de Arquitectura</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Todos tus datos se almacenan exclusivamente en tu dispositivo. No utilizamos servidores en la nube para procesar o almacenar información personal. Esto significa:
+              ByeBut opera según dos modos, según el tipo de cliente y las regulaciones aplicables:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
-              <li>Tus datos de control parental nunca salen de tu dispositivo</li>
-              <li>Sin perfiles de usuario en servidores externos</li>
-              <li>Sin recopilación de datos de uso para publicidad</li>
-              <li>Control total sobre tu información en todo momento</li>
+              <li><strong>Cloud-First (Familias y PYMEs):</strong> Datos alojados en nuestra infraestructura en la nube con estándares de seguridad industriales. El control en el dispositivo se complementa con gestión web.</li>
+              <li><strong>On-Prem/Local-First (Instituciones):</strong> Para escuelas públicas, ministerios y organismos con restricciones de soberanía de datos, desplegamos el sistema en la infraestructura del cliente. Los datos no salen de su red o jurisdicción.</li>
             </ul>
+            <p className="text-slate-600 leading-relaxed mb-4">
+              En ambos casos, el agente en el dispositivo (Windows, Mac, Linux) aplica reglas localmente para garantizar el control sin dependencia total de conectividad.
+            </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Datos que Recopilamos</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Solo recopilamos los datos que tú decides almacenar localmente en tu dispositivo:
+              Según el modo de operación:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
-              <li>Configuraciones de control parental (100% local)</li>
-              <li>Preferencias de la aplicación (100% local)</li>
-              <li>Historial de uso dentro de la app (100% local)</li>
+              <li><strong>Cloud-First:</strong> Configuraciones de cuenta, datos de dispositivos, reportes de uso (almacenados en nuestra nube con encriptación)</li>
+              <li><strong>On-Prem:</strong> Todos los datos residen en la infraestructura del cliente; ByeBut no tiene acceso directo</li>
+              <li><strong>En el dispositivo:</strong> El agente local aplica reglas y mantiene estado mínimo para operar offline</li>
             </ul>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Datos que NO Recopilamos</h2>
@@ -52,13 +53,13 @@ export default function PrivacyPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Tus Derechos</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Al ser una arquitectura Local-First, tienes derechos completos sobre tus datos:
+              En ambos modos de operación, garantizamos:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
-              <li>Exportar todos tus datos en cualquier momento</li>
-              <li>Eliminar todos los datos de la aplicación con un clic</li>
-              <li>Modificar cualquier configuración almacenada</li>
-              <li>Acceso completo a todo lo que la app almacena</li>
+              <li>Exportar todos tus datos en cualquier momento (GDPR/CCPA compliant)</li>
+              <li>Eliminar cuenta y datos asociados según las políticas de retención aplicables</li>
+              <li>Modificar configuraciones de control parental desde el dashboard</li>
+              <li>Transparencia sobre qué datos se almacenan y dónde (cloud vs on-prem)</li>
             </ul>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Políticas Relacionadas</h2>
@@ -79,7 +80,7 @@ export default function PrivacyPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

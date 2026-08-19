@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -15,9 +15,9 @@ export default function CookiesPage() {
           </p>
           
           <div className="prose prose-slate max-w-none">
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Enfoque Local-First</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Enfoque de Privacidad</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              A diferencia de la mayoría de aplicaciones, ByeBut utiliza una arquitectura Local-First que minimiza el uso de cookies y rastreo. La mayoría de los datos se procesan exclusivamente en tu dispositivo.
+              ByeBut minimiza el uso de cookies y rastreo. En modo cloud-first, utilizamos cookies esenciales para la autenticación y funcionalidad del dashboard web. En modo on-prem, el uso de cookies se gestiona según la configuración de la infraestructura del cliente. El agente en el dispositivo opera localmente sin dependencia de cookies web.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Cookies que Utilizamos</h2>
@@ -73,7 +73,7 @@ export default function CookiesPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

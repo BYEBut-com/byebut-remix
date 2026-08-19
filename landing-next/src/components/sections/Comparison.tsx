@@ -1,3 +1,5 @@
+// LEGACY / UNUSED — no importar en pages; candidato a archive
+
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 type CellValue = {
@@ -59,8 +61,8 @@ const rows: ComparisonRow[] = [
 
 const colorMap: Record<CellValue["color"], string> = {
   green: "text-emerald-600 font-bold bg-emerald-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
-  red: "text-rose-600 font-bold bg-rose-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
-  yellow: "text-amber-600 font-bold bg-amber-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
+  red: "text-red-600 font-bold bg-red-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
+  yellow: "text-violet-600 font-bold bg-violet-50/50 px-2.5 py-1 rounded-md text-xs inline-block",
   gray: "text-slate-400 bg-slate-50 px-2.5 py-1 rounded-md text-xs inline-block",
   neutral: "text-slate-600 bg-slate-100/80 px-2.5 py-1 rounded-md text-xs inline-block",
 };

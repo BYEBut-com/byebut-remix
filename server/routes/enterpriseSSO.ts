@@ -10,7 +10,7 @@
  *   GET    /api/organizations/:id/sso/config          - Get SSO configuration
  *   DELETE /api/organizations/:id/sso/config          - Disable SSO
  *   GET    /api/organizations/:id/sso/login-url       - Generate SSO login URL
- *   POST   /api/organizations/:id/sso/saml/assertion  - Handle SAML assertion
+ *   POST   /api/organizations/:id/sso/saml/assertion  - Handle SAML assertion (DESHABILITADO)
  */
 
 import express, { Request, Response } from 'express';
@@ -22,7 +22,6 @@ import {
   getSSOConfig, 
   disableSSO, 
   generateSSOLoginURL, 
-  handleSAMLAssertion,
   getAllProviderMetadata,
   getProviderMetadata,
 } from '../services/enterpriseSSO.js';
@@ -141,7 +140,6 @@ router.get('/:id/sso/config', async (req: Request, res: Response) => {
       config: {
         ...config.config,
         clientSecret: '***MASKED***',
-        cert: '***MASKED***',
       },
     };
 
@@ -215,36 +213,13 @@ router.get('/:id/sso/login-url', async (req: Request, res: Response) => {
 
 /**
  * POST /api/organizations/:id/sso/saml/assertion
- * Handle SAML assertion from IdP
+ * Handle SAML assertion from IdP (DESHABILITADO - SAML no está soportado por vulnerabilidades de seguridad)
  */
 router.post('/:id/sso/saml/assertion', async (req: Request, res: Response) => {
-  try {
-    const id = req.params.id as string;
-    const { samlResponse } = req.body || {};
-
-    if (!samlResponse) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'SAML response is required' });
-      return;
-    }
-
-    const result = await handleSAMLAssertion(id, samlResponse, {
-      ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] ?? null,
-    });
-
-    if (!result.success) {
-      res.status(400).json({ error: 'ASSERTION_FAILED', message: result.error });
-      return;
-    }
-
-    res.status(200).json({ 
-      message: 'SAML assertion processed successfully',
-      userId: result.userId,
-    });
-  } catch (error) {
-    console.error('[EnterpriseSSO] Handle SAML assertion error:', error);
-    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Failed to handle SAML assertion' });
-  }
+  res.status(501).json({ 
+    error: 'NOT_IMPLEMENTED', 
+    message: 'SAML authentication is not supported due to security vulnerabilities. Please use OAuth providers (Google, GitHub, GitLab).' 
+  });
 });
 
 export default router;

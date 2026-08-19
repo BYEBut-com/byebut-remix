@@ -1,3 +1,5 @@
+// LEGACY / UNUSED — no importar en pages; candidato a archive
+
 'use client';
 
 import { useState } from 'react';
@@ -14,8 +16,8 @@ interface DataProduct {
 const DATA_PRODUCTS: DataProduct[] = [
   {
     id: 'benchmark_productivity',
-    name: 'Productivity Benchmark',
-    description: 'Compare your productivity with industry averages',
+    name: 'Benchmark de Productividad',
+    description: 'Compara tu productividad con promedios de la industria',
     basePrice: 50000,
     features: [
       'Comparación con 500+ empresas similares',
@@ -27,8 +29,8 @@ const DATA_PRODUCTS: DataProduct[] = [
   },
   {
     id: 'burnout_analysis',
-    name: 'Burnout Analysis',
-    description: 'Analyze burnout risk across departments',
+    name: 'Análisis de Burnout',
+    description: 'Analiza el riesgo de burnout por departamentos',
     basePrice: 75000,
     features: [
       'Predicción de riesgo de burnout',
@@ -40,8 +42,8 @@ const DATA_PRODUCTS: DataProduct[] = [
   },
   {
     id: 'education_wellness',
-    name: 'Education Wellness',
-    description: 'Digital wellness insights for schools',
+    name: 'Bienestar Educativo',
+    description: 'Insights de bienestar digital para escuelas',
     basePrice: 30000,
     features: [
       'Métricas de atención en aula',
@@ -53,8 +55,8 @@ const DATA_PRODUCTS: DataProduct[] = [
   },
   {
     id: 'government_efficiency',
-    name: 'Government Efficiency',
-    description: 'Benchmark public service efficiency',
+    name: 'Eficiencia Gubernamental',
+    description: 'Benchmark de eficiencia de servicios públicos',
     basePrice: 100000,
     features: [
       'Eficiencia de servicios públicos',
@@ -110,33 +112,33 @@ export default function DataProductPricingCalculator() {
           <Calculator className="w-6 h-6 text-white" />
         </div>
         <div>
-          <h3 className="text-xl font-bold text-gray-900">Calculadora de Data Products</h3>
-          <p className="text-sm text-gray-600">Cotiza insights personalizados para tu organización</p>
+          <h3 className="text-xl font-bold text-slate-900">Calculadora de Productos de Datos</h3>
+          <p className="text-sm text-slate-600">Cotiza insights personalizados para tu organización</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-slate-700 mb-2">
             Tamaño de Organización (empleados/dispositivos)
           </label>
           <input
             type="number"
             value={organizationSize}
             onChange={(e) => setOrganizationSize(parseInt(e.target.value) || 1)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             min="1"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <label className="block text-sm font-medium text-slate-700 mb-2">
             Tipo de Licencia
           </label>
           <select
             value={licenseType}
             onChange={(e) => setLicenseType(e.target.value as 'annual' | 'unlimited')}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="annual">Anual (Renovable)</option>
             <option value="unlimited">Ilimitado (Acceso Vitalicio)</option>
@@ -145,7 +147,7 @@ export default function DataProductPricingCalculator() {
       </div>
 
       <div className="mb-6">
-        <h4 className="text-sm font-medium text-gray-700 mb-3">Selecciona los Data Products:</h4>
+        <h4 className="text-sm font-medium text-slate-700 mb-3">Selecciona los Productos de Datos:</h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {DATA_PRODUCTS.map((product) => (
             <div
@@ -154,7 +156,7 @@ export default function DataProductPricingCalculator() {
               className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
                 selectedProducts.includes(product.id)
                   ? 'border-blue-500 bg-blue-50'
-                  : 'border-gray-200 hover:border-gray-300'
+                  : 'border-slate-200 hover:border-slate-300'
               }`}
             >
               <div className="flex items-start justify-between mb-2">
@@ -166,7 +168,7 @@ export default function DataProductPricingCalculator() {
                   <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
                     selectedProducts.includes(product.id)
                       ? 'border-blue-500 bg-blue-500'
-                      : 'border-gray-300'
+                      : 'border-slate-300'
                   }`}>
                     {selectedProducts.includes(product.id) && (
                       <Check className="w-4 h-4 text-white" />
@@ -183,31 +185,31 @@ export default function DataProductPricingCalculator() {
       </div>
 
       {selectedProducts.length > 0 && (
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-6 border border-blue-200">
+        <div className="bg-gradient-to-r from-blue-50 to-violet-50 rounded-xl p-6 border border-blue-200">
           <div className="flex items-center gap-2 mb-4">
             <TrendingUp className="w-5 h-5 text-blue-600" />
-            <h4 className="font-semibold text-gray-900">Resumen de Cotización</h4>
+            <h4 className="font-semibold text-slate-900">Resumen de Cotización</h4>
           </div>
 
           <div className="space-y-2 mb-4">
             {getSelectedProducts().map((product) => (
               <div key={product.id} className="flex justify-between text-sm">
-                <span className="text-gray-700">{product.name}</span>
-                <span className="font-medium text-gray-900">
+                <span className="text-slate-700">{product.name}</span>
+                <span className="font-medium text-slate-900">
                   ${product.basePrice.toLocaleString('en-US')}
                 </span>
               </div>
             ))}
-            <div className="border-t border-gray-200 pt-2 mt-2">
+            <div className="border-t border-slate-200 pt-2 mt-2">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-700">Multiplicador por tamaño ({organizationSize})</span>
-                <span className="font-medium text-gray-900">
+                <span className="text-slate-700">Multiplicador por tamaño ({organizationSize})</span>
+                <span className="font-medium text-slate-900">
                   {organizationSize > 100 ? 'x1.5' : organizationSize > 50 ? 'x1.2' : 'x1.0'}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-700">Multiplicador por licencia ({licenseType})</span>
-                <span className="font-medium text-gray-900">
+                <span className="text-slate-700">Multiplicador por licencia ({licenseType})</span>
+                <span className="font-medium text-slate-900">
                   {licenseType === 'unlimited' ? 'x2.0' : 'x1.0'}
                 </span>
               </div>
@@ -216,15 +218,15 @@ export default function DataProductPricingCalculator() {
 
           <div className="flex items-center justify-between pt-4 border-t border-blue-200">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-500" />
-              <span className="text-sm font-medium text-gray-700">Total Anual Estimado:</span>
+              <Sparkles className="w-5 h-5 text-emerald-500" />
+              <span className="text-sm font-medium text-slate-700">Total Anual Estimado:</span>
             </div>
             <div className="text-3xl font-bold text-blue-600">
               ${calculateTotal().toLocaleString('en-US')}
             </div>
           </div>
 
-          <button className="w-full mt-4 px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-500 hover:to-indigo-500 transition-all font-semibold">
+          <button className="w-full mt-4 px-6 py-3 bg-gradient-to-r from-blue-600 to-violet-600 text-white rounded-lg hover:from-blue-500 hover:to-violet-500 transition-all font-semibold">
             Solicitar Cotización Personalizada
           </button>
         </div>

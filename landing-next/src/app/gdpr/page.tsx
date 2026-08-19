@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -17,12 +17,12 @@ export default function GDPRPage() {
           <div className="prose prose-slate max-w-none">
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Compromiso con la Privacidad</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              ByeBut cumple con el Reglamento General de Protección de Datos (GDPR) de la UE y la Ley de Privacidad del Consumidor de California (CCPA). Nuestra arquitectura Local-First minimiza la recopilación de datos y maximiza tu control sobre tu información.
+              ByeBut cumple con el Reglamento General de Protección de Datos (GDPR) de la UE y la Ley de Privacidad del Consumidor de California (CCPA). Nuestra arquitectura híbrida permite adaptarse a diferentes regulaciones: cloud-first con estándares de seguridad industriales para familias, y on-prem/local-first para instituciones que requieren soberanía de datos.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Datos Personales que Recopilamos</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Gracias a nuestra arquitectura Local-First, recopilamos mínimos datos personales:
+              Según el modo de operación, recopilamos datos mínimos necesarios:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
               <li><strong>Correo electrónico:</strong> Solo si te registras para servicios en la nube opcionales</li>
@@ -77,7 +77,7 @@ export default function GDPRPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Transferencias Internacionales de Datos</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Gracias a nuestra arquitectura Local-First, la mayoría de tus datos no salen de tu dispositivo. Cuando transferimos datos internacionalmente (por ejemplo, para procesamiento de pagos), utilizamos mecanismos de transferencia adecuados según el GDPR.
+              En modo cloud-first, los datos se alojan en regiones que cumplen con estándares GDPR. Para transferencias internacionales (como procesamiento de pagos), utilizamos mecanismos adecuados según el GDPR. En modo on-prem, los datos no salen de la infraestructura del cliente, eliminando transferencias internacionales desde ByeBut.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Retención de Datos</h2>
@@ -107,7 +107,7 @@ export default function GDPRPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

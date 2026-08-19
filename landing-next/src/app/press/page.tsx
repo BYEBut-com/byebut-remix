@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -17,7 +17,7 @@ export default function PressPage() {
           <div className="prose prose-slate max-w-none">
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Sobre ByeBut</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              ByeBut es una aplicación de control parental con arquitectura Local-First fundada en 2026 en Buenos Aires, Argentina. Nuestra misión es empoderar a las familias para crear relaciones digitales saludables mediante herramientas que respetan la privacidad y promueven el bienestar familiar.
+              ByeBut es una plataforma de bienestar digital con arquitectura híbrida fundada en 2026 en Buenos Aires, Argentina. Nuestra misión es empoderar a familias e instituciones para crear relaciones digitales saludables mediante herramientas que respetan la privacidad y se adaptan a diferentes regulaciones.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Datos Clave</h2>
@@ -32,17 +32,17 @@ export default function PressPage() {
               </div>
               <div className="bg-slate-50 p-4 rounded-lg">
                 <p className="text-sm text-slate-600">Arquitectura</p>
-                <p className="text-lg font-bold text-slate-900">Local-First</p>
+                <p className="text-lg font-bold text-slate-900">Híbrida (Cloud + On-Prem)</p>
               </div>
               <div className="bg-slate-50 p-4 rounded-lg">
                 <p className="text-sm text-slate-600">Modelo</p>
-                <p className="text-lg font-bold text-slate-900">Freemium</p>
+                <p className="text-lg font-bold text-slate-900">Trial Premium → Suscripción</p>
               </div>
             </div>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Diferenciadores</h2>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
-              <li>Primera app de control parental Local-First en Latinoamérica</li>
+              <li>Primera plataforma de bienestar digital con modo on-prem para instituciones en Latinoamérica</li>
               <li>Sin datos en la nube - 100% privacidad garantizada</li>
               <li>Encriptación de extremo a extremo (E2E)</li>
               <li>Desarrollado por padres para padres</li>
@@ -77,7 +77,7 @@ export default function PressPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

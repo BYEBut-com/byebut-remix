@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Header } from '@/components/sections/Header';
-import { Footer } from '@/components/sections/Footer';
+import { FooterPremium } from '@/components/sections/FooterPremium';
 
 export const dynamic = 'force-static';
 
@@ -10,28 +10,28 @@ export default function SchoolsPage() {
       <Header />
       
       {/* Hero Section */}
-      <section className="bg-gradient-to-r from-purple-600 to-pink-600 text-white py-20">
+      <section className="bg-gradient-to-r from-slate-700 to-slate-800 text-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
-              Productive Digital Learning Environments
+              Entornos de Aprendizaje Digital Productivos
             </h1>
             <p className="text-xl text-purple-100 max-w-3xl mx-auto mb-8">
-              Create focused classrooms while protecting student well-being - 
-              education-first digital wellness for modern schools.
+              Crea aulas enfocadas mientras proteges el bienestar estudiantil - 
+              bienestar digital educativo primero para escuelas modernas.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/contact"
-                className="bg-white text-purple-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+                className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Start 60-Day School Pilot
+                Iniciar Piloto Escolar de 60 Días
               </Link>
               <Link
                 href="/contact"
-                className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 transition-colors"
+                className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Learn More
+                Más Información
               </Link>
             </div>
           </div>
@@ -43,42 +43,42 @@ export default function SchoolsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Schools Face Growing Digital Challenges
+              Las Escuelas Enfrentan Desafíos Digitales Crecientes
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Student distraction, teacher burden, parent concerns, and compliance 
-              requirements - the digital learning environment has complex challenges.
+              Distracción estudiantil, carga docente, preocupaciones de padres y requisitos 
+              de cumplimiento - el entorno de aprendizaje digital tiene desafíos complejos.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Student Distraction
+                Distracción Estudiantil
               </h3>
               <p className="text-gray-700">
-                Students using devices for games, social media during class, 
-                reducing learning outcomes and creating classroom management challenges.
+                Estudiantes usando dispositivos para juegos y redes sociales durante clase, 
+                reduciendo resultados de aprendizaje y creando desafíos de gestión del aula.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Teacher Burden
+                Carga Docente
               </h3>
               <p className="text-gray-700">
-                Teachers spending 15-20% of class time monitoring device usage 
-                instead of focusing on instruction and student interaction.
+                Docentes gastando 15-20% del tiempo de clase monitoreando el uso de dispositivos 
+                en lugar de enfocarse en la instrucción y la interacción estudiantil.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Compliance Pressure
+                Presión de Cumplimiento
               </h3>
               <p className="text-gray-700">
-                Districts requiring digital wellness metrics and ESG reporting, 
-                but schools lack the tools to provide this data efficiently.
+                Distritos requieren métricas de bienestar digital y reportes ESG, 
+                pero las escuelas carecen de herramientas para proporcionar estos datos eficientemente.
               </p>
             </div>
           </div>
@@ -90,11 +90,11 @@ export default function SchoolsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              ByeBut: Education-First Digital Wellness
+              ByeBut: Bienestar Digital Educativo Primero
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Empower teachers to focus on teaching while ensuring productive 
-              digital learning environments and compliance readiness.
+              Empodera a los docentes para enfocarse en enseñar mientras asegura 
+              entornos de aprendizaje digital productivos y preparación para el cumplimiento.
             </p>
           </div>
 
@@ -102,40 +102,40 @@ export default function SchoolsPage() {
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">📚</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Educational Content Filtering
+                Filtrado de Contenido Educativo
               </h3>
               <p className="text-gray-600 text-sm">
-                Educational apps only during class time
+                Solo aplicaciones educativas durante el tiempo de clase
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">👨‍🏫</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Teacher Dashboard
+                Panel Docente
               </h3>
               <p className="text-gray-600 text-sm">
-                Compliance at a glance, reduced monitoring burden
+                Cumplimiento de un vistazo, carga de monitoreo reducida
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">👨‍👩‍👧</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Parent Portal
+                Portal para Padres
               </h3>
               <p className="text-gray-600 text-sm">
-                Transparency without compromising student privacy
+                Transparencia sin comprometer la privacidad estudiantil
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">📊</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Compliance Reporting
+                Reportes de Cumplimiento
               </h3>
               <p className="text-gray-600 text-sm">
-                Automated district/state reporting requirements
+                Requisitos de reporte automatizados para distrito/estado
               </p>
             </div>
           </div>
@@ -147,30 +147,30 @@ export default function SchoolsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Proven Results for Schools
+              Resultados Comprobados para Escuelas
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Schools using ByeBut see dramatic improvements in classroom focus and teacher satisfaction
+              Las escuelas que usan ByeBut ven mejoras dramáticas en el enfoque del aula y la satisfacción docente
             </p>
           </div>
 
-          <div className="bg-gradient-to-r from-purple-600 to-pink-600 rounded-2xl p-8 text-white">
+          <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-2xl p-8 text-white">
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
                 <div className="text-4xl font-bold mb-2">+27%</div>
-                <div className="text-purple-100">On-Task Time</div>
+                <div className="text-purple-100">Tiempo Enfocado</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">-80%</div>
-                <div className="text-purple-100">Teacher Monitoring Time</div>
+                <div className="text-purple-100">Tiempo de Monitoreo Docente</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">-80%</div>
-                <div className="text-purple-100">Parent Complaints</div>
+                <div className="text-purple-100">Quejas de Padres</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">+50%</div>
-                <div className="text-purple-100">Teacher Satisfaction</div>
+                <div className="text-purple-100">Satisfacción Docente</div>
               </div>
             </div>
           </div>
@@ -182,150 +182,150 @@ export default function SchoolsPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              School-Friendly Pricing
+              Precios Diseñados para Presupuestos Educativos
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Pricing designed for educational budgets and annual planning
+              Modelo simple por alumno con piloto gratuito para instituciones
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="bg-white rounded-2xl shadow-lg p-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Classroom Plan
+                Piloto Institucional
               </h3>
-              <p className="text-gray-600 mb-4">Up to 30 student devices</p>
-              <div className="text-4xl font-bold text-purple-600 mb-4">
-                $199<span className="text-lg text-gray-500">/month</span>
+              <p className="text-gray-600 mb-4">Hasta 100 estudiantes</p>
+              <div className="text-4xl font-bold text-slate-900 mb-4">
+                Gratis
               </div>
               <ul className="space-y-3 mb-6">
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Teacher dashboard
+                  Panel docente completo
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Parent portal access
+                  Portal para padres
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Content filtering
+                  Filtrado de contenido
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  District reporting
+                  Reportes básicos
                 </li>
               </ul>
               <Link
                 href="/contact"
-                className="block text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors"
+                className="block text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Start Pilot
+                Iniciar Piloto
               </Link>
             </div>
 
             <div className="bg-white rounded-2xl shadow-lg p-8 border-2 border-purple-500">
-              <div className="text-purple-600 font-semibold mb-2">Most Popular</div>
+              <div className="text-slate-900 font-semibold mb-2">Más Popular</div>
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                School Plan
+                Plan Institución
               </h3>
-              <p className="text-gray-600 mb-4">Up to 200 student devices</p>
-              <div className="text-4xl font-bold text-purple-600 mb-4">
-                $499<span className="text-lg text-gray-500">/month</span>
+              <p className="text-gray-600 mb-4">Escuelas individuales</p>
+              <div className="text-4xl font-bold text-slate-900 mb-4">
+                $1<span className="text-lg text-gray-500">/alumno/mes</span>
               </div>
               <ul className="space-y-3 mb-6">
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Everything in Classroom
+                  Todo en Piloto
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Multi-teacher dashboards
+                  Paneles multi-docente
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Advanced scheduling
+                  Programación avanzada
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  ESG compliance reporting
+                  Reportes de cumplimiento ESG
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Priority support
+                  Soporte prioritario
                 </li>
               </ul>
               <Link
                 href="/contact"
                 className="block text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors"
               >
-                Start Pilot
+                Solicitar Cotización
               </Link>
             </div>
 
             <div className="bg-white rounded-2xl shadow-lg p-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                District Plan
+                Plan Red-Distrito
               </h3>
-              <p className="text-gray-600 mb-4">Unlimited devices</p>
-              <div className="text-4xl font-bold text-purple-600 mb-4">
-                Custom
+              <p className="text-gray-600 mb-4">Múltiples escuelas</p>
+              <div className="text-4xl font-bold text-slate-900 mb-4">
+                $2<span className="text-lg text-gray-500">/alumno/mes</span>
               </div>
               <ul className="space-y-3 mb-6">
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Everything in School
+                  Todo en Institución
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  District-level analytics
+                  Analíticas a nivel distrito
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Custom integrations (LMS, SIS)
+                  Integraciones personalizadas (LMS, SIS)
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Professional development training
+                  Capacitación de desarrollo profesional
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Grant writing support
+                  Soporte para escritura de subvenciones
                 </li>
               </ul>
               <Link
                 href="/contact"
                 className="block text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors"
               >
-                Contact Sales
+                Contactar Ventas
               </Link>
             </div>
           </div>
@@ -333,33 +333,33 @@ export default function SchoolsPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-purple-600 to-pink-600 text-white">
+      <section className="py-20 bg-gradient-to-r from-slate-700 to-slate-800 text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
-            Ready to Transform Your School's Digital Learning Environment?
+            ¿Listo para Transformar el Entorno de Aprendizaje Digital de tu Escuela?
           </h2>
           <p className="text-xl text-white/90 mb-8">
-            Start your 60-day school pilot and see how ByeBut can help teachers 
-            focus on teaching while ensuring productive digital learning
+            Inicia tu piloto escolar de 60 días y descubre cómo ByeBut puede ayudar a los docentes 
+            a enfocarse en enseñar mientras asegura un aprendizaje digital productivo
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/contact"
-              className="bg-white text-purple-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+              className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
-              Start School Pilot
+              Iniciar Piloto Escolar
             </Link>
             <Link
               href="/contact"
-              className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 transition-colors"
+              className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
-              Learn More
+              Más Información
             </Link>
           </div>
         </div>
       </section>
 
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }
