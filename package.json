@@ -8,7 +8,7 @@
     "dev:server": "node --import tsx server/index.ts",
     "clean:ports": "node scripts/clean-ports.js",
     "dev:all": "npm run clean:ports && concurrently \"npm run dev\" \"npm run dev:server\"",
-    "build": "cd landing-next && npm run build",
+    "build": "cd landing-next && npm install && npm run build",
     "build:analyze": "vite build --mode production && npx vite-bundle-visualizer",
     "build:production": "vite build --mode production",
     "preview": "vite preview",
