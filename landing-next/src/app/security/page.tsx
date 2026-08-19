@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -56,19 +56,19 @@ export default function SecurityPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Medidas de Seguridad Adicionales</h2>
             <div className="grid md:grid-cols-2 gap-4 mb-8">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 p-5 rounded-lg">
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-5 rounded-lg">
                 <h3 className="font-bold text-slate-900 mb-2">Secure Enclave</h3>
                 <p className="text-slate-600 text-sm">Las claves se almacenan en el chip seguro de tu dispositivo, inaccesible para otras apps.</p>
               </div>
-              <div className="bg-gradient-to-br from-violet-50 to-violet-100 p-5 rounded-lg">
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-5 rounded-lg">
                 <h3 className="font-bold text-slate-900 mb-2">AES-256</h3>
                 <p className="text-slate-600 text-sm">Utilizamos el estándar de encriptación AES-256 para la máxima seguridad.</p>
               </div>
-              <div className="bg-gradient-to-br from-green-50 to-green-100 p-5 rounded-lg">
-                <h3 className="font-bold text-slate-900 mb-2">Sin Servidores</h3>
-                <p className="text-slate-600 text-sm">Al ser Local-First, no hay servidores que puedan ser comprometidos.</p>
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-5 rounded-lg">
+                <h3 className="font-bold text-slate-900 mb-2">Arquitectura Híbrida</h3>
+                <p className="text-slate-600 text-sm">Cloud-first con seguridad industrial para familias, on-prem para instituciones que requieren soberanía de datos.</p>
               </div>
-              <div className="bg-gradient-to-br from-orange-50 to-orange-100 p-5 rounded-lg">
+              <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-5 rounded-lg">
                 <h3 className="font-bold text-slate-900 mb-2">Auditorías</h3>
                 <p className="text-slate-600 text-sm">Nuestro código es auditado regularmente por expertos en seguridad.</p>
               </div>
@@ -88,7 +88,7 @@ export default function SecurityPage() {
             <p className="text-slate-600 leading-relaxed mb-4">
               ¿Encontraste una vulnerabilidad de seguridad? Por favor repórtala de manera responsable.
             </p>
-            <a href="mailto:security@byebut.com" className="text-blue-600 hover:underline">
+            <a href="mailto:security@byebut.com" className="text-slate-700 hover:underline">
               security@byebut.com
             </a>
 
@@ -110,7 +110,7 @@ export default function SecurityPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

@@ -8,7 +8,7 @@ export function Sustainability() {
     <section className="py-24 bg-gradient-to-b from-slate-50 to-emerald-50 relative overflow-hidden">
       {/* Background decoration */}
       <div className="absolute top-[20%] left-[5%] w-[400px] h-[400px] bg-emerald-500/5 rounded-full blur-[120px]" />
-      <div className="absolute bottom-[20%] right-[5%] w-[350px] h-[350px] bg-teal-500/5 rounded-full blur-[100px]" />
+      <div className="absolute bottom-[20%] right-[5%] w-[350px] h-[350px] bg-blue-500/5 rounded-full blur-[100px]" />
 
       <div className="max-w-6xl mx-auto px-5 relative z-10">
         
@@ -42,7 +42,7 @@ export function Sustainability() {
               value: "15 kWh",
               label: "Energía ahorrada",
               description: "Suficiente para iluminar 1 casa por semana",
-              color: "teal"
+              color: "blue"
             },
             {
               icon: "🌱",

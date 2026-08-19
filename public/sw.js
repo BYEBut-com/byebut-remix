@@ -280,10 +280,14 @@ self.addEventListener('fetch', (event) => {
           // Clone the response
           const responseToCache = response.clone();
 
-          caches.open(CACHE_NAME)
-            .then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
+          // Solo cachear requests GET con protocolo http o https
+          const url = new URL(event.request.url);
+          if (event.request.method === 'GET' && url.protocol.startsWith('http')) {
+            caches.open(CACHE_NAME)
+              .then((cache) => {
+                cache.put(event.request, responseToCache);
+              });
+          }
 
           return response;
         }).catch(() => {

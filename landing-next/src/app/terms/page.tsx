@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -22,7 +22,7 @@ export default function TermsPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">2. Descripción del Servicio</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              ByeBut es una aplicación de control parental con arquitectura Local-First que permite a los padres administrar el tiempo de pantalla de sus hijos de manera segura y privada. El servicio funciona completamente en el dispositivo del usuario.
+              ByeBut es una plataforma de bienestar digital con arquitectura híbrida que permite a familias e instituciones administrar el tiempo de pantalla de manera segura y privada. El servicio opera en dos modos: cloud-first para familias y PYMEs, y on-prem/local-first para instituciones con restricciones de soberanía de datos. El control en el dispositivo se complementa con gestión web o gestión en la infraestructura del cliente.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">3. Uso Permitido</h2>
@@ -97,7 +97,7 @@ export default function TermsPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

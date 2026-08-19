@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -48,15 +48,15 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Por Qué Local-First</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Nuestro Enfoque: Híbrido y Flexible</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Elegimos una arquitectura Local-First porque creemos que:
+              Diseñamos ByeBut para adaptarse a diferentes necesidades y regulaciones:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
-              <li>Los datos de los niños no deberían estar en servidores de terceros</li>
-              <li>Las familias merecen control total sobre su información</li>
-              <li>La privacidad no debería ser un privilegio de pago</li>
-              <li>La seguridad mejora cuando los datos no viajan por internet</li>
+              <li><strong>Para familias y PYMEs:</strong> Cloud-first con control opcional en el dispositivo. Fácil configuración, gestión web, y acceso desde cualquier lugar.</li>
+              <li><strong>Para instituciones y gobierno:</strong> Modo on-prem/local-first cuando la normativa exige soberanía de datos. Desplegamos en su infraestructura para garantizar cumplimiento legal.</li>
+              <li><strong>Control en el dispositivo:</strong> El agente local aplica reglas sin dependencia total de conectividad, funcionando incluso en escenarios offline limitados.</li>
+              <li><strong>Privacidad por diseño:</strong> Encriptación, mínima recopilación de datos, y transparencia sobre dónde reside la información según el modo de operación.</li>
             </ul>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Nuestro Compromiso</h2>
@@ -71,7 +71,7 @@ export default function AboutPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

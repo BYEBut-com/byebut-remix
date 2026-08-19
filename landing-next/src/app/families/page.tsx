@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Header } from '@/components/sections/Header';
-import { Footer } from '@/components/sections/Footer';
+import { FooterPremium } from '@/components/sections/FooterPremium';
 
 export const dynamic = 'force-static';
 
@@ -10,28 +10,28 @@ export default function FamiliesPage() {
       <Header />
       
       {/* Hero Section */}
-      <section className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-20">
+      <section className="bg-gradient-to-r from-slate-700 to-slate-800 text-white py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
-              Healthy Digital Habits for Happy Families
+              Hábitos Digitales Saludables para Familias Felices
             </h1>
             <p className="text-xl text-green-100 max-w-3xl mx-auto mb-8">
-              End screen time battles and create family harmony with intelligent 
-              digital wellness designed for modern families.
+              Termina las batallas por el tiempo de pantalla y crea armonía familiar con 
+              bienestar digital inteligente diseñado para familias modernas.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
                 href="/contact"
-                className="bg-white text-green-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+                className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Start 14-Day Free Trial
+                Probar Premium 30 Días
               </Link>
               <Link
                 href="/contact"
-                className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 transition-colors"
+                className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Read Family Stories
+                Leer Historias de Familias
               </Link>
             </div>
           </div>
@@ -43,42 +43,42 @@ export default function FamiliesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Every Parent Faces the Same Daily Struggle
+              Cada Padre Enfrenta el Mismo Desafío Diario
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Screen time battles, constant nagging, guilt about monitoring - 
-              the digital parenting challenge is real and exhausting.
+              Batallas por el tiempo de pantalla, regaños constantes, culpa por monitorear - 
+              el desafío de la crianza digital es real y agotador.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Screen Time Battles
+                Batallas por el Tiempo de Pantalla
               </h3>
               <p className="text-gray-700">
-                Daily fights over homework and bedtime, constant nagging to get off devices, 
-                and frustration over excessive screen time.
+                Peleas diarias por la tarea y la hora de dormir, regaños constantes para que se 
+                desconecten de los dispositivos, y frustración por el tiempo excesivo de pantalla.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Academic Impact
+                Impacto Académico
               </h3>
               <p className="text-gray-700">
-                Screen time affects homework completion, grades, and focus - 
-                creating stress for both parents and children.
+                El tiempo de pantalla afecta la completitud de tareas, las calificaciones y la concentración - 
+                creando estrés tanto para padres como para hijos.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Health Concerns
+                Preocupaciones de Salud
               </h3>
               <p className="text-gray-700">
-                Sleep disruption from blue light, eye strain, sedentary behavior, 
-                and mental health impacts from excessive social media.
+                Interrupción del sueño por la luz azul, fatiga visual, comportamiento sedentario, 
+                e impactos en la salud mental por el uso excesivo de redes sociales.
               </p>
             </div>
           </div>
@@ -90,11 +90,11 @@ export default function FamiliesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              ByeBut: Family-Focused Digital Wellness
+              ByeBut: Bienestar Digital Enfocado en Familias
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Create healthy digital habits while ending screen time conflicts - 
-              automated, intelligent, and family-centric.
+              Crea hábitos digitales saludables mientras terminas los conflictos por el tiempo de pantalla - 
+              automatizado, inteligente y centrado en la familia.
             </p>
           </div>
 
@@ -102,40 +102,40 @@ export default function FamiliesPage() {
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">📚</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Academic Mode
+                Modo Académico
               </h3>
               <p className="text-gray-600 text-sm">
-                Blocks distractions during homework/study time
+                Bloquea distracciones durante el tiempo de tarea/estudio
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">👨‍👩‍👧‍👦</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Family Time
+                Tiempo en Familia
               </h3>
               <p className="text-gray-600 text-sm">
-                Designates device-free family dinners and activities
+                Designa cenas y actividades familiares sin dispositivos
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">😴</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Sleep Optimization
+                Optimización del Sueño
               </h3>
               <p className="text-gray-600 text-sm">
-                Gradual "digital sunset" for better sleep hygiene
+                "Atardecer digital" gradual para mejor higiene del sueño
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">🛡️</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Content Filtering
+                Filtrado de Contenido
               </h3>
               <p className="text-gray-600 text-sm">
-                Age-appropriate content blocking and safety monitoring
+                Bloqueo de contenido apropiado por edad y monitoreo de seguridad
               </p>
             </div>
           </div>
@@ -147,30 +147,30 @@ export default function FamiliesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Real Results for Real Families
+              Resultados Reales para Familias Reales
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Families using ByeBut see dramatic improvements in home harmony
+              Las familias que usan ByeBut ven mejoras dramáticas en la armonía del hogar
             </p>
           </div>
 
-          <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-2xl p-8 text-white">
+          <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-2xl p-8 text-white">
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
                 <div className="text-4xl font-bold mb-2">-40%</div>
-                <div className="text-green-100">Screen Time Battles</div>
+                <div className="text-green-100">Batallas por Tiempo de Pantalla</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">+35%</div>
-                <div className="text-green-100">Homework Completion</div>
+                <div className="text-green-100">Completitud de Tareas</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">-70%</div>
-                <div className="text-green-100">Family Conflicts</div>
+                <div className="text-green-100">Conflictos Familiares</div>
               </div>
               <div>
                 <div className="text-4xl font-bold mb-2">+50%</div>
-                <div className="text-green-100">Family Quality Time</div>
+                <div className="text-green-100">Tiempo de Calidad en Familia</div>
               </div>
             </div>
           </div>
@@ -182,166 +182,184 @@ export default function FamiliesPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Family-Friendly Pricing
+              Comienza con Premium 30 Días Gratis
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Pricing designed for family budgets
+              Probá todas las funciones premium sin compromiso. Al día 30, elegí tu plan o degradate al modo básico gratuito.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Basic Plan
-              </h3>
-              <p className="text-gray-600 mb-4">Up to 2 children devices</p>
-              <div className="text-4xl font-bold text-green-600 mb-4">
-                $9.99<span className="text-lg text-gray-500">/month</span>
-              </div>
-              <ul className="space-y-3 mb-6">
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Basic screen time limits
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Content filtering
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Weekly reports
-                </li>
-              </ul>
-              <Link
-                href="/contact"
-                className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
-              >
-                Start Free Trial
-              </Link>
-            </div>
-
             <div className="bg-white rounded-2xl shadow-lg p-8 border-2 border-green-500">
-              <div className="text-green-600 font-semibold mb-2">Most Popular</div>
+              <div className="text-slate-900 font-semibold mb-2">Trial Premium</div>
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Family Plan
+                Probar Premium 30 Días
               </h3>
-              <p className="text-gray-600 mb-4">Up to 4 children devices</p>
-              <div className="text-4xl font-bold text-green-600 mb-4">
-                $19.99<span className="text-lg text-gray-500">/month</span>
+              <p className="text-gray-600 mb-4">Acceso completo a todas las funciones</p>
+              <div className="text-4xl font-bold text-slate-900 mb-4">
+                Gratis
               </div>
               <ul className="space-y-3 mb-6">
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Everything in Basic
+                  Hasta 2 dispositivos de niños
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Advanced scheduling
+                  Límites de tiempo de pantalla
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Daily reports + alerts
+                  Filtrado de contenido
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Priority support
+                  Reportes semanales
+                </li>
+                <li className="flex items-center">
+                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                  App de control en el dispositivo
                 </li>
               </ul>
               <Link
                 href="/contact"
-                className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+                className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Start Free Trial
+                Probar Premium 30 Días
               </Link>
             </div>
 
             <div className="bg-white rounded-2xl shadow-lg p-8">
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Extended Family Plan
+                Plan Familiar
               </h3>
-              <p className="text-gray-600 mb-4">Up to 6 children devices</p>
-              <div className="text-4xl font-bold text-green-600 mb-4">
-                $29.99<span className="text-lg text-gray-500">/month</span>
+              <p className="text-gray-600 mb-4">Hasta 4 dispositivos de niños</p>
+              <div className="text-4xl font-bold text-slate-900 mb-4">
+                $9.99<span className="text-lg text-gray-500">/mes</span>
               </div>
               <ul className="space-y-3 mb-6">
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Everything in Family
+                  Todo en Premium Trial
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Multi-household management
+                  Programación avanzada
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Advanced analytics
+                  Reportes diarios + alertas
                 </li>
                 <li className="flex items-center">
                   <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
                   </svg>
-                  Family wellness coaching
+                  Soporte prioritario
                 </li>
               </ul>
               <Link
                 href="/contact"
                 className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
               >
-                Start Free Trial
+                Elegir Plan Familiar
               </Link>
             </div>
+
+            <div className="bg-white rounded-2xl shadow-lg p-8">
+              <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                Plan Familiar Extendido
+              </h3>
+              <p className="text-gray-600 mb-4">Hasta 6 dispositivos de niños</p>
+              <div className="text-4xl font-bold text-slate-900 mb-4">
+                $14.99<span className="text-lg text-gray-500">/mes</span>
+              </div>
+              <ul className="space-y-3 mb-6">
+                <li className="flex items-center">
+                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Todo en Familiar
+                </li>
+                <li className="flex items-center">
+                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Gestión multi-hogar
+                </li>
+                <li className="flex items-center">
+                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Análisis avanzados
+                </li>
+                <li className="flex items-center">
+                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Coaching de bienestar familiar
+                </li>
+              </ul>
+              <Link
+                href="/contact"
+                className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
+              >
+                Elegir Plan Extendido
+              </Link>
+            </div>
+          </div>
+
+          <div className="mt-8 text-center">
+            <p className="text-gray-600 text-sm">
+              Después de 30 días: si no elegís un plan, se degrada automáticamente al modo básico gratuito (1 dispositivo, funciones mínimas).
+            </p>
           </div>
         </div>
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-green-600 to-emerald-600 text-white">
+      <section className="py-20 bg-gradient-to-r from-slate-700 to-slate-800 text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
-            Ready to Create Family Harmony?
+            ¿Listo para Crear Armonía Familiar?
           </h2>
           <p className="text-xl text-white/90 mb-8">
-            Start your 14-day free trial and see the difference ByeBut can make 
-            in your family's digital habits and home atmosphere
+            Inicia tu trial Premium de 30 días y descubre la diferencia que ByeBut puede hacer 
+            en los hábitos digitales y el ambiente familiar de tu hogar
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
               href="/contact"
-              className="bg-white text-green-600 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+              className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
-              Start Free Trial
+              Probar Premium 30 Días
             </Link>
             <Link
               href="/contact"
-              className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 transition-colors"
+              className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
-              Learn More
+              Más Información
             </Link>
           </div>
         </div>
       </section>
 
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

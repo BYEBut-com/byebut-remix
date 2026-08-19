@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 import { getBlogPostBySlug, BLOG_POSTS, getRelatedBlogPosts } from "@/data/blogPosts";
 import { generateMetadata as seoGenerateMetadata } from "@/lib/seo";
 import { StructuredData } from "@/lib/structured-data";
@@ -96,7 +96,7 @@ export default async function BlogPostPage({ params }: PageProps) {
       {/* Reading progress bar */}
       <div className="fixed top-0 left-0 w-full h-1 bg-slate-100 dark:bg-slate-800 z-50">
         <div 
-          className="h-full bg-gradient-to-r from-blue-500 via-violet-500 to-emerald-500" 
+          className="h-full bg-gradient-to-r from-slate-600 to-slate-700" 
           style={{ width: "0%" }} // Will be controlled dynamically if client scripts run, fallback to static
           id="scroll-indicator"
         />
@@ -310,13 +310,13 @@ export default async function BlogPostPage({ params }: PageProps) {
           )}
 
           {/* CTA Box */}
-          <div className="mt-16 bg-gradient-to-r from-blue-600 via-violet-600 to-indigo-700 text-white rounded-3xl p-8 md:p-12 text-center relative overflow-hidden shadow-2xl">
-            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-indigo-900 to-black pointer-events-none" />
+          <div className="mt-16 bg-gradient-to-r from-slate-700 to-slate-800 text-white rounded-3xl p-8 md:p-12 text-center relative overflow-hidden shadow-2xl">
+            <div className="absolute inset-0 opacity-10 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-white via-slate-900 to-black pointer-events-none" />
             <h3 className="text-2xl md:text-3xl font-extrabold font-display mb-4 relative z-10">
               ¿Querés proteger a tu familia hoy mismo?
             </h3>
             <p className="text-slate-100 text-base md:text-lg max-w-xl mx-auto mb-8 relative z-10 font-light">
-              Descargá ByeBut y configurá alertas de seguridad basadas en IA Local-First en menos de 3 minutos. Cero registros en la nube, máxima tranquilidad.
+              Descargá ByeBut y configurá alertas de seguridad inteligentes en menos de 3 minutos. Privacidad por diseño con arquitectura híbrida flexible.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4 relative z-10">
               <Link 
@@ -371,7 +371,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         </div>
       </main>
       
-      <Footer />
+      <FooterPremium />
       
       {/* Scroll indicator controller client script */}
       <script dangerouslySetInnerHTML={{ __html: `

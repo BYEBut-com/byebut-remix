@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -20,7 +20,7 @@ export default function ContactPage() {
               <p className="text-slate-600 text-sm mb-4">
                 ¿Problemas con la aplicación? ¿Necesitas ayuda con la configuración?
               </p>
-              <a href="mailto:support@byebut.com" className="text-blue-600 hover:underline text-sm">
+              <a href="mailto:support@byebut.com" className="text-slate-700 hover:underline text-sm">
                 support@byebut.com
               </a>
             </div>
@@ -30,7 +30,7 @@ export default function ContactPage() {
               <p className="text-slate-600 text-sm mb-4">
                 Preguntas sobre funcionalidades, precios o colaboración.
               </p>
-              <a href="mailto:hello@byebut.com" className="text-blue-600 hover:underline text-sm">
+              <a href="mailto:hello@byebut.com" className="text-slate-700 hover:underline text-sm">
                 hello@byebut.com
               </a>
             </div>
@@ -40,7 +40,7 @@ export default function ContactPage() {
               <p className="text-slate-600 text-sm mb-4">
                 Solicitudes de entrevistas, artículos o cobertura mediática.
               </p>
-              <a href="mailto:press@byebut.com" className="text-blue-600 hover:underline text-sm">
+              <a href="mailto:press@byebut.com" className="text-slate-700 hover:underline text-sm">
                 press@byebut.com
               </a>
             </div>
@@ -50,13 +50,13 @@ export default function ContactPage() {
               <p className="text-slate-600 text-sm mb-4">
                 Preguntas sobre términos, privacidad o compliance.
               </p>
-              <a href="mailto:legal@byebut.com" className="text-blue-600 hover:underline text-sm">
+              <a href="mailto:legal@byebut.com" className="text-slate-700 hover:underline text-sm">
                 legal@byebut.com
               </a>
             </div>
           </div>
 
-          <div className="bg-gradient-to-br from-blue-50 to-violet-50 p-8 rounded-lg">
+          <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-8 rounded-lg">
             <h2 className="text-2xl font-bold text-slate-900 mb-4">Síguenos</h2>
             <p className="text-slate-600 mb-6">
               Mantente al día con las novedades de ByeBut en nuestras redes sociales.
@@ -64,7 +64,7 @@ export default function ContactPage() {
             <div className="flex gap-4">
               <a 
                 href="https://x.com/byebut" 
-                className="flex items-center gap-2 text-slate-700 hover:text-blue-600 transition-colors"
+                className="flex items-center gap-2 text-slate-700 hover:text-slate-700 transition-colors"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -75,7 +75,7 @@ export default function ContactPage() {
               </a>
               <a 
                 href="https://github.com/byebut" 
-                className="flex items-center gap-2 text-slate-700 hover:text-blue-600 transition-colors"
+                className="flex items-center gap-2 text-slate-700 hover:text-slate-700 transition-colors"
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -94,7 +94,7 @@ export default function ContactPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

@@ -1,10 +1,11 @@
 /**
  * ByeBut Backend - Enterprise SSO Service
  *
- * Integración SAML/OAuth enterprise para organizaciones.
- * Soporta: Azure AD, Okta, Keycloak, Google Workspace, etc.
+ * Integración OAuth enterprise para organizaciones.
+ * Soporta: Google Workspace, GitHub Enterprise, GitLab Enterprise, etc.
  *
- * Usa passport-saml para SAML y Supabase Auth para OAuth.
+ * Usa Supabase Auth para OAuth.
+ * Nota: El soporte SAML fue deshabilitado por vulnerabilidades de seguridad en passport-saml.
  */
 
 import { supabaseAdmin } from './supabaseClient.js';
@@ -13,25 +14,16 @@ import type { AuditLogEntry } from './auditLogger.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export type SSOProvider = 'azure' | 'okta' | 'keycloak' | 'google' | 'github' | 'gitlab';
+export type SSOProvider = 'google' | 'github' | 'gitlab';
 
 export interface SSOConfig {
   provider: SSOProvider;
   organizationId: string;
   enabled: boolean;
   config: {
-    // SAML config
-    entryPoint?: string; // SAML entry point URL
-    issuer?: string; // Issuer/Entity ID
-    cert?: string; // SAML certificate
-    callbackUrl?: string; // Callback URL for SAML
-    
     // OAuth config
     clientId?: string;
     clientSecret?: string;
-    domain?: string; // For Okta/Azure
-    tenantId?: string; // For Azure AD
-    issuerUrl?: string; // OIDC issuer URL
   };
 }
 
@@ -47,30 +39,6 @@ export interface SSOProviderMetadata {
 // ─── Provider Metadata ─────────────────────────────────────────────────────
 
 const PROVIDER_METADATA: Record<SSOProvider, SSOProviderMetadata> = {
-  azure: {
-    provider: 'azure',
-    name: 'Microsoft Entra ID (Azure AD)',
-    description: 'Enterprise SSO using Microsoft Entra ID',
-    type: 'saml',
-    documentationUrl: 'https://learn.microsoft.com/azure/active-directory/',
-    requiredFields: ['entryPoint', 'issuer', 'cert', 'clientId', 'clientSecret', 'tenantId'],
-  },
-  okta: {
-    provider: 'okta',
-    name: 'Okta SAML/OIDC',
-    description: 'Enterprise SSO using Okta',
-    type: 'saml',
-    documentationUrl: 'https://developer.okta.com/docs/',
-    requiredFields: ['entryPoint', 'issuer', 'cert', 'clientId', 'clientSecret', 'domain'],
-  },
-  keycloak: {
-    provider: 'keycloak',
-    name: 'Keycloak SAML/OIDC',
-    description: 'Self-hosted SSO using Keycloak',
-    type: 'saml',
-    documentationUrl: 'https://www.keycloak.org/documentation',
-    requiredFields: ['entryPoint', 'issuer', 'cert', 'clientId', 'clientSecret', 'issuerUrl'],
-  },
   google: {
     provider: 'google',
     name: 'Google Workspace',
@@ -244,57 +212,18 @@ export async function generateSSOLoginURL(
 
     const metadata = PROVIDER_METADATA[ssoConfig.provider];
 
-    if (metadata.type === 'oauth') {
-      // Use Supabase Auth OAuth
-      const supabaseUrl = process.env.SUPABASE_URL || '';
-      const oauthUrl = `${supabaseUrl}/auth/v1/authorize?provider=${ssoConfig.provider}&redirect_to=${encodeURIComponent(redirectUrl)}&skip_http_redirect=true`;
-      
-      return { success: true, url: oauthUrl };
-    } else {
-      // SAML - Generate SAML request URL
-      // This would use passport-saml to generate the SAML request
-      // For now, return the entry point
-      return { 
-        success: true, 
-        url: ssoConfig.config.entryPoint 
-      };
-    }
+    // Use Supabase Auth OAuth
+    const supabaseUrl = process.env.SUPABASE_URL || '';
+    const oauthUrl = `${supabaseUrl}/auth/v1/authorize?provider=${ssoConfig.provider}&redirect_to=${encodeURIComponent(redirectUrl)}&skip_http_redirect=true`;
+    
+    return { success: true, url: oauthUrl };
   } catch (error: any) {
     console.error('[EnterpriseSSO] Error generating SSO login URL:', error);
     return { success: false, error: error.message || 'Failed to generate SSO login URL' };
   }
 }
 
-/**
- * Handle SAML assertion (SAML response from IdP)
- */
-export async function handleSAMLAssertion(
-  organizationId: string,
-  samlResponse: string,
-  auditContext?: { ipAddress?: string; userAgent?: string }
-): Promise<{ success: boolean; userId?: string; error?: string }> {
-  try {
-    const ssoConfig = await getSSOConfig(organizationId);
 
-    if (!ssoConfig || !ssoConfig.enabled) {
-      return { success: false, error: 'SSO not configured for this organization' };
-    }
-
-    // TODO: Implement SAML assertion validation using passport-saml
-    // This would:
-    // 1. Validate the SAML response
-    // 2. Extract user attributes (email, name, etc.)
-    // 3. Create or update user in Supabase
-    // 4. Add user to organization
-    // 5. Return session token
-
-    console.log('[EnterpriseSSO] SAML assertion handling not fully implemented yet');
-    return { success: false, error: 'SAML assertion handling not implemented' };
-  } catch (error: any) {
-    console.error('[EnterpriseSSO] Error handling SAML assertion:', error);
-    return { success: false, error: error.message || 'Failed to handle SAML assertion' };
-  }
-}
 
 // ─── Provider Metadata ─────────────────────────────────────────────────────
 
@@ -346,7 +275,6 @@ export default {
   getSSOConfig,
   disableSSO,
   generateSSOLoginURL,
-  handleSAMLAssertion,
   getAllProviderMetadata,
   getProviderMetadata,
   authenticateWithLDAP,

@@ -1,3 +1,4 @@
+// LEGACY / UNUSED — no importar en pages; candidato a archive
 "use client";
 
 import { useState } from "react";
@@ -49,7 +50,7 @@ const CONTEXTS: ContextType[] = [
     description: "Gestión de laptops corporativas en ambientes de trabajo remoto. Cierre automático de jornada y bloques de concentración profunda para equipos distribuidos.",
     icon: UserCheck,
     color: "emerald",
-    gradient: "from-emerald-500/20 to-teal-600/10",
+    gradient: "from-emerald-500/20 to-blue-600/10",
     stat1: { value: "2 Horas", label: "Tiempo diario recuperado" },
     stat2: { value: "Auto", label: "Cierre de jornada" },
     stat3: { value: "100%", label: "Compliance" },
@@ -63,8 +64,8 @@ const CONTEXTS: ContextType[] = [
     subheadline: "Participación plena y decisiones más rápidas.",
     description: "Políticas de uso de tecnología en reuniones corporativas. Bloqueo de sitios de distracción durante sesiones importantes y seguimiento de productividad de reuniones.",
     icon: Building2,
-    color: "purple",
-    gradient: "from-purple-500/20 to-violet-600/10",
+    color: "violet",
+    gradient: "from-violet-500/20 to-blue-600/10",
     stat1: { value: "50%", label: "Más eficiencia" },
     stat2: { value: "100%", label: "Participación activa" },
     stat3: { value: "Políticas", label: "Automáticas" },
@@ -78,8 +79,8 @@ const CONTEXTS: ContextType[] = [
     subheadline: "Mejora calidad de servicio reduciendo distracciones.",
     description: "Gestión de dispositivos en call centers. Monitoreo productivo no invasivo y mejoras en tiempos de respuesta y satisfacción del cliente.",
     icon: Building2,
-    color: "orange",
-    gradient: "from-orange-500/20 to-pink-600/10",
+    color: "violet",
+    gradient: "from-violet-500/20 to-blue-600/10",
     stat1: { value: "+30%", label: "Calidad CSAT" },
     stat2: { value: "Real-time", label: "Monitoreo" },
     stat3: { value: "No invasivo", label: "Privacidad" },
@@ -94,7 +95,7 @@ const CONTEXTS: ContextType[] = [
     description: "Gestión de dispositivos corporativos desde RRHH. Métricas de bienestar digital y programas de desconexión para prevenir burnout.",
     icon: Building2,
     color: "blue",
-    gradient: "from-blue-500/20 to-cyan-600/10",
+    gradient: "from-blue-500/20 to-violet-600/10",
     stat1: { value: "25%", label: "Menos burnout" },
     stat2: { value: "Dashboard", label: "De bienestar" },
     stat3: { value: "Proactivo", label: "Alertas" },
@@ -109,7 +110,7 @@ const CONTEXTS: ContextType[] = [
     description: "Permite a los docentes activar el Modo Clase en Chromebooks y tablets de la institución. Los alumnos se concentran en la materia activa sin distracciones web.",
     icon: GraduationCap,
     color: "emerald",
-    gradient: "from-emerald-500/20 to-teal-600/10",
+    gradient: "from-emerald-500/20 to-blue-600/10",
     stat1: { value: "1 Clic", label: "Modo Clase activo" },
     stat2: { value: "95%", label: "Atención en el aula" },
     stat3: { value: "30 Días", label: "Prueba sin costo" },
@@ -123,8 +124,8 @@ const CONTEXTS: ContextType[] = [
     subheadline: "Límites saludables acordados en familia. Sin discusiones, con confianza.",
     description: "Establece horarios saludables y descansos nocturnos por mutuo acuerdo con registro rápido en 30 segundos. Sin espionaje de fotos ni mensajes, con gamificación positiva.",
     icon: Home,
-    color: "orange",
-    gradient: "from-orange-500/20 to-pink-600/10",
+    color: "violet",
+    gradient: "from-violet-500/20 to-blue-600/10",
     stat1: { value: "7 Días", label: "Primeros hábitos logrados" },
     stat2: { value: "30s", label: "Registro Google/Apple" },
     stat3: { value: "Gamificado", label: "Medallas y logros" },
@@ -184,7 +185,7 @@ export function Hero() {
         <ScrollReveal direction="up" delay={0}>
           <div className="flex flex-col items-center mb-8">
             <span className="text-xs uppercase tracking-widest text-slate-400 font-bold mb-3 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
               ¿Para qué entorno necesitas ByeBut?
             </span>
             <div className="flex flex-wrap justify-center gap-2 p-1.5 bg-slate-900/90 border border-slate-800 rounded-2xl backdrop-blur-md shadow-2xl">
@@ -257,7 +258,7 @@ export function Hero() {
                     onClick={handleAuthClick}
                     className="px-8 py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg hover:shadow-blue-500/25 hover:scale-105 flex items-center gap-2 cursor-pointer"
                   >
-                    <Zap className="w-4 h-4 text-amber-300" />
+                    <Zap className="w-4 h-4 text-emerald-300" />
                     <span>Comenzar gratis en 30 segundos</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
@@ -350,7 +351,7 @@ export function Hero() {
                         <span>🔥 14 días consecutivos</span>
                       </p>
                     </div>
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-xl bg-violet-500/10 text-violet-400 border border-violet-500/20">
                       Nivel 5
                     </span>
                   </div>

@@ -1,3 +1,5 @@
+// LEGACY / UNUSED — no importar en pages; candidato a archive
+
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 
 const testimonials = [

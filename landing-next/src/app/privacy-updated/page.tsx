@@ -58,14 +58,14 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-xl font-semibold text-gray-900">4. Data Storage and Security</h2>
             <p className="text-gray-700">
-              <strong>Local-First Architecture:</strong> Your data is primarily stored on your devices.
+              <strong>Hybrid Architecture:</strong> We offer cloud-first mode for families and on-prem/local-first mode for institutions requiring data sovereignty.
             </p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
               <li>End-to-end encryption for all data in transit</li>
               <li>AES-256 encryption for data at rest</li>
               <li>You control your encryption keys</li>
-              <li>Local-First option for maximum data sovereignty</li>
-              <li>Cloud option with enterprise-grade security</li>
+              <li>On-prem option for maximum data sovereignty (institutions)</li>
+              <li>Cloud option with enterprise-grade security (families/business)</li>
             </ul>
           </section>
 

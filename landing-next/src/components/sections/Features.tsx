@@ -45,7 +45,7 @@ const features = [
   },
   {
     icon: (
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-10 h-10 text-amber-500" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="w-10 h-10 text-violet-500" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
       </svg>
     ),
@@ -54,7 +54,7 @@ const features = [
       { label: "Motivación positiva", desc: "Rachas de constancia, medallas colectivas y puntos de bienestar que convierten los hábitos en logros alcanzables." },
       { label: "Inspiración universal", desc: "Funciona igual de bien para colaboradores, estudiantes o integrantes de una familia." },
     ],
-    accent: "amber",
+    accent: "violet",
   },
 ];
 

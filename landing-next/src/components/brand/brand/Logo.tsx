@@ -30,15 +30,15 @@ const Logo: React.FC<LogoProps> = ({
   const isDarkOrWhite = theme === 'dark' || theme === 'white';
   const textColor = theme === 'mono' 
     ? (isDarkOrWhite ? '#FFFFFF' : '#000000') 
-    : (theme === 'white' ? '#FFFFFF' : theme === 'dark' ? '#FFFFFF' : '#1b859d');
+    : (theme === 'white' ? '#FFFFFF' : theme === 'dark' ? '#FFFFFF' : '#3B82F6');
 
   const squircleFill = theme === 'mono'
     ? '#000000'
-    : 'url(#logoTealBgComp)';
+    : 'url(#logoBlueBgComp)';
 
   const arrowFill = theme === 'mono'
     ? '#000000'
-    : 'url(#logoOrangeArrowComp)';
+    : 'url(#logoVioletArrowComp)';
 
   // Render App Icon / Standalone Icon
   if (variant === 'icon' || variant === 'app-icon') {
@@ -58,13 +58,13 @@ const Logo: React.FC<LogoProps> = ({
         aria-label={ariaLabel}
       >
         <defs>
-          <linearGradient id="logoTealBgComp" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#1b859d" />
-            <stop offset="100%" stopColor="#13697d" />
+          <linearGradient id="logoBlueBgComp" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#3B82F6" />
+            <stop offset="100%" stopColor="#2563EB" />
           </linearGradient>
-          <linearGradient id="logoOrangeArrowComp" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#ff8a00" />
-            <stop offset="100%" stopColor="#e65100" />
+          <linearGradient id="logoVioletArrowComp" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#8B5CF6" />
+            <stop offset="100%" stopColor="#7C3AED" />
           </linearGradient>
           <filter id="arrowShadowComp" x="-20%" y="-20%" width="150%" height="150%" filterUnits="userSpaceOnUse">
             <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" flood-color="#0a2540" flood-opacity="0.3" />
@@ -111,13 +111,13 @@ const Logo: React.FC<LogoProps> = ({
           className="transition-transform duration-300 group-hover:scale-105 rounded-[24%]"
         >
           <defs>
-            <linearGradient id="logoTealBgCompS" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#1b859d" />
-              <stop offset="100%" stopColor="#13697d" />
+            <linearGradient id="logoBlueBgCompS" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#3B82F6" />
+              <stop offset="100%" stopColor="#2563EB" />
             </linearGradient>
-            <linearGradient id="logoOrangeArrowCompS" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#ff8a00" />
-              <stop offset="100%" stopColor="#e65100" />
+            <linearGradient id="logoVioletArrowCompS" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#8B5CF6" />
+              <stop offset="100%" stopColor="#7C3AED" />
             </linearGradient>
             <filter id="arrowShadowCompS" x="-20%" y="-20%" width="150%" height="150%" filterUnits="userSpaceOnUse">
               <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" flood-color="#0a2540" flood-opacity="0.3" />
@@ -182,13 +182,13 @@ const Logo: React.FC<LogoProps> = ({
           style={{ width: `${pixelSize}px`, height: `${pixelSize}px` }}
         >
           <defs>
-            <linearGradient id="logoTealBgCompH" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#1b859d" />
-              <stop offset="100%" stopColor="#13697d" />
+            <linearGradient id="logoBlueBgCompH" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#3B82F6" />
+              <stop offset="100%" stopColor="#2563EB" />
             </linearGradient>
-            <linearGradient id="logoOrangeArrowCompH" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#ff8a00" />
-              <stop offset="100%" stopColor="#e65100" />
+            <linearGradient id="logoVioletArrowCompH" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#8B5CF6" />
+              <stop offset="100%" stopColor="#7C3AED" />
             </linearGradient>
             <filter id="arrowShadowCompH" x="-20%" y="-20%" width="150%" height="150%" filterUnits="userSpaceOnUse">
               <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" floodColor="#0a2540" floodOpacity="0.3" />

@@ -20,7 +20,7 @@ const buttonVariants = cva(
           "bg-slate-800 text-white hover:bg-slate-700 border border-slate-700",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        glow: "bg-gradient-to-r from-teal-500 to-emerald-500 text-white hover:from-teal-600 hover:to-emerald-600 shadow-lg shadow-teal-500/20",
+        glow: "bg-gradient-to-r from-blue-500 to-violet-500 text-white hover:from-blue-600 hover:to-violet-600 shadow-lg shadow-blue-500/20",
       },
       size: {
         default: "h-10 px-4 py-2",

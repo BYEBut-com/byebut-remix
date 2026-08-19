@@ -1,5 +1,5 @@
 import { Header } from "@/components/sections/Header";
-import { Footer } from "@/components/sections/Footer";
+import { FooterPremium } from "@/components/sections/FooterPremium";
 
 export const dynamic = 'force-static';
 
@@ -15,9 +15,9 @@ export default function CommunicationsPolicyPage() {
           </p>
           
           <div className="prose prose-slate max-w-none">
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Enfoque Local-First</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Enfoque de Comunicaciones</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Gracias a nuestra arquitectura Local-First, ByeBut minimiza las comunicaciones externas. La mayoría de las notificaciones ocurren localmente en tu dispositivo. Solo enviamos comunicaciones externas cuando tú lo solicitas explícitamente.
+              ByeBut minimiza las comunicaciones externas según el modo de operación. En modo cloud-first, las notificaciones relevantes se envían según las preferencias del usuario. En modo on-prem, las comunicaciones se gestionan según la configuración de la infraestructura del cliente. El agente en el dispositivo aplica reglas localmente sin depender exclusivamente de conectividad.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Tipos de Comunicaciones</h2>
@@ -144,7 +144,7 @@ export default function CommunicationsPolicyPage() {
           </div>
         </div>
       </div>
-      <Footer />
+      <FooterPremium />
     </main>
   );
 }

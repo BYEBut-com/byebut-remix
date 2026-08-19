@@ -2,9 +2,7 @@
 # This configures the main backend service
 
 [build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
-dockerContext = "."
+builder = "NIXPACKS"
 
 [deploy]
 healthcheckPath = "/health"

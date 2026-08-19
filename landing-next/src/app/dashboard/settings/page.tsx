@@ -80,26 +80,44 @@ export default function SettingsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-slate-900">Notificaciones por email</p>
+                <Label htmlFor="emailNotifications" className="font-medium text-slate-900">Notificaciones por email</Label>
                 <p className="text-sm text-slate-500">Recibe actualizaciones sobre tus dispositivos</p>
               </div>
-              <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
+              <input 
+                type="checkbox" 
+                id="emailNotifications"
+                name="emailNotifications"
+                defaultChecked 
+                className="w-5 h-5 rounded" 
+              />
             </div>
             
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-slate-900">Alertas de conectividad</p>
+                <Label htmlFor="connectivityAlerts" className="font-medium text-slate-900">Alertas de conectividad</Label>
                 <p className="text-sm text-slate-500">Notificaciones cuando un dispositivo se desconecta</p>
               </div>
-              <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
+              <input 
+                type="checkbox" 
+                id="connectivityAlerts"
+                name="connectivityAlerts"
+                defaultChecked 
+                className="w-5 h-5 rounded" 
+              />
             </div>
             
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-slate-900">Alertas de tiempo de pantalla</p>
+                <Label htmlFor="screenTimeAlerts" className="font-medium text-slate-900">Alertas de tiempo de pantalla</Label>
                 <p className="text-sm text-slate-500">Notificaciones cuando se alcanza el límite</p>
               </div>
-              <input type="checkbox" defaultChecked className="w-5 h-5 rounded" />
+              <input 
+                type="checkbox" 
+                id="screenTimeAlerts"
+                name="screenTimeAlerts"
+                defaultChecked 
+                className="w-5 h-5 rounded" 
+              />
             </div>
           </div>
         </div>
