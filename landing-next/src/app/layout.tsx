@@ -3,6 +3,7 @@ import "./globals.css";
 import { siteMetadata } from "@/lib/metadata";
 import { viewport } from "./viewport";
 import { Analytics } from "@/components/Analytics";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -30,6 +31,7 @@ export default function RootLayout({
           <ErrorBoundary>
             <ReactQueryProvider>
               <Analytics />
+              <SpeedInsights />
               {children}
             </ReactQueryProvider>
           </ErrorBoundary>

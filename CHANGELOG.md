@@ -27,6 +27,22 @@ Versionado: [Semantic Versioning](https://semver.org/).
 - Publicación SDK en npm
 
 ### Added
+- **Performance Monitoring:** Integración Vercel Speed Insights (19 Aug 2026)
+  - Agregado `@vercel/speed-insights@^2.0.0` en `landing-next/package.json`
+  - Importación y uso de `<SpeedInsights />` en `landing-next/src/app/layout.tsx`
+  - Métricas RUM: FCP, LCP, CLS, TTFB, INP
+  - Datos directamente a Vercel sin pasar por servidores propios
+  - Compliance: GDPR, CCPA, COPPA garantizados
+  - Documentación: `docs/INTEGRACION_SPEED_INSIGHTS.md`
+
+### Fixed
+- **Deploy URLs:** Corregidas referencias a URLs de Vercel (19 Aug 2026)
+  - Proyecto correcto: `byebut-remix` (NO `landing-next`)
+  - URL principal: `https://www.byebut.com`
+  - URL Vercel: `https://byebut-remix.vercel.app`
+  - Actualizado webhook Mercado Pago: `https://www.byebut.com/api/mercado-pago/webhook`
+  - Documentación: `docs/URLS_CORRECTAS_DEPLOY.md`
+
 - **COPPA/GDPR Compliance:** birthDate OBLIGATORIO en registro `/api/auth/register` (17 Aug 2026)
   - Validación de edad mínima 13 años (COPPA)
   - Detección automática de menores (13-17 años)

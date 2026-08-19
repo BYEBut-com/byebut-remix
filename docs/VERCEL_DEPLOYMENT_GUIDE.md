@@ -349,3 +349,36 @@ vercel rollback
 **Tiempo total:** ~15 minutos de setup inicial
 
 Tu proyecto estará desplegado como una "pieza de joyería" en Vercel con el stack más profesional posible. 🚀
+## 📊 Performance Monitoring con Vercel Speed Insights
+
+### Implementación (19 Ago 2026)
+- **Paquete**: `@vercel/speed-insights@^2.0.0`
+- **Ubicación**: `landing-next/src/app/layout.tsx`
+- **Estado**: ✅ Activo y recopilando métricas
+
+### Métricas Recopiladas
+| Métrica | Descripción | Target |
+|---------|-------------|--------|
+| FCP | First Contentful Paint | < 1.8s |
+| LCP | Largest Contentful Paint | < 2.5s |
+| CLS | Cumulative Layout Shift | < 0.1 |
+| TTFB | Time to First Byte | < 600ms |
+| INP | Input Next Paint | < 200ms |
+
+### Acceso a Datos
+1. Ir a [Vercel Dashboard](https://vercel.com/dashboard)
+2. Seleccionar proyecto **ByeBut Remix**
+3. Navegar a **Performance** → **Speed Insights**
+
+### Privacidad y Compliance
+- ✅ GDPR: Datos procesados en UE
+- ✅ CCPA: No se recopilan datos personales
+- ✅ COPPA: No se recopilan datos de menores de 13 años
+- ✅ LocalFirst: Datos directamente a Vercel, sin nuestros servidores
+
+### Más Info
+Ver [docs/integrations/02-speed-insights.md](integrations/02-speed-insights.md) para documentación completa.
+
+---
+
+## 🔄 Rollback Plan
