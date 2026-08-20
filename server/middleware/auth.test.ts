@@ -75,7 +75,7 @@ describe('Auth Middleware', () => {
       expect(mockRes.json).toHaveBeenCalledWith(
         expect.objectContaining({
           error: 'UNAUTHORIZED',
-          message: expect.stringContaining('Missing or invalid Authorization header'),
+          message: expect.stringContaining('Missing credentials'),
         })
       );
     });
