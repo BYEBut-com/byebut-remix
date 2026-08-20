@@ -8,10 +8,10 @@ WORKDIR /app
 RUN apk add --no-cache wget
 
 # Copy package files
-COPY package*.json ./
+COPY package*.json package-lock.json ./
 
 # Install all dependencies (include tsx for runtime)
-RUN npm ci
+RUN npm install
 
 # Copy server files
 COPY server ./server
