@@ -7,6 +7,4 @@ cmd = "node --import tsx server/index.ts"
 [variables]
 NODE_ENV = "production"
 PORT = "3002"
-
-[static]
-# No static assets needed for backend
+NPM_CONFIG_PRODUCTION = "false"
