@@ -59,6 +59,9 @@ export async function cancelPayment(paymentId: string) {
 
 /**
  * Reembolso total de un pago
+ * Implementación usando REST API directa (bypass SDK limitation)
+ * 
+ * @see https://www.mercadopago.com/developers/en/reference/chargebacks/_payments_id_refunds/post
  */
 export async function refundPayment(paymentId: string) {
   if (FORCE_SIMULATION) {
@@ -72,8 +75,31 @@ export async function refundPayment(paymentId: string) {
   }
 
   try {
-    // Refund functionality not available in current SDK version
-    throw new Error('Refund functionality not available in current SDK version');
+    // Use REST API directly since SDK doesn't support refunds
+    const response = await fetch(
+      `https://api.mercadopago.com/v1/payments/${paymentId}/refunds`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${mpAccessToken}`,
+          'Content-Type': 'application/json',
+        },
+        // Empty body for full refund
+        body: JSON.stringify({}),
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        `Mercado Pago API error: ${response.status} - ${JSON.stringify(errorData)}`
+      );
+    }
+
+    const refundData = await response.json();
+    console.log('[MercadoPago] Payment refunded successfully:', paymentId);
+    
+    return refundData;
   } catch (error) {
     console.error('[MercadoPago] Error refunding payment:', error);
     throw new Error(
@@ -84,6 +110,13 @@ export async function refundPayment(paymentId: string) {
 
 /**
  * Reembolso parcial de un pago
+ * Implementación usando REST API directa (bypass SDK limitation)
+ * 
+ * @param paymentId - ID del pago a reembolsar
+ * @param amount - Monto a reembolsar (debe ser menor al monto total)
+ * @param reason - Razón del reembolso (opcional)
+ * 
+ * @see https://www.mercadopago.com/developers/en/reference/chargebacks/_payments_id_refunds/post
  */
 export async function partialRefundPayment(
   paymentId: string,
@@ -102,8 +135,44 @@ export async function partialRefundPayment(
   }
 
   try {
-    // Refund functionality not available in current SDK version
-    throw new Error('Refund functionality not available in current SDK version');
+    // Validate amount is positive
+    if (amount <= 0) {
+      throw new Error('Refund amount must be positive');
+    }
+
+    // Use REST API directly since SDK doesn't support refunds
+    const requestBody: { amount: number; metadata?: { reason?: string } } = {
+      amount,
+    };
+
+    // Add metadata if reason provided
+    if (reason) {
+      requestBody.metadata = { reason };
+    }
+
+    const response = await fetch(
+      `https://api.mercadopago.com/v1/payments/${paymentId}/refunds`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${mpAccessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      }
+    );
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(
+        `Mercado Pago API error: ${response.status} - ${JSON.stringify(errorData)}`
+      );
+    }
+
+    const refundData = await response.json();
+    console.log('[MercadoPago] Partial refund processed successfully:', paymentId, amount);
+    
+    return refundData;
   } catch (error) {
     console.error('[MercadoPago] Error processing partial refund:', error);
     throw new Error(

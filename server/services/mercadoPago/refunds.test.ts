@@ -102,8 +102,34 @@ describe('MercadoPago Refunds Module', () => {
       });
     });
 
-    it('should throw error when not in simulation mode (SDK limitation)', async () => {
-      await expect(refundPayment('123456789')).rejects.toThrow('Refund functionality not available');
+    it('should process full refund using REST API when not in simulation mode', async () => {
+      const mockRefundResponse = {
+        id: 'refund-123',
+        payment_id: '123456789',
+        amount: 100,
+        status: 'approved',
+        date_created: '2026-08-19T00:00:00.000Z',
+      };
+
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockRefundResponse,
+      });
+
+      const result = await refundPayment('123456789');
+
+      expect(result).toEqual(mockRefundResponse);
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://api.mercadopago.com/v1/payments/123456789/refunds',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            'Authorization': 'Bearer test-token',
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify({}),
+        })
+      );
     });
   });
 
@@ -138,8 +164,34 @@ describe('MercadoPago Refunds Module', () => {
       expect(result.reason).toBe('Partial refund');
     });
 
-    it('should throw error when not in simulation mode (SDK limitation)', async () => {
-      await expect(partialRefundPayment('123456789', 50)).rejects.toThrow('Refund functionality not available');
+    it('should process partial refund using REST API when not in simulation mode', async () => {
+      const mockRefundResponse = {
+        id: 'refund-456',
+        payment_id: '123456789',
+        amount: 50,
+        status: 'approved',
+        date_created: '2026-08-19T00:00:00.000Z',
+      };
+
+      (global.fetch as any).mockResolvedValueOnce({
+        ok: true,
+        json: async () => mockRefundResponse,
+      });
+
+      const result = await partialRefundPayment('123456789', 50);
+
+      expect(result).toEqual(mockRefundResponse);
+      expect(global.fetch).toHaveBeenCalledWith(
+        'https://api.mercadopago.com/v1/payments/123456789/refunds',
+        expect.objectContaining({
+          method: 'POST',
+          headers: expect.objectContaining({
+            'Authorization': 'Bearer test-token',
+            'Content-Type': 'application/json',
+          }),
+          body: JSON.stringify({ amount: 50 }),
+        })
+      );
     });
   });
 

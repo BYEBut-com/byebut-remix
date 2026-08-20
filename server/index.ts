@@ -107,6 +107,10 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// ─── Cookies (httpOnly session tokens) ──────────────────────────────────────
+import cookieParser from 'cookie-parser';
+app.use(cookieParser());
+
 // ─── Monitoring middlewares ───────────────────────────────────────────────
 app.use(requestLogger);
 app.use(metricsCollector);
@@ -114,6 +118,7 @@ app.use(errorTracker);
 
 // ─── Health checks ─────────────────────────────────────────────────────────
 app.get('/health', healthCheck);
+app.get('/salud', healthCheck); // Alias para Railway health check (español)
 
 // Initialize Rust bridge
 export const rustBridge = new RustSidecarBridge(RUST_SIDECAR_URL, {

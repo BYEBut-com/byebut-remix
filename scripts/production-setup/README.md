@@ -48,7 +48,52 @@ npx ts-node scripts/production-setup/supabase-setup.ts
 - `.env.supabase.production` - Variables de Supabase
 - `SUPABASE_SETUP_INSTRUCTIONS.md` - Instrucciones detalladas
 
-### 3. `validate-production.ts`
+### 3. `verify-mercadopago-credentials.ts` ⭐ NUEVO
+Verifica credenciales de Mercado Pago sin modificar nada.
+
+**Qué hace:**
+- Valida formato de credenciales (APP_USR- vs TEST-)
+- Verifica conectividad con API de Mercado Pago
+- Valida webhook secret configurado
+- Verifica FORCE_SIMULATION_MODE correcto
+
+**Uso:**
+```bash
+node --import tsx scripts/production-setup/verify-mercadopago-credentials.ts
+```
+
+**Output:**
+- Reporte en consola con validación completa
+- Exit code 0 si todo OK, 1 si hay errores
+
+---
+
+### 4. `configure-webhook-secret.ts` ⭐ NUEVO
+Configuración interactiva y segura del webhook secret de Mercado Pago.
+
+**Qué hace:**
+- Guía paso a paso para obtener el secret del dashboard
+- Valida formato del secret
+- Actualiza `.env.railway.production`
+- Genera comandos para Railway CLI
+- Verifica la configuración
+
+**Uso:**
+```bash
+node --import tsx scripts/production-setup/configure-webhook-secret.ts
+```
+
+**Requisitos:**
+- Webhook configurado en dashboard de Mercado Pago
+- Webhook Secret copiado del dashboard
+
+**Output:**
+- `.env.railway.production` actualizado
+- Comandos para Railway CLI
+
+---
+
+### 5. `validate-production.ts`
 Valida que todo está configurado correctamente para producción.
 
 **Qué hace:**
