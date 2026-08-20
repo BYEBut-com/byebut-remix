@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { config } from 'dotenv';
 import { createClient } from '@supabase/supabase-js';
+import { getSecureSupabaseConfig, validateEnvironment } from './secure-config.js';
 
 // Cargar variables de entorno desde .env
 config({ path: join(dirname(fileURLToPath(import.meta.url)), '../../.env') });
@@ -15,24 +16,15 @@ config({ path: join(dirname(fileURLToPath(import.meta.url)), '../../.env') });
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// SECURITY: All credentials from environment variables (Railway secrets)
-const supabaseUrl = process.env.SUPABASE_URL || 'https://mkshoaosrtjhsxvwskxe.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-if (!supabaseKey) {
-  console.error('❌ ERROR: SUPABASE_SERVICE_ROLE_KEY environment variable is required');
-  console.error('❌ Por favor, configura esta variable de entorno en Railway o en tu terminal');
-  console.error('💡 Puedes obtenerla desde: https://app.supabase.com → Settings → API → service_role');
-  process.exit(1);
-}
-
-const supabaseKeyFinal = supabaseKey; // TypeScript non-null assertion
+// Validar entorno y obtener configuración segura
+validateEnvironment();
+const { supabaseUrl, supabaseKey } = getSecureSupabaseConfig();
 
 console.log('✅ Credenciales cargadas correctamente');
 console.log('🔗 Supabase URL:', supabaseUrl);
 
 // Crear cliente de Supabase con service role key
-const supabase = createClient(supabaseUrl, supabaseKeyFinal);
+const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function executeSQLScript(scriptPath: string, phaseName: string) {
   console.log(`\n🚀 Ejecutando ${phaseName}...`);

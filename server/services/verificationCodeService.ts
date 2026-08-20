@@ -12,9 +12,10 @@
 
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
+import { getSecureSupabaseConfig } from '../scripts/secure-config.js';
 
-const supabaseUrl = process.env.SUPABASE_URL || 'https://test.supabase.co';
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-key';
+// Obtener configuración segura
+const { supabaseUrl, supabaseKey: supabaseServiceKey } = getSecureSupabaseConfig();
 
 // Only create client if URLs are properly configured
 const supabase = (supabaseUrl && supabaseServiceKey)

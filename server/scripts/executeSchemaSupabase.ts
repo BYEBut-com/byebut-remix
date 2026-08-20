@@ -6,17 +6,14 @@
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
+import { getSecureSupabaseConfig, validateEnvironment } from './secure-config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
-// SECURITY: All credentials from environment variables (Railway secrets)
-// NEVER hardcode secrets in code
-const supabaseUrl = process.env.SUPABASE_URL || 'https://mkshoaosrtjhsxvwskxe.supabase.co';
-const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-if (!supabaseKey) {
-  throw new Error('SUPABASE_SERVICE_ROLE_KEY environment variable is required (set in Railway secrets)');
-}
+// Validar entorno y obtener configuración segura
+validateEnvironment();
+const { supabaseUrl, supabaseKey } = getSecureSupabaseConfig();
 
 async function executeSchema() {
   console.log('🌍 Ejecutando Carbon Engine Schema en Supabase...');

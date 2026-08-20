@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { Header } from '@/components/sections/Header';
 import { FooterPremium } from '@/components/sections/FooterPremium';
+import { TrustBuilders } from '@/components/sections/TrustBuilders';
+import { SocialProofReal } from '@/components/sections/SocialProofReal';
+import { GRADIENTS, SPACING } from '@/lib/design-constants';
 
 export const dynamic = 'force-static';
 
@@ -10,7 +13,7 @@ export default function EnterprisePage() {
       <Header />
       
       {/* Hero Section */}
-      <section className="bg-gradient-to-r from-slate-700 to-slate-800 text-white py-20">
+      <section className={`bg-gradient-to-br ${GRADIENTS.enterprise.hero} text-white ${SPACING.hero}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
@@ -33,7 +36,7 @@ export default function EnterprisePage() {
       </section>
 
       {/* Problem Section */}
-      <section className="py-20 bg-white">
+      <section className={`${SPACING.section} bg-white`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -80,7 +83,7 @@ export default function EnterprisePage() {
       </section>
 
       {/* Solution Section */}
-      <section className="py-20 bg-gray-50">
+      <section className={`${SPACING.section} bg-gray-50`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -137,7 +140,7 @@ export default function EnterprisePage() {
       </section>
 
       {/* Results Section */}
-      <section className="py-20 bg-white">
+      <section className={`${SPACING.section} bg-white`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -148,7 +151,7 @@ export default function EnterprisePage() {
             </p>
           </div>
 
-          <div className="bg-gradient-to-r from-slate-700 to-slate-800 rounded-2xl p-8 text-white">
+          <div className={`bg-gradient-to-r ${GRADIENTS.enterprise.hero} rounded-2xl p-8 text-white`}>
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
                 <div className="text-4xl font-bold mb-2">+55%</div>
@@ -172,7 +175,7 @@ export default function EnterprisePage() {
       </section>
 
       {/* Architecture Section */}
-      <section className="py-20 bg-gray-50">
+      <section className={`${SPACING.section} bg-gray-50`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -258,7 +261,7 @@ export default function EnterprisePage() {
       </section>
 
       {/* Pricing Section */}
-      <section className="py-20 bg-gray-50">
+      <section className={`${SPACING.section} bg-gray-50`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
@@ -394,8 +397,12 @@ export default function EnterprisePage() {
         </div>
       </section>
 
+      {/* Trust + Social Proof Section */}
+      <TrustBuilders segment="enterprise" />
+      <SocialProofReal segment="enterprise" />
+
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-slate-700 to-slate-800 text-white">
+      <section className={`${SPACING.section} bg-gradient-to-r ${GRADIENTS.enterprise.hero} text-white`}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl font-bold mb-4">
             ¿Listo para Transformar la Productividad de tu Equipo?

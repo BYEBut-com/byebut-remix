@@ -44,22 +44,35 @@ declare global {
  * router.get('/protected', requireAuth, handler);
  * ```
  */
+/**
+ * Extrae el token de sesión del header Authorization o de la httpOnly cookie.
+ * La cookie es el mecanismo principal (XSS-safe); el header queda para
+ * clientes no-browser (device agents, tests).
+ */
+function extractSessionToken(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    return authHeader.slice(7);
+  }
+  const cookieToken = (req as Request & { cookies?: Record<string, string> }).cookies?.['byebut_session'];
+  return cookieToken || null;
+}
+
 export async function requireAuth(
   req: Request,
   res: Response,
   next: NextFunction
 ): Promise<void> {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    const token = extractSessionToken(req);
+    if (!token) {
       res.status(401).json({
         error: 'UNAUTHORIZED',
-        message: 'Missing or invalid Authorization header. Use: Bearer <token>',
+        message: 'Missing credentials. Provide Authorization: Bearer <token> or the byebut_session cookie.',
       });
       return;
     }
 
-    const token = authHeader.slice(7);
     const user = await verifySupabaseToken(token);
 
     if (!user) {
@@ -99,9 +112,8 @@ export async function optionalAuth(
   next: NextFunction
 ): Promise<void> {
   try {
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.slice(7);
+    const token = extractSessionToken(req);
+    if (token) {
       const user = await verifySupabaseToken(token);
       if (user) {
         req.user = {

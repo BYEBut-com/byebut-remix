@@ -1,11 +1,13 @@
-import Link from 'next/link';
-import { Check } from 'lucide-react';
+'use client';
+
+import { PricingCard, type PricingCardProps } from '../ui/PricingCard';
 
 // Pricing simple y transparente para cada segmento
 const pricing = {
   families: {
     title: 'Pricing para Familias',
     subtitle: 'Precios simples, sin sorpresas. Lo que ves es lo que pagas.',
+    gradient: 'emerald' as const,
     plans: [
       {
         name: 'Free forever',
@@ -57,6 +59,7 @@ const pricing = {
   schools: {
     title: 'Pricing para Escuelas',
     subtitle: 'Precios por alumno. Piloto gratis para probar.',
+    gradient: 'purple' as const,
     plans: [
       {
         name: 'Piloto Gratis',
@@ -108,6 +111,7 @@ const pricing = {
   enterprise: {
     title: 'Pricing para Empresas',
     subtitle: 'Precios corporativos. ROI en 30 días o no pagas.',
+    gradient: 'blue' as const,
     plans: [
       {
         name: 'Startup',
@@ -158,6 +162,16 @@ const pricing = {
   },
 };
 
+function getCtaHref(segment: string, planId?: string): string {
+  if (segment === 'families' && planId?.includes('trial')) {
+    return `/signup?plan=${planId}`;
+  }
+  if (segment === 'families' && planId === 'free') {
+    return `/${segment}`;
+  }
+  return `/contact?type=${segment}&plan=${planId}`;
+}
+
 export function PricingReal({ segment = 'families' }: { segment?: keyof typeof pricing }) {
   const data = pricing[segment];
   
@@ -175,77 +189,20 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
 
         <div className="grid md:grid-cols-3 gap-8">
           {data.plans.map((plan, idx) => (
-            <div
+            <PricingCard
               key={idx}
-              className={`relative rounded-2xl p-8 transition-all duration-300 ${
-                plan.highlighted
-                  ? 'bg-white shadow-2xl ring-4 ring-blue-500 scale-105 z-10'
-                  : 'bg-white shadow-lg hover:shadow-xl'
-              }`}
-            >
-              {plan.highlighted && (
-                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-600 text-white px-4 py-1 rounded-full text-sm font-semibold">
-                  Más popular
-                </div>
-              )}
-
-              <h3 className="text-2xl font-bold text-slate-900 mb-2">{plan.name}</h3>
-              <div className="flex items-baseline mb-4">
-                <span className="text-4xl font-bold text-slate-900">{plan.price}</span>
-                <span className="text-slate-500 ml-2">{plan.period}</span>
-              </div>
-              <p className="text-slate-600 mb-6">{plan.description}</p>
-
-              <ul className="space-y-3 mb-8">
-                {plan.features.map((feature, fIdx) => (
-                  <li key={fIdx} className="flex items-start gap-3">
-                    <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
-                    <span className="text-slate-700">{feature}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <Link
-                href={
-                  segment === 'families' && plan.planId?.includes('trial')
-                    ? `/signup?plan=${plan.planId}`
-                    : segment === 'families' && plan.planId === 'free'
-                    ? `/${segment}`
-                    : `/contact?type=${segment}&plan=${plan.planId}`
-                }
-                className={`block w-full text-center py-4 rounded-xl font-semibold transition-colors ${
-                  plan.highlighted
-                    ? 'bg-blue-600 text-white hover:bg-blue-700'
-                    : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
-                }`}
-              >
-                {plan.cta}
-              </Link>
-
-              {/* Métodos de pago - Agregar para planes que requieren pago */}
-              {(segment === 'families' || plan.planId?.includes('trial')) && (
-                <div className="mt-6 pt-6 border-t border-gray-200">
-                  <p className="text-xs text-gray-500 text-center mb-3">Pago seguro con:</p>
-                  <div className="flex justify-center gap-3 items-center flex-wrap mb-3">
-                    <img 
-                      src="/logos/mercadopago-logo.svg" 
-                      alt="Mercado Pago" 
-                      className="h-6 opacity-80 hover:opacity-100 transition"
-                      title="Mercado Pago - Método de pago recomendado en Latinoamérica"
-                    />
-                    <span className="text-gray-300">|</span>
-                    <img src="/logos/visa.svg" alt="Visa" className="h-4 opacity-60" />
-                    <img src="/logos/mastercard.svg" alt="Mastercard" className="h-4 opacity-60" />
-                  </div>
-                  <div className="flex justify-center gap-1 items-center text-xs text-gray-400">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                      <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
-                    </svg>
-                    <span>Datos encriptados y seguros</span>
-                  </div>
-                </div>
-              )}
-            </div>
+              name={plan.name}
+              price={plan.price}
+              period={plan.period}
+              description={plan.description}
+              features={plan.features}
+              cta={plan.cta}
+              ctaHref={getCtaHref(segment, plan.planId)}
+              highlighted={plan.highlighted}
+              badge={plan.highlighted ? 'Más popular' : undefined}
+              gradientColor={data.gradient}
+              showPaymentMethods={segment === 'families' || plan.planId?.includes('trial')}
+            />
           ))}
         </div>
       </div>

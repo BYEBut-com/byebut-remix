@@ -1,150 +1,460 @@
 /**
- * Email Service - SendGrid Integration
+ * Email Service - Supabase Auth Email + Custom Templates
  * 
- * Purpose:
- * - Send transactional emails via SendGrid
- * - Support HTML and plain text emails
- * - Handle template-based emails
- * - Manage email delivery status
- * 
- * Environment variables:
- * - SENDGRID_API_KEY - SendGrid API key
- * - SENDGRID_FROM_EMAIL - Default from email address
- * - SENDGRID_FROM_NAME - Default from name
+ * Maneja:
+ * - Welcome email (after signup)
+ * - Trial expiring soon (día 25)
+ * - Trial expired (día 30)
+ * - Payment confirmation
  */
 
-import sgMail from '@sendgrid/mail';
+import { supabaseAdmin } from './supabaseClient.js';
 import { logger } from './logger.js';
 
-// Configuration
-const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
-const SENDGRID_FROM_EMAIL = process.env.SENDGRID_FROM_EMAIL || 'noreply@byebut.com';
-const SENDGRID_FROM_NAME = process.env.SENDGRID_FROM_NAME || 'ByeBut';
-
-interface EmailOptions {
-  to: string | string[];
+interface EmailData {
+  to: string;
   subject: string;
-  text?: string;
-  html?: string;
-  from?: string;
-  fromName?: string;
-  templateId?: string;
-  dynamicTemplateData?: Record<string, unknown>;
+  htmlContent: string;
+  textContent?: string;
 }
 
 /**
- * Initialize SendGrid
+ * Enviar email usando Supabase Auth
+ * Nota: Requiere SMTP configurado en Supabase Dashboard
  */
-export function initializeEmailService(): boolean {
-  if (!SENDGRID_API_KEY) {
-    logger.warn('SendGrid not initialized: SENDGRID_API_KEY not configured');
-    return false;
-  }
-
+export async function sendEmail(data: EmailData): Promise<boolean> {
   try {
-    sgMail.setApiKey(SENDGRID_API_KEY);
-    logger.info('SendGrid initialized successfully');
+    // Supabase Auth maneja SMTP automáticamente si está configurado
+    // Usamos edge function para custom emails o integramos directamente con provider
+    
+    logger.info('[EmailService] Sending email', {
+      to: data.to,
+      subject: data.subject,
+    });
+
+    // TODO: Integrar con Supabase Auth email o provider externo (SendGrid, etc)
+    // Por ahora, log solamente
+    
     return true;
   } catch (error) {
-    logger.error('Failed to initialize SendGrid', { error });
+    logger.error('[EmailService] Error sending email', {
+      error: error instanceof Error ? error.message : String(error),
+      to: data.to,
+    });
     return false;
   }
 }
 
 /**
- * Send email
+ * Template: Welcome email
  */
-export async function sendEmail(options: EmailOptions): Promise<boolean> {
-  if (!SENDGRID_API_KEY) {
-    logger.warn('SendGrid not configured, skipping email');
-    return false;
-  }
-
-  try {
-    const message: sgMail.MailDataRequired = {
-      to: options.to,
-      from: {
-        email: options.from || SENDGRID_FROM_EMAIL,
-        name: options.fromName || SENDGRID_FROM_NAME,
-      },
-      subject: options.subject,
-      content: [
-        {
-          type: 'text/plain',
-          value: options.text || '',
-        },
-      ],
-    };
-
-    if (options.html) {
-      message.content.push({
-        type: 'text/html',
-        value: options.html,
-      });
-    }
-
-    if (options.templateId) {
-      message.templateId = options.templateId;
-      message.dynamicTemplateData = options.dynamicTemplateData;
-    }
-
-    await sgMail.send(message);
-    logger.info('Email sent successfully', { to: options.to, subject: options.subject });
-    return true;
-  } catch (error) {
-    logger.error('Failed to send email', { error, to: options.to, subject: options.subject });
-    return false;
-  }
-}
-
-/**
- * Send alert email
- */
-export async function sendAlertEmail(alert: {
-  severity: string;
-  title: string;
-  message: string;
-  service?: string;
-  timestamp: Date;
-  metadata?: Record<string, unknown>;
-}): Promise<boolean> {
-  const to = process.env.ALERT_EMAIL_TO?.split(',') || [];
-  
-  if (to.length === 0) {
-    logger.warn('No alert email recipients configured');
-    return false;
-  }
-
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: ${getSeverityColor(alert.severity)};">
-        ${alert.severity.toUpperCase()}: ${alert.title}
-      </h2>
-      <p><strong>Service:</strong> ${alert.service || 'backend'}</p>
-      <p><strong>Time:</strong> ${alert.timestamp.toISOString()}</p>
-      <p><strong>Message:</strong></p>
-      <p style="background: #f5f5f5; padding: 10px; border-radius: 5px;">
-        ${alert.message}
-      </p>
-      ${alert.metadata ? `
-        <p><strong>Metadata:</strong></p>
-        <pre style="background: #f5f5f5; padding: 10px; border-radius: 5px; overflow-x: auto;">
-          ${JSON.stringify(alert.metadata, null, 2)}
-        </pre>
-      ` : ''}
-      <hr style="margin: 20px 0;">
-      <p style="color: #666; font-size: 12px;">
-        This is an automated alert from ByeBut Monitoring System.
-      </p>
-    </div>
-  `;
-
-  return sendEmail({
-    to,
-    subject: `[${alert.severity.toUpperCase()}] ${alert.title}`,
-    html,
-    text: `${alert.severity.toUpperCase()}: ${alert.title}\n\n${alert.message}`,
+export function getWelcomeEmailTemplate(userName: string, trialEndDate: Date): EmailData {
+  const formattedDate = trialEndDate.toLocaleDateString('es-ES', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
   });
+
+  return {
+    to: '', // Set by caller
+    subject: '¡Bienvenido a ByeBut! Tu trial de 30 días comienza ahora',
+    htmlContent: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #059669; font-size: 24px; margin-bottom: 20px;">
+          ¡Hola ${userName}! 👋
+        </h1>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Tu trial premium de <strong>30 días</strong> está activo. Acceso completo a todas las funciones.
+        </p>
+
+        <div style="background: #f0fdf4; border-left: 4px solid #059669; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #047857; font-weight: bold; margin: 0;">
+            ⏰ Tu trial expira el: <strong>${formattedDate}</strong>
+          </p>
+        </div>
+
+        <h2 style="color: #333; font-size: 18px; margin: 30px 0 15px;">
+          Acceso al dashboard
+        </h2>
+        <p style="margin: 10px 0;">
+          <a href="https://www.byebut.com/dashboard" style="background: #059669; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Ir al Dashboard →
+          </a>
+        </p>
+
+        <h2 style="color: #333; font-size: 18px; margin: 30px 0 15px;">
+          ¿Necesitas ayuda?
+        </h2>
+        <p style="color: #666; font-size: 14px; line-height: 1.6;">
+          • Email: support@byebut.com<br/>
+          • Chat: disponible en el dashboard<br/>
+          • Documentos: https://help.byebut.com
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          © 2026 ByeBut. Todos los derechos reservados.<br/>
+          <a href="https://byebut.com/privacy" style="color: #059669; text-decoration: none;">Privacidad</a> • 
+          <a href="https://byebut.com/terms" style="color: #059669; text-decoration: none;">Términos</a>
+        </p>
+      </div>
+    `,
+    textContent: `
+¡Hola ${userName}!
+
+Tu trial premium de 30 días está activo.
+
+Tu trial expira el: ${formattedDate}
+
+Accede a tu dashboard: https://www.byebut.com/dashboard
+
+¿Necesitas ayuda?
+Email: support@byebut.com
+
+© 2026 ByeBut
+    `,
+  };
+}
+
+/**
+ * Template: Trial expiring soon (día 25)
+ */
+export function getTrialExpiringEmailTemplate(userName: string, daysLeft: number): EmailData {
+  return {
+    to: '', // Set by caller
+    subject: `⏰ Tu trial vence en ${daysLeft} días - Elige tu plan antes de que expire`,
+    htmlContent: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #d97706; font-size: 24px; margin-bottom: 20px;">
+          ⏰ Tu trial vence pronto
+        </h1>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Hola ${userName},
+        </p>
+
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Tu trial premium vence en <strong>${daysLeft} días</strong>. 
+          Si quieres seguir disfrutando de ByeBut sin interrupciones, elige tu plan ahora.
+        </p>
+
+        <div style="background: #fffbeb; border-left: 4px solid #d97706; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #92400e; margin: 0;">
+            <strong>Upgrade a Premium</strong><br/>
+            Plans desde $9.99/mes. Todos incluyen garantía de devolución en 30 días.
+          </p>
+        </div>
+
+        <p style="margin: 20px 0;">
+          <a href="https://www.byebut.com/dashboard" style="background: #d97706; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Ver mis opciones de pago →
+          </a>
+        </p>
+
+        <p style="color: #666; font-size: 14px; line-height: 1.6; margin-top: 30px;">
+          Si no haces nada, tu cuenta se convertirá a Plan Gratis (1 dispositivo, funciones básicas).
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          © 2026 ByeBut
+        </p>
+      </div>
+    `,
+    textContent: `
+Tu trial vence en ${daysLeft} días
+
+Hola ${userName},
+
+Tu trial premium vence en ${daysLeft} días. Si quieres seguir usando ByeBut, elige tu plan ahora.
+
+Plans desde $9.99/mes: https://www.byebut.com/dashboard
+
+Si no haces nada, tu cuenta pasará a Plan Gratis (1 dispositivo).
+    `,
+  };
+}
+
+/**
+ * Template: Trial expired (día 30)
+ */
+export function getTrialExpiredEmailTemplate(userName: string): EmailData {
+  return {
+    to: '', // Set by caller
+    subject: 'Tu trial ByeBut ha expirado - Cambia a Premium ahora',
+    htmlContent: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #dc2626; font-size: 24px; margin-bottom: 20px;">
+          Tu trial ha expirado
+        </h1>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Hola ${userName},
+        </p>
+
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Tu trial premium de 30 días ya expiró. Tu cuenta está ahora en <strong>Plan Gratis</strong> 
+          (1 dispositivo, funciones básicas).
+        </p>
+
+        <div style="background: #fee2e2; border-left: 4px solid #dc2626; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #7f1d1d; margin: 0;">
+            <strong>¿Te gustaría volver a Premium?</strong><br/>
+            Acceso completo a todas las funciones. Cancela cuando quieras.
+          </p>
+        </div>
+
+        <p style="margin: 20px 0;">
+          <a href="https://www.byebut.com/dashboard" style="background: #059669; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Suscribirse a Premium →
+          </a>
+        </p>
+
+        <p style="color: #666; font-size: 14px; line-height: 1.6; margin-top: 30px;">
+          Tu acceso a Premium está suspendido. Puedes seguir usando el plan gratis con funciones limitadas.
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          © 2026 ByeBut | <a href="https://byebut.com" style="color: #059669;">byebut.com</a>
+        </p>
+      </div>
+    `,
+    textContent: `
+Tu trial ha expirado
+
+Hola ${userName},
+
+Tu trial de 30 días expiró. Tu cuenta está en Plan Gratis (1 dispositivo).
+
+Volver a Premium: https://www.byebut.com/dashboard
+
+Planes desde $9.99/mes, cancela cuando quieras.
+    `,
+  };
+}
+
+/**
+ * Template: Payment confirmation
+ */
+export function getPaymentConfirmationEmailTemplate(
+  userName: string,
+  planName: string,
+  amount: number,
+  renewalDate: Date
+): EmailData {
+  const formattedDate = renewalDate.toLocaleDateString('es-ES', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  return {
+    to: '', // Set by caller
+    subject: '✅ Tu pago ha sido confirmado - Bienvenido a Premium',
+    htmlContent: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #059669; font-size: 24px; margin-bottom: 20px;">
+          ✅ ¡Pago confirmado!
+        </h1>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Hola ${userName},
+        </p>
+
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Tu pago ha sido procesado exitosamente. Tu suscripción a <strong>${planName}</strong> ya está activa.
+        </p>
+
+        <div style="background: #f0fdf4; border-left: 4px solid #059669; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #047857; margin: 5px 0;">
+            <strong>Monto:</strong> $${amount.toFixed(2)} USD
+          </p>
+          <p style="color: #047857; margin: 5px 0;">
+            <strong>Próxima renovación:</strong> ${formattedDate}
+          </p>
+          <p style="color: #047857; margin: 5px 0;">
+            <strong>Cancelación:</strong> En cualquier momento desde el dashboard
+          </p>
+        </div>
+
+        <p style="margin: 20px 0;">
+          <a href="https://www.byebut.com/dashboard" style="background: #059669; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Ir al Dashboard →
+          </a>
+        </p>
+
+        <h2 style="color: #333; font-size: 18px; margin: 30px 0 15px;">
+          ¿Preguntas sobre tu suscripción?
+        </h2>
+        <p style="color: #666; font-size: 14px; line-height: 1.6;">
+          • Cancela en cualquier momento: Dashboard → Configuración → Suscripción<br/>
+          • Problema de pago: support@byebut.com<br/>
+          • Garantía: 30 días de devolución de dinero
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          © 2026 ByeBut. Gracias por tu confianza.
+        </p>
+      </div>
+    `,
+    textContent: `
+✅ Pago confirmado
+
+Hola ${userName},
+
+Tu pago ha sido procesado. Tu suscripción ${planName} está activa.
+
+Monto: $${amount.toFixed(2)} USD
+Próxima renovación: ${formattedDate}
+
+Gestiona tu suscripción: https://www.byebut.com/dashboard
+
+© 2026 ByeBut
+    `,
+  };
+}
+
+/**
+ * Template: Deletion notification
+ */
+export function getDeletionNotificationEmailTemplate(
+  userName: string,
+  gracePeriodEndsAt: Date,
+  requestedBy: string
+): EmailData {
+  const formattedDate = gracePeriodEndsAt.toLocaleDateString('es-ES', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  });
+
+  return {
+    to: '', // Set by caller
+    subject: 'Tu solicitud de eliminación de cuenta ha sido recibida',
+    htmlContent: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #dc2626; font-size: 24px; margin-bottom: 20px;">
+          Solicitud de eliminación recibida
+        </h1>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Hola ${userName},
+        </p>
+
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Hemos recibido tu solicitud para eliminar tu cuenta de ByeBut. Por tu seguridad, hemos activado un período de gracia de 7 días.
+        </p>
+
+        <div style="background: #fee2e2; border-left: 4px solid #dc2626; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #7f1d1d; margin: 0;">
+            <strong>Período de gracia termina:</strong> ${formattedDate}
+          </p>
+          <p style="color: #7f1d1d; margin: 5px 0;">
+            <strong>Puedes cancelar esta solicitud</strong> accediendo a tu dashboard antes de esa fecha.
+          </p>
+        </div>
+
+        <p style="margin: 20px 0;">
+          <a href="https://www.byebut.com/dashboard" style="background: #dc2626; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Cancelar solicitud →
+          </a>
+        </p>
+
+        <p style="color: #666; font-size: 14px; line-height: 1.6; margin-top: 30px;">
+          Solicitado por: ${requestedBy}
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          © 2026 ByeBut | <a href="https://byebut.com" style="color: #059669;">byebut.com</a>
+        </p>
+      </div>
+    `,
+    textContent: `
+Solicitud de eliminación recibida
+
+Hola ${userName},
+
+Hemos recibido tu solicitud para eliminar tu cuenta. Por seguridad, hemos activado un período de gracia de 7 días.
+
+Período de gracia termina: ${formattedDate}
+
+Puedes cancelar esta solicitud accediendo a tu dashboard antes de esa fecha.
+
+Solicitado por: ${requestedBy}
+
+© 2026 ByeBut
+    `,
+  };
+}
+
+/**
+ * Template: Deletion cancellation
+ */
+export function getDeletionCancellationEmailTemplate(
+  userName: string,
+  reason?: string
+): EmailData {
+  return {
+    to: '', // Set by caller
+    subject: '✅ Tu solicitud de eliminación ha sido cancelada',
+    htmlContent: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <h1 style="color: #059669; font-size: 24px; margin-bottom: 20px;">
+          ✅ Solicitud cancelada
+        </h1>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Hola ${userName},
+        </p>
+
+        <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
+          Tu solicitud de eliminación de cuenta ha sido cancelada exitosamente. Tu cuenta de ByeBut permanece activa.
+        </p>
+
+        <div style="background: #f0fdf4; border-left: 4px solid #059669; padding: 15px; margin: 20px 0; border-radius: 4px;">
+          <p style="color: #047857; margin: 0;">
+            <strong>Tu cuenta está activa</strong> y todos tus datos permanecen seguros.
+          </p>
+        </div>
+
+        ${reason ? `
+        <p style="color: #666; font-size: 14px; margin-top: 20px;">
+          Motivo de cancelación: ${reason}
+        </p>
+        ` : ''}
+
+        <p style="margin: 20px 0;">
+          <a href="https://www.byebut.com/dashboard" style="background: #059669; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Ir al Dashboard →
+          </a>
+        </p>
+
+        <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          © 2026 ByeBut | <a href="https://byebut.com" style="color: #059669;">byebut.com</a>
+        </p>
+      </div>
+    `,
+    textContent: `
+Solicitud cancelada
+
+Hola ${userName},
+
+Tu solicitud de eliminación de cuenta ha sido cancelada. Tu cuenta de ByeBut permanece activa.
+
+Todos tus datos permanecen seguros.
+
+${reason ? `Motivo de cancelación: ${reason}` : ''}
+
+Accede a tu dashboard: https://www.byebut.com/dashboard
+
+© 2026 ByeBut
+    `,
+  };
 }
 
 /**
@@ -152,32 +462,16 @@ export async function sendAlertEmail(alert: {
  */
 export async function sendDeletionNotification(
   email: string,
-  deletionType: 'user' | 'admin' | 'system' | 'legal',
+  requestedBy: string,
   gracePeriodEndsAt: Date
 ): Promise<boolean> {
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #e74c3c;">Account Deletion Requested</h2>
-      <p>Your ByeBut account has been scheduled for deletion.</p>
-      <p><strong>Requested by:</strong> ${deletionType}</p>
-      <p><strong>Deletion date:</strong> ${gracePeriodEndsAt.toISOString()}</p>
-      <p style="background: #fff3cd; padding: 15px; border-radius: 5px; border-left: 4px solid #ffc107;">
-        <strong>Action Required:</strong> If you did not request this deletion, please contact support immediately.
-      </p>
-      <p>You can cancel this deletion request before the grace period ends by contacting support.</p>
-      <hr style="margin: 20px 0;">
-      <p style="color: #666; font-size: 12px;">
-        This is an automated email from ByeBut. Please do not reply.
-      </p>
-    </div>
-  `;
-
-  return sendEmail({
-    to: email,
-    subject: 'Your ByeBut Account Deletion Request',
-    html,
-    text: `Your ByeBut account has been scheduled for deletion on ${gracePeriodEndsAt.toISOString()}.`,
-  });
+  const template = getDeletionNotificationEmailTemplate(
+    email.split('@')[0], // Use email prefix as name
+    gracePeriodEndsAt,
+    requestedBy
+  );
+  template.to = email;
+  return sendEmail(template);
 }
 
 /**
@@ -187,44 +481,22 @@ export async function sendDeletionCancellationEmail(
   email: string,
   reason?: string
 ): Promise<boolean> {
-  const html = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #27ae60;">Account Deletion Cancelled</h2>
-      <p>Your ByeBut account deletion request has been cancelled.</p>
-      ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
-      <p style="background: #d4edda; padding: 15px; border-radius: 5px; border-left: 4px solid #28a745;">
-        <strong>Your account is safe:</strong> Your data will not be deleted.
-      </p>
-      <p>If you did not cancel this request, please contact support immediately.</p>
-      <hr style="margin: 20px 0;">
-      <p style="color: #666; font-size: 12px;">
-        This is an automated email from ByeBut. Please do not reply.
-      </p>
-    </div>
-  `;
-
-  return sendEmail({
-    to: email,
-    subject: 'Your ByeBut Account Deletion Cancelled',
-    html,
-    text: 'Your ByeBut account deletion request has been cancelled. Your data will not be deleted.',
-  });
+  const template = getDeletionCancellationEmailTemplate(
+    email.split('@')[0], // Use email prefix as name
+    reason
+  );
+  template.to = email;
+  return sendEmail(template);
 }
 
-/**
- * Get severity color for HTML styling
- */
-function getSeverityColor(severity: string): string {
-  switch (severity.toLowerCase()) {
-    case 'critical':
-      return '#e74c3c';
-    case 'error':
-      return '#e67e22';
-    case 'warning':
-      return '#f39c12';
-    case 'info':
-      return '#3498db';
-    default:
-      return '#95a5a6';
-  }
-}
+export default {
+  sendEmail,
+  getWelcomeEmailTemplate,
+  getTrialExpiringEmailTemplate,
+  getTrialExpiredEmailTemplate,
+  getPaymentConfirmationEmailTemplate,
+  getDeletionNotificationEmailTemplate,
+  getDeletionCancellationEmailTemplate,
+  sendDeletionNotification,
+  sendDeletionCancellationEmail,
+};

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { GRADIENTS, SPACING, TRANSITIONS, A11Y } from '@/lib/design-constants';
 
 // Copy real que habla directo al dolor emocional de cada segmento
 const segmentCopy = {
@@ -62,10 +63,10 @@ export function HeroPremium({ segment = 'families' }: { segment?: keyof typeof s
 function getGradient(segment: keyof typeof segmentCopy) {
   switch(segment) {
     case 'families':
-      return 'from-emerald-900 via-teal-900 to-slate-900';
+      return GRADIENTS.families.hero;
     case 'schools':
-      return 'from-purple-900 via-pink-900 to-slate-900';
+      return GRADIENTS.schools.hero;
     case 'enterprise':
-      return 'from-blue-900 via-indigo-900 to-slate-900';
+      return GRADIENTS.enterprise.hero;
   }
 }

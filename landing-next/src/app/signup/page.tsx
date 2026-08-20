@@ -142,6 +142,7 @@ export default function SignupPage() {
             <input
               type="text"
               name="fullName"
+              autoComplete="name"
               value={formData.fullName}
               onChange={handleChange}
               placeholder="Tu nombre completo"
@@ -160,6 +161,7 @@ export default function SignupPage() {
               <input
                 type="email"
                 name="email"
+                autoComplete="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="tu@email.com"
@@ -180,6 +182,7 @@ export default function SignupPage() {
               <input
                 type="password"
                 name="password"
+                autoComplete="new-password"
                 value={formData.password}
                 onChange={handleChange}
                 placeholder="Mínimo 8 caracteres"
@@ -200,6 +203,7 @@ export default function SignupPage() {
               <Globe className="absolute left-3 top-3 w-5 h-5 text-gray-400" />
               <select
                 name="country"
+                autoComplete="country"
                 value={formData.country}
                 onChange={handleChange}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
@@ -223,6 +227,7 @@ export default function SignupPage() {
             <input
               type="checkbox"
               name="agreeToTerms"
+              autoComplete="off"
               checked={formData.agreeToTerms}
               onChange={handleChange}
               className="mt-1"
@@ -276,7 +281,7 @@ export default function SignupPage() {
         <div className="mt-8 pt-8 border-t border-gray-200 text-center">
           <p className="text-xs text-gray-500 mb-3">Pago seguro después del trial</p>
           <div className="flex justify-center gap-3">
-            <img src="/logos/mercadopago.svg" alt="Mercado Pago" className="h-6 opacity-50" />
+            <img src="/logos/mercadopago-logo.svg" alt="Mercado Pago" className="h-6 opacity-50" />
             <img src="/logos/visa.svg" alt="Visa" className="h-6 opacity-50" />
             <img src="/logos/mastercard.svg" alt="Mastercard" className="h-6 opacity-50" />
           </div>

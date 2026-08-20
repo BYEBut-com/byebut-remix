@@ -5,13 +5,13 @@
       "args": [
         "-y",
         "mcp-remote",
-        "https://mcp.supabase.com/mcp?project_ref=mkshoaosrtjhsxvwskxe&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching"
+        "https://mcp.supabase.com/mcp?project_ref=${SUPABASE_PROJECT_REF}&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching"
       ]
     },
     "mercadopago-mcp-server": {
       "serverUrl": "https://mcp.mercadopago.com/mcp",
       "headers": {
-        "Authorization": "Bearer <SET_MERCADOPAGO_ACCESS_TOKEN_IN_ENV>"
+        "Authorization": "Bearer ${MERCADOPAGO_ACCESS_TOKEN}"
       }
     }
   }

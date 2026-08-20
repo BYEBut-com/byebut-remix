@@ -22,6 +22,22 @@ import { generateOAuthUrl } from '../services/ssoProvider.js';
 
 const router = express.Router();
 
+const SESSION_COOKIE = 'byebut_session';
+
+/**
+ * Setea el token de sesión en una httpOnly cookie (XSS-safe).
+ * El token también va en el body para clientes no-browser.
+ */
+function setSessionCookie(res: Response, accessToken: string): void {
+  res.cookie(SESSION_COOKIE, accessToken, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 días
+  });
+}
+
 /**
  * POST /api/auth/register
  * Creates a new user via Supabase Auth
@@ -132,6 +148,8 @@ router.post(
       return;
     }
 
+    setSessionCookie(res, sessionData.session.access_token);
+
     res.status(201).json({
       message: 'User registered successfully',
       userId: data.user.id,
@@ -193,6 +211,8 @@ router.post(
       success: true,
     } satisfies AuditLogEntry);
 
+    setSessionCookie(res, data.session.access_token);
+
     res.status(200).json({
       message: 'Login successful',
       userId: data.user.id,
@@ -249,14 +269,20 @@ router.post(
   '/logout',
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const authHeader = req.headers.authorization!;
-    const token = authHeader.slice(7);
+    const authHeader = req.headers.authorization;
+    const token =
+      (authHeader && authHeader.startsWith('Bearer ') && authHeader.slice(7)) ||
+      (req as Request & { cookies?: Record<string, string> }).cookies?.[SESSION_COOKIE];
 
-    const { error } = await supabaseAdmin.auth.admin.signOut(token);
-
-    if (error) {
-      console.error('[Auth] Logout error:', error);
+    if (token) {
+      const { error } = await supabaseAdmin.auth.admin.signOut(token);
+      if (error) {
+        console.error('[Auth] Logout error:', error);
+      }
     }
+
+    // Always clear the session cookie
+    res.clearCookie(SESSION_COOKIE, { path: '/' });
 
     // Audit log: logout exitoso
     const logoutAudit: AuditLogEntry = {
@@ -310,6 +336,8 @@ router.post(
       success: true,
     };
     await auditLog(supabaseAdmin, refreshAudit);
+
+    setSessionCookie(res, data.session.access_token);
 
     res.status(200).json({
       token: data.session.access_token,

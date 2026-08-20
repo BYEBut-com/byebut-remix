@@ -46,7 +46,7 @@
 
 **En Mercado Pago Dashboard:**
 
-1. Ir a: https://www.mercadopago.com.ar/developers/es/settings/accounts/credentials
+1. Ir a: https://www.mercadopago.com.uy/developers/es/settings/accounts/credentials
 2. Copiar (NO TEST):
    ```
    - ACCESS_TOKEN: APP_USR-xxxxxxxxxxxx (Producción)

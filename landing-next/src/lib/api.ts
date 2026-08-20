@@ -157,14 +157,12 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     'Content-Type': 'application/json',
   };
 
-  // Try localStorage token first (from local backend auth)
-  const localToken = localStorage.getItem('auth_token');
-  if (localToken) {
-    headers['Authorization'] = `Bearer ${localToken}`;
-    return headers;
-  }
+  // Primary auth: httpOnly `byebut_session` cookie, sent automatically by the
+  // browser on same-origin/cross-origin credentialed requests. Never readable
+  // from JS, so an XSS cannot exfiltrate the session token.
 
-  // Fallback to Supabase token if available
+  // Fallback: Supabase client-side session token (Authorization header) for
+  // contexts where cookies are unavailable (e.g. some SSR/test environments).
   if (supabase) {
     const { data } = await supabase.auth.getSession();
     if (data.session?.access_token) {
@@ -329,6 +327,8 @@ export async function request<T = unknown>(
       const fetchOptions: RequestInit = {
         method,
         headers,
+        // Envía la httpOnly session cookie al backend
+        credentials: 'include',
       };
 
       if (body && method !== 'GET') {

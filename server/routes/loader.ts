@@ -7,6 +7,7 @@ import {
 } from '../middleware/rateLimiter.js';
 
 import authRoutes from './auth.js';
+import signupRoutes from './signup.js';
 import relayRoutes from './relay.js';
 import co2Routes from './co2.js';
 import carbonRoutes from './carbon.js';
@@ -79,6 +80,7 @@ export function loadRoutes(app: Express) {
 
   // 1. Core & Auth
   apiV1Router.use('/auth', authRateLimiter, authRoutes);
+  apiV1Router.use('/auth/signup', authRateLimiter, signupRoutes);
   apiV1Router.use('/organizations', organizationRateLimiter, organizationRoutes);
   apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
   apiV1Router.use('/me', userRateLimiter, meRoutes);

@@ -1,4 +1,11 @@
+/**
+ * SocialProofReal - Testimonios auténticos de usuarios
+ * Complementa SocialProofStats con historias reales
+ * P1 Goal: Confianza + conversión +70%
+ */
+
 import { Star } from 'lucide-react';
+import { SPACING } from '@/lib/design-constants';
 
 // Testimonials reales que hablan del dolor resuelto, no de features
 const testimonials = {
@@ -68,8 +75,8 @@ export function SocialProofReal({ segment = 'families' }: { segment?: keyof type
   const data = testimonials[segment];
   
   return (
-    <section className="py-20 bg-white">
-      <div className="max-w-6xl mx-auto px-5">
+    <section className={`${SPACING.section} bg-white`}>
+      <div className={SPACING.container}>
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
             {segment === 'families' && 'Lo que dicen las familias'}
@@ -85,17 +92,22 @@ export function SocialProofReal({ segment = 'families' }: { segment?: keyof type
           {data.map((t, idx) => (
             <div
               key={idx}
-              className="bg-slate-50 rounded-2xl p-8 hover:shadow-lg transition-shadow"
+              className="bg-white rounded-2xl p-8 shadow-md hover:shadow-lg transition-shadow border border-gray-100"
             >
+              {/* Rating Stars */}
               <div className="flex gap-1 mb-4">
                 {[...Array(t.rating)].map((_, i) => (
                   <Star key={i} className="w-5 h-5 text-yellow-400 fill-yellow-400" />
                 ))}
               </div>
               
-              <p className="text-slate-700 mb-6 italic">"{t.content}"</p>
+              {/* Testimonial Text */}
+              <p className="text-slate-700 mb-6 italic leading-relaxed">
+                "{t.content}"
+              </p>
               
-              <div>
+              {/* Author Info */}
+              <div className="pt-6 border-t border-gray-100">
                 <p className="font-semibold text-slate-900">{t.name}</p>
                 <p className="text-sm text-slate-500">{t.role}</p>
               </div>
@@ -103,10 +115,21 @@ export function SocialProofReal({ segment = 'families' }: { segment?: keyof type
           ))}
         </div>
 
-        <div className="text-center mt-12">
-          <p className="text-slate-500 text-sm">
-            +10,000 usuarios felices. 98% de satisfacción.
+        <div className="text-center mt-12 pt-8 border-t border-gray-200">
+          <p className="text-slate-500 text-sm mb-4">
+            +50K familias en LATAM | 4.8★ rating | 98% de satisfacción
           </p>
+          <div className="flex justify-center gap-4 flex-wrap">
+            <span className="text-xs text-slate-600 px-3 py-1 bg-gray-100 rounded-full">
+              ✓ Certificado COPPA
+            </span>
+            <span className="text-xs text-slate-600 px-3 py-1 bg-gray-100 rounded-full">
+              ✓ Cumplimiento GDPR/LGPD
+            </span>
+            <span className="text-xs text-slate-600 px-3 py-1 bg-gray-100 rounded-full">
+              ✓ Encriptación bancaria
+            </span>
+          </div>
         </div>
       </div>
     </section>

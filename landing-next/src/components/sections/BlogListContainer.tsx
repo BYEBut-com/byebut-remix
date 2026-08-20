@@ -236,6 +236,7 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
           <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onSubmit={(e) => e.preventDefault()}>
             <input
               type="email"
+              autoComplete="email"
               placeholder="Tu correo electrónico..."
               required
               className="flex-grow bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium rounded-full px-6 py-4 border border-transparent focus:border-blue-500/50 outline-none transition-all shadow-inner"

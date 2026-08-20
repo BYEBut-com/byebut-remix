@@ -40,8 +40,8 @@ describe('Database Backup', () => {
     mockExec = vi.fn();
 
     backup = new DatabaseBackup({
-      supabaseUrl: 'https://test.supabase.co',
-      supabaseKey: 'test-key',
+      supabaseUrl: process.env.SUPABASE_URL_TEST || process.env.SUPABASE_URL || 'https://localhost:54321',
+      supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY_TEST || process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-key',
       backupDir: './test-backups',
       retentionDays: 30,
       compressionEnabled: true,
