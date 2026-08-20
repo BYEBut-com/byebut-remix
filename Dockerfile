@@ -6,10 +6,9 @@ WORKDIR /app
 
 # Copy package files
 COPY package*.json ./
-COPY server/package*.json ./server/
 
-# Install dependencies
-RUN npm ci --only=production
+# Install dependencies (include tsx for runtime)
+RUN npm ci
 
 # Copy server files
 COPY server ./server
@@ -18,6 +17,9 @@ COPY server ./server
 FROM node:20-alpine
 
 WORKDIR /app
+
+# Install wget for health check
+RUN apk add --no-cache wget
 
 # Copy dependencies and server files from builder
 COPY --from=builder /app/node_modules ./node_modules
