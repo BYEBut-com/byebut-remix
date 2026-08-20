@@ -14,7 +14,10 @@ COPY package*.json package-lock.json ./
 RUN npm install
 
 # Copy server files
-COPY server ./server
+COPY server ./server/
+
+# Verify copy worked
+RUN ls -la server/services/
 
 # Expose port
 EXPOSE 3002

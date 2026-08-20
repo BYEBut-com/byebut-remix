@@ -91,7 +91,21 @@ export type AuditEventType =
   | 'user_created_bulk_import'
   | 'bulk_import_completed'
   | 'sso_configured'
-  | 'sso_disabled';
+  | 'sso_disabled'
+  | 'signup_success'
+  | 'signup_failure'
+  | 'checkout_success'
+  | 'checkout_failure'
+  | 'age_verification'
+  | 'parental_consent'
+  | 'parent_requested_minor_deletion'
+  | 'admin_processed_minor_deletions'
+  | 'minor_data_deletion_requested'
+  | 'minor_data_deletion_cancelled'
+  | 'minor_retention_policy_updated'
+  | 'rls_policy_check'
+  | 'rls_compliance_audit'
+  | 'dpa_compliance';
 
 export interface AuditLogEntry {
   userId?: string | null;
@@ -150,4 +164,40 @@ export function extractIp(req: Pick<Request, 'ip' | 'headers'>): string | null {
     }
   }
   return req.ip ?? null;
+}
+
+/**
+ * Log específico para age verification
+ */
+export async function logAgeVerification(
+  supabase: SupabaseClient,
+  entry: Omit<AuditLogEntry, 'eventType'> & { age?: number; birthDate?: string }
+): Promise<void> {
+  await auditLog(supabase, {
+    ...entry,
+    eventType: 'age_verification',
+    additionalMetadata: {
+      ...entry.additionalMetadata,
+      age: entry.age,
+      birthDate: entry.birthDate,
+    },
+  });
+}
+
+/**
+ * Log específico para parental consent
+ */
+export async function logParentalConsent(
+  supabase: SupabaseClient,
+  entry: Omit<AuditLogEntry, 'eventType'> & { consentType?: string; parentId?: string }
+): Promise<void> {
+  await auditLog(supabase, {
+    ...entry,
+    eventType: 'parental_consent',
+    additionalMetadata: {
+      ...entry.additionalMetadata,
+      consentType: entry.consentType,
+      parentId: entry.parentId,
+    },
+  });
 }
