@@ -1,6 +1,6 @@
 # Dockerfile for Backend Service (Node.js) deployment on Railway
 
-FROM node:20-alpine
+FROM node:22-alpine
 
 WORKDIR /app
 
