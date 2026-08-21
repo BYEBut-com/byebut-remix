@@ -19,6 +19,7 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 - **`RAILWAY_TOKEN`** - Railway authentication token
   - Get from: https://railway.app/account/tokens
   - Create token with "Read & Write" scope
+  - Current: `6a73442b-a523-43f8-9078-613bab031403`
 
 ### Database & Supabase
 - **`SUPABASE_URL`** - Supabase project URL
@@ -99,17 +100,19 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 # Settings → Secrets and variables → Actions → New repository secret
 
 # Add these first (required for basic CI/CD):
+RAILWAY_TOKEN=6a73442b-a523-43f8-9078-613bab031403
+SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
+SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A
+DATABASE_URL=postgresql://postgres:5HmpA2HNxtVQb@db.mkshoaosrtjhsxvwskxe.supabase.co:5432/postgres
+JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
+E2E_TEST_EMAIL=e2e-test-user@byebut-test.com
+E2E_TEST_PASSWORD=TestPassword123!
+
+# Vercel secrets (opcional, si usas Vercel):
 VERCEL_TOKEN=your_vercel_token
 VERCEL_ORG_ID=your_vercel_org_id
 VERCEL_PROJECT_ID=your_vercel_project_id
-RAILWAY_TOKEN=your_railway_token
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
-SUPABASE_ANON_KEY=your_supabase_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-DATABASE_URL=postgresql://postgres:5HmpA2HNxtVQb@db.mkshoaosrtjhsxvwskxe.supabase.co:5432/postgres
-JWT_SECRET=your_secure_32_char_random_string
-E2E_TEST_EMAIL=e2e-test-user@byebut-test.com
-E2E_TEST_PASSWORD=TestPassword123!
 ```
 
 ### Step 2: Add Service Secrets (Optional)
@@ -162,13 +165,15 @@ Check GitHub Actions tab to see if workflows pass.
 - `DATABASE_URL`
 - Mercado Pago credentials
 - Redis Upstash credentials
+- `RAILWAY_TOKEN` (available for GitHub configuration)
 
 ### ❌ Need to Add to GitHub
-- `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
-- `RAILWAY_TOKEN`
-- `JWT_SECRET` (production grade)
+- `RAILWAY_TOKEN` = `6a73442b-a523-43f8-9078-613bab031403`
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (valores disponibles)
+- `DATABASE_URL` (valor disponible)
+- `JWT_SECRET` = `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
 - `E2E_TEST_EMAIL`, `E2E_TEST_PASSWORD`
-- Service tokens (optional)
+- `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (opcional, si usas Vercel)
 
 ## 🆘 Troubleshooting
 
