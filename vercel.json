@@ -1,6 +1,6 @@
 {
   "buildCommand": "npm run build",
-  "outputDirectory": "landing-next/.next",
+  "outputDirectory": ".next",
   "framework": "nextjs",
   "git": {
     "deploymentEnabled": {
@@ -10,11 +10,6 @@
   "github": {
     "silent": true,
     "autoJobCancelation": true
-  },
-  "deploymentProtection": {
-    "bypassToken": {
-      "runtimes": ["nodejs"]
-    }
   },
   "regions": ["iad1"],
   "headers": [
