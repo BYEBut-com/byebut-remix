@@ -1,11 +1,11 @@
 const { createClient } = require('@supabase/supabase-js');
 require('dotenv').config();
 
-const supabaseUrl = process.env.VITE_SUPABASE_URL || 'https://mkshoaosrtjhsxvwskxe.supabase.co';
-const supabaseKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_ANON_KEY;
 
 if (!supabaseKey) {
-  console.error('Error: VITE_SUPABASE_PUBLISHABLE_KEY not found in environment');
+  console.error('Error: SUPABASE_ANON_KEY not found in environment');
   console.error('Please create a .env file with your Supabase credentials');
   process.exit(1);
 }

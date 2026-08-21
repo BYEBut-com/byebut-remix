@@ -14,7 +14,7 @@ const E2E_TEST_EMAIL = process.env.E2E_TEST_EMAIL || 'e2e-test-user@byebut-test.
 const E2E_TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || 'TestPassword123!';
 
 async function globalSetup(config: FullConfig) {
-  const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
+  const supabaseUrl = process.env.SUPABASE_URL || '';
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!supabaseUrl || !serviceRoleKey) {

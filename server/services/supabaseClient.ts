@@ -18,7 +18,7 @@ import dotenv from 'dotenv';
 // Try to load .env file for local development, but don't fail if it doesn't exist (Railway environment)
 dotenv.config({ path: '.env' });
 
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+const supabaseUrl = process.env.SUPABASE_URL || '';
 // Priorizar SERVICE_ROLE_KEY (legacy pero funcional) sobre nueva Secret Key (placeholder)
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
 
@@ -51,7 +51,7 @@ export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
  * @returns Cliente de Supabase configurado con la clave anon
  */
 // Priorizar nueva Publishable Key (sb_publishable) sobre legacy Anon Key
-const anonKey = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY || '';
+const anonKey = process.env.SUPABASE_ANON_KEY || '';
 
 // Log environment variable status for debugging
 console.log('[Supabase Client] Environment variables status:', {

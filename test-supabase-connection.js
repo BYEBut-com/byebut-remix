@@ -18,7 +18,7 @@ console.log('='.repeat(60));
 
 async function testSupabaseConnection() {
   try {
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+    const supabaseUrl = process.env.SUPABASE_URL || '';
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
 
     console.log('\n🔍 Step 1: Checking Credentials');

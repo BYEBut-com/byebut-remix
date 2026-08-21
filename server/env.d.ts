@@ -74,8 +74,6 @@ declare namespace NodeJS {
     TWILIO_FROM_NUMBER?: string;
     VERRA_API_KEY?: string;
     VITE_API_URL?: string;
-    VITE_SUPABASE_ANON_KEY?: string;
-    VITE_SUPABASE_PUBLISHABLE_KEY?: string;
-    VITE_SUPABASE_URL?: string;
+    SUPABASE_ANON_KEY?: string;
   }
 }
