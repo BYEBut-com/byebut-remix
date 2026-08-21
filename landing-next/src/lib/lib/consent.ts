@@ -4,7 +4,7 @@
  * Functions for managing user consents via the backend API
  */
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '../supabase';
 
 const CONSENT_API_URL = '/api/consent';
 

@@ -3,7 +3,7 @@
  * @ts-nocheck
  */
 import { useState, useEffect } from 'react';
-import { devicesApi, type Device } from '../../../lib/lib/api';
+import { devicesApi, type Device } from '../../../lib/api';
 
 interface FamilyChild {
   id: string | number;
@@ -35,9 +35,7 @@ export function useDeviceManager(tenantId?: string) {
 
     // Map enforcement_status from backend to frontend values
     const mappedEnforcementStatus: 'pending' | 'active' | 'disabled' | 'error' = 
-      d.enforcement_status === 'locked' ? 'disabled' :
-      d.enforcement_status === 'unlocked' ? 'active' :
-      d.enforcement_status as 'pending' | 'active' | 'disabled' | 'error';
+      d.enforcement_status;
 
     return {
       id: d.id,

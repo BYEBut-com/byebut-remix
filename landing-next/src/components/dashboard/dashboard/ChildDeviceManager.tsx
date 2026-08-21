@@ -3,7 +3,7 @@
  * @ts-nocheck
  */
 import { useState, useEffect } from 'react';
-import { childDevicesApi, type ChildDevice } from '../../../lib/lib/api';
+import { childDevicesApi, type ChildDevice } from '../../../lib/api';
 
 export function useChildDeviceManager(tenantId?: string) {
   const [childDevices, setChildDevices] = useState<ChildDevice[]>([]);

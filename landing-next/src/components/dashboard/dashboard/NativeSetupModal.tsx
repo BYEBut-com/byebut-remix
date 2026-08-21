@@ -1,5 +1,5 @@
 import { ShieldCheck, Smartphone, Settings } from 'lucide-react';
-import type { ChildDevice } from '../../../lib/lib/api';
+import type { ChildDevice } from '../../../lib/api';
 
 interface NativeSetupModalProps {
   isOpen: boolean;

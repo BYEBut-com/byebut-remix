@@ -1,4 +1,7 @@
 {
+  "buildCommand": "npm run build",
+  "outputDirectory": "landing-next/.next",
+  "framework": "nextjs",
   "git": {
     "deploymentEnabled": {
       "main": true
@@ -8,33 +11,12 @@
     "silent": true,
     "autoJobCancelation": true
   },
-  "buildCommand": "npm run build",
-  "installCommand": "npm install",
-  "framework": null,
   "deploymentProtection": {
     "bypassToken": {
       "runtimes": ["nodejs"]
     }
   },
-  "env": [
-    {
-      "key": "VERCEL_AUTOMATION_BYPASS_SECRET",
-      "target": ["production"],
-      "gitBranch": "main"
-    }
-  ],
   "regions": ["iad1"],
-  "functions": {
-    "landing-next/src/app/api/**": {
-      "memory": 1024,
-      "maxDuration": 10
-    },
-    "api/**": {
-      "runtime": "nodejs22.x",
-      "memory": 512,
-      "maxDuration": 60
-    }
-  },
   "headers": [
     {
       "source": "/(.*)",

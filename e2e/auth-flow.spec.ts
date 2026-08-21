@@ -38,10 +38,8 @@ test.describe('Authentication Flow', () => {
 
     await page.goto('/');
 
-    // Click "Probar Premium 30 Días" to open auth modal
-    const tryButton = page.getByRole('button', { name: /Probar Premium|Probar gratis/i }).first();
-    await expect(tryButton).toBeVisible({ timeout: 10_000 });
-    await tryButton.click();
+    // Navigate to auth page directly since landing page doesn't have auth modal
+    await page.goto('/auth');
 
     // Wait for auth modal to appear
     await expect(page.getByRole('dialog').or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))).toBeVisible({ timeout: 10_000 });
@@ -95,10 +93,8 @@ test.describe('Authentication Flow', () => {
   test('Login with existing credentials', async ({ page }) => {
     await page.goto('/');
 
-    // Click "Probar Premium 30 Días" to open auth modal
-    const tryButton = page.getByRole('button', { name: /Probar Premium|Probar gratis/i }).first();
-    await expect(tryButton).toBeVisible({ timeout: 10_000 });
-    await tryButton.click();
+    // Navigate to auth page directly since landing page doesn't have auth modal
+    await page.goto('/auth');
 
     // Wait for auth modal to appear
     await expect(page.getByRole('dialog').or(page.locator('.fixed').filter({ hasText: /Iniciar Sesión|Crear Cuenta/i }))).toBeVisible({ timeout: 10_000 });

@@ -1,5 +1,5 @@
 [phases.build]
-cmds = ["npm install"]
+cmds = ["npm install --production=false"]
 
 [phases.start]
 cmd = "node --import tsx server/index.ts"
@@ -12,3 +12,4 @@ NPM_CONFIG_CI = "true"
 
 [build.env]
 NODE_VERSION = "22"
+NIXPACKS_BUILD_PACKAGES = "python3 make g++"
