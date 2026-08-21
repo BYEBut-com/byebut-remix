@@ -276,7 +276,7 @@ async function sendSlack(
 /**
  * Send SMS notification using Twilio
  */
-async function sendSMS(
+export async function sendSMS(
   to: string,
   body: string
 ): Promise<NotificationResult> {

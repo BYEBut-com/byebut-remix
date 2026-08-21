@@ -476,7 +476,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                         </label>
                         <select
                           value={
-                            formData[field.fieldName as keyof FormData] || ''
+                            String(formData[field.fieldName as keyof FormData] || '')
                           }
                           onChange={(e) =>
                             handleFieldChange(field.fieldName, e.target.value)
@@ -516,7 +516,7 @@ export const ComplianceConfigWizard: React.FC<{ organizationId?: string }> = ({
                                 : 'text'
                             }
                             value={
-                              formData[field.fieldName as keyof FormData] || ''
+                              String(formData[field.fieldName as keyof FormData] || '')
                             }
                             onChange={(e) =>
                               handleFieldChange(field.fieldName, e.target.value)

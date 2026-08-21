@@ -13,10 +13,10 @@ import (
 
 // ComplianceWizardStep represents a step in the configuration wizard
 type ComplianceWizardStep struct {
-	StepNumber  int         `json:"step_number"`
-	StepName    string      `json:"step_name"`
-	Title       string      `json:"title"`
-	Description string      `json:"description"`
+	StepNumber  int           `json:"step_number"`
+	StepName    string        `json:"step_name"`
+	Title       string        `json:"title"`
+	Description string        `json:"description"`
 	Fields      []WizardField `json:"fields"`
 	Navigation  struct {
 		Next     bool `json:"next"`
@@ -26,15 +26,15 @@ type ComplianceWizardStep struct {
 
 // WizardField represents a form field in the wizard
 type WizardField struct {
-	FieldName    string        `json:"field_name"`
-	FieldType    string        `json:"field_type"` // "text", "select", "password", "checkbox", "textarea"
-	Label        string        `json:"label"`
-	Required     bool          `json:"required"`
-	Placeholder  string        `json:"placeholder,omitempty"`
-	Options      []FieldOption `json:"options,omitempty"`
-	Validation   string        `json:"validation,omitempty"` // "email", "url", "apikey", etc
-	HelpText     string        `json:"help_text,omitempty"`
-	SensitiveData bool         `json:"sensitive_data"` // Won't be logged
+	FieldName     string        `json:"field_name"`
+	FieldType     string        `json:"field_type"` // "text", "select", "password", "checkbox", "textarea"
+	Label         string        `json:"label"`
+	Required      bool          `json:"required"`
+	Placeholder   string        `json:"placeholder,omitempty"`
+	Options       []FieldOption `json:"options,omitempty"`
+	Validation    string        `json:"validation,omitempty"` // "email", "url", "apikey", etc
+	HelpText      string        `json:"help_text,omitempty"`
+	SensitiveData bool          `json:"sensitive_data"` // Won't be logged
 }
 
 // FieldOption represents an option for select fields
@@ -46,24 +46,24 @@ type FieldOption struct {
 
 // ComplianceWizardSubmission represents the user's wizard submission
 type ComplianceWizardSubmission struct {
-	OrganizationID     string                 `json:"organization_id"`
-	ComplianceLevel    string                 `json:"compliance_level"` // "basic", "gdpr", "lgpd", "ccpa", "hipaa", "soc2", "iso27001"
-	APIKey             string                 `json:"api_key,omitempty"` // For external compliance services
-	APISecret          string                 `json:"api_secret,omitempty"`
-	DataRetention      int                    `json:"data_retention"` // Days
-	DataProcessingAgreement string             `json:"data_processing_agreement,omitempty"`
-	SubProcessors      []string               `json:"sub_processors,omitempty"`
-	AuditConfig        AuditConfig            `json:"audit_config"`
-	ComplianceCheckbox bool                   `json:"compliance_checkbox"` // Accept compliance terms
-	Metadata           map[string]interface{} `json:"metadata,omitempty"`
+	OrganizationID          string                 `json:"organization_id"`
+	ComplianceLevel         string                 `json:"compliance_level"`  // "basic", "gdpr", "lgpd", "ccpa", "hipaa", "soc2", "iso27001"
+	APIKey                  string                 `json:"api_key,omitempty"` // For external compliance services
+	APISecret               string                 `json:"api_secret,omitempty"`
+	DataRetention           int                    `json:"data_retention"` // Days
+	DataProcessingAgreement string                 `json:"data_processing_agreement,omitempty"`
+	SubProcessors           []string               `json:"sub_processors,omitempty"`
+	AuditConfig             AuditConfig            `json:"audit_config"`
+	ComplianceCheckbox      bool                   `json:"compliance_checkbox"` // Accept compliance terms
+	Metadata                map[string]interface{} `json:"metadata,omitempty"`
 }
 
 // ComplianceWizardResponse represents the wizard state
 type ComplianceWizardResponse struct {
-	CurrentStep int                    `json:"current_step"`
-	TotalSteps  int                    `json:"total_steps"`
-	StepData    ComplianceWizardStep   `json:"step_data"`
-	Progress    float64                `json:"progress"` // 0.0-1.0
+	CurrentStep int                  `json:"current_step"`
+	TotalSteps  int                  `json:"total_steps"`
+	StepData    ComplianceWizardStep `json:"step_data"`
+	Progress    float64              `json:"progress"` // 0.0-1.0
 }
 
 // DefaultComplianceLevels defines compliance templates
@@ -80,75 +80,75 @@ var DefaultComplianceLevels = map[string]AuditConfig{
 		RequireConsent:      false,
 	},
 	"gdpr": {
-		CollectIPAddress:    true,
-		CollectUserAgent:    true,
-		CollectGeolocation:  true,
-		CollectDeviceInfo:   true,
-		DataRetentionDays:   90,
-		EncryptionAlgorithm: "AES-256-GCM",
-		RedactPII:           false,
-		AuditLogRetention:   "1_year",
-		RequireConsent:      true,
+		CollectIPAddress:        true,
+		CollectUserAgent:        true,
+		CollectGeolocation:      true,
+		CollectDeviceInfo:       true,
+		DataRetentionDays:       90,
+		EncryptionAlgorithm:     "AES-256-GCM",
+		RedactPII:               false,
+		AuditLogRetention:       "1_year",
+		RequireConsent:          true,
 		DataProcessingAgreement: "https://example.com/dpa",
 	},
 	"lgpd": {
-		CollectIPAddress:    true,
-		CollectUserAgent:    true,
-		CollectGeolocation:  false, // LGPD stricter on location
-		CollectDeviceInfo:   true,
-		DataRetentionDays:   365,
-		EncryptionAlgorithm: "AES-256-GCM",
-		RedactPII:           false,
-		AuditLogRetention:   "1_year",
-		RequireConsent:      true,
+		CollectIPAddress:        true,
+		CollectUserAgent:        true,
+		CollectGeolocation:      false, // LGPD stricter on location
+		CollectDeviceInfo:       true,
+		DataRetentionDays:       365,
+		EncryptionAlgorithm:     "AES-256-GCM",
+		RedactPII:               false,
+		AuditLogRetention:       "1_year",
+		RequireConsent:          true,
 		DataProcessingAgreement: "https://example.com/lgpd-dpa",
 	},
 	"ccpa": {
-		CollectIPAddress:    true,
-		CollectUserAgent:    true,
-		CollectGeolocation:  true,
-		CollectDeviceInfo:   true,
-		DataRetentionDays:   45,
-		EncryptionAlgorithm: "AES-256-GCM",
-		RedactPII:           false,
-		AuditLogRetention:   "90_days",
-		RequireConsent:      true,
+		CollectIPAddress:        true,
+		CollectUserAgent:        true,
+		CollectGeolocation:      true,
+		CollectDeviceInfo:       true,
+		DataRetentionDays:       45,
+		EncryptionAlgorithm:     "AES-256-GCM",
+		RedactPII:               false,
+		AuditLogRetention:       "90_days",
+		RequireConsent:          true,
 		DataProcessingAgreement: "https://example.com/ccpa-privacy",
 	},
 	"hipaa": {
-		CollectIPAddress:    true,
-		CollectUserAgent:    true,
-		CollectGeolocation:  true,
-		CollectDeviceInfo:   true,
-		DataRetentionDays:   2555, // 7 years
-		EncryptionAlgorithm: "AES-256-GCM",
-		RedactPII:           false,
-		AuditLogRetention:   "7_years",
-		RequireConsent:      true,
+		CollectIPAddress:        true,
+		CollectUserAgent:        true,
+		CollectGeolocation:      true,
+		CollectDeviceInfo:       true,
+		DataRetentionDays:       2555, // 7 years
+		EncryptionAlgorithm:     "AES-256-GCM",
+		RedactPII:               false,
+		AuditLogRetention:       "7_years",
+		RequireConsent:          true,
 		DataProcessingAgreement: "https://example.com/hipaa-baa",
 	},
 	"soc2": {
-		CollectIPAddress:    true,
-		CollectUserAgent:    true,
-		CollectGeolocation:  true,
-		CollectDeviceInfo:   true,
-		DataRetentionDays:   180,
-		EncryptionAlgorithm: "AES-256-GCM",
-		RedactPII:           false,
-		AuditLogRetention:   "1_year",
-		RequireConsent:      true,
+		CollectIPAddress:        true,
+		CollectUserAgent:        true,
+		CollectGeolocation:      true,
+		CollectDeviceInfo:       true,
+		DataRetentionDays:       180,
+		EncryptionAlgorithm:     "AES-256-GCM",
+		RedactPII:               false,
+		AuditLogRetention:       "1_year",
+		RequireConsent:          true,
 		DataProcessingAgreement: "https://example.com/soc2-agreement",
 	},
 	"iso27001": {
-		CollectIPAddress:    true,
-		CollectUserAgent:    true,
-		CollectGeolocation:  true,
-		CollectDeviceInfo:   true,
-		DataRetentionDays:   365,
-		EncryptionAlgorithm: "AES-256-GCM",
-		RedactPII:           false,
-		AuditLogRetention:   "1_year",
-		RequireConsent:      true,
+		CollectIPAddress:        true,
+		CollectUserAgent:        true,
+		CollectGeolocation:      true,
+		CollectDeviceInfo:       true,
+		DataRetentionDays:       365,
+		EncryptionAlgorithm:     "AES-256-GCM",
+		RedactPII:               false,
+		AuditLogRetention:       "1_year",
+		RequireConsent:          true,
 		DataProcessingAgreement: "https://example.com/iso27001-agreement",
 	},
 }
@@ -167,11 +167,11 @@ func (s *Server) handleComplianceWizardStart(w http.ResponseWriter, r *http.Requ
 		Description: "Choose the compliance framework that applies to your organization",
 		Fields: []WizardField{
 			{
-				FieldName:    "compliance_level",
-				FieldType:    "select",
-				Label:        "Compliance Level",
-				Required:     true,
-				HelpText:     "Select the primary compliance framework for your audit",
+				FieldName: "compliance_level",
+				FieldType: "select",
+				Label:     "Compliance Level",
+				Required:  true,
+				HelpText:  "Select the primary compliance framework for your audit",
 				Options: []FieldOption{
 					{Value: "basic", Label: "Basic (No compliance)", Description: "Standard audit configuration"},
 					{Value: "gdpr", Label: "GDPR (EU)", Description: "General Data Protection Regulation"},
@@ -183,18 +183,18 @@ func (s *Server) handleComplianceWizardStart(w http.ResponseWriter, r *http.Requ
 				},
 			},
 			{
-				FieldName:    "organization_id",
-				FieldType:    "text",
-				Label:        "Organization ID",
-				Required:     true,
-				Placeholder:  "org_123456",
-				Validation:   "required",
-				HelpText:     "Unique identifier for your organization",
+				FieldName:   "organization_id",
+				FieldType:   "text",
+				Label:       "Organization ID",
+				Required:    true,
+				Placeholder: "org_123456",
+				Validation:  "required",
+				HelpText:    "Unique identifier for your organization",
 			},
 		},
 		Navigation: struct {
-			Next     bool
-			Previous bool
+			Next     bool `json:"next"`
+			Previous bool `json:"previous"`
 		}{Next: true, Previous: false},
 	}
 
@@ -243,18 +243,18 @@ func (s *Server) handleComplianceWizardStep(w http.ResponseWriter, r *http.Reque
 					Required:  false,
 				},
 				{
-					FieldName:    "data_retention_days",
-					FieldType:    "text",
-					Label:        "Data Retention (days)",
-					Required:     true,
-					Placeholder:  "90",
-					Validation:   "number",
+					FieldName:   "data_retention_days",
+					FieldType:   "text",
+					Label:       "Data Retention (days)",
+					Required:    true,
+					Placeholder: "90",
+					Validation:  "number",
 				},
 				{
-					FieldName:    "audit_log_retention",
-					FieldType:    "select",
-					Label:        "Audit Log Retention",
-					Required:     true,
+					FieldName: "audit_log_retention",
+					FieldType: "select",
+					Label:     "Audit Log Retention",
+					Required:  true,
 					Options: []FieldOption{
 						{Value: "30_days", Label: "30 Days"},
 						{Value: "90_days", Label: "90 Days"},
@@ -264,8 +264,8 @@ func (s *Server) handleComplianceWizardStep(w http.ResponseWriter, r *http.Reque
 				},
 			},
 			Navigation: struct {
-				Next     bool
-				Previous bool
+				Next     bool `json:"next"`
+				Previous bool `json:"previous"`
 			}{Next: true, Previous: true},
 		}
 
@@ -295,10 +295,10 @@ func (s *Server) handleComplianceWizardStep(w http.ResponseWriter, r *http.Reque
 					HelpText:      "Your API secret (never stored in logs)",
 				},
 				{
-					FieldName:    "service_provider",
-					FieldType:    "select",
-					Label:        "Service Provider",
-					Required:     false,
+					FieldName: "service_provider",
+					FieldType: "select",
+					Label:     "Service Provider",
+					Required:  false,
 					Options: []FieldOption{
 						{Value: "datadog", Label: "Datadog"},
 						{Value: "splunk", Label: "Splunk"},
@@ -309,8 +309,8 @@ func (s *Server) handleComplianceWizardStep(w http.ResponseWriter, r *http.Reque
 				},
 			},
 			Navigation: struct {
-				Next     bool
-				Previous bool
+				Next     bool `json:"next"`
+				Previous bool `json:"previous"`
 			}{Next: true, Previous: true},
 		}
 
@@ -336,8 +336,8 @@ func (s *Server) handleComplianceWizardStep(w http.ResponseWriter, r *http.Reque
 				},
 			},
 			Navigation: struct {
-				Next     bool
-				Previous bool
+				Next     bool `json:"next"`
+				Previous bool `json:"previous"`
 			}{Next: true, Previous: true},
 		}
 
@@ -407,7 +407,7 @@ func (s *Server) handleComplianceWizardSubmit(w http.ResponseWriter, r *http.Req
 		UpdatedAt:   time.Now(),
 	}
 
-	if err := StoreComplianceLevel(level); err != nil {
+	if err := InsertComplianceLevel(level); err != nil {
 		log.Printf("[Compliance] Error storing compliance level: %v", err)
 		respondError(w, http.StatusInternalServerError, "Failed to store compliance configuration")
 		return
@@ -418,13 +418,13 @@ func (s *Server) handleComplianceWizardSubmit(w http.ResponseWriter, r *http.Req
 	_, _ = randReader.Read(keyMaterial)
 
 	key := &EncryptionKey{
-		ID:              generateID(),
-		OrganizationID:  submission.OrganizationID,
-		KeyMaterial:     encodeBase64(keyMaterial),
-		Algorithm:       "AES-256-GCM",
-		CreatedAt:       time.Now(),
-		IsActive:        true,
-		KeyVersion:      1,
+		ID:             generateID(),
+		OrganizationID: submission.OrganizationID,
+		KeyMaterial:    encodeBase64(keyMaterial),
+		Algorithm:      "AES-256-GCM",
+		CreatedAt:      time.Now(),
+		IsActive:       true,
+		KeyVersion:     1,
 	}
 
 	if err := InsertEncryptionKey(key); err != nil {
@@ -457,12 +457,12 @@ func (s *Server) handleComplianceWizardSubmit(w http.ResponseWriter, r *http.Req
 		submission.OrganizationID, submission.ComplianceLevel)
 
 	respondJSON(w, http.StatusOK, map[string]interface{}{
-		"status":              "configured",
-		"organization_id":     submission.OrganizationID,
-		"compliance_level":    submission.ComplianceLevel,
-		"encryption_key_id":   key.ID,
-		"configuration_id":    level.ID,
-		"message":             "Compliance configuration saved successfully",
+		"status":            "configured",
+		"organization_id":   submission.OrganizationID,
+		"compliance_level":  submission.ComplianceLevel,
+		"encryption_key_id": key.ID,
+		"configuration_id":  level.ID,
+		"message":           "Compliance configuration saved successfully",
 	})
 }
 

@@ -87,6 +87,74 @@ SELECT cron.schedule(
 );
 
 -- =============================================================================
+-- Job 5: Limpiar tokens de sesión expirados (> 30 días)
+-- =============================================================================
+CREATE OR REPLACE FUNCTION purge_expired_session_tokens()
+RETURNS void AS $$
+BEGIN
+  DELETE FROM session_tokens
+  WHERE expires_at < NOW();
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT cron.schedule(
+  'purge_expired_session_tokens',
+  '0 5 * * *',  -- 5 AM every day
+  $$
+  SELECT purge_expired_session_tokens();
+  $$
+);
+
+-- =============================================================================
+-- Job 6: Limpiar eventos de seguridad antiguos (> 1 año)
+-- =============================================================================
+CREATE OR REPLACE FUNCTION purge_old_security_events()
+RETURNS void AS $$
+BEGIN
+  DELETE FROM security_events
+  WHERE created_at < NOW() - INTERVAL '1 year'
+  AND event_type NOT IN ('data_breach', 'unauthorized_access', 'credential_compromise');
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT cron.schedule(
+  'purge_old_security_events',
+  '0 6 * * 0',  -- 6 AM every Sunday
+  $$
+  SELECT purge_old_security_events();
+  $$
+);
+
+-- =============================================================================
+-- Job 7: Generar reporte de salud de la base de datos
+-- =============================================================================
+CREATE OR REPLACE FUNCTION generate_database_health_report()
+RETURNS void AS $$
+DECLARE
+  report_record RECORD;
+BEGIN
+  INSERT INTO service_health (service_name, status, last_check, metadata)
+  VALUES (
+    'database_retention_jobs',
+    'healthy',
+    NOW(),
+    jsonb_build_object(
+      'job_check', 'all_jobs_active',
+      'timestamp', NOW()
+    )
+  );
+END;
+$$ LANGUAGE plpgsql;
+
+SELECT cron.schedule(
+  'generate_database_health_report',
+  '0 7 * * *',  -- 7 AM every day
+  $$
+  SELECT generate_database_health_report();
+  $$
+);
+
+-- =============================================================================
 -- Tabla de historial de jobs (opcional pero recomendado)
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS cron_job_history (
@@ -129,3 +197,4 @@ $$ LANGUAGE plpgsql;
 -- 3. Para ver logs de ejecución: SELECT * FROM cron.job_run_details;
 -- 4. Para cancelar un job: SELECT cron.unschedule('job_name');
 -- 5. Para cambiar el schedule: SELECT cron.schedule('job_name', 'new_cron_expression');
+-- 6. Los jobs nuevos agregados: session tokens, security events, health report

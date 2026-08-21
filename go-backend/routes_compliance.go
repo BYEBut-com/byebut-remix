@@ -1,8 +1,20 @@
 package main
 
+import (
+	"crypto/rand"
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/gorilla/mux"
+)
+
 /**
  * Compliance Routes - Add these to Server.setupRoutes()
- * 
+ *
  * Add the following lines to the setupRoutes() function after line:
  * api.HandleFunc("/anti-tampering", s.handleAntiTamperingEvent).Methods("POST")
  */
@@ -18,17 +30,6 @@ package main
 	api.HandleFunc("/audit/logs/{organizationId}", s.handleGetAuditLogs).Methods("GET")
 	api.HandleFunc("/audit/entry", s.handleCreateAuditEntry).Methods("POST")
 */
-
-import (
-	"encoding/json"
-	"io"
-	"log"
-	"net/http"
-	"strconv"
-	"time"
-
-	"github.com/gorilla/mux"
-)
 
 // ==========================================
 // ADDITIONAL COMPLIANCE HANDLERS

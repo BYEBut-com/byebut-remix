@@ -9,4 +9,4 @@
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
  */
 
-export { function } from './PrivacyCenter';
+export { default as PrivacyCenter } from './PrivacyCenter';

@@ -9,5 +9,5 @@
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
  */
 
-export { function } from './upsell-modal';
-export { function } from './upsell-provider';
+export { default as UpsellModal } from './upsell-modal';
+export { default as UpsellProvider } from './upsell-provider';

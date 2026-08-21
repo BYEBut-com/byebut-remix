@@ -1,8 +1,67 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { createServerClient, type CookieOptions } from '@supabase/ssr';
 
-export function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+export async function middleware(request: NextRequest) {
+  let response = NextResponse.next();
+  const pathname = request.nextUrl.pathname;
+
+  // Supabase SSR - Create server client and refresh session
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        get(name: string) {
+          return request.cookies.get(name)?.value;
+        },
+        set(name: string, value: string, options: CookieOptions) {
+          request.cookies.set({
+            name,
+            value,
+            ...options,
+          });
+          response = NextResponse.next({
+            request: {
+              headers: request.headers,
+            },
+          });
+          response.cookies.set({
+            name,
+            value,
+            ...options,
+          });
+        },
+        remove(name: string, options: CookieOptions) {
+          request.cookies.set({
+            name,
+            value: '',
+            ...options,
+          });
+          response = NextResponse.next({
+            request: {
+              headers: request.headers,
+            },
+          });
+          response.cookies.set({
+            name,
+            value: '',
+            ...options,
+          });
+        },
+      },
+    }
+  );
+
+  // Refresh session if expired - only for protected routes
+  // Skip for static assets and public pages to reduce latency
+  const publicPaths = ['/', '/api/health', '/auth', '/login', '/signup'];
+  const isPublicPath = publicPaths.some(path => pathname.startsWith(path));
+  const isStaticAsset = pathname.match(/\.(jpg|jpeg|png|gif|ico|svg|webp|woff|woff2|ttf|eot|css|js)$/);
+  
+  if (!isPublicPath && !isStaticAsset) {
+    await supabase.auth.getSession();
+  }
 
   // Security headers
   response.headers.set('X-Content-Type-Options', 'nosniff');
@@ -15,8 +74,6 @@ export function middleware(request: NextRequest) {
   );
 
   // Cache control for static assets
-  const pathname = request.nextUrl.pathname;
-
   if (pathname.match(/\.(jpg|jpeg|png|gif|ico|svg|webp|woff|woff2|ttf|eot)$/)) {
     response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   } else if (pathname.startsWith('/_next/static')) {
@@ -40,7 +97,7 @@ export function middleware(request: NextRequest) {
   );
 
   // Bot protection - basic rate limiting headers
-  const ip = request.ip || 'unknown';
+  const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || request.headers.get('x-real-ip') || 'unknown';
   const userAgent = request.headers.get('user-agent') || '';
 
   // Block obvious bots (optional - adjust based on your needs)

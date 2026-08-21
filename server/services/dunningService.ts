@@ -127,7 +127,8 @@ export async function initializeDunningState(
     await sendEmail({
       to: event.userId,
       subject: 'Payment Failed - First Attempt',
-      text: `Your payment of ${event.amount} failed. We will retry automatically.`,
+      textContent: `Your payment of ${event.amount} failed. We will retry automatically.`,
+      htmlContent: `<p>Your payment of <strong>${event.amount}</strong> failed. We will retry automatically.</p>`,
     });
 
     return mapDbToDunningState(data);
@@ -227,7 +228,8 @@ export async function updateDunningAfterRetry(
         await sendEmail({
           to: userId,
           subject: 'Subscription Cancelled - Payment Failed',
-          text: `Your subscription has been cancelled due to repeated payment failures.`,
+          textContent: `Your subscription has been cancelled due to repeated payment failures.`,
+          htmlContent: `<p>Your subscription has been cancelled due to repeated payment failures.</p>`,
         });
 
         return mapDbToDunningState({ ...currentState, status: 'dunning_expired', next_retry_date: null });
@@ -257,7 +259,8 @@ export async function updateDunningAfterRetry(
         await sendEmail({
           to: userId,
           subject: 'Payment Retry Scheduled',
-          text: `Your payment will be retried on ${nextRetryDate}.`,
+          textContent: `Your payment will be retried on ${nextRetryDate}.`,
+          htmlContent: `<p>Your payment will be retried on <strong>${nextRetryDate}</strong>.</p>`,
         });
 
         return mapDbToDunningState({ 

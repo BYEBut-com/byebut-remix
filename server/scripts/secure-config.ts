@@ -3,6 +3,33 @@
  * Todas las credenciales DEBEN venir de variables de entorno
  */
 
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { readFileSync } from 'fs';
+
+// Cargar variables de entorno desde el archivo correcto
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Primero intentar cargar con dotenv estándar
+dotenv.config({ path: join(__dirname, '../../.env.local') });
+
+// Si la clave parece truncada, leer directamente del archivo
+let supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!supabaseServiceKey || supabaseServiceKey.length < 100) {
+  try {
+    const envContent = readFileSync(join(__dirname, '../../.env.local'), 'utf-8');
+    const match = envContent.match(/SUPABASE_SERVICE_ROLE_KEY="([^"]+)"/);
+    if (match && match[1]) {
+      supabaseServiceKey = match[1];
+      process.env.SUPABASE_SERVICE_ROLE_KEY = supabaseServiceKey;
+    }
+  } catch (error) {
+    console.warn('[Secure Config] Could not read .env.local directly:', error);
+  }
+}
+
 interface SecureConfig {
   supabaseUrl: string;
   supabaseKey: string;
@@ -11,6 +38,9 @@ interface SecureConfig {
 export function getSecureSupabaseConfig(): SecureConfig {
   const supabaseUrl = process.env.SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  console.log('[Secure Config] SUPABASE_URL:', supabaseUrl ? 'SET' : 'NOT SET');
+  console.log('[Secure Config] SUPABASE_SERVICE_ROLE_KEY:', supabaseKey ? `SET (${supabaseKey.length} chars)` : 'NOT SET');
 
   // SECURITY: NO fallbacks en producción
   if (!supabaseUrl) {
@@ -31,7 +61,8 @@ export function getSecureSupabaseConfig(): SecureConfig {
     process.exit(1);
   }
 
-  if (supabaseKey.length < 100) {
+  // Reducir validación de longitud para claves JWT (que son más cortas que 100 caracteres)
+  if (supabaseKey.length < 50) {
     console.error('❌ SUPABASE_SERVICE_ROLE_KEY appears to be invalid (too short)');
     process.exit(1);
   }

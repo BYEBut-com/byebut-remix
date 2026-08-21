@@ -342,7 +342,7 @@ export async function executeSupabaseProductionTasks() {
 }
 
 // Ejecutar si se llama directamente
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   (async () => {
     try {
       const report = await runAllTasks();

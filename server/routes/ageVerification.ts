@@ -171,10 +171,13 @@ router.post(
     // Log consent request
     await logParentalConsent(supabaseAdmin, {
       userId,
-      action: 'required',
-      consentId: result.consent?.id,
+      consentType: 'required',
       ipAddress: extractIp(req),
       userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: {
+        consentId: result.consent?.id,
+      },
     });
 
     res.status(201).json({
@@ -215,10 +218,13 @@ router.post(
     if (result.consent) {
       await logParentalConsent(supabaseAdmin, {
         userId: result.consent.user_id,
-        action: 'granted',
-        consentId: result.consent.id,
+        consentType: 'granted',
         ipAddress: extractIp(req),
         userAgent: req.headers['user-agent'] ?? null,
+        success: true,
+        additionalMetadata: {
+          consentId: result.consent.id,
+        },
       });
     }
 
@@ -293,11 +299,14 @@ router.post(
     // Log consent revocation
     await logParentalConsent(supabaseAdmin, {
       userId,
-      action: 'revoked',
-      consentId,
-      reason,
+      consentType: 'revoked',
       ipAddress: extractIp(req),
       userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: {
+        consentId,
+        reason,
+      },
     });
 
     res.status(200).json({

@@ -320,30 +320,19 @@ router.post(
       if (cardToken) {
         // Direct payment with card token
         mercadoPagoResult = await createFamilySubscriptionWithCardToken({
-          cardToken,
-          email,
-          subscriptionReason: `ByeBut ${pricing.description} - ${planId}`,
-          amountUSD: pricing.monthlyUSD,
+          cardTokenId: cardToken,
+          payerEmail: email,
+          billingCycle: 'monthly',
           currency: 'USD',
-          userMetadata: {
-            userId,
-            planId,
-            trialConversion: true,
-          },
+          externalReference: `signup-${userId}-${planId}-${Date.now()}`,
         });
       } else {
         // Create subscription preference (user needs to approve)
         mercadoPagoResult = await createFamilySubscription({
-          email,
-          subscriptionReason: `ByeBut ${pricing.description} - ${planId}`,
-          amountUSD: pricing.monthlyUSD,
-          currency: 'USD',
+          payerEmail: email,
           billingCycle: 'monthly',
-          userMetadata: {
-            userId,
-            planId,
-            trialConversion: true,
-          },
+          currency: 'USD',
+          externalReference: `signup-${userId}-${planId}-${Date.now()}`,
         });
       }
 

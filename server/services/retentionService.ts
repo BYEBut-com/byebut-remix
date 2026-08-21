@@ -571,8 +571,8 @@ export async function sendRetentionEmail(
     const result = await sendEmail({
       to: userData.email,
       subject: emailTemplate.subject,
-      html: htmlContent,
-      text: textContent,
+      htmlContent: htmlContent,
+      textContent: textContent,
     });
 
     if (result) {

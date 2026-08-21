@@ -271,19 +271,21 @@ type HealthResponse struct {
 // ==========================================
 
 type Server struct {
-	config     Config
-	router     *mux.Router
-	httpServer *http.Server
-	startTime  time.Ticker
+	config      Config
+	router      *mux.Router
+	httpServer  *http.Server
+	startTime   time.Ticker
+	rateLimiter *InMemoryRateLimiter
 }
 
 func NewServer(config Config) *Server {
 	router := mux.NewRouter()
 
 	server := &Server{
-		config:    config,
-		router:    router,
-		startTime: *time.NewTicker(time.Second),
+		config:      config,
+		router:      router,
+		startTime:   *time.NewTicker(time.Second),
+		rateLimiter: NewInMemoryRateLimiter(),
 	}
 
 	server.setupRoutes()

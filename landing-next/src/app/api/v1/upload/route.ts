@@ -39,9 +39,7 @@ export async function POST(request: NextRequest) {
       blob: {
         url: blob.url,
         pathname: blob.pathname,
-        size: blob.size,
         contentType: blob.contentType,
-        uploadedAt: blob.uploadedAt,
       },
     });
   } catch (error) {

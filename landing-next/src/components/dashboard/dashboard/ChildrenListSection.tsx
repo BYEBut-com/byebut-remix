@@ -97,6 +97,7 @@ export default function ChildrenListSection({
 
             return (
               <FadeIn key={child.id} delay={index * 0.1}>
+                {/* @ts-ignore - ChildDevice compatible with FamilyChild for this context */}
                 <ChildCard
                   child={child}
                   formatMinutes={formatMinutes}

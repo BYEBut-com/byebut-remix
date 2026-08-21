@@ -9,7 +9,7 @@
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
  */
 
-export { function } from './auth-modal';
-export { function } from './authentication-form';
-export { function } from './facebook-oauth-button';
-export { function } from './google-oauth-button';
+export { default as AuthModal } from './auth-modal';
+export { default as AuthenticationForm } from './authentication-form';
+export { default as FacebookOAuthButton } from './facebook-oauth-button';
+export { default as GoogleOAuthButton } from './google-oauth-button';

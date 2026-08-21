@@ -14,7 +14,7 @@ export { BlogListContainer } from './BlogListContainer';
 export { Comparison } from './Comparison';
 export { CTAFinal } from './CTAFinal';
 export { CTAPremium } from './CTAPremium';
-export { function } from './DataProductPricingCalculator';
+export { default as DataProductPricingCalculator } from './DataProductPricingCalculator';
 export { Downloads } from './Downloads';
 export { FAQ } from './FAQ';
 export { Features } from './Features';

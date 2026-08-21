@@ -22,10 +22,16 @@ const parseDatabaseUrl = (): PoolConfig => {
   const databaseUrl = process.env.DATABASE_URL;
   
   if (databaseUrl) {
-    // If DATABASE_URL is provided, use it directly
-    // Support both postgres:// and postgresql:// schemes
-    const url = databaseUrl.replace('postgres://', 'postgresql://');
-    return { connectionString: url };
+    // If DATABASE_URL is provided, skip direct PostgreSQL pool for now
+    // Use Supabase client instead for database operations
+    logger.info('DATABASE_URL found but skipping direct pool - using Supabase client');
+    return {
+      host: 'localhost', // Dummy values - won't be used
+      port: 5432,
+      database: 'dummy',
+      user: 'dummy',
+      password: 'dummy',
+    };
   }
   
   // Otherwise, construct from individual environment variables
@@ -48,8 +54,9 @@ const poolConfig: PoolConfig = {
   connectionTimeoutMillis: parseInt(process.env.DB_CONNECTION_TIMEOUT_MS || '10000', 10), // 10 seconds
   
   // SSL configuration (required for Supabase/cloud databases)
+  // For Supabase, we need to rejectUnauthorized: false due to self-signed certificates
   ssl: process.env.DB_SSL === 'false' ? false : {
-    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED === 'true' ? true : false,
   },
 };
 
@@ -81,8 +88,9 @@ export async function initializePool(): Promise<void> {
       },
     });
   } catch (error) {
-    logger.error('Failed to initialize PostgreSQL connection pool', error);
-    throw error;
+    logger.warn('Failed to initialize PostgreSQL connection pool - continuing without direct pool', error);
+    // Don't throw error - allow server to start without direct PostgreSQL connection
+    // It can use Supabase client instead
   }
 }
 

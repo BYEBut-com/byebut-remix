@@ -91,8 +91,8 @@ router.post('/generate', async (req: Request, res: Response) => {
     const emailResult = await sendEmail({
       to: email,
       subject: `Código de verificación - ${purpose}`,
-      text: `Tu código de verificación es: ${codeResult.code}`,
-      html: `<p>Tu código de verificación es: <strong>${codeResult.code}</strong></p>`,
+      textContent: `Tu código de verificación es: ${codeResult.code}`,
+      htmlContent: `<p>Tu código de verificación es: <strong>${codeResult.code}</strong></p>`,
     });
 
     if (!emailResult) {

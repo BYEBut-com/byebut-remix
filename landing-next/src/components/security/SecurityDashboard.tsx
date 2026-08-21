@@ -101,8 +101,8 @@ export const SecurityDashboard: React.FC<{ organizationId: string }> = ({
         peak_hour: result.summary.peak_hour,
         peak_day: result.summary.peak_day,
         high_risk_apps: result.patterns
-          .filter((p) => p.addiction_risk_score > 0.6)
-          .map((p) => p.app_name),
+          .filter((p: any) => p.addiction_risk_score > 0.6)
+          .map((p: any) => p.app_name),
         patterns_detected: result.patterns.length,
       });
     } catch (error) {

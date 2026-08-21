@@ -57,10 +57,12 @@ export interface Device {
   id: string;
   device_id: string;
   device_name: string;
-  device_type: 'android' | 'ios' | 'web' | 'desktop';
+  device_type?: 'android' | 'ios' | 'web' | 'desktop';
   is_active: boolean;
   last_seen_at: string | null;
-  registered_at: string;
+  registered_at?: string;
+  created_at?: string;
+  updated_at?: string;
   enforcement_status: 'unlocked' | 'locked' | 'pending';
 }
 

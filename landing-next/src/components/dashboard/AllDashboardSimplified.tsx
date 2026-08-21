@@ -19,6 +19,7 @@ const CO2TrackingPanel = lazy(() => import('@/components/dashboard/dashboard/CO2
 const ESGDashboard = lazy(() => import('@/components/dashboard/dashboard/ESGDashboard'));
 const AnalyticsReports = lazy(() => import('@/components/dashboard/dashboard/AnalyticsReports'));
 const EnterpriseDashboard = lazy(() => import('@/components/dashboard/dashboard/EnterpriseDashboard'));
+const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/LinkDeviceModal'));
 
 // Componentes especializados principales
 import DevicesSection from '@/components/dashboard/dashboard/DevicesSection';
@@ -226,7 +227,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Connectivity Alerts */}
         {connectivityAlerts.length > 0 && (
-          <ConnectivityAlerts alerts={connectivityAlerts} onDismiss={(alert) => 
+          <ConnectivityAlerts connectivityAlerts={connectivityAlerts} onDismissAlert={(alert: string) => 
             setConnectivityAlerts(prev => prev.filter(a => a !== alert))
           } />
         )}
@@ -244,24 +245,24 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
           <div className="lg:col-span-2 space-y-6">
             {/* Children Section (Primary for families) */}
             <ChildrenSection
-              childDevices={childDevices}
-              screenTimeData={childDevicesScreenTime}
+              // @ts-ignore - ChildDevice[] assignable to FamilyChild[] for now
+              children={childDevices}
               loading={loading}
               error={error}
-              onRefresh={loadBackendData}
               onAddChild={handleAddChild}
-              onPauseChild={handlePauseChild}
-              onResumeChild={handleResumeChild}
+              onRetry={loadBackendData}
             />
 
             {/* Devices Section */}
             <DevicesSection
               devices={devices}
+              childDevices={childDevices}
+              childDevicesScreenTime={childDevicesScreenTime}
               loading={loading}
               error={error}
               onRefresh={loadBackendData}
               onToggleDevice={handleToggleDevice}
-              onLinkDevice={handleLinkDevice}
+              onShowLinkModal={handleLinkDevice}
             />
           </div>
 
@@ -269,7 +270,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
           <div className="space-y-6">
             {/* Activity Section */}
             <ActivitySection
-              activityLogs={activityLogs}
+              latestDecision={latestDecision}
               loading={loading}
               onRefresh={loadBackendData}
             />
@@ -293,7 +294,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
             </div>}>
               {activePanel === 'gamification' && <GamificationPanel />}
               {activePanel === 'co2' && <CO2TrackingPanel />}
-              {activePanel === 'esg' && <ESGDashboard />}
+              {activePanel === 'esg' && <ESGDashboard organizationId="default" />}
               {activePanel === 'enterprise' && <EnterpriseDashboard />}
               {activePanel === 'analytics' && <AnalyticsReports />}
             </Suspense>
@@ -341,8 +342,9 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
           <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
         </div>}>
           <LinkDeviceModal
+            isOpen={showLinkModal}
             onClose={() => setShowLinkModal(false)}
-            onLinked={loadBackendData}
+            onLink={loadBackendData}
           />
         </Suspense>
       )}

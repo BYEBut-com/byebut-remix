@@ -10,4 +10,4 @@
  */
 
 export { CardPaymentForm } from './CardPaymentForm';
-export { function } from './SubscriptionManager';
+export { default as SubscriptionManager } from './SubscriptionManager';

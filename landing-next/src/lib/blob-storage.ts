@@ -9,10 +9,8 @@ export interface BlobUploadOptions {
 export interface BlobFile {
   url: string;
   pathname: string;
-  contentType: string;
-  contentDisposition: string;
-  uploadedAt: Date;
-  size: number;
+  contentType?: string;
+  contentDisposition?: string;
 }
 
 /**
@@ -36,8 +34,6 @@ export async function uploadBlob(
       pathname: blob.pathname,
       contentType: blob.contentType,
       contentDisposition: blob.contentDisposition,
-      uploadedAt: blob.uploadedAt,
-      size: blob.size,
     };
   } catch (error) {
     console.error('Blob upload error:', error);

@@ -24,6 +24,9 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { secretManager } from './services/secretManager.js';
 import { startOAuthTokenRefreshCron } from './cron/oauthTokenRefresh.js';
 import { loadAccessTokenFromDatabase } from './services/mercadoPago.js';
+import { startBackupCron } from './scripts/backupCronJob.js';
+import { startRetentionCron } from './scripts/retentionCronJob.js';
+import { startDunningCron } from './scripts/dunningCronJob.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck } from './routes/health.js';
@@ -397,6 +400,30 @@ async function startServer() {
       logger.info('🔐 OAuth token refresh cron job initialized');
     } catch (oauthError) {
       logger.warn('⚠️  OAuth token refresh initialization failed - continuing without automatic refresh');
+    }
+    
+    // Initialize backup cron job
+    try {
+      startBackupCron();
+      logger.info('💾 Backup cron job initialized');
+    } catch (backupError) {
+      logger.warn('⚠️  Backup cron job initialization failed - continuing without automated backups');
+    }
+    
+    // Initialize retention cron job
+    try {
+      startRetentionCron();
+      logger.info('📊 Retention cron job initialized');
+    } catch (retentionError) {
+      logger.warn('⚠️  Retention cron job initialization failed - continuing without automated retention');
+    }
+    
+    // Initialize dunning cron job
+    try {
+      startDunningCron();
+      logger.info('💳 Dunning cron job initialized');
+    } catch (dunningError) {
+      logger.warn('⚠️  Dunning cron job initialization failed - continuing without automated payment retries');
     }
     
     const server = app.listen(Number(PORT), '0.0.0.0', () => {

@@ -6,16 +6,16 @@ export interface FamilyChild {
   id: string | number;
   child_name?: string;
   name?: string | undefined; // For backward compatibility
-  age: number;
+  age?: number;
   avatar_url?: string;
-  daily_limit_minutes: number;
-  is_paused: boolean;
-  device_type: 'android' | 'ios' | 'windows' | 'macos';
-  curfew_enabled: boolean;
-  app_limits_enabled: boolean;
-  content_filtering_enabled: boolean;
-  created_at: string;
-  updated_at: string;
+  daily_limit_minutes?: number;
+  is_paused?: boolean;
+  device_type?: 'android' | 'ios' | 'windows' | 'macos';
+  curfew_enabled?: boolean;
+  app_limits_enabled?: boolean;
+  content_filtering_enabled?: boolean;
+  created_at?: string;
+  updated_at?: string;
   // Additional properties for compatibility with existing code
   status?: 'active' | 'paused';
   enforcementStatus?: 'pending' | 'active' | 'disabled' | 'error';

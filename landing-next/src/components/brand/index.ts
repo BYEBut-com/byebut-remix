@@ -9,5 +9,5 @@
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
  */
 
-export { LogoExamples } from './Logo.examples';
-export { LogoProps, Logo, Isotipo, AppIcon } from './Logo';
+export { LogoExamples } from './brand/Logo.examples';
+export { type LogoProps, default as Logo, Isotipo, AppIcon } from './brand/Logo';

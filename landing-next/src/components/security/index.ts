@@ -9,7 +9,7 @@
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts landing-next/src/components
  */
 
-export { SecurityDashboard, type SecurityDashboard } from './SecurityDashboard';
+export { SecurityDashboard } from './SecurityDashboard';
 export { SecurityCompliancePanel } from './SecurityCompliancePanel';
 export { ComplianceConfigWizard } from './ComplianceConfigWizard';
 export { DownloadSecurityReport } from './DownloadSecurityReport';

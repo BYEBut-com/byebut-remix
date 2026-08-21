@@ -11,11 +11,15 @@
  * node --import tsx server/scripts/retentionCronJob.ts
  */
 
+import cron from 'node-cron';
 import { processRetentionCampaigns, calculateChurnRisk, segmentUsersByRisk } from '../services/retentionService.js';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
-async function main() {
+/**
+ * Execute retention processing
+ */
+async function runRetentionProcessing() {
   logger.info('[Retention Cron] Starting retention campaign processing');
   
   try {
@@ -82,12 +86,77 @@ async function main() {
       },
     });
     
-    process.exit(0);
+    return {
+      success: true,
+      churnRiskCalculated: riskCalculated,
+      churnRiskErrors: riskErrors,
+      emailsProcessed: campaignResult.processed,
+      emailsSuccessful: campaignResult.successful,
+      emailsFailed: campaignResult.failed,
+      segments: {
+        low: segments.low.length,
+        medium: segments.medium.length,
+        high: segments.high.length,
+        critical: segments.critical.length,
+      },
+    };
   } catch (error) {
     logger.error('[Retention Cron] Error in retention processing:', error);
-    process.exit(1);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    };
   }
 }
 
-// Run the cron job
-main();
+/**
+ * Start the retention cron job
+ * Default schedule: Daily at 6 AM UTC
+ * Can be customized via RETENTION_SCHEDULE environment variable
+ */
+export function startRetentionCron() {
+  const schedule = process.env.RETENTION_SCHEDULE || '0 6 * * *'; // Default: 6 AM daily
+  
+  logger.info(`[Retention Cron] Starting retention cron job with schedule: ${schedule}`);
+  
+  // Schedule the retention processing
+  cron.schedule(schedule, async () => {
+    try {
+      await runRetentionProcessing();
+    } catch (error) {
+      logger.error('[Retention Cron] Scheduled retention processing failed:', error);
+    }
+  });
+  
+  logger.info('[Retention Cron] Retention cron job scheduled successfully');
+}
+
+/**
+ * Manual trigger for retention processing (for testing)
+ */
+export async function manualRetentionProcessing(): Promise<any> {
+  try {
+    logger.info('[Retention Cron] Manual retention processing triggered');
+    const result = await runRetentionProcessing();
+    logger.info('[Retention Cron] Manual retention processing completed');
+    return result;
+  } catch (error) {
+    logger.error('[Retention Cron] Manual retention processing failed:', error);
+    throw error;
+  }
+}
+
+// Run standalone if executed directly
+if (import.meta.url === `file://${process.argv[1]}`) {
+  runRetentionProcessing()
+    .then(() => {
+      logger.info('[Retention Cron] Retention processing finished');
+      process.exit(0);
+    })
+    .catch((error) => {
+      logger.error('[Retention Cron] Retention processing failed:', error);
+      process.exit(1);
+    });
+}
+
+export default { startRetentionCron, manualRetentionProcessing, runRetentionProcessing };

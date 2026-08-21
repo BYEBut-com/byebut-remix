@@ -83,7 +83,7 @@ export interface Device {
   device_id: string;
   device_name: string;
   name?: string;
-  device_type: 'android' | 'ios' | 'web' | 'desktop' | 'windows' | 'macos' | 'linux';
+  device_type?: 'android' | 'ios' | 'web' | 'desktop' | 'windows' | 'macos' | 'linux';
   status?: string;
   owner_user_id?: string;
   owner_id?: string;

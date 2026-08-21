@@ -9,6 +9,6 @@
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
  */
 
-export { function } from './company-setup';
-export { function } from './EnterpriseOnboardingWizard';
-export { function } from './FamilyOnboardingWizard';
+export { default as CompanySetup } from './company-setup';
+export { default as EnterpriseOnboardingWizard } from './EnterpriseOnboardingWizard';
+export { default as FamilyOnboardingWizard } from './family-onboarding/FamilyOnboardingWizard';

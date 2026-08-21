@@ -45,9 +45,9 @@ type AuditLogEntry struct {
 
 // ComplianceLevel defines the compliance audit depth
 type ComplianceLevel struct {
-	ID          string     `json:"id"`
-	Level       string     `json:"level"` // "basic", "gdpr", "lgpd", "ccpa", "hipaa", "soc2", "iso27001", "custom"
-	Description string     `json:"description"`
+	ID          string      `json:"id"`
+	Level       string      `json:"level"` // "basic", "gdpr", "lgpd", "ccpa", "hipaa", "soc2", "iso27001", "custom"
+	Description string      `json:"description"`
 	Config      AuditConfig `json:"config"`
 	CreatedAt   time.Time   `json:"created_at"`
 	UpdatedAt   time.Time   `json:"updated_at"`
@@ -55,30 +55,30 @@ type ComplianceLevel struct {
 
 // AuditConfig defines what data to collect and how to handle it
 type AuditConfig struct {
-	CollectIPAddress       bool          `json:"collect_ip_address"`
-	CollectUserAgent       bool          `json:"collect_user_agent"`
-	CollectGeolocation     bool          `json:"collect_geolocation"`
-	CollectDeviceInfo      bool          `json:"collect_device_info"`
-	DataRetentionDays      int           `json:"data_retention_days"`
-	EncryptionAlgorithm    string        `json:"encryption_algorithm"` // "AES-256-GCM"
-	RedactPII              bool          `json:"redact_pii"`
-	AuditLogRetention      string        `json:"audit_log_retention"` // "30_days", "90_days", "1_year", "7_years"
-	RequireConsent         bool          `json:"require_consent"`
-	DataProcessingAgreement string       `json:"data_processing_agreement"`
-	SubProcessors          []string      `json:"sub_processors,omitempty"`
+	CollectIPAddress        bool     `json:"collect_ip_address"`
+	CollectUserAgent        bool     `json:"collect_user_agent"`
+	CollectGeolocation      bool     `json:"collect_geolocation"`
+	CollectDeviceInfo       bool     `json:"collect_device_info"`
+	DataRetentionDays       int      `json:"data_retention_days"`
+	EncryptionAlgorithm     string   `json:"encryption_algorithm"` // "AES-256-GCM"
+	RedactPII               bool     `json:"redact_pii"`
+	AuditLogRetention       string   `json:"audit_log_retention"` // "30_days", "90_days", "1_year", "7_years"
+	RequireConsent          bool     `json:"require_consent"`
+	DataProcessingAgreement string   `json:"data_processing_agreement"`
+	SubProcessors           []string `json:"sub_processors,omitempty"`
 }
 
 // EncryptionKey represents a key for audit log encryption
 type EncryptionKey struct {
-	ID              string    `json:"id"`
-	OrganizationID  string    `json:"organization_id"`
-	KeyMaterial     string    `json:"key_material"` // Base64 encoded (never in plaintext in responses)
-	Algorithm       string    `json:"algorithm"`    // "AES-256-GCM"
-	CreatedAt       time.Time `json:"created_at"`
-	RotatedAt       time.Time `json:"rotated_at,omitempty"`
-	ExpiresAt       time.Time `json:"expires_at,omitempty"`
-	IsActive        bool      `json:"is_active"`
-	KeyVersion      int       `json:"key_version"`
+	ID             string    `json:"id"`
+	OrganizationID string    `json:"organization_id"`
+	KeyMaterial    string    `json:"key_material"` // Base64 encoded (never in plaintext in responses)
+	Algorithm      string    `json:"algorithm"`    // "AES-256-GCM"
+	CreatedAt      time.Time `json:"created_at"`
+	RotatedAt      time.Time `json:"rotated_at,omitempty"`
+	ExpiresAt      time.Time `json:"expires_at,omitempty"`
+	IsActive       bool      `json:"is_active"`
+	KeyVersion     int       `json:"key_version"`
 }
 
 // AuditReport represents a compiled audit report
@@ -184,7 +184,7 @@ func DecryptAuditEntry(entry *AuditLogEntry, keyMaterial []byte) ([]byte, error)
 
 // InsertAuditLog inserts an encrypted audit log entry
 func InsertAuditLog(entry *AuditLogEntry) error {
-	if db == nil {
+	if DB == nil {
 		log.Println("[Audit] Database not initialized, skipping write")
 		return nil
 	}
@@ -199,7 +199,7 @@ func InsertAuditLog(entry *AuditLogEntry) error {
 
 	metadataJSON, _ := json.Marshal(entry.Metadata)
 
-	_, err := db.Exec(query,
+	_, err := DB.Exec(query,
 		entry.ID,
 		entry.OrganizationID,
 		entry.UserID,
@@ -228,7 +228,7 @@ func InsertAuditLog(entry *AuditLogEntry) error {
 
 // GetAuditLogs retrieves audit logs for an organization
 func GetAuditLogs(organizationID string, limit int, offset int) ([]AuditLogEntry, error) {
-	if db == nil {
+	if DB == nil {
 		return nil, fmt.Errorf("database not initialized")
 	}
 
@@ -242,7 +242,7 @@ func GetAuditLogs(organizationID string, limit int, offset int) ([]AuditLogEntry
 	LIMIT $2 OFFSET $3
 	`
 
-	rows, err := db.Query(query, organizationID, limit, offset)
+	rows, err := DB.Query(query, organizationID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -284,8 +284,8 @@ func GetAuditLogs(organizationID string, limit int, offset int) ([]AuditLogEntry
 }
 
 // StoreComplianceLevel stores a compliance configuration
-func StoreComplianceLevel(level *ComplianceLevel) error {
-	if db == nil {
+func InsertComplianceLevel(level *ComplianceLevel) error {
+	if DB == nil {
 		return fmt.Errorf("database not initialized")
 	}
 
@@ -297,7 +297,7 @@ func StoreComplianceLevel(level *ComplianceLevel) error {
 	ON CONFLICT (level) DO UPDATE SET config = $4, updated_at = $6
 	`
 
-	_, err := db.Exec(query,
+	_, err := DB.Exec(query,
 		level.ID,
 		level.Level,
 		level.Description,
@@ -311,7 +311,7 @@ func StoreComplianceLevel(level *ComplianceLevel) error {
 
 // GetComplianceLevel retrieves a compliance configuration
 func GetComplianceLevel(levelName string) (*ComplianceLevel, error) {
-	if db == nil {
+	if DB == nil {
 		return nil, fmt.Errorf("database not initialized")
 	}
 
@@ -324,7 +324,7 @@ func GetComplianceLevel(levelName string) (*ComplianceLevel, error) {
 	var level ComplianceLevel
 	var configJSON string
 
-	err := db.QueryRow(query, levelName).Scan(
+	err := DB.QueryRow(query, levelName).Scan(
 		&level.ID,
 		&level.Level,
 		&level.Description,
@@ -346,7 +346,7 @@ func GetComplianceLevel(levelName string) (*ComplianceLevel, error) {
 
 // InsertEncryptionKey stores an encryption key
 func InsertEncryptionKey(key *EncryptionKey) error {
-	if db == nil {
+	if DB == nil {
 		return fmt.Errorf("database not initialized")
 	}
 
@@ -357,7 +357,7 @@ func InsertEncryptionKey(key *EncryptionKey) error {
 	) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	`
 
-	_, err := db.Exec(query,
+	_, err := DB.Exec(query,
 		key.ID,
 		key.OrganizationID,
 		key.KeyMaterial,
@@ -374,7 +374,7 @@ func InsertEncryptionKey(key *EncryptionKey) error {
 
 // GetActiveEncryptionKey retrieves the active encryption key for an organization
 func GetActiveEncryptionKey(organizationID string) (*EncryptionKey, error) {
-	if db == nil {
+	if DB == nil {
 		return nil, fmt.Errorf("database not initialized")
 	}
 
@@ -388,7 +388,7 @@ func GetActiveEncryptionKey(organizationID string) (*EncryptionKey, error) {
 	`
 
 	var key EncryptionKey
-	err := db.QueryRow(query, organizationID).Scan(
+	err := DB.QueryRow(query, organizationID).Scan(
 		&key.ID,
 		&key.OrganizationID,
 		&key.KeyMaterial,
@@ -433,19 +433,19 @@ func GenerateAuditReport(organizationID string, complianceLevel string, startDat
 	}
 
 	report := &AuditReport{
-		ID:                generateID(),
-		OrganizationID:    organizationID,
-		ReportType:        "compliance",
-		ComplianceLevel:   complianceLevel,
-		GeneratedAt:       time.Now(),
-		CoverageStartDate: startDate,
-		CoverageEndDate:   endDate,
-		TotalEntries:      len(entries),
-		EntriesByAction:   actionCounts,
-		EntriesByStatus:   statusCounts,
-		AccessViolations:  accessViolations,
+		ID:                  generateID(),
+		OrganizationID:      organizationID,
+		ReportType:          "compliance",
+		ComplianceLevel:     complianceLevel,
+		GeneratedAt:         time.Now(),
+		CoverageStartDate:   startDate,
+		CoverageEndDate:     endDate,
+		TotalEntries:        len(entries),
+		EntriesByAction:     actionCounts,
+		EntriesByStatus:     statusCounts,
+		AccessViolations:    accessViolations,
 		CertificationStatus: "compliant",
-		ExportFormat:      "pdf",
+		ExportFormat:        "pdf",
 	}
 
 	return report, nil

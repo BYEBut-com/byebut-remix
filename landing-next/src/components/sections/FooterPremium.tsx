@@ -10,7 +10,7 @@ export function FooterPremium() {
           {/* Brand */}
           <div className="lg:col-span-2">
             <Link href="/" className="mb-6 inline-block no-underline">
-              <Logo variant="full" size={32} theme="light" />
+              <Logo variant="full" size={32} theme="default" />
             </Link>
             <p className="text-slate-400 text-sm mb-6 max-w-xs">
               Transformación de hábitos digitales + sustentabilidad ambiental.

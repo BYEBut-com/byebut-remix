@@ -10,16 +10,16 @@
  */
 
 export { FadeIn, ScaleIn, SlideIn, Bounce, HoverScale } from './animations';
-export { ButtonProps } from './button-component';
-export { ButtonProps } from './Button';
+export { Button, type ButtonProps } from './Button';
 export { CTAButton, type CTAButtonProps } from './CTAButton';
 export { DashboardMockup } from './DashboardMockup';
 export { DigitalWellbeingIcon } from './DigitalWellbeingIcon';
 export { EmptyDevicesState, EmptyActivityState } from './EmptyState';
 export { ExitIntentModal } from './ExitIntentModal';
 export { FloatingParticles } from './FloatingParticles';
+export { Input, type InputProps } from './input';
+export { Label } from './label';
 export { OptimizedImage } from './image';
-export { InputProps } from './input';
 export { Loading, SuspenseLoading } from './loading';
 export { ScrollReveal } from './ScrollReveal';
 export { ScrollToTop } from './ScrollToTop';
