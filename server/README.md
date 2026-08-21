@@ -422,19 +422,22 @@ curl http://localhost:3001/api/payments/config
 
 ---
 
-## Contributing
+## Development Team
 
-1. Follow TypeScript conventions
-2. Use async/await (not .then())
-3. Add JSDoc comments to public APIs
-4. Write tests for new endpoints
-5. Update this README for new features
+ByeBut backend is developed by an internal team. External contributions are not accepted.
+
+For partnership inquiries, contact: partnerships@byebut.com
 
 ---
 
 ## License
 
-MIT License - see root LICENSE file
+ByeBut Proprietary License - All Rights Reserved
+
+This software is the proprietary and confidential property of ByeBut.
+Unauthorized copying, distribution, modification, or use is strictly prohibited.
+
+For licensing inquiries: licensing@byebut.com
 
 ---
 
