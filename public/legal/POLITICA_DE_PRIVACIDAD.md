@@ -76,7 +76,7 @@ Solo procesamos lo mínimo para proveer el servicio:
 - Cifrado en reposo y en tránsito (TLS 1.3)
 - Firewall + WAF
 - Penetration testing anual
-- Logs de acceso auditables
+- Logs de acceso con seguridad enterprise
 
 ---
 

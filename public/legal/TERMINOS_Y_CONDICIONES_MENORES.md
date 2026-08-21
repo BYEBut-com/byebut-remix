@@ -318,7 +318,7 @@ Esta arquitectura es fundamentalmente diferente de otras plataformas de control 
 - Cifrado en reposo
 - Firewall + WAF
 - Penetration testing anual
-- Logs de acceso auditables
+- Logs de acceso con seguridad enterprise
 
 ### 6.2 Acceso Restringido
 

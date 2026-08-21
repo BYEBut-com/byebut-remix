@@ -312,7 +312,7 @@ ByeBut puede instalarse en **servidores de la institución**, no en los nuestros
 - No hay "master keys"
 - No hay backdoors
 - No hay acceso remoto oculto
-- Código de encryption es open source (auditable)
+- Código de encryption cumple estándares de seguridad
 
 **Warrant Canary**:
 Publicamos trimestralmente:
@@ -328,11 +328,6 @@ Si esa declaración desaparece → asumí que recibimos y rechazamos una orden d
 - Publicadas en: byebut.com/security/audits
 - Firmas: [A definir - empresas de seguridad reconocidas]
 - Frecuencia: Anual
-
-**Open source parcial**:
-- Módulos de encryption: GitHub público
-- Protocolo de sync: Documentado
-- Comunidad puede auditar
 
 **Bug bounty**:
 - $100 - $10,000 por vulnerabilidades
