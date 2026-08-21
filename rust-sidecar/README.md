@@ -3,7 +3,7 @@
 **High-performance backend for ByeBut digital wellness platform**
 
 [![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 
 ---
 
@@ -293,41 +293,42 @@ All sensitive data stays on family devices (LocalFirst).
 1. **Zero Knowledge**: Relay cannot decrypt message payloads
 2. **No Persistence**: Messages are forwarded in real-time, never stored
 3. **Session Isolation**: Devices can only communicate within their session
-4. **Auditable**: Code is open source and documented
+4. **Security**: Code follows enterprise security best practices
 
 See [ARQUITECTURA_LOCALFIRST_TECNICA.md](../docs/ARQUITECTURA_LOCALFIRST_TECNICA.md) for technical specification.
 
 ---
 
-## Contributing
+## Development Team
 
-We welcome contributions! Please:
+ByeBut Rust sidecar is developed by an internal team. External contributions are not accepted.
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+For partnership inquiries, contact: partnerships@byebut.com
 
 ### Code Standards
 
 - Follow Rust conventions (use `cargo fmt` and `cargo clippy`)
 - Write tests for new features
 - Document public APIs
-- Update CHANGELOG.md
+- Update internal documentation
 
 ---
 
 ## License
 
-MIT License - see [LICENSE](LICENSE) file
+ByeBut Proprietary License - All Rights Reserved
+
+This software is the proprietary and confidential property of ByeBut.
+Unauthorized copying, distribution, modification, or use is strictly prohibited.
+
+For licensing inquiries: licensing@byebut.com
 
 ---
 
 ## Support
 
 - **Documentation**: [docs/](../docs/)
-- **Issues**: [GitHub Issues](https://github.com/byebut/rust-sidecar/issues)
+- **Support**: support@byebut.com
 - **Security**: security@byebut.com (for vulnerability reports)
 - **Email**: dev@byebut.com
 

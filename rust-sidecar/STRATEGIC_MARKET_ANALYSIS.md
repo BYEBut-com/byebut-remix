@@ -607,7 +607,7 @@ Patents Filed: 10+
 Research Papers: 5+
 Industry Awards: 3+
 Partnerships: 50+
-Open Source Stars: 10K+
+Security Certifications: ISO 27001, SOC2
 ```
 
 ---

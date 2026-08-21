@@ -450,7 +450,7 @@ impl AutonomousLearningSystem {
             LearningDomain::CodePatterns => {
                 strategies.push(LearningStrategy {
                     id: format!("strategy_{}", uuid::Uuid::new_v4()),
-                    description: "Analyze successful code patterns from open source".to_string(),
+                    description: "Analyze successful code patterns from enterprise systems".to_string(),
                     approach: StrategyApproach::Analytical,
                     resource_requirements: 0.3,
                     success_probability: 0.8,

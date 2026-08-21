@@ -29,7 +29,7 @@
 //! - The relay CANNOT decrypt message content (E2E encryption with libsodium/Signal Protocol)
 //! - The relay CANNOT correlate messages with user identities (only device IDs)
 //! - The relay CANNOT store messages (all forwarding is real-time)
-//! - The relay CAN be audited (open source, documented protocol)
+//! - The relay CAN be audited (documented protocol, security certifications)
 
 use actix::{Actor, StreamHandler, Handler, Message as ActixMessage, AsyncContext, ActorContext};
 use actix_web::{web, Error, HttpRequest, HttpResponse};
