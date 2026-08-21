@@ -201,3 +201,6 @@ supabase/migrations/20260821000004_database_functions_triggers.sql
 # Build artifacts and error logs
 typecheck-errors*.txt
 go-backend/*.exe
+
+# Temporary migration scripts
+scripts/apply-carbon-migration-pg.cjs
