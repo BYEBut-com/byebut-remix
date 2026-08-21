@@ -103,12 +103,14 @@ echo ⚠️  Manual update required: Set NEXT_PUBLIC_API_URL=%BACKEND_URL% in Ve
 
 REM Step 11: Run E2E Tests
 echo Step 11: Running E2E Tests...
+cd landing-next
 npm run test:e2e
 if %errorlevel% equ 0 (
     echo ✅ E2E tests passed
 ) else (
     echo ⚠️  E2E tests failed - check logs
 )
+cd ..
 
 REM Step 12: Final Verification
 echo Step 12: Final Verification...
