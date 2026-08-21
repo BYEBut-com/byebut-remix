@@ -42,7 +42,7 @@ describe.skip('Verification Code Service', () => {
     }
   });
 
-  await t.test('verifyCode accepts VerifyCodeOptions object', async () => {
+  test('verifyCode accepts VerifyCodeOptions object', async () => {
     const options: VerifyCodeOptions = {
       email: TEST_EMAIL,
       code: '000000',
@@ -53,18 +53,18 @@ describe.skip('Verification Code Service', () => {
     assert.ok(typeof result.message === 'string');
   });
 
-  await t.test('checkLockoutStatus returns lock state', async () => {
+  test('checkLockoutStatus returns lock state', async () => {
     const status = await checkLockoutStatus(TEST_EMAIL, TEST_PURPOSE);
     assert.ok(typeof status.isLocked === 'boolean');
   });
 
-  await t.test('getAttemptsRemaining returns a number', async () => {
+  test('getAttemptsRemaining returns a number', async () => {
     const remaining = await getAttemptsRemaining(TEST_EMAIL, TEST_PURPOSE);
     assert.ok(typeof remaining === 'number');
     assert.ok(remaining >= 0);
   });
 
-  await t.test('cleanupExpiredCodes returns success status', async () => {
+  test('cleanupExpiredCodes returns success status', async () => {
     const result = await cleanupExpiredCodes();
     assert.ok(typeof result.success === 'boolean');
   });
