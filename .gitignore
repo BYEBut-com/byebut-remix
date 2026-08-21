@@ -137,3 +137,67 @@ test-results/
 
 .vercel
 .env*
+
+# Internal documentation and technical guides (not for public repo)
+docs/AGENTES_CONFIGURACION_COMPLETA_*.md
+docs/ARQUITECTURA_COMPLETA_*.md
+docs/E2E_FIXES_SUMMARY_*.md
+docs/ENVIRONMENT_VARIABLES_GUIDE.md
+docs/MIGRACIONES_SUPABASE_INSTRUCCIONES.md
+docs/PROGRESO_COMPLETITUD_*.md
+docs/PROGRESO_FINAL_*.md
+docs/REDIS_CLOUD_SETUP.md
+docs/SUPABASE_DASHBOARD_GUIDE.md
+docs/TESTING_E2E_RESULTADOS_*.md
+docs/TWILIO_CONFIGURATION_COMPLETE_*.md
+
+# Internal proposals and analysis
+00_COMPLIANCE_FRAMEWORK_URUGUAY_LPDP.md
+ANALISIS_IMPACTO_FINANCIERO_BYEBUT.md
+BACKUP_DISASTER_RECOVERY.md
+GUIA_ENVIO_PROPUESTAS.md
+INCIDENT_RESPONSE_PLAN.md
+METRICAS_REALES_NO_EVALUADAS.md
+MINI_PILOTO_VALIDACION_90DIAS.md
+PGCRON_MIGRATION_INSTRUCTIONS.sql
+PROMPT_EJECUTABLE_TESTING.*
+PROPUESTA_ANNI_*.md
+PROPUESTA_GOVTECH_*.md
+REAL_VS_MOCK_METRICS.md
+SECURITY.md
+SLA.md
+TESTING_PLAN_PRE_PILOTO.md
+TESTING_PRE_PILOTO_FINAL_STATUS.md
+TESTING_QUICK_START.md
+TESTING_RESULTS_PRE_PILOTO.md
+TESTING_SESSION_COMPLETE.md
+TESTING_STATUS_LIVE.md
+TIMELINE_INTEGRADO_*.md
+
+# Database backups
+backups/
+
+# Agent configurations (internal)
+.agents/
+.devin/skills/
+skills-lock.json
+
+# Internal debugging and migration scripts
+scripts/analyzeAuthErrors.ts
+scripts/apply-carbon-migration.*
+scripts/apply-functions-migration.cjs
+scripts/apply-realtime-migration.cjs
+scripts/check-tables.cjs
+scripts/diagnoseSupabase.ts
+scripts/enable_rls.js
+scripts/verify-supabase-config.ts
+
+# Temporary migration files (use official supabase/migrations/ instead)
+supabase/migrations/20260821000001_enable_rls_all_tables.sql
+supabase/migrations/20260821000002_carbon_engine_tables.sql
+supabase/migrations/20260821000003_enable_realtime.sql
+supabase/migrations/20260821000004_database_functions_triggers.sql
+
+# Build artifacts and error logs
+typecheck-errors*.txt
+go-backend/*.exe
