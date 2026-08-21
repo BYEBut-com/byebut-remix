@@ -9,7 +9,7 @@
  * so the final URL is always correct in both dev and prod.
  */
 
-import { supabase } from './lib/supabase';
+import { supabase } from './supabase';
 import type { AppSegmentType } from '../types';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../types/swarm';
 import { localDB, type StorageMode } from './lib/localDatabase';

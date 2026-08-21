@@ -6,16 +6,16 @@
  */
 
 import { useState, useEffect, useCallback } from 'react';
-import { 
-  GamificationState, 
-  FamilyChallenge, 
-  KidHabit, 
+import {
+  GamificationState,
+  FamilyChallenge,
+  KidHabit,
   RewardRequest,
   MedalOfHonor,
   WeekendQuest,
-  FamilyMessage 
+  FamilyMessage
 } from '../../lib/lib/gamification/types';
-import { simulatorApi, gamificationApi } from '../../lib/lib/api';
+import { simulatorApi, gamificationApi } from '../../lib/api';
 
 interface UseGamificationOptions {
   deviceId?: string;

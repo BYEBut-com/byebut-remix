@@ -40,9 +40,9 @@ const rows: ComparisonRow[] = [
     competition: { text: "3-5 (Firebase, Google...)", color: "red" },
   },
   {
-    feature: "Código relay auditable",
+    feature: "Auditorías de seguridad",
     mvp: { text: "⚠️ En proceso", color: "yellow" },
-    roadmap: { text: "✅ Open Source Q4", color: "green" },
+    roadmap: { text: "✅ Auditoría independiente Q4", color: "green" },
     competition: { text: "❌ Privativo", color: "red" },
   },
   {

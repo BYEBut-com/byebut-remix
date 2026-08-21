@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { swarmApi } from '../../lib/lib/api';
+import { swarmApi } from '../../lib/api';
 import type { SwarmAutonomyLevel, SwarmDecision } from '../../types/swarm';
 
 const POLL_INTERVAL_MS = 5000;
