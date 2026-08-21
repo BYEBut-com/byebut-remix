@@ -36,12 +36,18 @@ railway up --service rust-sidecar
 for /f "tokens=*" %%i in ('railway domain --service rust-sidecar') do set RUST_URL=%%i
 echo ✅ Rust Sidecar deployed to: %RUST_URL%
 
-REM Step 4: Wait for services to be ready
-echo Step 4: Waiting for services to be ready...
+REM Step 4: Deploy Go Backend to Railway
+echo Step 4: Deploying Go Backend to Railway...
+railway up --service go-backend
+for /f "tokens=*" %%i in ('railway domain --service go-backend') do set GO_URL=%%i
+echo ✅ Go Backend deployed to: %GO_URL%
+
+REM Step 5: Wait for services to be ready
+echo Step 5: Waiting for services to be ready...
 timeout /t 30 /nobreak
 
-REM Step 5: Test Backend Health
-echo Step 5: Testing Backend Health Check...
+REM Step 6: Test Backend Health
+echo Step 6: Testing Backend Health Check...
 curl -f "%BACKEND_URL%/health" >nul 2>nul
 if %errorlevel% equ 0 (
     echo ✅ Backend health check passed
@@ -50,8 +56,8 @@ if %errorlevel% equ 0 (
     exit /b 1
 )
 
-REM Step 6: Test Rust Sidecar Health
-echo Step 6: Testing Rust Sidecar Health Check...
+REM Step 7: Test Rust Sidecar Health
+echo Step 7: Testing Rust Sidecar Health Check...
 curl -f "%RUST_URL%/api/health" >nul 2>nul
 if %errorlevel% equ 0 (
     echo ✅ Rust Sidecar health check passed
@@ -60,8 +66,18 @@ if %errorlevel% equ 0 (
     exit /b 1
 )
 
-REM Step 7: Deploy Frontend to Vercel
-echo Step 7: Deploying Frontend to Vercel...
+REM Step 8: Test Go Backend Health
+echo Step 8: Testing Go Backend Health Check...
+curl -f "%GO_URL%/health" >nul 2>nul
+if %errorlevel% equ 0 (
+    echo ✅ Go Backend health check passed
+) else (
+    echo ❌ Go Backend health check failed
+    exit /b 1
+)
+
+REM Step 9: Deploy Frontend to Vercel
+echo Step 9: Deploying Frontend to Vercel...
 where vercel >nul 2>nul
 if %errorlevel% equ 0 (
     cd landing-next
@@ -73,12 +89,12 @@ if %errorlevel% equ 0 (
     exit /b 1
 )
 
-REM Step 8: Update Frontend Environment Variables
-echo Step 8: Updating Frontend Environment Variables...
+REM Step 10: Update Frontend Environment Variables
+echo Step 10: Updating Frontend Environment Variables...
 echo ⚠️  Manual update required: Set NEXT_PUBLIC_API_URL=%BACKEND_URL% in Vercel
 
-REM Step 9: Run E2E Tests
-echo Step 9: Running E2E Tests...
+REM Step 11: Run E2E Tests
+echo Step 11: Running E2E Tests...
 cd landing-next
 npm run test:e2e
 if %errorlevel% equ 0 (
@@ -88,11 +104,12 @@ if %errorlevel% equ 0 (
 )
 cd ..
 
-REM Step 10: Final Verification
-echo Step 10: Final Verification...
+REM Step 12: Final Verification
+echo Step 12: Final Verification...
 echo 🌐 Service URLs:
-echo Backend: %BACKEND_URL%
+echo Backend (Node.js): %BACKEND_URL%
 echo Rust Sidecar: %RUST_URL%
+echo Go Backend: %GO_URL%
 echo Frontend: https://www.byebut.com
 
 echo ✅ Complete deployment pipeline finished!
@@ -100,5 +117,6 @@ echo.
 echo 📋 Next Steps:
 echo 1. Update Vercel environment variable: NEXT_PUBLIC_API_URL=%BACKEND_URL%
 echo 2. Verify frontend integration in browser
-echo 3. Monitor Railway logs for 24 hours
+echo 3. Monitor Railway logs for 24 hours (Node.js, Rust, Go backends)
 echo 4. Check Supabase dashboard for migration status
+echo 5. Fix Redis service in Railway (currently crashed)
