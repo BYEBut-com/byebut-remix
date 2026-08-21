@@ -44,7 +44,7 @@
 - **Partnerships:** Integración con seguros de vida (descuentos por hábitos saludables)
 
 ### Tecnológico
-- **Innovación en privacidad:** Protocolo de relay ciego auditable y open source
+- **Innovación en privacidad:** Protocolo de relay ciego con seguridad enterprise
 - **Referencia regional:** Uruguay como hub de tecnología respetuosa de privacidad
 - **Transferencia de conocimiento:** Colaboración con FING/Udelar en criptografía aplicada
 
@@ -65,7 +65,7 @@
 2. **Compliance y legal (20%)**
    - Asesoría legal especializada (GDPR, COPPA, Ley 18.331)
    - Redacción definitiva de T&C y Política de Privacidad
-   - Proceso de consentimiento parental auditable
+   - Proceso de consentimiento parental documentado
 
 3. **Go-to-market (20%)**
    - Landing page y materiales de comunicación

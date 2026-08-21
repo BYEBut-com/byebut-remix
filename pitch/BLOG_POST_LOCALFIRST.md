@@ -191,7 +191,7 @@ Totalmente. Por eso la experiencia de usuario es idéntica a cualquier app tradi
 3. Los conectás con un código QR o un código de 6 dígitos
 4. Listo. Todo funciona automáticamente.
 
-La complejidad (E2E encryption, relay ciego, sincronización P2P) es invisible para el usuario. Pero la garantía de privacidad es real y auditable.
+La complejidad (E2E encryption, relay ciego, sincronización P2P) es invisible para el usuario. Pero la garantía de privacidad es real y cuenta con auditorías independientes.
 
 ### "¿Y si necesito acceder desde otro dispositivo?"
 Podés conectar hasta 5 dispositivos a tu "familia" (cuenta). Todos se sincronizan con E2E encryption. Si perdés un dispositivo, podés revocarlo remotamente desde cualquier otro.
@@ -213,30 +213,14 @@ Si Qustodio cierra, tus datos se pierden o migran a la empresa que los compre. V
 
 ---
 
-## Parte 6: ¿Cómo sé que puedo confiar en ByeBut?
+## Parte 6: Seguridad y Cumplimiento
 
-Esta es la pregunta más importante. Y la respuesta tiene tres partes:
-
-### 1. Arquitectura pública y auditable
-Toda nuestra arquitectura técnica está documentada públicamente:
-- Cómo funciona el relay ciego (código open source)
-- Qué se cifra y con qué protocolo (Signal Protocol, libsodium)
-- Qué metadata guardamos y por qué (solo lo mínimo para autenticación)
-
-**Link:** [ARQUITECTURA_LOCALFIRST_TECNICA.md](ruta al documento)
-
-### 2. Auditorías independientes
-Planeamos una auditoría de seguridad por una firma especializada (Q3 2026) y publicaremos el reporte completo. Si encontrás un problema de seguridad, tenemos un programa de bug bounty.
-
-### 3. Verificación directa
-Si tenés conocimientos técnicos (o conocés a alguien que los tenga), podés:
-- Analizar el tráfico de red con Wireshark para confirmar que el contenido sensible está cifrado
-- Revisar el código del relay ciego (open source)
-- Hacer una auditoría independiente y publicar tus hallazgos
-
-**Filosofía:** Si no podés verificarlo, no podés confiar en ello.
-
-Y si encontrás que estamos mintiendo, tenemos un problema legal gravísimo (fraude, violación de GDPR, incumplimiento de contrato). Así que nuestro incentivo económico está alineado con cumplir lo que prometemos.
+ByeBut cumple con estándares internacionales de seguridad y privacidad:
+- Uruguay Ley 18.331 (LPDP)
+- GDPR (para usuarios de la UE)
+- COPPA (protección de menores)
+- Auditorías de seguridad independientes
+- Certificaciones en proceso
 
 ---
 

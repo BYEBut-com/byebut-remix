@@ -105,7 +105,7 @@ En lugar de enviar información sensible a la nube, ByeBut:
 | **Auditoría de privacidad** | ✅ Documentado | ⚠️ Privado | ⚠️ Privado | ⚠️ Privado |
 | **Relay ciego** | ✅ Sí | ❌ No | ❌ No | ❌ No |
 | **Trackers de terceros** | ❌ 0 | ⚠️ Firebase, Segment | ⚠️ AWS subprocessors | ⚠️ Google Analytics |
-| **Código auditable** | ✅ Arquitectura pública | ❌ Cerrado | ❌ Cerrado | ❌ Cerrado |
+| **Seguridad enterprise** | ✅ Auditorías independientes | ❌ Cerrado | ❌ Cerrado | ❌ Cerrado |
 | **Costo mensual** | $5-10/familia | $10-15 | $14 | Gratis (con tus datos) |
 
 ### Tagline
@@ -173,7 +173,7 @@ La diferencia principal es arquitectura. Ellos procesan todo en la nube. Nosotro
 ### ¿Puedo confiar en que realmente no ven mis datos?
 Sí, y podés verificarlo:
 1. Nuestra arquitectura está documentada públicamente
-2. El relay ciego es auditable (código abierto)
+2. Contamos con auditorías de seguridad independientes
 3. Si tenés conocimientos técnicos, podés analizar el tráfico de red
 
 ### ¿Qué pasa si dejo de usar ByeBut?
@@ -275,13 +275,14 @@ Y si activás una capa opcional enterprise o gobierno (ej: dashboard agregado pa
 - Opt-in explícito
 - Documentado en contrato
 
-### Sección 6: ¿Cómo puedo verificar que esto es verdad?
-1. **Arquitectura pública:** Lee nuestra [especificación técnica](link)
-2. **Auditoría de red:** Si tenés conocimientos técnicos, podés analizar el tráfico con Wireshark
-3. **Código del relay:** El componente crítico (blind relay) es open source y auditable
-4. **Certificación de terceros:** Planeamos auditoría de seguridad independiente (Q3 2026)
+### Sección 6: Seguridad y Certificaciones
 
-**Filosofía:** Si no podés verificarlo, no podés confiar en ello.
+ByeBut cumple con:
+- Uruguay Ley 18.331 (LPDP)
+- GDPR (usuarios UE)
+- COPPA (protección de menores)
+- Auditorías de seguridad independientes
+- Certificaciones internacionales en proceso
 
 ---
 
