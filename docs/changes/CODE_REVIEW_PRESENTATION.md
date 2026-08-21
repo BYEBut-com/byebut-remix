@@ -233,7 +233,7 @@ Impact: 10-100x faster queries on ledger
 │                                          │
 │  Compliance Risk:          LOW  ✅       │
 │    - Fully compliant                     │
-│    - Auditable                           │
+│    - Auditorías independientes           │
 │                                          │
 │  Operational Risk:         LOW  ✅       │
 │    - Zero-downtime deploy possible       │

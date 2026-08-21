@@ -84,7 +84,7 @@ Create saved searches for each funding stage to streamline prospecting:
 ### Person Qualification (Nice to Have):
 - [ ] **Alumni of top universities** (Stanford, MIT, local equivalents)
 - [ ] **Previous experience at big tech** (Google, Microsoft, etc.)
-- [ ] **Active in tech community** (speaking, writing, open source)
+- [ ] **Active in tech community** (speaking, writing, tech publications)
 - [ ] **Growth mindset** (posts about scaling, hiring, culture)
 - [ ] **Mentions productivity/challenges** (explicit pain points)
 

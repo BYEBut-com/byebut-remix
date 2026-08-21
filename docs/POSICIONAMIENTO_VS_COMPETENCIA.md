@@ -305,7 +305,7 @@ Esta diferencia arquitectónica debe reflejarse en:
    - Sync local (CRDT, Operational Transform)
    - E2E encryption estándar
    - Edge computing accesible
-   - Open source trusted
+   - Seguridad enterprise y cumplimiento
 
 4. **Vacío Competitivo**
    - **Nadie más hace esto en control parental**
@@ -331,8 +331,7 @@ Esta diferencia arquitectónica debe reflejarse en:
 2. **Arquitectura Técnica Detallada** → Diagrama de flujo de datos
 3. **Material de Marketing** → Landing comparativo
 4. **Partnerships Institucionales** → Pitch a Plan Ceibal
-5. **Certificaciones** → Auditoría independiente de arquitectura
-6. **Open Source Parcial** → Publicar protocolos de sync para transparencia
+5. **Certificaciones** → Auditoría independiente de arquitectura y certificaciones internacionales
 
 ---
 

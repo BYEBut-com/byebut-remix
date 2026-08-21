@@ -143,7 +143,7 @@ El Swarm puede proponer o ejecutar acciones (curfew, pausas, recomendaciones).
 | Transparencia de la lógica | Parcial (explicaciones en UI) | Mantener y mejorar `DecisionExplanation` |
 | Intervención humana | Existe AutonomyLevel (Shadow/Assisted/Full) | **Default: Shadow o Assisted** para familias; Full solo opt-in informado |
 | Evitar efectos jurídicos/similares solo automatizados sin garantías | Depende del uso | No usar Full para acciones irreversibles sin confirmación |
-| Logs de decisión auditables | Existe en diseño Swarm | Conservar con retención limitada |
+| Logs de decisión con seguridad enterprise | Existe en diseño Swarm | Conservar con retención limitada |
 
 ---
 

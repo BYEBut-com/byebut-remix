@@ -178,7 +178,7 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 1. ✅ Relay NO puede leer payload cifrado
 2. ✅ Base de datos NO almacena datos sensibles
 3. ✅ Backend NO tiene acceso a claves privadas
-4. ✅ Familias pueden auditar el código (open source)
+4. ✅ Auditorías de seguridad independientes
 
 ---
 
@@ -310,7 +310,7 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 
 | Decisión | Opción Elegida | Alternativas Consideradas | Por Qué |
 |----------|----------------|---------------------------|---------|
-| **Relay Protocol** | WebSocket + JSON | gRPC, NATS | Simplicidad, auditable |
+| **Relay Protocol** | WebSocket + JSON | gRPC, NATS | Simplicidad, seguridad |
 | **Encryption** | libsodium sealed boxes | Signal Protocol, TweetNaCl | Balance seguridad/complejidad |
 | **Backend** | Node.js/Express | Rust, Go, Python | Ecosistema conocido, rápido MVP |
 | **Database** | PostgreSQL | MongoDB, SQLite | Relacional, RLS nativo, Supabase |
@@ -338,7 +338,7 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 ### ByeBut Remix (Ahora)
 
 ✅ **Blind relay implementado** en Rust con tests  
-✅ **Schema auditable** sin tablas de datos sensibles  
+✅ **Schema seguro** sin tablas de datos sensibles  
 ✅ **Demo visual** que explica la diferencia  
 ✅ **Documentación completa** de arquitectura  
 ✅ **Backend funcional** con fallbacks  
@@ -350,7 +350,7 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 
 ❌ No tienen blind relay (procesan todo en cloud)  
 ❌ Almacenan historial completo de actividad  
-❌ Arquitectura cerrada (no auditable)  
+❌ Arquitectura cerrada  
 ❌ Datos bajo control de la empresa  
 
 **Diferencia:** Tus datos están en tus manos, literalmente.
@@ -403,7 +403,7 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 Los 3 componentes críticos están implementados:
 
 1. ✅ **Blind Relay** - Servidor que conecta sin leer
-2. ✅ **Schema sin datos sensibles** - DB auditable
+2. ✅ **Schema sin datos sensibles** - DB segura
 3. ✅ **Guía E2E encryption** - Path claro a producción
 
 **Próximo hito:** Compilar Rust + integrar libsodium → **MVP funcional en 2 semanas**.

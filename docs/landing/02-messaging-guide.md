@@ -65,7 +65,7 @@ Datos de menores en nube:     ❌ | ❌ | ✅
 E2E encryption:              🔧 | ✅ | ❌
 Relay ciego:                 🔧 | ✅ | ❌
 Trackers:                    1  | 1  | 3-5
-Código auditable:           ⚠️ | ✅ | ❌
+Seguridad enterprise:       ⚠️ | ✅ | ❌
 ```
 
 ### Privacy Claims
@@ -90,16 +90,9 @@ Proyección:                Break-even Q2 2027 ($50k burn/mes)
 vs competencia centralizada."
 ```
 
-### Open Source
-```
-HOY:       "Auditoría en progreso"
-Q4 2026:   "Relay ciego será open source"
-Código:    "Arquitectura documentada públicamente"
-```
-
 ### Testimonios
 ```
-1. Dev (tech credibility):      "Puedo auditar"
+1. Dev (tech credibility):      "Seguridad enterprise"
 2. Psicóloga (parenting):       "Colaborativo, no invasivo"
 3. Institución (gov):           "Alinea con valores"
 ```
@@ -111,7 +104,6 @@ Código:    "Arquitectura documentada públicamente"
 ```
 ❌ "ByeBut no ve nada" → SÍ ve email/metadata/Sentry
 ❌ "0 trackers" → Tiene 1 (Sentry)
-❌ "Totalmente open source" → Será Q4 2026
 ❌ "Arquitectura imposible copiar" → Defendible 2-3 años
 ❌ "MVP completado" → MVP en construcción
 ❌ "E2E por defecto" → E2E será Q4 2026
@@ -128,7 +120,7 @@ Código:    "Arquitectura documentada públicamente"
 ✅ "1 tracker (Sentry) vs 3-5 (competencia)"
 ✅ "Ventaja defendible 2-3 años"
 ✅ "Break-even Q2 2027"
-✅ "Relay ciego auditable (Q4)"
+✅ "Auditorías de seguridad independientes (Q4)"
 ✅ "LocalFirst architecture"
 ✅ "Email, metadata, diagnósticos (transparente)"
 ```

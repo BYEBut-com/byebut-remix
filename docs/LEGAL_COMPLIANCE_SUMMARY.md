@@ -112,7 +112,7 @@
 6. **Política de API:** Para desarrolladores que usen la API
 
 ### Prioridad Baja
-7. **Política de Código de Conducta:** Para comunidad open source
+7. **Política de Código de Conducta:** Para equipo interno y partners
 8. **Política de DMCA:** Para derechos de autor en contenido generado
 9. **Política de AML/KYC:** Si se expande a pagos más complejos
 

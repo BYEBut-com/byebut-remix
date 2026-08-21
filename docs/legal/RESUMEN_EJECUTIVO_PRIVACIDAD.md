@@ -58,7 +58,7 @@ El mercado de control parental vale **$2.1B globalmente** (2026) y crece 15% anu
 
 **Verificación**:
 - Auditorías independientes anuales
-- Módulos críticos open source
+- Módulos críticos con seguridad enterprise
 - Bug bounty program
 - Warrant canary trimestral
 
@@ -87,7 +87,7 @@ El mercado de control parental vale **$2.1B globalmente** (2026) y crece 15% anu
 
 ### Medio Plazo (Q4 2026)
 - [ ] Pilot con Plan Ceibal (datos en Uruguay)
-- [ ] Open source módulos de encryption
+- [ ] Certificación de seguridad internacional
 - [ ] Certificación COPPA
 - [ ] Bug bounty launch
 

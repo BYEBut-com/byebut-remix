@@ -400,11 +400,10 @@ cargo test
       → **NO.** No tiene las claves de descifrado (solo los dispositivos las tienen).
 
 - [ ] **Backdoors:** ¿Existe algún mecanismo oculto de acceso?  
-      → **NO.** Código es auditable (arquitectura pública).
+      → **NO.** Auditorías de seguridad independientes.
 
 ### Evidencia técnica
 
-- **Código fuente:** `blind_relay.rs` (open source)
 - **Schema SQL:** `001_initial_schema.sql` (sin tablas sensibles)
 - **Especificación:** `ARQUITECTURA_LOCALFIRST_TECNICA.md`
 - **Tests:** `cargo test` muestra que relay rechaza mensajes cross-session
@@ -473,7 +472,7 @@ CMD ["byebut-sidecar"]
 
 1. **Performance:** WebSockets de alta concurrencia (Tokio async runtime)
 2. **Memory safety:** Previene bugs de memoria (importante para security)
-3. **Audit-friendly:** Código compilado es más auditable que Node.js con dependencias dinámicas
+3. **Audit-friendly:** Código compilado es más seguro que Node.js con dependencias dinámicas
 4. **Diferenciación:** Muestra seriedad técnica vs startups JS-only
 
 ### ¿Por qué no usar un relay existente (Syncthing, libp2p)?
