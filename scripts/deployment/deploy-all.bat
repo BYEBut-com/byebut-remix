@@ -38,7 +38,15 @@ echo ✅ Rust Sidecar deployed to: %RUST_URL%
 
 REM Step 4: Deploy Go Backend to Railway
 echo Step 4: Deploying Go Backend to Railway...
-railway up --service go-backend
+echo Checking if go-backend service exists...
+railway up --service go-backend 2>nul
+if %errorlevel% neq 0 (
+    echo ⚠️  go-backend service not found, creating it...
+    cd go-backend
+    railway init --service go-backend
+    cd ..
+    railway up --service go-backend
+)
 for /f "tokens=*" %%i in ('railway domain --service go-backend') do set GO_URL=%%i
 echo ✅ Go Backend deployed to: %GO_URL%
 
