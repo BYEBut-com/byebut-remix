@@ -270,7 +270,11 @@ describe('Minor Data Protection Routes', () => {
         minors: [
           {
             userId: 'minor-1',
+            email: 'minor@example.com',
+            displayName: 'Minor User',
+            birthDate: '2010-01-01',
             policy: 'minor_extended',
+            retentionUntil: '2025-01-01',
             actionRequired: 'none',
           },
         ],
@@ -278,7 +282,7 @@ describe('Minor Data Protection Routes', () => {
 
       // Mock supabaseAdmin for this test
       const { supabaseAdmin } = await import('../services/supabaseClient.js');
-      vi.mocked(supabaseAdmin.from).mockReturnValue({
+      vi.mocked(supabaseAdmin.from as any).mockReturnValue({
         select: vi.fn(() => ({
           eq: vi.fn(() => ({
             single: vi.fn(() => ({
