@@ -193,14 +193,17 @@ byebut-remix/
 - **Desarrollo local sin Docker** para mayor velocidad
 - **Docker solo para staging/producción**
 
-## 🤝 Contributing
+## 🤝 Development Team
 
-1. Read the [Architecture Documentation](docs/architecture/)
-2. Check the [Roadmap](docs/roadmap/TODO.md)
-3. Follow the [Development Guidelines](docs/guides/)
-4. Use local development without Docker: `npm run local:start`
-5. Submit PR with clear description
+ByeBut is developed by an internal team. External contributions are not accepted.
+
+For partnership inquiries, contact: partnerships@byebut.com
 
 ## 📄 License
 
-MIT License
+ByeBut Proprietary License - All Rights Reserved
+
+This software is the proprietary and confidential property of ByeBut.
+Unauthorized copying, distribution, modification, or use is strictly prohibited.
+
+For licensing inquiries: licensing@byebut.com

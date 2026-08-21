@@ -156,7 +156,7 @@ TOTAL:                               22h   ✅
 ✅ **Tracking:**
 - Columnas en BD: welcome_email_sent_at, expiring_soon_email_sent_at, expired_email_sent_at
 - Evita duplicados
-- Logs auditables
+- Logs con seguridad enterprise
 
 **Archivos:** `server/services/emailService.ts`, `server/cron/emailCron.ts`  
 **Docs:** `EMAIL_SYSTEM_READY.md`  

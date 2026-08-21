@@ -768,7 +768,10 @@ POST /api/v1/audit/export
 
 ## License
 
-This module is part of ByeBut and follows the project's MIT License.
+This module is part of ByeBut and follows the project's Proprietary License.
+All Rights Reserved. Unauthorized copying, distribution, modification, or use is strictly prohibited.
+
+For licensing inquiries: licensing@byebut.com
 
 ---
 
