@@ -134,6 +134,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(xp_calculator.clone()))
             .app_data(web::Data::new(policy_validator.clone()))
             .app_data(web::Data::new(license_manager.clone()))
+            .route("/health", web::get().to(api::health::health_check))
             .service(
                 web::scope("/api")
                     .service(api::health::health_routes())
