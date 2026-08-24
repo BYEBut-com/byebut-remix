@@ -89,9 +89,10 @@ interface AuthState {
   setActionSuccess: (success: boolean) => void;
   setAuthData: (data: { token: string; refreshToken: string; isAuthenticated: boolean; user?: { id: string; email: string; displayName: string } }) => void;
   
-  // Auth methods (estas se implementarán con TanStack Query mutations)
+  // Auth methods
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName?: string) => Promise<void>;
+  register: (email: string, password: string, displayName?: string, userType?: string, options?: Record<string, any>) => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserProfile: (profileData: Record<string, any>) => Promise<void>;
   
@@ -135,11 +136,10 @@ export const useAuthStore = create<AuthState>()(
         
         if (data.token) {
           localStorage.setItem('auth_token', data.token);
+          localStorage.setItem('token', data.token);
         }
       },
 
-      // Estos métodos serán implementados con TanStack Query
-      // Por ahora son placeholders
       login: async (email: string, password: string) => {
         set({ actionLoading: true, actionError: null, actionSuccess: false });
         try {
@@ -152,7 +152,7 @@ export const useAuthStore = create<AuthState>()(
 
           if (!response.ok) {
             const error = await response.json();
-            throw new Error(error.message || 'Login failed');
+            throw new Error(error.message || 'Error al iniciar sesión');
           }
 
           const data = (await response.json()) as BackendAuthPayload;
@@ -169,35 +169,31 @@ export const useAuthStore = create<AuthState>()(
 
           if (data.token) {
             localStorage.setItem('auth_token', data.token);
-          }
-
-          // Redirigir a onboarding si no está completado
-          if (!user?.user_metadata?.onboarding_completed && typeof window !== 'undefined') {
-            window.location.href = '/onboarding/family';
+            localStorage.setItem('token', data.token);
           }
         } catch (error) {
           set({
             actionLoading: false,
-            actionError: error instanceof Error ? error.message : 'Login failed',
+            actionError: error instanceof Error ? error.message : 'Error al iniciar sesión',
             actionSuccess: false,
           });
           throw error;
         }
       },
 
-      register: async (email: string, password: string, displayName?: string) => {
+      register: async (email: string, password: string, displayName?: string, userType = 'family', options = {}) => {
         set({ actionLoading: true, actionError: null, actionSuccess: false });
         try {
           const apiBase = getApiBaseUrl();
           const response = await fetch(`${apiBase}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, displayName }),
+            body: JSON.stringify({ email, password, displayName, userType, ...options }),
           });
 
           if (!response.ok) {
             const error = await response.json();
-            throw new Error(error.message || 'Registration failed');
+            throw new Error(error.message || 'Error al crear la cuenta');
           }
 
           const data = (await response.json()) as BackendAuthPayload;
@@ -214,16 +210,38 @@ export const useAuthStore = create<AuthState>()(
 
           if (data.token) {
             localStorage.setItem('auth_token', data.token);
-          }
-
-          // Redirigir a onboarding para nuevos usuarios
-          if (typeof window !== 'undefined') {
-            window.location.href = '/onboarding/family';
+            localStorage.setItem('token', data.token);
           }
         } catch (error) {
           set({
             actionLoading: false,
-            actionError: error instanceof Error ? error.message : 'Registration failed',
+            actionError: error instanceof Error ? error.message : 'Error al crear la cuenta',
+            actionSuccess: false,
+          });
+          throw error;
+        }
+      },
+
+      resetPassword: async (email: string) => {
+        set({ actionLoading: true, actionError: null, actionSuccess: false });
+        try {
+          const apiBase = getApiBaseUrl();
+          const response = await fetch(`${apiBase}/api/auth/reset-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email }),
+          });
+
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.message || 'Error al solicitar recuperación');
+          }
+
+          set({ actionLoading: false, actionSuccess: true });
+        } catch (error) {
+          set({
+            actionLoading: false,
+            actionError: error instanceof Error ? error.message : 'Error al solicitar recuperación',
             actionSuccess: false,
           });
           throw error;

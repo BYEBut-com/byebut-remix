@@ -157,6 +157,13 @@ export async function verifyCode(
   options: VerifyCodeOptions
 ): Promise<VerifyCodeResult> {
   try {
+    if (!supabase) {
+      return {
+        success: false,
+        message: 'Supabase not configured',
+      };
+    }
+
     const { email, code, purpose = 'parental_verification' } = options;
 
     // Call database function to verify code
@@ -219,6 +226,10 @@ export async function checkLockoutStatus(
   failedAttempts?: number;
 }> {
   try {
+    if (!supabase) {
+      return { isLocked: false };
+    }
+
     const { data, error } = await supabase
       .from('verification_codes')
       .select('locked_until, failed_attempts')
@@ -255,6 +266,10 @@ export async function getAttemptsRemaining(
   purpose: string = 'parental_verification'
 ): Promise<number> {
   try {
+    if (!supabase) {
+      return 3;
+    }
+
     const { data, error } = await supabase
       .from('verification_codes')
       .select('failed_attempts')
@@ -286,10 +301,14 @@ export async function cleanupExpiredCodes(): Promise<{
   error?: string;
 }> {
   try {
+    if (!supabase) {
+      return { success: false, error: 'Supabase not configured' };
+    }
+
     // Delete codes expired more than 24 hours ago
     const cutoffDate = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('verification_codes')
       .delete()
       .lt('expires_at', cutoffDate.toISOString());

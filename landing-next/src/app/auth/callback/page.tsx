@@ -2,9 +2,10 @@
 
 import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { supabase, getCurrentSession, getCurrentUser } from '@/lib/supabase';
+import Logo from '@/components/brand/brand/Logo';
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -16,32 +17,25 @@ function AuthCallbackContent() {
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        // Verificar si hay un código de autorización de Supabase OAuth
         const code = searchParams.get('code');
         const error = searchParams.get('error');
         const errorDescription = searchParams.get('error_description');
-        
-        // Verificar si hay tokens directos (flujo personalizado del backend)
         const token = searchParams.get('token');
         const refreshToken = searchParams.get('refresh_token');
         const mode = searchParams.get('mode') || 'login';
 
-        // Manejar errores de OAuth
         if (error) {
           setStatus('error');
-          setMessage(errorDescription || error || 'Error en la autenticación con Google');
-          setTimeout(() => router.push('/auth'), 3000);
+          setMessage(errorDescription || error || 'Error en la autenticación con el proveedor');
+          setTimeout(() => router.push('/auth?mode=login'), 3000);
           return;
         }
 
-        // Si hay código de autorización de Supabase, procesar el intercambio
         if (code) {
-          // Supabase maneja automáticamente el intercambio de código por sesión
-          // Esperar a que Supabase procese la sesión
           if (!supabase) {
             setStatus('error');
-            setMessage('Error: Supabase client not initialized');
-            setTimeout(() => router.push('/auth'), 3000);
+            setMessage('Error: Cliente Supabase no inicializado');
+            setTimeout(() => router.push('/auth?mode=login'), 3000);
             return;
           }
 
@@ -49,16 +43,14 @@ function AuthCallbackContent() {
 
           if (sessionError || !session) {
             setStatus('error');
-            setMessage('Error al procesar la sesión de Google');
-            setTimeout(() => router.push('/auth'), 3000);
+            setMessage('Error al procesar la sesión de OAuth');
+            setTimeout(() => router.push('/auth?mode=login'), 3000);
             return;
           }
 
-          // Obtener información del usuario
           const { data: { user } } = await supabase.auth.getUser();
           
           if (user) {
-            // Actualizar el store de autenticación
             setAuthData({
               token: session.access_token,
               refreshToken: session.refresh_token || '',
@@ -66,25 +58,24 @@ function AuthCallbackContent() {
               user: {
                 id: user.id,
                 email: user.email || '',
-                displayName: user.user_metadata?.full_name || user.email?.split('@')[0] || '',
+                displayName: user.user_metadata?.displayName || user.user_metadata?.full_name || user.email?.split('@')[0] || '',
               },
             });
 
             setStatus('success');
-            setMessage('¡Sesión iniciada correctamente con Google!');
+            setMessage('¡Sesión verificada exitosamente!');
 
             setTimeout(() => {
               router.push('/dashboard');
-            }, 1500);
+            }, 1200);
           } else {
             setStatus('error');
             setMessage('No se pudo obtener la información del usuario');
-            setTimeout(() => router.push('/auth'), 3000);
+            setTimeout(() => router.push('/auth?mode=login'), 3000);
           }
           return;
         }
 
-        // Si hay tokens directos (flujo personalizado existente)
         if (token) {
           setAuthData({
             token,
@@ -97,11 +88,10 @@ function AuthCallbackContent() {
 
           setTimeout(() => {
             router.push('/dashboard');
-          }, 1500);
+          }, 1200);
           return;
         }
 
-        // Si no hay ni código ni tokens, verificar si hay una sesión activa
         const session = await getCurrentSession();
         const user = await getCurrentUser();
 
@@ -113,7 +103,7 @@ function AuthCallbackContent() {
             user: {
               id: user.id,
               email: user.email || '',
-              displayName: user.user_metadata?.full_name || user.email?.split('@')[0] || '',
+              displayName: user.user_metadata?.displayName || user.user_metadata?.full_name || user.email?.split('@')[0] || '',
             },
           });
 
@@ -122,17 +112,17 @@ function AuthCallbackContent() {
 
           setTimeout(() => {
             router.push('/dashboard');
-          }, 1500);
+          }, 1200);
         } else {
           setStatus('error');
           setMessage('No se recibió información de autenticación');
-          setTimeout(() => router.push('/auth'), 3000);
+          setTimeout(() => router.push('/auth?mode=login'), 3000);
         }
       } catch (error) {
         console.error('Auth callback error:', error);
         setStatus('error');
         setMessage('Error al procesar la autenticación');
-        setTimeout(() => router.push('/auth'), 3000);
+        setTimeout(() => router.push('/auth?mode=login'), 3000);
       }
     };
 
@@ -140,60 +130,45 @@ function AuthCallbackContent() {
   }, [searchParams, router, setAuthData]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 p-4">
-      <div className="w-full max-w-md">
-        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8 text-center">
-          {status === 'loading' && (
-            <>
-              <div className="flex justify-center mb-6">
-                <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
-                  <Loader2 className="w-8 h-8 text-blue-600 dark:text-blue-400 animate-spin" />
-                </div>
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-                Procesando autenticación...
-              </h2>
-              <p className="text-slate-600 dark:text-slate-400">
-                Estamos verificando tu cuenta
-              </p>
-            </>
-          )}
+    <div className="min-h-screen bg-[#0D1117] text-slate-100 flex items-center justify-center p-4 relative overflow-hidden font-sans select-none">
+      <div className="absolute -top-32 -right-32 w-80 h-80 bg-[#238636]/20 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-32 -left-32 w-80 h-80 bg-[#C9A227]/10 rounded-full blur-3xl pointer-events-none" />
 
-          {status === 'success' && (
-            <>
-              <div className="flex justify-center mb-6">
-                <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/20 rounded-full flex items-center justify-center">
-                  <CheckCircle className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
-                </div>
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-                {message}
-              </h2>
-              <p className="text-slate-600 dark:text-slate-400 mb-6">
-                Redirigiendo al dashboard...
-              </p>
-            </>
-          )}
-
-          {status === 'error' && (
-            <>
-              <div className="flex justify-center mb-6">
-                <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center">
-                  <XCircle className="w-8 h-8 text-red-600 dark:text-red-400" />
-                </div>
-              </div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-                Error de autenticación
-              </h2>
-              <p className="text-slate-600 dark:text-slate-400 mb-6">
-                {message}
-              </p>
-              <p className="text-sm text-slate-500 dark:text-slate-500">
-                Redirigiendo a la página de inicio de sesión...
-              </p>
-            </>
-          )}
+      <div className="relative z-10 w-full max-w-md bg-[#161B22]/90 backdrop-blur-2xl border border-[#1A5F1A]/40 rounded-3xl shadow-2xl p-8 text-center">
+        <div className="flex justify-center mb-6">
+          <Logo variant="icon" size={40} theme="dark" />
         </div>
+
+        {status === 'loading' && (
+          <div className="space-y-3">
+            <div className="w-14 h-14 rounded-2xl bg-[#1A5F1A]/20 border border-[#10B981]/30 text-[#10B981] flex items-center justify-center mx-auto mb-4">
+              <Loader2 className="w-7 h-7 animate-spin text-[#10B981]" />
+            </div>
+            <h2 className="text-xl font-bold text-white">Verificando Credenciales...</h2>
+            <p className="text-xs text-slate-400">Estableciendo canal de comunicación seguro</p>
+          </div>
+        )}
+
+        {status === 'success' && (
+          <div className="space-y-3 animate-in zoom-in-95 duration-200">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-950/60 border border-[#10B981]/40 text-[#10B981] flex items-center justify-center mx-auto mb-4">
+              <CheckCircle2 className="w-8 h-8 text-[#10B981]" />
+            </div>
+            <h2 className="text-xl font-bold text-white">{message}</h2>
+            <p className="text-xs text-slate-400">Accediendo a tu panel central...</p>
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="space-y-3 animate-in zoom-in-95 duration-200">
+            <div className="w-14 h-14 rounded-2xl bg-rose-950/60 border border-rose-500/40 text-rose-400 flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="w-8 h-8 text-rose-400" />
+            </div>
+            <h2 className="text-xl font-bold text-white">Error de Autenticación</h2>
+            <p className="text-xs text-rose-300">{message}</p>
+            <p className="text-[11px] text-slate-500 pt-2">Redirigiendo a inicio de sesión...</p>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -201,22 +176,13 @@ function AuthCallbackContent() {
 
 export default function AuthCallbackPage() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 p-4">
-        <div className="w-full max-w-md">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8 text-center">
-            <div className="flex justify-center mb-6">
-              <div className="w-16 h-16 bg-blue-100 dark:bg-blue-900/20 rounded-full flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-blue-600 dark:text-blue-400 animate-spin" />
-              </div>
-            </div>
-            <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-2">
-              Cargando...
-            </h2>
-          </div>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#0D1117] flex items-center justify-center text-slate-400">
+          <div className="w-8 h-8 border-2 border-emerald-500/40 border-t-emerald-400 rounded-full animate-spin" />
         </div>
-      </div>
-    }>
+      }
+    >
       <AuthCallbackContent />
     </Suspense>
   );

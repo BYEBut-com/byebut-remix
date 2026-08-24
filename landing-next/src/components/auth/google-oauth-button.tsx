@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
 import { signInWithGoogle } from '@/lib/supabase';
 
 interface GoogleOAuthButtonProps {
@@ -22,51 +21,38 @@ export default function GoogleOAuthButton({
 
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
-    
     try {
-      // Usar directamente el SDK de Supabase para Google OAuth
       const { data, error } = await signInWithGoogle();
-      
       if (error) {
-        console.error('Google OAuth error:', error);
         onError?.(error.message || 'Error al iniciar sesión con Google');
         setIsLoading(false);
         return;
       }
-      
-      // Supabase maneja la redirección automáticamente
-      // El callback se manejará en /auth/callback
       onSuccess?.(data);
-    } catch (error) {
-      console.error('Google OAuth error:', error);
-      onError?.('Error al iniciar sesión con Google');
+    } catch {
+      onError?.('Error al conectar con Google');
       setIsLoading(false);
     }
   };
 
-  // Check if Google OAuth is configured
   const isGoogleOAuthEnabled = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED !== 'false';
-
-  if (!isGoogleOAuthEnabled) {
-    return null; // Don't render button if Google OAuth is disabled
-  }
+  if (!isGoogleOAuthEnabled) return null;
 
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
       onClick={handleGoogleSignIn}
       disabled={isLoading}
-      className={`w-full relative ${className}`}
+      className={`w-full py-2.5 px-4 bg-[#0D1117] hover:bg-[#161B22] border border-slate-800 hover:border-slate-700 text-slate-200 text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-all flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 ${className}`}
     >
       {isLoading ? (
         <>
-          <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-          Procesando...
+          <Loader2 className="w-4 h-4 animate-spin text-[#10B981]" />
+          <span>Conectando con Google...</span>
         </>
       ) : (
         <>
-          <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
+          <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path
               fill="#4285F4"
               d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -84,9 +70,9 @@ export default function GoogleOAuthButton({
               d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
             />
           </svg>
-          {mode === 'login' ? 'Iniciar sesión con Google' : 'Registrarse con Google'}
+          <span>{mode === 'login' ? 'Continuar con Google' : 'Registrarse con Google'}</span>
         </>
       )}
-    </Button>
+    </button>
   );
 }
