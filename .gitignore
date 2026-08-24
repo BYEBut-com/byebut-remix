@@ -24,6 +24,9 @@ playwright-report/
 e2e-test-results/
 .nyc_output/
 .vitest/
+test-*.txt
+test-*.log
+test_results_*.log
 
 # Rust target directories (extremely large)
 **/target/
