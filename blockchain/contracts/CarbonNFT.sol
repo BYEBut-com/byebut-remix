@@ -4,7 +4,7 @@ pragma solidity ^0.8.20;
 /**
  * @title CarbonNFT
  * @dev ERC-721 Non-Fungible Token representing verified avoided CO2 emissions
- * from Proof of Disconnection (PoD) digital wellness.
+ * from Proof of Disconnection (PoD) digital wellness, secured by EIP-712 cryptographic notarization.
  */
 
 interface IERC165 {
@@ -42,8 +42,17 @@ contract CarbonNFT is IERC721Metadata {
     string private _symbol = "BBCARBON";
 
     address public owner;
-    address public minter;
+    address public notarySigner; // Address authorized to sign EIP-712 notarized mints
     uint256 public nextTokenId = 1;
+
+    // EIP-712 Typehashes and Domain Separator
+    bytes32 public DOMAIN_SEPARATOR;
+    bytes32 public constant EIP712_DOMAIN_TYPEHASH = keccak256(
+        "EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"
+    );
+    bytes32 public constant MINT_TYPEHASH = keccak256(
+        "MintRequest(address to,uint256 co2Grams,uint256 energySavedKWh,uint256 hoursDisconnected,string certificationLevel,string rarity,string tokenUri,uint256 nonce,uint256 deadline)"
+    );
 
     struct CarbonCredit {
         uint256 co2Grams;
@@ -62,6 +71,7 @@ contract CarbonNFT is IERC721Metadata {
     mapping(uint256 => address) private _tokenApprovals;
     mapping(address => mapping(address => bool)) private _operatorApprovals;
     mapping(uint256 => CarbonCredit) public carbonCredits;
+    mapping(uint256 => bool) public usedNonces;
 
     uint256 public totalCO2RetiredGrams;
     uint256 public totalCO2MintedGrams;
@@ -69,27 +79,32 @@ contract CarbonNFT is IERC721Metadata {
     event Minted(address indexed to, uint256 indexed tokenId, uint256 co2Grams, string rarity);
     event Retired(address indexed owner, uint256 indexed tokenId, uint256 co2Grams, uint256 timestamp);
     event MetadataUpdated(uint256 indexed tokenId, string tokenUri);
-    event MinterChanged(address indexed oldMinter, address indexed newMinter);
+    event NotaryChanged(address indexed oldNotary, address indexed newNotary);
 
     modifier onlyOwner() {
         require(msg.sender == owner, "Only owner allowed");
         _;
     }
 
-    modifier onlyMinter() {
-        require(msg.sender == minter || msg.sender == owner, "Only minter allowed");
-        _;
-    }
-
     constructor() {
         owner = msg.sender;
-        minter = msg.sender;
+        notarySigner = msg.sender;
+
+        DOMAIN_SEPARATOR = keccak256(
+            abi.encode(
+                EIP712_DOMAIN_TYPEHASH,
+                keccak256(bytes(_name)),
+                keccak256(bytes("1")),
+                block.chainid,
+                address(this)
+            )
+        );
     }
 
-    function setMinter(address newMinter) external onlyOwner {
-        require(newMinter != address(0), "Invalid minter address");
-        emit MinterChanged(minter, newMinter);
-        minter = newMinter;
+    function setNotarySigner(address newNotary) external onlyOwner {
+        require(newNotary != address(0), "Invalid notary address");
+        emit NotaryChanged(notarySigner, newNotary);
+        notarySigner = newNotary;
     }
 
     function name() external view override returns (string memory) {
@@ -116,6 +131,9 @@ contract CarbonNFT is IERC721Metadata {
         return tokenOwner;
     }
 
+    /**
+     * @notice Direct mint by protocol owner or authorized minter
+     */
     function mintCarbonNFT(
         address to,
         uint256 co2Grams,
@@ -124,7 +142,66 @@ contract CarbonNFT is IERC721Metadata {
         string memory certificationLevel,
         string memory rarity,
         string memory uri
-    ) external onlyMinter returns (uint256) {
+    ) external onlyOwner returns (uint256) {
+        return _executeMint(to, co2Grams, energySavedKWh, hoursDisconnected, certificationLevel, rarity, uri);
+    }
+
+    /**
+     * @notice Mint with EIP-712 Cryptographic Notary Signature
+     * Users can mint directly on-chain by providing a cryptographic proof signed by ByeBut backend
+     */
+    function mintWithSignature(
+        address to,
+        uint256 co2Grams,
+        uint256 energySavedKWh,
+        uint256 hoursDisconnected,
+        string memory certificationLevel,
+        string memory rarity,
+        string memory uri,
+        uint256 nonce,
+        uint256 deadline,
+        bytes memory signature
+    ) external returns (uint256) {
+        require(block.timestamp <= deadline, "Signature expired");
+        require(!usedNonces[nonce], "Nonce already used");
+        require(to == msg.sender || msg.sender == owner, "Unauthorized recipient");
+
+        bytes32 structHash = keccak256(
+            abi.encode(
+                MINT_TYPEHASH,
+                to,
+                co2Grams,
+                energySavedKWh,
+                hoursDisconnected,
+                keccak256(bytes(certificationLevel)),
+                keccak256(bytes(rarity)),
+                keccak256(bytes(uri)),
+                nonce,
+                deadline
+            )
+        );
+
+        bytes32 digest = keccak256(
+            abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR, structHash)
+        );
+
+        address signer = _recoverSigner(digest, signature);
+        require(signer == notarySigner, "Invalid notary signature");
+
+        usedNonces[nonce] = true;
+
+        return _executeMint(to, co2Grams, energySavedKWh, hoursDisconnected, certificationLevel, rarity, uri);
+    }
+
+    function _executeMint(
+        address to,
+        uint256 co2Grams,
+        uint256 energySavedKWh,
+        uint256 hoursDisconnected,
+        string memory certificationLevel,
+        string memory rarity,
+        string memory uri
+    ) internal returns (uint256) {
         require(to != address(0), "Cannot mint to zero address");
         require(co2Grams > 0, "CO2 grams must be greater than zero");
 
@@ -151,6 +228,28 @@ contract CarbonNFT is IERC721Metadata {
         emit Minted(to, tokenId, co2Grams, rarity);
 
         return tokenId;
+    }
+
+    function _recoverSigner(bytes32 digest, bytes memory signature) internal pure returns (address) {
+        require(signature.length == 65, "Invalid signature length");
+
+        bytes32 r;
+        bytes32 s;
+        uint8 v;
+
+        assembly {
+            r := mload(add(signature, 32))
+            s := mload(add(signature, 64))
+            v := byte(0, mload(add(signature, 96)))
+        }
+
+        if (v < 27) {
+            v += 27;
+        }
+
+        require(v == 27 || v == 28, "Invalid signature 'v' value");
+
+        return ecrecover(digest, v, r, s);
     }
 
     function retireCarbonNFT(uint256 tokenId) external {
