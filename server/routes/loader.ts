@@ -15,6 +15,7 @@ import agentRoutes from './agent.js';
 import organizationRoutes from './organizations.js';
 import deviceRoutes from './devices.js';
 import challengeRoutes from './challenges.js';
+import sponsoredChallengesRoutes from './sponsoredChallenges.js';
 import habitRoutes from './habits.js';
 import rewardRoutes from './rewards.js';
 import messageRoutes from './messages.js';
@@ -45,9 +46,8 @@ import schoolsRoutes from './schools.js';
 import stripeRoutes from './stripe.js';
 import whiteLabelRoutes from './whiteLabel.js';
 import analyticsRoutes from './analytics.js';
-import screenTimeRoutes from './screenTime.js';
-import enterpriseMetricsRoutes from './enterpriseMetrics.js';
 import dashboardAnalyticsRoutes from './dashboardAnalytics.js';
+import enterpriseMetricsRoutes from './enterpriseMetrics.js';
 import verificationRoutes from './verification.js';
 import dataOperationsRoutes from './dataOperations.js';
 import dpaManagementRoutes from './dpaManagement.js';
@@ -64,6 +64,7 @@ import familyAgreementsRoutes from './familyAgreements.js';
 import storageRoutes from './storage.js';
 import qualityMetricsRoutes from './qualityMetrics.js';
 import deviceEnrollmentRoutes from './deviceEnrollment.js';
+// @ts-ignore
 import publicApiRoutes from './publicApi.js';
 import adminSubscriptionsRoutes from './admin/subscriptions.js';
 import userProfileRoutes from './userProfile.js';
@@ -74,6 +75,9 @@ import adminAbTestingRoutes from './admin/abTesting.js';
 import metaverseRoutes from './metaverse.js';
 import ageVerificationRoutes from './ageVerification.js';
 import minorDataProtectionRoutes from './minorDataProtection.js';
+import mobileBridgeRoutes from './mobileBridge.js';
+import nftMarketplaceRoutes from './nftMarketplace.js';
+import { enterpriseNFTRouter } from './enterpriseNFT.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -132,10 +136,14 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/co2', co2Routes);
   apiV1Router.use('/carbon', carbonRoutes);
   apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
+  apiV1Router.use('/nft', nftMarketplaceRoutes);
+  apiV1Router.use('/enterprise/nft', enterpriseNFTRouter);
+  apiV1Router.use('/mobile-bridge', mobileBridgeRoutes);
 
   // 7. Gamification & Simulator
   apiV1Router.use('/gamification', gamificationEventsRoutes);
   apiV1Router.use('/simulator/challenges', challengeRoutes);
+  apiV1Router.use('/sponsored-challenges', sponsoredChallengesRoutes);
   apiV1Router.use('/simulator/habits', habitRoutes);
   apiV1Router.use('/simulator/rewards', rewardRoutes);
   apiV1Router.use('/simulator/messages', messageRoutes);

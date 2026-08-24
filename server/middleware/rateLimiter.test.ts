@@ -27,6 +27,7 @@ vi.mock('redis', () => ({
 
 vi.mock('rate-limit-redis', () => ({
   default: class MockRedisStore {
+    options: any;
     constructor(options: any) {
       this.options = options;
     }

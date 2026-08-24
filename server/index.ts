@@ -27,6 +27,7 @@ import { loadAccessTokenFromDatabase } from './services/mercadoPago.js';
 import { startBackupCron } from './scripts/backupCronJob.js';
 import { startRetentionCron } from './scripts/retentionCronJob.js';
 import { startDunningCron } from './scripts/dunningCronJob.js';
+import { startNFTYieldDistributionCron } from './cron/nftYieldDistributionCron.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck } from './routes/health.js';
@@ -133,7 +134,7 @@ app.get('/api/ping', (_req: Request, res: Response) => {
   res.status(200).json({ ok: true });
 });
 
-app.get('/api/health', async (req: Request, res: Response) => {
+app.get('/api/health', async (_req: Request, res: Response) => {
   const [rustHealthResult, dbHealth, redisHealth] = await Promise.allSettled([
     rustBridge.healthCheck(),
     checkDatabaseHealth(),
@@ -209,11 +210,10 @@ app.get('/api/health/admin', async (req: Request, res: Response) => {
     ]);
 
     const sidecarUp = rustHealth.status === 'ok' || rustHealth.status === 'healthy';
-    const redisUp = redisHealth.status === 'healthy';
     const isDegraded = !sidecarUp || dbHealth.status === 'unhealthy';
     const poolStats = getPoolStats();
     
-    res.status(isDegraded ? 503 : 200).json({
+    return res.status(isDegraded ? 503 : 200).json({
       status: isDegraded ? 'degraded' : 'healthy',
       timestamp: new Date().toISOString(),
       sidecar: sidecarUp ? 'up' : 'down',
@@ -235,10 +235,11 @@ app.get('/api/health/admin', async (req: Request, res: Response) => {
         rust: { status: 'down', error: error instanceof Error ? error.message : 'Unknown error' },
       },
     });
+    return;
   }
 });
 
-app.get('/api/health/r2', async (req: Request, res: Response) => {
+app.get('/api/health/r2', async (_req: Request, res: Response) => {
   const health = await checkR2Health();
   const statusCode = health.status === 'ok' ? 200 : 503;
   res.status(statusCode).json({ service: 'r2-storage', ...health });
@@ -262,7 +263,7 @@ app.get('/api/health/redis', async (_req: Request, res: Response) => {
   }
 });
 
-app.get('/api/r2/config', (req: Request, res: Response) => {
+app.get('/api/r2/config', (_req: Request, res: Response) => {
   res.json({
     bucket: r2Config.bucket,
     accountId: r2Config.accountId,
@@ -271,7 +272,7 @@ app.get('/api/r2/config', (req: Request, res: Response) => {
   });
 });
 
-app.get('/api/metrics', (req: Request, res: Response) => {
+app.get('/api/metrics', (_req: Request, res: Response) => {
   const metrics = rustBridge.getMetrics();
   res.json({
     timestamp: new Date().toISOString(),
@@ -295,12 +296,12 @@ app.get('/api/metrics/admin', (req: Request, res: Response) => {
     node: { memory: process.memoryUsage(), uptime: process.uptime(), cpuUsage: process.cpuUsage() },
     database: { pool: poolStats },
   });
+  return;
 });
 
 // Bridge routes – proxy to Rust sidecar
 app.get('/api/bridge/swarm/status', async (req: Request, res: Response) => {
   const tenantId = req.headers['x-tenant-id'] as string || 'default_family';
-  const correlationId = req.headers['x-correlation-id'] as string || `corr-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
   
   try {
     const result = await rustBridge.getSwarmStatus(tenantId);
@@ -426,13 +427,21 @@ async function startServer() {
       logger.warn('⚠️  Dunning cron job initialization failed - continuing without automated payment retries');
     }
     
+    // Initialize Carbon NFT yield distribution cron job
+    try {
+      startNFTYieldDistributionCron();
+      logger.info('🌿 Carbon NFT yield distribution cron job initialized');
+    } catch (nftError) {
+      logger.warn('⚠️  Carbon NFT yield cron initialization failed');
+    }
+    
     const server = app.listen(Number(PORT), '0.0.0.0', () => {
       logger.info(`🚀 ByeBut Backend running on http://0.0.0.0:${PORT}`);
       logger.info(`📡 Rust sidecar expected at ${RUST_SIDECAR_URL}`);
       logger.info(`📖 API Docs: http://localhost:${PORT}/api/docs`);
     });
 
-    const wsServer = initializeWebSocketServer();
+    initializeWebSocketServer();
     logger.info(`🔌 WebSocket server initialized on port 8082`);
     logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 
