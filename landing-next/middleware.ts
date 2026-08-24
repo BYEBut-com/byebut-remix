@@ -6,6 +6,11 @@ export async function middleware(request: NextRequest) {
   let response = NextResponse.next();
   const pathname = request.nextUrl.pathname;
 
+  // Bloquear /web3-dev en producción — solo accesible en desarrollo
+  if (pathname.startsWith('/web3-dev') && process.env.NODE_ENV === 'production') {
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
   // Supabase SSR - Create server client and refresh session
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

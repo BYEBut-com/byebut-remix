@@ -7,12 +7,12 @@ import DashboardModeToggle from '../DashboardModeToggle';
 import { 
   Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, 
   LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar, 
-  Crown, Layers
+  Crown, Layers, Tv, Gem
 } from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
 
 type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
-type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
+type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse' | 'smart-tv' | 'nft';
 type DashboardMode = 'simple' | 'advanced';
 
 interface DashboardHeaderProps {
@@ -200,6 +200,28 @@ export default function DashboardHeader({
                 }`}
               >
                 <Building2 className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('smart-tv')}
+                title="Control Smart TVs"
+                className={`p-1.5 rounded-lg transition-all ${
+                  activePanel === 'smart-tv' 
+                    ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
+                }`}
+              >
+                <Tv className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => onPanelChange('nft')}
+                title="Carbon NFT Miners"
+                className={`p-1.5 rounded-lg transition-all ${
+                  activePanel === 'nft' 
+                    ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20' 
+                    : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
+                }`}
+              >
+                <Gem className="w-4 h-4" />
               </button>
             </div>
           )}

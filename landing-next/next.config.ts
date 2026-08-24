@@ -124,8 +124,24 @@ const nextConfig: NextConfig = {
   
   // Webpack optimizations
   webpack: (config, { isServer }) => {
-    // Optimizar bundle splitting
+    // Fallback para dependencias opcionales de @coinbase/cdp-sdk
+    // Los paquetes @x402/* son peer dependencies opcionales que no necesitamos
     if (!isServer) {
+      config.resolve = {
+        ...config.resolve,
+        fallback: {
+          ...config.resolve?.fallback,
+          '@x402/core': false,
+          '@x402/core/client': false,
+          '@x402/evm': false,
+          '@x402/evm/exact/client': false,
+          '@x402/svm': false,
+          '@x402/svm/exact/client': false,
+          '@x402/extensions': false,
+        },
+      };
+
+      // Optimizar bundle splitting
       config.optimization = {
         ...config.optimization,
         splitChunks: {

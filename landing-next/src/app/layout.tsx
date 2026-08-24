@@ -8,7 +8,7 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
-import { Web3Providers } from "./web3-providers";
+import { Web3ConditionalProvider } from "@/components/web3/Web3ConditionalProvider";
 
 export const metadata: Metadata = siteMetadata;
 export { viewport };
@@ -34,12 +34,12 @@ export default function RootLayout({
         <ThemeProvider>
           <ErrorBoundary>
           <ReactQueryProvider>
-              <Web3Providers>
+              <Web3ConditionalProvider>
                 <Analytics />
                 <SpeedInsights />
                 <VercelAnalytics />
                 {children}
-              </Web3Providers>
+              </Web3ConditionalProvider>
             </ReactQueryProvider>
           </ErrorBoundary>
         </ThemeProvider>

@@ -162,6 +162,24 @@
 ✅ Demo interactiva eliminada de landing principal
 ✅ Testimonios eliminados de landing principal
 ✅ MODELO_DEFINITIVO.md actualizado con 3 segmentos
+✅ Componentes legacy movidos a /components/archived (24/08/2026)
+
+## Componentes Archivados (Legacy/Unused)
+
+Los siguientes componentes fueron movidos a `landing-next/src/components/archived/` el 24/08/2026:
+- Hero.tsx (reemplazado por HeroPremium)
+- SegmentSelector.tsx (reemplazado por SegmentSelectorPremium)
+- SegmentSelectorGamified.tsx (no usado, contiene emojis)
+- InteractiveDemo.tsx (eliminado según FLUJO_PRINCIPAL.md)
+- CTAFinal.tsx (reemplazado por CTAPremium)
+- Downloads.tsx (eliminado según FLUJO_PRINCIPAL.md)
+- FAQ.tsx (eliminado según FLUJO_PRINCIPAL.md)
+- Comparison.tsx (no usado actualmente)
+- Testimonials.tsx (reemplazado por SocialProofReal)
+- UseCases.tsx (no usado actualmente)
+- Features.tsx (no usado como componente standalone)
+
+**Nota:** El barrel file `index.ts` se regenera automáticamente con `npx tsx scripts/auto-organization/generate-barrels.ts landing-next/src/components/sections`
 
 ## Próximos Pasos
 

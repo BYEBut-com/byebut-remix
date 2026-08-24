@@ -59,6 +59,7 @@ pub enum DeviceType {
     Tablet,
     Laptop,
     Desktop,
+    SmartTv,
     Server,
 }
 

@@ -18,11 +18,12 @@ import DashboardModeToggle from '@/components/dashboard/DashboardModeToggle';
 import { ContextThemeProvider, useContextTheme } from '@/contexts/context-theme';
 import ContextSelector from '@/components/dashboard/dashboard/ContextSelector';
 import WellnessHeroPanel from '@/components/dashboard/dashboard/WellnessHeroPanel';
+import ByeButEcosystemGateway from '@/components/dashboard/dashboard/ByeButEcosystemGateway';
 import HabitsProgressVisual from '@/components/dashboard/dashboard/HabitsProgressVisual';
 import OrganizationSynchronyPanel from '@/components/dashboard/dashboard/OrganizationSynchronyPanel';
 
 // Use DashboardHeader's PanelType for consistency
-type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse';
+type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse' | 'smart-tv' | 'nft';
 
 // Lazy-load componentes pesados solo cuando se necesitan
 const GamificationPanel = lazy(() => import('@/components/dashboard/dashboard/GamificationPanel'));
@@ -41,6 +42,8 @@ const AnalyticsReports = lazy(() => import('@/components/dashboard/dashboard/Ana
 const LinkDeviceModal = lazy(() => import('@/components/dashboard/dashboard/LinkDeviceModal'));
 const NotificationSettingsModal = lazy(() => import('@/components/dashboard/dashboard/NotificationSettingsModal'));
 const NativeSetupModal = lazy(() => import('@/components/dashboard/dashboard/NativeSetupModal'));
+const SmartTvControlPanel = lazy(() => import('@/components/dashboard/dashboard/SmartTvControlPanel'));
+const NftSummaryPanel = lazy(() => import('@/components/dashboard/dashboard/NftSummaryPanel'));
 
 // Componentes especializados extraídos
 import DevicesSection from '@/components/dashboard/dashboard/DevicesSection';
@@ -54,6 +57,7 @@ import DashboardHeader from '@/components/dashboard/dashboard/DashboardHeader';
 import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAlerts';
 import QuickActions from '@/components/dashboard/dashboard/QuickActions';
 import ToastNotification from '@/components/dashboard/dashboard/ToastNotification';
+import GlobalUniversalCheckoutModal from '@/components/payment/GlobalUniversalCheckoutModal';
 
 interface SimplifiedDashboardProps {
   userName?: string;
@@ -94,6 +98,7 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
   const [showNotificationSettings, setShowNotificationSettings] = useState(false);
   const [showNativeSetup, setShowNativeSetup] = useState(false);
   const [showContextSelector, setShowContextSelector] = useState(false);
+  const [showGlobalCheckout, setShowGlobalCheckout] = useState(false);
   const [notificationPreferences, setNotificationPreferences] = useState({
     emailAlerts: true,
     connectivityAlerts: true,
@@ -297,6 +302,7 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
         onShowGDPRHub={() => {}}
         onShowNotificationSettings={() => setShowNotificationSettings(true)}
         onShowNativeSetup={() => setShowNativeSetup(true)}
+        onShowSubscription={() => setShowGlobalCheckout(true)}
         onOpenContextSelector={() => setShowContextSelector(true)}
         activePanel={activePanel}
         onPanelChange={(panel: PanelType) => setActivePanel(panel)}
@@ -348,7 +354,14 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
               totalHabitsToday={5}
             />
 
-            {/* 2. Quick Actions */}
+            {/* 2. Unified 4-Link Ecosystem Gateway (Serie A+++) */}
+            <ByeButEcosystemGateway
+              userName={userName}
+              tenantId={tenantId}
+              onNavigateToPanel={(panel) => setActivePanel(panel as PanelType)}
+            />
+
+            {/* 3. Quick Actions */}
             <QuickActions
               onPauseAll={handlePauseAllDevices}
               onAddExtraTime={handleAddExtraTimeClick}
@@ -485,6 +498,48 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
             </div>
           </div>
         )}
+
+        {/* Smart TV Control Panel */}
+        {activePanel === 'smart-tv' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-xl font-black text-white flex items-center gap-2">
+                📺 Control de Smart TVs del Hogar
+              </h2>
+              <a
+                href="/tv"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition-all flex items-center gap-2"
+              >
+                🎮 Abrir Modo TV Fullscreen
+              </a>
+            </div>
+            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando panel Smart TV...</div>}>
+              <SmartTvControlPanel tenantId={tenantId} />
+            </Suspense>
+          </div>
+        )}
+
+        {/* Carbon NFT Miners Panel */}
+        {activePanel === 'nft' && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="text-xl font-black text-white flex items-center gap-2">
+                💎 Carbon NFT Miners (PoD On-Chain)
+              </h2>
+              <a
+                href="/dashboard/nft"
+                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl transition-all flex items-center gap-2"
+              >
+                🔗 Panel Completo de Miners
+              </a>
+            </div>
+            <Suspense fallback={<div className="text-center py-8 text-slate-500">Cargando Carbon NFT Miners...</div>}>
+              <NftSummaryPanel tenantId={tenantId} />
+            </Suspense>
+          </div>
+        )}
       </main>
 
       {/* Link Device Modal */}
@@ -516,6 +571,13 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
         nativeSetupStatus={nativeSetupStatus}
         onClose={() => setShowNativeSetup(false)}
         onConfigureDevice={(deviceId) => console.log('Open native setup for device:', deviceId)}
+      />
+
+      {/* Global Universal Checkout Modal (Stripe + Pix + Solana Pay) */}
+      <GlobalUniversalCheckoutModal
+        isOpen={showGlobalCheckout}
+        onClose={() => setShowGlobalCheckout(false)}
+        userEmail="usuario@byebut.com"
       />
     </div>
   );
