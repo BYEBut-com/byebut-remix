@@ -4,6 +4,18 @@
  */
 
 import { vi } from 'vitest';
+import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+// Cargar .env.test para tests
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.join(__dirname, '.env.test') });
+
+// Asegurar que DATABASE_URL esté configurado
+if (!process.env.DATABASE_URL) {
+  process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/byebut_test';
+}
 
 // Mock Supabase client with comprehensive method support
 vi.mock('@supabase/supabase-js', () => ({

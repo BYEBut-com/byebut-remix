@@ -6,6 +6,13 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createSupabaseMock } from '../tests/mocks/supabase.mock.js';
+
+// Mock supabaseAdmin con nuevo sistema mejorado
+vi.mock('./supabaseClient.js', () => ({
+  supabaseAdmin: createSupabaseMock(),
+}));
+
 import { 
   appendDecisions, 
   approveDecision, 
@@ -22,44 +29,7 @@ import {
 import { deviceRepository } from '../repositories/index.js';
 import { supabaseAdmin } from './supabaseClient.js';
 
-// Mock supabaseAdmin with full chain including order()
-vi.mock('./supabaseClient.js', () => ({
-  supabaseAdmin: {
-    from: vi.fn(() => ({
-      delete: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          error: null,
-        })),
-      })),
-      select: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          order: vi.fn(() => ({
-            limit: vi.fn(() => ({
-              single: vi.fn(() => ({
-                data: null,
-                error: null,
-              })),
-            })),
-          })),
-          single: vi.fn(() => ({
-            data: null,
-            error: null,
-          })),
-        })),
-      })),
-      upsert: vi.fn(() => ({
-        error: null,
-      })),
-      update: vi.fn(() => ({
-        eq: vi.fn(() => ({
-          error: null,
-        })),
-      })),
-    })),
-  },
-}));
-
-describe.skip('LOCK_DEVICE - Unlock Token Integration', () => {
+describe('LOCK_DEVICE - Unlock Token Integration', () => {
   const testTenantId = 'test-tenant-123';
   const testDeviceId = 'test-device-abc-123';
   const testUserId = 'test-user-456';

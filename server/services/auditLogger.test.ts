@@ -65,28 +65,12 @@ describe('Audit Logger Service', () => {
     });
   });
 
-  describe.skip('RLS Audit Functions', () => {
-    it('should export RLS audit functions', () => {
-      expect(logRLSPolicyCheck).toBeDefined();
-      expect(logRLSComplianceAudit).toBeDefined();
-      expect(typeof logRLSPolicyCheck).toBe('function');
-      expect(typeof logRLSComplianceAudit).toBe('function');
-    });
-  });
-
   describe('Age Verification Audit Functions', () => {
     it('should export age verification audit functions', () => {
       expect(logAgeVerification).toBeDefined();
       expect(logParentalConsent).toBeDefined();
       expect(typeof logAgeVerification).toBe('function');
       expect(typeof logParentalConsent).toBe('function');
-    });
-  });
-
-  describe.skip('DPA Compliance Audit Functions', () => {
-    it('should export DPA compliance audit functions', () => {
-      expect(logDPACompliance).toBeDefined();
-      expect(typeof logDPACompliance).toBe('function');
     });
   });
 

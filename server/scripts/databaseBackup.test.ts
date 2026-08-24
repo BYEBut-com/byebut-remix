@@ -3,62 +3,75 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import DatabaseBackup from './databaseBackup.js';
+import path from 'path';
 
-// Mock dependencies
-vi.mock('fs', () => ({
-  default: {
-    existsSync: vi.fn(),
-    mkdirSync: vi.fn(),
-    statSync: vi.fn(),
-    readdirSync: vi.fn(),
-    unlinkSync: vi.fn(),
-    readFileSync: vi.fn(),
-  },
+const mockFs = vi.hoisted(() => ({
+  existsSync: vi.fn(),
+  mkdirSync: vi.fn(),
+  statSync: vi.fn(),
+  readdirSync: vi.fn(),
+  unlinkSync: vi.fn(),
+  readFileSync: vi.fn(),
 }));
 
-vi.mock('child_process', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('child_process')>();
-  return {
-    ...actual,
-    exec: vi.fn(),
-  };
+const mockExec = vi.hoisted(() => {
+  const fn: any = vi.fn((cmd: string, cb: any) => {
+    if (typeof cb === 'function') {
+      cb(null, { stdout: '', stderr: '' });
+    }
+  });
+  return fn;
 });
 
-describe.skip('Database Backup', () => {
+vi.mock('fs', () => ({
+  default: mockFs,
+  ...mockFs,
+}));
+
+vi.mock('child_process', () => ({
+  default: { exec: mockExec },
+  exec: mockExec,
+}));
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => ({})),
+}));
+
+import DatabaseBackup from './databaseBackup.js';
+
+describe('Database Backup', () => {
   let backup: DatabaseBackup;
-  let mockFs: any;
-  let mockExec: any;
 
   beforeEach(() => {
-    // Setup mocks
-    mockFs = {
-      existsSync: vi.fn(),
-      mkdirSync: vi.fn(),
-      statSync: vi.fn(),
-      readdirSync: vi.fn(),
-      unlinkSync: vi.fn(),
-      readFileSync: vi.fn(),
-    };
+    vi.clearAllMocks();
+    process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:54322/postgres';
 
-    mockExec = vi.fn();
+    mockFs.existsSync.mockReset();
+    mockFs.mkdirSync.mockReset();
+    mockFs.statSync.mockReset();
+    mockFs.readdirSync.mockReset();
+    mockFs.unlinkSync.mockReset();
+    mockFs.readFileSync.mockReset();
+
+    mockExec.mockImplementation((cmd: string, cb: any) => {
+      if (typeof cb === 'function') {
+        cb(null, { stdout: '', stderr: '' });
+      }
+    });
 
     backup = new DatabaseBackup({
-      supabaseUrl: process.env.SUPABASE_URL_TEST || process.env.SUPABASE_URL || 'https://localhost:54321',
-      supabaseKey: process.env.SUPABASE_SERVICE_ROLE_KEY_TEST || process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-key',
+      supabaseUrl: 'https://localhost:54321',
+      supabaseKey: 'test-key',
       backupDir: './test-backups',
       retentionDays: 30,
       compressionEnabled: true,
     });
-
-    vi.clearAllMocks();
   });
 
   describe('createBackup', () => {
     it('should create backup successfully', async () => {
       mockFs.existsSync.mockReturnValue(false);
       mockFs.mkdirSync.mockImplementation(() => {});
-      mockExec.mockResolvedValue({ stdout: '', stderr: '' });
       mockFs.statSync.mockReturnValue({ size: 1024 * 1024 }); // 1MB
 
       const result = await backup.createBackup();
@@ -71,7 +84,6 @@ describe.skip('Database Backup', () => {
     it('should handle backup directory creation', async () => {
       mockFs.existsSync.mockReturnValue(false);
       mockFs.mkdirSync.mockImplementation(() => {});
-      mockExec.mockResolvedValue({ stdout: '', stderr: '' });
       mockFs.statSync.mockReturnValue({ size: 1024 * 1024 });
 
       await backup.createBackup();
@@ -81,7 +93,11 @@ describe.skip('Database Backup', () => {
 
     it('should handle backup failure', async () => {
       mockFs.existsSync.mockReturnValue(true);
-      mockExec.mockRejectedValue(new Error('Backup failed'));
+      mockExec.mockImplementation((cmd: string, cb: any) => {
+        if (typeof cb === 'function') {
+          cb(new Error('Backup failed'), { stdout: '', stderr: 'Error' });
+        }
+      });
 
       const result = await backup.createBackup();
 
@@ -95,7 +111,6 @@ describe.skip('Database Backup', () => {
       mockFs.existsSync.mockReturnValue(true);
       mockFs.statSync.mockReturnValue({ size: 1024 * 1024 });
       mockFs.readFileSync.mockReturnValue('CREATE TABLE test (id INT);');
-      mockExec.mockResolvedValue({ stdout: '', stderr: '' });
 
       const result = await backup.verifyBackup('./test-backups/backup.sql');
 
@@ -122,8 +137,8 @@ describe.skip('Database Backup', () => {
 
   describe('cleanupOldBackups', () => {
     it('should remove old backups based on retention policy', async () => {
-      const oldDate = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000); // 40 days ago
-      const recentDate = new Date();
+      const oldTime = Date.now() - 40 * 24 * 60 * 60 * 1000; // 40 days ago
+      const recentTime = Date.now();
 
       mockFs.readdirSync.mockReturnValue([
         'old-backup.sql',
@@ -131,15 +146,18 @@ describe.skip('Database Backup', () => {
       ]);
 
       mockFs.statSync
-        .mockReturnValueOnce({ mtime: oldDate, size: 1024 })
-        .mockReturnValueOnce({ mtime: recentDate, size: 1024 });
+        .mockReturnValueOnce({ mtimeMs: oldTime, size: 1024 })
+        .mockReturnValueOnce({ mtimeMs: recentTime, size: 1024 });
 
       mockFs.unlinkSync.mockImplementation(() => {});
 
       await backup.cleanupOldBackups();
 
-      expect(mockFs.unlinkSync).toHaveBeenCalledWith('old-backup.sql');
-      expect(mockFs.unlinkSync).not.toHaveBeenCalledWith('recent-backup.sql');
+      const expectedOldPath = path.join('./test-backups', 'old-backup.sql');
+      const expectedRecentPath = path.join('./test-backups', 'recent-backup.sql');
+
+      expect(mockFs.unlinkSync).toHaveBeenCalledWith(expectedOldPath);
+      expect(mockFs.unlinkSync).not.toHaveBeenCalledWith(expectedRecentPath);
     });
   });
 

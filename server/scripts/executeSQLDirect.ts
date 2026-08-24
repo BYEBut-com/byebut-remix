@@ -10,7 +10,7 @@ import { dirname, join } from 'path';
 import { getSecureSupabaseConfig, validateEnvironment } from './secure-config.js';
 
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__dirname);
+const __dirname = dirname(__filename);
 
 // Validar entorno y obtener configuración segura
 validateEnvironment();

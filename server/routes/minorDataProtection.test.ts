@@ -261,7 +261,7 @@ describe('Minor Data Protection Routes', () => {
     });
   });
 
-  describe.skip('GET /api/minor-protection/admin/compliance-status', () => {
+  describe('GET /api/minor-protection/admin/compliance-status', () => {
     it('should return compliance status (admin only)', async () => {
       const { getMinorsWithRetentionPolicies } = await import('../services/minorDataDeletionService.js');
 
@@ -282,15 +282,16 @@ describe('Minor Data Protection Routes', () => {
 
       // Mock supabaseAdmin for this test
       const { supabaseAdmin } = await import('../services/supabaseClient.js');
+      const queryBuilder: any = {
+        eq: vi.fn(() => queryBuilder),
+        single: vi.fn().mockResolvedValue({
+          data: { id: 'admin-id', email: 'admin@example.com', role: 'admin' },
+          error: null,
+        }),
+        then: (onFulfilled?: any) => Promise.resolve({ data: 0, count: 0, error: null }).then(onFulfilled),
+      };
       vi.mocked(supabaseAdmin.from as any).mockReturnValue({
-        select: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            single: vi.fn(() => ({
-              data: { id: 'admin-id', email: 'admin@example.com', role: 'admin' },
-              error: null,
-            })),
-          })),
-        })),
+        select: vi.fn(() => queryBuilder),
       });
 
       // Create admin-specific app

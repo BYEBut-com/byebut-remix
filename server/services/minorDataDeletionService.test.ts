@@ -3,7 +3,37 @@
  * COPPA/GDPR Compliance Tests
  */
 
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const { mockSupabaseClient } = vi.hoisted(() => {
+  const queryBuilder = {
+    select: vi.fn().mockReturnThis(),
+    insert: vi.fn().mockResolvedValue({ data: null, error: null }),
+    update: vi.fn().mockReturnThis(),
+    delete: vi.fn().mockResolvedValue({ data: null, error: null }),
+    eq: vi.fn().mockReturnThis(),
+    lt: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue({ data: null, error: null }),
+  };
+
+  const client = {
+    from: vi.fn(() => queryBuilder),
+    rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
+    _builder: queryBuilder,
+  };
+
+  return { mockSupabaseClient: client };
+});
+
+vi.mock('@supabase/supabase-js', () => ({
+  createClient: vi.fn(() => mockSupabaseClient),
+}));
+
+vi.mock('./auditLogger.js', () => ({
+  auditLog: vi.fn().mockResolvedValue(undefined),
+  extractIp: vi.fn(() => '127.0.0.1'),
+}));
+
 import {
   requestMinorDataDeletion,
   getMinorDeletionStatus,
@@ -13,75 +43,32 @@ import {
   processPermanentMinorDeletions,
 } from './minorDataDeletionService.js';
 
-// Mock Supabase client
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: vi.fn(() => ({
-    from: vi.fn((table: string) => ({
-      select: vi.fn((columns?: string) => ({
-        eq: vi.fn((column: string, value: any) => ({
-          single: vi.fn(),
-          order: vi.fn((column: string, options?: any) => ({
-            limit: vi.fn((limit: number) => ({
-              single: vi.fn(),
-            })),
-          })),
-        })),
-      })),
-      insert: vi.fn((data: any) => ({
-        select: vi.fn((columns?: string) => ({
-          single: vi.fn(),
-        })),
-      })),
-      update: vi.fn((data: any) => ({
-        eq: vi.fn((column: string, value: any) => ({
-          select: vi.fn((columns?: string) => ({
-            single: vi.fn(),
-          })),
-        })),
-      })),
-    })),
-    rpc: vi.fn((fnName: string, params?: any) => ({
-      data: null,
-      error: null,
-    })),
-  })),
-}));
-
-describe.skip('Minor Data Deletion Service', () => {
+describe('Minor Data Deletion Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSupabaseClient._builder.select.mockReturnThis();
+    mockSupabaseClient._builder.update.mockReturnThis();
+    mockSupabaseClient._builder.eq.mockReturnThis();
+    mockSupabaseClient._builder.lt.mockReturnThis();
+    mockSupabaseClient._builder.insert.mockResolvedValue({ data: null, error: null });
+    mockSupabaseClient._builder.delete.mockResolvedValue({ data: null, error: null });
   });
 
   describe('requestMinorDataDeletion', () => {
     it('should request deletion for a minor user', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      // Mock successful profile lookup
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              id: 'user-123',
-              email: 'minor@example.com',
-              is_minor: true,
-              soft_deleted: false,
-              birth_date: '2012-05-15',
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
-
-      // Mock successful deletion request
-      (mockClient.rpc as any).mockResolvedValue({
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
         data: {
-          soft_deleted_at: new Date().toISOString(),
+          id: 'user-123',
+          email: 'minor@example.com',
+          is_minor: true,
+          soft_deleted: false,
+          birth_date: '2012-05-15',
         },
+        error: null,
+      });
+
+      mockSupabaseClient.rpc.mockResolvedValueOnce({
+        data: { soft_deleted_at: new Date().toISOString() },
         error: null,
       });
 
@@ -99,24 +86,13 @@ describe.skip('Minor Data Deletion Service', () => {
     });
 
     it('should reject deletion for non-minor users', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              id: 'user-123',
-              is_minor: false,
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          id: 'user-123',
+          is_minor: false,
+        },
+        error: null,
+      });
 
       const result = await requestMinorDataDeletion({
         userId: 'user-123',
@@ -129,25 +105,14 @@ describe.skip('Minor Data Deletion Service', () => {
     });
 
     it('should reject deletion for already deleted users', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              id: 'user-123',
-              is_minor: true,
-              soft_deleted: true,
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          id: 'user-123',
+          is_minor: true,
+          soft_deleted: true,
+        },
+        error: null,
+      });
 
       const result = await requestMinorDataDeletion({
         userId: 'user-123',
@@ -160,27 +125,16 @@ describe.skip('Minor Data Deletion Service', () => {
     });
 
     it('should handle immediate deletion for legal authorities', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              id: 'user-123',
-              is_minor: true,
-              soft_deleted: false,
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          id: 'user-123',
+          is_minor: true,
+          soft_deleted: false,
+        },
+        error: null,
+      });
 
-      (mockClient.rpc as any).mockResolvedValue({
+      mockSupabaseClient.rpc.mockResolvedValueOnce({
         data: { soft_deleted_at: new Date().toISOString() },
         error: null,
       });
@@ -200,29 +154,18 @@ describe.skip('Minor Data Deletion Service', () => {
 
   describe('getMinorDeletionStatus', () => {
     it('should return deletion status for a minor', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              is_minor: true,
-              soft_deleted: true,
-              soft_deleted_at: new Date().toISOString(),
-              deletion_requested_by: 'parent',
-              deletion_reason: 'parent_request',
-              data_retention_policy: 'minor_extended',
-              data_retention_until: '2030-05-15',
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          is_minor: true,
+          soft_deleted: true,
+          soft_deleted_at: new Date().toISOString(),
+          deletion_requested_by: 'parent',
+          deletion_reason: 'parent_request',
+          data_retention_policy: 'minor_extended',
+          data_retention_until: '2030-05-15',
+        },
+        error: null,
+      });
 
       const result = await getMinorDeletionStatus('user-123');
       expect(result.success).toBe(true);
@@ -231,31 +174,19 @@ describe.skip('Minor Data Deletion Service', () => {
     });
 
     it('should determine if deletion can be cancelled', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      // Recent deletion (within grace period)
       const recentDate = new Date();
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              is_minor: true,
-              soft_deleted: true,
-              soft_deleted_at: recentDate.toISOString(),
-              deletion_requested_by: 'user-123',
-              deletion_reason: 'user_request',
-              data_retention_policy: null,
-              data_retention_until: null,
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          is_minor: true,
+          soft_deleted: true,
+          soft_deleted_at: recentDate.toISOString(),
+          deletion_requested_by: 'user-123',
+          deletion_reason: 'user_request',
+          data_retention_policy: null,
+          data_retention_until: null,
+        },
+        error: null,
+      });
 
       const result = await getMinorDeletionStatus('user-123');
       expect(result.success).toBe(true);
@@ -265,41 +196,18 @@ describe.skip('Minor Data Deletion Service', () => {
 
   describe('cancelMinorDeletion', () => {
     it('should cancel deletion within grace period', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
       const recentDate = new Date();
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              soft_deleted: true,
-              soft_deleted_at: recentDate.toISOString(),
-            },
-            error: null,
-          }),
-        })),
-      }));
-      const mockUpdate = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          select: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
-              data: { soft_deleted: false },
-              error: null,
-            }),
-          })),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation((table: string) => {
-        if (table === 'profiles') {
-          return {
-            select: mockSelect,
-            update: mockUpdate,
-          } as any;
-        }
-        return { select: mockSelect } as any;
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          soft_deleted: true,
+          soft_deleted_at: recentDate.toISOString(),
+        },
+        error: null,
       });
+
+      mockSupabaseClient._builder.eq.mockReturnValueOnce(mockSupabaseClient._builder);
+      // update result
+      (mockSupabaseClient._builder.eq as any).mockResolvedValueOnce({ error: null });
 
       const result = await cancelMinorDeletion('user-123', 'user-123', 'Changed mind');
 
@@ -307,28 +215,16 @@ describe.skip('Minor Data Deletion Service', () => {
     });
 
     it('should reject cancellation after grace period', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      // Old deletion (beyond grace period)
       const oldDate = new Date();
-      oldDate.setDate(oldDate.getDate() - 10); // 10 days ago
-      
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              soft_deleted: true,
-              soft_deleted_at: oldDate.toISOString(),
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      oldDate.setDate(oldDate.getDate() - 10);
+
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          soft_deleted: true,
+          soft_deleted_at: oldDate.toISOString(),
+        },
+        error: null,
+      });
 
       const result = await cancelMinorDeletion('user-123', 'user-123', 'Changed mind');
 
@@ -339,40 +235,16 @@ describe.skip('Minor Data Deletion Service', () => {
 
   describe('setMinorRetentionPolicy', () => {
     it('should set extended retention policy for minor', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              is_minor: true,
-              birth_date: '2012-05-15',
-            },
-            error: null,
-          }),
-        })),
-      }));
-      const mockUpdate = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          select: vi.fn(() => ({
-            single: vi.fn().mockResolvedValue({
-              data: { data_retention_policy: 'minor_extended' },
-              error: null,
-            }),
-          })),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation((table: string) => {
-        if (table === 'profiles') {
-          return {
-            select: mockSelect,
-            update: mockUpdate,
-          } as any;
-        }
-        return { select: mockSelect } as any;
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          is_minor: true,
+          birth_date: '2012-05-15',
+        },
+        error: null,
       });
+
+      mockSupabaseClient._builder.eq.mockReturnValueOnce(mockSupabaseClient._builder);
+      (mockSupabaseClient._builder.eq as any).mockResolvedValueOnce({ error: null });
 
       const result = await setMinorRetentionPolicy('user-123', {
         policy: 'minor_extended',
@@ -383,23 +255,12 @@ describe.skip('Minor Data Deletion Service', () => {
     });
 
     it('should reject policy for non-minor users', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          single: vi.fn().mockResolvedValue({
-            data: {
-              is_minor: false,
-            },
-            error: null,
-          }),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      mockSupabaseClient._builder.single.mockResolvedValueOnce({
+        data: {
+          is_minor: false,
+        },
+        error: null,
+      });
 
       const result = await setMinorRetentionPolicy('user-123', {
         policy: 'minor_extended',
@@ -412,35 +273,22 @@ describe.skip('Minor Data Deletion Service', () => {
 
   describe('processPermanentMinorDeletions', () => {
     it('should process deletions for minors past retention period', async () => {
-      const mockSupabase = await import('@supabase/supabase-js');
-      const mockClient = mockSupabase.createClient();
-      
-      // Mock minors past retention period
-      const mockSelect = vi.fn(() => ({
-        eq: vi.fn(() => ({
-          eq: vi.fn(() => ({
-            lt: vi.fn().mockResolvedValue({
-              data: [
-                { id: 'minor-1' },
-                { id: 'minor-2' },
-              ],
-              error: null,
-            }),
-          })),
-        })),
-      }));
-      
-      mockClient.from.mockImplementation(() => ({
-        select: mockSelect,
-      } as any));
+      // In processPermanentMinorDeletions:
+      // supabase.from('profiles').select('id').eq('is_minor', true).eq('soft_deleted', true).lt('data_retention_until', ...)
+      mockSupabaseClient._builder.lt.mockResolvedValueOnce({
+        data: [
+          { id: 'minor-1' },
+          { id: 'minor-2' },
+        ],
+        error: null,
+      });
 
-      // Mock successful permanent deletion
-      (mockClient.rpc as any).mockResolvedValue({ error: null });
+      mockSupabaseClient.rpc.mockResolvedValue({ error: null });
 
       const result = await processPermanentMinorDeletions();
 
       expect(result.success).toBe(true);
-      expect(result.processedCount).toBeGreaterThan(0);
+      expect(result.processedCount).toBe(2);
     });
   });
 });

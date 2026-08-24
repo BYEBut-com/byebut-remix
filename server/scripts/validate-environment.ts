@@ -218,8 +218,6 @@ class EnvironmentValidator {
   }
 }
 
-import { fileURLToPath } from 'url';
-
 async function main(): Promise<void> {
   const validator = new EnvironmentValidator();
   await validator.validate();
