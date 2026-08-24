@@ -33,20 +33,20 @@ export interface PricingCardProps {
   badge?: string;
   variant?: 'default' | 'highlighted' | 'minimal';
   showPaymentMethods?: boolean;
-  gradientColor?: 'blue' | 'emerald' | 'purple' | 'slate';
+  gradientColor?: 'blue' | 'emerald' | 'violet' | 'slate';
 }
 
 const gradientMap = {
   blue: 'ring-blue-500 bg-gradient-to-br from-blue-50 to-blue-100',
   emerald: 'ring-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100',
-  purple: 'ring-purple-500 bg-gradient-to-br from-purple-50 to-purple-100',
+  violet: 'ring-violet-500 bg-gradient-to-br from-violet-50 to-violet-100',
   slate: 'ring-slate-500 bg-gradient-to-br from-slate-50 to-slate-100',
 };
 
 const ctaColorMap = {
   blue: 'bg-blue-600 text-white hover:bg-blue-700',
   emerald: 'bg-emerald-600 text-white hover:bg-emerald-700',
-  purple: 'bg-purple-600 text-white hover:bg-purple-700',
+  violet: 'bg-violet-600 text-white hover:bg-violet-700',
   slate: 'bg-slate-600 text-white hover:bg-slate-700',
 };
 
@@ -65,16 +65,16 @@ export function PricingCard({
   gradientColor = 'blue',
 }: PricingCardProps) {
   const isHighlighted = highlighted && variant !== 'minimal';
-  const containerClass = `relative rounded-2xl p-8 transition-all duration-300 ${
+  const containerClass = `relative rounded-2xl p-8 transition-all duration-300 group ${
     isHighlighted
-      ? `bg-white shadow-2xl ring-4 ${gradientMap[gradientColor]} scale-105 z-10`
-      : 'bg-white shadow-lg hover:shadow-xl'
+      ? `bg-white shadow-2xl ring-4 ${gradientMap[gradientColor]} scale-105 z-10 hover:scale-110`
+      : 'bg-white shadow-lg hover:shadow-xl hover:-translate-y-1'
   }`;
 
-  const ctaClass = `block w-full text-center py-4 rounded-xl font-semibold transition-colors ${
+  const ctaClass = `block w-full text-center py-4 rounded-xl font-semibold transition-all duration-300 ${
     isHighlighted
-      ? ctaColorMap[gradientColor]
-      : 'bg-slate-100 text-slate-900 hover:bg-slate-200'
+      ? `${ctaColorMap[gradientColor]} hover:shadow-lg hover:scale-105`
+      : 'bg-slate-100 text-slate-900 hover:bg-slate-200 hover:scale-105'
   }`;
 
   return (
@@ -84,7 +84,7 @@ export function PricingCard({
         <div className={`absolute -top-4 left-1/2 -translate-x-1/2 text-white px-4 py-1 rounded-full text-sm font-semibold ${
           gradientColor === 'blue' ? 'bg-blue-600' :
           gradientColor === 'emerald' ? 'bg-emerald-600' :
-          gradientColor === 'purple' ? 'bg-purple-600' :
+          gradientColor === 'violet' ? 'bg-violet-600' :
           'bg-slate-600'
         }`}>
           {badge}
@@ -106,7 +106,7 @@ export function PricingCard({
       {/* Features */}
       <ul className="space-y-3 mb-8">
         {features.map((feature, idx) => (
-          <li key={idx} className="flex items-start gap-3">
+          <li key={idx} className="flex items-start gap-3 group-hover:translate-x-1 transition-transform duration-300">
             <Check className="w-5 h-5 text-green-500 flex-shrink-0 mt-0.5" />
             <span className="text-slate-700">{feature}</span>
           </li>

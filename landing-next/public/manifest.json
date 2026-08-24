@@ -1,11 +1,11 @@
 {
-  "name": "ByeBut - Bienestar Digital Familiar",
+  "name": "ByeBut - Bienestar Digital Premium",
   "short_name": "ByeBut",
-  "description": "Control parental respetuoso y bienestar digital para familias. Local-First, privado y cifrado E2E.",
+  "description": "Control parental sofisticado y bienestar digital para familias, escuelas y empresas.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#3b82f6",
+  "background_color": "#0D1117",
+  "theme_color": "#1A5F1A",
   "orientation": "portrait-primary",
   "icons": [
     {

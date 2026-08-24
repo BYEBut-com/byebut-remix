@@ -1,6 +1,33 @@
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
+/* ── Sophisticated Wellness Color Palette ─────────────────────────────────── */
+:root {
+  /* Deep blacks */
+  --color-deep-black: #0D1117;
+  --color-charcoal: #161B22;
+  
+  /* Slate grays - improved contrast for accessibility */
+  --color-slate-gray: #4B5563;
+  --color-slate-gray-light: #6B7280;
+  --color-light-slate: #F3F4F6;
+  
+  /* Forest greens */
+  --color-forest-green: #1A5F1A;
+  --color-jade-green: #10B981;
+  --color-deep-forest: #238636;
+  
+  /* Gold accents */
+  --color-gold: #C9A227;
+  --color-sublime-gold: #A78B55;
+  
+  /* Sophisticated gradients */
+  --gradient-premium: linear-gradient(135deg, var(--color-deep-black) 0%, var(--color-charcoal) 50%, var(--color-forest-green) 100%);
+  --gradient-warm: linear-gradient(135deg, var(--color-deep-black) 0%, var(--color-charcoal) 100%);
+  --gradient-fresh: linear-gradient(135deg, var(--color-forest-green) 0%, var(--color-jade-green) 100%);
+  --gradient-luxury: linear-gradient(135deg, var(--color-gold) 0%, var(--color-sublime-gold) 100%);
+}
+
 /* ── shadcn/ui CSS Variables ──────────────────────────────────────────────── */
 @layer base {
   :root {
@@ -465,3 +492,127 @@
   }
 }
 
+
+
+/* ── Premium Transitions & Animations ─────────────────────────────────────── */
+
+/* Easing functions */
+@supports (animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1)) {
+  :root {
+    --ease-out-cubic: cubic-bezier(0.33, 1, 0.68, 1);
+    --ease-in-out-cubic: cubic-bezier(0.43, 0.13, 0.23, 0.96);
+    --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+/* Smooth scroll behavior */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 80px;
+}
+
+/* Page transition */
+.page-transition {
+  animation: fadeInUp 0.5s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Stagger animations */
+.stagger-item {
+  animation: fadeInUp 0.5s cubic-bezier(0.33, 1, 0.68, 1) backwards;
+}
+
+.stagger-item:nth-child(1) { animation-delay: 0ms; }
+.stagger-item:nth-child(2) { animation-delay: 50ms; }
+.stagger-item:nth-child(3) { animation-delay: 100ms; }
+.stagger-item:nth-child(4) { animation-delay: 150ms; }
+.stagger-item:nth-child(5) { animation-delay: 200ms; }
+.stagger-item:nth-child(6) { animation-delay: 250ms; }
+.stagger-item:nth-child(7) { animation-delay: 300ms; }
+.stagger-item:nth-child(8) { animation-delay: 350ms; }
+.stagger-item:nth-child(9) { animation-delay: 400ms; }
+.stagger-item:nth-child(10) { animation-delay: 450ms; }
+.stagger-item:nth-child(12) { animation-delay: 500ms; }
+
+/* Text reveal */
+.text-reveal {
+  animation: textReveal 0.8s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+  opacity: 0;
+}
+
+@keyframes textReveal {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* Scale in */
+.scale-in {
+  animation: scaleIn 0.5s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Disable transitions for images */
+img, svg, video {
+  transition: none !important;
+}
+
+/* Enhanced button transitions */
+button {
+  transition: all 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+button:active {
+  transform: translateY(0);
+}
+
+/* Enhanced card transitions */
+.card-hover {
+  transition: all 250ms cubic-bezier(0.43, 0.13, 0.23, 0.96);
+}
+
+.card-hover:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+}
+
+/* Link hover effects */
+a {
+  transition: all 200ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+/* Smooth color transitions */
+.color-transition {
+  transition: background-color 300ms cubic-bezier(0.43, 0.13, 0.23, 0.96),
+              color 300ms cubic-bezier(0.43, 0.13, 0.23, 0.96);
+}

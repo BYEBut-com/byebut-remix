@@ -1,105 +1,108 @@
-# Paleta de Colores de Marca ByeBut
+# Paleta de Colores de Marca ByeBut - Sophisticated Wellness
 
 ## Principios de Diseño
 - **Simplicidad**: Máximo 3 colores principales + neutros
 - **Consistencia**: Mismos colores en toda la landing
 - **Jerarquía**: Colores con propósito claro (primario, secundario, acento)
 - **Accesibilidad**: Contraste WCAG AA mínimo
+- **Premium**: Sofisticado, elegante, no genérico
 
 ## Paleta Oficial
 
-### Color Primario - Blue
+### Color Primario - Verde Bosque Profundo
 Propósito: CTAs principales, enlaces, elementos interactivos
-- `--color-primary`: #3B82F6 (Blue 500)
-- `--color-primary-dark`: #2563EB (Blue 600) 
-- `--color-primary-light`: #60A5FA (Blue 400)
+- `--color-primary`: #1A5F1A (Forest Green)
+- `--color-primary-dark`: #238636 (Jade Green)
+- `--color-primary-light`: #10B981 (Mint Green)
 
-### Color Secundario - Violet  
+### Color Secundario - Dorado Sublime  
 Propósito: Gradientes, acentos premium, elementos destacados
-- `--color-violet`: #8B5CF6 (Violet 500)
-- `--color-violet-dark`: #7C3AED (Violet 600)
-- `--color-violet-light`: #A78BFA (Violet 400)
+- `--color-gold`: #C9A227 (Sublime Gold)
+- `--color-gold-dark`: #A78B55 (Soft Bronze)
+- `--color-gold-light`: #D4A84A (Light Gold)
 
-### Color de Éxito - Emerald
+### Color de Éxito - Verde Menta Suave
 Propósito: Estados positivos, confirmaciones, badges de éxito
-- `--color-emerald`: #10B981 (Emerald 500)
-- `--color-emerald-dark`: #059669 (Emerald 600)
+- `--color-emerald`: #10B981 (Mint Green)
+- `--color-emerald-dark`: #059669 (Dark Mint)
 
-### Escala Neutral - Slate
+### Fondos Premium - Negro Profundo
+Propósito: Fondos hero, secciones oscuras, elegancia
+- `--color-dark-deep`: #0D1117 (Deep Black)
+- `--color-dark-slate`: #161B22 (Slate Black)
+- `--color-dark-gray`: #1A5F1A (Forest tint)
+
+### Escala Neutral - Gris Azulado
 Propósito: Texto, fondos, bordes, elementos no interactivos
-- `--color-slate-50`: #F8FAFC
-- `--color-slate-100`: #F1F5F9
-- `--color-slate-200`: #E2E8F0
-- `--color-slate-300`: #CBD5E1
-- `--color-slate-400`: #94A3B8
-- `--color-slate-500`: #64748B
-- `--color-slate-600`: #475569
-- `--color-slate-700`: #334155
-- `--color-slate-800`: #1E293B
-- `--color-slate-900`: #0F172A
-
-### Fondos Dark
-- `--color-dark-900`: #0F172A (Slate 900)
-- `--color-dark-800`: #1E293B (Slate 800)
-- `--color-dark-700`: #334155 (Slate 700)
+- `--color-neutral-50`: #F3F4F6 (Pearl Gray)
+- `--color-neutral-100`: #E5E7EB (Light Gray)
+- `--color-neutral-200`: #D1D5DB (Medium Gray)
+- `--color-neutral-300`: #9CA3AF (Cool Gray)
+- `--color-neutral-400`: #6B7280 (Blueish Gray)
+- `--color-neutral-500`: #4B5563 (Warm Gray)
+- `--color-neutral-600`: #374151 (Dark Gray)
+- `--color-neutral-700`: #1F2937 (Very Dark Gray)
+- `--color-neutral-800`: #111827 (Almost Black)
+- `--color-neutral-900`: #0D1117 (Deep Black)
 
 ## Reglas de Uso
 
 ### Gradientes Permitidos
 Solo usar estas combinaciones:
-1. `linear-gradient(135deg, #3B82F6, #8B5CF6)` - Blue a Violet (principal)
-2. `linear-gradient(135deg, #3B82F6, #10B981)` - Blue a Emerald (éxito)
-3. `linear-gradient(135deg, #8B5CF6, #3B82F6)` - Violet a Blue (variante)
+1. `linear-gradient(135deg, #0D1117, #1A5F1A)` - Negro Profundo a Verde Bosque (hero principal)
+2. `linear-gradient(135deg, #1A5F1A, #C9A227)` - Verde Bosque a Dorado Sublime (acentos)
+3. `linear-gradient(135deg, #161B22, #238636)` - Gris Pizarra a Verde Jade (variante)
 
 ### Colores Eliminados (No usar)
-- ❌ Amber (#F59E0B) - Reemplazar con Emerald o Slate
-- ❌ Rose (#F43F5E) - Reemplazar con Violet o Slate
-- ❌ Cyan - Reemplazar con Blue o Violet
+- ❌ Blue/Violet - Reemplazar con Verde Bosque/Dorado
+- ❌ Amber/Rose - Reemplazar con Dorado Sublime
+- ❌ Cyan - Reemplazar con Verde Jade
 
 ### Asignación Semántica
-- **CTAs Principales**: Blue (#3B82F6)
-- **CTAs Secundarios**: Violet (#8B5CF6) o Slate
-- **Estados de Éxito**: Emerald (#10B981)
-- **Estados de Alerta**: Violet (#8B5CF6)
-- **Texto Principal**: Slate 900 (#0F172A)
-- **Texto Secundario**: Slate 600 (#475569)
-- **Bordes**: Slate 200 (#E2E8F0)
-- **Fondos**: Slate 50 (#F8FAFC) o White
+- **CTAs Principales**: Verde Bosque (#1A5F1A)
+- **CTAs Secundarios**: Dorado Sublime (#C9A227) o Gris Azulado
+- **Estados de Éxito**: Verde Menta (#10B981)
+- **Estados de Alerta**: Dorado Sublime (#C9A227)
+- **Texto Principal**: Negro Profundo (#0D1117)
+- **Texto Secundario**: Gris Azulado (#6B7280)
+- **Bordes**: Gris Perla (#F3F4F6)
+- **Fondos**: Gris Perla (#F3F4F6) o White
+- **Fondos Hero**: Negro Profundo (#0D1117)
 
 ## Implementación en CSS Variables
 
 ```css
 :root {
-  /* Primary - Blue */
-  --color-primary: #3B82F6;
-  --color-primary-dark: #2563EB;
-  --color-primary-light: #60A5FA;
+  /* Primary - Forest Green */
+  --color-primary: #1A5F1A;
+  --color-primary-dark: #238636;
+  --color-primary-light: #10B981;
   
-  /* Secondary - Violet */
-  --color-violet: #8B5CF6;
-  --color-violet-dark: #7C3AED;
-  --color-violet-light: #A78BFA;
+  /* Secondary - Sublime Gold */
+  --color-gold: #C9A227;
+  --color-gold-dark: #A78B55;
+  --color-gold-light: #D4A84A;
   
-  /* Success - Emerald */
+  /* Success - Mint Green */
   --color-emerald: #10B981;
   --color-emerald-dark: #059669;
   
-  /* Neutral - Slate */
-  --color-slate-50: #F8FAFC;
-  --color-slate-100: #F1F5F9;
-  --color-slate-200: #E2E8F0;
-  --color-slate-300: #CBD5E1;
-  --color-slate-400: #94A3B8;
-  --color-slate-500: #64748B;
-  --color-slate-600: #475569;
-  --color-slate-700: #334155;
-  --color-slate-800: #1E293B;
-  --color-slate-900: #0F172A;
+  /* Premium Dark Backgrounds */
+  --color-dark-deep: #0D1117;
+  --color-dark-slate: #161B22;
+  --color-dark-gray: #1A5F1A;
   
-  /* Dark backgrounds */
-  --color-dark-900: #0F172A;
-  --color-dark-800: #1E293B;
-  --color-dark-700: #334155;
+  /* Neutral - Blueish Gray */
+  --color-neutral-50: #F3F4F6;
+  --color-neutral-100: #E5E7EB;
+  --color-neutral-200: #D1D5DB;
+  --color-neutral-300: #9CA3AF;
+  --color-neutral-400: #6B7280;
+  --color-neutral-500: #4B5563;
+  --color-neutral-600: #374151;
+  --color-neutral-700: #1F2937;
+  --color-neutral-800: #111827;
+  --color-neutral-900: #0D1117;
 }
 ```
 
@@ -107,29 +110,35 @@ Solo usar estas combinaciones:
 
 ### Botón Primario
 ```tsx
-className="bg-blue-500 hover:bg-blue-600 text-white"
+className="bg-[#1A5F1A] hover:bg-[#238636] text-white"
 ```
 
 ### Botón Secundario
 ```tsx
-className="bg-violet-500 hover:bg-violet-600 text-white"
+className="bg-[#C9A227] hover:bg-[#A78B55] text-white"
 ```
 
 ### Badge de Éxito
 ```tsx
-className="bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+className="bg-[#10B981]/10 text-[#10B981] border-[#10B981]/20"
 ```
 
 ### Card Neutra
 ```tsx
-className="bg-white border-slate-200 text-slate-900"
+className="bg-white border-[#F3F4F6] text-[#0D1117]"
+```
+
+### Hero Background
+```tsx
+className="bg-gradient-to-br from-[#0D1117] via-[#161B22] to-[#1A5F1A]"
 ```
 
 ## Checklist de Migración
-- [ ] Reemplazar Amber con Emerald/Violet en todos los componentes
-- [ ] Reemplazar Rose con Violet en todos los componentes
+- [ ] Reemplazar Blue/Violet con Verde Bosque/Dorado en todos los componentes
+- [ ] Reemplazar Slate con Gris Azulado en todos los componentes
 - [ ] Unificar gradientes a solo las 3 combinaciones permitidas
 - [ ] Verificar contraste WCAG AA en todos los textos
 - [ ] Actualizar globals.css con las nuevas variables
 - [ ] Revisar Hero, Features, Pricing, UseCases
 - [ ] Revisar Blog y páginas secundarias
+- [ ] Actualizar manifest.json con nuevo theme_color

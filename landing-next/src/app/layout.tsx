@@ -8,6 +8,7 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
+import { Web3Providers } from "./web3-providers";
 
 export const metadata: Metadata = siteMetadata;
 export { viewport };
@@ -24,17 +25,21 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
         <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
-        <meta name="theme-color" content="#0a0a0a" />
+        <meta name="theme-color" content="#0D1117" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
+        <meta name="description" content="Soluciones digitales premium para bienestar familiar, escolar y empresarial" />
+        <meta name="keywords" content="control parental, bienestar digital, productividad empresarial, escuelas digitales" />
       </head>
       <body>
         <ThemeProvider>
           <ErrorBoundary>
-            <ReactQueryProvider>
-              <Analytics />
-              <SpeedInsights />
-              <VercelAnalytics />
-              {children}
+          <ReactQueryProvider>
+              <Web3Providers>
+                <Analytics />
+                <SpeedInsights />
+                <VercelAnalytics />
+                {children}
+              </Web3Providers>
             </ReactQueryProvider>
           </ErrorBoundary>
         </ThemeProvider>

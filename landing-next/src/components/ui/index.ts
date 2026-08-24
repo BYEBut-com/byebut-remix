@@ -25,3 +25,12 @@ export { ScrollReveal } from './ScrollReveal';
 export { ScrollToTop } from './ScrollToTop';
 export { Skeleton, SkeletonText, SkeletonCard, SkeletonAvatar, SkeletonButton, DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from './skeleton';
 export { VirtualList, useVirtualItem } from './VirtualList';
+
+// Carbon Hashrate UI Components (shadcn-style)
+// These can be imported directly: import { Button } from '@/components/ui/button'
+// export { Button as ButtonShadcn, buttonVariants } from './button';
+// export { Badge, badgeVariants } from './badge';
+// export { Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent } from './card';
+// export { Slider } from './slider';
+// export { Progress } from './progress';
+// export { Tabs, TabsList, TabsTrigger, TabsContent } from './tabs';
