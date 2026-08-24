@@ -1,0 +1,133 @@
+/**
+ * Carbon NFT Marketplace Routes & Minting Tests
+ */
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import request from 'supertest';
+import express from 'express';
+import nftMarketplaceRoutes from './nftMarketplace.js';
+import { nftMintingService } from '../services/nftMinting.js';
+
+vi.mock('../services/supabaseClient.js', () => ({
+  supabaseAdmin: {
+    from: vi.fn(() => ({
+      select: vi.fn(() => ({
+        eq: vi.fn(() => ({
+          single: vi.fn().mockResolvedValue({
+            data: { id: 'org-123', metadata: { carbon_miners: [] } },
+            error: null,
+          }),
+        })),
+      })),
+      update: vi.fn(() => ({
+        eq: vi.fn().mockResolvedValue({ error: null }),
+      })),
+    })),
+  },
+}));
+
+vi.mock('../middleware/auth.js', () => ({
+  requireAuth: (req: any, res: any, next: any) => {
+    req.user = { id: 'user-nft-test', email: 'miner@byebut.com' };
+    next();
+  },
+}));
+
+describe('Carbon NFT Marketplace & Minting', () => {
+  let app: express.Application;
+
+  beforeEach(() => {
+    app = express();
+    app.use(express.json());
+    app.use('/api/v1/nft', nftMarketplaceRoutes);
+    vi.clearAllMocks();
+  });
+
+  describe('NFT Minting Service Logic', () => {
+    it('should assign correct rarity based on CO2', () => {
+      expect(nftMintingService.determineRarity(120)).toBe('Genesis');
+      expect(nftMintingService.determineRarity(60)).toBe('Premium');
+      expect(nftMintingService.determineRarity(20)).toBe('Standard');
+      expect(nftMintingService.determineRarity(5)).toBe('Starter');
+    });
+
+    it('should calculate daily yield and boosts correctly', () => {
+      const yieldCalc = nftMintingService.calculateDailyYield(100, 'Genesis', 'Platinum');
+      expect(yieldCalc.dailyKg).toBeGreaterThan(0);
+      expect(yieldCalc.dailyUSD).toBeGreaterThan(0);
+      expect(yieldCalc.estimatedROI).toBeGreaterThan(0);
+    });
+  });
+
+  describe('GET /api/v1/nft/stats', () => {
+    it('should return global carbon stats', async () => {
+      const res = await request(app).get('/api/v1/nft/stats');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.stats.totalCO2AvoidedKg).toBeDefined();
+      expect(res.body.stats.equivalentTreesPlanted).toBeDefined();
+    });
+  });
+
+  describe('GET /api/v1/nft/marketplace', () => {
+    it('should list all marketplace miners', async () => {
+      const res = await request(app).get('/api/v1/nft/marketplace');
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(Array.isArray(res.body.listings)).toBe(true);
+      expect(res.body.listings.length).toBeGreaterThan(0);
+    });
+
+    it('should filter by rarity', async () => {
+      const res = await request(app).get('/api/v1/nft/marketplace?rarity=Genesis');
+      expect(res.status).toBe(200);
+      expect(res.body.listings.every((item: any) => item.rarity === 'Genesis')).toBe(true);
+    });
+  });
+
+  describe('POST /api/v1/nft/mint', () => {
+    it('should mint new Carbon NFT miner', async () => {
+      const res = await request(app)
+        .post('/api/v1/nft/mint')
+        .send({
+          co2Grams: 55000,
+          hoursDisconnected: 85,
+          customName: 'My Family Eco Miner',
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body.success).toBe(true);
+      expect(res.body.nft.name).toBe('My Family Eco Miner');
+      expect(res.body.nft.rarity).toBe('Premium');
+      expect(res.body.nft.co2Kg).toBe(55);
+      expect(res.body.nft.metadataUri).toContain('ipfs://');
+    });
+
+    it('should reject invalid co2 amount', async () => {
+      const res = await request(app)
+        .post('/api/v1/nft/mint')
+        .send({ co2Grams: 0 });
+
+      expect(res.status).toBe(400);
+    });
+  });
+
+  describe('POST /api/v1/nft/claim-yield', () => {
+    it('should claim yield and return tx hash', async () => {
+      const res = await request(app).post('/api/v1/nft/claim-yield').send();
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.claimedUSD).toBeDefined();
+      expect(res.body.txHash).toBeDefined();
+    });
+  });
+
+  describe('POST /api/v1/nft/:tokenId/retire', () => {
+    it('should retire NFT and issue ESG Certificate', async () => {
+      const res = await request(app).post('/api/v1/nft/1337/retire').send();
+      expect(res.status).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.certificate.certificateId).toContain('ESG-BYEBUT-1337');
+    });
+  });
+});
