@@ -298,16 +298,21 @@ function isResumeDeviceDecision(decision: StoredSwarmDecision): boolean {
  * This looks for device_id in the rationale or action_proposed
  */
 function extractDeviceIdFromDecision(decision: StoredSwarmDecision): string | null {
-  // Try to extract from rationale first (format: "LOCK_DEVICE device-123: reason")
-  const rationaleMatch = decision.rationale.match(/device[_-]?[a-zA-Z0-9-]+/i);
-  if (rationaleMatch) {
-    return rationaleMatch[0].toLowerCase();
+  // Try to match after action commands (LOCK_DEVICE, RESUME, UNLOCK, PAUSE) in action_proposed or rationale
+  const actionCmdMatch = decision.action_proposed.match(/(?:LOCK_DEVICE|RESUME|UNLOCK|PAUSE)\s+([a-zA-Z0-9_-]+)/i);
+  if (actionCmdMatch && actionCmdMatch[1]) {
+    return actionCmdMatch[1].trim();
   }
 
-  // Try to extract from action_proposed
-  const actionMatch = decision.action_proposed.match(/device[_-]?[a-zA-Z0-9-]+/i);
-  if (actionMatch) {
-    return actionMatch[0].toLowerCase();
+  const rationaleCmdMatch = decision.rationale.match(/(?:LOCK_DEVICE|RESUME|UNLOCK|PAUSE)\s+([a-zA-Z0-9_-]+)/i);
+  if (rationaleCmdMatch && rationaleCmdMatch[1]) {
+    return rationaleCmdMatch[1].trim();
+  }
+
+  // Fallback: match full device token containing 'device'
+  const fallbackMatch = (decision.action_proposed + ' ' + decision.rationale).match(/[a-zA-Z0-9_-]*device[a-zA-Z0-9_-]*/i);
+  if (fallbackMatch) {
+    return fallbackMatch[0].trim();
   }
 
   return null;

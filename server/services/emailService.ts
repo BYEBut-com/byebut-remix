@@ -11,6 +11,8 @@
 import { supabaseAdmin } from './supabaseClient.js';
 import { logger } from './logger.js';
 
+const ALERT_EMAIL_TO = process.env.ALERT_EMAIL_TO?.split(',') || [];
+
 interface EmailData {
   to: string;
   subject: string;
@@ -489,6 +491,51 @@ export async function sendDeletionCancellationEmail(
   return sendEmail(template);
 }
 
+/**
+ * Send alert email for monitoring and uptime alerts
+ */
+export async function sendAlertEmail(data: {
+  severity: string;
+  title: string;
+  message: string;
+  service?: string;
+  timestamp: Date;
+  metadata?: Record<string, unknown>;
+}): Promise<boolean> {
+  const severityColors = {
+    critical: '#dc2626',
+    error: '#ea580c',
+    warning: '#d97706',
+    info: '#059669',
+  };
+
+  const color = severityColors[data.severity as keyof typeof severityColors] || '#6b7280';
+
+  const htmlContent = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <div style="background: ${color}; color: white; padding: 15px; border-radius: 6px 6px 0 0;">
+        <h1 style="margin: 0; font-size: 20px;">${data.title}</h1>
+      </div>
+      <div style="border: 1px solid #e5e7eb; padding: 20px; border-radius: 0 0 6px 6px;">
+        <p style="margin: 0 0 15px 0; color: #333;">${data.message}</p>
+        <div style="background: #f9fafb; padding: 10px; border-radius: 4px; font-size: 14px;">
+          <strong>Severity:</strong> ${data.severity.toUpperCase()}<br/>
+          <strong>Service:</strong> ${data.service || 'backend'}<br/>
+          <strong>Time:</strong> ${data.timestamp.toISOString()}
+        </div>
+        ${data.metadata ? `<div style="margin-top: 15px; font-size: 14px;"><strong>Metadata:</strong><br/><pre style="background: #f3f4f6; padding: 10px; border-radius: 4px; overflow: auto;">${JSON.stringify(data.metadata, null, 2)}</pre></div>` : ''}
+      </div>
+    </div>
+  `;
+
+  return sendEmail({
+    to: ALERT_EMAIL_TO?.[0] || 'alerts@byebut.com',
+    subject: `[${data.severity.toUpperCase()}] ${data.title}`,
+    htmlContent,
+    textContent: `${data.title}\n\n${data.message}\n\nSeverity: ${data.severity.toUpperCase()}\nService: ${data.service || 'backend'}\nTime: ${data.timestamp.toISOString()}`,
+  });
+}
+
 export default {
   sendEmail,
   getWelcomeEmailTemplate,
@@ -499,4 +546,5 @@ export default {
   getDeletionCancellationEmailTemplate,
   sendDeletionNotification,
   sendDeletionCancellationEmail,
+  sendAlertEmail,
 };

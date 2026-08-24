@@ -85,25 +85,7 @@ async function verifyForeignKeyIntegrity() {
   const startTime = Date.now();
   
   try {
-    // Verificar que no hay subscriptions con user_id inválido
-    const { data: orphaned, error } = await supabaseAdmin
-      .from('subscriptions')
-      .select('id, user_id')
-      .not('user_id', 'is', null)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'subscriptions',
-          filter: 'user_id=is.null'
-        },
-        (payload) => {
-          logger.warn('[Supabase Cron] Orphaned subscription detected', payload);
-        }
-      ) as any;
-
-    // Simple check: count inconsistencies
+    // Simple check: count subscriptions with valid user_id
     const { count: orphanedCount, error: countError } = await supabaseAdmin
       .from('subscriptions')
       .select('id', { count: 'exact', head: true })

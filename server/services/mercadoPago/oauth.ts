@@ -136,7 +136,7 @@ async function storeAccessTokenInDatabase(tokenData: {
   if (!USE_DYNAMIC_TOKEN) return;
 
   try {
-    const { supabaseAdmin } = await import('./supabaseClient.js');
+    const { supabaseAdmin } = await import('../supabaseClient.js');
     
     const expiresAt = new Date(Date.now() + tokenData.expiresIn * 1000);
     
@@ -167,7 +167,7 @@ export async function loadAccessTokenFromDatabase(): Promise<void> {
   if (!USE_DYNAMIC_TOKEN) return;
 
   try {
-    const { supabaseAdmin } = await import('./supabaseClient.js');
+    const { supabaseAdmin } = await import('../supabaseClient.js');
     
     const { data, error } = await supabaseAdmin
       .from('oauth_tokens')
