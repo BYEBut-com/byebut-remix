@@ -131,7 +131,7 @@ router.post(
 router.post(
   '/deletion/request/:userId',
   asyncHandler(async (req: Request, res: Response) => {
-    const { userId } = req.params;
+    const { userId } = req.params as { userId: string };
     const {
       requesterEmail,
       requesterRelation = 'parent',

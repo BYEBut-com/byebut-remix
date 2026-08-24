@@ -26,7 +26,7 @@ const router = express.Router();
 
 interface GamificationEvent {
   device_id: string;
-  event_type: 'screen_time_respected' | 'curfew_complied' | 'healthy_break_taken' | 'content_filtered' | 'positive_behavior';
+  event_type: 'screen_time_respected' | 'curfew_complied' | 'healthy_break_taken' | 'content_filtered' | 'positive_behavior' | 'co2_milestone' | 'carbon_hashrate_yield' | 'disconnection_streak';
   timestamp: string;
   data?: Record<string, any>;
 }
@@ -76,6 +76,28 @@ const GAMIFICATION_RULES: Record<string, GamificationRule> = {
     coins_reward: 10,
     description: 'Positive behavior detected by parents',
     cooldown_minutes: 480 // 8 hours
+  },
+  // 🌍 CARBON HASHRATE & CO₂ MILESTONES
+  co2_milestone: {
+    event_type: 'co2_milestone',
+    xp_reward: 50,
+    coins_reward: 25,
+    description: '🌍 Carbon Milestone Achieved! (1kg CO₂ saved)',
+    cooldown_minutes: 0 // No cooldown - based on actual CO₂ saved
+  },
+  carbon_hashrate_yield: {
+    event_type: 'carbon_hashrate_yield',
+    xp_reward: 8,
+    coins_reward: 4,
+    description: '⛏️ Daily Carbon Hashrate Yield Collected',
+    cooldown_minutes: 1440 // 24 hours
+  },
+  disconnection_streak: {
+    event_type: 'disconnection_streak',
+    xp_reward: 30,
+    coins_reward: 15,
+    description: '🔥 Disconnection Streak - 7 days of healthy usage!',
+    cooldown_minutes: 10080 // 7 days
   }
 };
 
@@ -208,7 +230,7 @@ router.post(
   requireDeviceAuth,
   validateBody([
     rules.string('device_id', true),
-    rules.enum('event_type', ['screen_time_respected', 'curfew_complied', 'healthy_break_taken', 'content_filtered', 'positive_behavior'], true),
+    rules.enum('event_type', ['screen_time_respected', 'curfew_complied', 'healthy_break_taken', 'content_filtered', 'positive_behavior', 'co2_milestone', 'carbon_hashrate_yield', 'disconnection_streak'], true),
     rules.string('timestamp', true),
   ]),
   asyncHandler(async (req: Request, res: Response) => {

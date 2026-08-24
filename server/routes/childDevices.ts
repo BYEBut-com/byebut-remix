@@ -536,7 +536,7 @@ router.post(
       .from('child_devices')
       .update({ last_heartbeat_at: new Date().toISOString() })
       .eq('device_id', device_id)
-      .select('id, organization_id')
+      .select('id, organization_id, last_heartbeat_at')
       .single();
 
     if (updateError || !data) {

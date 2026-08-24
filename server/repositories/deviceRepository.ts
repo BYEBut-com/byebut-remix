@@ -105,6 +105,7 @@ export class DeviceRepository {
         device_type: deviceType,
         registered_at: new Date().toISOString(),
         is_active: true,
+        enforcement_status: 'unlocked',
         last_seen_at: new Date().toISOString(),
       })
       .select()

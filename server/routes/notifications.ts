@@ -11,6 +11,7 @@
 import express, { Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
+import { logger } from '../services/logger.js';
 import {
   sendNotification,
   getUserNotificationPreferences,
