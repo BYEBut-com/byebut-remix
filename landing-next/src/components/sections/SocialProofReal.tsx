@@ -1,11 +1,33 @@
+"use client";
+
 /**
  * SocialProofReal - Testimonios auténticos de usuarios
  * Complementa SocialProofStats con historias reales
  * P1 Goal: Confianza + conversión +70%
  */
 
-import { Star } from 'lucide-react';
+import { Star, Shield, Award, Users } from 'lucide-react';
 import { SPACING } from '@/lib/design-constants';
+import { useEffect, useRef, useState } from 'react';
+
+// Trust signals
+const trustSignals = [
+  {
+    icon: Shield,
+    label: 'Certificaciones internacionales',
+    color: 'text-[#1A5F1A]'
+  },
+  {
+    icon: Star,
+    label: 'Calidad garantizada',
+    color: 'text-[#C9A227]'
+  },
+  {
+    icon: Users,
+    label: 'Soporte dedicado',
+    color: 'text-[#10B981]'
+  },
+];
 
 // Testimonials reales que hablan del dolor resuelto, no de features
 const testimonials = {
@@ -39,7 +61,7 @@ const testimonials = {
     {
       name: "Carlos Rodríguez",
       role: "Coordinador TIC",
-      content: "Los reportes ESG que antes tomaban horas ahora los genero en minutos. Los padres también ven el progreso y eso es tranquiliad.",
+      content: "Los reportes ESG que antes tomaban horas ahora los genero en minutos. Los padres también ven el progreso y eso es tranquilidad.",
       rating: 5,
     },
     {
@@ -73,60 +95,93 @@ const testimonials = {
 
 export function SocialProofReal({ segment = 'families' }: { segment?: keyof typeof testimonials }) {
   const data = testimonials[segment];
-  
+  const [isVisible, setIsVisible] = useState(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section className={`${SPACING.section} bg-white`}>
+    <section ref={sectionRef} className={`${SPACING.section} bg-white`}>
       <div className={SPACING.container}>
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-[#0D1117] mb-4">
             {segment === 'families' && 'Lo que dicen las familias'}
             {segment === 'schools' && 'Lo que dicen las escuelas'}
             {segment === 'enterprise' && 'Lo que dicen las empresas'}
           </h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+          <p className="text-xl text-[#4B5563] max-w-2xl mx-auto">
             No hablamos de features. Hablamos de resultados reales.
           </p>
+        </div>
+
+        {/* Trust Signals */}
+        <div className="grid grid-cols-3 gap-6 mb-12 max-w-3xl mx-auto">
+          {trustSignals.map((signal, index) => {
+            const Icon = signal.icon;
+            return (
+              <div key={index} className="text-center">
+                <div className={`w-12 h-12 bg-[#0D1117] rounded-xl flex items-center justify-center mx-auto mb-3 ${signal.color}`}>
+                  <Icon className="w-6 h-6" />
+                </div>
+                <div className="text-sm font-semibold text-[#0D1117] mb-1">
+                  {signal.label}
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         <div className="grid md:grid-cols-3 gap-8">
           {data.map((t, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-8 shadow-md hover:shadow-lg transition-shadow border border-gray-100"
+              className="bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all duration-300 border border-[#F3F4F6] hover:-translate-y-1 group"
             >
               {/* Rating Stars */}
               <div className="flex gap-1 mb-4">
                 {[...Array(t.rating)].map((_, i) => (
-                  <Star key={i} className="w-5 h-5 text-yellow-400 fill-yellow-400" />
+                  <Star key={i} className="w-5 h-5 text-[#C9A227] fill-[#C9A227] group-hover:scale-110 transition-transform" />
                 ))}
               </div>
               
               {/* Testimonial Text */}
-              <p className="text-slate-700 mb-6 italic leading-relaxed">
+              <p className="text-[#4B7280] mb-6 italic leading-relaxed group-hover:text-[#0D1117] transition-colors">
                 "{t.content}"
               </p>
               
               {/* Author Info */}
-              <div className="pt-6 border-t border-gray-100">
-                <p className="font-semibold text-slate-900">{t.name}</p>
-                <p className="text-sm text-slate-500">{t.role}</p>
+              <div className="pt-6 border-t border-[#F3F4F6] group-hover:border-[#1A5F1A]/20 transition-colors">
+                <p className="font-semibold text-[#0D1117] group-hover:text-[#1A5F1A] transition-colors">{t.name}</p>
+                <p className="text-sm text-[#4B5563]">{t.role}</p>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="text-center mt-12 pt-8 border-t border-gray-200">
-          <p className="text-slate-500 text-sm mb-4">
-            +50K familias en LATAM | 4.8★ rating | 98% de satisfacción
-          </p>
+        <div className="text-center mt-12 pt-8 border-t border-[#F3F4F6]">
           <div className="flex justify-center gap-4 flex-wrap">
-            <span className="text-xs text-slate-600 px-3 py-1 bg-gray-100 rounded-full">
+            <span className="text-xs text-[#4B5563] px-3 py-1 bg-[#1A5F1A]/10 border border-[#1A5F1A]/20 rounded-full">
               ✓ Certificado COPPA
             </span>
-            <span className="text-xs text-slate-600 px-3 py-1 bg-gray-100 rounded-full">
+            <span className="text-xs text-[#4B5563] px-3 py-1 bg-[#C9A227]/10 border border-[#C9A227]/20 rounded-full">
               ✓ Cumplimiento GDPR/LGPD
             </span>
-            <span className="text-xs text-slate-600 px-3 py-1 bg-gray-100 rounded-full">
+            <span className="text-xs text-[#4B5563] px-3 py-1 bg-[#10B981]/10 border border-[#10B981]/20 rounded-full">
               ✓ Encriptación bancaria
             </span>
           </div>

@@ -1,21 +1,22 @@
 'use client';
 
-import { PricingCard, type PricingCardProps } from '../ui/PricingCard';
+import Link from 'next/link';
+import { Check } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 
 // Pricing simple y transparente para cada segmento
 const pricing = {
   families: {
-    title: 'Pricing para Familias',
-    subtitle: 'Precios simples, sin sorpresas. Lo que ves es lo que pagas.',
-    gradient: 'emerald' as const,
+    title: 'Planes para Familias',
+    subtitle: 'Precios simples. Sin sorpresas ni contratos ocultos.',
     plans: [
       {
-        name: 'Free forever',
+        name: 'Gratis',
         price: '$0',
         period: '',
-        description: 'Para empezar a explorar',
+        description: 'Para empezar a probar',
         features: [
-          'Hasta 1 dispositivo',
+          '1 dispositivo',
           'Límites básicos de tiempo',
           'Reportes semanales',
           'Filtrado básico de contenido',
@@ -25,41 +26,40 @@ const pricing = {
         planId: 'free',
       },
       {
-        name: 'Premium Familiar',
+        name: 'Premium',
         price: '$9.99',
         period: '/mes',
         description: 'Para familias activas',
         features: [
-          'Hasta 4 dispositivos',
-          'Programación avanzada',
-          'Reportes diarios + alertas',
+          '4 dispositivos',
+          'Horarios personalizados',
+          'Reportes diarios',
           'Soporte prioritario',
         ],
-        cta: 'Empezar trial 30 días',
+        cta: 'Probar 30 días gratis',
         highlighted: true,
         planId: 'trial-30',
       },
       {
-        name: 'Familia Extendida',
+        name: 'Premium Plus',
         price: '$14.99',
         period: '/mes',
         description: 'Para familias grandes',
         features: [
-          'Hasta 6 dispositivos',
-          'Gestión multi-hogar',
-          'Analíticos avanzados',
-          'Coaching de bienestar',
+          '6 dispositivos',
+          'Múltiples hogares',
+          'Reportes detallados',
+          'Soporte prioritario',
         ],
-        cta: 'Empezar trial 30 días',
+        cta: 'Probar 30 días gratis',
         highlighted: false,
         planId: 'family-14.99',
       },
     ],
   },
   schools: {
-    title: 'Pricing para Escuelas',
-    subtitle: 'Precios por alumno. Piloto gratis para probar.',
-    gradient: 'purple' as const,
+    title: 'Planes para Escuelas',
+    subtitle: 'Precio por alumno. Prueba gratis para tu escuela.',
     plans: [
       {
         name: 'Piloto Gratis',
@@ -68,7 +68,7 @@ const pricing = {
         description: 'Para probar en tu escuela',
         features: [
           'Hasta 100 estudiantes',
-          'Panel docente completo',
+          'Panel para profesores',
           'Portal para padres',
           'Reportes básicos',
         ],
@@ -84,7 +84,7 @@ const pricing = {
         features: [
           'Hasta 200 estudiantes',
           'Paneles por aula',
-          'Reportes ESG automatizados',
+          'Reportes automáticos',
           'Soporte prioritario',
         ],
         cta: 'Solicitar cotización',
@@ -98,9 +98,9 @@ const pricing = {
         description: 'Para distritos y redes',
         features: [
           'Estudiantes ilimitados',
-          'Analytics a nivel distrito',
+          'Reportes a nivel distrito',
           'Integraciones personalizadas',
-          'Capacitación y soporte',
+          'Capacitación incluida',
         ],
         cta: 'Contactar ventas',
         highlighted: false,
@@ -109,9 +109,8 @@ const pricing = {
     ],
   },
   enterprise: {
-    title: 'Pricing para Empresas',
-    subtitle: 'Precios corporativos. ROI en 30 días o no pagas.',
-    gradient: 'blue' as const,
+    title: 'Planes para Empresas',
+    subtitle: 'Precios corporativos. Resultados en 30 días o no pagas.',
     plans: [
       {
         name: 'Startup',
@@ -120,16 +119,16 @@ const pricing = {
         description: 'Para empresas en crecimiento',
         features: [
           '50-200 empleados',
-          'Todos los features',
+          'Todas las funciones',
           'Soporte dedicado',
-          'Implementación 24-48h',
+          'Listo en 24-48h',
         ],
         cta: 'Comenzar',
         highlighted: false,
         planId: 'enterprise-startup',
       },
       {
-        name: 'Scale-Up',
+        name: 'Empresa',
         price: '$5,000',
         period: '/mes',
         description: 'Para empresas medianas',
@@ -137,22 +136,22 @@ const pricing = {
           '201-500 empleados',
           'Soporte prioritario',
           'Integraciones personalizadas',
-          'Consultoría de impacto',
+          'Consultoría incluida',
         ],
         cta: 'Comenzar',
         highlighted: true,
         planId: 'enterprise-scaleup',
       },
       {
-        name: 'Enterprise',
+        name: 'Corporativo',
         price: 'Personalizado',
         period: '',
-        description: 'Para grandes corporaciones',
+        description: 'Para grandes empresas',
         features: [
           '500+ empleados',
-          'Garantías SLA',
-          'Success manager',
-          'Desarrollo personalizado',
+          'Garantías de servicio',
+          'Gerente de cuenta',
+          'Desarrollo a medida',
         ],
         cta: 'Contactar ventas',
         highlighted: false,
@@ -162,47 +161,128 @@ const pricing = {
   },
 };
 
-function getCtaHref(segment: string, planId?: string): string {
-  if (segment === 'families' && planId?.includes('trial')) {
-    return `/signup?plan=${planId}`;
-  }
-  if (segment === 'families' && planId === 'free') {
-    return `/${segment}`;
-  }
-  return `/contact?type=${segment}&plan=${planId}`;
-}
-
 export function PricingReal({ segment = 'families' }: { segment?: keyof typeof pricing }) {
   const data = pricing[segment];
-  
+  const [isVisible, setIsVisible] = useState(false);
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section className="py-20 bg-slate-50">
+    <section ref={sectionRef} className="py-20 bg-gradient-to-b from-[#F3F4F6] to-white">
       <div className="max-w-6xl mx-auto px-5">
         <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 mb-4">
+          <h2 className="text-3xl md:text-4xl font-bold text-[#0D1117] mb-4">
             {data.title}
           </h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+          <p className="text-xl text-[#4B5563] max-w-2xl mx-auto">
             {data.subtitle}
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className={`grid md:grid-cols-3 gap-8 transition-all duration-700 ease-out ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
           {data.plans.map((plan, idx) => (
-            <PricingCard
+            <div
               key={idx}
-              name={plan.name}
-              price={plan.price}
-              period={plan.period}
-              description={plan.description}
-              features={plan.features}
-              cta={plan.cta}
-              ctaHref={getCtaHref(segment, plan.planId)}
-              highlighted={plan.highlighted}
-              badge={plan.highlighted ? 'Más popular' : undefined}
-              gradientColor={data.gradient}
-              showPaymentMethods={segment === 'families' || plan.planId?.includes('trial')}
-            />
+              className={`relative rounded-2xl p-8 transition-all duration-300 ease-out group ${
+                plan.highlighted
+                  ? 'bg-white shadow-2xl ring-4 ring-[#1A5F1A] scale-105 z-10 hover:scale-110'
+                  : 'bg-white shadow-lg hover:shadow-xl hover:-translate-y-1'
+              }`}
+            >
+              {plan.highlighted && (
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#1A5F1A] text-white px-4 py-1 rounded-full text-sm font-semibold">
+                  Más popular
+                </div>
+              )}
+
+              <h3 className="text-2xl font-bold text-[#0D1117] mb-2 group-hover:scale-105 transition-transform">{plan.name}</h3>
+              <div className="flex items-baseline mb-4">
+                <span className="text-4xl font-bold text-[#0D1117]">{plan.price}</span>
+                <span className="text-[#6B7280] ml-2">{plan.period}</span>
+              </div>
+              <p className="text-[#6B7280] mb-6">{plan.description}</p>
+
+              <ul className="space-y-3 mb-8">
+                {plan.features.map((feature, fIdx) => (
+                  <li key={fIdx} className="flex items-start gap-3 group-hover:translate-x-1 transition-transform">
+                    <Check className="w-5 h-5 text-[#10B981] flex-shrink-0 mt-0.5" />
+                    <span className="text-[#6B7280]">{feature}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <Link
+                href={
+                  segment === 'families' && plan.planId?.includes('trial')
+                    ? `/signup?plan=${plan.planId}`
+                    : segment === 'families' && plan.planId === 'free'
+                    ? `/${segment}`
+                    : `/contact?type=${segment}&plan=${plan.planId}`
+                }
+                className={`block w-full text-center py-4 rounded-xl font-semibold transition-all duration-300 ease-out ${
+                  plan.highlighted
+                    ? 'bg-[#1A5F1A] text-white hover:bg-[#238636] hover:shadow-lg hover:scale-105'
+                    : 'bg-[#F3F4F6] text-[#0D1117] hover:bg-[#E5E7EB] hover:scale-105'
+                }`}
+              >
+                {plan.cta}
+              </Link>
+
+              {/* Trust signals y métodos de pago */}
+              {(segment === 'families' || plan.planId?.includes('trial')) && (
+                <div className="mt-6 pt-6 border-t border-[#F3F4F6]">
+                  <div className="flex flex-wrap justify-center gap-3 mb-4 text-xs text-[#6B7280]">
+                    <span className="flex items-center gap-1">
+                      <Check className="w-3 h-3 text-[#10B981]" />
+                      Cancela cuando quieras
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Check className="w-3 h-3 text-[#10B981]" />
+                      Datos encriptados
+                    </span>
+                    <span className="flex items-center gap-1">
+                      <Check className="w-3 h-3 text-[#10B981]" />
+                      30 días de prueba
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#6B7280] text-center mb-3">Pago seguro con:</p>
+                  <div className="flex justify-center gap-3 items-center flex-wrap mb-3">
+                    <img 
+                      src="/logos/mercadopago-logo.svg" 
+                      alt="Mercado Pago" 
+                      className="h-6 opacity-80 hover:opacity-100 transition"
+                      width={24}
+                      height={24}
+                    />
+                    <span className="text-[#F3F4F6]">|</span>
+                    <img src="/logos/visa.svg" alt="Visa" className="h-4 opacity-60" width={16} height={16} />
+                    <img src="/logos/mastercard.svg" alt="Mastercard" className="h-4 opacity-60" width={16} height={16} />
+                  </div>
+                  <div className="flex justify-center gap-1 items-center text-xs text-[#6B7280]">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                      <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
+                    </svg>
+                    <span>Datos protegidos</span>
+                  </div>
+                </div>
+              )}
+            </div>
           ))}
         </div>
       </div>

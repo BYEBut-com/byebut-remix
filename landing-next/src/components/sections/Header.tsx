@@ -50,7 +50,7 @@ export function Header() {
   ];
 
   return (
-    <header className="bg-white/85 backdrop-blur-xl sticky top-0 z-50 border-b border-gray-100/80 transition-all duration-300">
+    <header className="bg-white/85 backdrop-blur-xl sticky top-0 z-50 border-b border-[#F3F4F6]/80 transition-all duration-300">
       <div className="max-w-6xl mx-auto px-5 py-4 flex justify-between items-center">
         {/* Logo */}
         <Link
@@ -67,7 +67,7 @@ export function Header() {
             <a
               key={href}
               href={href}
-              className="text-slate-600 font-medium no-underline text-sm hover:text-blue-600 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 rounded px-1 transition-colors"
+              className="text-[#4B5563] font-medium no-underline text-sm hover:text-[#1A5F1A] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1A5F1A] rounded px-1 transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0"
             >
               {label}
             </a>
@@ -77,28 +77,28 @@ export function Header() {
             <div className="relative">
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-100 transition-colors border-none bg-transparent cursor-pointer"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#F3F4F6] transition-colors border-none bg-transparent cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-violet-600 flex items-center justify-center text-white font-semibold text-sm">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1A5F1A] to-[#238636] flex items-center justify-center text-white font-semibold text-sm">
                   {user?.user_metadata?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
                 </div>
-                <span className="text-sm font-medium text-slate-700">
+                <span className="text-sm font-medium text-[#0D1117]">
                   {user?.user_metadata?.displayName || user?.email?.split('@')[0] || 'Usuario'}
                 </span>
-                <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-4 h-4 text-[#4B5563] transition-transform duration-300 ease-out ${userMenuOpen ? 'rotate-180' : ''}`} />
               </button>
               
               {userMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-200 py-2 z-50 animate-fade-in">
-                  <div className="px-4 py-3 border-b border-slate-100">
-                    <p className="text-sm font-semibold text-slate-900">{user?.user_metadata?.displayName || 'Usuario'}</p>
-                    <p className="text-xs text-slate-500">{user?.email}</p>
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-[#F3F4F6] py-2 z-50 animate-fade-in">
+                  <div className="px-4 py-3 border-b border-[#F3F4F6]">
+                    <p className="text-sm font-semibold text-[#0D1117]">{user?.user_metadata?.displayName || 'Usuario'}</p>
+                    <p className="text-xs text-[#4B5563]">{user?.email}</p>
                   </div>
                   
                   <Link
                     href="/dashboard"
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-[#4B5563] hover:bg-[#F3F4F6] no-underline"
                   >
                     <User className="w-4 h-4" />
                     Dashboard
@@ -107,7 +107,7 @@ export function Header() {
                   <Link
                     href="/dashboard/settings"
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-[#4B5563] hover:bg-[#F3F4F6] no-underline"
                   >
                     <Settings className="w-4 h-4" />
                     Ajustes
@@ -116,7 +116,7 @@ export function Header() {
                   <Link
                     href="/dashboard/billing"
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-[#4B5563] hover:bg-[#F3F4F6] no-underline"
                   >
                     <CreditCard className="w-4 h-4" />
                     Suscripción
@@ -125,7 +125,7 @@ export function Header() {
                   <Link
                     href="/dashboard/referrals"
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-[#4B5563] hover:bg-[#F3F4F6] no-underline"
                   >
                     <Users className="w-4 h-4" />
                     Referidos
@@ -134,13 +134,13 @@ export function Header() {
                   <Link
                     href="/dashboard/api"
                     onClick={() => setUserMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 no-underline"
+                    className="flex items-center gap-3 px-4 py-2 text-sm text-[#4B5563] hover:bg-[#F3F4F6] no-underline"
                   >
                     <Key className="w-4 h-4" />
                     API
                   </Link>
                   
-                  <div className="border-t border-slate-100 mt-2 pt-2">
+                  <div className="border-t border-[#F3F4F6] mt-2 pt-2">
                     <button
                       onClick={handleLogout}
                       className="flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left border-none bg-transparent cursor-pointer"
@@ -162,30 +162,30 @@ export function Header() {
         {/* Mobile menu button */}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden flex flex-col justify-center items-center w-8 h-8 rounded-lg hover:bg-slate-100 transition-colors border-none bg-transparent cursor-pointer"
+          className="md:hidden flex flex-col justify-center items-center w-8 h-8 rounded-lg hover:bg-[#F3F4F6] transition-colors border-none bg-transparent cursor-pointer"
           aria-label="Abrir menú"
           aria-expanded={isOpen}
         >
-          <span className={`block w-5 h-0.5 bg-slate-800 transition-transform duration-300 ${isOpen ? "rotate-45 translate-y-1" : "-translate-y-1"}`} />
-          <span className={`block w-5 h-0.5 bg-slate-800 transition-opacity duration-300 ${isOpen ? "opacity-0" : "opacity-100"}`} />
-          <span className={`block w-5 h-0.5 bg-slate-800 transition-transform duration-300 ${isOpen ? "-rotate-45 -translate-y-1" : "translate-y-1"}`} />
+          <span className={`block w-5 h-0.5 bg-[#0D1117] transition-transform duration-300 ${isOpen ? "rotate-45 translate-y-1" : "-translate-y-1"}`} />
+          <span className={`block w-5 h-0.5 bg-[#0D1117] transition-opacity duration-300 ${isOpen ? "opacity-0" : "opacity-100"}`} />
+          <span className={`block w-5 h-0.5 bg-[#0D1117] transition-transform duration-300 ${isOpen ? "-rotate-45 -translate-y-1" : "translate-y-1"}`} />
         </button>
       </div>
 
       {/* Mobile Nav Drawer */}
       {isOpen && (
-        <nav className="md:hidden absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-gray-200 py-6 px-5 flex flex-col gap-4 shadow-lg animate-fade-in" aria-label="Navegación móvil">
+        <nav className="md:hidden absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-[#F3F4F6] py-6 px-5 flex flex-col gap-4 shadow-lg animate-fade-in" aria-label="Navegación móvil">
           {navLinks.map(({ label, href }) => (
             <a
               key={href}
               href={href}
               onClick={() => setIsOpen(false)}
-              className="text-slate-700 font-semibold no-underline text-base py-3 px-2 border-b border-slate-50 hover:text-blue-600 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 rounded transition-colors"
+              className="text-[#0D1117] font-semibold no-underline text-base py-3 px-2 border-b border-[#F3F4F6] hover:text-[#1A5F1A] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1A5F1A] rounded transition-colors"
             >
               {label}
             </a>
           ))}
-          <Button size="md" variant="glow" className="w-full mt-2" onClick={() => handleAuthClick('register')}>
+          <Button size="default" variant="glow" className="w-full mt-2" onClick={() => handleAuthClick('register')}>
             Probar Premium 30 Días
           </Button>
         </nav>
@@ -195,7 +195,7 @@ export function Header() {
       {showBackToTop && (
         <button
           onClick={handleScrollToTop}
-          className="fixed bottom-6 right-6 w-12 h-12 bg-blue-600/50 hover:bg-blue-600/70 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white"
+          className="fixed bottom-6 right-6 w-12 h-12 bg-[#1A5F1A]/50 hover:bg-[#1A5F1A]/70 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white"
           aria-label="Volver arriba"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
