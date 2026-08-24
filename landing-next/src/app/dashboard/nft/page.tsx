@@ -50,6 +50,8 @@ interface Miner {
   network?: string;
 }
 
+export const dynamic = 'force-dynamic';
+
 export default function CarbonNFTDashboardPage() {
   const { address, isConnected } = useAccount();
   const [selectedNetwork, setSelectedNetwork] = useState<'solana' | 'polygon'>('solana');

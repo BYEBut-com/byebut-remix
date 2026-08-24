@@ -25,36 +25,41 @@ export async function POST(request: Request) {
 
     // Si Stripe está configurado con API key real
     if (STRIPE_SECRET_KEY && !STRIPE_SECRET_KEY.includes('placeholder')) {
-      const stripe = require('stripe')(STRIPE_SECRET_KEY);
+      try {
+        const { default: Stripe } = await import('stripe');
+        const stripe = new (Stripe as any)(STRIPE_SECRET_KEY);
 
-      const session = await stripe.checkout.sessions.create({
-        payment_method_types: ['card', 'link'],
-        customer_email: userEmail || undefined,
-        line_items: [
-          {
-            price_data: {
-              currency,
-              product_data: {
-                name: planId === 'annual' ? 'ByeBut Plan Anual Ilimitado' : 'ByeBut Plan Mensual',
-                description: 'Bienestar digital, control de pantallas y telemetría de huella de carbono',
-                images: ['https://www.byebut.com/assets/nft/genesis.png'],
+        const session = await stripe.checkout.sessions.create({
+          payment_method_types: ['card', 'link'],
+          customer_email: userEmail || undefined,
+          line_items: [
+            {
+              price_data: {
+                currency,
+                product_data: {
+                  name: planId === 'annual' ? 'ByeBut Plan Anual Ilimitado' : 'ByeBut Plan Mensual',
+                  description: 'Bienestar digital, control de pantallas y telemetría de huella de carbono',
+                  images: ['https://www.byebut.com/assets/nft/genesis.png'],
+                },
+                unit_amount: Math.round(amountUSD * 100),
+                recurring: { interval: planId === 'annual' ? 'year' : 'month' },
               },
-              unit_amount: Math.round(amountUSD * 100),
-              recurring: { interval: planId === 'annual' ? 'year' : 'month' },
+              quantity: 1,
             },
-            quantity: 1,
-          },
-        ],
-        mode: 'subscription',
-        success_url: `${origin}${returnUrl}&session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${origin}/dashboard?payment=cancelled`,
-      });
+          ],
+          mode: 'subscription',
+          success_url: `${origin}${returnUrl}&session_id={CHECKOUT_SESSION_ID}`,
+          cancel_url: `${origin}/dashboard?payment=cancelled`,
+        });
 
-      return NextResponse.json({
-        success: true,
-        checkoutUrl: session.url,
-        sessionId: session.id,
-      });
+        return NextResponse.json({
+          success: true,
+          checkoutUrl: session.url,
+          sessionId: session.id,
+        });
+      } catch (stripeErr) {
+        console.warn('[Stripe] Stripe fallback triggered:', stripeErr);
+      }
     }
 
     // Modo Demo / Fallback cuando no hay API Key activa

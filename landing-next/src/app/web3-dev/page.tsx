@@ -18,6 +18,8 @@ import { useAccount, useBalance, useChainId } from 'wagmi';
 import { CARBON_NFT_ADDRESS, CARBON_MARKETPLACE_ADDRESS, isContractDeployed } from '@/lib/web3/contracts';
 import { SUPPORTED_CHAIN_IDS, DEFAULT_CHAIN } from '@/lib/web3/wagmi.config';
 
+export const dynamic = 'force-dynamic';
+
 export default function Web3DevPage() {
   const { address, isConnected, isConnecting, connector } = useAccount();
   const chainId = useChainId();
