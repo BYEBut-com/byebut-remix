@@ -353,7 +353,7 @@ npm run test:e2e
 - RLS policy bloqueando acceso
 
 **Solución**:
-1. Verificar backend: `curl http://localhost:3001/api/health`
+1. Verificar backend: `curl http://localhost:3002/api/health`
 2. Verificar Supabase: Check RLS policies
 3. Verificar auth token: Check localStorage
 

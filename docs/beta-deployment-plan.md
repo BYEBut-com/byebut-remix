@@ -139,7 +139,7 @@ docker run -p 3000:3000 -p 3001:3001 \
   byebut-remix:staging
 
 # Verificar health check
-curl http://localhost:3001/api/monitoring/health
+curl http://localhost:3002/api/monitoring/health
 ```
 
 ---

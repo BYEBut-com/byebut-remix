@@ -27,7 +27,7 @@ npm run dev
 
 # Terminal 2 - Backend
 npm run dev:server
-# Runs at http://localhost:3001
+# Runs at http://localhost:3002
 
 # Terminal 3 (optional) - Rust Sidecar
 cd rust-sidecar
@@ -40,7 +40,7 @@ cargo run
 npm run dev:all
 # Uses concurrently to run frontend + backend
 # Frontend: http://localhost:3000
-# Backend: http://localhost:3001
+# Backend: http://localhost:3002
 ```
 
 #### Option 3: With Local DB
@@ -107,7 +107,7 @@ Since `landing-next` is deprecated, port 3002 will eventually be freed up once l
 
 ### Frontend (.env.local)
 ```bash
-VITE_API_URL=http://localhost:3001  # Development
+VITE_API_URL=http://localhost:3002  # Development
 VITE_API_URL=https://api.byebut.com  # Production
 ```
 
@@ -121,7 +121,7 @@ RUST_SIDECAR_URL=https://sidecar.api.byebut.com  # Production
 
 ### Rust Sidecar (.env)
 ```bash
-NODE_BACKEND_URL=http://localhost:3001  # Development
+NODE_BACKEND_URL=http://localhost:3002  # Development
 NODE_BACKEND_URL=https://api.byebut.com  # Production
 ```
 
@@ -161,7 +161,7 @@ npm run dev -- --port=3000
 ### "Connection Refused"
 ```bash
 # Check if service is running
-curl http://localhost:3001/api/health
+curl http://localhost:3002/api/health
 
 # Start backend if not running
 npm run dev:server
@@ -179,7 +179,7 @@ npm run dev:server
 curl http://localhost:3000
 
 # Backend
-curl http://localhost:3001/api/health
+curl http://localhost:3002/api/health
 
 # Rust Sidecar
 curl http://localhost:8080/health

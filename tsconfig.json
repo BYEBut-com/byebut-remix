@@ -15,8 +15,7 @@
       "@/*": ["./*"],
       "@server/*": ["./server/*"],
       "@sdk/*": ["./sdk/*"],
-      "@landing/*": ["./landing-next/*"],
-      "@shared/*": ["./shared/*"]
+      "@landing/*": ["./landing-next/*"]
     },
     "allowImportingTsExtensions": true,
     "noEmit": true,
@@ -27,8 +26,7 @@
     "e2e",
     "playwright-report",
     "landing-next",
-    "src/components/archived/**/*",
-    "src/components/archived",
+    "device-agent",
     "node_modules"
   ]
 }

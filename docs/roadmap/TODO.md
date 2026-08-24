@@ -110,18 +110,18 @@ VITE_SUPABASE_PUBLISHABLE_KEY=eyJ... (anon key)
 ### 3.2 Probar backend local
 ```bash
 npm run dev:server
-# Debería ver: "🚀 ByeBut Backend running on http://localhost:3001"
+# Debería ver: "🚀 ByeBut Backend running on http://localhost:3002"
 ```
 
 ### 3.3 Probar health check
 ```bash
-curl http://localhost:3001/api/health
+curl http://localhost:3002/api/health
 # Debería ver: {"status":"healthy", "sidecar":"down", ...}
 ```
 
 ### 3.4 Probar registro
 ```bash
-curl -X POST http://localhost:3001/api/auth/register \
+curl -X POST http://localhost:3002/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email":"test@byebut.com","password":"Test1234!","displayName":"Test User"}'
 # Debería devolver 201 con token JWT

@@ -62,7 +62,7 @@ npm run dev:server
 npm run dev:all  # (requires concurrently)
 ```
 
-Server starts on `http://localhost:3001`
+Server starts on `http://localhost:3002`
 
 ---
 
@@ -386,8 +386,8 @@ npm test -- server/tests/mercadoPago.test.ts
 npm run test:integration
 
 # Manual testing with curl
-curl http://localhost:3001/api/health
-curl http://localhost:3001/api/payments/config
+curl http://localhost:3002/api/health
+curl http://localhost:3002/api/payments/config
 ```
 
 ---

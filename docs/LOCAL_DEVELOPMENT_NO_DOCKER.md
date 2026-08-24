@@ -29,7 +29,7 @@ Variables mínimas requeridas:
 - `DATABASE_URL=postgresql://usuario:password@localhost:5432/nombre_db`
 - `JWT_SECRET=tu_secreto_jwt`
 - `RUST_SIDECAR_URL=http://localhost:8080`
-- `PORT=3001`
+- `PORT=3002`
 
 ## Ejecución Local
 
@@ -49,8 +49,8 @@ Este script:
 1. Verifica que PostgreSQL esté ejecutándose
 2. Ejecuta las migraciones de base de datos
 3. Inicia el Rust sidecar en el puerto 8080
-4. Inicia el servidor Node.js en el puerto 3001
-5. Inicia el frontend Vite en el puerto 3000
+4. Inicia el servidor Node.js en el puerto 3002
+5. Inicia el frontend Next.js en el puerto 3000
 
 ### Opción 2: Manual (Paso a Paso)
 
@@ -86,11 +86,12 @@ En otra terminal:
 npm run local:server
 ```
 
-El servidor se ejecutará en `http://localhost:3001`
+El servidor se ejecutará en `http://localhost:3002`
 
-#### 5. Inicia Frontend Vite
+#### 5. Inicia Frontend Next.js
 En otra terminal:
 ```bash
+cd landing-next
 npm run dev
 ```
 
@@ -105,8 +106,8 @@ npm run local:rust
 # Solo servidor Node.js
 npm run local:server
 
-# Frontend + Servidor Node.js (sin Rust)
-npm run local:dev
+# Frontend Next.js + Servidor Node.js (sin Rust)
+cd landing-next && npm run dev
 ```
 
 ## Verificación
@@ -114,9 +115,9 @@ npm run local:dev
 Una vez que todos los servicios estén ejecutándose, verifica:
 
 1. **Frontend**: http://localhost:3000
-2. **Backend API**: http://localhost:3001/api/health
+2. **Backend API**: http://localhost:3002/api/health
 3. **Rust Sidecar**: http://localhost:8080/health
-4. **API Docs**: http://localhost:3001/api/docs
+4. **API Docs**: http://localhost:3002/api/docs
 
 ## Troubleshooting
 

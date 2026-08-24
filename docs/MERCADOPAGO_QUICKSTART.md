@@ -41,7 +41,7 @@ node --import tsx server/runMigration.ts supabase/migrations/20260730000002_upda
 npm run dev:server
 ```
 
-The server will start on `http://localhost:3001`
+The server will start on `http://localhost:3002`
 
 ## Step 4: Start the Frontend
 
@@ -57,7 +57,7 @@ The frontend will start on `http://localhost:3000`
 ### 5.1 Check Mercado Pago Configuration
 
 ```bash
-curl http://localhost:3001/api/payments/config
+curl http://localhost:3002/api/payments/config
 ```
 
 Expected response:
@@ -74,7 +74,7 @@ Expected response:
 ### 5.2 Create a Test Subscription Plan
 
 ```bash
-curl -X POST http://localhost:3001/api/payments/subscription-plan \
+curl -X POST http://localhost:3002/api/payments/subscription-plan \
   -H "Content-Type: application/json" \
   -d '{
     "reason": "Test Subscription",
@@ -122,7 +122,7 @@ Expected response:
 
 ```bash
 # Using external reference
-curl http://localhost:3001/api/payments/subscription/status?external_reference=BB-TEST-12345678
+curl http://localhost:3002/api/payments/subscription/status?external_reference=BB-TEST-12345678
 ```
 
 Expected response after payment:
@@ -148,7 +148,7 @@ Expected response after payment:
 For testing without actual payment, you can simulate webhooks:
 
 ```bash
-curl -X POST http://localhost:3001/api/payments/webhook \
+curl -X POST http://localhost:3002/api/payments/webhook \
   -H "Content-Type: application/json" \
   -H "x-signature: ts=1234567890,v1=test" \
   -H "x-request-id: test-req-123" \

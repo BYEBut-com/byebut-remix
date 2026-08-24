@@ -186,14 +186,14 @@ npm run dev  # Runs on port 3001
 
 ### Test Email Endpoint
 ```bash
-curl -X POST http://localhost:3001/api/consent/send-verification-email \
+curl -X POST http://localhost:3002/api/consent/send-verification-email \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","consentType":"parental_consent"}'
 ```
 
 ### Test Device Updates Endpoint
 ```bash
-curl http://localhost:3001/api/device-updates/version \
+curl http://localhost:3002/api/device-updates/version \
   -H "platform: windows" \
   -H "architecture: x64"
 ```

@@ -57,7 +57,7 @@ docs/
 - Deep Dive: [RoPA](docs/legal/RoPA.md) + [DPIA](docs/legal/DPIA.md)
 
 **📊 Product/Marketing:**
-- Overview: [Component Cheatsheet](docs/analysis/00-component-cheatsheet.md)
+- Overview: [Component Cheatsheet (Legacy)](docs/archive/00-component-cheatsheet-legacy.md)
 - Positioning: [vs Competencia](docs/analysis/POSICIONAMIENTO_VS_COMPETENCIA.md)
 - Revenue: [MercadoPago Setup](docs/integrations/MERCADOPAGO_INTEGRATION.md)
 

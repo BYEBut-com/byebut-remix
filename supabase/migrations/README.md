@@ -4,7 +4,7 @@ This directory contains all database migrations for ByeBut Remix using Supabase 
 
 ## Overview
 
-- **36 migrations** from 2026-07-24 to 2026-08-05
+- **48 migrations** from 2026-07-24 to 2026-08-24
 - **Timestamped format** following Supabase CLI conventions
 - **Consolidated schema** including all tables, RLS policies, functions, and indices
 
@@ -48,6 +48,25 @@ This directory contains all database migrations for ByeBut Remix using Supabase 
 - Malware scan logs
 - Data exports
 - Security linter fixes
+
+### Stage 8: Family Management & Communication (20260807-20260808)
+- RLS child devices relationships
+- Family management phase 5
+- Calendar participants fix
+- Family communication phase 6
+- Enterprise analytics phase 7
+
+### Stage 9: Next.js Migration & API Keys (20260809-20260811)
+- Next.js migration schema updates
+- API keys management
+- Minor data compliance updates
+
+### Stage 10: Carbon NFT & Smart TV (20260819-20260824)
+- Carbon NFT enterprise ESG
+- Carbon NFTs marketplace
+- Smart TV ecosystem (Samsung, LG, Android TV, Fire TV, tvOS, Roku)
+- Subscription fixes for signup API
+- Duplicate index fixes
 
 ## How to Run
 

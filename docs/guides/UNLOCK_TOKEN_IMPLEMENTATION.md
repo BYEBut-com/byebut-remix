@@ -44,7 +44,7 @@ Start the device agent to register a new device:
 
 ```bash
 cd device-agent
-python main.py --device-name "Test Device" --platform windows --backend-url http://localhost:3001
+python main.py --device-name "Test Device" --platform windows --backend-url http://localhost:3002
 ```
 
 Expected output:
@@ -73,7 +73,7 @@ The device should send heartbeats every 15 seconds.
 #### Option A: Pause Device via API
 
 ```bash
-curl -X POST http://localhost:3001/api/child-devices/{device_id}/pause \
+curl -X POST http://localhost:3002/api/child-devices/{device_id}/pause \
   -H "Authorization: Bearer {parent_jwt_token}"
 ```
 
@@ -131,7 +131,7 @@ Expected behavior:
 
 5. Resume the device (unblock):
    ```bash
-   curl -X POST http://localhost:3001/api/child-devices/{device_id}/resume \
+   curl -X POST http://localhost:3002/api/child-devices/{device_id}/resume \
      -H "Authorization: Bearer {parent_jwt_token}"
    ```
 
@@ -161,7 +161,7 @@ Send rapid heartbeat requests to test rate limiting (10 requests per minute):
 
 ```bash
 for i in {1..15}; do
-  curl -X POST http://localhost:3001/api/child-devices/{device_id}/heartbeat \
+  curl -X POST http://localhost:3002/api/child-devices/{device_id}/heartbeat \
     -H "Authorization: Bearer {device_token}" \
     -H "Content-Type: application/json" \
     -d '{"status":"online","current_token_hash":""}'

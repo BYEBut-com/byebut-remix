@@ -1,6 +1,6 @@
 # Arquitectura de ByeBut
 
-**Última actualización:** Agosto 2026  
+**Última actualización:** 24 de Agosto, 2026  
 **Estado:** Arquitectura limpia y consolidada
 
 ---
@@ -203,6 +203,64 @@ cd device-agent
 python main.py        # Desarrollo
 python -m PyInstaller main.py # Build EXE
 ```
+
+---
+
+### Smart TV Ecosystem 📺
+
+**¿Por qué Smart TV Ecosystem?**
+
+- ✅ **Expansión de Plataforma:** Extensión del control parental a dispositivos TV
+- ✅ **Universal:** Soporte para Samsung Tizen, LG webOS, Android TV, Fire TV, Apple tvOS, Roku
+- ✅ **Control Parental Avanzado:** Límites de tiempo, contenido, horarios de descanso
+- ✅ **Ambient Mode:** Transformación a modo ambiental cuando no está en uso activo
+- ✅ **Integración Cloud:** SmartThings, ThinQ, Google Home, LAN directa
+- ✅ **CO2 Tracking:** Medición de impacto ambiental de consumo TV
+
+**Responsabilidades:**
+- Gestión de dispositivos Smart TV
+- Control de tiempo de pantalla por TV
+- Modo ambiental (ahorro energía)
+- Comandos remotos (lock, unlock, power_off)
+- Integración con cloud adapters de TV
+- Tracking de sesiones y consumo
+- Cálculo de CO2 evitado por modo ambiental
+
+**Ubicación:** Backend integration en `server/`, database schema en `supabase/migrations/20260824000001_smart_tv_ecosystem.sql`
+
+**Tablas de Base de Datos:**
+- `smart_tv_devices` - Dispositivos TV registrados
+- `smart_tv_sessions` - Sesiones de uso tracking
+- `smart_tv_commands` - Cola de comandos para TVs
+
+**Comandos:**
+```bash
+# Los comandos de TV se ejecutan vía backend API
+POST /api/smart-tv/devices          # Registrar TV
+POST /api/smart-tv/sessions         # Tracking sesión
+POST /api/smart-tv/commands         # Enviar comando
+GET  /api/smart-tv/devices/{id}     # Estado dispositivo
+```
+
+**Soporte de Plataformas:**
+- **Samsung Tizen:** SmartThings cloud adapter
+- **LG webOS:** ThinQ cloud adapter
+- **Android TV:** Google Home integration / LAN directa
+- **Fire TV:** Alexa integration / LAN directa
+- **Apple tvOS:** HomeKit integration
+- **Roku:** Roku API / LAN directa
+- **Universal:** WebPWA fallback para cualquier TV con navegador
+
+**Features Implementados:**
+- Límites diarios de tiempo (configurable por dispositivo)
+- Horarios de descanso (bedtime_start, bedtime_end)
+- PIN parental para desbloqueo
+- Modo ambiental automático
+- Tracking de apps (YouTube, Netflix, Disney+, etc.)
+- Cálculo de CO2 evitado por uso eficiente
+- Comandos en tiempo real (lock, unlock, notify, power_off)
+- Heartbeat monitoring de dispositivos
+- Soporte multi-organización (enterprise)
 
 ---
 

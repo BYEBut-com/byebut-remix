@@ -284,7 +284,7 @@ FORCE_SIMULATION_MODE=true
 
 **En desarrollo** (.env.local):
 ```bash
-ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3002
 FRONTEND_URL=http://localhost:3000
 ```
 

@@ -12,17 +12,14 @@
     "server/**/*.ts",
     "api/**/*.d.ts",
     "api/**/*.ts",
-    "src/**/*.d.ts",
-    "src/lib/**/*.ts",
-    "src/hooks/**/*.ts",
-    "src/contexts/**/*.ts",
-    "src/types.ts"
+    "sdk/**/*.d.ts",
+    "sdk/**/*.ts",
+    "tests/**/*.d.ts",
+    "tests/**/*.ts"
   ],
   "exclude": [
     "landing-next",
-    "src/components",
-    "src/__tests__",
-    "src/test",
+    "device-agent",
     "e2e",
     "playwright-report",
     "rust-sidecar",

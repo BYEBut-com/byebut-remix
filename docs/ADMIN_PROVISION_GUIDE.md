@@ -43,7 +43,7 @@ npm run start
 El proceso es idéntico al registro normal, pero si el email está en `ADMIN_EMAILS`, el rol se asigna automáticamente:
 
 ```bash
-curl -X POST http://localhost:3001/api/auth/register \
+curl -X POST http://localhost:3002/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{
     "email": "admin@byebut.com",
@@ -74,14 +74,14 @@ curl -X POST http://localhost:3001/api/auth/register \
 Para verificar que el rol se asignó correctamente:
 
 ```bash
-curl -X GET http://localhost:3001/api/auth/me \
+curl -X GET http://localhost:3002/api/auth/me \
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
 ```
 
 O acceder a cualquier ruta protegida con `requireRole('admin')`:
 
 ```bash
-curl -X GET http://localhost:3001/api/monitoring/logs \
+curl -X GET http://localhost:3002/api/monitoring/logs \
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
 ```
 

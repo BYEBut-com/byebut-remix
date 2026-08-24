@@ -182,7 +182,7 @@ npm run dev:server
 
 Check health endpoint:
 ```bash
-curl http://localhost:3001/api/health
+curl http://localhost:3002/api/health
 ```
 
 Expected response should include:

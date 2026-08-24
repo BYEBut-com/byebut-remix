@@ -290,7 +290,7 @@ Use Mercado Pago test cards with verified expiration dates:
 
 ```bash
 # Create a subscription plan
-curl -X POST http://localhost:3001/api/payments/subscription-plan \
+curl -X POST http://localhost:3002/api/payments/subscription-plan \
   -H "Content-Type: application/json" \
   -d '{
     "reason": "Test Subscription",
@@ -307,7 +307,7 @@ curl -X POST http://localhost:3001/api/payments/subscription-plan \
 
 # Use the returned init_point to complete payment in sandbox
 # Check subscription status
-curl http://localhost:3001/api/payments/subscription/status?external_reference=BB-TEST-12345678
+curl http://localhost:3002/api/payments/subscription/status?external_reference=BB-TEST-12345678
 ```
 
 ### 3. Simulate Webhook Events

@@ -1,6 +1,6 @@
 # ByeBut Documentation — Índice Maestro
 
-**Última actualización:** 13 de Agosto, 2026  
+**Última actualización:** 24 de Agosto, 2026  
 **Estructura:** Consolidada y organizada con documentación de FASE 3 y FASE 4
 
 ---
@@ -32,8 +32,7 @@
 ### 📊 **Para Product / Marketing**
 ```
 1. docs/phases/fase-4-bajos-completa.md   (10 min) - Nuevas capacidades AI/ML
-2. analysis/00-component-cheatsheet.md  (10 min) - Features disponibles
-3. docs/ANALISIS_ESTRATEGICO_SEGMENTOS.md  (15 min) - Estrategia de segmentos
+2. docs/ANALISIS_ESTRATEGICO_SEGMENTOS.md  (15 min) - Estrategia de segmentos
 ```
 
 ---
@@ -156,7 +155,6 @@ CORRECCIONES_SEGURIDAD_RENDIMIENTO_DB.md
 ### 📊 **analysis/** — Análisis, estrategia, insights
 ```
 ANALISIS_ESTRATEGICO_SEGMENTOS.md
-00-component-cheatsheet.md
 01-current-status.md
 ADMIN_PROVISION_GUIDE.md
 GAMIFICATION_MONITORING.md
@@ -260,8 +258,8 @@ E2E_ENCRYPTION_GUIDE.md
 
 ## 🔗 Links Importantes
 
-- **Codebase:** `/src/` (React frontend), `/server/` (Express backend), `/rust-sidecar/` (Rust)
-- **Landing (nuevo):** `/landing-next/` (Next.js 15 SSG)
+- **Codebase:** `/landing-next/` (Next.js 16 frontend), `/server/` (Express backend), `/rust-sidecar/` (Rust)
+- **Landing:** `/landing-next/` (Next.js 16 SSG)
 - **Tests:** `/tests/`, `/e2e/` (Playwright)
 - **Deploy:** Vercel (frontend) + Supabase (backend)
 
@@ -284,4 +282,4 @@ E2E_ENCRYPTION_GUIDE.md
 
 ---
 
-**Última revisión:** 6 de Agosto, 2026
+**Última revisión:** 24 de Agosto, 2026

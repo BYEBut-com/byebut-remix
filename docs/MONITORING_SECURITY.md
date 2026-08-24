@@ -36,7 +36,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 ```
 
 **Use Cases:**
-- Kubernetes liveness probe: `curl http://localhost:3001/api/health`
+- Kubernetes liveness probe: `curl http://localhost:3002/api/health`
 - Docker Compose health check
 - External load balancer monitoring
 - Uptime monitoring services
@@ -86,7 +86,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 **Example Request:**
 ```bash
 curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
-  http://localhost:3001/api/health/admin
+  http://localhost:3002/api/health/admin
 ```
 
 **Detailed Information Returned:**
@@ -143,7 +143,7 @@ curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
 **Example Request:**
 ```bash
 curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
-  http://localhost:3001/api/metrics/admin
+  http://localhost:3002/api/metrics/admin
 ```
 
 **Detailed Metrics Returned:**
@@ -284,7 +284,7 @@ global:
 scrape_configs:
   - job_name: 'byebut-remix'
     static_configs:
-      - targets: ['localhost:3001']
+      - targets: ['localhost:3002']
     metrics_path: '/api/metrics'
     # Public endpoint - no auth
 ```
@@ -296,7 +296,7 @@ scrape_configs:
 scrape_configs:
   - job_name: 'byebut-remix-admin'
     static_configs:
-      - targets: ['localhost:3001']
+      - targets: ['localhost:3002']
     metrics_path: '/api/metrics/admin'
     # Admin endpoint - requires auth
     bearer_token: 'your-admin-token-here'
@@ -391,7 +391,7 @@ HTTP 401
 ```bash
 # Verify token in request
 curl -v -H "Authorization: Bearer YOUR_TOKEN" \
-  http://localhost:3001/api/health/admin
+  http://localhost:3002/api/health/admin
 
 # Check server logs for mismatches
 grep "UNAUTHORIZED" /var/log/byebut/backend.log

@@ -11,7 +11,7 @@
 
 ### Backend Services
 - [ ] `npm run dev:server` starts without errors
-- [ ] Backend health check: `curl http://localhost:3001/api/health`
+- [ ] Backend health check: `curl http://localhost:3002/api/health`
 - [ ] Rust sidecar: `cd rust-sidecar && cargo check` succeeds
 - [ ] Database migrations: `supabase migration list` shows all migrations
 
