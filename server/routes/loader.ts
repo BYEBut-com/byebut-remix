@@ -78,6 +78,7 @@ import minorDataProtectionRoutes from './minorDataProtection.js';
 import mobileBridgeRoutes from './mobileBridge.js';
 import nftMarketplaceRoutes from './nftMarketplace.js';
 import { enterpriseNFTRouter } from './enterpriseNFT.js';
+import smartTvRoutes from './smartTv.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -99,6 +100,7 @@ export function loadRoutes(app: Express) {
   // 2. Devices & Agent
   apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
   apiV1Router.use('/devices', deviceRoutes);
+  apiV1Router.use('/smart-tv', smartTvRoutes);
   apiV1Router.use('/child-devices', childDevicesRoutes);
   apiV1Router.use('/device-updates', deviceUpdatesRoutes);
   apiV1Router.use('/device-rules', deviceRulesRoutes);
