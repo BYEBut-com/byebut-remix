@@ -15,10 +15,10 @@ const nextConfig: NextConfig = {
   // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
   assetPrefix: "",
 
-  // Turbopack root para resolver warning de múltiples lockfiles
-  turbopack: {
-    root: process.cwd(),
-  },
+  // Turbopack deshabilitado para evitar errores internos
+  // turbopack: {
+  //   root: process.cwd(),
+  // },
 
   // Allow dev origins for browser preview
   allowedDevOrigins: ['127.0.0.1'],
@@ -64,17 +64,19 @@ const nextConfig: NextConfig = {
   
   // Headers para cache de assets estáticos y security
   async headers() {
+    const isDev = process.env.NODE_ENV === 'development';
+    
     return [
       {
         source: '/:all*(svg|jpg|jpeg|png|gif|webp|ico)',
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: isDev ? 'no-cache' : 'public, max-age=31536000, immutable',
           },
         ],
       },
-      {
+      ...(isDev ? [] : [{
         source: '/:path*',
         headers: [
           {
@@ -101,8 +103,12 @@ const nextConfig: NextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()'
           },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://va.vercel-scripts.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: wss:; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+          },
         ],
-      },
+      }]),
     ];
   },
 
