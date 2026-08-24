@@ -35,6 +35,10 @@
         {
           "key": "Permissions-Policy",
           "value": "geolocation=(), microphone=(), camera=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://*.vercel.sh https://vercel.live; img-src 'self' data: https:; style-src 'self' 'unsafe-inline';"
         }
       ]
     }
