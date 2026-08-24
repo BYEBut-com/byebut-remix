@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Mail, Lock, User, Eye, EyeOff, X, Building2, ShieldCheck, Smartphone, Check, AlertCircle } from 'lucide-react';
+import { Mail, Lock, User, Eye, EyeOff, X, Building2, GraduationCap, Check, AlertCircle } from 'lucide-react';
 import { Button, Input, Label } from '@/components/ui';
 import { useAuthStore } from '@/contexts/auth-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
 
 type AuthMode = 'login' | 'register';
-type UserType = 'family' | 'enterprise' | 'government' | 'hospital';
+type UserType = 'family' | 'school' | 'enterprise';
 
 // Zod schemas para validación type-safe con security
 const loginSchema = z.object({
@@ -112,6 +112,15 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
   const onRegisterSubmit = async (data: RegisterFormData) => {
     clearActionState();
+    
+    // Escuelas y empresas van a contacto, no registro directo
+    if (userType === 'school' || userType === 'enterprise') {
+      window.location.href = `/contact?type=${userType}`;
+      onClose();
+      return;
+    }
+    
+    // Familias hacen registro directo
     try {
       await register(data.email, data.password, data.fullName);
       onClose();
@@ -121,10 +130,9 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   };
 
   const userTypeOptions = [
-    { type: 'family' as UserType, icon: User, label: 'Familia', color: 'from-emerald-500 to-teal-400' },
-    { type: 'enterprise' as UserType, icon: Building2, label: 'Empresa', color: 'from-blue-500 to-cyan-500' },
-    { type: 'government' as UserType, icon: ShieldCheck, label: 'Gobierno', color: 'from-purple-500 to-indigo-500' },
-    { type: 'hospital' as UserType, icon: Smartphone, label: 'Hospital', color: 'from-amber-500 to-orange-500' }
+    { type: 'family' as UserType, icon: User, label: 'Familias', color: 'from-[#1A5F1A] to-[#238636]' },
+    { type: 'school' as UserType, icon: GraduationCap, label: 'Escuelas', color: 'from-[#C9A227] to-[#A78B55]' },
+    { type: 'enterprise' as UserType, icon: Building2, label: 'Empresas', color: 'from-[#238636] to-[#10B981]' }
   ];
 
   if (!isOpen) return null;
@@ -149,11 +157,11 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         </button>
 
         {/* Header gradient */}
-        <div className="bg-gradient-to-br from-blue-600 via-violet-600 to-purple-700 p-6 text-white">
+        <div className="bg-gradient-to-br from-[#0D1117] via-[#161B22] to-[#1A5F1A] p-6 text-white">
           <h2 className="text-2xl font-bold mb-1">
             {authMode === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta'}
           </h2>
-          <p className="text-blue-100 text-sm">
+          <p className="text-white/80 text-sm">
             {authMode === 'login' ? 'Bienvenido de nuevo' : 'Únete gratis en segundos'}
           </p>
         </div>
@@ -189,8 +197,8 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
           {/* Success Message */}
           {actionSuccess && (
-            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
-              <p className="text-sm text-emerald-600">
+            <div className="mb-4 p-3 bg-[#10B981]/10 border border-[#10B981]/20 rounded-lg">
+              <p className="text-sm text-[#10B981]">
                 {authMode === 'login' ? '¡Autenticación exitosa!' : '¡Cuenta creada exitosamente!'}
               </p>
             </div>
@@ -315,7 +323,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
               <Button 
                 type="submit" 
-                className="w-full bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-semibold shadow-lg" 
+                className="w-full bg-gradient-to-r from-[#1A5F1A] to-[#238636] hover:from-[#238636] hover:to-[#10B981] text-white font-semibold shadow-lg" 
                 disabled={actionLoading}
               >
                 {actionLoading ? 'Procesando...' : 'Iniciar Sesión'}
@@ -362,15 +370,17 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                 </div>
               )}
 
-              {userType !== 'family' && (
+              {(userType === 'school' || userType === 'enterprise') && (
                 <div className="space-y-2">
-                  <Label htmlFor="companyName" className="text-slate-700 font-medium">Nombre de la empresa</Label>
+                  <Label htmlFor="companyName" className="text-slate-700 font-medium">
+                    {userType === 'school' ? 'Nombre de la escuela' : 'Nombre de la empresa'}
+                  </Label>
                   <div className="relative">
                     <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
                     <Input
                       id="companyName"
                       type="text"
-                      placeholder="Empresa S.A."
+                      placeholder={userType === 'school' ? 'Escuela ABC' : 'Empresa S.A.'}
                       className="pl-10 bg-slate-50 border-slate-300 focus:border-blue-500 focus:ring-blue-500"
                       {...registerForm.register('companyName')}
                     />
@@ -460,7 +470,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
 
               <Button 
                 type="submit" 
-                className="w-full bg-gradient-to-r from-blue-600 to-violet-600 hover:from-blue-700 hover:to-violet-700 text-white font-semibold shadow-lg" 
+                className="w-full bg-gradient-to-r from-[#1A5F1A] to-[#238636] hover:from-[#238636] hover:to-[#10B981] text-white font-semibold shadow-lg" 
                 disabled={actionLoading}
               >
                 {actionLoading ? 'Procesando...' : 'Registrarse'}

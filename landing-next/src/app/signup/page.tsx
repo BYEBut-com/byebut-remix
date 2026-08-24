@@ -76,25 +76,25 @@ function SignupContent() {
 
   // Mapeo de planes para mostrar en el form
   const planInfo: Record<string, { name: string; price: string; color: string }> = {
-    'trial-30': { name: 'Trial Premium 30 días', price: 'Gratis', color: 'emerald' },
-    'family-9.99': { name: 'Plan Familiar', price: '$9.99/mes', color: 'blue' },
-    'family-14.99': { name: 'Plan Familiar Extendido', price: '$14.99/mes', color: 'indigo' },
+    'trial-30': { name: 'Trial Premium 30 días', price: 'Gratis', color: 'forest' },
+    'family-9.99': { name: 'Plan Familiar', price: '$9.99/mes', color: 'forest' },
+    'family-14.99': { name: 'Plan Familiar Extendido', price: '$14.99/mes', color: 'forest' },
   };
 
   const selectedPlan = planInfo[plan] || planInfo['trial-30'];
 
   if (success) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-emerald-50 to-blue-50 flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gradient-to-br from-[#F3F4F6] to-[#0D1117]/10 flex items-center justify-center p-4">
         <div className="text-center max-w-md">
           <div className="mb-4">
-            <svg className="w-16 h-16 text-emerald-600 mx-auto animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-16 h-16 text-[#10B981] mx-auto animate-bounce" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">¡Cuenta creada!</h1>
-          <p className="text-gray-600 mb-6">Preparamos tu acceso al dashboard. Redirigiendo en segundos...</p>
-          <Link href="/dashboard" className="text-emerald-600 font-semibold hover:text-emerald-700">
+          <h1 className="text-3xl font-bold text-[#0D1117] mb-2">¡Cuenta creada!</h1>
+          <p className="text-[#6B7280] mb-6">Preparamos tu acceso al dashboard. Redirigiendo en segundos...</p>
+          <Link href="/dashboard" className="text-[#1A5F1A] font-semibold hover:text-[#238636]">
             O haz click aquí para continuar →
           </Link>
         </div>
@@ -103,25 +103,25 @@ function SignupContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-12 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-[#F3F4F6] to-[#0D1117]/10 py-12 px-4">
       <div className="max-w-md mx-auto">
         
         {/* Logo / Branding */}
         <div className="text-center mb-8">
           <Link href="/" className="inline-block mb-6">
-            <span className="text-2xl font-bold bg-gradient-to-r from-emerald-600 to-blue-600 bg-clip-text text-transparent">
+            <span className="text-2xl font-bold bg-gradient-to-r from-[#1A5F1A] to-[#238636] bg-clip-text text-transparent">
               ByeBut
             </span>
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Comienza tu viaje</h1>
-          <p className="text-gray-600">Crea tu cuenta en 2 minutos</p>
+          <h1 className="text-3xl font-bold text-[#0D1117] mb-2">Comienza tu Trial Premium</h1>
+          <p className="text-[#6B7280]">Crea tu cuenta de familia en 2 minutos</p>
         </div>
 
         {/* Plan Info Card */}
-        <div className={`bg-${selectedPlan.color}-50 border border-${selectedPlan.color}-200 rounded-lg p-4 mb-6`}>
-          <p className="text-sm text-gray-600 mb-1">Plan seleccionado</p>
-          <h2 className="text-lg font-semibold text-gray-900 mb-1">{selectedPlan.name}</h2>
-          <p className={`text-${selectedPlan.color}-600 font-bold`}>{selectedPlan.price}</p>
+        <div className="bg-[#1A5F1A]/10 border border-[#1A5F1A]/20 rounded-lg p-4 mb-6">
+          <p className="text-sm text-[#6B7280] mb-1">Plan seleccionado</p>
+          <h2 className="text-lg font-semibold text-[#0D1117] mb-1">{selectedPlan.name}</h2>
+          <p className="text-[#1A5F1A] font-bold">{selectedPlan.price}</p>
         </div>
 
         {/* Form */}
@@ -270,16 +270,29 @@ function SignupContent() {
         </form>
 
         {/* Login Link */}
-        <p className="text-center text-gray-600">
+        <p className="text-center text-[#6B7280]">
           ¿Ya tienes cuenta?{' '}
-          <Link href="/auth/login" className="text-emerald-600 font-semibold hover:text-emerald-700">
+          <Link href="/auth/login" className="text-[#1A5F1A] font-semibold hover:text-[#238636]">
             Inicia sesión →
           </Link>
         </p>
 
+        {/* Escuelas y Empresas CTA */}
+        <div className="mt-8 pt-8 border-t border-[#F3F4F6] text-center">
+          <p className="text-sm text-[#6B7280] mb-4">¿Eres escuela o empresa?</p>
+          <div className="flex gap-3 justify-center">
+            <Link href="/contact?type=school" className="px-4 py-2 bg-[#C9A227]/10 text-[#C9A227] rounded-lg font-semibold hover:bg-[#C9A227]/20 transition-colors">
+              Para Escuelas
+            </Link>
+            <Link href="/contact?type=enterprise" className="px-4 py-2 bg-[#238636]/10 text-[#238636] rounded-lg font-semibold hover:bg-[#238636]/20 transition-colors">
+              Para Empresas
+            </Link>
+          </div>
+        </div>
+
         {/* Métodos de pago */}
-        <div className="mt-8 pt-8 border-t border-gray-200 text-center">
-          <p className="text-xs text-gray-500 mb-3">Pago seguro después del trial</p>
+        <div className="mt-8 pt-8 border-t border-[#F3F4F6] text-center">
+          <p className="text-xs text-[#6B7280] mb-3">Pago seguro después del trial</p>
           <div className="flex justify-center gap-3">
             <img src="/logos/mercadopago-logo.svg" alt="Mercado Pago" className="h-6 opacity-50" />
             <img src="/logos/visa.svg" alt="Visa" className="h-6 opacity-50" />
