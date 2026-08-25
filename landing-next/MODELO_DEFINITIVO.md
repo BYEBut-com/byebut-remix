@@ -12,10 +12,15 @@ ByeBut es una plataforma de bienestar digital con **arquitectura híbrida** que 
 ### 1. Familias (B2C)
 - **Objetivo**: Control parental y bienestar digital en el hogar
 - **Modo**: Cloud-First
-- **Modelo**: Trial Premium 30 días → Suscripción mensual
-- **Precios**: $4.99-$14.99/mes
+- **Modelo**: Free permanente (1 dispositivo) + planes de pago con Carbon Miners incluidos
+- **Precios**:
+  - Free: $0 / siempre — 1 dispositivo, sin miner
+  - Básico: $4.99/mes — 2 dispositivos + Starter Miner (1 TH/s)
+  - Premium: $9.99/mes — 4 dispositivos + IA + reportes + Standard Miner (5 TH/s)
+  - Premium Plus: $14.99/mes — 6 dispositivos + múltiples hogares + Premium Miner (10 TH/s)
 - **Landing**: /families
 - **CTA Principal**: "Probar Premium 30 Días"
+- **Nota**: Menores NO tienen acceso a $BYE ni transacciones. Ver MONETIZATION_MASTER.md — Programa Champions.
 
 ### 2. Escuelas (B2G/B2B)
 - **Objetivo**: Entornos de aprendizaje digitales productivos
@@ -97,10 +102,14 @@ ByeBut es una plataforma de bienestar digital con **arquitectura híbrida** que 
 ## Precios
 
 ### Familias (Cloud-First)
-- **Trial Premium**: Gratis 30 días (2 dispositivos, funcionalidad completa)
-- **Plan Básico**: $4.99/mes (2 dispositivos)
-- **Plan Familiar**: $9.99/mes (4 dispositivos)
-- **Plan Familiar Extendido**: $14.99/mes (6 dispositivos)
+- **Free**: $0 / siempre — 1 dispositivo, funciones básicas, sin miner
+- **Básico**: $4.99/mes — 2 dispositivos + Starter Miner incluido
+- **Premium**: $9.99/mes — 4 dispositivos + IA + reportes + Standard Miner incluido
+- **Premium Plus**: $14.99/mes — 6 dispositivos + múltiples hogares + Premium Miner incluido
+
+**Miners adicionales**: comprables por separado en tienda, activos propios no vinculados a suscripción.
+**$BYE**: solo titulares adultos. Menores generan CO₂ que se suma al balance familiar del adulto.
+**Champions**: menores acumulan puntos canjeables por productos de bienestar (deporte, educación) con aprobación parental. Ver `MONETIZATION_MASTER.md`.
 
 ### Escuelas (On-Prem)
 - **Piloto Institucional**: Gratis (hasta 100 estudiantes, 60 días)
@@ -219,7 +228,8 @@ ByeBut es una plataforma de bienestar digital con **arquitectura híbrida** que 
 
 ## Documentación Relacionada
 
-- `MERCADO_PAGO_INTEGRATION.md` - Especificación técnica de pagos
+- `MONETIZATION_MASTER.md` — **Fuente de verdad en monetización** (planes, miners, Champions, $BYE, revenue streams)
+- `MERCADO_PAGO_INTEGRATION.md` — Especificación técnica de pagos
 - Landing pages actualizadas con modelo híbrido
 - Documentación legal actualizada (privacy, terms, GDPR, COPPA)
 

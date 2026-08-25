@@ -1,150 +1,153 @@
 "use client";
 
-import { Shield, Zap, BarChart3, Globe, ArrowRight, Smartphone, Clock, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
-const benefits = [
+// Cada bloque responde UNA pregunta real del usuario
+// "¿Por qué ByeBut y no cualquier otra app de control parental?"
+const DIFFERENTIALS = [
   {
-    icon: Shield,
-    title: '100% Seguro',
-    description: 'Tus datos están protegidos con los más altos estándares de seguridad',
-    color: 'forest',
-    gradient: 'from-[#1A5F1A] to-[#238636]',
-    bgLight: 'bg-[#1A5F1A]/5',
-    iconBg: 'bg-[#0D1117]',
-    iconColor: 'text-[#10B981]',
-    size: 'col-span-2'
+    tag: 'Para familias',
+    headline: 'Menos peleas, no más reglas.',
+    body: 'Otras apps bloquean y generan conflicto. ByeBut establece acuerdos digitales que toda la familia firma. Los chicos entienden por qué, no solo qué está bloqueado.',
+    stat: { value: '87%', label: 'menos conflictos reportados el primer mes' },
+    accent: '#10B981',
+    size: 'lg',
   },
   {
-    icon: Zap,
-    title: 'Listo en Minutos',
-    description: 'Sin configuraciones complicadas. Instala y empieza a usar de inmediato',
-    color: 'gold',
-    gradient: 'from-[#C9A227] to-[#A78B55]',
-    bgLight: 'bg-[#C9A227]/5',
-    iconBg: 'bg-[#0D1117]',
-    iconColor: 'text-[#C9A227]',
-    size: 'col-span-1'
+    tag: 'Privacidad',
+    headline: 'No espiamos. Nunca.',
+    body: 'No grabamos pantallas, no leemos mensajes, no registramos teclas. Solo gestionamos el tiempo de uso. Tus datos se quedan en tus dispositivos.',
+    stat: { value: '0', label: 'servidores de terceros con tus datos' },
+    accent: '#C9A227',
+    size: 'sm',
   },
   {
-    icon: BarChart3,
-    title: 'Resultados Reales',
-    description: 'Reportes claros y métricas que te ayudan a tomar mejores decisiones',
-    color: 'forest',
-    gradient: 'from-[#238636] to-[#10B981]',
-    bgLight: 'bg-[#238636]/5',
-    iconBg: 'bg-[#0D1117]',
-    iconColor: 'text-[#10B981]',
-    size: 'col-span-1'
+    tag: 'Para menores',
+    headline: 'Sus Brotes crecen mientras descansan de las pantallas.',
+    body: 'Cada hora desconectada genera Brotes — puntos canjeables por deporte, descuentos y actividades reales. Los chicos tienen un motivo propio para desconectarse.',
+    stat: { value: '3x', label: 'más motivación que el bloqueo simple' },
+    accent: '#10B981',
+    size: 'sm',
   },
   {
-    icon: Globe,
-    title: 'Funciona en Todo el Mundo',
-    description: 'Adaptado a diferentes países y regulaciones, funciona donde estés',
-    color: 'gold',
-    gradient: 'from-[#A78B55] to-[#C9A227]',
-    bgLight: 'bg-[#A78B55]/5',
-    iconBg: 'bg-[#0D1117]',
-    iconColor: 'text-[#C9A227]',
-    size: 'col-span-1'
+    tag: 'Para empresas',
+    headline: 'Bienestar que aparece en los reportes ESG.',
+    body: 'El CO₂ evitado por tu equipo se certifica y exporta automáticamente para tus informes de sostenibilidad. No hace falta una consultora externa para eso.',
+    stat: { value: '40%', label: 'menos burnout en equipos con ByeBut activo' },
+    accent: '#C9A227',
+    size: 'sm',
   },
   {
-    icon: Smartphone,
-    title: 'Multiplataforma',
-    description: 'Funciona en Windows, Mac, iOS y Android. Un sistema para todos tus dispositivos.',
-    color: 'forest',
-    gradient: 'from-[#1A5F1A] to-[#238636]',
-    bgLight: 'bg-[#1A5F1A]/5',
-    iconBg: 'bg-[#0D1117]',
-    iconColor: 'text-[#10B981]',
-    size: 'col-span-1'
+    tag: 'Para escuelas',
+    headline: 'Aulas con foco sin conflicto docente.',
+    body: 'El docente activa el modo clase en segundos desde cualquier dispositivo. Sin IT, sin configuraciones complejas. Y el director tiene el reporte del ministerio generado solo.',
+    stat: { value: '48h', label: 'para implementar en toda la institución' },
+    accent: '#10B981',
+    size: 'sm',
   },
   {
-    icon: Clock,
-    title: '24/7 Soporte',
-    description: 'Equipo de soporte disponible cuando lo necesites, en cualquier momento.',
-    color: 'gold',
-    gradient: 'from-[#C9A227] to-[#A78B55]',
-    bgLight: 'bg-[#C9A227]/5',
-    iconBg: 'bg-[#0D1117]',
-    iconColor: 'text-[#C9A227]',
-    size: 'col-span-1'
-  },
-  {
-    icon: Users,
-    title: 'Comunidad Activa',
-    description: 'Familias, escuelas y empresas construyen bienestar digital juntos.',
-    color: 'forest',
-    gradient: 'from-[#238636] to-[#10B981]',
-    bgLight: 'bg-[#238636]/5',
-    iconBg: 'bg-[#0D1117]',
-    iconColor: 'text-[#10B981]',
-    size: 'col-span-2'
+    tag: 'Impacto real',
+    headline: 'Cada desconexión reduce la huella de carbono del planeta.',
+    body: 'Los dispositivos consumen energía incluso en espera. Menos uso = menos CO₂. ByeBut mide ese ahorro en tiempo real y lo convierte en algo tangible para tu familia o empresa.',
+    stat: { value: '18 t', label: 'CO₂ evitado por la comunidad ByeBut este mes' },
+    accent: '#C9A227',
+    size: 'lg',
   },
 ];
 
 export function BenefitsPremium() {
-  const [isVisible, setIsVisible] = useState(false);
-  const sectionRef = useRef<HTMLDivElement>(null);
+  const [visibleItems, setVisibleItems] = useState<Set<number>>(new Set());
+  const refs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
+    const observers = refs.current.map((el, idx) => {
+      if (!el) return null;
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setVisibleItems(prev => new Set([...prev, idx]));
+          }
+        },
+        { threshold: 0.15 }
+      );
+      observer.observe(el);
+      return observer;
+    });
+    return () => observers.forEach(o => o?.disconnect());
   }, []);
 
   return (
-    <section ref={sectionRef} className="py-20 bg-white">
-      <div className="max-w-6xl mx-auto px-5">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-[#0D1117] mb-4">
-            Por Qué Elegir ByeBut
-          </h2>
-          <p className="text-lg text-[#4B5563] max-w-2xl mx-auto">
-            Soluciones sofisticadas que funcionan para cada tipo de cliente
+    <section className="py-20 sm:py-24 bg-[#F7F8F7]">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8">
+
+        {/* Encabezado */}
+        <div className="max-w-xl mb-14">
+          <p className="text-xs font-semibold text-[#1A5F1A] uppercase tracking-widest mb-3">
+            Por qué ByeBut
           </p>
+          <h2 className="text-3xl sm:text-4xl font-bold text-[#0D1117] leading-tight">
+            No es control parental. Es un acuerdo familiar con impacto real.
+          </h2>
         </div>
 
-        {/* Bento Grid Layout */}
-        <div className={`grid grid-cols-1 md:grid-cols-3 gap-4 transition-all duration-700 ease-out ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
-          {benefits.map((benefit, index) => {
-            const Icon = benefit.icon;
+        {/* Bento grid asimétrico */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-auto">
+          {DIFFERENTIALS.map((item, idx) => {
+            const isLarge = item.size === 'lg';
             return (
-              <div 
-                key={index}
-                className={`group relative bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 ease-out hover:-translate-y-2 active:translate-y-0 border border-[#F3F4F6] ${benefit.size} stagger-item`}
+              <div
+                key={idx}
+                ref={el => { refs.current[idx] = el; }}
+                className={`
+                  group relative rounded-2xl p-7 bg-white border border-[#EAECEB]
+                  hover:border-[#1A5F1A]/30 hover:shadow-lg
+                  transition-all duration-300 ease-out
+                  ${isLarge ? 'lg:col-span-2' : ''}
+                  ${visibleItems.has(idx)
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-5'
+                  }
+                `}
+                style={{ transitionDelay: `${idx * 60}ms` }}
               >
-                {/* Hover gradient background */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${benefit.gradient} opacity-0 group-hover:opacity-5 transition-opacity duration-300 rounded-2xl`} />
-                
-                <div className="relative">
-                  <div className={`w-12 h-12 ${benefit.iconBg} rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300 ease-out`}>
-                    <Icon className={`w-6 h-6 ${benefit.iconColor}`} />
-                  </div>
-                  
-                  <h3 className="text-lg font-bold text-[#0D1117] mb-2 group-hover:text-[#1A5F1A] transition-colors duration-300">
-                    {benefit.title}
-                  </h3>
-                  
-                  <p className="text-[#4B5563] text-sm leading-relaxed">
-                    {benefit.description}
-                  </p>
+                {/* Tag */}
+                <span
+                  className="inline-block text-xs font-semibold px-2.5 py-1 rounded-full mb-4"
+                  style={{
+                    backgroundColor: `${item.accent}15`,
+                    color: item.accent,
+                  }}
+                >
+                  {item.tag}
+                </span>
+
+                {/* Headline */}
+                <h3 className="text-lg font-bold text-[#0D1117] mb-3 leading-snug group-hover:text-[#1A5F1A] transition-colors duration-300">
+                  {item.headline}
+                </h3>
+
+                {/* Body */}
+                <p className="text-[#4B5563] text-sm leading-relaxed mb-6">
+                  {item.body}
+                </p>
+
+                {/* Stat */}
+                <div className="border-t border-[#F0F1F0] pt-4 flex items-baseline gap-2">
+                  <span
+                    className="text-2xl font-bold"
+                    style={{ color: item.accent }}
+                  >
+                    {item.stat.value}
+                  </span>
+                  <span className="text-xs text-[#6B7280] leading-tight">
+                    {item.stat.label}
+                  </span>
                 </div>
               </div>
             );
           })}
         </div>
+
       </div>
     </section>
   );

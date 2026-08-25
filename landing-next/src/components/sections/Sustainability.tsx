@@ -1,286 +1,303 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui";
-import { ScrollReveal } from "@/components/ui";
-import { 
-  calculateCarbonFootprint, 
-  calculateCarbonHashrate,
+import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
+import { ArrowRight, Leaf, TrendingUp, Award } from "lucide-react";
+import {
+  calculateCarbonFootprint,
   formatCO2,
-  formatEnergy,
-  formatCurrency,
-  MINER_TYPES,
-  type CarbonFootprintResult
+  type CarbonFootprintResult,
 } from "@/lib/carbonCalculator";
 
+// Tipos de miner en lenguaje simple — sin jerga
+const MINERS = [
+  {
+    id: 'basic' as const,
+    name: 'Starter',
+    price: '$15',
+    yieldLabel: '~0.5 por día',
+    currency: '$BYE',
+    forWho: 'Plan Básico',
+    highlight: false,
+  },
+  {
+    id: 'premium' as const,
+    name: 'Standard',
+    price: '$60',
+    yieldLabel: '~3 por día',
+    currency: '$BYE',
+    forWho: 'Plan Premium',
+    highlight: true,
+  },
+  {
+    id: 'enterprise' as const,
+    name: 'Premium',
+    price: '$200',
+    yieldLabel: '~15 por día',
+    currency: '$BYE',
+    forWho: 'Plan Premium Plus',
+    highlight: false,
+  },
+];
+
+const SCREEN_LABELS: Record<string, string> = {
+  '0': 'Impacto máximo',
+  '4': 'Saludable',
+  '8': 'Promedio global',
+  '12': 'Alto',
+  '16': 'Muy alto',
+};
+
+function getLabelForHours(h: number): string {
+  if (h <= 1) return 'Impacto máximo';
+  if (h <= 4) return 'Saludable';
+  if (h <= 8) return 'Promedio global';
+  if (h <= 12) return 'Alto';
+  return 'Muy alto';
+}
+
 export function Sustainability() {
-  const [screenTimeHours, setScreenTimeHours] = useState(6.0);
-  const [selectedMiner, setSelectedMiner] = useState<keyof typeof MINER_TYPES>('basic');
-  const [carbonResult, setCarbonResult] = useState<CarbonFootprintResult | null>(null);
-  const [showCalculator, setShowCalculator] = useState(false);
+  const [hours, setHours] = useState(6);
+  const [result, setResult] = useState<CarbonFootprintResult | null>(null);
+  const [selectedMiner, setSelectedMiner] = useState<'basic' | 'premium' | 'enterprise'>('premium');
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
 
-  // Calculate carbon footprint when screen time changes
   useEffect(() => {
-    const result = calculateCarbonFootprint({
-      screenTimeHours,
-      deviceType: 'smartphone',
-      userCategory: 'adult',
-    });
-    setCarbonResult(result);
-  }, [screenTimeHours]);
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setVisible(true); },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
-  const hashrateCalc = calculateCarbonHashrate(selectedMiner);
+  useEffect(() => {
+    setResult(
+      calculateCarbonFootprint({
+        screenTimeHours: hours,
+        deviceType: 'smartphone',
+        userCategory: 'adult',
+      })
+    );
+  }, [hours]);
+
+  const savedHours = Math.max(0, 8 - hours); // vs promedio global de 8h
+  const byePerDay = selectedMiner === 'basic' ? 0.5 : selectedMiner === 'premium' ? 3 : 15;
+  const brotePerDay = Math.round(savedHours * 8); // 8 Brotes por hora desconectada
 
   return (
-    <section className="py-24 bg-gradient-to-b from-slate-50 to-emerald-50 relative overflow-hidden">
-      {/* Background decoration */}
-      <div className="absolute top-[20%] left-[5%] w-[400px] h-[400px] bg-emerald-500/5 rounded-full blur-[120px]" />
-      <div className="absolute bottom-[20%] right-[5%] w-[350px] h-[350px] bg-blue-500/5 rounded-full blur-[100px]" />
+    <section
+      ref={sectionRef}
+      className="py-20 sm:py-28 bg-[#0D1117] relative overflow-hidden"
+    >
+      {/* Glows */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        <div className="absolute top-0 right-[10%] w-[500px] h-[500px] bg-[#10B981]/6 rounded-full blur-[150px]" />
+        <div className="absolute bottom-0 left-[5%] w-[350px] h-[350px] bg-[#C9A227]/5 rounded-full blur-[120px]" />
+      </div>
 
-      <div className="max-w-6xl mx-auto px-5 relative z-10">
-        
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <ScrollReveal direction="up">
-            <span className="text-emerald-600 font-extrabold uppercase tracking-wider text-xs bg-emerald-50 px-3 py-1.5 rounded-md">
-              🌍 Carbon Hashrate Mining
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mt-4 mb-4">
-              Mina Carbono Desconectándote
-            </h2>
-            <p className="text-lg text-slate-600">
-              Transforma tu desconexión digital en créditos de carbono reales. Como en cripto, pero minando bienestar.
-            </p>
-          </ScrollReveal>
+      <div className="relative max-w-6xl mx-auto px-5 sm:px-8">
+
+        {/* Encabezado */}
+        <div
+          className={`text-center max-w-2xl mx-auto mb-16 transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
+        >
+          <span className="inline-flex items-center gap-2 bg-[#1A5F1A]/20 border border-[#238636]/30 rounded-full px-4 py-1.5 text-xs text-[#10B981] font-semibold mb-5">
+            <Leaf className="w-3.5 h-3.5" />
+            Calculá tu impacto
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4 leading-tight">
+            Menos pantallas = más dinero en tu cuenta.<br />
+            <span className="text-[#10B981]">Y menos CO₂ en el planeta.</span>
+          </h2>
+          <p className="text-white/50 text-base leading-relaxed">
+            Mové el control para ver cuánto genera tu familia con ByeBut activo.
+          </p>
         </div>
 
-        {/* Interactive Calculator */}
-        {!showCalculator ? (
-          <ScrollReveal direction="up" delay={200}>
-            <div className="text-center mb-16">
-              <Button 
-                variant="glow" 
-                size="lg"
-                onClick={() => setShowCalculator(true)}
-              >
-                💎 Calcular mi Carbon Hashrate
-              </Button>
-              <p className="text-sm text-slate-500 mt-4">
-                Gratis • Sin compromiso • Resultados instantáneos
-              </p>
-            </div>
-          </ScrollReveal>
-        ) : (
-          <ScrollReveal direction="up" delay={200}>
-            <div className="bg-white rounded-2xl p-8 shadow-2xl border border-slate-100 mb-16">
-              <h3 className="text-2xl font-bold text-slate-900 mb-6 text-center">
-                ⛏️ Calculadora Interactiva de Carbon Hashrate
-              </h3>
-              
-              {/* Screen Time Slider */}
-              <div className="mb-8">
-                <div className="flex justify-between items-center mb-3">
-                  <label className="text-sm font-semibold text-slate-700">
-                    Tu tiempo de pantalla diario
-                  </label>
-                  <span className="text-2xl font-black text-emerald-600">
-                    {screenTimeHours.toFixed(1)}h
+        {/* Calculadora interactiva */}
+        <div
+          className={`max-w-3xl mx-auto transition-all duration-700 delay-150 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
+        >
+          <div className="bg-[#161B22] rounded-2xl border border-white/8 p-7 sm:p-10 mb-8">
+
+            {/* Slider horas de pantalla */}
+            <div className="mb-8">
+              <div className="flex justify-between items-center mb-3">
+                <label className="text-sm font-semibold text-white/70">
+                  Tiempo de pantalla diario en tu hogar
+                </label>
+                <div className="text-right">
+                  <span className="text-2xl font-bold text-white">{hours}h</span>
+                  <span className="ml-2 text-xs text-[#10B981] font-medium">
+                    {getLabelForHours(hours)}
                   </span>
                 </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="16"
-                  step="0.5"
-                  value={screenTimeHours}
-                  onChange={(e) => setScreenTimeHours(parseFloat(e.target.value))}
-                  className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-                />
-                <div className="flex justify-between text-xs text-slate-500 mt-2">
-                  <span>0h (Perfecto)</span>
-                  <span>8h (Promedio)</span>
-                  <span>16h (Alto)</span>
-                </div>
               </div>
-
-              {/* Real-time Results */}
-              {carbonResult && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                  <div className="bg-gradient-to-br from-emerald-50 to-green-50 rounded-xl p-6">
-                    <h4 className="text-sm font-semibold text-emerald-800 mb-4">
-                      💚 Tu Impacto Diario
-                    </h4>
-                    <div className="space-y-3">
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">CO₂ Ahorrado:</span>
-                        <span className="font-bold text-emerald-700">
-                          {formatCO2(carbonResult.co2SavedKg)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">Energía Ahorrada:</span>
-                        <span className="font-bold">
-                          {formatEnergy(carbonResult.energySavedKWh)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">🌳 Árboles Equiv:</span>
-                        <span className="font-bold">
-                          {carbonResult.equivalentTrees.toFixed(3)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">🚗 Car km Evitado:</span>
-                        <span className="font-bold">
-                          {carbonResult.equivalentCarKm.toFixed(1)} km
-                        </span>
-                      </div>
-                      <div className="flex justify-between pt-3 border-t border-emerald-200">
-                        <span className="text-sm font-semibold text-emerald-800">Valor Total:</span>
-                        <span className="font-black text-emerald-700">
-                          {formatCurrency(carbonResult.energySavingsUSD + carbonResult.productivityValueUSD)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6">
-                    <h4 className="text-sm font-semibold text-blue-800 mb-4">
-                      ⛏️ Carbon Miner - {MINER_TYPES[selectedMiner].name}
-                    </h4>
-                    
-                    {/* Miner Type Selector */}
-                    <div className="grid grid-cols-3 gap-2 mb-4">
-                      {(Object.keys(MINER_TYPES) as Array<keyof typeof MINER_TYPES>).map((type) => (
-                        <button
-                          key={type}
-                          onClick={() => setSelectedMiner(type)}
-                          className={`px-2 py-2 text-xs font-semibold rounded-lg transition-all ${
-                            selectedMiner === type
-                              ? 'bg-blue-600 text-white'
-                              : 'bg-white text-slate-700 hover:bg-blue-100'
-                          }`}
-                        >
-                          {MINER_TYPES[type].name}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="space-y-3">
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">Precio:</span>
-                        <span className="font-bold text-blue-700">
-                          {formatCurrency(hashrateCalc.priceUSD)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">Hashrate:</span>
-                        <span className="font-bold">
-                          {hashrateCalc.hashrateTH} TH/s
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">Yield Diario:</span>
-                        <span className="font-bold">
-                          {formatCO2(hashrateCalc.dailyYieldKg)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-sm text-slate-600">Yield Anual:</span>
-                        <span className="font-bold">
-                          {formatCO2(hashrateCalc.annualYieldKg)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between pt-3 border-t border-blue-200">
-                        <span className="text-sm font-semibold text-blue-800">ROI:</span>
-                        <span className={`font-black ${hashrateCalc.roiPercentage > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                          {hashrateCalc.roiPercentage.toFixed(1)}%
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="text-center">
-                <Button variant="glow" size="lg">
-                  🚀 Comenzar a Minar Carbono
-                </Button>
+              <input
+                type="range"
+                min={0}
+                max={16}
+                step={0.5}
+                value={hours}
+                onChange={e => setHours(parseFloat(e.target.value))}
+                className="w-full h-2 rounded-full appearance-none cursor-pointer accent-[#10B981]"
+                style={{
+                  background: `linear-gradient(to right, #10B981 ${(hours / 16) * 100}%, rgba(255,255,255,0.1) ${(hours / 16) * 100}%)`,
+                }}
+                aria-label="Horas de pantalla diarias"
+              />
+              <div className="flex justify-between text-xs text-white/25 mt-2">
+                <span>0h</span>
+                <span>8h</span>
+                <span>16h</span>
               </div>
             </div>
-          </ScrollReveal>
-        )}
 
-        {/* How Carbon Hashrate Works */}
-        <ScrollReveal direction="up" delay={400}>
-          <div className="max-w-4xl mx-auto">
-            <div className="bg-white rounded-2xl p-8 shadow-lg border border-slate-100">
-              <h3 className="text-2xl font-bold text-slate-900 mb-6 text-center">
-                ¿Cómo funciona Carbon Hashrate?
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {[
-                  {
-                    step: "1",
-                    emoji: "⛏️",
-                    title: "Compra un Miner",
-                    description: "Invierte $15-$200 en poder de minado de desconexión (1-20 TH/s)"
-                  },
-                  {
-                    step: "2",
-                    emoji: "📱",
-                    title: "Desconéctate",
-                    description: "Mant&#233;n tu cel apagado o en l&#237;mites saludables para minar CO₂"
-                  },
-                  {
-                    step: "3",
-                    emoji: "💰",
-                    title: "Recibe Yield",
-                    description: "Ganas créditos de carbono verificados que puedes vender o canjear"
-                  }
-                ].map((item, idx) => (
-                  <div key={idx} className="text-center">
-                    <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 font-bold flex items-center justify-center text-lg mx-auto mb-3">
-                      {item.step}
-                    </div>
-                    <div className="text-3xl mb-3">{item.emoji}</div>
-                    <h4 className="font-bold text-slate-900 mb-2">{item.title}</h4>
-                    <p className="text-sm text-slate-600">{item.description}</p>
+            {/* Resultados en tiempo real */}
+            {result && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+
+                {/* CO₂ evitado */}
+                <div className="bg-[#0D1117] rounded-xl p-5 border border-white/5">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Leaf className="w-4 h-4 text-[#10B981]" />
+                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">CO₂ evitado hoy</span>
                   </div>
+                  <div className="text-2xl font-bold text-[#10B981]">
+                    {formatCO2(result.co2SavedKg)}
+                  </div>
+                  <div className="text-xs text-white/30 mt-1">
+                    {result.equivalentCarKm.toFixed(1)} km en auto equivalentes
+                  </div>
+                </div>
+
+                {/* $BYE generados — solo adultos */}
+                <div className="bg-[#0D1117] rounded-xl p-5 border border-[#C9A227]/20">
+                  <div className="flex items-center gap-2 mb-2">
+                    <TrendingUp className="w-4 h-4 text-[#C9A227]" />
+                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">$BYE generados</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[#C9A227]">
+                    +{(byePerDay).toFixed(1)}
+                  </div>
+                  <div className="text-xs text-white/30 mt-1">
+                    con tu miner activo · solo titulares adultos
+                  </div>
+                </div>
+
+                {/* Brotes — menores */}
+                <div className="bg-[#0D1117] rounded-xl p-5 border border-[#10B981]/20">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Award className="w-4 h-4 text-[#10B981]" />
+                    <span className="text-xs text-white/40 font-medium uppercase tracking-wide">Brotes para los chicos</span>
+                  </div>
+                  <div className="text-2xl font-bold text-[#10B981]">
+                    +{brotePerDay}
+                  </div>
+                  <div className="text-xs text-white/30 mt-1">
+                    canjeable por deporte y actividades reales
+                  </div>
+                </div>
+
+              </div>
+            )}
+
+            {/* Selector de miner */}
+            <div>
+              <p className="text-xs text-white/40 uppercase tracking-widest mb-3 font-medium">
+                Elegí tu tipo de miner
+              </p>
+              <div className="grid grid-cols-3 gap-3">
+                {MINERS.map(m => (
+                  <button
+                    key={m.id}
+                    onClick={() => setSelectedMiner(m.id)}
+                    className={`
+                      rounded-xl p-4 text-left transition-all duration-150 border
+                      ${selectedMiner === m.id
+                        ? 'bg-[#1A5F1A]/20 border-[#238636]/60 '
+                        : 'bg-[#0D1117] border-white/5 hover:border-white/15'
+                      }
+                    `}
+                  >
+                    <div className="text-sm font-bold text-white mb-0.5">{m.name}</div>
+                    <div className="text-xs text-[#C9A227] font-semibold mb-1">{m.price}</div>
+                    <div className="text-xs text-white/35">{m.yieldLabel} {m.currency}</div>
+                    <div className="text-xs text-[#10B981]/70 mt-1">{m.forWho}</div>
+                  </button>
                 ))}
               </div>
             </div>
-          </div>
-        </ScrollReveal>
 
-        {/* Value Proposition */}
-        <ScrollReveal direction="up" delay={500}>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-16">
-            {[
-              {
-                icon: "🌍",
-                title: "Para el Planeta",
-                value: "Menos consumo eléctrico, más vida útil de dispositivos, menos basura electrónica"
-              },
-              {
-                icon: "👨‍👩‍👧",
-                title: "Para las Familias",
-                value: "Menos ansiedad, mejor sueño, más productividad, mejor salud mental"
-              },
-              {
-                icon: "💼",
-                title: "Para Empresas",
-                value: "Certificación ESG real, créditos de carbono negociables, ROI verificable"
-              }
-            ].map((item, idx) => (
-              <div key={idx} className="bg-white rounded-2xl p-6 shadow-lg border border-slate-100 text-center">
-                <div className="text-4xl mb-3">{item.icon}</div>
-                <h4 className="font-bold text-slate-900 mb-2">{item.title}</h4>
-                <p className="text-sm text-slate-600">{item.value}</p>
-              </div>
-            ))}
           </div>
-        </ScrollReveal>
+
+          {/* CTA desde la calculadora */}
+          <div className="text-center">
+            <Link
+              href="/signup?plan=trial-30"
+              className="group inline-flex items-center gap-2 bg-[#1A5F1A] hover:bg-[#238636] text-white px-7 py-4 rounded-xl font-semibold text-sm transition-all duration-150 hover:-translate-y-0.5 shadow-lg shadow-[#1A5F1A]/20"
+            >
+              Empezar gratis y activar mi miner
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+            <p className="text-xs text-white/25 mt-3">
+              Miner Starter incluido en todos los planes de pago · Sin compromisos
+            </p>
+          </div>
+
+        </div>
+
+        {/* Bloque explicativo — qué son los Brotes y $BYE en lenguaje humano */}
+        <div
+          className={`mt-20 grid grid-cols-1 md:grid-cols-2 gap-6 transition-all duration-700 delay-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
+        >
+          {/* $BYE */}
+          <div className="bg-[#161B22] rounded-2xl p-8 border border-white/6">
+            <div className="inline-flex items-center gap-2 bg-[#C9A227]/10 border border-[#C9A227]/25 rounded-full px-3 py-1 mb-5">
+              <span className="text-[#C9A227] text-xs font-bold">$BYE</span>
+              <span className="text-white/30 text-xs">para adultos</span>
+            </div>
+            <h3 className="text-xl font-bold text-white mb-3">
+              Tu desconexión vale dinero real.
+            </h3>
+            <p className="text-white/50 text-sm leading-relaxed mb-5">
+              Cada hora que tu familia usa ByeBut, tu miner genera $BYE — una unidad de valor respaldada por CO₂ real evitado. Podés acumularlos, intercambiarlos con otros usuarios o simplemente verlos crecer. Solo los titulares adultos de la cuenta tienen acceso a $BYE.
+            </p>
+            <div className="flex items-center gap-4 text-xs text-white/30">
+              <span>Sin pre-venta</span>
+              <span>·</span>
+              <span>Sin especulación</span>
+              <span>·</span>
+              <span>100% ganado</span>
+            </div>
+          </div>
+
+          {/* Brotes */}
+          <div className="bg-[#161B22] rounded-2xl p-8 border border-white/6">
+            <div className="inline-flex items-center gap-2 bg-[#10B981]/10 border border-[#10B981]/25 rounded-full px-3 py-1 mb-5">
+              <Leaf className="w-3 h-3 text-[#10B981]" />
+              <span className="text-[#10B981] text-xs font-bold">Brotes</span>
+              <span className="text-white/30 text-xs">para menores</span>
+            </div>
+            <h3 className="text-xl font-bold text-white mb-3">
+              Ellos también tienen algo que ganar.
+            </h3>
+            <p className="text-white/50 text-sm leading-relaxed mb-5">
+              Los chicos acumulan Brotes con cada hora desconectada. No son dinero — son puntos de su jardín digital. Con la aprobación de un adulto, los canjean por descuentos en deporte, ropa activa, clases o experiencias reales. Un motivo propio para cerrar la pantalla.
+            </p>
+            <div className="flex items-center gap-4 text-xs text-white/30">
+              <span>COPPA compliant</span>
+              <span>·</span>
+              <span>Aprobación parental</span>
+              <span>·</span>
+              <span>Sin valor monetario</span>
+            </div>
+          </div>
+        </div>
 
       </div>
     </section>

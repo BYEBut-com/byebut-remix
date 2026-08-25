@@ -116,7 +116,7 @@ export function SocialProofReal({ segment = 'families' }: { segment?: keyof type
   }, []);
 
   return (
-    <section ref={sectionRef} className={`${SPACING.section} bg-white`}>
+    <section ref={sectionRef} className={`${SPACING.section} bg-[#F7F8F7]`}>
       <div className={SPACING.container}>
         <div className="text-center mb-16">
           <h2 className="text-3xl md:text-4xl font-bold text-[#0D1117] mb-4">
@@ -150,7 +150,7 @@ export function SocialProofReal({ segment = 'families' }: { segment?: keyof type
           {data.map((t, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-2xl p-8 shadow-md hover:shadow-xl transition-all duration-300 border border-[#F3F4F6] hover:-translate-y-1 group"
+              className="bg-[#FAFAFA] rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 border border-[#EAECEB] hover:-translate-y-1 group"
             >
               {/* Rating Stars */}
               <div className="flex gap-1 mb-4">

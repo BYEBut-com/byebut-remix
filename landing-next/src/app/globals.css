@@ -128,10 +128,21 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
       'Helvetica Neue', Arial, sans-serif;
     color: #111827;
-    background-color: #ffffff;
+    /* Off-white cálido — elimina el blanco puro que encandila */
+    background-color: #F7F8F7;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Secciones claras usan el off-white, no blanco puro */
+  .section-light {
+    background-color: #F7F8F7;
+  }
+
+  /* Reemplaza bg-white en secciones de contenido para coherencia */
+  .bg-surface {
+    background-color: #FAFAFA;
   }
 
   h1, h2, h3, h4, .font-display {

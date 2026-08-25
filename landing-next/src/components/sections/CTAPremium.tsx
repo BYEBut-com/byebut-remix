@@ -1,126 +1,83 @@
 import Link from 'next/link';
-import { ArrowRight, Sparkles, Shield, CheckCircle, Award } from 'lucide-react';
+import { ArrowRight, Leaf } from 'lucide-react';
 
-const ctaButtons = [
+const SEGMENTS = [
   {
-    href: '/families',
-    label: 'Para Familias',
-    variant: 'primary',
-    description: 'Control parental sofisticado',
-    trust: ['COPPA Certified', 'GDPR Compliant', 'SOC 2 Type II']
+    href: '/signup?plan=trial-30',
+    label: 'Para mi familia',
+    description: '30 días gratis, sin tarjeta. Miner incluido desde el primer día.',
+    primary: true,
   },
   {
     href: '/schools',
-    label: 'Para Escuelas',
-    variant: 'secondary',
-    description: 'Aulas premium y cumplimiento',
-    trust: ['FERPA Compliant', 'Ley de Protección de Datos', 'Certificación Educativa']
+    label: 'Para mi escuela',
+    description: 'Piloto gratuito de 60 días para hasta 100 alumnos.',
+    primary: false,
   },
   {
     href: '/enterprise',
-    label: 'Para Empresas',
-    variant: 'secondary',
-    description: 'Productividad de alto nivel',
-    trust: ['SOC 2 Type II', 'ISO 27001', 'SLA Garantizado']
+    label: 'Para mi empresa',
+    description: 'Resultados en 30 días o no pagas. Reportes ESG incluidos.',
+    primary: false,
   },
 ];
 
 export function CTAPremium() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-[#0D1117] via-[#161B22] to-[#1A5F1A] py-20 sm:py-24">
-      {/* Animated background elements */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-20 left-10 w-64 h-64 bg-[#238636]/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-10 w-64 h-64 bg-[#C9A227]/10 rounded-full blur-3xl animate-pulse delay-1000" />
+    <section className="relative overflow-hidden bg-[#0D1117] py-20 sm:py-28">
+      {/* Glows */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-[#1A5F1A]/12 rounded-full blur-[180px]" />
       </div>
-      
-      <div className="relative max-w-4xl mx-auto px-5 text-center">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 bg-white/5 backdrop-blur-sm border border-white/10 rounded-full px-4 py-2 mb-8">
-          <Sparkles className="w-4 h-4 text-[#C9A227]" />
-          <span className="text-white/90 text-sm font-medium">
-            Empieza hoy mismo
-          </span>
+
+      <div className="relative max-w-4xl mx-auto px-5 sm:px-8 text-center">
+
+        {/* Eyebrow */}
+        <div className="inline-flex items-center gap-2 bg-[#1A5F1A]/15 border border-[#238636]/30 rounded-full px-4 py-1.5 mb-8">
+          <Leaf className="w-3.5 h-3.5 text-[#10B981]" />
+          <span className="text-[#10B981] text-xs font-semibold">Empezá hoy</span>
         </div>
-        
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
-          Comienza Tu Experiencia Premium
+
+        {/* Headline */}
+        <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-5 leading-tight">
+          La pantalla puede esperar.<br />
+          <span className="text-[#10B981]">Tu familia, no.</span>
         </h2>
-        <p className="text-xl text-white/80 max-w-2xl mx-auto mb-12">
-          Elige la solución que mejor se adapte a tus necesidades y empieza a ver resultados desde el primer día
+
+        <p className="text-white/50 text-base sm:text-lg max-w-xl mx-auto mb-14 leading-relaxed">
+          Elegí cómo querés empezar. Todo incluye Brotes para los chicos, impacto de carbono real y soporte en español.
         </p>
-        
-        <div className="grid sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
-          {ctaButtons.map((button) => (
+
+        {/* Opciones de inicio */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto mb-12">
+          {SEGMENTS.map((seg) => (
             <Link
-              key={button.href}
-              href={button.href}
-              className="group relative"
+              key={seg.href}
+              href={seg.href}
+              className={`group rounded-2xl p-6 text-left transition-all duration-150 ease-out hover:-translate-y-1 ${
+                seg.primary
+                  ? 'bg-[#1A5F1A] hover:bg-[#238636] shadow-xl shadow-[#1A5F1A]/25'
+                  : 'bg-white/6 border border-white/10 hover:bg-white/10 hover:border-white/20'
+              }`}
             >
-              <div className={`h-full p-6 rounded-2xl transition-all duration-150 ease-out ${
-                button.variant === 'primary'
-                  ? 'bg-[#1A5F1A] text-white shadow-2xl hover:bg-[#238636] hover:scale-105 hover:shadow-3xl'
-                  : 'bg-white/10 backdrop-blur-sm text-white border border-white/20 hover:bg-white/20 hover:scale-105'
-              }`}>
-                <h3 className="text-lg font-bold mb-2 group-hover:scale-105 transition-transform">
-                  {button.label}
-                </h3>
-                <p className="text-sm opacity-80 mb-4">
-                  {button.description}
-                </p>
-                
-                {/* Trust signals específicos por segmento */}
-                <div className="flex flex-wrap gap-2 mb-4 justify-center">
-                  {button.trust.map((trust, idx) => (
-                    <div key={idx} className="flex items-center gap-1 text-xs text-white/70 bg-white/5 px-2 py-1 rounded-full">
-                      <Shield className="w-3 h-3" />
-                      {trust}
-                    </div>
-                  ))}
-                </div>
-                
-                <div className="flex items-center justify-center gap-2 font-semibold">
-                  <span>Comenzar</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </div>
+              <h3 className="text-white font-bold text-base mb-2">{seg.label}</h3>
+              <p className="text-white/55 text-sm leading-snug mb-4">{seg.description}</p>
+              <div className="flex items-center gap-1.5 text-white/70 text-sm font-medium group-hover:text-white transition-colors">
+                Comenzar
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
               </div>
             </Link>
           ))}
         </div>
-        
-        {/* Trust indicators globales */}
-        <div className="mt-12 mb-8">
-          <div className="flex flex-wrap justify-center gap-6 text-white/70 text-sm mb-6">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-[#10B981] rounded-full" />
-              <span>30 días gratis</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-[#10B981] rounded-full" />
-              <span>Sin tarjeta</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 bg-[#10B981] rounded-full" />
-              <span>Cancela cuando quieras</span>
-            </div>
-          </div>
-          
-          {/* Trust signals adicionales */}
-          <div className="flex flex-wrap justify-center gap-4 text-xs text-white/60">
-            <div className="flex items-center gap-1">
-              <CheckCircle className="w-3 h-3 text-[#10B981]" />
-              <span>Seguridad garantizada</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Award className="w-3 h-3 text-[#C9A227]" />
-              <span>Certificaciones internacionales</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <Shield className="w-3 h-3 text-[#10B981]" />
-              <span>Soporte dedicado</span>
-            </div>
-          </div>
+
+        {/* Garantías finales — línea única, discreta */}
+        <div className="flex flex-wrap justify-center gap-x-8 gap-y-2 text-xs text-white/30">
+          <span>Sin tarjeta de crédito</span>
+          <span>Cancelación inmediata</span>
+          <span>COPPA · GDPR · LGPD</span>
+          <span>Soporte en español</span>
         </div>
+
       </div>
     </section>
   );
