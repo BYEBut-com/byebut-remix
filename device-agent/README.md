@@ -149,6 +149,11 @@ ByeButAgent.exe --device-name "Laptop de Sofía" --backend-url https://api.byebu
 python main.py --device-name "Dev Device" --polling-interval 10 --heartbeat-interval 5
 ```
 
+**Quick test (register + one heartbeat):**
+```bash
+python register_and_heartbeat.py --device-name "Test Device" --backend-url http://localhost:3001
+```
+
 ## 📱 Registration Flow
 
 1. **First Run**: The agent registers with the backend

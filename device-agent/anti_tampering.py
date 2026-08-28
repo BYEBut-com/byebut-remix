@@ -1,8 +1,8 @@
+from __future__ import annotations
 """
 ByeBut Device Agent - Anti-Tampering System
 Implements security measures to prevent unauthorized modification or termination of the agent.
 """
-
 import os
 import sys
 import time
@@ -19,10 +19,7 @@ from typing import Dict, List, Optional, Set
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
-
 logger = logging.getLogger(__name__)
-
-
 @dataclass
 class TamperingEvent:
     """Represents a detected tampering event"""
@@ -31,8 +28,6 @@ class TamperingEvent:
     severity: 'low' | 'medium' | 'high' | 'critical'
     details: str
     resolved: bool = False
-
-
 class AntiTampering:
     """
     Anti-tampering system to prevent unauthorized modification or termination.
@@ -479,12 +474,9 @@ class AntiTampering:
             
         except Exception as e:
             logger.error(f"Error during cleanup: {e}")
-
-
 # ============================================================================
 # TESTING
 # ============================================================================
-
 if __name__ == "__main__":
     # Test the anti-tampering system
     logging.basicConfig(level=logging.DEBUG)

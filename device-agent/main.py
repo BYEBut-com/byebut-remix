@@ -20,12 +20,29 @@ import json
 import os
 import platform as sys_platform
 import subprocess
+import sys
 import time
 import uuid
 from typing import Optional, Dict, Any
 import requests
 import logging
 from pathlib import Path
+
+# Ed25519 signing (PyNaCl already in requirements.txt)
+try:
+    from nacl.signing import SigningKey
+    from nacl.encoding import HexEncoder
+    ED25519_AVAILABLE = True
+except ImportError:
+    ED25519_AVAILABLE = False
+    logger.error("PyNaCl not available - Ed25519 signing will fail")
+
+# Configure logging first
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
 
 # Platform-specific enforcement modules
 try:
@@ -74,13 +91,6 @@ try:
 except ImportError:
     TRAY_ICON_AVAILABLE = False
     logger.warning("Tray icon module not available")
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 
 def load_env_file(env_path: str = None) -> None:
@@ -152,8 +162,12 @@ class DeviceAgent:
         
         # Fail-closed mechanism
         self.failed_heartbeat_count = 0
-        self.max_failed_heartbeats = 3  # Auto-block after 3 failed heartbeats
+        self.max_failed_heartbeats = 3  # Auto-block after max failed heartbeats
         self.is_network_blocked = False
+
+        # Ed25519 key pair for signing heartbeats
+        self.private_key_hex: Optional[str] = None
+        self.public_key_hex: Optional[str] = None
         
         # State file for persistence
         self.state_file = os.path.join(
@@ -254,6 +268,8 @@ class DeviceAgent:
                 self.current_unlock_token = state.get('current_unlock_token')
                 self.token_expires_at = state.get('token_expires_at')
                 self.is_network_blocked = state.get('is_network_blocked', False)
+                self.private_key_hex = state.get('private_key_hex')
+                self.public_key_hex = state.get('public_key_hex')
                 logger.info(f"[DeviceAgent] Loaded state from {self.state_file}")
         except Exception as e:
             logger.warning(f"[DeviceAgent] Failed to load state: {e}")
@@ -269,7 +285,9 @@ class DeviceAgent:
             'current_version': self.current_version,
             'current_unlock_token': self.current_unlock_token,
             'token_expires_at': self.token_expires_at,
-            'is_network_blocked': self.is_network_blocked
+            'is_network_blocked': self.is_network_blocked,
+            'private_key_hex': self.private_key_hex,
+            'public_key_hex': self.public_key_hex
         }
         try:
             # Use encrypted state handler if available
@@ -281,19 +299,59 @@ class DeviceAgent:
                     json.dump(state, f, indent=2)
         except Exception as e:
             logger.error(f"[DeviceAgent] Failed to save state: {e}")
-    
-    def register_device(self) -> bool:
-        """Register device with backend"""
-        if self.device_id and self.device_token:
-            logger.info("Device already registered")
+
+    def generate_ed25519_keypair(self) -> bool:
+        """Generate Ed25519 key pair for signing heartbeats. Fail-closed if PyNaCl unavailable."""
+        if not ED25519_AVAILABLE:
+            logger.error("[DeviceAgent] PyNaCl not available - cannot generate Ed25519 keys")
+            return False
+
+        try:
+            signing_key = SigningKey.generate()
+            verify_key = signing_key.verify_key
+
+            self.private_key_hex = signing_key.encode(encoder=HexEncoder).decode('ascii')
+            self.public_key_hex = verify_key.encode(encoder=HexEncoder).decode('ascii')
+
+            logger.info("[DeviceAgent] Ed25519 key pair generated successfully")
             return True
-        
+        except Exception as e:
+            logger.error(f"[DeviceAgent] Failed to generate Ed25519 keys: {e}")
+            return False
+
+    def register_device(self) -> bool:
+        """Register device with backend - fail-closed if registration fails"""
+        if self.device_id and self.device_token:
+            # Check if we have keys - if not, regenerate and re-register
+            if not self.private_key_hex or not self.public_key_hex:
+                logger.warning("[DeviceAgent] Device registered but missing Ed25519 keys - regenerating")
+                if not self.generate_ed25519_keypair():
+                    logger.error("[DeviceAgent] Failed to regenerate keys - cannot continue")
+                    return False
+                # Clear old registration to force re-register with new public key
+                logger.info("[DeviceAgent] Clearing old registration to re-register with public key")
+                self.device_id = None
+                self.device_token = None
+                self.registration_code = None
+                self.save_state()
+            else:
+                logger.info("Device already registered with Ed25519 keys")
+                return True
+
         logger.info(f"Registering device: {self.device_name} ({self.platform})")
-        
+
+        # Generate Ed25519 key pair before registration
+        if not self.private_key_hex or not self.public_key_hex:
+            if not self.generate_ed25519_keypair():
+                logger.error("[DeviceAgent] Failed to generate Ed25519 keys - registration aborted")
+                return False
+
         url = f"{self.backend_url}/api/child-devices/register"
         payload = {
             'device_name': self.device_name,
-            'platform': self.platform
+            'platform': self.platform,
+            'parent_user_id': None,  # Will be set when parent links device
+            'public_key': self.public_key_hex  # Hex-encoded public key
         }
         
         try:
@@ -304,6 +362,10 @@ class DeviceAgent:
             self.device_id = data.get('device_id')
             self.device_token = data.get('device_token')
             self.registration_code = data.get('registration_code')
+            
+            if not self.device_id or not self.device_token:
+                logger.error("Registration response missing device_id or device_token")
+                return False
             
             # Update anti-tampering system with device credentials
             if self.anti_tampering:
@@ -320,6 +382,7 @@ class DeviceAgent:
             return True
         except requests.exceptions.RequestException as e:
             logger.error(f"Registration failed: {e}")
+            logger.error("Device cannot operate without successful registration. Exiting.")
             return False
     
     def hash_token(self, token: str) -> str:
@@ -327,23 +390,61 @@ class DeviceAgent:
         return hashlib.sha256(token.encode()).hexdigest()
     
     def send_heartbeat(self) -> bool:
-        """Send heartbeat to backend with unlock token mechanism"""
+        """Send heartbeat to backend with Ed25519 signature and unlock token mechanism"""
         if not self.device_id or not self.device_token:
             logger.warning("Cannot send heartbeat: device not registered")
             return False
-        
+
+        if not self.private_key_hex or not ED25519_AVAILABLE:
+            logger.error("Cannot send heartbeat: Ed25519 keys not available")
+            return False
+
         url = f"{self.backend_url}/api/child-devices/{self.device_id}/heartbeat"
         headers = {
             'Authorization': f'Bearer {self.device_token}'
         }
-        
+
+        # Generate nonce (32 random bytes, hex encoded = 64 chars)
+        nonce = os.urandom(32).hex()
+
+        # Build telemetry JSON with sorted keys (lexicographic order)
+        telemetry_json = json.dumps({
+            'agent_version': self.current_version,
+            'pending_commands': [],  # TODO: Fetch from backend response
+            'status': 'online'
+        }, sort_keys=True, separators=(',', ':'))
+
+        # Hash telemetry with SHA-256
+        telemetry_hash = hashlib.sha256(telemetry_json.encode('utf-8')).hexdigest()
+
+        # Build canonical message: device_id|timestamp|nonce|telemetry_hash
+        timestamp = int(time.time() * 1000)  # Unix epoch in milliseconds
+        canonical_message = f"{self.device_id}|{timestamp}|{nonce}|{telemetry_hash}"
+
+        # Sign with Ed25519 private key
+        try:
+            signing_key = SigningKey(bytes.fromhex(self.private_key_hex))
+            signature = signing_key.sign(canonical_message.encode('utf-8'))
+            signature_hex = signature.signature.hex()
+        except Exception as e:
+            logger.error(f"Failed to sign heartbeat: {e}")
+            return False
+
         # Calculate current token hash
         current_token_hash = ''
         if self.current_unlock_token:
             current_token_hash = self.hash_token(self.current_unlock_token)
-        
+
         payload = {
-            'status': 'online',
+            'device_id': self.device_id,
+            'timestamp': timestamp,
+            'nonce': nonce,
+            'signature': signature_hex,
+            'telemetry': {
+                'agent_version': self.current_version,
+                'pending_commands': [],
+                'status': 'online'
+            },
             'current_token_hash': current_token_hash
         }
         
@@ -1049,10 +1150,10 @@ class DeviceAgent:
         logger.info(f"Device: {self.device_name} ({self.platform})")
         logger.info(f"Backend: {self.backend_url}")
         
-        # Register device if not already registered
+        # Register device if not already registered - FAIL-CLOSED
         if not self.device_id or not self.device_token:
             if not self.register_device():
-                logger.error("Failed to register device. Exiting.")
+                logger.error("Registration failed. Device cannot operate without successful registration. Exiting.")
                 return
         
         if self.registration_code and not self.is_linked:
