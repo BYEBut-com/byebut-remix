@@ -1,209 +1,318 @@
-# ByeBut Remix
+# ByeBut — Control Parental con Impacto ESG
 
-> **Digital Wellness Platform with AI-powered Swarm Intelligence & ESG Carbon Tracking**
+**Plataforma de control parental que convierte tiempo de pantalla en impacto ambiental medible.**
 
-## 📊 Estado del Proyecto (Agosto 2026)
-
-**Implementación:** ~85% completado (FASE 1-4 completadas, infraestructura enterprise-ready)  
-**Deploy:** ✅ Producción en https://www.byebut.com  
-**Base de Datos:** ✅ 12 tablas nuevas creadas (FASE 4.1 + FASE 4.3)  
-**Valoración:** $150,000 - $200,000 USD (con nuevas capacidades enterprise)
-
-**⭐ START HERE:** [📖 docs/README.md](docs/README.md) — Índice maestro con quick start por rol (CEO, Dev, Legal, Product)
-
-**📋 Auditoría Completa:** [docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md](docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md) — Análisis detallado de promesas web vs código real
-
-**📋 Documentación de Fases:** [docs/phases/](docs/phases/) — FASE 1, FASE 2 completadas
-
-**📖 Mejores Prácticas:** [docs/BEST_PRACTICES.md](docs/BEST_PRACTICES.md) — Guía de desarrollo y convenciones
-
-**🏗️ Arquitectura:** [ARCHITECTURE.md](ARCHITECTURE.md) — Documentación completa de arquitectura
-
-**Actualización (12 Agosto 2026):** Deploy exitoso en Vercel, Rust sidecar funcional, análisis completo de gaps entre promesas y realidad. **PREPARACIÓN COMPLETA PARA RAILWAY DEPLOYMENT** - Scripts automatizados, guía manual, secrets generados para mover backend de local a nube.
-
-### 📖 Documentation Structure
-
-```
-docs/
-├── archive/          # Documentación de sesiones pasadas (legacy)
-├── audit/           # Auditoría, decisiones, roadmap (⭐ CEO: START HERE)
-├── architecture/    # Diseño técnico y decisiones de arquitectura
-├── testing/         # Estrategia y guías de testing
-├── deployment/      # Deployment, releases, operaciones
-├── security/        # Seguridad, compliance, GDPR
-├── analysis/        # Análisis de producto, estrategia
-├── integrations/    # Third-party: MercadoPago, Stripe, OAuth, SendGrid, Twilio
-├── phases/          # Documentación de fases de desarrollo
-├── operations/      # Setup, deployment, operaciones
-├── api/            # API documentation
-├── legal/          # Legal, GDPR, compliance docs
-└── roadmap/        # Technical roadmap y planning
-```
-
-### ⚡ Quick Links by Role
-
-**👨‍💼 CEO/Founder:**
-- Start: [Auditoría Ejecutiva](docs/audit/02-executive-summary.md) (5 min)
-- Action: [Acciones Inmediatas](docs/audit/05-immediate-actions.md) (10 min)
-
-**👨‍💻 Developer:**
-- Start: [Architecture](ARCHITECTURE.md) (20 min)
-- Best Practices: [Development Guidelines](docs/BEST_PRACTICES.md) (15 min)
-- Build: [Local Development](docs/operations/LOCAL_DEVELOPMENT_NO_DOCKER.md)
-- Test: [Testing Strategy](docs/testing/TESTING_STRATEGY.md)
-
-**⚖️ Legal/Compliance:**
-- Start: [GDPR Status](docs/legal/LEGAL_COMPLIANCE_STATUS.md) (10 min)
-- Deep Dive: [RoPA](docs/legal/RoPA.md) + [DPIA](docs/legal/DPIA.md)
-
-**📊 Product/Marketing:**
-- Overview: [Component Cheatsheet (Legacy)](docs/archive/00-component-cheatsheet-legacy.md)
-- Positioning: [vs Competencia](docs/analysis/POSICIONAMIENTO_VS_COMPETENCIA.md)
-- Revenue: [MercadoPago Setup](docs/integrations/MERCADOPAGO_INTEGRATION.md)
+---
 
 ## 🚀 Quick Start
 
-### Prerequisites
-- Node.js 20+
-- Rust (for sidecar)
-- PostgreSQL 15+ (local installation or Supabase)
+### Prerrequisitos
 
-### Installation
+- **Node.js** 18+ y npm/yarn
+- **Rust** (para sidecar) — [rustup.rs](https://rustup.rs)
+- **Python** 3.9+ (para device agent)
+- **Supabase** account — [supabase.com](https://supabase.com)
+- **PostgreSQL** + **Redis** (local o cloud)
+
+### Instalación Local
 
 ```bash
-# Install dependencies
+# 1. Clonar y configurar
+git clone <repo-url>
+cd byebut-remix
+
+# 2. Instalar dependencias
 npm install
+cd landing-next && npm install && cd ..
+cd server && npm install && cd ..
 
-# Copy environment files
+# 3. Configurar .env (copiar de .env.example)
 cp .env.example .env
-cp server/.env.example server/.env
-cp rust-sidecar/.env.example rust-sidecar/.env
+# Completar con tus credenciales de Supabase
 
-# Edit environment files with your configuration
+# 4. Ejecutar migración maestra en Supabase
+# Ve a tu dashboard de Supabase > SQL Editor
+# Ejecuta: supabase/migrations/20260827000001_devices_unified_master.sql
+
+# 5. Levantar servicios
+docker-compose up
+# O manualmente:
+npm run dev                    # Next.js (puerto 3000)
+cd server && npm run dev       # Express (puerto 4000)
+cd rust-sidecar && cargo run   # WebSocket (puerto 8080)
 ```
 
-### Run Development (Sin Docker - Recomendado)
-
-**Opción automatizada (todo en uno):**
-```bash
-# Linux/macOS
-npm run local:start
-
-# Windows
-npm run local:start:win
-```
-
-**Opción manual (servicios individuales):**
-```bash
-# Terminal 1: Rust sidecar (port 8080)
-npm run local:rust
-
-# Terminal 2: Backend server (port 3002)
-npm run local:server
-
-# Terminal 3: Frontend (port 3000)
-npm run dev
-```
-
-**Opción combinada (frontend + backend):**
-```bash
-npm run local:dev
-```
-
-### Run Development (Con Docker - Para Staging/Producción)
+### Verificar que funciona
 
 ```bash
-# Staging deployment
-npm run staging:deploy
+# Test de registro de dispositivo
+curl -X POST http://localhost:4000/api/v1/child-devices/register \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <tu-device-jwt>" \
+  -d '{
+    "device_id": "laptop-test-001",
+    "device_type": "laptop",
+    "owner_id": "<uuid-del-padre>",
+    "device_name": "Laptop de prueba"
+  }'
 
-# Staging logs
-npm run staging:logs
-
-# Stop staging
-npm run staging:stop
+# Debe responder: { "success": true, "device": {...} }
 ```
 
-> **Nota:** Para desarrollo local se recomienda ejecutar sin Docker para mayor velocidad y facilidad de depuración. Docker se mantiene para deployments en staging/producción.
+---
 
-## 🏗️ Architecture
-
-```
-Frontend (React + TypeScript, port 3000)
-    ↓
-Backend (Node.js + Express, port 3002)
-    ↓
-Rust Sidecar (Actix-web, port 8080)
-    ↓
-PostgreSQL (Local or Supabase)
-```
-
-## 📖 Development Modes
-
-### Local Development (Sin Docker)
-- **Uso:** Desarrollo diario
-- **Velocidad:** Rápido (sin overhead de contenedores)
-- **Depuración:** Fácil (acceso directo a procesos)
-- **Comando:** `npm run local:start`
-- **Documentación:** [docs/LOCAL_DEVELOPMENT_NO_DOCKER.md](docs/LOCAL_DEVELOPMENT_NO_DOCKER.md)
-
-### Staging/Production (Con Docker)
-- **Uso:** Testing en staging, producción
-- **Velocidad:** Más lento (overhead de contenedores)
-- **Consistencia:** Entorno aislado y reproducible
-- **Comando:** `npm run staging:deploy`
-- **Documentación:** Ver scripts en `scripts/deploy-staging.sh`
-
-## 📁 Project Structure
+## 📁 Estructura del Proyecto
 
 ```
-byebut-remix/
-├── landing-next/     # Frontend Next.js (React + SSR)
-├── server/           # Backend Node.js/Express API
-├── rust-sidecar/     # Rust sidecar for heavy computations
-├── device-agent/     # Python device agent for enforcement
-├── docs/             # Documentation (organized by category)
-├── migrations/       # Database migrations
-├── e2e/              # E2E tests (Playwright)
-└── ARCHITECTURE.md   # Architecture documentation
+landing-next/       → Next.js frontend (puerto 3000)
+  ├── src/app/      → App Router (Next 14)
+  ├── src/api/      → API routes
+  └── src/components/
+
+server/             → Express backend (puerto 4000)
+  ├── routes/       → API routes (devices, auth, payments)
+  ├── middleware/   → JWT validation, error handling
+  └── lib/          → Supabase client, logger, analytics
+
+rust-sidecar/       → WebSocket + telemetría (puerto 8080)
+  ├── src/websocket/ → Real-time communication
+  ├── src/esg/       → CO2 y ESG calculation
+  └── src/auth/      → JWT validation
+
+device-agent/       → Python agent (corre en dispositivo del niño)
+  ├── agent.py       → Heartbeat, comandos de control
+  └── localDatabase/ → SQLite para storage local
+
+supabase/
+  ├── migrations/    → SQL migrations (devices_unified)
+  └── functions/     → Edge functions (si se usan)
+
+docs/               → Documentación
+  └── _archive/      → Documentos históricos (no código)
+
+scripts/            → Utilities (hygiene, bootstrap, deploy)
+
+.kiro/              → Kiro AI configuration (steering, hooks)
 ```
 
-**⚠️ IMPORTANTE:** Todo el frontend vive en `landing-next/`. El directorio `src/` fue eliminado (React legacy). Ver [ARCHITECTURE.md](ARCHITECTURE.md) para detalles completos.
+---
 
-## 🔧 Services
+## 🗄️ Base de Datos
 
-- **Frontend**: Next.js 16 + React 19 + TypeScript + Tailwind CSS
-- **Backend**: Node.js + Express + Supabase Auth
-- **Sidecar**: Rust + Actix-web + Tokio
-- **Device Agent**: Python (Windows enforcement)
-- **Database**: PostgreSQL (Supabase)
-- **Storage**: Cloudflare R2
+### Tabla Principal: `devices_unified`
+
+Reemplaza las tablas legacy:
+- ❌ `devices` (deprecated)
+- ❌ `child_devices` (deprecated)
+- ❌ `smart_tv_devices` (deprecated)
+
+**Schema**:
+
+```sql
+devices_unified (
+  id UUID PRIMARY KEY,
+  device_id TEXT UNIQUE,           -- Identificador del agente
+  device_type TEXT,                -- laptop | tv | tablet | phone
+  owner_id UUID,                   -- auth.users (padre/madre)
+  child_profile_id UUID,           -- profiles (hijo asignado)
+  storage_mode TEXT,               -- local | cloud | hybrid
+  status TEXT,                     -- online | offline | locked
+  last_heartbeat TIMESTAMPTZ,
+  metadata JSONB,
+  created_at, updated_at
+)
+```
+
+**RLS habilitado**: cada usuario solo ve sus propios dispositivos.
+
+---
+
+## 🔐 Autenticación
+
+### Usuario (padre/madre)
+- **Supabase Auth** (JWT estándar)
+- Flujo: signup → email verification → login
+
+### Dispositivo (agente)
+- **JWT firmado** con `DEVICE_JWT_SECRET`
+- Payload: `{ device_id, owner_id, child_profile_id }`
+- Validado en Express y Rust WebSocket
+
+**No usar**: tokens hardcodeados como `user-123`.
+
+---
+
+## 🌍 Storage Modes
+
+| Modo      | Telemetría    | Supabase       | Uso                        |
+|-----------|---------------|----------------|----------------------------|
+| `local`   | Solo local    | Solo metadata  | Menores, privacidad máxima |
+| `cloud`   | Sube todo     | Full sync      | Familias que aceptan cloud |
+| `hybrid`  | Usuario elige | Sync selectivo | Default instituciones      |
+
+**No son tres bases de datos separadas**. Es un flag de preferencia del usuario.
+
+---
+
+## 📊 Stack Tecnológico
+
+- **Frontend**: Next.js 14, React, Tailwind CSS, shadcn/ui
+- **Backend**: Express, Supabase (Postgres + Auth + Storage + Realtime)
+- **Sidecar**: Rust (Tokio, Axum, WebSocket)
+- **Agent**: Python (heartbeat, control parental)
 - **Payments**: Mercado Pago
-- **Notifications**: SendGrid/AWS SES
+- **Analytics**: PostHog
+- **Caché**: Redis (opcional)
+- **Deploy**: Vercel (Next), Railway (Express + Rust), Supabase (DB)
 
-**📖 Arquitectura detallada:** Ver [ARCHITECTURE.md](ARCHITECTURE.md) para explicación completa de tecnologías y responsabilidades.
+---
 
-## 📝 Development Guidelines
+## 🎯 Features (MVP para 31/08/2026)
 
-- **Frontend:** Todo en `landing-next/` (Next.js 16). NO usar React puro.
-- **Backend:** Todo en `server/` (Node.js + Express).
-- **Arquitectura:** Ver [ARCHITECTURE.md](ARCHITECTURE.md) para reglas detalladas.
-- TypeScript strict mode habilitado
-- Seguir estilo de código existente
-- Escribir tests para nuevas features
-- **Desarrollo local sin Docker** para mayor velocidad
-- **Docker solo para staging/producción**
+### ✅ Funcionales
+- [x] Registro de dispositivos → `devices_unified`
+- [x] Heartbeat del agente Python
+- [x] RLS funcionando (isolation por usuario)
+- [x] Storage mode configurable (local/cloud/hybrid)
+- [x] WebSocket para comandos en tiempo real
+- [x] Dashboard de padres (ver dispositivos online)
 
-## 🤝 Development Team
+### 🚧 En desarrollo
+- [ ] Cálculo de CO2 real (Rust sidecar)
+- [ ] ESG score basado en hábitos
+- [ ] Integración Mercado Pago (payments)
 
-ByeBut is developed by an internal team. External contributions are not accepted.
+### ❌ Fuera de scope (post-31/08)
+- CarbonNFT + yield farming
+- Verra API integration
+- Quantum architecture
+- AI BERT para análisis de hábitos
+- 100% test coverage
 
-For partnership inquiries, contact: partnerships@byebut.com
+---
 
-## 📄 License
+## 🛠️ Development
 
-ByeBut Proprietary License - All Rights Reserved
+### Comandos útiles
 
-This software is the proprietary and confidential property of ByeBut.
-Unauthorized copying, distribution, modification, or use is strictly prohibited.
+```bash
+# Dev (todos los servicios)
+docker-compose up
 
-For licensing inquiries: licensing@byebut.com
+# Dev individual
+npm run dev                      # Next.js
+cd server && npm run dev         # Express
+cd rust-sidecar && cargo run     # Rust
+cd device-agent && python agent.py  # Python agent
+
+# Build
+npm run build                    # Next.js
+cd server && npm run build       # Express
+cd rust-sidecar && cargo build --release  # Rust
+
+# Linting
+npm run lint
+cd server && npm run lint
+
+# Tests
+npm test
+cd server && npm test
+cd rust-sidecar && cargo test
+
+# Hygiene (limpiar docs)
+.\scripts\hygiene.ps1 -DryRun    # Preview
+.\scripts\hygiene.ps1            # Execute
+```
+
+### Variables de entorno
+
+Ver `.env.example` para la lista completa. Mínimas para arrancar:
+
+```env
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGc...
+SUPABASE_SERVICE_ROLE_KEY=eyJhbGc...
+
+# Device JWT
+DEVICE_JWT_SECRET=tu-secret-de-256-bits
+
+# Redis (opcional)
+REDIS_URL=redis://localhost:6379
+
+# PostHog (opcional)
+NEXT_PUBLIC_POSTHOG_KEY=phc_xxx
+NEXT_PUBLIC_POSTHOG_HOST=https://eu.posthog.com
+```
+
+---
+
+## 🚢 Deploy
+
+### Vercel (Frontend)
+
+```bash
+vercel --prod
+# Configurar env vars en dashboard
+```
+
+### Railway (Backend)
+
+```bash
+railway up
+# Configurar env vars en proyecto Railway
+```
+
+### Supabase (Database)
+
+Ya configurado. Solo ejecutar migrations:
+
+```bash
+supabase db push
+```
+
+---
+
+## 📚 Documentación
+
+- **Para agentes AI**: lee `AGENTS.md` antes de tocar código
+- **Stack y arquitectura**: `docs/SOURCE_OF_TRUTH.md`
+- **Archive**: `docs/_archive/2026-08/` (reportes históricos)
+
+---
+
+## 🧹 Mantenimiento
+
+```bash
+# Limpiar documentación de la raíz
+.\scripts\hygiene.ps1
+
+# Backup de .env
+.\scripts\backup-env.ps1
+
+# Ver dispositivos offline
+psql $DATABASE_URL -c "SELECT * FROM mark_offline_devices(5);"
+```
+
+---
+
+## 📝 Licencia
+
+Propietario. No distribuir sin autorización.
+
+---
+
+## 🤝 Contribuir
+
+Proyecto cerrado. Solo equipo interno.
+
+---
+
+## 📧 Contacto
+
+- **Email**: [tu-email]
+- **Repo**: [url-del-repo]
+
+---
+
+_Última actualización: 2026-08-27_
