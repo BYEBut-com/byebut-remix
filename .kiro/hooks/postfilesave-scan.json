@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "PostFileSave Claim Scanner",
+      "trigger": "PostFileSave",
+      "description": "Escanea archivos guardados en busca de claims falsos: E2E completo, Ceibal, LocalFirst 100%, agent-prod. Alerta, no bloquea.",
+      "matcher": "(landing-next|README|docs/.*\\\\.md)",
+      "action": {
+        "type": "command",
+        "command": "python .kiro/harness/sensors/claim_scan.py",
+        "timeout": 5
+      }
+    }
+  ]
+}

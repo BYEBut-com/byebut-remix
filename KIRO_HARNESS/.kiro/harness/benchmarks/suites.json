@@ -1,0 +1,18 @@
+{
+  "suites": {
+    "smoke": ["smoke"],
+    "claims": ["smoke", "claims"],
+    "strict": ["smoke", "claims-strict", "harness"],
+    "web": ["smoke", "web"],
+    "agent": ["smoke", "agent"],
+    "all": ["smoke", "claims", "harness", "web", "agent"]
+  },
+  "notes": {
+    "smoke": "Contract activo + git + sensores presentes.",
+    "claims": "Inventario de claims sospechosas. No falla solo por existir hits.",
+    "claims-strict": "Falla si hay hits. Usar cuando el contract es de copy/landing.",
+    "harness": "session_start.py inyecta HARNESS CONTEXT.",
+    "web": "Skip si no hay package.json o npx.",
+    "agent": "Skip si no hay toolchain o no hay agent en el checkout."
+  }
+}

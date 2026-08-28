@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "post-save-sensor",
+      "description": "Trazas de archivos tocados + scan rapido de claims en landings",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "command",
+        "command": "python .kiro/harness/sensors/post_save_sensor.py"
+      }
+    }
+  ]
+}

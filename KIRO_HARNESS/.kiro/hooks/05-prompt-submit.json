@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "prompt-submit-trace",
+      "description": "Loguea el prompt (truncado) y recuerda al agente el contract activo",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "python .kiro/harness/sensors/prompt_submit.py"
+      }
+    }
+  ]
+}

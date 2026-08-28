@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "agent-stop-eval",
+      "description": "Al terminar un turno: cierra traza, chequea contract y corre smoke bench si hubo writes",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "python .kiro/harness/sensors/agent_stop_eval.py"
+      }
+    }
+  ]
+}
