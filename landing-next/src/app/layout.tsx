@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import "./globals.css";
 import { siteMetadata } from "@/lib/metadata";
 import { viewport } from "./viewport";
@@ -9,6 +10,22 @@ import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Web3ConditionalProvider } from "@/components/web3/Web3ConditionalProvider";
+import { InitAuthProvider } from "@/contexts/InitAuthProvider";
+
+// Optimizar fonts con next/font
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800'],
+  variable: '--font-plus-jakarta-sans',
+  display: 'swap',
+});
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
 export const metadata: Metadata = siteMetadata;
 export { viewport };
@@ -19,7 +36,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" suppressHydrationWarning className={`${plusJakartaSans.variable} ${inter.variable}`}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -31,18 +48,20 @@ export default function RootLayout({
         <meta name="keywords" content="control parental, bienestar digital, productividad empresarial, escuelas digitales" />
       </head>
       <body>
-        <ThemeProvider>
-          <ErrorBoundary>
-          <ReactQueryProvider>
-              <Web3ConditionalProvider>
-                <Analytics />
-                <SpeedInsights />
-                <VercelAnalytics />
-                {children}
-              </Web3ConditionalProvider>
-            </ReactQueryProvider>
-          </ErrorBoundary>
-        </ThemeProvider>
+        <InitAuthProvider>
+          <ThemeProvider>
+            <ErrorBoundary>
+            <ReactQueryProvider>
+                <Web3ConditionalProvider>
+                  <Analytics />
+                  <SpeedInsights />
+                  <VercelAnalytics />
+                  {children}
+                </Web3ConditionalProvider>
+              </ReactQueryProvider>
+            </ErrorBoundary>
+          </ThemeProvider>
+        </InitAuthProvider>
         <script
           dangerouslySetInnerHTML={{
             __html: `

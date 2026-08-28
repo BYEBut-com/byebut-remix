@@ -1,11 +1,49 @@
 import Link from 'next/link';
 import Logo from '@/components/brand/brand/Logo';
 
-export function FooterPremium() {
+type Segment = 'families' | 'schools' | 'enterprise';
+
+interface FooterPremiumProps {
+  segment?: Segment;
+}
+
+const SEGMENT_SECTIONS = {
+  families: {
+    label: 'Familias',
+    resources: [
+      { label: 'Guía de Padres', href: '/resources/parenting-guide' },
+      { label: 'Reportes de Progreso', href: '/resources/reports' },
+      { label: 'Comunidad de Padres', href: '/community' },
+      { label: 'FAQ Familias', href: '/faq/families' },
+    ],
+  },
+  schools: {
+    label: 'Escuelas',
+    resources: [
+      { label: 'Guía Docente', href: '/resources/teacher-guide' },
+      { label: 'Reportes Institucionales', href: '/resources/institutional-reports' },
+      { label: 'Integración LMS', href: '/integrations/lms' },
+      { label: 'FAQ Escuelas', href: '/faq/schools' },
+    ],
+  },
+  enterprise: {
+    label: 'Empresas',
+    resources: [
+      { label: 'Guía de Administradores', href: '/resources/admin-guide' },
+      { label: 'Reportes ESG', href: '/resources/esg-reports' },
+      { label: 'Integraciones', href: '/integrations' },
+      { label: 'FAQ Empresas', href: '/faq/enterprise' },
+    ],
+  },
+};
+
+export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
+  const segmentConfig = SEGMENT_SECTIONS[segment];
+  
   return (
     <footer className="bg-[#0D1117] text-white">
       {/* Main Footer Content */}
-      <div className="max-w-6xl mx-auto px-5 py-12">
+      <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12 py-12">
         <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-8 mb-8">
           {/* Brand */}
           <div className="lg:col-span-2">
@@ -63,25 +101,17 @@ export function FooterPremium() {
             </ul>
           </div>
 
-          {/* Recursos */}
+          {/* Sección Contextual por Segmento */}
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Recursos</h3>
+            <h3 className="text-lg font-semibold mb-4 text-white">{segmentConfig.label}</h3>
             <ul className="space-y-2">
-              <li>
-                <Link href="/about" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
-                  Sobre Nosotros
-                </Link>
-              </li>
-              <li>
-                <Link href="/contact" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
-                  Contacto
-                </Link>
-              </li>
-              <li>
-                <Link href="/blog" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
-                  Blog
-                </Link>
-              </li>
+              {segmentConfig.resources.map(({ label: resLabel, href: resHref }) => (
+                <li key={resHref}>
+                  <Link href={resHref} className="text-[#4B5563] hover:text-white transition-colors no-underline block">
+                    {resLabel}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 

@@ -8,8 +8,15 @@ import AuthModal from "@/components/auth/auth-modal";
 import { useAuthStore } from "@/contexts/auth-store";
 import { User, LogOut, Settings, CreditCard, Users, Key, ChevronDown } from "lucide-react";
 import Logo from "@/components/brand/brand/Logo";
+import { COLORS } from "@/lib/design-constants";
 
-export function Header() {
+type Segment = 'families' | 'schools' | 'enterprise';
+
+interface HeaderProps {
+  segment?: Segment;
+}
+
+export function Header({ segment = 'families' }: HeaderProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -18,6 +25,7 @@ export function Header() {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   
   const { isAuthenticated, user, logout } = useAuthStore();
+  const colors = COLORS[segment];
 
   const handleAuthClick = (mode: 'login' | 'register' = 'register') => {
     setAuthMode(mode);
@@ -47,27 +55,38 @@ export function Header() {
     { label: "Familias", href: "/families" },
     { label: "Escuelas", href: "/schools" },
     { label: "Empresas", href: "/enterprise" },
+    { label: "Smart TV", href: "/tv" },
+    { label: "Blog", href: "/blog" },
   ];
 
   return (
     <header className="bg-white/85 backdrop-blur-xl sticky top-0 z-50 border-b border-[#F3F4F6]/80 transition-all duration-300">
-      <div className="max-w-6xl mx-auto px-5 py-4 flex justify-between items-center">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
         {/* Logo */}
         <Link
           href="/"
-          className="no-underline"
+          className="no-underline flex-shrink-0 transition-transform duration-300 hover:scale-105"
           aria-label="ByeBut - Inicio"
         >
           <Logo variant="full" size={36} theme="default" />
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden md:flex gap-8 items-center" aria-label="Navegación principal">
+        <nav className="hidden lg:flex gap-6 items-center flex-1 ml-12" aria-label="Navegación principal">
           {navLinks.map(({ label, href }) => (
             <a
               key={href}
               href={href}
-              className="text-[#4B5563] font-medium no-underline text-sm hover:text-[#1A5F1A] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1A5F1A] rounded px-1 transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0"
+              style={{
+                '--hover-color': colors.text,
+              } as React.CSSProperties}
+              className="text-[#4B5563] font-medium no-underline text-sm transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 focus-visible:ring-2 focus-visible:ring-offset-2 rounded px-1"
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLElement).style.color = colors.text;
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLElement).style.color = '#4B5563';
+              }}
             >
               {label}
             </a>
@@ -77,9 +96,15 @@ export function Header() {
             <div className="relative">
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
+                style={{
+                  '--ring-color': colors.primary,
+                } as React.CSSProperties}
                 className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[#F3F4F6] transition-colors border-none bg-transparent cursor-pointer"
               >
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#1A5F1A] to-[#238636] flex items-center justify-center text-white font-semibold text-sm">
+                <div 
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                  style={{ backgroundColor: colors.primary }}
+                >
                   {user?.user_metadata?.displayName?.charAt(0).toUpperCase() || user?.email?.charAt(0).toUpperCase() || 'U'}
                 </div>
                 <span className="text-sm font-medium text-[#0D1117]">
@@ -141,6 +166,26 @@ export function Header() {
                   </Link>
                   
                   <div className="border-t border-[#F3F4F6] mt-2 pt-2">
+                    <Link
+                      href="/dashboard/nft"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-3 px-4 py-2 text-sm text-[#4B5563] hover:bg-[#F3F4F6] no-underline"
+                    >
+                      <span className="w-4 h-4 flex items-center justify-center">💎</span>
+                      Carbon NFT
+                    </Link>
+                    
+                    <Link
+                      href="/tv"
+                      onClick={() => setUserMenuOpen(false)}
+                      className="flex items-center gap-3 px-4 py-2 text-sm text-[#4B5563] hover:bg-[#F3F4F6] no-underline"
+                    >
+                      <span className="w-4 h-4 flex items-center justify-center">📺</span>
+                      Smart TV
+                    </Link>
+                  </div>
+                  
+                  <div className="border-t border-[#F3F4F6] mt-2 pt-2">
                     <button
                       onClick={handleLogout}
                       className="flex items-center gap-3 px-4 py-2 text-sm text-red-600 hover:bg-red-50 w-full text-left border-none bg-transparent cursor-pointer"
@@ -153,7 +198,13 @@ export function Header() {
               )}
             </div>
           ) : (
-            <Button size="sm" variant="glow" onClick={() => handleAuthClick('register')}>
+            <Button 
+              size="sm" 
+              variant="glow" 
+              style={{ backgroundColor: colors.button }}
+              className="text-white hover:opacity-90 transition-opacity"
+              onClick={() => handleAuthClick('register')}
+            >
               Probar Premium 30 Días
             </Button>
           )}
@@ -162,7 +213,7 @@ export function Header() {
         {/* Mobile menu button */}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="md:hidden flex flex-col justify-center items-center w-8 h-8 rounded-lg hover:bg-[#F3F4F6] transition-colors border-none bg-transparent cursor-pointer"
+          className="lg:hidden flex flex-col justify-center items-center w-8 h-8 rounded-lg hover:bg-[#F3F4F6] transition-colors border-none bg-transparent cursor-pointer"
           aria-label="Abrir menú"
           aria-expanded={isOpen}
         >
@@ -174,7 +225,7 @@ export function Header() {
 
       {/* Mobile Nav Drawer */}
       {isOpen && (
-        <nav className="md:hidden absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-[#F3F4F6] py-6 px-5 flex flex-col gap-4 shadow-lg animate-fade-in" aria-label="Navegación móvil">
+        <nav className="lg:hidden absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-[#F3F4F6] py-6 px-4 sm:px-6 flex flex-col gap-4 shadow-lg animate-fade-in" aria-label="Navegación móvil">
           {navLinks.map(({ label, href }) => (
             <a
               key={href}
@@ -185,7 +236,13 @@ export function Header() {
               {label}
             </a>
           ))}
-          <Button size="default" variant="glow" className="w-full mt-2" onClick={() => handleAuthClick('register')}>
+          <Button 
+            size="default" 
+            variant="glow" 
+            className="w-full mt-2 text-white hover:opacity-90 transition-opacity"
+            style={{ backgroundColor: colors.button }}
+            onClick={() => handleAuthClick('register')}
+          >
             Probar Premium 30 Días
           </Button>
         </nav>

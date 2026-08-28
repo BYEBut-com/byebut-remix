@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Header } from '@/components/sections/Header';
+import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { TrustBuilders } from '@/components/sections/TrustBuilders';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
@@ -10,11 +10,11 @@ export const dynamic = 'force-static';
 export default function EnterprisePage() {
   return (
     <main>
-      <Header />
+      <HeaderSegmentedTheme segment="enterprise" />
       
       {/* Hero Section */}
       <section className={`bg-gradient-to-br ${GRADIENTS.enterprise.hero} text-white ${SPACING.hero}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
               Bienestar Digital Empresarial
@@ -37,7 +37,7 @@ export default function EnterprisePage() {
 
       {/* Problem Section */}
       <section className={`${SPACING.section} bg-white`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               El Desafío de Productividad Digital Empresarial
@@ -84,7 +84,7 @@ export default function EnterprisePage() {
 
       {/* Solution Section */}
       <section className={`${SPACING.section} bg-gray-50`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               ByeBut: Plataforma de Bienestar Digital Empresarial
@@ -141,7 +141,7 @@ export default function EnterprisePage() {
 
       {/* Results Section */}
       <section className={`${SPACING.section} bg-white`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               Resultados Comprobados para Empresas
@@ -176,7 +176,7 @@ export default function EnterprisePage() {
 
       {/* Architecture Section */}
       <section className={`${SPACING.section} bg-gray-50`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               Arquitectura Híbrida Flexible
@@ -262,7 +262,7 @@ export default function EnterprisePage() {
 
       {/* Pricing Section */}
       <section className={`${SPACING.section} bg-gray-50`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               Precios Empresariales
@@ -422,7 +422,7 @@ export default function EnterprisePage() {
         </div>
       </section>
 
-      <FooterPremium />
+      <FooterPremium segment="enterprise" />
     </main>
   );
 }

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Header } from '@/components/sections/Header';
+import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { TrustBuilders } from '@/components/sections/TrustBuilders';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
@@ -10,11 +10,11 @@ export const dynamic = 'force-static';
 export default function FamiliesPage() {
   return (
     <main>
-      <Header />
+      <HeaderSegmentedTheme segment="families" />
       
       {/* Hero Section */}
       <section className={`bg-gradient-to-br ${GRADIENTS.families.hero} text-white ${SPACING.hero}`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
               Hábitos Digitales Saludables para Familias Felices
@@ -43,7 +43,7 @@ export default function FamiliesPage() {
 
       {/* Problem Section */}
       <section className={`${SPACING.section} bg-white`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               Cada Padre Enfrenta el Mismo Desafío Diario
@@ -90,7 +90,7 @@ export default function FamiliesPage() {
 
       {/* Solution Section */}
       <section className={`${SPACING.section} bg-gray-50`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               ByeBut: Bienestar Digital Enfocado en Familias
@@ -147,7 +147,7 @@ export default function FamiliesPage() {
 
       {/* Results Section */}
       <section className={`${SPACING.section} bg-white`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               Resultados Reales para Familias Reales
@@ -182,7 +182,7 @@ export default function FamiliesPage() {
 
       {/* Pricing Section */}
       <section className={`${SPACING.section} bg-gray-50`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
               Comienza con Premium 30 Días Gratis
@@ -366,7 +366,7 @@ export default function FamiliesPage() {
         </div>
       </section>
 
-      <FooterPremium />
+      <FooterPremium segment="families" />
     </main>
   );
 }

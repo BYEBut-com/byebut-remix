@@ -1,8 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&family=Inter:wght@300;400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 
 /* ── Sophisticated Wellness Color Palette ─────────────────────────────────── */
 :root {
+  /* Font Variables - Optimizadas con next/font */
+  --font-plus-jakarta-sans: var(--font-plus-jakarta-sans);
+  --font-inter: var(--font-inter);
+  
   /* Deep blacks */
   --color-deep-black: #0D1117;
   --color-charcoal: #161B22;
@@ -125,7 +128,7 @@
   }
 
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
       'Helvetica Neue', Arial, sans-serif;
     color: #111827;
     /* Off-white cálido — elimina el blanco puro que encandila */
@@ -146,7 +149,7 @@
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-plus-jakarta-sans), var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 700;
     line-height: 1.25;
     letter-spacing: -0.025em;
