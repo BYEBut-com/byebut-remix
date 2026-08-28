@@ -207,3 +207,40 @@ go-backend/*.exe
 
 # Temporary migration scripts
 scripts/apply-carbon-migration-pg.cjs
+
+# Sensitive credential documentation (NEVER commit)
+docs/CREDENCIALES_RESUMEN.md
+CREDENCIALES*.md
+**/CREDENCIALES*.md
+
+# Archive directory (documentation moved from root)
+docs/_archive/
+
+# Environment backups (created by hygiene script)
+backups/env/
+
+# Markdown documentation in root (should be in docs/)
+/*.md
+!README.md
+!AGENTS.md
+!LICENSE.md
+
+# Deprecated migrations (use single master migration instead)
+supabase/migrations.DEPRECATED/
+
+# Blackbox temporary files
+.blackbox/tmp/
+
+# ============================================================================
+# KIRO HARNESS — Trace y sessions (gitignored, memoria local)
+# ============================================================================
+
+# Session logs (JSONL, puede tener tokens/context)
+.kiro/trace/sessions/
+.kiro/trace/tmp/
+
+# Active contract es versionable, pero si tiene secrets se debe excluir manualmente
+# .kiro/trace/contracts/ACTIVE.md  # Descomenta si contiene datos sensibles
+
+# Python agent state
+device-agent/agent_state.json
