@@ -90,8 +90,8 @@ export async function verifyDeviceSignature(
     if (!publicKey) {
       // Fetch from database
       const { data: device, error } = await supabase
-        .from('devices')
-        .select('public_key')
+        .from('devices_unified')
+        .select('metadata')
         .eq('id', deviceId)
         .single();
 
@@ -104,7 +104,7 @@ export async function verifyDeviceSignature(
         return;
       }
 
-      publicKey = device.public_key as string | null;
+      publicKey = device.metadata?.public_key as string | null;
       if (!publicKey) {
         console.error(`[Ed25519] ❌ Device ${deviceId} has no public key`);
         res.status(404).json({

@@ -46,6 +46,8 @@ const DEFAULT_TTL_SECONDS = 60;
 const MAX_TTL_SECONDS = 90;
 const MIN_TTL_SECONDS = 45;
 
+
+
 /**
  * Generate a cryptographically secure random token
  */
@@ -104,7 +106,12 @@ export async function issueUnlockToken(
     });
 
   if (error) {
-    logger.error('[UnlockTokenService] Failed to issue token', error, { deviceId });
+    logger.error('[UnlockTokenService] Failed to issue token', {
+      error,
+      errorCode: (error as any).code,
+      errorMessage: (error as any).message,
+      errorDetails: process.env.NODE_ENV !== 'production' ? (error as any).details : undefined,
+    }, { deviceId });
     throw new Error('Failed to issue unlock token');
   }
 
@@ -281,7 +288,8 @@ export async function processHeartbeat(
     .single();
 
   // If no token exists or token doesn't match, issue a new one
-  if (error || !existingToken || existingToken.token_hash !== currentTokenHash) {
+  const storedHash = (!error && existingToken) ? existingToken.token_hash : null;
+  if (!storedHash || storedHash !== currentTokenHash) {
     logger.info('[UnlockTokenService] Issuing new token on heartbeat', { deviceId });
     
     try {
@@ -305,16 +313,22 @@ export async function processHeartbeat(
 
   // Check if existing token is expired
   const now = new Date();
-  const expiresAt = new Date(existingToken.expires_at);
-  
-  if (now > expiresAt) {
+  let tokenExpired = false;
+  if (!error && existingToken) {
+    const expiresAt = new Date(existingToken.expires_at);
+    tokenExpired = now > expiresAt;
+  }
+
+  if (tokenExpired) {
     logger.info('[UnlockTokenService] Existing token expired, issuing new one', { deviceId });
     
     // Delete expired token
-    await supabaseAdmin
-      .from('device_unlock_tokens')
-      .delete()
-      .eq('id', existingToken.id);
+    if (!error && existingToken) {
+      await supabaseAdmin
+        .from('device_unlock_tokens')
+        .delete()
+        .eq('id', existingToken.id);
+    }
     
     // Issue new token
     try {
@@ -336,11 +350,13 @@ export async function processHeartbeat(
     }
   }
 
-  // Update last heartbeat timestamp
-  await supabaseAdmin
-    .from('device_unlock_tokens')
-    .update({ last_heartbeat_at: new Date().toISOString() })
-    .eq('id', existingToken.id);
+  // Update last heartbeat timestamp (only if Supabase record exists)
+  if (!error && existingToken) {
+    await supabaseAdmin
+      .from('device_unlock_tokens')
+      .update({ last_heartbeat_at: new Date().toISOString() })
+      .eq('id', existingToken.id);
+  }
 
   // Renew token (issue new one) to maintain short TTL
   logger.debug('[UnlockTokenService] Renewing token on heartbeat', { deviceId });
@@ -358,12 +374,9 @@ export async function processHeartbeat(
   } catch (err) {
     logger.error('[UnlockTokenService] Failed to renew token on heartbeat', err, { deviceId });
     
-    // If renewal fails, allow existing token if still valid
     return {
-      status: 'allowed',
-      token: undefined, // Don't return new token
-      expires_at: existingToken.expires_at,
-      last_heartbeat_at: new Date().toISOString(),
+      status: 'locked',
+      reason: 'Failed to renew token',
     };
   }
 }

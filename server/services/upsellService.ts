@@ -320,9 +320,9 @@ async function evaluateTrigger(
 async function getUserDeviceCount(userId: string): Promise<number> {
   try {
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('id')
-      .eq('user_id', userId);
+      .eq('owner_id', userId);
 
     if (error) return 0;
     return data?.length || 0;

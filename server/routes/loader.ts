@@ -13,7 +13,8 @@ import co2Routes from './co2.js';
 import carbonRoutes from './carbon.js';
 import agentRoutes from './agent.js';
 import organizationRoutes from './organizations.js';
-import deviceRoutes from './devices.js';
+// import deviceRoutes from './devices.js'; // UNUSED - use devicesUnifiedRoutes instead
+import devicesUnifiedRoutes from './devices-unified.js';
 import challengeRoutes from './challenges.js';
 import sponsoredChallengesRoutes from './sponsoredChallenges.js';
 import habitRoutes from './habits.js';
@@ -99,7 +100,7 @@ export function loadRoutes(app: Express) {
 
   // 2. Devices & Agent
   apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
-  apiV1Router.use('/devices', deviceRoutes);
+  apiV1Router.use('/devices', devicesUnifiedRoutes);
   apiV1Router.use('/smart-tv', smartTvRoutes);
   apiV1Router.use('/child-devices', childDevicesRoutes);
   apiV1Router.use('/device-updates', deviceUpdatesRoutes);

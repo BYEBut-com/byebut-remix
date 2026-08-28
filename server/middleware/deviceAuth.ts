@@ -8,9 +8,12 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const DEVICE_JWT_SECRET = process.env['DEVICE_JWT_SECRET'] || process.env['JWT_SECRET'];
+const DEVICE_JWT_SECRET = process.env['DEVICE_JWT_SECRET'];
 if (!DEVICE_JWT_SECRET) {
-  throw new Error('DEVICE_JWT_SECRET environment variable is required');
+  throw new Error(
+    'DEVICE_JWT_SECRET environment variable is required and must be different from JWT_SECRET. ' +
+    'Generate with: openssl rand -base64 48'
+  );
 }
 
 export interface DeviceTokenPayload {

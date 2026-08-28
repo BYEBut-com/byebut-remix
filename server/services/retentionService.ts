@@ -397,9 +397,9 @@ async function calculateSupportTickets(userId: string): Promise<number> {
 async function calculateUsageDecline(userId: string): Promise<number> {
   try {
     const { data: devices } = await supabaseAdmin
-      .from('devices')
-      .select('last_active')
-      .eq('user_id', userId);
+      .from('devices_unified')
+      .select('last_heartbeat')
+      .eq('owner_id', userId);
 
     if (!devices || devices.length === 0) return 50; // No devices = medium risk
 

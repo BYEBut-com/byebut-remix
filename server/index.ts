@@ -389,6 +389,46 @@ process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 // Initialize database pool and start server
 async function startServer() {
   try {
+    // ─── Redis Health Check (FAIL-FAST) ──────────────────────────────────────
+    // Per P0-5: Redis is REQUIRED for production. Fail fast if unavailable.
+    const redisHealthAtStartup = await checkRedisHealth();
+    
+    if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true') {
+      // Production or explicitly required: Redis MUST be available
+      if (redisHealthAtStartup.status !== 'healthy') {
+        logger.error('🚨 CRITICAL: Redis health check failed at startup', {
+          status: redisHealthAtStartup.status,
+          message: redisHealthAtStartup.message,
+          configured: redisHealthAtStartup.configured,
+          environment: process.env.NODE_ENV,
+        });
+        logger.error('❌ Redis is REQUIRED for this environment. Cannot proceed without a healthy Redis connection.');
+        logger.error('   Environment: ' + process.env.NODE_ENV);
+        logger.error('   REDIS_URL: ' + (process.env.REDIS_URL ? '✓ set' : '✗ not set'));
+        process.exit(1);
+      }
+      logger.info('✅ Redis health check passed at startup', {
+        status: redisHealthAtStartup.status,
+        latencyMs: redisHealthAtStartup.latencyMs,
+      });
+    } else {
+      // Development: Redis is optional but log status
+      if (redisHealthAtStartup.status === 'healthy') {
+        logger.info('✅ Redis is healthy and ready for use', {
+          latencyMs: redisHealthAtStartup.latencyMs,
+        });
+      } else if (redisHealthAtStartup.configured) {
+        logger.warn('⚠️  Redis is configured but not healthy. System will work without caching.', {
+          status: redisHealthAtStartup.status,
+          message: redisHealthAtStartup.message,
+        });
+      } else {
+        logger.info('ℹ️  Redis is not configured. System will work without caching.', {
+          message: redisHealthAtStartup.message,
+        });
+      }
+    }
+
     try {
       await initializePool();
     } catch (dbError) {

@@ -56,10 +56,10 @@ router.get('/export', async (req: Request, res: Response) => {
         .eq('id', userId)
         .single(),
       supabaseAdmin
-        .from('devices')
+        .from('devices_unified')
         .select('*')
         .eq('owner_id', userId)
-        .order('registered_at', { ascending: false }),
+        .order('created_at', { ascending: false }),
       supabaseAdmin
         .from('subscriptions')
         .select('*')

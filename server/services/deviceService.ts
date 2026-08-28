@@ -124,7 +124,15 @@ export class DeviceService {
    */
   async listDevices(userId: string) {
     const devices = await deviceRepository.findByOwnerId(userId);
-    return { devices };
+    
+    // Transform to API response format
+    const mapped = devices.map((d) => ({
+      name: d.device_name,
+      platform: d.device_type,
+      last_heartbeat_at: d.last_heartbeat,
+    }));
+    
+    return { devices: mapped };
   }
 
   /**

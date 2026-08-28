@@ -71,7 +71,7 @@ router.post(
     try {
       // Verify device ownership
       const { data: device } = await supabaseAdmin
-        .from('devices')
+        .from('devices_unified')
         .select('id')
         .eq('id', deviceId)
         .eq('owner_id', userId)
@@ -261,7 +261,7 @@ router.post(
     try {
       // Verify device ownership
       const { data: device } = await supabaseAdmin
-        .from('devices')
+        .from('devices_unified')
         .select('id')
         .eq('id', deviceId)
         .eq('owner_id', userId)
@@ -401,7 +401,7 @@ router.get(
     try {
       // Verify device ownership
       const { data: device } = await supabaseAdmin
-        .from('devices')
+        .from('devices_unified')
         .select('id')
         .eq('id', deviceId)
         .eq('owner_id', userId)

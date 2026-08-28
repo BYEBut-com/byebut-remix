@@ -311,13 +311,15 @@ router.post(
 
     // Update device last_seen_at and status
     const { data: device, error: updateError } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .update({
-        last_seen_at: new Date().toISOString(),
-        battery_level: batteryLevel !== undefined ? batteryLevel : null,
-        network_status: networkStatus || null,
-        app_version: appVersion || null,
-        is_online: true,
+        last_heartbeat: new Date().toISOString(),
+        metadata: {
+          battery_level: batteryLevel !== undefined ? batteryLevel : null,
+          network_status: networkStatus || null,
+          app_version: appVersion || null,
+        },
+        status: 'online',
       })
       .eq('id', id)
       .select()
@@ -368,16 +370,17 @@ router.post(
 
     // Update device with detailed status
     const { data: device, error: updateError } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .update({
-        status: status,
-        last_seen_at: new Date().toISOString(),
-        battery_level: batteryLevel !== undefined ? batteryLevel : null,
-        network_status: networkStatus || null,
-        app_version: appVersion || null,
-        uptime: uptime || null,
-        memory_usage: memoryUsage || null,
-        is_online: status === 'active',
+        status: status === 'active' ? 'online' : 'offline',
+        last_heartbeat: new Date().toISOString(),
+        metadata: {
+          battery_level: batteryLevel !== undefined ? batteryLevel : null,
+          network_status: networkStatus || null,
+          app_version: appVersion || null,
+          uptime: uptime || null,
+          memory_usage: memoryUsage || null,
+        },
       })
       .eq('id', id)
       .select()
@@ -418,7 +421,7 @@ router.post(
 
     // Verify device ownership
     const { data: device, error: deviceError } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('*')
       .eq('id', id)
       .eq('owner_id', userId)
@@ -474,7 +477,7 @@ router.get(
 
     // Verify device ownership
     const { data: device, error: deviceError } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('id')
       .eq('id', id)
       .eq('owner_id', userId)

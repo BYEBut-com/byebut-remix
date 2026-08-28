@@ -399,7 +399,7 @@ export async function getRealTimeMetrics(organizationId: string): Promise<RealTi
 
     // Get total devices
     const { count: totalDevices } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('*', { count: 'exact', head: true })
       .eq('organization_id', organizationId);
 

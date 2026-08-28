@@ -13,13 +13,16 @@ export interface Device {
   owner_id: string;
   device_id: string;
   device_name: string | null;
-  device_type: 'android' | 'ios' | 'web' | 'desktop';
-  last_seen_at: Date | null;
-  ip_address: string | null;
-  user_agent: string | null;
-  registered_at: Date;
-  is_active: boolean;
-  enforcement_status: 'unlocked' | 'locked' | 'pending';
+  device_type: string;
+  last_heartbeat: string | null;
+  last_ip_address: string | null;
+  status: string;
+  storage_mode: string;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+  agent_version?: string | null;
+  os_info?: string | null;
 }
 
 export interface CreateDeviceInput {
@@ -43,7 +46,7 @@ export class DeviceRepository {
    */
   async findById(id: string): Promise<Device> {
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('*')
       .eq('id', id)
       .single();
@@ -60,7 +63,7 @@ export class DeviceRepository {
    */
   async findByDeviceId(deviceId: string): Promise<Device | null> {
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('*')
       .eq('device_id', deviceId)
       .single();
@@ -74,10 +77,10 @@ export class DeviceRepository {
    */
   async findByOwnerId(ownerId: string): Promise<Device[]> {
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('*')
       .eq('owner_id', ownerId)
-      .order('registered_at', { ascending: false });
+      .order('created_at', { ascending: false });
 
     if (error) throw error;
     return (data || []) as Device[];
@@ -94,19 +97,19 @@ export class DeviceRepository {
     }
 
     const deviceName = input.device_name ?? `Device ${input.device_id.slice(0, 8)}`;
-    const deviceType = input.device_type ?? 'web';
+    const deviceType = input.device_type ?? 'other';
 
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .insert({
         owner_id: input.owner_id,
         device_id: input.device_id,
         device_name: deviceName,
         device_type: deviceType,
-        registered_at: new Date().toISOString(),
-        is_active: true,
-        enforcement_status: 'unlocked',
-        last_seen_at: new Date().toISOString(),
+        status: 'online',
+        storage_mode: 'local',
+        metadata: {},
+        last_heartbeat: new Date().toISOString(),
       })
       .select()
       .single();
@@ -126,16 +129,16 @@ export class DeviceRepository {
     
     if (input.device_name !== undefined) updates.device_name = input.device_name;
     if (input.device_type !== undefined) updates.device_type = input.device_type;
-    if (input.is_active !== undefined) updates.is_active = input.is_active;
-    if (input.enforcement_status !== undefined) updates.enforcement_status = input.enforcement_status;
-    updates.last_seen_at = input.last_seen_at || new Date().toISOString();
+    if (input.is_active !== undefined) updates.status = input.is_active ? 'online' : 'offline';
+    if (input.enforcement_status !== undefined) updates.metadata = { enforcement_status: input.enforcement_status };
+    updates.last_heartbeat = new Date().toISOString();
 
     if (Object.keys(updates).length === 0) {
       return this.findById(id);
     }
 
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .update(updates)
       .eq('id', id)
       .select()
@@ -187,12 +190,12 @@ export class DeviceRepository {
   }
 
   /**
-   * Delete device (soft delete by setting is_active to false)
+   * Delete device (soft delete by setting status to offline)
    */
   async delete(id: string): Promise<void> {
     const { error } = await supabaseAdmin
-      .from('devices')
-      .update({ is_active: false })
+      .from('devices_unified')
+      .update({ status: 'suspended' })
       .eq('id', id);
 
     if (error) {
@@ -205,7 +208,7 @@ export class DeviceRepository {
    */
   async isOwnedByUser(deviceId: string, userId: string): Promise<boolean> {
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('id')
       .eq('id', deviceId)
       .eq('owner_id', userId)
@@ -220,11 +223,11 @@ export class DeviceRepository {
    */
   async findActiveByOwnerId(ownerId: string): Promise<Device[]> {
     const { data, error } = await supabaseAdmin
-      .from('devices')
+      .from('devices_unified')
       .select('*')
       .eq('owner_id', ownerId)
-      .eq('is_active', true)
-      .order('registered_at', { ascending: false });
+      .neq('status', 'suspended')
+      .order('created_at', { ascending: false });
 
     if (error) throw error;
     return (data || []) as Device[];
@@ -235,8 +238,8 @@ export class DeviceRepository {
    */
   async updateLastSeen(deviceId: string): Promise<void> {
     await supabaseAdmin
-      .from('devices')
-      .update({ last_seen_at: new Date().toISOString() })
+      .from('devices_unified')
+      .update({ last_heartbeat: new Date().toISOString() })
       .eq('device_id', deviceId);
   }
 
@@ -245,8 +248,8 @@ export class DeviceRepository {
    */
   async updateEnforcementStatus(deviceId: string, status: 'unlocked' | 'locked' | 'pending'): Promise<void> {
     await supabaseAdmin
-      .from('devices')
-      .update({ enforcement_status: status })
+      .from('devices_unified')
+      .update({ metadata: { enforcement_status: status } })
       .eq('device_id', deviceId);
   }
 
@@ -255,13 +258,13 @@ export class DeviceRepository {
    */
   async getEnforcementStatusByDeviceId(deviceId: string): Promise<'unlocked' | 'locked' | 'pending' | null> {
     const { data, error } = await supabaseAdmin
-      .from('devices')
-      .select('enforcement_status')
+      .from('devices_unified')
+      .select('metadata')
       .eq('device_id', deviceId)
       .single();
 
     if (error) return null;
-    return data?.enforcement_status as 'unlocked' | 'locked' | 'pending';
+    return data?.metadata?.enforcement_status as 'unlocked' | 'locked' | 'pending' || null;
   }
 }
 

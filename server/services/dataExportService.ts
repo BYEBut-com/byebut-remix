@@ -316,9 +316,9 @@ async function fetchProfileData(userId: string): Promise<any> {
 
 async function fetchDevicesData(userId: string): Promise<any[]> {
   const { data, error } = await supabase
-    .from('devices')
+    .from('devices_unified')
     .select('*')
-    .eq('user_id', userId);
+    .eq('owner_id', userId);
 
   if (error) throw error;
   return data || [];
