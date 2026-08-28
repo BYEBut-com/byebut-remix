@@ -1,20 +1,62 @@
 import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
 import path from 'path';
 
 export default defineConfig({
+  plugins: [react()],
   test: {
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
+    css: true,
+    // Excluir explícitamente node_modules y otros directorios
+    exclude: [
+      'node_modules/**',
+      'dist/**',
+      '.next/**',
+      'out/**',
+      'e2e/**',
+      '**/*.config.ts',
+    ],
+    // Incluir solo los tests de tu código fuente
+    include: [
+      'src/**/*.{test,spec}.{ts,tsx,js,jsx}',
+      'tests/**/*.{test,spec}.{ts,tsx,js,jsx}',
+      '__tests__/**/*.{test,spec}.{ts,tsx,js,jsx}',
+    ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      exclude: [
-        'node_modules/',
-        'e2e/',
-        '**/*.config.ts',
-        '**/*.spec.ts',
+      reportsDirectory: './coverage',
+      // Rutas críticas del frontend: componentes, hooks, lib, contexts
+      include: [
+        'src/components/**/*.{ts,tsx}',
+        'src/hooks/**/*.{ts,tsx}',
+        'src/lib/**/*.{ts,tsx}',
+        'src/contexts/**/*.{ts,tsx}',
+        'src/app/**/*.{ts,tsx}',
       ],
+      exclude: [
+        'node_modules/**',
+        '**/*.d.ts',
+        '**/*.config.*',
+        '**/*.test.ts',
+        '**/*.test.tsx',
+        '**/*.spec.ts',
+        '**/*.spec.tsx',
+        'e2e/**',
+        'src/app/**/layout.tsx',
+        'src/app/**/error.tsx',
+        'src/app/**/loading.tsx',
+        'src/app/**/not-found.tsx',
+      ],
+      // Umbral mínimo: 60% en rutas críticas (frontend)
+      thresholds: {
+        lines: 60,
+        functions: 55,
+        branches: 50,
+        statements: 60,
+      },
     },
   },
   resolve: {
