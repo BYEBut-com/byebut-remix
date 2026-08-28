@@ -501,6 +501,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
