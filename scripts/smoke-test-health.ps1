@@ -32,17 +32,17 @@ function Test-Endpoint {
         $statusCode = 200
         
         if ($statusCode -eq $ExpectedStatus) {
-            Write-Host "✓ PASSED (HTTP $statusCode)" -ForegroundColor Green
+            Write-Host "OK PASSED (HTTP $statusCode)" -ForegroundColor Green
             Write-Host "  Response: $($response | ConvertTo-Json -Compress)" -ForegroundColor Gray
             $script:TestsPassed++
         } else {
-            Write-Host "✗ FAILED (HTTP $statusCode, expected $ExpectedStatus)" -ForegroundColor Red
+            Write-Host "X FAILED (HTTP $statusCode, expected $ExpectedStatus)" -ForegroundColor Red
             Write-Host "  Response: $($response | ConvertTo-Json -Compress)" -ForegroundColor Gray
             $script:TestsFailed++
         }
     } catch {
         $statusCode = $_.Exception.Response.StatusCode.value__
-        Write-Host "✗ FAILED (HTTP $statusCode, expected $ExpectedStatus)" -ForegroundColor Red
+        Write-Host "X FAILED (HTTP $statusCode, expected $ExpectedStatus)" -ForegroundColor Red
         Write-Host "  Error: $($_.Exception.Message)" -ForegroundColor Gray
         $script:TestsFailed++
     }
@@ -68,17 +68,17 @@ function Test-EndpointJson {
         if ($ExpectedValue) {
             $actualValue = ($response | Select-Object -ExpandProperty $ExpectedField) -as [string]
             if ($actualValue -eq $ExpectedValue) {
-                Write-Host "✓ PASSED (HTTP $statusCode)" -ForegroundColor Green
-                Write-Host "  $ExpectedField: $actualValue" -ForegroundColor Gray
+                Write-Host "OK PASSED (HTTP $statusCode)" -ForegroundColor Green
+                Write-Host "  $ExpectedField`: $actualValue" -ForegroundColor Gray
                 $script:TestsPassed++
             } else {
                 Write-Host "⚠ DEGRADED (HTTP $statusCode)" -ForegroundColor Yellow
-                Write-Host "  Expected $ExpectedField: $ExpectedValue, got: $actualValue" -ForegroundColor Gray
+                Write-Host "  Expected $ExpectedField`: $ExpectedValue, got: $actualValue" -ForegroundColor Gray
                 Write-Host "  Response: $($response | ConvertTo-Json -Compress)" -ForegroundColor Gray
                 $script:TestsPassed++ # Still count as passed since it's responding
             }
         } else {
-            Write-Host "✓ PASSED (HTTP $statusCode)" -ForegroundColor Green
+            Write-Host "OK PASSED (HTTP $statusCode)" -ForegroundColor Green
             Write-Host "  Response: $($response | ConvertTo-Json -Compress)" -ForegroundColor Gray
             $script:TestsPassed++
         }
@@ -90,7 +90,7 @@ function Test-EndpointJson {
             Write-Host "  Error: $($_.Exception.Message)" -ForegroundColor Gray
             $script:TestsPassed++ # Still count as passed since it's responding
         } else {
-            Write-Host "✗ FAILED (HTTP $statusCode)" -ForegroundColor Red
+            Write-Host "X FAILED (HTTP $statusCode)" -ForegroundColor Red
             Write-Host "  Error: $($_.Exception.Message)" -ForegroundColor Gray
             $script:TestsFailed++
         }
