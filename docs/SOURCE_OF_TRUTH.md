@@ -1,0 +1,149 @@
+# BYEBUT — SOURCE OF TRUTH
+
+**Stack y arquitectura real del proyecto.**
+
+## 🏗️ Arquitectura
+
+### Frontend
+- **Next.js 14** (`landing-next/`)
+- Puerto: `3000` (dev)
+- Rutas API: `/api/*` (Next API routes + proxy a Express)
+
+### Backend Principal
+- **Express** (`server/`)
+- Puerto: `4000` (dev)
+- Responsable de: auth, devices CRUD, payments (Mercado Pago), storage mode
+
+### Sidecar de Telemetría
+- **Rust** (`rust-sidecar/`)
+- Puerto WS: `8080`
+- Responsable de: WebSocket real-time, heartbeat, CO2/ESG calculation, XP
+
+### Backend Opcional
+- **Go** (`go-backend/`)
+- Puerto: `5001`
+- Estado: no crítico para demo del 31. Si se levanta, debe fallar si no hay DB (no mock).
+
+### Agente de Dispositivo
+- **Python** (`device-agent/`)
+- Corre en la laptop/TV del niño
+- Envía heartbeat, recibe comandos de control parental
+
+## 🗄️ Base de datos
+
+### Supabase (Postgres + Auth + Storage + Realtime)
+
+**Tabla principal**: `devices_unified`
+
+```sql
+CREATE TABLE devices_unified (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  device_id TEXT UNIQUE NOT NULL,
+  device_type TEXT NOT NULL CHECK (device_type IN ('laptop', 'tv', 'tablet', 'phone')),
+  owner_id UUID NOT NULL REFERENCES auth.users(id),
+  child_profile_id UUID REFERENCES profiles(id),
+  device_name TEXT,
+  storage_mode TEXT DEFAULT 'local' CHECK (storage_mode IN ('local', 'cloud', 'hybrid')),
+  last_heartbeat TIMESTAMPTZ,
+  status TEXT DEFAULT 'offline' CHECK (status IN ('online', 'offline', 'locked')),
+  metadata JSONB DEFAULT '{}',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- RLS
+ALTER TABLE devices_unified ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users see only their devices"
+  ON devices_unified FOR SELECT
+  USING (auth.uid() = owner_id);
+
+CREATE POLICY "Users insert only their devices"
+  ON devices_unified FOR INSERT
+  WITH CHECK (auth.uid() = owner_id);
+```
+
+**Tablas deprecadas** (NO usar):
+- `devices`
+- `child_devices`
+- `smart_tv_devices`
+
+### Redis (opcional, caché de sesiones)
+- Host: configurado en `.env`
+- Si no está disponible: el sistema debe arrancar igual (sin caché)
+
+## 🔐 Autenticación
+
+### Usuario (padre/madre)
+- Supabase Auth (`auth.users`)
+- JWT estándar de Supabase
+
+### Dispositivo (agente Python/Rust)
+- JWT firmado con `DEVICE_JWT_SECRET`
+- Payload: `{ device_id, owner_id, child_profile_id? }`
+- Validado en Express y Rust WS
+
+**NO usar**: `user-123` hardcodeado, bypass en `handler.rs`
+
+## 🌍 Storage Modes (local/cloud/hybrid)
+
+No son tres bases de datos separadas. Es una **preferencia del usuario**:
+
+| Modo      | Telemetría    | Supabase       | Uso principal               |
+|-----------|---------------|----------------|-----------------------------|
+| `local`   | Solo local    | Solo metadata  | Menores, privacidad máxima  |
+| `cloud`   | Sube todo     | Full sync      | Familias que aceptan cloud  |
+| `hybrid`  | Usuario elige | Sync selectivo | Default para instituciones  |
+
+**Implementación**:
+- Flag `storage_mode` en `devices_unified`
+- `syncEngine` en el agente decide qué sube
+- Para instituciones (Ceibal/gob): mismo código, `SUPABASE_URL` apunta a instancia self-host
+
+## 📊 Telemetría y ESG
+
+### Calculado en Rust (`rust-sidecar/src/esg/`)
+- CO2 basado en tiempo de uso + consumo del dispositivo
+- ESG score: CO2 + hábitos digitales
+- **NO usar**: números hardcodeados (500 kg, 78.5), `Math.random()`
+
+### Almacenado en
+- `telemetry_events` (Supabase) si `storage_mode != 'local'`
+- `localDatabase` (SQLite en el dispositivo) si `storage_mode == 'local'`
+
+## 🐳 Docker & Deploy
+
+### Dev local
+```bash
+docker-compose up
+# Levanta: Postgres, Redis, Next, Express, Rust
+```
+
+### Producción
+- **Vercel**: Next.js frontend + API routes (serverless)
+- **Railway**: Express + Rust (contenedores)
+- **Supabase**: Postgres + Auth (managed)
+
+**NO deployar hasta que un flujo funcione end-to-end en dev.**
+
+## 📦 Dependencias críticas
+
+- `@supabase/supabase-js` (client)
+- `express`, `zod` (backend)
+- `tokio`, `axum`, `jsonwebtoken` (Rust)
+- `posthog-node` (analytics) — **un solo client**, no dos hosts
+
+## 🚧 Features fuera del scope del 31
+
+- CarbonNFT + yield farming
+- Verra API real
+- Quantum architecture
+- AI BERT para hábitos
+- 100% de endpoints testeados
+- CI completo con Playwright
+
+**Se marcan "no ship" o se apagan. Post-entrega.**
+
+---
+
+_Última actualización: 2026-08-27_
