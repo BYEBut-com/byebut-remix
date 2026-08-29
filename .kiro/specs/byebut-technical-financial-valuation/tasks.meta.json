@@ -1,0 +1,1178 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Crear estructura de directorios del proyecto": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976761484
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976788755
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977186468
+      }
+    ],
+    "1.2 Configurar TypeScript (tsconfig.json)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976761583
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976789163
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977186746
+      }
+    ],
+    "1.3 Instalar dependencias principales": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976761735
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976789543
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977187002
+      }
+    ],
+    "1.4 Configurar ESLint y Prettier": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976761844
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976789857
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977187466
+      }
+    ],
+    "1.5 Configurar vitest (vitest.config.ts)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976761943
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976790292
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977187733
+      }
+    ],
+    "1.6 Crear package.json scripts": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762082
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977188222
+      }
+    ],
+    "1.7 Crear .gitignore y .env.example": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762197
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977188622
+      }
+    ],
+    "2.1 Definir tipos TypeScript para Scanner": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762297
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977195737
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977438357
+      }
+    ],
+    "2.2 Implementar Scanner de Workspace (módulo principal)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762396
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977444291
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977839901
+      }
+    ],
+    "2.3 Implementar detección de módulos principales": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762500
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978075960
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978322479
+      }
+    ],
+    "2.4 Implementar filtrado de exclusiones configurable": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762593
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977445705
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977840119
+      }
+    ],
+    "3.1 Definir tipos TypeScript para Analizador": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762682
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977196105
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977438789
+      }
+    ],
+    "3.2 Implementar contador de SLOC (Lines of Code)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762777
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977444667
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977840502
+      }
+    ],
+    "3.3 Implementar medidor de complejidad ciclomática": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762901
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978330974
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978764524
+      }
+    ],
+    "3.4 Implementar extractor de dependencias": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976762984
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978331266
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978764967
+      }
+    ],
+    "3.5 Implementar detector de tecnologías": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763127
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978331795
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978765245
+      }
+    ],
+    "3.6 Implementar agregación de métricas por módulo y lenguaje": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763216
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978332314
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978765745
+      }
+    ],
+    "3.7 Implementar exportación a JSON estructurado": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763302
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978332599
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978766131
+      }
+    ],
+    "4.1 Definir tipos TypeScript para Clasificador": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763396
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977196517
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977439082
+      }
+    ],
+    "4.2 Implementar heurística de atribución basada en git": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763486
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978771973
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787979757991
+      }
+    ],
+    "4.3 Implementar heurística de atribución basada en estilo de código": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763580
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978772393
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787979758305
+      }
+    ],
+    "4.4 Implementar carga y aplicación de configuración de atribución manual": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763675
+      },
+      {
+        "executionId": "18bc4966-9970-465c-a275-401c367f36cc",
+        "chatSessionId": "sess_d9c4a794-cd28-4eda-8fd7-ae7073a53a83",
+        "timestamp": 1787980619717
+      }
+    ],
+    "4.5 Implementar documentación de supuestos de atribución": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763779
+      },
+      {
+        "executionId": "18bc4966-9970-465c-a275-401c367f36cc",
+        "chatSessionId": "sess_d9c4a794-cd28-4eda-8fd7-ae7073a53a83",
+        "timestamp": 1787980620369
+      }
+    ],
+    "4.6 Implementar agregación de atribución por módulo": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976763896
+      },
+      {
+        "executionId": "1fa9f94b-073a-414d-8ddc-90572661d96b",
+        "chatSessionId": "sess_42e80f9c-d49a-4634-86c0-3e593ecb7c11",
+        "timestamp": 1787984749577
+      },
+      {
+        "executionId": "1fa9f94b-073a-414d-8ddc-90572661d96b",
+        "chatSessionId": "sess_42e80f9c-d49a-4634-86c0-3e593ecb7c11",
+        "timestamp": 1787986381422
+      }
+    ],
+    "5.1 Definir tipos TypeScript para Calculador": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764013
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977196900
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977439399
+      }
+    ],
+    "5.2 Implementar COCOMO II (fórmula base + factores de escala)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764086
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978772736
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787979758780
+      }
+    ],
+    "5.3 Implementar ajuste de COCOMO por factor de aceleración IA": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764197
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978773132
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787979759189
+      }
+    ],
+    "5.4 Implementar cálculo de Function Points": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764312
+      },
+      {
+        "executionId": "18bc4966-9970-465c-a275-401c367f36cc",
+        "chatSessionId": "sess_d9c4a794-cd28-4eda-8fd7-ae7073a53a83",
+        "timestamp": 1787980620723
+      }
+    ],
+    "5.5 Implementar conversión de Function Points a person-horas": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764395
+      },
+      {
+        "executionId": "18bc4966-9970-465c-a275-401c367f36cc",
+        "chatSessionId": "sess_d9c4a794-cd28-4eda-8fd7-ae7073a53a83",
+        "timestamp": 1787980621120
+      }
+    ],
+    "5.6 Implementar conversión de esfuerzo a costo": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764494
+      },
+      {
+        "executionId": "18bc4966-9970-465c-a275-401c367f36cc",
+        "chatSessionId": "sess_d9c4a794-cd28-4eda-8fd7-ae7073a53a83",
+        "timestamp": 1787980621340
+      }
+    ],
+    "5.7 Implementar detector de problemas de deuda técnica (ESLint, Pylint)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764569
+      }
+    ],
+    "5.8 Implementar cuantificación de deuda técnica (costo de remediación)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764652
+      }
+    ],
+    "5.9 Implementar proyección de costos de infraestructura": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764798
+      }
+    ],
+    "5.10 Implementar cálculo de capital total invertido": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764888
+      }
+    ],
+    "6.1 Definir tipos TypeScript para Motor de Metodologías": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976764980
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977197513
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977439868
+      }
+    ],
+    "6.2 Implementar metodología RCN (Costo de Reposición Nuevo)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765070
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978773387
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787979759584
+      }
+    ],
+    "6.3 Implementar metodología RCNLD (RCN Menos Depreciación)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765161
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787979766749
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787980247160
+      }
+    ],
+    "6.4 Implementar metodología DCF (Flujo de Caja Descontado)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765249
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787983821592
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787984440686
+      }
+    ],
+    "6.5 Implementar análisis de sensibilidad para DCF": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765350
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787983821952
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787984440902
+      }
+    ],
+    "6.6 Implementar metodología Berkus (Venture Capital)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765504
+      }
+    ],
+    "6.7 Implementar metodología Scorecard (Venture Capital)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765584
+      }
+    ],
+    "6.8 Implementar múltiplos SaaS y comparables de mercado": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765670
+      }
+    ],
+    "6.9 Implementar escenarios de comprador estratégico": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765764
+      }
+    ],
+    "6.10 Implementar controles de validación cruzada": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765849
+      }
+    ],
+    "7.1 Definir estructura y plantillas de reporte": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976765945
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977445296
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977840893
+      }
+    ],
+    "7.2 Implementar generador de markdown (reporte principal)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766031
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787979767255
+      },
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787980247729
+      }
+    ],
+    "7.3 Implementar generador de Excel (workbook multisolapa)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766113
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787983822397
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787984441621
+      }
+    ],
+    "7.4 Implementar visualizaciones (gráficos en Excel y markdown)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766198
+      }
+    ],
+    "7.5 Implementar tabla de sensibilidad": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766295
+      }
+    ],
+    "7.6 Implementar registro de supuestos": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766370
+      }
+    ],
+    "7.7 Implementar marcado de supuestos de alto riesgo": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766499
+      }
+    ],
+    "7.8 Implementar diferenciación de datos reales vs. estimados": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766606
+      }
+    ],
+    "7.9 Implementar soporte multi-moneda": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766700
+      }
+    ],
+    "7.10 Implementar aplicación de ajustes regionales": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766784
+      }
+    ],
+    "7.11 Implementar generación de resumen ejecutivo": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766869
+      }
+    ],
+    "7.12 Implementar exportación de rutas de archivos y resumen de salida": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976766953
+      }
+    ],
+    "8.1 Crear plantilla valuation_config.yaml": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767035
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977444902
+      },
+      {
+        "executionId": "74b33597-6854-4519-aeed-aaa11175c65e",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787977841290
+      }
+    ],
+    "8.2 Definir esquema de validación Zod": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767117
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787983822739
+      },
+      {
+        "executionId": "8f3654b8-0eb9-439a-b101-d70624480dd3",
+        "chatSessionId": "sess_f7399bcf-55ca-494e-8d1c-11bf2dfe7022",
+        "timestamp": 1787984442093
+      }
+    ],
+    "8.3 Implementar cargador de configuración": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767201
+      },
+      {
+        "executionId": "1fa9f94b-073a-414d-8ddc-90572661d96b",
+        "chatSessionId": "sess_42e80f9c-d49a-4634-86c0-3e593ecb7c11",
+        "timestamp": 1787984749859
+      },
+      {
+        "executionId": "1fa9f94b-073a-414d-8ddc-90572661d96b",
+        "chatSessionId": "sess_42e80f9c-d49a-4634-86c0-3e593ecb7c11",
+        "timestamp": 1787986381865
+      }
+    ],
+    "8.4 Implementar reemplazo dinámico de parámetros": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767288
+      }
+    ],
+    "8.5 Implementar versionado y auditoría de configuración": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767368
+      }
+    ],
+    "9.1 Definir interfaz principal (orquestador)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767470
+      }
+    ],
+    "9.2 Implementar logging centralizado": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767568
+      }
+    ],
+    "9.3 Implementar manejo de errores end-to-end": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767651
+      }
+    ],
+    "9.4 Implementar caching de resultados intermedios": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767749
+      }
+    ],
+    "9.5 Implementar validación de entrada": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767832
+      }
+    ],
+    "9.6 Implementar reporte de progreso durante ejecución": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976767919
+      }
+    ],
+    "10.1 Ejecutar valoración completa en workspace ByeBut": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768009
+      }
+    ],
+    "10.2 Inspeccionar reporte markdown generado": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768091
+      }
+    ],
+    "10.3 Inspeccionar workbook Excel generado": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768169
+      }
+    ],
+    "10.4 Validar métricas de código contra realidad": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768256
+      }
+    ],
+    "10.5 Validar costosestimados para razonabilidad": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768351
+      }
+    ],
+    "10.6 Validar valoraciones contra propiedades de corrección (Requisito 12)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768512
+      }
+    ],
+    "10.7 Inspeccionar supuestos y documentación": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768644
+      }
+    ],
+    "10.8 Documento de validación ejecutiva": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768724
+      }
+    ],
+    "11.1 Escribir tests unitarios para Scanner (sumarT2.5)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768816
+      }
+    ],
+    "11.2 Escribir tests unitarios para Analizador (sumar T3.8)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768901
+      }
+    ],
+    "11.3 Escribir tests unitarios para Clasificador (sumar T4.7)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976768985
+      }
+    ],
+    "11.4 Escribir tests unitarios para Calculador (sumar T5.11)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769076
+      }
+    ],
+    "11.5 Escribir tests unitarios para Motor (sumar T6.11)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769160
+      }
+    ],
+    "11.6 Escribir tests unitarios para Generador (sumar T7.13)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769240
+      }
+    ],
+    "11.7 Ejecutar coverage y verificar umbral": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769332
+      }
+    ],
+    "12.1 Escribir test de integración: Scanner → Analizador": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769421
+      }
+    ],
+    "12.2 Escribir test de integración: Analizador → Clasificador": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769516
+      }
+    ],
+    "12.3 Escribir test de integración: Calculador → Motor": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769601
+      }
+    ],
+    "12.4 Escribir test de integración: Motor → Generador": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769686
+      }
+    ],
+    "12.5 Escribir test de integración: Pipeline completo en workspace mock": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769776
+      }
+    ],
+    "13.1 Implementar property tests para Scanner (de T2.5)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769869
+      }
+    ],
+    "13.2 Implementar property tests para Analizador (de T3.8)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976769961
+      }
+    ],
+    "13.3 Implementar property tests para Clasificador (de T4.7)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770058
+      }
+    ],
+    "13.4 Implementar property tests para Calculador (de T5.11)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770156
+      }
+    ],
+    "13.5 Implementar property tests para Motor (de T6.11)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770257
+      }
+    ],
+    "13.6 Implementar property tests para Generador (de T7.13)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770408
+      }
+    ],
+    "13.7 Ejecutar property tests con número de ejemplos alto": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770502
+      }
+    ],
+    "14.1 Crear README.md principal": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770593
+      }
+    ],
+    "14.2 Crear CONFIGURATION.md (guía de configuración)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770714
+      }
+    ],
+    "14.3 Crear METHODOLOGY.md (explicación de metodologías)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770822
+      }
+    ],
+    "14.4 Crear EXAMPLES.md (ejemplos de uso y salida)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770918
+      }
+    ],
+    "14.5 Crear TROUBLESHOOTING.md (guía de resolución de problemas)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976770992
+      }
+    ],
+    "14.6 Crear ARCHITECTURE.md (diseño técnico)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771092
+      }
+    ],
+    "Crear interfaz web HTML interactiva": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771180
+      }
+    ],
+    "Dashboard con gráficos dinámicos (Chart.js o similar)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771273
+      }
+    ],
+    "Análisis de sensibilidad interactivo (sliders para parámetros)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771400
+      }
+    ],
+    "Exportación de gráficos personalizados": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771533
+      }
+    ],
+    "Subcomandos para operaciones específicas (--analyze, --valorate, --export)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771654
+      }
+    ],
+    "Soporte para stdin/stdout (pipes)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771775
+      }
+    ],
+    "Modo interactivo para ingesta de parámetros": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976771906
+      }
+    ],
+    "Completado de shell (bash/zsh)": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976772031
+      }
+    ],
+    "GitHub Actions workflow para ejecutar valoración en cada push": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976772140
+      }
+    ],
+    "Comentario automático en PRs con cambios de valoración": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976772237
+      }
+    ],
+    "Histórico de valoraciones en archivo versionado": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976772333
+      }
+    ],
+    "Alerts si valoración cae fuera de rango esperado": [
+      {
+        "executionId": "0776097b-c3ee-42ec-af63-461a909c7446",
+        "chatSessionId": "sess_5399065e-d5c2-4edc-a57e-39c86a664b45",
+        "timestamp": 1787976772433
+      }
+    ],
+    "2.5* Escribir tests unitarios para Scanner": [
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978322604
+      }
+    ],
+    "3.8* Escribir tests unitarios y property-based para Analizador": [
+      {
+        "executionId": "fe2e41d4-d701-49c9-8025-ab59a873494f",
+        "chatSessionId": "sess_18af23cc-f3e0-462e-8d41-79b2f1ac035c",
+        "timestamp": 1787978766246
+      }
+    ]
+  }
+}

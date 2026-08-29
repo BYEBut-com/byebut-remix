@@ -1,0 +1,92 @@
+# Configuración de Valoración Técnico-Financiera de ByeBut
+# Última actualización: 2026-08-27
+#
+# IMPORTANTE: Solo incluir campos especificados en src/config/schema.ts
+# Otros campos no se permiten debido a .strict() del validador Zod
+
+# Tasas de Desarrolladores (USD/hora por región)
+tasasDEDesarrollador:
+  latAm:
+    bajo: 45
+    medio: 57.5
+    alto: 70
+  us:
+    bajo: 120
+    medio: 150
+    alto: 180
+  eu:
+    bajo: 110
+    medio: 137.5
+    alto: 165
+
+# Factores de Aceleración por IA
+# Multiplicadores que representan aceleración cuando se usa asistencia IA
+factoresDEaceleraciónDEIA:
+  ui:
+    bajo: 3
+    medio: 4.5
+    alto: 6
+  backend:
+    bajo: 2
+    medio: 3
+    alto: 4
+  sistemas:
+    bajo: 1.2
+    medio: 1.6
+    alto: 2
+  baseDatos:
+    bajo: 2
+    medio: 2.5
+    alto: 3
+
+# Parámetros COCOMO II
+# Constantes para la fórmula: PM = A × (SLOC/1000)^B × EAF
+parámetrosDECOCOMO:
+  a: 2.94
+  b: 1.08
+
+# Rango de WACC (Weighted Average Cost of Capital)
+# Tasas de descuento por región y escenario de riesgo
+rangoDeWACC:
+  latAm:
+    bajo: 0.35
+    medio: 0.45
+    alto: 0.55
+  us:
+    bajo: 0.15
+    medio: 0.20
+    alto: 0.25
+  eu:
+    bajo: 0.12
+    medio: 0.17
+    alto: 0.22
+
+# Tasas de Obsolescencia (depreciación por antigüedad tecnológica)
+tasasDEObsolescencia:
+  bajo: 0.10      # 10% (tecnología reciente)
+  medio: 0.20     # 20% (tecnología estándar)
+  alto: 0.30      # 30% (tecnología antigua)
+
+# Horas de Persona-Mes (horas productivas por mes)
+horasDEPersonMes: 152
+
+# Datos de Mercado
+# Benchmarks, líneas base de valoración, múltiplos SaaS
+datosDelMercado:
+  # Líneas base de valoración Seed en LatAm (USD)
+  líneasLatAmSeed:
+    bajo: 1500000
+    medio: 3500000
+    alto: 6000000
+  
+  # Múltiplos de valoración SaaS (ARR × múltiplo)
+  múltiplosDeSaaS:
+    bajo: 0.5
+    medio: 2
+    alto: 8
+  
+  # Descuento de riesgo regional (relativo a US baseline)
+  descuentoLatAm:
+    bajo: 0.20      # 20% descuento
+    medio: 0.30     # 30% descuento
+    alto: 0.40      # 40% descuento

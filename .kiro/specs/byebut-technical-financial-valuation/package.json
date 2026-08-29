@@ -1,0 +1,42 @@
+{
+  "name": "byebut-technical-financial-valuation",
+  "version": "1.0.0",
+  "description": "Sistema de valoración técnico-financiera de ByeBut",
+  "main": "dist/main.js",
+  "scripts": {
+    "dev": "vitest --watch",
+    "test": "vitest --run",
+    "build": "tsc",
+    "lint": "tsc --noEmit",
+    "format": "prettier --write \"src/**/*.ts\"",
+    "valorate": "node dist/main.js --workspace"
+  },
+  "keywords": [
+    "valuation",
+    "financial",
+    "code-analysis"
+  ],
+  "author": "ByeBut Team",
+  "license": "MIT",
+  "dependencies": {
+    "@types/node": "^20.10.0",
+    "exceljs": "^4.3.0",
+    "fs-extra": "^11.2.0",
+    "ioredis": "^5.3.2",
+    "js-yaml": "^4.1.0",
+    "winston": "^3.11.0",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@typescript-eslint/eslint-plugin": "^6.15.0",
+    "@typescript-eslint/parser": "^6.15.0",
+    "@vitest/ui": "^1.1.0",
+    "eslint": "^8.55.0",
+    "fast-check": "^3.15.1",
+    "minimatch": "^9.0.3",
+    "prettier": "^3.1.1",
+    "typescript": "^5.3.3",
+    "vitest": "^1.1.0"
+  }
+}
