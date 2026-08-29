@@ -296,6 +296,7 @@ class DeviceAgent:
                 self.encrypted_state.save(state)
             else:
                 # Fallback to plain JSON (non-Windows or disabled encryption)
+                logger.warning("[DeviceAgent] INSECURE: Saving state in plaintext (encryption unavailable)")
                 with open(self.state_file, 'w') as f:
                     json.dump(state, f, indent=2)
         except Exception as e:
