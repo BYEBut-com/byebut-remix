@@ -3,10 +3,11 @@
  * smoke-e2e.ts — Ticket 2.2
  *
  * Flujo completo E2E sin mocks:
- *   1. POST /api/v1/child-devices/register  → recibe device_id, device_token
- *   2. POST /api/v1/child-devices/:id/heartbeat × 3  (Ed25519 firmado)
- *   3. Verifica en Supabase que last_heartbeat se actualizó
- *   4. Imprime tabla  step | result | PASS/FAIL
+ *   1. POST /api/v1/devices/register  → recibe device_id, device_token
+ *   2. POST /api/v1/auth/device-token → genera Device JWT
+ *   3. POST /api/v1/devices/heartbeat × 3  (Device JWT)
+ *   4. Verifica en Supabase que last_heartbeat se actualizó
+ *   5. Imprime tabla  step | result | PASS/FAIL
  *
  * Prerequisitos:
  *   - npm run dev:server  (o dev:all) corriendo en :3002
@@ -106,31 +107,68 @@ async function main() {
   const pubHex = pubKeyHex(publicKey);
   row('1. ed25519 keygen', `pub=${pubHex.slice(0, 16)}...`, pubHex.length === 64);
 
-  // ── 2. Register device ──────────────────────────────────────────────────
+  // ── 2. Register device (using devices_unified endpoint) ─────────────────
   const registerPayload = {
-    device_name: `smoke-e2e-${Date.now()}`,
-    platform:    'windows',
-    parent_user_id: PARENT_ID,
-    public_key:  pubHex,
+    device_id: `smoke-e2e-${Date.now()}`,
+    device_type: 'laptop',
+    device_name: `Smoke E2E Test ${Date.now()}`,
+    storage_mode: 'cloud',
+    metadata: { test: true, os: 'Windows 11' },
+    agent_version: '1.0.0',
   };
 
   let deviceId   = '';
+  let userId     = '';
+  let userToken   = '';
   let deviceToken = '';
-  let regCode    = '';
 
   try {
-    const r = await fetch(`${BASE_URL}/api/v1/child-devices/register`, {
+    // First, we need to get a user JWT token for the parent user
+    // For now, we'll use the Supabase admin client to create a session
+    const supa = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } });
+    
+    // Create a test user if needed, or use existing parent
+    const { data: { user }, error: userError } = await supa.auth.admin.createUser({
+      email: `smoke-test-${Date.now()}@example.com`,
+      password: 'TestPassword123!',
+      email_confirm: true,
+      user_metadata: { parent_id: PARENT_ID },
+    });
+
+    if (userError) {
+      console.error('Failed to create test user:', userError);
+      process.exit(1);
+    }
+
+    userId = user!.id;
+
+    // Get session token
+    const { data: sessionData, error: sessionError } = await supa.auth.signInWithPassword({
+      email: user!.email!,
+      password: 'TestPassword123!',
+    });
+
+    if (sessionError || !sessionData.session) {
+      console.error('Failed to get session:', sessionError);
+      process.exit(1);
+    }
+
+    userToken = sessionData.session.access_token;
+
+    // Register device with user JWT
+    const r = await fetch(`${BASE_URL}/api/v1/devices/register`, {
       method:  'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify(registerPayload),
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userToken}`,
+      },
+      body: JSON.stringify(registerPayload),
     });
     const body = await r.json() as Record<string, any>;
 
-    deviceId    = body['device_id']    ?? '';
-    deviceToken = body['device_token'] ?? '';
-    regCode     = body['registration_code'] ?? '';
+    deviceId = body['device']?.['device_id'] ?? body['device_id'] ?? '';
 
-    const ok = r.status === 201 && !!deviceId && !!deviceToken;
+    const ok = (r.status === 200 || r.status === 201) && !!deviceId;
     row('2. register', `HTTP ${r.status} device_id=${deviceId.slice(0, 8)}...`, ok);
 
     if (!ok) {
@@ -144,28 +182,44 @@ async function main() {
     process.exit(1);
   }
 
-  // ── 3. Heartbeats × HB_COUNT ────────────────────────────────────────────
-  for (let i = 1; i <= HB_COUNT; i++) {
-    const nonce     = crypto.randomBytes(32).toString('hex');
-    const timestamp = Date.now();
-    const telemetry = { agent_version: '1.0.0', pending_commands: [] as string[], status: 'online' };
-    // telemetry_json must use sorted keys — matches server's verifyHeartbeatSignature
-    const telemetryJson = JSON.stringify(telemetry, Object.keys(telemetry).sort());
-    const telemetryHash = sha256hex(telemetryJson);
-    const canonical     = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
-    const signature     = signCanonical(privateKey, canonical);
+  // ── 3. Generate Device JWT token ────────────────────────────────────────────
+  try {
+    const r = await fetch(`${BASE_URL}/api/v1/auth/device-token`, {
+      method:  'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${userToken}`,
+      },
+      body: JSON.stringify({ device_id: deviceId }),
+    });
+    const body = await r.json() as Record<string, any>;
 
+    deviceToken = body['device_token'] ?? '';
+
+    const ok = r.status === 200 && !!deviceToken;
+    row('3. device-token', `HTTP ${r.status} token=${deviceToken.slice(0, 16)}...`, ok);
+
+    if (!ok) {
+      console.error('   Response:', JSON.stringify(body, null, 2));
+      printTable();
+      process.exit(1);
+    }
+  } catch (e) {
+    row('3. device-token', `Error: ${(e as Error).message}`, false);
+    printTable();
+    process.exit(1);
+  }
+
+  // ── 4. Heartbeats × HB_COUNT ────────────────────────────────────────────
+  for (let i = 1; i <= HB_COUNT; i++) {
     const hbPayload = {
-      device_id:          deviceId,
-      timestamp,
-      nonce,
-      signature,
-      telemetry,
-      current_token_hash: '',
+      status: 'online',
+      battery_level: 85,
+      metadata: { test: true, heartbeat_index: i },
     };
 
     try {
-      const h = await fetch(`${BASE_URL}/api/v1/child-devices/${deviceId}/heartbeat`, {
+      const h = await fetch(`${BASE_URL}/api/v1/devices/heartbeat`, {
         method:  'POST',
         headers: {
           'Content-Type':  'application/json',
@@ -174,21 +228,21 @@ async function main() {
         body: JSON.stringify(hbPayload),
       });
       const hbody = await h.json() as Record<string, any>;
-      const ok    = h.status === 200 && hbody['ok'] === true && hbody['status'] === 'allowed';
-      row(`3.${i}. heartbeat`, `HTTP ${h.status} status=${hbody['status']}`, ok);
+      const ok    = h.status === 200 && hbody['message'] === 'Heartbeat received';
+      row(`4.${i}. heartbeat`, `HTTP ${h.status} cached=${hbody['cached']}`, ok);
 
       if (!ok) {
         console.error(`   Heartbeat ${i} error:`, JSON.stringify(hbody, null, 2));
       }
     } catch (e) {
-      row(`3.${i}. heartbeat`, `Error: ${(e as Error).message}`, false);
+      row(`4.${i}. heartbeat`, `Error: ${(e as Error).message}`, false);
     }
 
-    // Small delay between heartbeats to avoid nonce collision in the same ms
+    // Small delay between heartbeats
     if (i < HB_COUNT) await new Promise(r => setTimeout(r, 200));
   }
 
-  // ── 4. Verify last_heartbeat in Supabase ────────────────────────────────
+  // ── 5. Verify last_heartbeat in Supabase ────────────────────────────────
   try {
     const supa = createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: false } });
     const { data, error } = await supa
@@ -198,20 +252,20 @@ async function main() {
       .single();
 
     if (error || !data) {
-      row('4. supabase verify', `Not found: ${error?.message}`, false);
+      row('5. supabase verify', `Not found: ${error?.message}`, false);
     } else {
       const hasHeartbeat = !!data['last_heartbeat'];
       const isOnline     = data['status'] === 'online';
-      const ownerOk      = data['owner_id'] === PARENT_ID;
+      const ownerOk      = data['owner_id'] === userId;
       const ok = hasHeartbeat && isOnline && ownerOk;
       row(
-        '4. supabase verify',
+        '5. supabase verify',
         `last_heartbeat=${data['last_heartbeat']} status=${data['status']} owner_ok=${ownerOk}`,
         ok,
       );
     }
   } catch (e) {
-    row('4. supabase verify', `Error: ${(e as Error).message}`, false);
+    row('5. supabase verify', `Error: ${(e as Error).message}`, false);
   }
 
   // ── 5. Print table and exit ──────────────────────────────────────────────

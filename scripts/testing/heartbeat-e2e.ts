@@ -1,5 +1,11 @@
 /**
- * Heartbeat E2E Test Suite
+ * ⚠️ DEPRECATED - LEGACY HEARTBEAT TESTS
+ * 
+ * This file is DEPRECATED. Use smoke-e2e.ts instead.
+ * 
+ * MIGRATION GUIDE:
+ *   - OLD: npm run test:heartbeat (this file)
+ *   - NEW: npm run smoke:e2e (smoke-e2e.ts)
  * 
  * Tests the complete heartbeat flow:
  * 1. Device registration

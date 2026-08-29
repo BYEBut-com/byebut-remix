@@ -37,6 +37,10 @@ except ImportError:
 
 # Load environment variables
 load_dotenv()
+# Also load demo-specific tokens if available
+demo_env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '.env.demo')
+if os.path.exists(demo_env_path):
+    load_dotenv(demo_env_path)
 
 @dataclass
 class StressTestConfig:
@@ -44,7 +48,7 @@ class StressTestConfig:
     backend_url: str
     num_devices: int = 100
     concurrency: int = 10
-    user_token: str = field(default_factory=lambda: os.getenv("DEMO_USER_TOKEN", "demo-token-stress"))
+    user_token: str = field(default_factory=lambda: os.getenv("DEMO_USER1_TOKEN", "demo-token-stress"))
     verbose: bool = False
 
 @dataclass
@@ -109,9 +113,9 @@ class StressTest:
             )
             
             if self.config.verbose and success:
-                self.log(f"✅ {device_id} ({latency_ms:.1f}ms)", "REG")
+                self.log(f"[OK] {device_id} ({latency_ms:.1f}ms)", "REG")
             elif not success:
-                self.log(f"❌ {device_id}: {response.status_code} ({latency_ms:.1f}ms)", "ERROR")
+                self.log(f"[FAIL] {device_id}: {response.status_code} ({latency_ms:.1f}ms)", "ERROR")
                 try:
                     self.errors.append(f"{device_id}: {response.json()}")
                 except:
@@ -121,7 +125,7 @@ class StressTest:
         
         except Exception as e:
             latency_ms = (time.time() - start_time) * 1000
-            self.log(f"❌ {device_id}: Exception {str(e)} ({latency_ms:.1f}ms)", "ERROR")
+            self.log(f"[FAIL] {device_id}: Exception {str(e)} ({latency_ms:.1f}ms)", "ERROR")
             self.errors.append(f"{device_id}: {str(e)}")
             
             return DeviceRegistration(
@@ -206,11 +210,11 @@ class StressTest:
         criteria_pass = success_count == self.config.num_devices and p99 < 3000
         
         if criteria_pass:
-            self.log("✅ STRESS TEST PASSED", "RESULTS")
+            self.log("[PASS] STRESS TEST PASSED", "RESULTS")
             self.log("   - All devices registered successfully", "RESULTS")
             self.log(f"   - p99 latency {p99:.0f}ms < 3000ms threshold", "RESULTS")
         else:
-            self.log("❌ STRESS TEST FAILED", "RESULTS")
+            self.log("[FAIL] STRESS TEST FAILED", "RESULTS")
             if success_count < self.config.num_devices:
                 self.log(f"   - {error_count} devices failed to register", "RESULTS")
             if p99 >= 3000:
