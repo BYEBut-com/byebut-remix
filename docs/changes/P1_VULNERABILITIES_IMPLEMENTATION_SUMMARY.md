@@ -1,6 +1,6 @@
 # ✅ P1 VULNERABILITIES - IMPLEMENTATION SUMMARY
 
-**Fecha:** 4 de Agosto, 2026  
+**Fecha:** 4 de Agosto, 2026 (actualizado 29 de Agosto, 2026)  
 **Status:** ✅ COMPLETADO - 4/4 implementaciones  
 **Plazo:** Semana 1 (entrega antes del 11 de Agosto)
 
@@ -13,11 +13,11 @@ Se han implementado exitosamente las **4 vulnerabilidades P1 críticas** que blo
 | # | Vulnerabilidad | Sector | Estado | Archivos | Esfuerzo |
 |---|---|---|---|---|---|
 | 1 | Deletion jobs no automáticas | GDPR | ✅ HECHO | 1 migration | 2h |
-| 2 | Carbon double-spending | Carbon | ✅ HECHO | 1 migration + 1 función TS | 3h |
+| 2 | Carbon double-spending | Carbon | ✅ HECHO (ADAPTADO) | 1 migration adaptada (20260829000001) | 3h |
 | 3 | API key rotation no doc | Infraestructura | ✅ HECHO | 1 documento (120+ líneas) | 2h |
 | 4 | Replay attack webhooks | Pagos | ✅ HECHO | 1 middleware + actualización routes | 3h |
 
-**TOTAL TIEMPO:** ~10 horas  
+**TOTAL TIEMPO:** ~10 horas + 1h adaptación P1.2  
 **RIESGO:** BAJO (migraciones idempotentes, cambios bien aislados)  
 **IMPACTO:** Todos los P1s de Semana 1 resueltos → Viabilidad de lanzamiento LATAM/US en 2 semanas
 
@@ -87,43 +87,56 @@ SELECT * FROM retention_job_audit ORDER BY execution_start DESC LIMIT 10;
 
 ### P1.2 - Carbon Double-Spending Prevention
 
-**Archivo:** `migrations/064_carbon_double_spending_prevention.sql`
+**Archivo:** `supabase/migrations/20260829000001_carbon_double_spending_prevention.sql` (ADAPTADA)
 
-**Qué se implementó:**
+**NOTA IMPORTANTE:** La migración original `migrations/.DEPRECATED/064_carbon_double_spending_prevention.sql` no era compatible con el schema actual de carbono. Se creó una versión adaptada que funciona con las tablas existentes (`carbon_credits`, `carbon_purchases`).
+
+**Qué se implementó (versión adaptada):**
 
 ```sql
-✅ UNIQUE Constraint en carbon_transactions
-   reference_id ahora es UNIQUE por organización
-   Previene duplicados de referencia
+✅ Mejora carbon_purchases con deduplicación
+   - Agrega idempotency_key UUID UNIQUE
+   - Agrega reference_id VARCHAR(255) UNIQUE
+   - Constraint único por (organization_id, reference_id)
+   - Índices para optimización
 
-✅ carbon_transaction_ledger TABLE
-   - Registro completo (FIFO) de movimientos
-   - Auditoría inmutable de carbon credits
-   - Tracking de balance before/after
+✅ Mejora carbon_credits con balance tracking
+   - Agrega available_for_redemption_kg DECIMAL(10,2)
+   - Agrega reserved_kg DECIMAL(10,2)
+   - Agrega last_balance_check TIMESTAMP
+   - Inicializa available_for_redemption_kg con amount_kg existente
+   - Constraints de valores no negativos
+
+✅ carbon_ledger TABLE (nueva)
+   - Auditoría completa de movimientos (purchased/redeemed/transferred/retired/reversed)
+   - Balance tracking por transacción en kg (consistente con schema actual)
+   - Referencia a carbon_purchases (en lugar de carbon_transactions)
+   - Índices para performance
 
 ✅ calculate_carbon_balance(org_id)
    - Lee la ledger para calcular balance real
    - Source of truth para disponibilidad
-   - A prueba de inconsistencias
+   - Adaptada para trabajar con kg en lugar de tons
 
-✅ redeem_carbon_credits(org_id, amount, reference_id, idempotency_key)
+✅ redeem_carbon_credits(org_id, amount_kg, reference_id, idempotency_key)
    - Función ATÓMICA para redención segura
    - Previene double-spending mediante:
      * Deduplicación de reference_id
      * Idempotency key checking
      * Lock exclusivo durante transacción
    - Validación de balance antes de gastar
+   - Crea registro en carbon_purchases como "redemption"
    - Logging completo en ledger
+   - FIFO - actualiza carbon_credits del más antiguo al más nuevo
 
-✅ validate_carbon_transaction() TRIGGER
-   - Valida integridad en INSERT/UPDATE
+✅ validate_carbon_purchase() TRIGGER
+   - Valida integridad en INSERT/UPDATE en carbon_purchases
    - Rechaza amounts negativos
    - Rechaza reference_id duplicados
 
 ✅ Constraints de integridad
-   - available_credits >= 0
-   - available_for_redemption >= 0
-   - reserved_tons >= 0
+   - available_for_redemption_kg >= 0
+   - reserved_kg >= 0
 ```
 
 **Compliance:**
