@@ -2,6 +2,10 @@
 
 **Stack y arquitectura real del proyecto.**
 
+> **Nota de ritmo** (actualizado 2026-08-28): No hay fecha límite activa.
+> Completamos los pendientes y avanzamos a ritmo sostenible.
+> Criterios de "listo" = funciona correctamente, no = entregado para una fecha.
+
 ## 🏗️ Arquitectura
 
 ### Frontend
@@ -133,7 +137,7 @@ docker-compose up
 - `tokio`, `axum`, `jsonwebtoken` (Rust)
 - `posthog-node` (analytics) — **un solo client**, no dos hosts
 
-## 🚧 Features fuera del scope del 31
+## 🚧 Features fuera del scope actual
 
 - CarbonNFT + yield farming
 - Verra API real
@@ -142,8 +146,8 @@ docker-compose up
 - 100% de endpoints testeados
 - CI completo con Playwright
 
-**Se marcan "no ship" o se apagan. Post-entrega.**
+**Se marcan "no ship" o se apagan hasta que el core esté sólido.**
 
 ---
 
-_Última actualización: 2026-08-27_
+_Última actualización: 2026-08-28_
