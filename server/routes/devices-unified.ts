@@ -211,7 +211,7 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
     try {
       const response = await supabaseAdmin
         .from('devices_unified')
-        .select('device_name, device_type, last_heartbeat')
+        .select('id, device_id, device_name, device_type, status, last_heartbeat, created_at')
         .eq('owner_id', userId)
         .order('created_at', { ascending: false });
       data = response.data;
@@ -228,10 +228,20 @@ router.get('/', requireAuth, async (req: Request, res: Response) => {
     }
 
     // Map column names to API response format
-    const mapped = data?.map((d: any) => ({
+    // DTO: id, device_id, created_at, last_heartbeat_at
+    // DevicesList: key (device_id), fecha (created_at), online (status)
+    const mapped = (data || []).map((d: any) => ({
+      id: d.id,
+      device_id: d.device_id,
       name: d.device_name,
       platform: d.device_type,
+      status: d.status,
+      created_at: d.created_at,
       last_heartbeat_at: d.last_heartbeat,
+      // DevicesList metadata
+      key: d.device_id,
+      fecha: d.created_at,
+      online: d.status === 'online',
     })) || [];
 
     res.json({ devices: mapped });

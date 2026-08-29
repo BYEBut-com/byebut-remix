@@ -61,7 +61,7 @@ async function seedDemo() {
         process.exit(1);
       }
 
-      console.log(`✅ Usuario creado: ${newUser?.id}`);
+      console.log(`✅ Usuario creado: ${(newUser as any)?.id ?? (newUser as any)?.user?.id}`)
     }
 
     // 2. Crear device smoke

@@ -1304,7 +1304,7 @@ def main():
     parser.add_argument(
         '--backend-url',
         type=str,
-        default=os.getenv('BYEBUT_BACKEND_URL', 'http://localhost:3001'),
+        default=os.getenv('BYEBUT_BACKEND_URL', 'http://localhost:3002'),
         help='Backend API URL (default: http://localhost:3001 or BYEBUT_BACKEND_URL env var)'
     )
     parser.add_argument(

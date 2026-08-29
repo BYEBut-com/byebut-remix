@@ -84,7 +84,7 @@ pip install -r requirements.txt
 
 3. Run the agent:
 ```bash
-python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3001
+python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3002
 ```
 
 
@@ -118,7 +118,7 @@ ByeButAgent.exe [OPTIONS]
 **Options:**
 - `--device-name`: Device name (default: hostname)
 - `--platform`: Platform (windows, mac, android, ios, default: windows)
-- `--backend-url`: Backend API URL (default: http://localhost:3001)
+- `--backend-url`: Backend API URL (default: http://localhost:3002)
 - `--polling-interval`: Enforcement polling interval in seconds (default: 30)
 - `--heartbeat-interval`: Heartbeat interval in seconds (default: 15)
 - `--enable-tray`: Enable system tray icon (default: true)
@@ -151,8 +151,42 @@ python main.py --device-name "Dev Device" --polling-interval 10 --heartbeat-inte
 
 **Quick test (register + one heartbeat):**
 ```bash
-python register_and_heartbeat.py --device-name "Test Device" --backend-url http://localhost:3001
+python register_and_heartbeat.py --device-name "Test Device" --backend-url http://localhost:3002
 ```
+
+### `make main-late` — Run agent against local backend
+
+The exact command to start `main.py` in "late" mode (pointing at local Express server) using environment variables:
+
+```bash
+# Set required env vars first (values from your .env or .env.local)
+export BYEBUT_BACKEND_URL=<BYEBUT_BACKEND_URL>
+export BYEBUT_DEVICE_NAME=<BYEBUT_DEVICE_NAME>
+export BYEBUT_PARENT_USER_ID=<BYEBUT_PARENT_USER_ID>
+
+python main.py \
+  --backend-url "$BYEBUT_BACKEND_URL" \
+  --device-name "$BYEBUT_DEVICE_NAME" \
+  --platform windows \
+  --polling-interval 30 \
+  --heartbeat-interval 15
+```
+
+Or in one line (Windows PowerShell):
+```powershell
+$env:BYEBUT_BACKEND_URL="<BYEBUT_BACKEND_URL>"
+$env:BYEBUT_DEVICE_NAME="<BYEBUT_DEVICE_NAME>"
+python main.py --platform windows --polling-interval 30 --heartbeat-interval 15
+```
+
+**Required env vars:**
+- `BYEBUT_BACKEND_URL` — Express server URL (e.g. `http://localhost:3002`)
+- `BYEBUT_DEVICE_NAME` — Human-readable device name
+- `BYEBUT_PARENT_USER_ID` — UUID del usuario parent (para registro automático)
+
+**Optional env vars:**
+- `BYEBUT_LOG_LEVEL` — `DEBUG | INFO | WARNING | ERROR` (default: `INFO`)
+
 
 ## 📱 Registration Flow
 
@@ -393,7 +427,7 @@ python main.py --log-level DEBUG
 
 **Test Backend Connection:**
 ```bash
-curl http://localhost:3001/api/health
+curl http://localhost:3002/api/health
 ```
 
 ## 📦 Deployment

@@ -345,10 +345,18 @@ export async function onLockDeviceDecisionExecuted(tenantId: string, deviceId: s
 export async function onResumeDeviceDecisionExecuted(tenantId: string, deviceId: string): Promise<void> {
   // Import here to avoid circular dependency
   const { issueUnlockToken } = await import('./unlockTokenService.js');
+  const { resolveUnifiedPk } = await import('../utils/resolveUnifiedPk.js');
   
   try {
-    await issueUnlockToken(deviceId, 60, tenantId); // 60 seconds TTL
-    console.log(`[SwarmDecisionStore] Issued new unlock token for device ${deviceId} due to RESUME decision`);
+    // Resolve device_id (TEXT) to id (UUID) for FK lookup
+    const deviceUuid = await resolveUnifiedPk(deviceId, tenantId);
+    if (!deviceUuid) {
+      console.warn(`[SwarmDecisionStore] Device ${deviceId} not found for tenant ${tenantId}`);
+      return;
+    }
+    
+    await issueUnlockToken(deviceUuid, 60, tenantId); // 60 seconds TTL, pass UUID
+    console.log(`[SwarmDecisionStore] Issued new unlock token for device ${deviceId} (uuid: ${deviceUuid}) due to RESUME decision`);
   } catch (error) {
     console.error(`[SwarmDecisionStore] Failed to issue token for device ${deviceId}:`, error);
   }

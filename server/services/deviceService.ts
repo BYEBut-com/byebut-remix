@@ -38,7 +38,7 @@ export interface EnforcementStatus {
   current_time: string;
   next_curfew_at: string;
   until: string | null;
-  last_seen_at: Date | null;
+  last_seen_at: Date | string | null;
   enforcement_type: string;
 }
 
@@ -280,7 +280,7 @@ export class DeviceService {
     let newToken: string | null = null;
     try {
       newToken = await issueUnlockToken(
-        device.device_id,
+        device.id,  // Use UUID (PK), not device_id (TEXT) — fixes FK constraint
         60, // 60 seconds TTL
         userId,
         null, // IP address not available in this context

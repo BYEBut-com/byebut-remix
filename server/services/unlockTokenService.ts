@@ -64,12 +64,15 @@ function hashToken(token: string): string {
 
 /**
  * Issue a new unlock token for a device
- * @param deviceId - The device ID (VARCHAR in database)
+ * @param deviceId - The device UUID (id from devices_unified, NOT device_id TEXT)
  * @param ttlSeconds - Time-to-live in seconds (default: 60, max: 90)
  * @param userId - User ID for audit logging (optional)
  * @param ipAddress - IP address for audit logging (optional)
  * @param userAgent - User agent for audit logging (optional)
  * @returns The plaintext token (only returned once, on issuance)
+ * 
+ * IMPORTANT: Pass device.id (UUID), not device.device_id (TEXT).
+ * This function inserts into device_unlock_tokens.device_id which is UUID FK to devices_unified.id
  */
 export async function issueUnlockToken(
   deviceId: string,

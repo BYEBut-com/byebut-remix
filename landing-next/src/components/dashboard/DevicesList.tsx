@@ -4,14 +4,20 @@ import { useEffect, useState } from 'react';
 import { useAuthStore } from '@/contexts/auth-store';
 
 interface Device {
+  // DTO core — Ticket 1.3
   id: string;
   device_id: string;
-  name: string;
+  created_at: string;
+  last_heartbeat_at?: string;
+  // Extended fields
+  name?: string;
   device_type?: string;
   platform?: string;
-  last_heartbeat_at?: string;
   status?: string;
-  created_at: string;
+  // DevicesList helpers (key/fecha/online) — returned by API
+  key: string;        // == device_id
+  fecha: string;      // == created_at
+  online: boolean;    // derived from status === 'online'
 }
 
 export default function DevicesListClient({ userId }: { userId: string }) {
@@ -71,11 +77,14 @@ export default function DevicesListClient({ userId }: { userId: string }) {
     return date.toLocaleString('es-ES');
   };
 
-  const getOnlineStatus = (lastHeartbeat?: string) => {
-    if (!lastHeartbeat) return 'Sin conexión';
-    const lastTime = new Date(lastHeartbeat).getTime();
-    const now = new Date().getTime();
-    const diffMinutes = (now - lastTime) / (1000 * 60);
+  // Usa el flag `online` devuelto directamente por el API (DTO Ticket 1.3)
+  // Fallback: recalcula desde last_heartbeat_at si online no está definido
+  const getOnlineStatus = (device: Device) => {
+    if (typeof device.online === 'boolean') {
+      return device.online ? '🟢 En línea' : '🔴 Sin conexión';
+    }
+    if (!device.last_heartbeat_at) return '🔴 Sin conexión';
+    const diffMinutes = (Date.now() - new Date(device.last_heartbeat_at).getTime()) / 60000;
     return diffMinutes < 2 ? '🟢 En línea' : '🔴 Sin conexión';
   };
 
@@ -128,7 +137,7 @@ export default function DevicesListClient({ userId }: { userId: string }) {
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
           {devices.map((device) => (
-            <tr key={device.id} className="hover:bg-gray-50">
+            <tr key={device.key || device.device_id} className="hover:bg-gray-50">
               <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                 {device.name || device.device_id.substring(0, 8)}
               </td>
@@ -139,10 +148,10 @@ export default function DevicesListClient({ userId }: { userId: string }) {
                 {formatDate(device.last_heartbeat_at)}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                {getOnlineStatus(device.last_heartbeat_at)}
+                {getOnlineStatus(device)}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                {formatDate(device.created_at)}
+                {formatDate(device.fecha || device.created_at)}
               </td>
             </tr>
           ))}

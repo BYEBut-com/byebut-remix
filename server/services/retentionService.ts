@@ -405,7 +405,7 @@ async function calculateUsageDecline(userId: string): Promise<number> {
 
     const now = Date.now();
     const inactiveDevices = devices.filter(
-      d => !d.last_active || new Date(d.last_active).getTime() < now - 7 * 24 * 60 * 60 * 1000
+      d => !d.last_heartbeat || new Date(d.last_heartbeat).getTime() < now - 7 * 24 * 60 * 60 * 1000
     ).length;
 
     const score = (inactiveDevices / devices.length) * 100;

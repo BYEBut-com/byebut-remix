@@ -23,6 +23,9 @@ export interface Device {
   updated_at: string;
   agent_version?: string | null;
   os_info?: string | null;
+  // Optional fields present in devices_unified
+  is_active?: boolean | null;
+  last_seen_at?: string | null;
 }
 
 export interface CreateDeviceInput {
@@ -34,7 +37,7 @@ export interface CreateDeviceInput {
 
 export interface UpdateDeviceInput {
   device_name?: string;
-  device_type?: 'android' | 'ios' | 'web' | 'desktop';
+  device_type?: string;
   is_active?: boolean;
   last_seen_at?: Date;
   enforcement_status?: 'unlocked' | 'locked' | 'pending';
