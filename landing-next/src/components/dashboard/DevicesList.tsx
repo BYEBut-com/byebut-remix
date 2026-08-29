@@ -24,12 +24,15 @@ export default function DevicesListClient({ userId }: { userId: string }) {
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const { session } = useAuthStore();
 
+  const REFRESH_INTERVAL_MS = 30_000; // refrescar cada 30s
+
   useEffect(() => {
-    const fetchDevices = async () => {
+    const fetchDevices = async (silent = false) => {
       try {
-        setLoading(true);
+        if (!silent) setLoading(true);
         setError(null);
 
         // No fetchear antes de hidratar el store
@@ -57,18 +60,25 @@ export default function DevicesListClient({ userId }: { userId: string }) {
 
         const data = await response.json();
         setDevices(Array.isArray(data) ? data : data.devices || data.data || []);
+        setLastRefresh(new Date());
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Error al cargar dispositivos';
-        setError(message);
+        // Solo mostrar error en carga inicial, no en refrescos silenciosos
+        if (!silent) setError(message);
         console.error('Error fetching devices:', err);
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     };
 
-    if (session?.access_token) {
-      fetchDevices();
-    }
+    if (!session?.access_token) return;
+
+    // Carga inicial
+    fetchDevices(false);
+
+    // Refresh automático cada 30s (silent — no muestra spinner)
+    const interval = setInterval(() => fetchDevices(true), REFRESH_INTERVAL_MS);
+    return () => clearInterval(interval);
   }, [session?.access_token]);
 
   const formatDate = (dateString?: string) => {
@@ -115,6 +125,14 @@ export default function DevicesListClient({ userId }: { userId: string }) {
 
   return (
     <div className="rounded-lg border border-gray-200 overflow-hidden">
+      {/* Header con último refresh */}
+      <div className="bg-gray-50 px-6 py-2 border-b border-gray-200 flex items-center justify-between">
+        <span className="text-xs text-gray-400">
+          {lastRefresh
+            ? `Actualizado ${lastRefresh.toLocaleTimeString('es-ES')} · se refresca cada 30s`
+            : 'Cargando...'}
+        </span>
+      </div>
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>

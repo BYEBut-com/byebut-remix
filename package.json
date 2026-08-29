@@ -117,7 +117,8 @@
     "smoke:railway:prod": "bash scripts/smoke-test-railway-prod.sh",
     "smoke:railway:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/smoke-test-railway-prod.ps1",
     "smoke:mercadopago:prod": "bash scripts/testing/smoke-mercadopago-prod.sh",
-    "smoke:mercadopago:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/testing/smoke-mercadopago-prod.ps1"
+    "smoke:mercadopago:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/testing/smoke-mercadopago-prod.ps1",
+    "smoke:e2e": "node --import tsx scripts/smoke-e2e.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1100.0",

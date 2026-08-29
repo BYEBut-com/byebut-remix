@@ -552,8 +552,10 @@ router.post(
       device_id
     ) || device_record.status === 'locked';
 
+    // device_record.id = PK interno de devices_unified (UUID).
+    // device_unlock_tokens.device_id tiene FK a devices_unified.id (no a device_id).
     const heartbeatResult = await processHeartbeat(
-      device_id,
+      device_record.id,
       body.current_token_hash || '',
       device_record.status === 'locked' ? 'paused' : 'active',
       hasLockDecision
@@ -662,7 +664,7 @@ router.post(
       status: 'allowed',
       token: heartbeatResult.token,
       expires_at: heartbeatResult.expires_at,
-      last_heartbeat_at: device_record.last_heartbeat?.toISOString() || new Date().toISOString(),
+      last_heartbeat_at: device_record.last_heartbeat ? new Date(device_record.last_heartbeat).toISOString() : new Date().toISOString(),
       screen_time_today: screenTimeToday,
       pending_commands: pendingCommands,
     });

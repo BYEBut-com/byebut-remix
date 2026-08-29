@@ -135,10 +135,11 @@ def load_env_file(env_path: str = None) -> None:
 class DeviceAgent:
     """Main device agent class"""
     
-    def __init__(self, device_name: str, platform: str, backend_url: str):
+    def __init__(self, device_name: str, platform: str, backend_url: str, parent_user_id: Optional[str] = None):
         self.device_name = device_name
         self.platform = platform
         self.backend_url = backend_url.rstrip('/')
+        self.parent_user_id = parent_user_id  # UUID del padre (requerido para registro)
         self.device_id: Optional[str] = None
         self.device_token: Optional[str] = None
         self.registration_code: Optional[str] = None
@@ -347,10 +348,20 @@ class DeviceAgent:
                 return False
 
         url = f"{self.backend_url}/api/child-devices/register"
+
+        # Fail-fast: parent_user_id is required by the server (NOT NULL in devices_unified)
+        if not self.parent_user_id:
+            logger.error(
+                "[DeviceAgent] parent_user_id is required for registration.\n"
+                "  Set BYEBUT_PARENT_USER_ID in your .env file or pass --parent-user-id <UUID>.\n"
+                "  You can find your user ID in the ByeBut dashboard → Settings → Account."
+            )
+            return False
+
         payload = {
             'device_name': self.device_name,
             'platform': self.platform,
-            'parent_user_id': None,  # Will be set when parent links device
+            'parent_user_id': self.parent_user_id,
             'public_key': self.public_key_hex  # Hex-encoded public key
         }
         
@@ -1308,6 +1319,12 @@ def main():
         help='Backend API URL (default: http://localhost:3001 or BYEBUT_BACKEND_URL env var)'
     )
     parser.add_argument(
+        '--parent-user-id',
+        type=str,
+        default=os.getenv('BYEBUT_PARENT_USER_ID', None),
+        help='UUID del usuario parent (requerido para registro). Usar BYEBUT_PARENT_USER_ID env var.'
+    )
+    parser.add_argument(
         '--polling-interval',
         type=int,
         default=30,
@@ -1354,7 +1371,8 @@ def main():
     agent = DeviceAgent(
         device_name=args.device_name,
         platform=args.platform,
-        backend_url=args.backend_url
+        backend_url=args.backend_url,
+        parent_user_id=args.parent_user_id,
     )
     agent.polling_interval = args.polling_interval
     agent.heartbeat_interval = args.heartbeat_interval
