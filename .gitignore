@@ -27,6 +27,9 @@ e2e-test-results/
 test-*.txt
 test-*.log
 test_results_*.log
+htmlcov/
+.coverage
+.pytest_cache/
 
 # Rust target directories (extremely large)
 **/target/
