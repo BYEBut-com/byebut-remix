@@ -23,11 +23,11 @@ export type DeviceCommandType = 'pause' | 'resume' | 'set_curfew' | 'unlock';
  * El agente lo ejecuta y confirma con POST .../commands/:id/ack.
  */
 export interface PendingCommand {
-  /** UUID del comando (generado por Supabase) */
+  /** ID del comando (generado por Supabase) */
   id: string;
-  /** Tipo de operación a ejecutar */
-  type: DeviceCommandType;
-  /** Parámetros específicos del tipo (p.ej. { "until": "2026-08-01T22:00:00Z" } para set_curfew) */
+  /** Tipo de operación a ejecutar (reboot, shutdown, lock, unlock, screenshot, etc.) */
+  command: DeviceCommandType;
+  /** Parámetros específicos del tipo (p.ej. { "until": "2026-08-01T22:00:00Z" } para lock) */
   params: Record<string, unknown>;
   /** ISO-8601 — cuándo el padre encoló el comando */
   created_at: string;

@@ -35,13 +35,13 @@ export interface AckResult {
  * Inserta un comando en la cola para el dispositivo indicado.
  *
  * @param deviceId  - UUID del dispositivo destino
- * @param type      - Tipo de comando
+ * @param command   - Tipo de comando (reboot, shutdown, lock, etc.)
  * @param params    - Parámetros adicionales (dependen del tipo)
  * @param createdBy - UUID del padre que origina el comando
  */
 export async function enqueueCommand(
   deviceId: string,
-  type: DeviceCommandType,
+  command: DeviceCommandType,
   params: Record<string, unknown> = {},
   createdBy: string,
 ): Promise<EnqueueResult> {
@@ -49,29 +49,29 @@ export async function enqueueCommand(
     .from('device_commands')
     .insert({
       device_id: deviceId,
-      type,
+      command,
       params,
-      created_by: createdBy,
+      user_id: createdBy,
       status: 'pending',
     })
-    .select('id, type, params, status, created_at')
+    .select('id, command, params, status, created_at')
     .single();
 
   if (error || !data) {
-    logger.error('[DeviceCommandService] Failed to enqueue command', error, { deviceId, type });
+    logger.error('[DeviceCommandService] Failed to enqueue command', error, { deviceId, command });
     throw new Error(`Failed to enqueue command: ${error?.message ?? 'unknown'}`);
   }
 
   logger.info('[DeviceCommandService] Command enqueued', {
     commandId: data.id,
     deviceId,
-    type,
+    command,
   });
 
   return {
     command: {
       id: data.id,
-      type: data.type as DeviceCommandType,
+      command: data.command as DeviceCommandType,
       params: (data.params ?? {}) as Record<string, unknown>,
       created_at: data.created_at,
     },
@@ -86,17 +86,19 @@ export async function enqueueCommand(
  * Devuelve todos los comandos pendientes para el dispositivo, ordenados por
  * created_at ASC (el más antiguo primero).
  *
- * Marca delivered_at = now() en los que aún no tenían timestamp de entrega,
- * pero mantiene status = 'pending' hasta recibir el ack.
+ * Calcula expiración basada en created_at + ttl_seconds.
+ * Usa executed_at como timestamp de delivery.
  */
 export async function fetchPendingCommands(deviceId: string): Promise<PendingCommand[]> {
-  // Leer pendientes (incluyendo los que ya tienen delivered_at pero no ack)
+  const now = new Date();
+  
+  // Leer comandos pendientes que aún no han expirado
+  // expires_at = created_at + ttl_seconds (convertir ttl_seconds a milisegundos)
   const { data, error } = await supabaseAdmin
     .from('device_commands')
-    .select('id, type, params, created_at')
+    .select('id, command, params, created_at, ttl_seconds, created_at')
     .eq('device_id', deviceId)
     .eq('status', 'pending')
-    .gt('expires_at', new Date().toISOString())
     .order('created_at', { ascending: true });
 
   if (error) {
@@ -107,27 +109,38 @@ export async function fetchPendingCommands(deviceId: string): Promise<PendingCom
 
   if (!data || data.length === 0) return [];
 
-  // Marcar delivered_at para los que aún no lo tienen (best-effort)
-  const ids = data.map((r) => r.id);
+  // Filtrar comandos que aún no han expirado
+  const validCommands = data.filter((cmd) => {
+    const createdAt = new Date(cmd.created_at);
+    const ttlMs = (cmd.ttl_seconds ?? 60) * 1000;
+    const expiresAt = new Date(createdAt.getTime() + ttlMs);
+    return expiresAt > now;
+  });
+
+  if (validCommands.length === 0) return [];
+
+  // Marcar executed_at para los que aún no lo tienen (best-effort)
+  // Esto indica cuándo el device recibió el comando en el heartbeat
+  const ids = validCommands.map((r) => r.id);
   const { error: updateError } = await supabaseAdmin
     .from('device_commands')
-    .update({ delivered_at: new Date().toISOString() })
+    .update({ executed_at: now.toISOString() })
     .in('id', ids)
-    .is('delivered_at', null); // Solo los que no tenían timestamp previo
+    .is('executed_at', null); // Solo los que no tenían timestamp previo
 
   if (updateError) {
-    logger.warn('[DeviceCommandService] Failed to mark delivered_at', { error: updateError, deviceId });
+    logger.warn('[DeviceCommandService] Failed to mark executed_at', { error: updateError, deviceId });
   }
 
   logger.debug('[DeviceCommandService] Commands delivered to heartbeat', {
     deviceId,
-    count: data.length,
+    count: validCommands.length,
     ids,
   });
 
-  return data.map((row) => ({
+  return validCommands.map((row) => ({
     id: row.id,
-    type: row.type as DeviceCommandType,
+    command: row.command as DeviceCommandType,
     params: (row.params ?? {}) as Record<string, unknown>,
     created_at: row.created_at,
   }));
@@ -140,7 +153,7 @@ export async function fetchPendingCommands(deviceId: string): Promise<PendingCom
 /**
  * El agente confirma que ejecutó el comando.
  *
- * @param commandId  - UUID del comando
+ * @param commandId  - ID del comando
  * @param deviceId   - UUID del dispositivo (para verificar propiedad)
  * @param success    - true si la ejecución fue exitosa
  * @param errorMsg   - mensaje de error si success = false
@@ -151,18 +164,18 @@ export async function ackCommand(
   success: boolean,
   errorMsg?: string,
 ): Promise<AckResult> {
-  const newStatus = success ? 'acked' : 'failed';
+  const newStatus = success ? 'completed' : 'failed';
 
   const { error } = await supabaseAdmin
     .from('device_commands')
     .update({
       status: newStatus,
-      acked_at: new Date().toISOString(),
-      ...(errorMsg ? { error: errorMsg } : {}),
+      executed_at: new Date().toISOString(),
+      ...(errorMsg ? { error_message: errorMsg } : {}),
     })
     .eq('id', commandId)
     .eq('device_id', deviceId) // Garantía de que el ack viene del dispositivo correcto
-    .in('status', ['pending', 'delivered']); // Solo puede ackear comandos activos
+    .in('status', ['pending', 'sent', 'acked']); // Estados desde los que se puede completar
 
   if (error) {
     logger.error('[DeviceCommandService] Failed to ack command', error, { commandId, deviceId });
@@ -176,7 +189,7 @@ export async function ackCommand(
     error: errorMsg,
   });
 
-  return { ok: true, status: newStatus };
+  return { ok: true, status: newStatus === 'completed' ? 'acked' : 'failed' };
 }
 
 // ---------------------------------------------------------------------------
