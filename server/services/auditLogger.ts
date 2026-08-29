@@ -105,7 +105,9 @@ export type AuditEventType =
   | 'minor_retention_policy_updated'
   | 'rls_policy_check'
   | 'rls_compliance_audit'
-  | 'dpa_compliance';
+  | 'dpa_compliance'
+  | 'device_token_generated'
+  | 'device_token_unauthorized';
 
 export interface AuditLogEntry {
   userId?: string | null;

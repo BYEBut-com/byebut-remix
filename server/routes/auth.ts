@@ -599,4 +599,115 @@ router.get(
   })
 );
 
+/**
+ * POST /api/auth/device-token
+ * Generate JWT token for device authentication
+ * Body: { device_id: string, user_id?: string }
+ * 
+ * This endpoint generates a JWT token signed with DEVICE_JWT_SECRET
+ * for device-to-server authentication (used by device-agent).
+ * 
+ * If user_id is not provided, extracts it from the requireAuth middleware.
+ */
+router.post(
+  '/device-token',
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { device_id, user_id: bodyUserId } = req.body;
+    
+    // Validation
+    if (!device_id || typeof device_id !== 'string') {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'device_id is required and must be a string',
+      });
+    }
+    
+    // User ID comes from JWT (preferred) or body (fallback)
+    const userId = bodyUserId || req.user!.id;
+    
+    // Verify device exists and belongs to user
+    const { data: device, error: deviceError } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id, device_id, owner_id')
+      .eq('device_id', device_id)
+      .single();
+    
+    if (deviceError || !device) {
+      return res.status(404).json({
+        error: 'DEVICE_NOT_FOUND',
+        message: `Device ${device_id} not found. Please register the device first.`,
+      });
+    }
+    
+    // Verify ownership
+    if (device.owner_id !== userId) {
+      await auditLog(supabaseAdmin, {
+        userId,
+        eventType: 'device_token_unauthorized',
+        ipAddress: extractIp(req),
+        userAgent: req.headers['user-agent'] ?? null,
+        success: false,
+        failureReason: 'DEVICE_OWNERSHIP_MISMATCH',
+        additionalMetadata: { device_id, requested_user_id: userId, actual_owner_id: device.owner_id },
+      });
+      
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: `Device ${device_id} does not belong to you`,
+      });
+    }
+    
+    // Generate JWT token
+    const jwt = await import('jsonwebtoken');
+    const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET;
+    
+    if (!DEVICE_JWT_SECRET) {
+      console.error('[Auth] DEVICE_JWT_SECRET not configured');
+      return res.status(500).json({
+        error: 'CONFIGURATION_ERROR',
+        message: 'Device authentication is not configured on the server',
+      });
+    }
+    
+    // JWT payload
+    const payload = {
+      device_id: device.device_id,
+      user_id: userId,
+      device_uuid: device.id,
+      iat: Math.floor(Date.now() / 1000),
+    };
+    
+    // Expiration: 30 days (devices are long-lived)
+    const expiresIn = 30 * 24 * 60 * 60; // seconds
+    
+    const token = jwt.sign(payload, DEVICE_JWT_SECRET, {
+      expiresIn,
+      issuer: 'byebut-api',
+      audience: 'device-agent',
+    });
+    
+    // Audit log: device token generated
+    await auditLog(supabaseAdmin, {
+      userId,
+      eventType: 'device_token_generated',
+      ipAddress: extractIp(req),
+      userAgent: req.headers['user-agent'] ?? null,
+      success: true,
+      additionalMetadata: { device_id, device_uuid: device.id },
+    });
+    
+    res.status(200).json({
+      device_token: token,
+      expires_in: expiresIn,
+      issued_at: payload.iat,
+      expires_at: payload.iat + expiresIn,
+      device: {
+        id: device.id,
+        device_id: device.device_id,
+      },
+    });
+  })
+);
+
 export default router;

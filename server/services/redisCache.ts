@@ -190,3 +190,115 @@ class RedisCache {
 
 // Singleton exportado para uso en toda la aplicación
 export const redisCache = new RedisCache();
+
+// ============================================================================
+// DEVICE HEARTBEAT CACHE (P0 - Core Backend)
+// ============================================================================
+
+/**
+ * Guarda heartbeat de dispositivo en Redis con TTL de 5 minutos.
+ * Key pattern: `heartbeat:{device_id}`
+ * 
+ * Data structure:
+ * {
+ *   device_id: string,
+ *   user_id: string,
+ *   timestamp: ISO string,
+ *   status?: string,
+ *   battery_level?: number,
+ *   metadata?: Record<string, any>
+ * }
+ */
+export async function setHeartbeat(
+  device_id: string,
+  data: {
+    user_id: string;
+    status?: string;
+    battery_level?: number;
+    metadata?: Record<string, any>;
+  }
+): Promise<void> {
+  const heartbeatData = {
+    device_id,
+    user_id: data.user_id,
+    timestamp: new Date().toISOString(),
+    status: data.status || 'online',
+    ...(data.battery_level !== undefined && { battery_level: data.battery_level }),
+    ...(data.metadata && { metadata: data.metadata }),
+  };
+  
+  // TTL: 5 minutos (después de esto, se considera offline)
+  const TTL_SECONDS = 5 * 60;
+  
+  await redisCache.set(`heartbeat:${device_id}`, heartbeatData, TTL_SECONDS);
+}
+
+/**
+ * Obtiene el último heartbeat de un dispositivo desde Redis.
+ * Retorna null si no existe o ya expiró (>5 min sin heartbeat).
+ */
+export async function getHeartbeat(device_id: string): Promise<{
+  device_id: string;
+  user_id: string;
+  timestamp: string;
+  status: string;
+  battery_level?: number;
+  metadata?: Record<string, any>;
+} | null> {
+  return await redisCache.get<{
+    device_id: string;
+    user_id: string;
+    timestamp: string;
+    status: string;
+    battery_level?: number;
+    metadata?: Record<string, any>;
+  }>(`heartbeat:${device_id}`);
+}
+
+/**
+ * Elimina el heartbeat de un dispositivo de Redis (cuando se desregistra).
+ */
+export async function deleteHeartbeat(device_id: string): Promise<void> {
+  await redisCache.invalidate(`heartbeat:${device_id}`);
+}
+
+/**
+ * Obtiene todos los heartbeats activos (útil para sincronización a Postgres).
+ * NOTA: Usar con cuidado, puede ser costoso si hay muchos dispositivos.
+ */
+export async function getAllActiveHeartbeats(): Promise<Array<{
+  device_id: string;
+  user_id: string;
+  timestamp: string;
+  status: string;
+  battery_level?: number;
+  metadata?: Record<string, any>;
+}>> {
+  if (!(await redisCache['ready']())) {
+    return [];
+  }
+  
+  try {
+    const client = redisCache['client'];
+    if (!client) return [];
+    
+    const keys = await client.keys('byebut:cache:heartbeat:*');
+    const heartbeats = [];
+    
+    for (const key of keys) {
+      const raw = await client.get(key);
+      if (raw && typeof raw === 'string') {
+        try {
+          heartbeats.push(JSON.parse(raw));
+        } catch {
+          // Skip invalid JSON
+        }
+      }
+    }
+    
+    return heartbeats;
+  } catch (err) {
+    logger.warn('[RedisCache] Error al obtener heartbeats activos:', { error: err instanceof Error ? err.message : String(err) });
+    return [];
+  }
+}

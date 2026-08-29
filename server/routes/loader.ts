@@ -100,7 +100,11 @@ export function loadRoutes(app: Express) {
 
   // 2. Devices & Agent
   apiV1Router.use('/devices/enrollment', deviceEnrollmentRoutes);
-  apiV1Router.use('/devices', devicesUnifiedRoutes);
+  // Device endpoints have rate limiting to prevent abuse
+  // - /register: 20 req/min per user (device registration)
+  // - /heartbeat: 60 req/min per device (heartbeat polling)
+  // - /list: 60 req/min per user (list devices)
+  apiV1Router.use('/devices', userRateLimiter, devicesUnifiedRoutes);
   apiV1Router.use('/smart-tv', smartTvRoutes);
   apiV1Router.use('/child-devices', childDevicesRoutes);
   apiV1Router.use('/device-updates', deviceUpdatesRoutes);

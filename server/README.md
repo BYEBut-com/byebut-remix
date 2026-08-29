@@ -214,6 +214,7 @@ POST /api/auth/login
 GET /api/auth/me
 POST /api/auth/logout
 POST /api/auth/refresh
+POST /api/auth/device-token  # NEW: Device JWT generation
 ```
 
 ✅ **Implemented** with Supabase Auth SDK:
@@ -222,6 +223,242 @@ POST /api/auth/refresh
 - Session management (refresh tokens)
 - Profile management
 - Audit logging for security events
+- **Device JWT tokens** for device-to-server authentication
+
+---
+
+## Device Authentication Flow (Device JWT)
+
+ByeBut uses **two types of JWT tokens**:
+
+1. **User JWT** (Supabase Auth) - For user-facing endpoints (web/mobile app)
+2. **Device JWT** (Custom, signed with `DEVICE_JWT_SECRET`) - For device-agent authentication
+
+### Why Device JWT?
+
+Device agents (Python client on laptops, TVs, tablets) need long-lived tokens that:
+- Don't expire as frequently as user tokens (30 days vs 1 hour)
+- Are tied to a specific device, not just a user
+- Can be revoked independently from user sessions
+- Are signed with a separate secret for security isolation
+
+### Device Authentication Flow Diagram
+
+```
+┌─────────────┐                  ┌──────────────┐                 ┌─────────────┐
+│   Device    │                  │   Backend    │                 │  Supabase   │
+│   Agent     │                  │  (Express)   │                 │  Postgres   │
+│  (Python)   │                  │              │                 │             │
+└──────┬──────┘                  └──────┬───────┘                 └──────┬──────┘
+       │                                │                                │
+       │  1. POST /devices/register     │                                │
+       │    (User JWT)                  │                                │
+       ├───────────────────────────────>│                                │
+       │                                │  Insert device_id              │
+       │                                ├───────────────────────────────>│
+       │                                │  Return device_id              │
+       │                                │<───────────────────────────────┤
+       │  Device registered             │                                │
+       │<───────────────────────────────┤                                │
+       │                                │                                │
+       │  2. POST /auth/device-token    │                                │
+       │    (User JWT + device_id)      │                                │
+       ├───────────────────────────────>│                                │
+       │                                │  Verify ownership              │
+       │                                ├───────────────────────────────>│
+       │                                │  Device belongs to user?       │
+       │                                │<───────────────────────────────┤
+       │                                │                                │
+       │                                │  Sign JWT with                 │
+       │                                │  DEVICE_JWT_SECRET             │
+       │                                │  (30 day expiration)           │
+       │                                │                                │
+       │  Device JWT token              │                                │
+       │<───────────────────────────────┤                                │
+       │                                │                                │
+       │  3. Store token locally        │                                │
+       │  (encrypted state file)        │                                │
+       │                                │                                │
+       │  4. POST /devices/heartbeat    │                                │
+       │    (Device JWT)                │                                │
+       ├───────────────────────────────>│                                │
+       │                                │  Verify Device JWT             │
+       │                                │  Extract device_id from JWT    │
+       │                                │                                │
+       │                                │  Write to Redis cache          │
+       │                                │  (5 minute TTL)                │
+       │                                │                                │
+       │                                │  Update Postgres (async)       │
+       │                                ├───────────────────────────────>│
+       │                                │                                │
+       │  Heartbeat received            │                                │
+       │<───────────────────────────────┤                                │
+       │                                │                                │
+```
+
+### Step-by-Step: Device Registration & Authentication
+
+#### 1. Register Device (User JWT required)
+
+```bash
+# User logs in first to get User JWT
+POST /api/auth/login
+{
+  "email": "parent@example.com",
+  "password": "Password123!"
+}
+
+Response:
+{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",  # User JWT
+  "userId": "user-uuid",
+  "expiresAt": "2026-08-28T15:00:00Z"
+}
+
+# Register device with User JWT
+POST /api/v1/devices/register
+Authorization: Bearer <User-JWT>
+{
+  "device_id": "laptop-abc123",
+  "device_type": "laptop",
+  "device_name": "Child's Laptop",
+  "storage_mode": "cloud",
+  "agent_version": "1.0.0"
+}
+
+Response:
+{
+  "message": "Device registered successfully",
+  "device": {
+    "id": "uuid",
+    "device_id": "laptop-abc123",
+    "storage_mode": "cloud",
+    ...
+  }
+}
+```
+
+#### 2. Generate Device JWT Token
+
+```bash
+POST /api/v1/auth/device-token
+Authorization: Bearer <User-JWT>
+{
+  "device_id": "laptop-abc123"
+}
+
+Response:
+{
+  "device_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",  # Device JWT
+  "expires_in": 2592000,  # 30 days in seconds
+  "issued_at": 1693123456,
+  "expires_at": 1695715456,
+  "device": {
+    "id": "uuid",
+    "device_id": "laptop-abc123"
+  }
+}
+```
+
+**Device JWT Payload:**
+```json
+{
+  "device_id": "laptop-abc123",
+  "user_id": "user-uuid",
+  "device_uuid": "device-internal-uuid",
+  "iat": 1693123456,
+  "exp": 1695715456,
+  "iss": "byebut-api",
+  "aud": "device-agent"
+}
+```
+
+#### 3. Device Agent Stores Token Securely
+
+Device agent stores the Device JWT in:
+- **Windows**: Encrypted with DPAPI (Windows Data Protection API)
+- **Linux/Mac**: Plaintext with file permissions (600) + warning logged
+
+File location: `device-agent/state.json` (encrypted)
+
+#### 4. Send Heartbeats with Device JWT
+
+```bash
+POST /api/v1/devices/heartbeat
+Authorization: Bearer <Device-JWT>
+{
+  "status": "online",
+  "battery_level": 85,
+  "metadata": {
+    "cpu_usage": 45,
+    "memory_usage": 60
+  }
+}
+
+Response:
+{
+  "message": "Heartbeat received",
+  "device": {
+    "id": "laptop-abc123",
+    "status": "online",
+    "last_heartbeat": "2026-08-28T14:30:00Z",
+    "metadata": { ... }
+  },
+  "cached": true  # Indicates Redis cache was used
+}
+```
+
+### Device JWT vs User JWT Comparison
+
+| Feature | User JWT | Device JWT |
+|---------|----------|------------|
+| **Issuer** | Supabase Auth | ByeBut Backend |
+| **Secret** | Supabase JWT secret | `DEVICE_JWT_SECRET` (env var) |
+| **Expiration** | 1 hour (short-lived) | 30 days (long-lived) |
+| **Refresh** | Via refresh token | Re-register to get new token |
+| **Payload** | `user_id`, `email`, `role` | `device_id`, `user_id`, `device_uuid` |
+| **Use case** | Web/mobile app auth | Device-agent heartbeat & telemetry |
+| **Middleware** | `requireAuth` | `requireDeviceAuth` |
+
+### Generate DEVICE_JWT_SECRET
+
+```bash
+# Generate a secure random secret (32+ bytes)
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+# Output: a1b2c3d4e5f6... (64 hex chars = 32 bytes)
+```
+
+Add to `.env`:
+```bash
+DEVICE_JWT_SECRET=a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6q7r8s9t0u1v2w3x4y5z6...
+```
+
+### Security Considerations
+
+1. **Separate secrets**: User JWT and Device JWT use different secrets
+2. **Long expiration**: Device tokens last 30 days (devices are long-lived)
+3. **Revocation**: Delete device from `devices_unified` to revoke access (RLS enforced)
+4. **Redis cache**: Heartbeats go to Redis first (5 min TTL), then Postgres async
+5. **RLS policies**: Each device sees only their own data (enforced at DB level)
+
+### Middleware Usage
+
+```typescript
+// User authentication (Supabase JWT)
+import { requireAuth } from '../middleware/auth.js';
+router.post('/profile', requireAuth, async (req, res) => {
+  const userId = req.user!.id; // From Supabase JWT
+  // ...
+});
+
+// Device authentication (Device JWT)
+import { requireDeviceAuth } from '../middleware/deviceAuth.js';
+router.post('/heartbeat', requireDeviceAuth, async (req, res) => {
+  const { device_id, user_id } = req.device!; // From Device JWT
+  // ...
+});
+```
 
 ---
 

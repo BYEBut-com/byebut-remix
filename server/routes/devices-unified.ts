@@ -13,6 +13,7 @@
 
 import { Router, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
+import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import {
   DeviceRegistrationSchema,
   DeviceListQuerySchema,
@@ -23,6 +24,7 @@ import {
   getDeviceById,
   DeviceRegistrationError,
 } from '../services/deviceRegistration.js';
+import { setHeartbeat, getHeartbeat } from '../services/redisCache.js';
 
 const router = Router();
 
@@ -62,7 +64,7 @@ router.post('/register', requireAuth, async (req: Request, res: Response) => {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Invalid request body',
-        details: validationResult.error.errors,
+        details: validationResult.error.issues,
       });
       return;
     }
@@ -102,61 +104,81 @@ router.post('/register', requireAuth, async (req: Request, res: Response) => {
  * Device heartbeat - updates last_heartbeat timestamp.
  * Called periodically by device agents to signal they're still active.
  * 
+ * Authentication: Requires Device JWT token (not user JWT).
+ * 
  * Request body:
  * {
- *   device_id: string (required),
  *   status?: 'online' | 'offline' | 'locked' | 'suspended',
  *   battery_level?: number (0-100),
  *   metadata?: Record<string, any>,
  * }
  * 
+ * Note: device_id is extracted from JWT token, not body.
+ * 
+ * Strategy:
+ * - Writes heartbeat to Redis with 5-minute TTL (fast write)
+ * - Optionally updates Postgres async (or via background job)
+ * - If Redis is unavailable, falls back to direct Postgres write
+ * 
  * Response:
  * - 200 OK: Heartbeat received and recorded
  * - 400 Bad Request: Validation error
- * - 401 Unauthorized: Missing or invalid JWT token
+ * - 401 Unauthorized: Missing or invalid device JWT token
  * - 404 Not Found: Device not found or not owned by user
  * - 500 Internal Server Error: Database error
  */
-router.post('/heartbeat', requireAuth, async (req: Request, res: Response) => {
+router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response) => {
   try {
-    const userId = req.user!.id;
-    const { device_id, status, battery_level, metadata } = req.body;
+    // Extract device info from JWT (attached by requireDeviceAuth middleware)
+    const { device_id, user_id, device_uuid } = req.device!;
+    const { status, battery_level, metadata } = req.body;
 
-    // Validate device_id
-    if (!device_id || typeof device_id !== 'string') {
+    // Validate optional fields
+    if (status && !['online', 'offline', 'locked', 'suspended'].includes(status)) {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
-        message: 'device_id is required and must be a string',
+        message: 'status must be one of: online, offline, locked, suspended',
       });
       return;
     }
 
-    // Get device and verify ownership
-    const device = await getDeviceById(device_id, userId);
-    if (!device) {
-      res.status(404).json({
-        error: 'DEVICE_NOT_FOUND',
-        message: `Device ${device_id} not found or not owned by you`,
+    if (battery_level !== undefined && (typeof battery_level !== 'number' || battery_level < 0 || battery_level > 100)) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'battery_level must be a number between 0 and 100',
       });
       return;
     }
 
-    // Import supabaseAdmin
+    // Write heartbeat to Redis (fast path)
+    await setHeartbeat(device_id, {
+      user_id,
+      status,
+      battery_level,
+      metadata,
+    });
+
+    // Optional: Also update Postgres (async, non-blocking)
+    // For now, we'll update Postgres synchronously as fallback
+    // TODO: Move to background job that syncs Redis → Postgres every minute
+    
     const { supabaseAdmin } = await import('../services/supabaseClient.js');
-
-    // Update device heartbeat
+    
     const updatePayload: any = {
       last_heartbeat: new Date().toISOString(),
+      status: status || 'online',
     };
 
-    // Optional updates
-    if (status) {
-      updatePayload.status = status;
-    }
-
-    // Merge metadata
+    // Merge metadata if provided
     if (battery_level !== undefined || metadata) {
-      const existingMetadata = device.metadata || {};
+      // Fetch current metadata
+      const { data: device } = await supabaseAdmin
+        .from('devices_unified')
+        .select('metadata')
+        .eq('device_id', device_id)
+        .single();
+      
+      const existingMetadata = device?.metadata || {};
       updatePayload.metadata = {
         ...existingMetadata,
         ...(battery_level !== undefined && { battery_level }),
@@ -164,31 +186,28 @@ router.post('/heartbeat', requireAuth, async (req: Request, res: Response) => {
       };
     }
 
+    // Update Postgres (non-blocking error handling)
     const { data: updated, error: updateError } = await supabaseAdmin
       .from('devices_unified')
       .update(updatePayload)
       .eq('device_id', device_id)
-      .eq('user_id', userId)
       .select()
       .single();
 
     if (updateError) {
-      console.error('[POST /devices/heartbeat] Update error:', updateError);
-      res.status(400).json({
-        error: 'HEARTBEAT_FAILED',
-        message: updateError.message,
-      });
-      return;
+      console.error('[POST /devices/heartbeat] Postgres update error (non-fatal):', updateError);
+      // Don't fail the request - Redis heartbeat was successful
     }
 
     res.status(200).json({
       message: 'Heartbeat received',
       device: {
-        id: updated.device_id,
-        status: updated.status,
-        last_heartbeat: updated.last_heartbeat,
-        metadata: updated.metadata,
+        id: device_id,
+        status: status || 'online',
+        last_heartbeat: updatePayload.last_heartbeat,
+        metadata: updatePayload.metadata || {},
       },
+      cached: true, // Indicates heartbeat was written to Redis
     });
   } catch (error) {
     console.error('[POST /devices/heartbeat] Unexpected error:', error);
@@ -225,13 +244,17 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'Invalid query parameters',
-        details: validationResult.error.errors,
+        details: validationResult.error.issues,
       });
       return;
     }
 
-    const { status, device_type, limit, offset } = validationResult.data;
+    const { status, device_type, limit: rawLimit, offset: rawOffset } = validationResult.data;
     const userId = req.user!.id;
+    
+    // Apply defaults for limit and offset
+    const limit = rawLimit ?? 50;
+    const offset = rawOffset ?? 0;
 
     // List devices (service handles RLS)
     const devices = await listUserDevices(
@@ -278,7 +301,9 @@ router.get('/list', requireAuth, async (req: Request, res: Response) => {
  */
 router.get('/:device_id', requireAuth, async (req: Request, res: Response) => {
   try {
-    const { device_id } = req.params;
+    const device_id = Array.isArray(req.params.device_id) 
+      ? req.params.device_id[0] 
+      : req.params.device_id;
     const userId = req.user!.id;
 
     // Get device by ID (service checks ownership)

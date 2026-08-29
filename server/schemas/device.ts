@@ -43,39 +43,37 @@ export const DeviceRegistrationSchema = z.object({
     .optional(),
   
   owner_user_id: z.string()
-    .uuid('owner_user_id must be a valid UUID')
-    .optional(), // If not provided, will be extracted from JWT
+    .refine((val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val), 'owner_user_id must be a valid UUID')
+    .optional(),
   
-  child_profile_id: z.string()
-    .uuid('child_profile_id must be a valid UUID')
-    .optional()
-    .nullable(),
+  child_profile_id: z.union([
+    z.string().refine((val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val), 'child_profile_id must be a valid UUID'),
+    z.null(),
+  ]).optional(),
   
-  organization_id: z.string()
-    .uuid('organization_id must be a valid UUID')
-    .optional()
-    .nullable(),
+  organization_id: z.union([
+    z.string().refine((val) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val), 'organization_id must be a valid UUID'),
+    z.null(),
+  ]).optional(),
   
-  storage_mode: StorageModeEnum
-    .default('cloud'),
+  storage_mode: StorageModeEnum.optional(),
   
-  metadata: z.record(z.any())
-    .optional()
-    .default({}),
+  metadata: z.record(z.any()).optional(),
   
-  agent_version: z.string()
-    .max(50)
-    .optional()
-    .nullable(),
+  agent_version: z.union([
+    z.string().max(50),
+    z.null(),
+  ]).optional(),
   
-  os_info: z.string()
-    .max(255)
-    .optional()
-    .nullable(),
+  os_info: z.union([
+    z.string().max(255),
+    z.null(),
+  ]).optional(),
   
-  hardware_info: z.record(z.any())
-    .optional()
-    .nullable(),
+  hardware_info: z.union([
+    z.record(z.any()),
+    z.null(),
+  ]).optional(),
 });
 
 export type DeviceRegistrationInput = z.infer<typeof DeviceRegistrationSchema>;
@@ -85,23 +83,23 @@ export type DeviceRegistrationInput = z.infer<typeof DeviceRegistrationSchema>;
  * Returned after successful registration
  */
 export const DeviceRecordSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string(),
   device_id: z.string(),
   device_type: DeviceTypeEnum,
-  device_name: z.string().nullable(),
-  owner_id: z.string().uuid(),
-  child_profile_id: z.string().uuid().nullable(),
-  organization_id: z.string().uuid().nullable(),
+  device_name: z.union([z.string(), z.null()]),
+  owner_id: z.string(),
+  child_profile_id: z.union([z.string(), z.null()]),
+  organization_id: z.union([z.string(), z.null()]),
   storage_mode: StorageModeEnum,
   status: DeviceStatusEnum,
-  last_heartbeat: z.string().nullable(), // ISO timestamp
-  last_ip_address: z.string().nullable(),
+  last_heartbeat: z.union([z.string(), z.null()]),
+  last_ip_address: z.union([z.string(), z.null()]),
   metadata: z.record(z.any()),
-  agent_version: z.string().nullable(),
-  os_info: z.string().nullable(),
-  hardware_info: z.record(z.any()).nullable(),
-  created_at: z.string(), // ISO timestamp
-  updated_at: z.string(), // ISO timestamp
+  agent_version: z.union([z.string(), z.null()]),
+  os_info: z.union([z.string(), z.null()]),
+  hardware_info: z.union([z.record(z.any()), z.null()]),
+  created_at: z.string(),
+  updated_at: z.string(),
 });
 
 export type DeviceRecord = z.infer<typeof DeviceRecordSchema>;
@@ -113,8 +111,8 @@ export type DeviceRecord = z.infer<typeof DeviceRecordSchema>;
 export const DeviceListQuerySchema = z.object({
   status: DeviceStatusEnum.optional(),
   device_type: DeviceTypeEnum.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
-  offset: z.coerce.number().int().min(0).default(0),
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
 });
 
 export type DeviceListQuery = z.infer<typeof DeviceListQuerySchema>;
