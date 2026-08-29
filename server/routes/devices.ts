@@ -1,6 +1,12 @@
 /**
- * ByeBut Backend - Devices Routes
- *
+ * ⚠️ DEPRECATED - LEGACY ROUTES
+ * 
+ * This file is DEPRECATED. Use devices-unified.ts instead.
+ * 
+ * MIGRATION GUIDE:
+ *   - OLD: POST /api/devices/register
+ *   - NEW: POST /api/v1/devices/register
+ * 
  * Family device registration and management with proper architecture.
  * Uses service layer for business logic and repository for data access.
  * All routes require authentication.

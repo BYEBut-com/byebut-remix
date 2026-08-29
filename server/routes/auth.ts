@@ -681,7 +681,7 @@ router.post(
     // Expiration: 30 days (devices are long-lived)
     const expiresIn = 30 * 24 * 60 * 60; // seconds
     
-    const token = jwt.sign(payload, DEVICE_JWT_SECRET, {
+    const token = jwt.default.sign(payload, DEVICE_JWT_SECRET, {
       expiresIn,
       issuer: 'byebut-api',
       audience: 'device-agent',

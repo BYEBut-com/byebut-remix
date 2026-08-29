@@ -1,6 +1,12 @@
 /**
- * ByeBut Backend - Device Service
- *
+ * ⚠️ DEPRECATED - LEGACY SERVICE
+ * 
+ * This file is DEPRECATED. Use deviceRegistration.ts instead.
+ * 
+ * MIGRATION GUIDE:
+ *   - OLD: deviceService.registerDevice()
+ *   - NEW: registerDevice() from deviceRegistration.ts
+ * 
  * Business logic layer for device operations.
  */
 

@@ -88,7 +88,11 @@ export async function registerDevice(
     .single();
 
   if (error) {
-    console.error('[Device Registration] Supabase error:', error);
+    console.error('[Device Registration] Supabase error:', JSON.stringify(error, null, 2));
+    console.error('[Device Registration] Error code:', error.code);
+    console.error('[Device Registration] Error message:', error.message);
+    console.error('[Device Registration] Error details:', error.details);
+    console.error('[Device Registration] Error hint:', error.hint);
     
     // Handle specific Postgres errors
     if (error.code === '23505') { // Unique violation
@@ -117,7 +121,7 @@ export async function registerDevice(
     
     throw new DeviceRegistrationError(
       'DATABASE_ERROR',
-      'Failed to register device',
+      `Failed to register device: ${error.message} (code: ${error.code})`,
       500
     );
   }

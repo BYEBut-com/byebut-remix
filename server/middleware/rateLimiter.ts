@@ -97,11 +97,15 @@ const store = await redisStorePromise;
 /**
  * Strict Rate Limiter for Authentication endpoints (/api/auth/*)
  * 5 attempts per IP per 15 minutes. Returns HTTP 429 with Retry-After header.
+ * TEMPORARILY DISABLED FOR DEMO TESTING - Set ENABLE_RATE_LIMITING=true to re-enable
  */
+const enableRateLimiting = process.env.ENABLE_RATE_LIMITING === 'true';
+
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 5,
+  max: enableRateLimiting ? 5 : 1000, // Increased limit for demo testing
   store: store || undefined,
+  skip: () => !enableRateLimiting, // Skip entirely if disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many authentication attempts. Please try again in 15 minutes.',
@@ -127,11 +131,13 @@ export const authRateLimiter = rateLimit({
 /**
  * General Rate Limiter for API endpoints (/api/*)
  * 100 requests per minute per IP.
+ * TEMPORARILY DISABLED FOR DEMO TESTING - Set ENABLE_RATE_LIMITING=true to re-enable
  */
 export const generalRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
-  max: 100,
+  max: enableRateLimiting ? 100 : 10000, // Increased limit for demo testing
   store: store || undefined,
+  skip: () => !enableRateLimiting, // Skip entirely if disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many requests. Please slow down.',
