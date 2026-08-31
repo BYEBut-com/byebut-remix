@@ -335,4 +335,100 @@ router.get('/:device_id', requireAuth, async (req: Request, res: Response) => {
   }
 });
 
+/**
+ * PATCH /api/v1/devices/:id/storage-mode
+ * 
+ * Update storage mode (local | cloud | hybrid) for a device.
+ * Checks ownership: user must own the device (owner_id === userId).
+ */
+router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const { storage_mode } = req.body;
+    const userId = req.user!.id;
+
+    // Validate storage_mode
+    if (!storage_mode || !['local', 'cloud', 'hybrid'].includes(storage_mode)) {
+      res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'storage_mode must be one of: local, cloud, hybrid',
+      });
+      return;
+    }
+
+    const { supabaseAdmin } = await import('../services/supabaseClient.js');
+
+    // Fetch device to check ownership
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+    let query = supabaseAdmin.from('devices_unified').select('*');
+    if (isUuid) {
+      query = query.eq('id', id);
+    } else {
+      query = query.eq('device_id', id);
+    }
+
+    const { data: device, error: fetchError } = await query.maybeSingle();
+
+    if (fetchError) {
+      console.error('[PATCH /devices/:id/storage-mode] Fetch error:', fetchError);
+      res.status(500).json({
+        error: 'DATABASE_ERROR',
+        message: 'Failed to retrieve device',
+      });
+      return;
+    }
+
+    if (!device) {
+      res.status(404).json({
+        error: 'DEVICE_NOT_FOUND',
+        message: `Device ${id} not found`,
+      });
+      return;
+    }
+
+    // Check ownership
+    if (device.owner_id !== userId) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to modify this device',
+      });
+      return;
+    }
+
+    // Update storage mode
+    const { data: updated, error: updateError } = await supabaseAdmin
+      .from('devices_unified')
+      .update({
+        storage_mode,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', device.id)
+      .select()
+      .single();
+
+    if (updateError) {
+      console.error('[PATCH /devices/:id/storage-mode] Update error:', updateError);
+      res.status(500).json({
+        error: 'DATABASE_ERROR',
+        message: 'Failed to update storage mode',
+      });
+      return;
+    }
+
+    res.status(200).json({
+      ok: true,
+      success: true,
+      storage_mode: updated.storage_mode,
+      device: updated,
+    });
+  } catch (error) {
+    console.error('[PATCH /devices/:id/storage-mode] Unexpected error:', error);
+    res.status(500).json({
+      error: 'INTERNAL_ERROR',
+      message: 'An unexpected error occurred',
+    });
+  }
+});
+
 export default router;
+

@@ -135,6 +135,24 @@ const DatosDelMercadoSchema = z.object({
 }).describe('Parámetros de mercado e industry benchmarks');
 
 /**
+ * Schema para atribución manual (Tarea 4.4)
+ * Permite sobrescribir estimaciones automáticas de atribución
+ */
+const SobrescrituraDeAtribuciónSchema = z.object({
+  archivo: z.string().min(1, 'Archivo debe tener ruta válida'),
+  códigoDeFundador: z.number().min(0).max(100).int('Porcentaje debe ser entero'),
+  códigoAsistidoPorIA: z.number().min(0).max(100).int('Porcentaje debe ser entero'),
+  códigoDeScaffolding: z.number().min(0).max(100).int('Porcentaje debe ser entero'),
+}).refine(
+  (data) => data.códigoDeFundador + data.códigoAsistidoPorIA + data.códigoDeScaffolding === 100,
+  { message: 'Los porcentajes deben sumar exactamente 100' }
+).describe('Sobrescritura manual de atribución para archivo específico');
+
+const ConfiguraciónDeAtribuciónSchema = z.object({
+  manual: z.array(SobrescrituraDeAtribuciónSchema).optional().default([]),
+}).optional().describe('Configuración de atribuciones manuales');
+
+/**
  * Schema principal de ConfigDEValoración
  * Agregado completo de todos los parámetros
  * 
@@ -194,6 +212,8 @@ export const ConfigDEValoraciónSchema = z.object({
       descuentoLatAm: { bajo: 0.20, medio: 0.30, alto: 0.40 },
     })
     .describe('Benchmarks de mercado e industry'),
+  
+  attributions: ConfiguraciónDeAtribuciónSchema.optional().describe('Configuración de atribuciones manuales (Tarea 4.4)'),
 }).strict().describe('Configuración completa del sistema de valoración');
 
 /**

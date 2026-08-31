@@ -90,3 +90,26 @@ datosDelMercado:
     bajo: 0.20      # 20% descuento
     medio: 0.30     # 30% descuento
     alto: 0.40      # 40% descuento
+
+# Configuración de Atribución Manual (Tarea 4.4)
+# Permite sobrescribir estimaciones automáticas de atribución para archivos específicos
+# Útil cuando el análisis heurístico no captura el contexto real del código
+attributions:
+  manual:
+    # Ejemplo 1: Archivo escrito completamente por fundador
+    - archivo: "src/components/ClasificadorDeAtribución.ts"
+      códigoDeFundador: 100
+      códigoAsistidoPorIA: 0
+      códigoDeScaffolding: 0
+    
+    # Ejemplo 2: Archivo mayormente scaffolding/boilerplate
+    - archivo: "config/valuation_config.yaml"
+      códigoDeFundador: 10
+      códigoAsistidoPorIA: 10
+      códigoDeScaffolding: 80
+    
+    # Ejemplo 3: Archivo mixto con asistencia IA
+    - archivo: "src/components/MotorDeMetodologías.ts"
+      códigoDeFundador: 40
+      códigoAsistidoPorIA: 50
+      códigoDeScaffolding: 10

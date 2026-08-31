@@ -281,8 +281,8 @@ BEGIN
             'TEST-REF-001', 'completed'
         );
         RAISE NOTICE '❌ Duplicado NO fue rechazado (FAIL)';
-    EXCEPTION WHEN unique_violation THEN
-        RAISE NOTICE '✅ Duplicado fue rechazado correctamente (unique constraint)';
+    EXCEPTION WHEN unique_violation OR raise_exception THEN
+        RAISE NOTICE '✅ Duplicado fue rechazado correctamente (unique constraint/trigger)';
     END;
 END $$;
 
@@ -325,8 +325,8 @@ BEGIN
             v_idempotency_key, 'completed'
         );
         RAISE NOTICE '❌ Duplicado idempotency NO fue rechazado (FAIL)';
-    EXCEPTION WHEN unique_violation THEN
-        RAISE NOTICE '✅ Duplicado idempotency fue rechazado correctamente (unique constraint)';
+    EXCEPTION WHEN unique_violation OR raise_exception THEN
+        RAISE NOTICE '✅ Duplicado idempotency fue rechazado correctamente (unique constraint/trigger)';
     END;
 END $$;
 

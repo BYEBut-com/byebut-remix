@@ -8,7 +8,7 @@ import type {
   FilasDelResumenPorLenguaje,
   AtribuciónEstimada 
 } from '../types/attribution';
-import type { InfoDelArchivo, Lenguaje } from '../types/scanner';
+import type { InfoDelArchivo } from '../types/scanner';
 
 /**
  * Aggregate attribution data by module, calculating weighted averages by SLOC
@@ -98,12 +98,12 @@ export function agregarAtribuciónPorMódulo(
 
   // Build details per file for verification
   const detallesPorArchivo = archivos
-    .filter(a => a.atribución && a.sloc && a.sloc > 0)
+    .filter((a): a is InfoDelArchivo & { sloc: number; atribución: AtribuciónEstimada } => !!(a.atribución && a.sloc && a.sloc > 0))
     .map(a => ({
       archivo: a.ruta,
       lenguaje: a.lenguaje,
       sloc: a.sloc,
-      atribución: a.atribución as AtribuciónEstimada
+      atribución: a.atribución
     }));
 
   return {

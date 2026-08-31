@@ -1,0 +1,164 @@
+# ─── ByeBut Valuation CI ─────────────────────────────────────────────────────
+#
+# Triggers:
+#   • push to main / master  → full analysis + history update + alert checks
+#   • pull_request           → analysis + PR comment with delta summary
+#
+# What it does:
+#   1. Build the TypeScript valuation system
+#   2. Run `analyze --json` on the repo workspace
+#   3. Append the run summary to reports/valuation_history.json
+#   4. Check SLOC thresholds and emit GitHub Actions annotations / errors
+#   5. On PRs: post (or update) a collapsible comment with the valuation delta
+#
+# Thresholds (configurable via env section below):
+#   SLOC drop  > 15% → warning annotation
+#   SLOC drop  > 40% → error annotation + workflow failure
+#   SLOC growth > 50% → warning annotation
+#   SLOC growth > 150% → error annotation + workflow failure
+# ──────────────────────────────────────────────────────────────────────────────
+
+name: Valuation CI
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+    types:
+      - opened
+      - synchronize
+      - reopened
+
+# Cancel in-progress runs for the same ref (saves minutes on rapid pushes)
+concurrency:
+  group: valuation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # ── Alert thresholds (adjust here without touching scripts) ──────────────
+  VALUATION_SLOC_DROP_WARNING_PCT:  "15"
+  VALUATION_SLOC_DROP_ERROR_PCT:    "40"
+  VALUATION_SLOC_SPIKE_WARNING_PCT: "50"
+  VALUATION_SLOC_SPIKE_ERROR_PCT:   "150"
+  # ── History retention ────────────────────────────────────────────────────
+  VALUATION_MAX_HISTORY: "50"
+  # ── Valuation project path (relative to repo root) ───────────────────────
+  VALUATION_DIR: ".kiro/specs/byebut-technical-financial-valuation"
+
+jobs:
+  # ────────────────────────────────────────────────────────────────────────────
+  valuation-analysis:
+    name: Valuation Analysis
+    runs-on: ubuntu-latest
+    # Allow the job to write back the history file to the repo
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      # 1. Checkout ─────────────────────────────────────────────────────────
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # Fetch enough history for git blame heuristics inside the analyzer
+          fetch-depth: 50
+
+      # 2. Node.js setup ────────────────────────────────────────────────────
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: "${{ env.VALUATION_DIR }}/package-lock.json"
+
+      # 3. Install dependencies (cached) ────────────────────────────────────
+      - name: Install valuation dependencies
+        working-directory: ${{ env.VALUATION_DIR }}
+        run: npm ci --prefer-offline
+
+      # 4. Build TypeScript ─────────────────────────────────────────────────
+      - name: Build valuation system
+        working-directory: ${{ env.VALUATION_DIR }}
+        run: npm run build
+
+      # 5. Run analysis ─────────────────────────────────────────────────────
+      - name: Run workspace analysis
+        working-directory: ${{ env.VALUATION_DIR }}
+        # Analyse the entire monorepo root (two levels up from the valuation dir)
+        run: |
+          node dist/main.js analyze \
+            --workspace ../../../ \
+            --json > /tmp/valuation_analysis.json
+          echo "Analysis complete. Preview:"
+          node -e "
+            const d = require('/tmp/valuation_analysis.json');
+            console.log('  SLOC total:', d.slocTotal);
+            console.log('  Modules:', (d.módulos || []).join(', '));
+          "
+
+      # 6. Append to history ────────────────────────────────────────────────
+      - name: Append to valuation history
+        working-directory: ${{ env.VALUATION_DIR }}
+        env:
+          GITHUB_SHA:       ${{ github.sha }}
+          GITHUB_REF_NAME:  ${{ github.ref_name }}
+        run: |
+          node scripts/append-history.js /tmp/valuation_analysis.json
+
+      # 7. Alert threshold checks ───────────────────────────────────────────
+      - name: Check SLOC thresholds and emit alerts
+        working-directory: ${{ env.VALUATION_DIR }}
+        env:
+          GITHUB_ACTIONS:                      "true"
+          VALUATION_SLOC_DROP_WARNING_PCT:     ${{ env.VALUATION_SLOC_DROP_WARNING_PCT }}
+          VALUATION_SLOC_DROP_ERROR_PCT:       ${{ env.VALUATION_SLOC_DROP_ERROR_PCT }}
+          VALUATION_SLOC_SPIKE_WARNING_PCT:    ${{ env.VALUATION_SLOC_SPIKE_WARNING_PCT }}
+          VALUATION_SLOC_SPIKE_ERROR_PCT:      ${{ env.VALUATION_SLOC_SPIKE_ERROR_PCT }}
+        # Continue even if thresholds fire so we can still commit history + post comment;
+        # the step itself exits non-zero on hard errors which will fail the job.
+        run: node scripts/check-alerts.js /tmp/valuation_analysis.json
+
+      # 8. Commit history file (push events only) ───────────────────────────
+      - name: Commit updated valuation history
+        if: github.event_name == 'push'
+        working-directory: ${{ env.VALUATION_DIR }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          git add reports/valuation_history.json
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore(valuation): update history [skip ci]
+
+Automated by the Valuation CI workflow.
+Commit: ${{ github.sha }}
+Branch: ${{ github.ref_name }}"
+            git push
+          fi
+
+      # 9. Upload analysis artifact ─────────────────────────────────────────
+      - name: Upload analysis JSON as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: valuation-analysis-${{ github.sha }}
+          path: /tmp/valuation_analysis.json
+          retention-days: 30
+
+      # 10. Post PR comment (PR events only) ────────────────────────────────
+      - name: Post valuation summary comment on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const script = require('./${{ env.VALUATION_DIR }}/scripts/pr-comment.js');
+            await script({ github, context, core });

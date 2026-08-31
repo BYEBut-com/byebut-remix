@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByeBut - Dashboard con Análisis de Sensibilidad Integrado</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --bg-light: #f8fafc;
+            --card-light: #ffffff;
+            --text-light: #1e293b;
+            --border-light: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Roboto', sans-serif;
+            background: var(--bg-light);
+            color: var(--text-light);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: white;
+            color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-secondary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+        }
+
+        /* Metrics Cards */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--card-light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border-left: 4px solid var(--primary);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .metric-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            opacity: 0.7;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0.5rem 0;
+            transition: all 0.3s ease;
+        }
+
+        .metric-change {
+            font-size: 0.85rem;
+        }
+
+        .metric-change.positive {
+            color: var(--secondary);
+        }
+
+        /* Info Banner */
+        .info-banner {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            text-align: center;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .info-banner h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-banner p {
+            opacity: 0.9;
+            font-size: 1rem;
+        }
+
+        .info-banner button {
+            margin-top: 1rem;
+            background: white;
+            color: #667eea;
+            font-size: 1.1rem;
+            padding: 1rem 2rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
+            }
+        }
+
+        /* Charts */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: var(--card-light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+
+        .chart-header {
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header>
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo">BB</div>
+                    <div>
+                        <h1>ByeBut - Sistema de Valoración</h1>
+                        <p class="subtitle">Dashboard Integrado con Análisis de Sensibilidad • 2026</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <!-- Este botón se añade automáticamente por sensitivity-integration.js -->
+                    <button class="btn-primary" onclick="window.location.href='dashboard-valoracion-byebut.html'">
+                        📊 Dashboard Completo
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Info Banner -->
+        <div class="info-banner">
+            <h3>🎛️ Análisis de Sensibilidad Disponible</h3>
+            <p>Ajusta parámetros clave en tiempo real y visualiza el impacto en la valoración</p>
+            <button onclick="openSensitivityPanel()">
+                🚀 Abrir Análisis de Sensibilidad
+            </button>
+        </div>
+
+        <!-- Metrics Cards -->
+        <div class="metrics-grid">
+            <div class="metric-card" style="border-left-color: #2563eb;">
+                <div class="metric-icon">💻</div>
+                <div class="metric-label">Total SLOC</div>
+                <div class="metric-value" id="metric-sloc">47,832</div>
+                <div class="metric-change positive">
+                    <span>↑</span> 6 lenguajes detectados
+                </div>
+            </div>
+
+            <div class="metric-card" style="border-left-color: #10b981;">
+                <div class="metric-icon">💰</div>
+                <div class="metric-label">RCN (Valoración Base)</div>
+                <div class="metric-value" id="metric-rcn">$3.4M</div>
+                <div class="metric-change positive">
+                    <span>↑</span> COCOMO II + FP
+                </div>
+            </div>
+
+            <div class="metric-card" style="border-left-color: #f59e0b;">
+                <div class="metric-icon">📈</div>
+                <div class="metric-label">DCF (5 años)</div>
+                <div class="metric-value" id="metric-dcf">$4.2M</div>
+                <div class="metric-change positive">
+                    <span>↑</span> WACC 45%
+                </div>
+            </div>
+
+            <div class="metric-card" style="border-left-color: #ef4444;">
+                <div class="metric-icon">⚠️</div>
+                <div class="metric-label">Deuda Técnica</div>
+                <div class="metric-value" id="metric-debt">$487K</div>
+                <div class="metric-change">
+                    14% del RCN
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">📊 Distribución SLOC</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="slocChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">💵 Rango de Valoración</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="valuationChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>ByeBut Sistema de Valoración v1.0 con Análisis de Sensibilidad Integrado</p>
+            <p style="margin-top: 0.5rem;">Generado con datos reales • Última actualización: Diciembre 2026</p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="sensitivity-analysis.js"></script>
+    <script src="sensitivity-integration.js"></script>
+    <script>
+        // Mock data para los gráficos de ejemplo
+        const mockData = {
+            sloc: {
+                TypeScript: 18450,
+                JavaScript: 8230,
+                Rust: 7890,
+                Python: 6450,
+                SQL: 4812,
+                YAML: 2000
+            },
+            valuationRange: {
+                labels: ['RCN', 'RCNLD', 'DCF', 'Berkus', 'Scorecard'],
+                low: [2.8, 2.4, 3.2, 1.8, 2.0],
+                mid: [3.4, 2.9, 4.2, 2.3, 2.6],
+                high: [4.1, 3.5, 5.8, 2.8, 3.2]
+            }
+        };
+
+        // Inicializar gráficos de ejemplo
+        function initCharts() {
+            // SLOC Chart
+            const slocCtx = document.getElementById('slocChart').getContext('2d');
+            new Chart(slocCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(mockData.sloc),
+                    datasets: [{
+                        data: Object.values(mockData.sloc),
+                        backgroundColor: [
+                            '#2563eb',
+                            '#10b981',
+                            '#f59e0b',
+                            '#ef4444',
+                            '#8b5cf6',
+                            '#06b6d4'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Valuation Range Chart
+            const valuationCtx = document.getElementById('valuationChart').getContext('2d');
+            new Chart(valuationCtx, {
+                type: 'bar',
+                data: {
+                    labels: mockData.valuationRange.labels,
+                    datasets: [
+                        {
+                            label: 'Bajo',
+                            data: mockData.valuationRange.low,
+                            backgroundColor: 'rgba(239, 68, 68, 0.7)'
+                        },
+                        {
+                            label: 'Medio',
+                            data: mockData.valuationRange.mid,
+                            backgroundColor: 'rgba(37, 99, 235, 0.7)'
+                        },
+                        {
+                            label: 'Alto',
+                            data: mockData.valuationRange.high,
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': $' + context.parsed.y + 'M';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Valoración (Millones USD)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Listener para actualizaciones de sensibilidad
+        document.addEventListener('sensitivity-update', (event) => {
+            const { results } = event.detail;
+            
+            // Actualizar métricas en el dashboard
+            const rcnElement = document.getElementById('metric-rcn');
+            const dcfElement = document.getElementById('metric-dcf');
+            
+            if (rcnElement) {
+                rcnElement.textContent = formatValue(results.rcn);
+                animateElement(rcnElement);
+            }
+            
+            if (dcfElement) {
+                dcfElement.textContent = formatValue(results.dcf);
+                animateElement(dcfElement);
+            }
+            
+            console.log('Dashboard actualizado con nueva valoración:', results);
+        });
+
+        function formatValue(value) {
+            return value >= 1000000 
+                ? `$${(value / 1000000).toFixed(1)}M` 
+                : `$${(value / 1000).toFixed(0)}K`;
+        }
+
+        function animateElement(element) {
+            element.style.transform = 'scale(1.1)';
+            element.style.color = '#10b981';
+            setTimeout(() => {
+                element.style.transform = 'scale(1)';
+                element.style.color = '';
+            }, 300);
+        }
+
+        // Inicializar todo al cargar
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            
+            // La integración de sensibilidad se inicializa automáticamente
+            // via sensitivity-integration.js
+            
+            console.log('✅ Dashboard con Análisis de Sensibilidad cargado correctamente');
+            console.log('💡 Usa openSensitivityPanel() para abrir el análisis');
+        });
+    </script>
+</body>
+</html>

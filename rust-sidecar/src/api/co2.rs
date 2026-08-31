@@ -36,9 +36,10 @@ pub async fn calculate_savings(
         "tablet" => crate::modules::co2_tracker::DeviceType::Tablet,
         "laptop" => crate::modules::co2_tracker::DeviceType::Laptop,
         "desktop" => crate::modules::co2_tracker::DeviceType::Desktop,
+        "smart_tv" | "tv" => crate::modules::co2_tracker::DeviceType::SmartTv,
         "server" => crate::modules::co2_tracker::DeviceType::Server,
         _ => return HttpResponse::BadRequest().json(serde_json::json!({
-            "error": "Invalid device type"
+            "error": "Invalid device type. Allowed: smartphone, tablet, laptop, desktop, smart_tv, tv, server"
         })),
     };
 

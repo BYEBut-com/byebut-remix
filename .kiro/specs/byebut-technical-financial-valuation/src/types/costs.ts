@@ -264,3 +264,24 @@ export interface EstimacionesDeFunctionPoints {
   /** Justification and assumptions for the analysis */
   justificación: string;
 }
+
+/**
+ * Problema de deuda técnica individual detectado
+ */
+export interface ProblemaDeDeudaTécnica {
+  archivo: string;
+  línea: number;
+  severidad: 'crítica' | 'alta' | 'media' | 'baja';
+  tipo: 'deprecated' | 'seguridad' | 'calidad' | 'documentación' | string;
+  descripción: string;
+  herramienta: 'eslint' | 'pylint' | 'custom' | string;
+}
+
+/**
+ * Resumen de análisis de deuda técnica
+ */
+export interface AnálisisDeDeudaTécnica {
+  problemas: ProblemaDeDeudaTécnica[];
+  costo: number;
+  días: number;
+}

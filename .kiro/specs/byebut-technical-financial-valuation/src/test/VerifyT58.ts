@@ -5,7 +5,6 @@
 
 import {
   cuantificarDeudaTécnica,
-  calcularDíasDeRemediación,
   convertirDíasACosto,
   calcularEstadísticasDeProblemas,
   estimarLOCAfectadas,

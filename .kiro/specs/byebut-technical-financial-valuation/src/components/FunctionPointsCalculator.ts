@@ -419,6 +419,84 @@ export function convertirFunctionPointsAPersonHoras(
   };
 }
 
+export interface ConfigDeFunctionPoints {
+  horasPorFP: {
+    bajo: number;
+    medio: number;
+    alto: number;
+  };
+}
+
+/**
+ * Convierte Function Points a horas y person-meses usando una configuración de tasas
+ */
+export function convertirFunctionPointsAHoras(
+  funcionesPuntos: number,
+  config?: ConfigDeFunctionPoints
+) {
+  if (funcionesPuntos < 0) {
+    throw new Error('Function Points no puede ser negativo');
+  }
+  if (!config || !config.horasPorFP) {
+    throw new Error('Configuración de horasPorFP inválida');
+  }
+  const tasas = config.horasPorFP;
+  if (tasas.bajo <= 0 || tasas.medio <= 0 || tasas.alto <= 0) {
+    throw new Error('Las tasas de horasPorFP deben ser positivas');
+  }
+  if (tasas.bajo > tasas.alto || tasas.medio > tasas.alto || tasas.bajo > tasas.medio) {
+    throw new Error('Las tasas de horasPorFP deben estar en orden: bajo <= medio <= alto');
+  }
+  return convertirFunctionPointsAPersonHoras(funcionesPuntos, tasas);
+}
+
+/**
+ * Inversa: convierte person-meses a Function Points
+ */
+export function convertirPersonMesesAFunctionPoints(
+  personMeses: number,
+  tasaHorasPorFP: number
+): number {
+  if (personMeses <= 0 || tasaHorasPorFP <= 0) {
+    return 0;
+  }
+  return (personMeses * HORAS_POR_MES) / tasaHorasPorFP;
+}
+
+/**
+ * Estima Function Points desde características básicas (SLOC, endpoints, tablas)
+ */
+export function estimarFunctionPointsDesdeCaracteristicas(
+  sloc: number,
+  endpoints: number,
+  tablas: number
+): number {
+  if (sloc <= 0) {
+    return 0;
+  }
+  const fpFromSloc = Math.round(sloc / 50);
+  const fpFromEndpoints = (endpoints || 0) * 1;
+  const fpFromTables = (tablas || 0) * 2;
+  return fpFromSloc + fpFromEndpoints + fpFromTables;
+}
+
+/**
+ * Valida la conversión de Function Points dentro de un rango de tolerancia
+ */
+export function validarConversionDEFunctionPoints(
+  fp: number,
+  horas: number,
+  tasa: number,
+  tolerancia: number = 0.1
+): boolean {
+  if (fp === 0 && horas === 0) return true;
+  if (fp > 0 && horas <= 0) return false;
+  const horasEsperadas = fp * tasa;
+  if (horasEsperadas === 0) return horas === 0;
+  const diff = Math.abs(horas - horasEsperadas) / horasEsperadas;
+  return diff <= tolerancia;
+}
+
 /**
  * Validate Function Points estimate consistency
  *

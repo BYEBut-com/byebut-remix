@@ -58,7 +58,7 @@ export const DeviceRegistrationSchema = z.object({
   
   storage_mode: StorageModeEnum.optional(),
   
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
   
   agent_version: z.union([
     z.string().max(50),
@@ -71,7 +71,7 @@ export const DeviceRegistrationSchema = z.object({
   ]).optional(),
   
   hardware_info: z.union([
-    z.record(z.any()),
+    z.record(z.string(), z.any()),
     z.null(),
   ]).optional(),
 });
@@ -94,10 +94,10 @@ export const DeviceRecordSchema = z.object({
   status: DeviceStatusEnum,
   last_heartbeat: z.union([z.string(), z.null()]),
   last_ip_address: z.union([z.string(), z.null()]),
-  metadata: z.record(z.any()),
+  metadata: z.record(z.string(), z.any()),
   agent_version: z.union([z.string(), z.null()]),
   os_info: z.union([z.string(), z.null()]),
-  hardware_info: z.union([z.record(z.any()), z.null()]),
+  hardware_info: z.union([z.record(z.string(), z.any()), z.null()]),
   created_at: z.string(),
   updated_at: z.string(),
 });

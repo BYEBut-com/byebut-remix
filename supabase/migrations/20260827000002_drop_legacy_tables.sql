@@ -1,63 +1,119 @@
--- ByeBut Migration: Drop Legacy Device Tables
+-- ByeBut Migration: Drop Legacy Device Tables & Create Compatibility Views
 -- Created: 2026-08-27
--- Purpose: Remove deprecated device tables (devices, child_devices, smart_tv_devices)
---          All data is now consolidated in devices_unified
--- 
--- IMPORTANT:
--- - This migration drops legacy tables with CASCADE
--- - All references should now point to devices_unified
--- - RLS is enforced on devices_unified
--- - Run only after verifying NO remaining references to old tables
+-- Updated: 2026-08-29
+-- Purpose: Remove deprecated base device tables (devices, child_devices, smart_tv_devices)
+--          All data is consolidated in devices_unified.
+--          Compatibility views are created over devices_unified to support legacy queries safely.
 
 BEGIN;
 
 -- ============================================================================
--- Safety Check: Ensure devices_unified has data (optional, but recommended)
+-- 1. Drop Legacy Physical Tables
 -- ============================================================================
--- Uncomment to add a pre-check that prevents accidental drops
--- DO $$
--- BEGIN
---   IF NOT EXISTS (SELECT 1 FROM devices_unified LIMIT 1) THEN
---     RAISE EXCEPTION 'devices_unified is empty! Migration blocked. Restore from backup and verify migration.';
---   END IF;
--- END $$;
-
--- ============================================================================
--- Drop Legacy Tables
--- ============================================================================
-
--- 1. Drop devices table (primary device table, replaced by devices_unified)
--- CASCADE ensures all dependent objects (FKs, triggers, etc.) are dropped
 DROP TABLE IF EXISTS public.devices CASCADE;
 DROP TABLE IF EXISTS public.child_devices CASCADE;
 DROP TABLE IF EXISTS public.smart_tv_devices CASCADE;
 
 -- ============================================================================
--- Verification Query (Run after migration to confirm)
+-- 2. Create PostgreSQL Compatibility Views over devices_unified
 -- ============================================================================
--- SELECT * FROM information_schema.tables 
--- WHERE table_schema = 'public' 
---   AND table_name IN ('devices', 'child_devices', 'smart_tv_devices', 'devices_unified');
+
+-- View: public.devices (Legacy generic devices view)
+CREATE OR REPLACE VIEW public.devices AS
+SELECT
+    id,
+    device_id,
+    device_name AS name,
+    device_type AS platform,
+    owner_id AS user_id,
+    organization_id,
+    status,
+    storage_mode,
+    metadata,
+    agent_version,
+    os_info,
+    hardware_info,
+    last_heartbeat,
+    created_at,
+    updated_at
+FROM public.devices_unified;
+
+-- View: public.child_devices (Legacy parental control view)
+CREATE OR REPLACE VIEW public.child_devices AS
+SELECT
+    id,
+    device_id,
+    device_name,
+    device_type,
+    owner_id AS parent_user_id,
+    child_profile_id,
+    organization_id,
+    status,
+    storage_mode,
+    metadata,
+    agent_version,
+    os_info,
+    hardware_info,
+    last_heartbeat,
+    created_at,
+    updated_at
+FROM public.devices_unified;
+
+-- View: public.smart_tv_devices (Legacy Smart TV view)
+CREATE OR REPLACE VIEW public.smart_tv_devices AS
+SELECT
+    id,
+    device_id,
+    device_name,
+    device_type,
+    owner_id AS user_id,
+    organization_id,
+    status,
+    storage_mode,
+    metadata,
+    agent_version,
+    os_info,
+    hardware_info,
+    last_heartbeat,
+    created_at,
+    updated_at
+FROM public.devices_unified
+WHERE device_type = 'tv';
 
 -- ============================================================================
--- Notes
+-- 3. Verification Function: verify_legacy_tables_dropped
 -- ============================================================================
--- After this migration runs successfully:
---
--- 1. All device queries should use devices_unified
--- 2. Update any hardcoded table references:
---    - Old: SELECT * FROM devices
---    - New: SELECT * FROM devices_unified
---
--- 3. RLS is enabled on devices_unified:
---    - Users can only see their own devices (owner_id)
---    - Service role can bypass RLS
---
--- 4. Indexes are pre-created in devices_unified schema
---
--- 5. If you need to rollback:
---    - Restore from backup
---    - This migration has CASCADE drops, so the old tables are gone
+CREATE OR REPLACE FUNCTION public.verify_legacy_tables_dropped()
+RETURNS TABLE (
+    legacy_table_count BIGINT,
+    is_clean BOOLEAN,
+    remaining_tables TEXT[]
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    v_count BIGINT;
+    v_tables TEXT[];
+BEGIN
+    SELECT 
+        COUNT(*),
+        COALESCE(array_agg(table_name::TEXT), ARRAY[]::TEXT[])
+    INTO v_count, v_tables
+    FROM information_schema.tables
+    WHERE table_schema = 'public'
+      AND table_type = 'BASE TABLE'
+      AND table_name IN ('devices', 'child_devices', 'smart_tv_devices');
+
+    RETURN QUERY SELECT 
+        v_count,
+        (v_count = 0),
+        v_tables;
+END;
+$$;
+
+-- Grant execution to authenticated & service_role
+GRANT EXECUTE ON FUNCTION public.verify_legacy_tables_dropped() TO authenticated, service_role;
 
 -- ============================================================================
 -- Commit

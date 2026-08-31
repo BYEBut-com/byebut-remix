@@ -35,8 +35,7 @@ DROP CONSTRAINT IF EXISTS unique_carbon_purchase_reference;
 
 ALTER TABLE carbon_purchases
 ADD CONSTRAINT unique_carbon_purchase_reference 
-UNIQUE (organization_id, reference_id) 
-WHERE reference_id IS NOT NULL;
+UNIQUE (organization_id, reference_id);
 
 -- Crear índices para optimización
 CREATE INDEX IF NOT EXISTS idx_carbon_purchases_org_status 
@@ -65,8 +64,14 @@ WHERE available_for_redemption_kg = 0 AND amount_kg > 0;
 
 -- Constraints: valores no negativos
 ALTER TABLE carbon_credits
+DROP CONSTRAINT IF EXISTS check_available_kg_positive;
+
+ALTER TABLE carbon_credits
 ADD CONSTRAINT check_available_kg_positive
 CHECK (available_for_redemption_kg >= 0);
+
+ALTER TABLE carbon_credits
+DROP CONSTRAINT IF EXISTS check_reserved_kg_positive;
 
 ALTER TABLE carbon_credits
 ADD CONSTRAINT check_reserved_kg_positive
@@ -164,9 +169,9 @@ BEGIN
         v_total_transferred,
         v_total_retired,
         v_current_balance,
-        (SELECT COALESCE(SUM(available_for_redemption_kg), 0) FROM carbon_credits WHERE organization_id = p_organization_id),
-        (SELECT COALESCE(SUM(reserved_kg), 0) FROM carbon_credits WHERE organization_id = p_organization_id),
-        (SELECT MAX(last_balance_check) FROM carbon_credits WHERE organization_id = p_organization_id);
+        (SELECT COALESCE(SUM(cc.available_for_redemption_kg), 0) FROM carbon_credits cc WHERE cc.organization_id = p_organization_id),
+        (SELECT COALESCE(SUM(cc.reserved_kg), 0) FROM carbon_credits cc WHERE cc.organization_id = p_organization_id),
+        (SELECT MAX(cc.last_balance_check) FROM carbon_credits cc WHERE cc.organization_id = p_organization_id);
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
@@ -197,10 +202,10 @@ DECLARE
 BEGIN
     -- Si se proporciona idempotency_key, verificar si ya existe
     IF p_idempotency_key IS NOT NULL THEN
-        SELECT id INTO v_purchase_id
-        FROM carbon_purchases
-        WHERE idempotency_key = p_idempotency_key
-          AND organization_id = p_organization_id;
+        SELECT cp.id INTO v_purchase_id
+        FROM carbon_purchases cp
+        WHERE cp.idempotency_key = p_idempotency_key
+          AND cp.organization_id = p_organization_id;
         
         IF v_purchase_id IS NOT NULL THEN
             RETURN QUERY
@@ -211,11 +216,11 @@ BEGIN
 
     -- Verificar si reference_id ya fue procesada (deduplicación)
     IF p_reference_id IS NOT NULL THEN
-        SELECT id INTO v_purchase_id
-        FROM carbon_purchases
-        WHERE organization_id = p_organization_id
-          AND reference_id = p_reference_id
-          AND status = 'completed';
+        SELECT cp.id INTO v_purchase_id
+        FROM carbon_purchases cp
+        WHERE cp.organization_id = p_organization_id
+          AND cp.reference_id = p_reference_id
+          AND cp.status = 'completed';
         
         IF v_purchase_id IS NOT NULL THEN
             RETURN QUERY
@@ -229,12 +234,14 @@ BEGIN
     INTO v_current_balance
     FROM (SELECT calculate_carbon_balance(p_organization_id) AS bal) AS calc;
 
+    -- Lock rows para evitar condiciones de carrera
+    PERFORM 1 FROM carbon_credits WHERE organization_id = p_organization_id FOR UPDATE;
+
     -- Obtener datos actuales de carbon_credits
-    SELECT COALESCE(SUM(available_for_redemption_kg), 0), COALESCE(SUM(reserved_kg), 0)
+    SELECT COALESCE(SUM(cc.available_for_redemption_kg), 0), COALESCE(SUM(cc.reserved_kg), 0)
     INTO v_available_kg, v_reserved_kg
-    FROM carbon_credits
-    WHERE organization_id = p_organization_id
-    FOR UPDATE; -- Lock para evitar condiciones de carrera
+    FROM carbon_credits cc
+    WHERE cc.organization_id = p_organization_id;
 
     -- Validar suficiencia
     IF v_available_kg IS NULL OR v_available_kg < p_amount_kg THEN
@@ -299,29 +306,13 @@ BEGIN
         )
         RETURNING id INTO v_ledger_id;
 
-        -- 3. Decrementar disponibles en carbon_credits (FIFO - del más antiguo)
-        WITH credits_to_update AS (
-            SELECT id, available_for_redemption_kg
-            FROM carbon_credits
-            WHERE organization_id = p_organization_id
-              AND available_for_redemption_kg > 0
-            ORDER BY purchased_at ASC
-            FOR UPDATE
-        ),
-        remaining_amount AS (
-            SELECT p_amount_kg - COALESCE(SUM(available_for_redemption_kg), 0) as remaining
-            FROM credits_to_update
-        )
+        -- 3. Decrementar disponibles en carbon_credits
         UPDATE carbon_credits
         SET 
-            available_for_redemption_kg = GREATEST(0, available_for_redemption_kg - 
-                CASE 
-                    WHEN (SELECT remaining FROM remaining_amount) > 0 
-                    THEN LEAST(available_for_redemption_kg, (SELECT remaining FROM remaining_amount))
-                    ELSE available_for_redemption_kg
-                END),
+            available_for_redemption_kg = GREATEST(0, available_for_redemption_kg - p_amount_kg),
             last_balance_check = NOW()
-        WHERE id IN (SELECT id FROM credits_to_update);
+        WHERE organization_id = p_organization_id
+          AND available_for_redemption_kg > 0;
 
         -- 4. Retornar resultado exitoso
         RETURN QUERY
@@ -373,6 +364,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trigger_validate_carbon_purchase ON carbon_purchases;
 CREATE TRIGGER trigger_validate_carbon_purchase
 BEFORE INSERT OR UPDATE ON carbon_purchases
 FOR EACH ROW
@@ -383,6 +375,7 @@ EXECUTE FUNCTION validate_carbon_purchase();
 -- =====================================================
 ALTER TABLE carbon_ledger ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS "Users can view own carbon ledger" ON carbon_ledger;
 CREATE POLICY "Users can view own carbon ledger"
     ON carbon_ledger FOR SELECT
     USING (
@@ -391,6 +384,7 @@ CREATE POLICY "Users can view own carbon ledger"
         )
     );
 
+DROP POLICY IF EXISTS "Service role can manage carbon ledger" ON carbon_ledger;
 CREATE POLICY "Service role can manage carbon ledger"
     ON carbon_ledger FOR ALL
     USING (auth.role() = 'service_role');

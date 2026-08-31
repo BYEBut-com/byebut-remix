@@ -192,6 +192,21 @@ export interface ResumenDeAtribución {
 }
 
 /**
+ * Statistics about attribution analysis
+ * Used for reporting and quality assurance
+ */
+export interface EstadísticasDeAtribución {
+  /** Percentage of files analyzed by method */
+  porcentajePorMétodo: Record<'git' | 'estilo' | 'manual' | 'porDefecto', number>;
+
+  /** Percentage of files by confidence level */
+  porcentajePorConfianza: Record<'alta' | 'media' | 'baja', number>;
+
+  /** Count of files with risk flags */
+  archivosConBanderas: number;
+}
+
+/**
  * Attribution assumption result for a single file
  */
 export interface SupuestoDeAtribución {
@@ -237,9 +252,5 @@ export interface ReporteDeSupuestos {
   documentoDeSupuestos: string;
 
   /** Summary statistics */
-  estadísticas: {
-    porcentajePorMétodo: Record<string, number>;
-    porcentajePorConfianza: Record<string, number>;
-    archivosConBanderas: number;
-  };
+  estadísticas: EstadísticasDeAtribución;
 }

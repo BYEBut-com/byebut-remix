@@ -81,7 +81,6 @@ clap = { version = "4.5", features = ["derive"] }
 # Advanced crypto for Device Agent
 ed25519-dalek = { version = "2.1", features = ["rand_core"] }
 aes-gcm = "0.10"
-sha2 = "0.10"
 hkdf = "0.12"
 zeroize = { version = "1.7", features = ["derive"] }
 

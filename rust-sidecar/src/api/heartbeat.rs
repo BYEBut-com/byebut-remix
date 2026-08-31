@@ -231,7 +231,7 @@ async fn update_device_last_seen(
     now: &DateTime<Utc>,
 ) -> std::result::Result<(), sqlx::Error> {
     let query = r#"
-        UPDATE devices 
+        UPDATE devices_unified 
         SET last_seen_at = $1, updated_at = $1
         WHERE device_id = $2
     "#;
@@ -298,10 +298,10 @@ pub async fn handle_heartbeat_failure(
     // For now, we'll update the device status to indicate connectivity issues
     
     let query = r#"
-        UPDATE devices 
+        UPDATE devices_unified 
         SET 
             last_seen_at = COALESCE(
-                (SELECT last_seen_at FROM devices WHERE device_id = $1),
+                (SELECT last_seen_at FROM devices_unified WHERE device_id = $1),
                 NOW() - INTERVAL '5 minutes'
             ),
             connectivity_status = 'unstable',
@@ -457,7 +457,7 @@ pub async fn get_device_heartbeat_status(
     // Get all devices for this user
     let query = r#"
         SELECT device_id, device_name, last_seen_at, user_id
-        FROM devices
+        FROM devices_unified
         WHERE user_id = $1
         ORDER BY last_seen_at DESC NULLS LAST
     "#;

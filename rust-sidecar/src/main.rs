@@ -9,6 +9,7 @@ use byebut_sidecar::agent_interface::AgentCommandProcessor;
 use byebut_sidecar::init_logging;
 use byebut_sidecar::modules::auth::AuthEngine;
 use byebut_sidecar::modules::blind_relay;
+use byebut_sidecar::modules::co2_tracker::Co2Tracker;
 use byebut_sidecar::modules::habit_tracker::HabitTracker;
 use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
@@ -68,6 +69,8 @@ async fn main() -> std::io::Result<()> {
     let habit_tracker = Arc::new(HabitTracker::new());
     let xp_calculator = Arc::new(XpCalculator::new());
     let policy_validator = Arc::new(PolicyValidator::new());
+    let co2_tracker = Arc::new(Co2Tracker::new());
+
     
     // Initialize CurfewDatabase for real curfew rules
     let curfew_database = Arc::new(
@@ -130,10 +133,12 @@ async fn main() -> std::io::Result<()> {
             .app_data(swarm_data.clone())
             .app_data(web::Data::new(db_pool.clone()))
             .app_data(web::Data::new(auth_engine.clone()))
+            .app_data(web::Data::new(co2_tracker.clone()))
             .app_data(web::Data::new(habit_tracker.clone()))
             .app_data(web::Data::new(xp_calculator.clone()))
             .app_data(web::Data::new(policy_validator.clone()))
             .app_data(web::Data::new(license_manager.clone()))
+
             .route("/health", web::get().to(api::health::health_check))
             .service(
                 web::scope("/api")

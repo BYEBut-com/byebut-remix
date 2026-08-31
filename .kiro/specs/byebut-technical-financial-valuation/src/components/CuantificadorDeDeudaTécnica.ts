@@ -18,7 +18,6 @@
 import {
   ProblemaDeDeudaTécnica,
   AnálisisDeDeudaTécnica,
-  EstimaciónDeRango,
 } from '../types/costs';
 
 /**

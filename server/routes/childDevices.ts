@@ -471,7 +471,7 @@ router.post(
   requireDeviceAuth,
   asyncHandler(async (req: Request, res: Response) => {
     const { device_id } = req.params;
-    const device = req.device as DeviceTokenPayload;
+    const device = req.device as unknown as DeviceTokenPayload;
     const body = req.body as SignedHeartbeatRequest;
 
     // ── 1. device_id matches JWT claim ──────────────────────────────────
@@ -695,7 +695,7 @@ router.post(
   requireDeviceAuth,
   asyncHandler(async (req: Request, res: Response) => {
     const { device_id, command_id } = req.params as { device_id: string; command_id: string };
-    const device = req.device as DeviceTokenPayload;
+    const device = req.device as unknown as DeviceTokenPayload;
     const body = req.body as SignedAckRequest;
 
     // ── 1. device_id matches JWT claim ──────────────────────────────────

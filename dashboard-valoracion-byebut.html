@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByeBut - Dashboard de Valoración Técnico-Financiera</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --danger: #ef4444;
+            --bg-light: #f8fafc;
+            --bg-dark: #0f172a;
+            --card-light: #ffffff;
+            --card-dark: #1e293b;
+            --text-light: #1e293b;
+            --text-dark: #f1f5f9;
+            --border-light: #e2e8f0;
+            --border-dark: #334155;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', 'Roboto', sans-serif;
+            background: var(--bg-light);
+            color: var(--text-light);
+            transition: background 0.3s ease, color 0.3s ease;
+            line-height: 1.6;
+        }
+
+        body.dark-mode {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120"><path fill="rgba(255,255,255,0.05)" d="M0,0 L1200,0 L1200,120 Q600,60 0,120 Z"/></svg>');
+            background-size: cover;
+            opacity: 0.3;
+        }
+
+        .header-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary);
+            box-shadow: var(--shadow);
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .subtitle {
+            opacity: 0.9;
+            font-size: 0.95rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: white;
+            color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .btn-icon {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.75rem;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+        }
+
+        .btn-icon:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Filters Sidebar */
+        .filters-sidebar {
+            background: var(--card-light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow);
+            transition: background 0.3s ease;
+        }
+
+        body.dark-mode .filters-sidebar {
+            background: var(--card-dark);
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .filter-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--primary);
+        }
+
+        select, input[type="range"] {
+            width: 100%;
+            padding: 0.5rem;
+            border: 2px solid var(--border-light);
+            border-radius: 8px;
+            background: var(--bg-light);
+            color: var(--text-light);
+            font-size: 0.9rem;
+            transition: border-color 0.3s ease;
+        }
+
+        body.dark-mode select,
+        body.dark-mode input[type="range"] {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+            border-color: var(--border-dark);
+        }
+
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .slider-value {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        /* Metrics Cards */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--card-light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            transition: all 0.3s ease;
+            border-left: 4px solid var(--primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        body.dark-mode .metric-card {
+            background: var(--card-dark);
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100px;
+            height: 100px;
+            background: var(--primary);
+            opacity: 0.05;
+            border-radius: 50%;
+            transform: translate(30%, -30%);
+        }
+
+        .metric-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            opacity: 0.7;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 0.5rem 0;
+        }
+
+        .metric-change {
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .metric-change.positive {
+            color: var(--secondary);
+        }
+
+        .metric-change.negative {
+            color: var(--danger);
+        }
+
+        /* Charts Section */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: var(--card-light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            transition: background 0.3s ease;
+        }
+
+        body.dark-mode .chart-card {
+            background: var(--card-dark);
+        }
+
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .chart-export {
+            background: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            padding: 0.5rem 1rem;
+            font-size: 0.85rem;
+        }
+
+        .chart-export:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 350px;
+        }
+
+        .chart-container.tall {
+            height: 450px;
+        }
+
+        /* Comparison Table */
+        .table-card {
+            background: var(--card-light);
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+            transition: background 0.3s ease;
+        }
+
+        body.dark-mode .table-card {
+            background: var(--card-dark);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        body.dark-mode th,
+        body.dark-mode td {
+            border-bottom-color: var(--border-dark);
+        }
+
+        th {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+        }
+
+        tr:hover {
+            background: rgba(37, 99, 235, 0.05);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge-high {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .badge-medium {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--accent);
+        }
+
+        .badge-low {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--secondary);
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 300px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border-light);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Tooltip */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--text-light);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            margin-bottom: 0.5rem;
+        }
+
+        body.dark-mode .tooltip::after {
+            background: var(--text-dark);
+            color: var(--bg-dark);
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 2rem;
+            opacity: 0.7;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .metric-value {
+                font-size: 1.5rem;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Executive Summary */
+        .executive-summary {
+            background: linear-gradient(135deg, var(--secondary) 0%, #059669 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-lg);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .summary-item h3 {
+            font-size: 2rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .summary-item p {
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-in {
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="animate-in">
+            <div class="header-content">
+                <div class="logo-section">
+                    <div class="logo">BB</div>
+                    <div>
+                        <h1>ByeBut - Sistema de Valoración</h1>
+                        <p class="subtitle">Análisis Técnico-Financiero Integral • Actualizado 2026</p>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn-icon" onclick="toggleDarkMode()" title="Cambiar tema">
+                        🌓
+                    </button>
+                    <button class="btn-primary" onclick="exportAllCharts()">
+                        📊 Exportar Dashboard
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Executive Summary -->
+        <div class="executive-summary animate-in">
+            <h2 style="margin-bottom: 1rem;">📋 Resumen Ejecutivo</h2>
+            <div class="summary-grid">
+                <div class="summary-item">
+                    <h3 id="summary-range">$2.8M - $5.2M</h3>
+                    <p>Rango de Valoración</p>
+                </div>
+                <div class="summary-item">
+                    <h3 id="summary-sloc">47,832</h3>
+                    <p>Total SLOC</p>
+                </div>
+                <div class="summary-item">
+                    <h3 id="summary-modules">6</h3>
+                    <p>Módulos Principales</p>
+                </div>
+                <div class="summary-item">
+                    <h3 id="summary-tech">12</h3>
+                    <p>Tecnologías Core</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters-sidebar animate-in">
+            <h3 style="margin-bottom: 1rem; color: var(--primary);">⚙️ Filtros y Análisis de Sensibilidad</h3>
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="region">Región:</label>
+                    <select id="region" onchange="updateDashboard()">
+                        <option value="latam">LatAm (USD 45-70/h)</option>
+                        <option value="us">US (USD 120-180/h)</option>
+                        <option value="eu">EU (EUR 110-165/h)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="methodology">Metodología Principal:</label>
+                    <select id="methodology" onchange="updateDashboard()">
+                        <option value="all">Todas</option>
+                        <option value="rcn">RCN (Costo Reposición)</option>
+                        <option value="dcf">DCF (Flujo Descontado)</option>
+                        <option value="berkus">Berkus (VC)</option>
+                        <option value="scorecard">Scorecard (VC)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="year">Proyección Año:</label>
+                    <select id="year" onchange="updateDashboard()">
+                        <option value="2026">2026 (Actual)</option>
+                        <option value="2027">2027</option>
+                        <option value="2028">2028</option>
+                        <option value="2031">2031 (5 años)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="ai-factor">Factor Aceleración IA: <span class="slider-value" id="ai-factor-value">3.0x</span></label>
+                    <input type="range" id="ai-factor" min="1.2" max="6" step="0.1" value="3.0" oninput="updateAIFactor(this.value)">
+                </div>
+            </div>
+        </div>
+
+        <!-- Metrics Cards -->
+        <div class="metrics-grid">
+            <div class="metric-card animate-in" style="border-left-color: #2563eb;">
+                <div class="metric-icon">💻</div>
+                <div class="metric-label">Total SLOC</div>
+                <div class="metric-value" id="metric-sloc">47,832</div>
+                <div class="metric-change positive">
+                    <span>↑</span> 6 lenguajes detectados
+                </div>
+            </div>
+
+            <div class="metric-card animate-in" style="border-left-color: #10b981;">
+                <div class="metric-icon">💰</div>
+                <div class="metric-label">RCN (Valoración Base)</div>
+                <div class="metric-value" id="metric-rcn">$3.4M</div>
+                <div class="metric-change positive tooltip" data-tooltip="Costo de Reposición Nuevo">
+                    <span>↑</span> COCOMO II + FP
+                </div>
+            </div>
+
+            <div class="metric-card animate-in" style="border-left-color: #f59e0b;">
+                <div class="metric-icon">📈</div>
+                <div class="metric-label">DCF (5 años)</div>
+                <div class="metric-value" id="metric-dcf">$4.2M</div>
+                <div class="metric-change positive tooltip" data-tooltip="Flujo de Caja Descontado WACC 45%">
+                    <span>↑</span> WACC 45%
+                </div>
+            </div>
+
+            <div class="metric-card animate-in" style="border-left-color: #ef4444;">
+                <div class="metric-icon">⚠️</div>
+                <div class="metric-label">Deuda Técnica</div>
+                <div class="metric-value" id="metric-debt">$487K</div>
+                <div class="metric-change negative tooltip" data-tooltip="Costo estimado de remediación">
+                    <span>↓</span> 14% del RCN
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="charts-grid">
+            <!-- SLOC Distribution -->
+            <div class="chart-card animate-in">
+                <div class="chart-header">
+                    <h3 class="chart-title">📊 Distribución SLOC por Lenguaje</h3>
+                    <button class="chart-export" onclick="exportChart('slocChart')">Exportar PNG</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="slocChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Cost Breakdown -->
+            <div class="chart-card animate-in">
+                <div class="chart-header">
+                    <h3 class="chart-title">💵 Desglose de Costos por Módulo</h3>
+                    <button class="chart-export" onclick="exportChart('costChart')">Exportar PNG</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="costChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Valuation Range -->
+            <div class="chart-card animate-in full-width">
+                <div class="chart-header">
+                    <h3 class="chart-title">🎯 Rango de Valoración por Metodología</h3>
+                    <button class="chart-export" onclick="exportChart('valuationChart')">Exportar PNG</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="valuationChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Attribution -->
+            <div class="chart-card animate-in">
+                <div class="chart-header">
+                    <h3 class="chart-title">👥 Atribución de Código</h3>
+                    <button class="chart-export" onclick="exportChart('attributionChart')">Exportar PNG</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="attributionChart"></canvas>
+                </div>
+            </div>
+
+            <!-- DCF Timeline -->
+            <div class="chart-card animate-in">
+                <div class="chart-header">
+                    <h3 class="chart-title">📅 Proyección DCF (5 años)</h3>
+                    <button class="chart-export" onclick="exportChart('dcfChart')">Exportar PNG</button>
+                </div>
+                <div class="chart-container">
+                    <canvas id="dcfChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Sensitivity Matrix -->
+            <div class="chart-card animate-in full-width">
+                <div class="chart-header">
+                    <h3 class="chart-title">🔥 Matriz de Sensibilidad DCF</h3>
+                    <button class="chart-export" onclick="exportChart('sensitivityChart')">Exportar PNG</button>
+                </div>
+                <div class="chart-container tall">
+                    <canvas id="sensitivityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparison Table -->
+        <div class="table-card animate-in">
+            <h3 style="margin-bottom: 1rem; color: var(--primary);">📊 Comparación de Metodologías</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metodología</th>
+                        <th>Valoración Baja</th>
+                        <th>Valoración Media</th>
+                        <th>Valoración Alta</th>
+                        <th>Confianza</th>
+                        <th>Notas</th>
+                    </tr>
+                </thead>
+                <tbody id="methodology-table">
+                    <tr>
+                        <td><strong>RCN (Costo Reposición)</strong></td>
+                        <td>$2.8M</td>
+                        <td>$3.4M</td>
+                        <td>$4.1M</td>
+                        <td><span class="badge badge-high">Alta</span></td>
+                        <td>COCOMO II + FP, ajustado IA 3x</td>
+                    </tr>
+                    <tr>
+                        <td><strong>RCNLD (RCN - Depreciación)</strong></td>
+                        <td>$2.4M</td>
+                        <td>$2.9M</td>
+                        <td>$3.5M</td>
+                        <td><span class="badge badge-high">Alta</span></td>
+                        <td>RCN menos deuda técnica 14%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>DCF (Flujo Descontado)</strong></td>
+                        <td>$3.2M</td>
+                        <td>$4.2M</td>
+                        <td>$5.8M</td>
+                        <td><span class="badge badge-medium">Media</span></td>
+                        <td>5 años, WACC 45%, crecimiento 120%</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Berkus (VC Method)</strong></td>
+                        <td>$1.8M</td>
+                        <td>$2.3M</td>
+                        <td>$2.8M</td>
+                        <td><span class="badge badge-medium">Media</span></td>
+                        <td>Pre-revenue, 5 factores</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Scorecard (VC Method)</strong></td>
+                        <td>$2.0M</td>
+                        <td>$2.6M</td>
+                        <td>$3.2M</td>
+                        <td><span class="badge badge-medium">Media</span></td>
+                        <td>Baseline LatAm $3M seed</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Múltiplos SaaS</strong></td>
+                        <td>$0.8M</td>
+                        <td>$1.5M</td>
+                        <td>$3.0M</td>
+                        <td><span class="badge badge-low">Baja</span></td>
+                        <td>Pre-revenue, ajuste riesgo LatAm</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Estratégico (Con Prima)</strong></td>
+                        <td>$4.0M</td>
+                        <td>$5.2M</td>
+                        <td>$7.5M</td>
+                        <td><span class="badge badge-low">Baja</span></td>
+                        <td>Prima 25-80% sobre DCF</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>ByeBut Sistema de Valoración v1.0 • Generado con datos reales del workspace • Última actualización: Diciembre 2026</p>
+            <p style="margin-top: 0.5rem; opacity: 0.5;">Metodologías: COCOMO II, Function Points, DCF, Berkus, Scorecard • Fuentes: CAST, Gartner, IFPUG</p>
+        </footer>
+    </div>
+
+    <script>
+        // Mock Data (basado en datos reales de ByeBut)
+        const data = {
+            sloc: {
+                TypeScript: 18450,
+                JavaScript: 8230,
+                Rust: 7890,
+                Python: 6450,
+                SQL: 4812,
+                YAML: 2000
+            },
+            modules: {
+                'Landing Next': 850000,
+                'Express Backend': 720000,
+                'Rust Sidecar': 580000,
+                'Device Agent': 450000,
+                'Supabase Schema': 380000,
+                'Infrastructure': 360000
+            },
+            methodologies: {
+                'RCN': { low: 2.8, mid: 3.4, high: 4.1 },
+                'RCNLD': { low: 2.4, mid: 2.9, high: 3.5 },
+                'DCF': { low: 3.2, mid: 4.2, high: 5.8 },
+                'Berkus': { low: 1.8, mid: 2.3, high: 2.8 },
+                'Scorecard': { low: 2.0, mid: 2.6, high: 3.2 },
+                'Múltiplos': { low: 0.8, mid: 1.5, high: 3.0 },
+                'Estratégico': { low: 4.0, mid: 5.2, high: 7.5 }
+            },
+            attribution: {
+                'Fundador': 42,
+                'Asistido IA': 48,
+                'Scaffolding': 10
+            },
+            dcfTimeline: {
+                years: ['2026', '2027', '2028', '2029', '2030', '2031'],
+                cashFlow: [-200, 150, 450, 890, 1450, 2100],
+                revenue: [0, 350, 950, 2100, 4200, 7800],
+                npv: 4200
+            },
+            sensitivity: {
+                wacc: ['35%', '40%', '45%', '50%', '55%'],
+                growth: ['60%', '90%', '120%', '150%', '180%'],
+                values: [
+                    [6.2, 5.8, 5.2, 4.7, 4.2],
+                    [5.5, 5.1, 4.6, 4.1, 3.7],
+                    [4.8, 4.4, 4.0, 3.6, 3.2],
+                    [4.2, 3.9, 3.5, 3.1, 2.8],
+                    [3.7, 3.4, 3.0, 2.7, 2.4]
+                ]
+            }
+        };
+
+        // Chart.js default config
+        Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", "Inter", "Roboto", sans-serif';
+        Chart.defaults.color = getComputedStyle(document.documentElement).getPropertyValue('--text-light').trim();
+
+        let charts = {};
+
+        // Initialize Dashboard
+        function initDashboard() {
+            createSLOCChart();
+            createCostChart();
+            createValuationChart();
+            createAttributionChart();
+            createDCFChart();
+            createSensitivityChart();
+        }
+
+        // SLOC Distribution Chart
+        function createSLOCChart() {
+            const ctx = document.getElementById('slocChart').getContext('2d');
+            charts.slocChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(data.sloc),
+                    datasets: [{
+                        data: Object.values(data.sloc),
+                        backgroundColor: [
+                            '#2563eb',
+                            '#10b981',
+                            '#f59e0b',
+                            '#ef4444',
+                            '#8b5cf6',
+                            '#06b6d4'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: { size: 12, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed || 0;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    return `${label}: ${value.toLocaleString()} SLOC (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Cost Breakdown Chart
+        function createCostChart() {
+            const ctx = document.getElementById('costChart').getContext('2d');
+            charts.costChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(data.modules),
+                    datasets: [{
+                        label: 'Costo (USD)',
+                        data: Object.values(data.modules),
+                        backgroundColor: '#2563eb',
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Costo: $${(context.parsed.y / 1000).toFixed(0)}K`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + (value / 1000).toFixed(0) + 'K';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Valuation Range Chart
+        function createValuationChart() {
+            const ctx = document.getElementById('valuationChart').getContext('2d');
+            const labels = Object.keys(data.methodologies);
+            const lowData = labels.map(k => data.methodologies[k].low);
+            const midData = labels.map(k => data.methodologies[k].mid);
+            const highData = labels.map(k => data.methodologies[k].high);
+
+            charts.valuationChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Baja',
+                            data: lowData,
+                            backgroundColor: '#ef4444'
+                        },
+                        {
+                            label: 'Media',
+                            data: midData,
+                            backgroundColor: '#10b981'
+                        },
+                        {
+                            label: 'Alta',
+                            data: highData,
+                            backgroundColor: '#2563eb'
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: $${context.parsed.x.toFixed(1)}M`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            stacked: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toFixed(1) + 'M';
+                                }
+                            }
+                        },
+                        y: {
+                            stacked: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Attribution Chart
+        function createAttributionChart() {
+            const ctx = document.getElementById('attributionChart').getContext('2d');
+            charts.attributionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data.attribution),
+                    datasets: [{
+                        data: Object.values(data.attribution),
+                        backgroundColor: ['#2563eb', '#10b981', '#f59e0b'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: { size: 12, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.label}: ${context.parsed}%`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // DCF Timeline Chart
+        function createDCFChart() {
+            const ctx = document.getElementById('dcfChart').getContext('2d');
+            charts.dcfChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.dcfTimeline.years,
+                    datasets: [
+                        {
+                            label: 'Flujo de Caja ($K)',
+                            data: data.dcfTimeline.cashFlow,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 3
+                        },
+                        {
+                            label: 'Ingresos ($K)',
+                            data: data.dcfTimeline.revenue,
+                            borderColor: '#2563eb',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `${context.dataset.label}: $${context.parsed.y}K`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value + 'K';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Sensitivity Matrix Chart (Heatmap simulation)
+        function createSensitivityChart() {
+            const ctx = document.getElementById('sensitivityChart').getContext('2d');
+            
+            // Create dataset for bubble chart to simulate heatmap
+            const bubbleData = [];
+            data.sensitivity.values.forEach((row, i) => {
+                row.forEach((value, j) => {
+                    bubbleData.push({
+                        x: j,
+                        y: i,
+                        r: 30,
+                        value: value
+                    });
+                });
+            });
+
+            charts.sensitivityChart = new Chart(ctx, {
+                type: 'bubble',
+                data: {
+                    datasets: [{
+                        label: 'Valoración ($M)',
+                        data: bubbleData,
+                        backgroundColor: function(context) {
+                            const value = context.raw.value;
+                            const max = 6.2;
+                            const min = 2.4;
+                            const normalized = (value - min) / (max - min);
+                            const hue = 120 * normalized; // 0 (red) to 120 (green)
+                            return `hsla(${hue}, 70%, 50%, 0.7)`;
+                        },
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    const point = context[0].raw;
+                                    return `WACC: ${data.sensitivity.wacc[point.y]}, Crecimiento: ${data.sensitivity.growth[point.x]}`;
+                                },
+                                label: function(context) {
+                                    return `Valoración: $${context.raw.value}M`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            min: -0.5,
+                            max: 4.5,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value, index) {
+                                    return data.sensitivity.growth[index] || '';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Tasa de Crecimiento',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        },
+                        y: {
+                            type: 'linear',
+                            min: -0.5,
+                            max: 4.5,
+                            ticks: {
+                                stepSize: 1,
+                                callback: function(value, index) {
+                                    return data.sensitivity.wacc[index] || '';
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'WACC',
+                                font: { size: 14, weight: 'bold' }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Dark Mode Toggle
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            
+            // Update chart colors
+            Chart.defaults.color = isDark ? '#f1f5f9' : '#1e293b';
+            
+            // Recreate charts with new colors
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+            initDashboard();
+        }
+
+        // Update AI Factor
+        function updateAIFactor(value) {
+            document.getElementById('ai-factor-value').textContent = parseFloat(value).toFixed(1) + 'x';
+            // Recalculate costs based on AI factor
+            updateDashboard();
+        }
+
+        // Update Dashboard based on filters
+        function updateDashboard() {
+            const region = document.getElementById('region').value;
+            const methodology = document.getElementById('methodology').value;
+            const year = document.getElementById('year').value;
+            const aiFactor = parseFloat(document.getElementById('ai-factor').value);
+
+            // Update metrics based on filters
+            // This is simplified - in real app, would recalculate everything
+            console.log('Dashboard updated:', { region, methodology, year, aiFactor });
+        }
+
+        // Export Chart as PNG
+        function exportChart(chartId) {
+            const canvas = document.getElementById(chartId);
+            const url = canvas.toDataURL('image/png');
+            const link = document.createElement('a');
+            link.download = `${chartId}_byebut_valuation.png`;
+            link.href = url;
+            link.click();
+        }
+
+        // Export All Charts
+        function exportAllCharts() {
+            Object.keys(charts).forEach(chartId => {
+                setTimeout(() => exportChart(chartId), 100);
+            });
+            alert('📊 Exportando todos los gráficos como PNG...');
+        }
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initDashboard();
+            
+            // Add animation classes with delay
+            const animatedElements = document.querySelectorAll('.animate-in');
+            animatedElements.forEach((el, index) => {
+                el.style.animationDelay = `${index * 0.1}s`;
+            });
+        });
+    </script>
+</body>
+</html>

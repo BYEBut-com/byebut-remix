@@ -156,7 +156,7 @@ class CircuitBreaker {
 
 interface Co2CalculationParams {
   screen_time_hours: number;
-  device_type: 'smartphone' | 'tablet' | 'laptop' | 'desktop' | 'server';
+  device_type: 'smartphone' | 'tablet' | 'laptop' | 'desktop' | 'smart_tv' | 'server';
   energy_efficiency: number;
   carbon_intensity: number;
 }

@@ -9,7 +9,11 @@
     "build": "tsc",
     "lint": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.ts\"",
-    "valorate": "node dist/main.js --workspace"
+    "valorate": "node dist/main.js valorate --workspace",
+    "analyze": "node dist/main.js analyze --workspace",
+    "export": "node dist/main.js export",
+    "completion:bash": "node dist/main.js completion bash",
+    "completion:zsh": "node dist/main.js completion zsh"
   },
   "keywords": [
     "valuation",
