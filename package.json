@@ -122,6 +122,7 @@
     "smoke:mercadopago:prod:win": "powershell -ExecutionPolicy Bypass -File scripts/testing/smoke-mercadopago-prod.ps1",
     "smoke:e2e": "node --import tsx scripts/smoke-e2e.ts",
     "smoke:rls": "node --import tsx scripts/smoke-rls.ts",
+    "smoke:all": "npm run smoke:health:win && npm run smoke:storage:win && npm run smoke:rls && npm run smoke:e2e",
     "verify:rls": "node --import tsx scripts/verify-rls.ts",
     "verify:config": "node --import tsx scripts/verify-configuration.ts",
     "verify:supabase": "node --import tsx scripts/verify-supabase-config.ts",
