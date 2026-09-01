@@ -16,13 +16,13 @@ import { z } from 'zod';
 export const CreateAccountSchema = z.object({
   account_type: z.enum(['individual', 'family', 'enterprise', 'school', 'government']),
   account_name: z.string().min(1).max(255),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 export const UpdateAccountSchema = z.object({
   account_name: z.string().min(1).max(255).optional(),
   subscription_tier: z.enum(['free', 'basic', 'premium', 'enterprise']).optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 export type CreateAccountRequest = z.infer<typeof CreateAccountSchema>;
@@ -47,7 +47,7 @@ export const InviteMemberSchema = z.object({
     'staff',
     'public_user',
   ]),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 export const UpdateMemberSchema = z.object({
@@ -64,7 +64,7 @@ export const UpdateMemberSchema = z.object({
     'public_user',
   ]).optional(),
   status: z.enum(['active', 'suspended', 'pending']).optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 export type InviteMemberRequest = z.infer<typeof InviteMemberSchema>;
@@ -122,7 +122,7 @@ export const DeviceHeartbeatSchema = z.object({
 export const UpdateDeviceSchema = z.object({
   device_name: z.string().max(255).optional(),
   assigned_member_id: z.string().uuid().optional(),
-  metadata: z.record(z.any()).optional(),
+  metadata: z.record(z.string(), z.any()).optional(),
 });
 
 export type DeviceHeartbeatRequest = z.infer<typeof DeviceHeartbeatSchema>;
@@ -144,7 +144,7 @@ export const WidgetSchema = z.object({
     h: z.number().int().min(1),
   }),
   enabled: z.boolean().default(true),
-  config: z.record(z.any()).optional(),
+  config: z.record(z.string(), z.any()).optional(),
 });
 
 export const SaveWidgetLayoutSchema = z.object({
@@ -190,12 +190,12 @@ export function validate(
       next();
     } catch (error) {
       if (error instanceof z.ZodError) {
-        logger.warn(`✗ Validation failed for ${source}:`, error.errors);
+        logger.warn(`✗ Validation failed for ${source}:`, error.issues);
 
         return res.status(400).json({
           error: 'Bad Request',
           message: 'Invalid request payload',
-          details: error.errors.map((err) => ({
+          details: error.issues.map((err) => ({
             path: err.path.join('.'),
             message: err.message,
             code: err.code,

@@ -19,7 +19,7 @@ import { supabaseAdmin } from '../../lib/supabase-server';
 import { generateDeviceJWT } from '../../lib/device-jwt';
 import { cacheInvalidatePattern } from '../../lib/redis';
 import { logger } from '../../services/logger';
-import crypto from 'crypto';
+import { randomBytes, randomInt } from 'crypto';
 
 const router = Router();
 
@@ -48,7 +48,7 @@ router.post('/qr', validate(GenerateQRSchema), async (req, res) => {
     logger.debug(`Generating QR code for account=${account_id}`);
 
     // 1. Generate session token (cryptographically random)
-    const sessionToken = crypto.randomBytes(32).toString('hex');
+    const sessionToken = randomBytes(32).toString('hex');
 
     // 2. Create onboarding_session with 5min expiry
     const expiresAt = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
@@ -129,7 +129,7 @@ router.post('/pin', validate(GeneratePINSchema), async (req, res) => {
     logger.debug(`Generating PIN code for account=${account_id}`);
 
     // 1. Generate random 6-digit PIN
-    const pinCode = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    const pinCode = String(randomInt(0, 1000000)).padStart(6, '0');
     const sessionToken = crypto.randomBytes(32).toString('hex');
 
     // 2. Create onboarding_session with 24h expiry
@@ -326,7 +326,7 @@ router.post('/register', validate(RegisterDeviceSchema), async (req, res) => {
     }
 
     // 2. Create devices_unified record
-    const deviceId = `dev-${crypto.randomBytes(12).toString('hex')}`;
+    const deviceId = `dev-${randomBytes(12).toString('hex')}`;
 
     const { data: device, error: deviceError } = await supabaseAdmin
       .from('devices_unified')
@@ -374,7 +374,7 @@ router.post('/register', validate(RegisterDeviceSchema), async (req, res) => {
       .eq('id', session.id);
 
     if (updateError) {
-      logger.warn('Failed to mark session as completed (non-critical):', updateError);
+      logger.warn('Failed to mark session as completed (non-critical):', String(updateError));
     }
 
     // Invalidate caches

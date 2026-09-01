@@ -48,8 +48,17 @@ router.post(
 
       // 1. Find user by email (or create placeholder if not registered yet)
       let targetUserId: string;
+      let authUser: any = null;
 
-      const { data: authUser } = await supabaseAdmin.auth.admin.getUserByEmail(email);
+      // Try to find user in Supabase Auth
+      try {
+        const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers();
+        if (!listError) {
+          authUser = users?.find((u) => u.email === email);
+        }
+      } catch (err) {
+        logger.debug(`Failed to list users for email lookup: ${err}`);
+      }
 
       if (authUser) {
         targetUserId = authUser.id;

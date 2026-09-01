@@ -111,14 +111,14 @@ export async function executeQuery<T>(
     const { data, error } = await query;
 
     if (error) {
-      logger.error(`Query failed (${context}):`, error);
+      logger.error(`Query failed (${context}):`, String(error));
       throw new Error(`Database error: ${error.message}`);
     }
 
     logger.debug(`✓ Query succeeded (${context})`);
     return data;
   } catch (err) {
-    logger.error(`Query exception (${context}):`, err);
+    logger.error(`Query exception (${context}):`, String(err));
     throw err;
   }
 }
@@ -244,14 +244,14 @@ export async function testConnection(): Promise<boolean> {
       .limit(1);
 
     if (error) {
-      logger.error('Supabase connection test failed:', error);
+      logger.error('Supabase connection test failed:', String(error));
       return false;
     }
 
     logger.info('✅ Supabase connection successful');
     return true;
   } catch (error) {
-    logger.error('Supabase connection test exception:', error);
+    logger.error('Supabase connection test exception:', String(error));
     return false;
   }
 }

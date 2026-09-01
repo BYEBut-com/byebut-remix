@@ -153,7 +153,7 @@ export function decodeDeviceJWT(token: string): DeviceJWTPayload | null {
     const decoded = jwt.decode(token) as DeviceJWTPayload | null;
     return decoded;
   } catch (error) {
-    logger.warn('Failed to decode device JWT:', error);
+    logger.warn('Failed to decode device JWT:', String(error));
     return null;
   }
 }
@@ -194,7 +194,7 @@ export function verifyDeviceJWTMiddleware(options?: DeviceJWTVerifyOptions) {
       req.deviceAuth = payload;
       next();
     } catch (error) {
-      logger.warn('Device JWT verification failed:', error);
+      logger.warn('Device JWT verification failed:', String(error));
       return res.status(401).json({
         error: 'Unauthorized',
         message: error instanceof Error ? error.message : 'JWT verification failed',
