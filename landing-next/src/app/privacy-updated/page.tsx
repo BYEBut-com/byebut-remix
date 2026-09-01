@@ -61,10 +61,10 @@ export default function PrivacyPage() {
               <strong>Hybrid Architecture:</strong> We offer cloud-first mode for families and on-prem/local-first mode for institutions requiring data sovereignty.
             </p>
             <ul className="list-disc pl-6 text-gray-700 space-y-2">
-              <li>End-to-end encryption for all data in transit</li>
+              <li>TLS encryption for all data in transit</li>
               <li>AES-256 encryption for data at rest</li>
-              <li>You control your encryption keys</li>
-              <li>On-prem option for maximum data sovereignty (institutions)</li>
+              <li>Row-Level Security (RLS) for tenant isolation</li>
+              <li>On-prem option available for institutions (contact sales)</li>
               <li>Cloud option with enterprise-grade security (families/business)</li>
             </ul>
           </section>

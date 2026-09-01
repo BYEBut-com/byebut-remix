@@ -364,7 +364,7 @@ npm run verify:phase4                   # Verificar datos FASE 4
 - [FASE 3: Medios](docs/FASE_3_MEDIOS_COMPLETA.md)
 - [Auditoría Completa Agosto 2026](docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md)
 - [Guía de OpenTelemetry](docs/DATADOG_SETUP_GUIDE.md)
-- [Análisis de Organización](docs/ANALISIS_ORGANIZACION_CODIGO_Y_DOCUMENTACION_AGOSTO_2026.md)
+- [Análisis de Organización](docs/ANALISIS_ORGANIZACION__Y_DOCUMENTACION_AGOSTO_2026.md)
 
 ---
 

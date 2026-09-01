@@ -48,7 +48,7 @@ export default function PrivacyPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Seguridad</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Implementamos encriptación de extremo a extremo (E2E) para proteger tus datos locales. La aplicación utiliza las capacidades de seguridad nativas de tu dispositivo móvil.
+              Implementamos cifrado en tránsito (TLS) y en reposo (AES-256) para proteger tus datos. La aplicación utiliza las capacidades de seguridad nativas de tu dispositivo móvil y políticas de Row-Level Security en la base de datos.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Tus Derechos</h2>

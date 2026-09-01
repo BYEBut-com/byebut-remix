@@ -13,7 +13,7 @@
 import express, { Request, Response } from 'express';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
-import { rustBridge } from '../index.js';
+import { rustBridge as defaultRustBridge } from '../index.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import {
   SidecarUnavailableError,
@@ -22,8 +22,11 @@ import {
 
 const router = express.Router();
 
+// Variable mutable para permitir inyección en tests
+let rustBridge = defaultRustBridge;
+
 // Allowed device types (mirrors Rust DeviceType enum)
-const DEVICE_TYPES = ['smartphone', 'tablet', 'laptop', 'desktop', 'smart_tv', 'tv', 'server'] as const;
+const DEVICE_TYPES = ['smartphone', 'tablet', 'laptop', 'desktop', 'smart_tv', 'server'] as const;
 type DeviceType = (typeof DEVICE_TYPES)[number];
 
 // CO2 threshold for Swarm alert (kg per session)
@@ -184,5 +187,17 @@ router.post(
     });
   })
 );
+
+/**
+ * Test-only export: permite que los tests reemplacen la instancia de rustBridge
+ * Uso en tests: 
+ *   const { __setRustBridgeForTest } = await import('../../routes/co2.js');
+ *   __setRustBridgeForTest(mockBridge);
+ *
+ * Esto es SOLO para testing de integración y NO debe usarse en producción.
+ */
+export function __setRustBridgeForTest(bridge: typeof defaultRustBridge): void {
+  rustBridge = bridge;
+}
 
 export default router;

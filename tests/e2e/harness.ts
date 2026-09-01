@@ -186,7 +186,7 @@ export class E2EHarness {
       const payload: DeviceRegistrationPayload = {
         device_name: deviceName,
         platform,
-        registration_code: registrationCode,
+        parent_user_id: 'test-parent-user-id', // Fixture for E2E tests
       }
 
       const response = await this.httpClient.post(

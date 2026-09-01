@@ -87,25 +87,22 @@ async function initializeRedisStore() {
 // Initialize Redis store on module load
 const redisStorePromise = initializeRedisStore();
 
-// Function to get the rate limit store (async wrapper)
-async function getRateLimitStore(): Promise<Options['store'] | undefined> {
-  return await redisStorePromise;
-}
-
 const store = await redisStorePromise;
 
 /**
  * Strict Rate Limiter for Authentication endpoints (/api/auth/*)
  * 5 attempts per IP per 15 minutes. Returns HTTP 429 with Retry-After header.
- * TEMPORARILY DISABLED FOR DEMO TESTING - Set ENABLE_RATE_LIMITING=true to re-enable
+ * 
+ * Rate limiting is ALWAYS enabled in production. Set DISABLE_RATE_LIMITING=true to 
+ * disable only in development (not recommended for any non-local environment).
  */
-const enableRateLimiting = process.env.ENABLE_RATE_LIMITING === 'true';
+const disableRateLimiting = process.env.DISABLE_RATE_LIMITING === 'true';
 
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: enableRateLimiting ? 5 : 1000, // Increased limit for demo testing
+  max: disableRateLimiting ? 10000 : 5, // Production default: 5. Disable via env var for dev only.
   store: store || undefined,
-  skip: () => !enableRateLimiting, // Skip entirely if disabled
+  skip: () => disableRateLimiting, // Skip entirely only if explicitly disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many authentication attempts. Please try again in 15 minutes.',
@@ -131,13 +128,15 @@ export const authRateLimiter = rateLimit({
 /**
  * General Rate Limiter for API endpoints (/api/*)
  * 100 requests per minute per IP.
- * TEMPORARILY DISABLED FOR DEMO TESTING - Set ENABLE_RATE_LIMITING=true to re-enable
+ * 
+ * Rate limiting is ALWAYS enabled in production. Set DISABLE_RATE_LIMITING=true to 
+ * disable only in development (not recommended for any non-local environment).
  */
 export const generalRateLimiter = rateLimit({
   windowMs: 60 * 1000, // 1 minute
-  max: enableRateLimiting ? 100 : 10000, // Increased limit for demo testing
+  max: disableRateLimiting ? 100000 : 100, // Production default: 100. Disable via env var for dev only.
   store: store || undefined,
-  skip: () => !enableRateLimiting, // Skip entirely if disabled
+  skip: () => disableRateLimiting, // Skip entirely only if explicitly disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
     message: 'Too many requests. Please slow down.',

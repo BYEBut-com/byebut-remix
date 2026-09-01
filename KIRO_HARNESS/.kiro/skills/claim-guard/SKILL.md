@@ -1,6 +1,6 @@
 ---
 name: claim-guard
-description: Auditar copy, landings, README y T y C contra claims que el codigo no respalda. Usar al editar marketing, comparativas, headers, footers, blog o cualquier texto que afirme E2E, LocalFirst, produccion, usuarios o compliance.
+description: Auditar copy, landings, README y T y C contra claims que el  no respalda. Usar al editar marketing, comparativas, headers, footers, blog o cualquier texto que afirme E2E, LocalFirst, produccion, usuarios o compliance.
 ---
 
 # Claim guard

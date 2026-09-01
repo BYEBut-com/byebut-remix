@@ -247,7 +247,6 @@ describe('RustSidecarBridge Integration', () => {
     it('should transition circuit breaker to OPEN after repeated failures', async () => {
       // Create a bridge with very low threshold so we can trigger it in tests
       const { RustSidecarBridge: LocalBridge } = await import('./rustBridge.js');
-      // @ts-expect-error accessing private constructor option via cast
       const testBridge = new LocalBridge('http://localhost:9998', {
         timeout: 200,
         circuitBreakerEnabled: true,

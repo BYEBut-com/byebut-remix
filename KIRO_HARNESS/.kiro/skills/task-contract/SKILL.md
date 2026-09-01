@@ -1,6 +1,6 @@
 ---
 name: task-contract
-description: Crear o actualizar el contrato de una tarea de agente antes de escribir codigo. Usar al empezar un feature, fix, refactor o cambio de copy. Incluye goal, non-goals, files in-scope, acceptance y benches.
+description: Crear o actualizar el contrato de una tarea de agente antes de escribir . Usar al empezar un feature, fix, refactor o cambio de copy. Incluye goal, non-goals, files in-scope, acceptance y benches.
 ---
 
 # Task contract

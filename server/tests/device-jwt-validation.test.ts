@@ -44,7 +44,7 @@ function generateDeviceToken(
     platform,
   };
 
-  return (jwt.sign as any)(payload, DEVICE_JWT_SECRET, { expiresIn });
+  return (jwt.sign as any)(payload, DEVICE_JWT_SECRET, { expiresIn, jwtid: crypto.randomUUID() });
 }
 
 /**

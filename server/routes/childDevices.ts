@@ -278,16 +278,26 @@ function verifyAckSignature(
 
 /**
  * POST /api/child-devices/register
+ * 
+ * @deprecated Use POST /api/v1/devices/register instead
+ * 
  * Register a new child device agent.
  * Does NOT require parent authentication - device registers itself first.
  * Parent later links the device using the registration code.
  * 
  * ✅ MIGRATED TO devices_unified (2026-08-27)
+ * ⚠️  DEPRECATED: This endpoint is maintained for backward compatibility only.
+ *     New implementations should use /api/v1/devices/register
  */
 router.post(
   '/register',
   asyncHandler(async (req: Request, res: Response) => {
     const { device_name, platform, parent_user_id, public_key } = req.body || {};
+
+    logger.warn('[DEPRECATED] POST /api/child-devices/register - Use /api/v1/devices/register instead', {
+      deprecation_notice: 'This endpoint will be removed in a future version',
+      migration_path: '/api/v1/devices/register',
+    });
 
     logger.info('[ChildDevices] Register request received', {
       device_name,
@@ -410,7 +420,7 @@ router.get(
   '/enforcement/rules',
   requireDeviceAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const device = req.device as DeviceTokenPayload;
+    const device = req.device as any; // req.device set by requireDeviceAuth middleware with { device_id, user_id, device_uuid }
 
     // Fetch child device with enforcement rules
     const { data: childDevice, error: deviceError } = await supabaseAdmin

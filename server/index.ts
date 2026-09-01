@@ -15,6 +15,7 @@ import express, { Request, Response } from 'express';
 import dotenv from 'dotenv';
 import helmet from 'helmet';
 import cors from 'cors';
+import compression from 'compression';
 import { logger } from './services/logger.js';
 import { checkDatabaseHealth } from './services/dbCheck.js';
 import { initializePool, closePool, getPoolStats } from './services/dbPool.js';
@@ -105,6 +106,17 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Origin', 'X-Requested-With', 'Content-Type', 'Accept', 'Authorization', 'X-Tenant-ID', 'sentry-trace', 'baggage'],
   credentials: true,
+}));
+
+// ─── Compression (gzip/deflate for responses) ─────────────────────────────
+app.use(compression({
+  filter: (req, res) => {
+    if (req.headers['x-no-compression']) {
+      return false;
+    }
+    return compression.filter(req, res);
+  },
+  level: 6, // Balance between speed and compression ratio
 }));
 
 // ─── Body parsers ──────────────────────────────────────────────────────────

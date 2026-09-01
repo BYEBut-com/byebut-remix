@@ -367,7 +367,7 @@ node --import tsx scripts/production-setup/test-mercadopago-integration.ts
 - `docs/MERCADOPAGO_WEBHOOK_SETUP.md` - Guía completa de webhooks
 - `scripts/production-setup/README.md` - Scripts disponibles
 - `ARCHITECTURE.md` - Arquitectura del sistema
-- `AUDITORIA_CODIGO_MERCADO_PAGO_18AGO2026.md` - Auditoría inicial
+- `AUDITORIA_DO_PAGO_18AGO2026.md` - Auditoría inicial
 
 ### Código
 - `server/services/mercadoPago/` - Módulos de Mercado Pago

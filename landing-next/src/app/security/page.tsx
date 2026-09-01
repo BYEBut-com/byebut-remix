@@ -9,15 +9,15 @@ export default function SecurityPage() {
       <Header />
       <div className="min-h-screen bg-white py-20">
         <div className="max-w-4xl mx-auto px-5">
-          <h1 className="text-4xl font-black text-slate-900 mb-6">Seguridad E2E</h1>
+          <h1 className="text-4xl font-black text-slate-900 mb-6">Seguridad y Privacidad</h1>
           <p className="text-slate-600 leading-relaxed mb-8">
-            La seguridad de tus datos es nuestra prioridad absoluta. ByeBut utiliza encriptación de extremo a extremo (E2E) para proteger toda la información almacenada en tu dispositivo.
+            La seguridad de tus datos es nuestra prioridad absoluta. ByeBut utiliza cifrado en tránsito (TLS) y en reposo (AES-256) para proteger toda la información almacenada en tu dispositivo y en tránsito hacia nuestros servidores seguros.
           </p>
           
           <div className="prose prose-slate max-w-none">
-            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">¿Qué es Encriptación E2E?</h2>
+            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">¿Qué es Cifrado TLS + AES-256?</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              La encriptación de extremo a extremo significa que tus datos están codificados de tal manera que solo tú puedes acceder a ellos. Ni siquiera nosotros, los desarrolladores de ByeBut, podemos ver tu información.
+              El cifrado en tránsito (TLS) protege tus datos mientras viajan por internet. El cifrado en reposo (AES-256) protege tus datos almacenados en nuestros servidores. Ambos son estándares de seguridad industrial utilizados por bancos y organizaciones gubernamentales.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Cómo Funciona en ByeBut</h2>
@@ -26,29 +26,29 @@ export default function SecurityPage() {
                 <li className="flex items-start gap-3">
                   <div className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">1</div>
                   <div>
-                    <p className="font-medium text-slate-900">Generación de Claves</p>
-                    <p className="text-slate-600 text-sm">Cada dispositivo genera sus propias claves de encriptación únicas al instalar la app.</p>
+                    <p className="font-medium text-slate-900">Cifrado en Tránsito (TLS)</p>
+                    <p className="text-slate-600 text-sm">Toda comunicación entre tu dispositivo y nuestros servidores usa TLS 1.3, el mismo protocolo que usan los bancos.</p>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">2</div>
                   <div>
-                    <p className="font-medium text-slate-900">Encriptación Local</p>
-                    <p className="text-slate-600 text-sm">Todos los datos se encriptan antes de ser almacenados en el dispositivo.</p>
+                    <p className="font-medium text-slate-900">Cifrado en Reposo (AES-256)</p>
+                    <p className="text-slate-600 text-sm">Todos los datos almacenados en nuestros servidores están cifrados con AES-256, estándar militar.</p>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">3</div>
                   <div>
                     <p className="font-medium text-slate-900">Almacenamiento Seguro</p>
-                    <p className="text-slate-600 text-sm">Las claves se almacenan en el secure enclave del dispositivo móvil.</p>
+                    <p className="text-slate-600 text-sm">Usamos Supabase Postgres con políticas RLS activas para aislamiento multi-tenant.</p>
                   </div>
                 </li>
                 <li className="flex items-start gap-3">
                   <div className="w-6 h-6 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-0.5">4</div>
                   <div>
-                    <p className="font-medium text-slate-900">Acceso Exclusivo</p>
-                    <p className="text-slate-600 text-sm">Solo tú con tu autenticación biométrica o PIN pueden desencriptar los datos.</p>
+                    <p className="font-medium text-slate-900">Acceso Controlado</p>
+                    <p className="text-slate-600 text-sm">Autenticación JWT + RLS garantiza que solo tú puedas acceder a tus datos familiares.</p>
                   </div>
                 </li>
               </ul>
@@ -57,8 +57,8 @@ export default function SecurityPage() {
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Medidas de Seguridad Adicionales</h2>
             <div className="grid md:grid-cols-2 gap-4 mb-8">
               <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-5 rounded-lg">
-                <h3 className="font-bold text-slate-900 mb-2">Secure Enclave</h3>
-                <p className="text-slate-600 text-sm">Las claves se almacenan en el chip seguro de tu dispositivo, inaccesible para otras apps.</p>
+                <h3 className="font-bold text-slate-900 mb-2">Row-Level Security (RLS)</h3>
+                <p className="text-slate-600 text-sm">Políticas de base de datos garantizan que cada familia solo vea sus propios datos.</p>
               </div>
               <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-5 rounded-lg">
                 <h3 className="font-bold text-slate-900 mb-2">AES-256</h3>
@@ -96,11 +96,11 @@ export default function SecurityPage() {
             <div className="space-y-4">
               <div className="bg-slate-50 p-4 rounded-lg">
                 <h3 className="font-bold text-slate-900 mb-2">¿Pueden ver mis datos si pierdo mi dispositivo?</h3>
-                <p className="text-slate-600 text-sm">No. Los datos están encriptados y sin tu autenticación no pueden ser accedidos.</p>
+                <p className="text-slate-600 text-sm">Tus datos están protegidos por tu cuenta de usuario. Puedes revocar acceso desde el panel web.</p>
               </div>
               <div className="bg-slate-50 p-4 rounded-lg">
-                <h3 className="font-bold text-slate-900 mb-2">¿Qué pasa si olvido mi PIN?</h3>
-                <p className="text-slate-600 text-sm">Puedes restablecer la app, pero esto borrará todos los datos locales (característica de seguridad).</p>
+                <h3 className="font-bold text-slate-900 mb-2">¿Qué pasa si olvido mi contraseña?</h3>
+                <p className="text-slate-600 text-sm">Puedes restablecerla vía email. Tus datos permanecen seguros en nuestros servidores cifrados.</p>
               </div>
               <div className="bg-slate-50 p-4 rounded-lg">
                 <h3 className="font-bold text-slate-900 mb-2">¿Es necesario internet para que funcione?</h3>

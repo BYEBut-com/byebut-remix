@@ -26,7 +26,7 @@ He creado **3 documentos interconectados** para analizar y solucionar los proble
 
 ---
 
-### 2. **FIXES_TERMINOLOGIA_CODIGO.md** ← PARA DEVELOPERS
+### 2. **FIXES_TERMINOLOGIA_← PARA DEVELOPERS
 **Tipo**: Guía de implementación  
 **Extensión**: ~400 líneas  
 **Para**: Hacer los cambios de código
@@ -110,7 +110,7 @@ Peor ejemplo: **"Descargar agente Rust (.exe)"** ← Usuario piensa que está de
 │ PASO 3: Decidir prioridades con el equipo          │
 │         ↓ Definir: ¿Hoy? ¿Esta semana?            │
 ├──────────────────────────────────────────────────────┤
-│ PASO 4: Abrir FIXES_TERMINOLOGIA_CODIGO.md         │
+│ PASO 4: Abrir FIXES_TERMINOLOGIA_.md         │
 │         ↓ Developer hace los cambios               │
 ├──────────────────────────────────────────────────────┤
 │ PASO 5: QA verifica sin terminología técnica       │
@@ -168,15 +168,15 @@ Peor ejemplo: **"Descargar agente Rust (.exe)"** ← Usuario piensa que está de
 ```
 RESUMEN_VISUAL_PROBLEMAS.md
 ├─ Problema 1 (Windows) 
-│  └─ Ver FIX #1 en FIXES_TERMINOLOGIA_CODIGO.md
+│  └─ Ver FIX #1 en FIXES_TERMINOLOGIA_.md
 │  └─ Ver detalle en AUDITORIA... "FIX #1: InstallWizard.tsx"
 │
 ├─ Problema 2 (Dashboard Alert)
-│  └─ Ver FIX #4 en FIXES_TERMINOLOGIA_CODIGO.md
+│  └─ Ver FIX #4 en FIXES_TERMINOLOGIA_.md
 │  └─ Ver detalle en AUDITORIA... "FIX #4: ConnectivityAlerts.tsx"
 │
 ├─ Problema 3 (Ed25519/UAC)
-│  └─ Ver FIX #2 en FIXES_TERMINOLOGIA_CODIGO.md
+│  └─ Ver FIX #2 en FIXES_TERMINOLOGIA_.md
 │  └─ Ver detalle en AUDITORIA... "FIX #2: Windows steps"
 │
 └─ ... etc
@@ -185,14 +185,14 @@ AUDITORIA_UX_TERMINOLOGIA_TECNICA.md
 ├─ Cada problema (1-23)
 │  └─ Tiene "Solución" con el fix específico
 │  └─ Link a archivo afectado
-│  └─ Link a FIXES_TERMINOLOGIA_CODIGO.md
+│  └─ Link a FIXES_TERMINOLOGIA_.md
 │
 └─ "GUÍA DE TERMINOLOGÍA"
    ├─ Palabras prohibidas vs permitidas
    │  └─ Usar en QA/code review
    └─ Referencia en FIXES #1-12
 
-FIXES_TERMINOLOGIA_CODIGO.md
+FIXES_TERMINOLOGIA_.md
 ├─ FIX #1-12 (Ordenados por prioridad)
 │  └─ Cada uno tiene: Archivo, línea, ANTES, DESPUÉS
 │
@@ -255,7 +255,7 @@ Si tienes dudas sobre algún problema específico:
 
 1. Busca el problema en **RESUMEN_VISUAL_PROBLEMAS.md**
 2. Lee detalle en **AUDITORIA_UX_TERMINOLOGIA_TECNICA.md** (tabla o sección específica)
-3. Ve a **FIXES_TERMINOLOGIA_CODIGO.md** si necesitas código
+3. Ve a **FIXES_TERMINOLOGIA_.md** si necesitas código
 
 ---
 
@@ -282,7 +282,7 @@ ROI: 10x+ (bajo effort, alto impact)
 ## ✅ Documentos creados
 
 1. ✅ `AUDITORIA_UX_TERMINOLOGIA_TECNICA.md` (23 problemas en detalle)
-2. ✅ `FIXES_TERMINOLOGIA_CODIGO.md` (12 fixes listos para implementar)
+2. ✅ `FIXES_TERMINOLOGIA_.md` (12 fixes listos para implementar)
 3. ✅ `RESUMEN_VISUAL_PROBLEMAS.md` (impacto visual y conversión)
 4. ✅ `README_ANALISIS_UX.md` (este archivo, guía de lectura)
 

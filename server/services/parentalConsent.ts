@@ -340,8 +340,21 @@ async function sendConsentVerification(
   
   console.log(`[Parental Consent] 📧 Sending ${request.consent_method} verification to ${request.parent_email}`);
   
-  // TODO: Implement actual verification sending based on method
-  // This would integrate with emailService, twilio, etc.
+  // Send verification based on method
+  if (request.consent_method === 'email_verification') {
+    // Use emailService to send verification email
+    const { sendParentalConsentEmail } = await import('./emailService.js');
+    const verificationUrl = `${process.env.FRONTEND_URL}/consent/verify?token=${token}`;
+    await sendParentalConsentEmail(request.parent_email, request.parent_name || 'Parent', verificationUrl);
+  } else if (request.consent_method === 'phone_verification') {
+    // Use SMS service (Twilio) when ready
+    console.log(`[Parental Consent] ⚠️ SMS verification not implemented yet - would send to parent email`);
+  } else if (request.consent_method === 'digital_signature') {
+    // Digital signature: send email with link to signature interface
+    const { sendParentalConsentEmail } = await import('./emailService.js');
+    const signatureUrl = `${process.env.FRONTEND_URL}/consent/sign?token=${token}`;
+    await sendParentalConsentEmail(request.parent_email, request.parent_name || 'Parent', signatureUrl);
+  }
 }
 
 /**

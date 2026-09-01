@@ -24,8 +24,11 @@ import dotenv from 'dotenv';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load environment variables from project root
-dotenv.config({ path: path.join(__dirname, '..', '.env') });
+// Load environment variables from project root (2 levels up from scripts/migrations/)
+const projectRoot = path.join(__dirname, '..', '..');
+dotenv.config({ path: path.join(projectRoot, '.env') });
+
+console.log('Loading .env from:', path.join(projectRoot, '.env'));
 
 // Parse DATABASE_URL or construct from individual components
 const parseDatabaseUrl = () => {
@@ -46,9 +49,7 @@ const parseDatabaseUrl = () => {
 
 const pool = new Pool({
   connectionString: parseDatabaseUrl(),
-  ssl: process.env.DB_SSL === 'false' ? false : {
-    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
-  },
+  ssl: false, // Disable SSL for testing
 });
 
 // Migration tracking table
@@ -78,9 +79,13 @@ async function getAppliedMigrations(): Promise<Set<string>> {
  * Get all migration files sorted by filename
  */
 function getMigrationFiles(): string[] {
-  const migrationsDir = path.join(__dirname, '..', 'migrations');
+  const migrationsDir = path.join(projectRoot, 'supabase', 'migrations');
+  if (!fs.existsSync(migrationsDir)) {
+    console.error(`❌ Migrations directory not found: ${migrationsDir}`);
+    return [];
+  }
   const files = fs.readdirSync(migrationsDir)
-    .filter(file => file.endsWith('.sql') && file !== 'run-migrations.js')
+    .filter(file => file.endsWith('.sql') && file !== 'README.md')
     .sort();
   return files;
 }
@@ -117,7 +122,7 @@ async function columnExists(tableName: string, columnName: string): Promise<bool
  * Execute a single migration file with error handling
  */
 async function runMigration(fileName: string, dryRun: boolean): Promise<boolean> {
-  const filePath = path.join(__dirname, '..', 'migrations', fileName);
+  const filePath = path.join(projectRoot, 'supabase', 'migrations', fileName);
   const sql = fs.readFileSync(filePath, 'utf8');
   
   console.log(`\n📄 Executing: ${fileName}`);

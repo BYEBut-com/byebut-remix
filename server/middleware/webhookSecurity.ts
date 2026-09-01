@@ -14,11 +14,8 @@ import { verifyHmacSha256 } from '../utils/cryptoUtils.js';
 import { addTimingDelay } from '../utils/cryptoUtils.js';
 import { storeNonce, hasNonce } from '../utils/nonceCache.js';
 import { storeWebhookNonce, checkWebhookNonce } from '../utils/redis.js';
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseUrl = process.env['SUPABASE_URL']!;
-const supabaseServiceKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
+import { supabaseAdmin } from '../services/supabaseClient.js';
+import { verifyWebhookSignature as verifyMpSignature } from '../services/mercadoPago.js';
 
 // Webhook secrets by provider
 const WEBHOOK_SECRETS: Record<string, string> = {
@@ -42,9 +39,9 @@ interface WebhookRequest extends Request {
 export async function verifyWebhookSignature(provider: string) {
   return async (req: WebhookRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const secret = WEBHOOK_SECRETS[provider];
+      const secret = WEBHOOK_SECRETS[provider] || process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
 
-      if (!secret) {
+      if (!secret && process.env.NODE_ENV === 'production') {
         console.error(`[Webhook] ❌ No secret configured for provider: ${provider}`);
         res.status(500).json({
           success: false,
@@ -53,46 +50,70 @@ export async function verifyWebhookSignature(provider: string) {
         return;
       }
 
-      // Get signature from headers (provider-specific)
-      const signature = getSignatureFromHeaders(req, provider);
+      let isValid = false;
+      let reason: string | undefined;
 
-      if (!signature) {
-        console.warn(`[Webhook] ⚠️  Missing signature for ${provider}`);
-        res.status(400).json({
-          success: false,
-          error: 'Missing webhook signature',
+      if (provider === 'mercadopago') {
+        const xSignatureHeader = (req.headers['x-signature'] as string) || '';
+        const xRequestIdHeader = (req.headers['x-request-id'] as string) || '';
+        const dataId = (req.query?.['data.id'] as string) || (req.body?.data?.id as string) || (req.body?.id as string) || (typeof req.body?.resource === 'string' ? req.body.resource.split('/').pop() : '') || '';
+
+        const verification = verifyMpSignature({
+          xSignatureHeader,
+          xRequestIdHeader,
+          dataId,
+          secret,
         });
-        return;
+        isValid = verification.isValid;
+        reason = verification.reason;
+      } else {
+        // Get signature from headers (provider-specific)
+        const signature = getSignatureFromHeaders(req, provider);
+
+        if (!signature) {
+          console.warn(`[Webhook] ⚠️  Missing signature for ${provider}`);
+          res.status(400).json({
+            success: false,
+            error: 'Missing webhook signature',
+          });
+          return;
+        }
+
+        // Get raw body (must be preserved by body parser)
+        const rawBody = req.rawBody || JSON.stringify(req.body);
+
+        // Verify signature (timing-safe HMAC comparison)
+        isValid = verifyHmacSha256(secret, rawBody, signature);
       }
-
-      // Get raw body (must be preserved by body parser)
-      const rawBody = req.rawBody || JSON.stringify(req.body);
-
-      // Verify signature (timing-safe HMAC comparison)
-      const isValid = verifyHmacSha256(secret, rawBody, signature);
 
       // Add random delay regardless of result (prevent timing attacks)
       await addTimingDelay(20, 100);
 
       if (!isValid) {
-        console.error(`[Webhook] ❌ Invalid signature for ${provider}`);
+        console.error(`[Webhook] ❌ Invalid signature for ${provider}:`, reason);
 
         // Log security event
-        await supabase.from('audit_log').insert({
-          event_type: 'webhook_signature_invalid',
-          event_timestamp: new Date().toISOString(),
-          actor_type: 'external',
-          resource_type: 'webhook',
-          action: 'signature_verification_failed',
-          additional_metadata: {
-            provider,
-            ip_address: (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip,
-          },
-        });
+        try {
+          await supabaseAdmin.from('audit_log').insert({
+            event_type: 'webhook_signature_invalid',
+            event_timestamp: new Date().toISOString(),
+            actor_type: 'external',
+            resource_type: 'webhook',
+            action: 'signature_verification_failed',
+            additional_metadata: {
+              provider,
+              reason,
+              ip_address: (req.headers['x-forwarded-for'] as string)?.split(',')[0] || req.ip,
+            },
+          });
+        } catch (auditErr) {
+          console.warn('[Webhook] Audit log write failed:', auditErr);
+        }
 
         res.status(401).json({
           success: false,
           error: 'Invalid webhook signature',
+          reason: reason || 'SIGNATURE_MISMATCH',
         });
         return;
       }
@@ -134,7 +155,8 @@ export async function validateWebhookTimestamp(
     }
 
     const now = Date.now();
-    const timestampMs = timestamp * 1000; // Convert to milliseconds
+    // Convert to milliseconds if given in seconds
+    const timestampMs = timestamp < 100000000000 ? timestamp * 1000 : timestamp;
     const age = Math.abs(now - timestampMs);
 
     // Validate timestamp is within window (5 minutes)
@@ -143,19 +165,23 @@ export async function validateWebhookTimestamp(
       console.warn(`[Webhook] ⏱️  Timestamp too old for ${provider}: ${ageMinutes} minutes`);
 
       // Log security event
-      await supabase.from('audit_log').insert({
-        event_type: 'webhook_timestamp_invalid',
-        event_timestamp: new Date().toISOString(),
-        actor_type: 'external',
-        resource_type: 'webhook',
-        action: 'timestamp_validation_failed',
-        additional_metadata: {
-          provider,
-          timestamp,
-          age_ms: age,
-          age_minutes: ageMinutes,
-        },
-      });
+      try {
+        await supabaseAdmin.from('audit_log').insert({
+          event_type: 'webhook_timestamp_invalid',
+          event_timestamp: new Date().toISOString(),
+          actor_type: 'external',
+          resource_type: 'webhook',
+          action: 'timestamp_validation_failed',
+          additional_metadata: {
+            provider,
+            timestamp,
+            age_ms: age,
+            age_minutes: ageMinutes,
+          },
+        });
+      } catch (auditErr) {
+        console.warn('[Webhook] Audit log write failed:', auditErr);
+      }
 
       res.status(400).json({
         success: false,
@@ -189,9 +215,9 @@ export async function preventReplayAttack(
     const provider = req.webhookProvider || 'unknown';
     const timestamp = req.webhookTimestamp || Date.now();
 
-    // Generate nonce from request (signature + timestamp)
+    // Generate nonce from request (signature + timestamp + id)
     const signature = getSignatureFromHeaders(req, provider);
-    const nonce = generateNonce(signature, timestamp);
+    const nonce = generateNonce(signature, timestamp, req);
 
     // Check if nonce exists in cache (Redis or in-memory LRU)
     const isDuplicate = await checkWebhookNonce(provider, nonce);
@@ -200,18 +226,22 @@ export async function preventReplayAttack(
       console.warn(`[Webhook] 🔄 Duplicate webhook detected for ${provider}: ${nonce}`);
 
       // Log security event
-      await supabase.from('audit_log').insert({
-        event_type: 'webhook_replay_detected',
-        event_timestamp: new Date().toISOString(),
-        actor_type: 'external',
-        resource_type: 'webhook',
-        action: 'replay_attack_prevented',
-        additional_metadata: {
-          provider,
-          nonce_hash: nonce.substring(0, 16),
-          timestamp,
-        },
-      });
+      try {
+        await supabaseAdmin.from('audit_log').insert({
+          event_type: 'webhook_replay_detected',
+          event_timestamp: new Date().toISOString(),
+          actor_type: 'external',
+          resource_type: 'webhook',
+          action: 'replay_attack_prevented',
+          additional_metadata: {
+            provider,
+            nonce_hash: nonce.substring(0, 16),
+            timestamp,
+          },
+        });
+      } catch (auditErr) {
+        console.warn('[Webhook] Audit log write failed:', auditErr);
+      }
 
       res.status(409).json({
         success: false,
@@ -249,13 +279,13 @@ export async function preventReplayAttack(
 function getSignatureFromHeaders(req: Request, provider: string): string {
   switch (provider) {
     case 'mercadopago':
-      return req.headers['x-signature'] as string || '';
+      return (req.headers['x-signature'] as string) || '';
     
     case 'stripe':
-      return req.headers['stripe-signature'] as string || '';
+      return (req.headers['stripe-signature'] as string) || '';
     
     default:
-      return req.headers['x-webhook-signature'] as string || '';
+      return (req.headers['x-webhook-signature'] as string) || '';
   }
 }
 
@@ -272,9 +302,16 @@ function extractTimestamp(req: Request, provider: string): number | null {
     }
 
     case 'mercadopago': {
-      // MercadoPago sends timestamp in x-request-id or body
+      // MercadoPago sends timestamp in x-signature (ts=...) or x-timestamp or body
+      const signature = req.headers['x-signature'] as string;
+      const match = signature?.match(/ts=(\d+)/);
+      if (match?.[1]) return parseInt(match[1], 10);
       const timestamp = req.headers['x-timestamp'] as string;
-      return timestamp ? parseInt(timestamp, 10) : null;
+      if (timestamp) return parseInt(timestamp, 10);
+      const bodyTs = req.body?.timestamp || (req.body?.receivedAt ? new Date(req.body.receivedAt).getTime() : null);
+      if (typeof bodyTs === 'number') return bodyTs;
+      if (typeof bodyTs === 'string') return parseInt(bodyTs, 10) || null;
+      return Date.now();
     }
 
     default: {
@@ -291,12 +328,15 @@ function extractTimestamp(req: Request, provider: string): number | null {
 }
 
 /**
- * Generate nonce from signature and timestamp
+ * Generate nonce from signature, timestamp and request data
  */
-function generateNonce(signature: string, timestamp: number): string {
-  // Use first 32 chars of signature + timestamp as nonce
-  const signaturePrefix = signature.substring(0, 32);
-  return `${signaturePrefix}:${timestamp}`;
+function generateNonce(signature: string, timestamp: number, req?: Request): string {
+  if (signature) {
+    const signaturePrefix = signature.substring(0, 32);
+    return `${signaturePrefix}:${timestamp}`;
+  }
+  const eventId = req?.body?.id || req?.headers?.['x-request-id'] || req?.body?.data?.id || 'event';
+  return `${eventId}:${timestamp}`;
 }
 
 export default {

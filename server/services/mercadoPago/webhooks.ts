@@ -273,46 +273,91 @@ async function handleApprovedPayment(record: PaymentRecord): Promise<void> {
     .from('subscriptions')
     .select('*')
     .eq('external_reference', record.externalReference)
-    .single();
+    .maybeSingle();
 
   if (existingSub && existingSub.status === 'active') {
     console.log(`[MercadoPago] Subscription already active for ref: ${record.externalReference}`);
     return;
   }
 
+  // Extract or resolve user_id from externalReference or existing subscription
+  let userId: string | null = null;
+  const userMatch = record.externalReference.match(/user_([a-f0-9-]+)/i) || record.externalReference.match(/^([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
+  if (userMatch?.[1]) {
+    userId = userMatch[1];
+  } else if (existingSub?.user_id) {
+    userId = existingSub.user_id;
+  } else if (record.payerEmail) {
+    try {
+      const { data: userProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('id')
+        .eq('email', record.payerEmail)
+        .maybeSingle();
+      if (userProfile?.id) {
+        userId = userProfile.id;
+      }
+    } catch {
+      // Ignore if profiles table is not available
+    }
+  }
+
   // Determine plan type from amount or external reference
   const planType = determinePlanType(record.transactionAmount, record.externalReference);
   const maxDevices = calculateMaxDevices(planType);
 
-  // Calculate subscription period
+  // Calculate subscription period (1 month)
   const currentPeriodEndsAt = new Date();
-  currentPeriodEndsAt.setMonth(currentPeriodEndsAt.getMonth() + 1); // 1 month subscription
+  currentPeriodEndsAt.setMonth(currentPeriodEndsAt.getMonth() + 1);
 
   // Upsert subscription
+  const subscriptionPayload: Record<string, any> = {
+    external_reference: record.externalReference,
+    mp_payment_id: record.id,
+    status: 'active',
+    plan_type: planType,
+    amount: record.transactionAmount,
+    currency: record.currency,
+    payer_email: record.payerEmail,
+    payment_method: record.paymentMethod,
+    activated_at: record.processedAt,
+    current_period_ends_at: currentPeriodEndsAt.toISOString(),
+    max_devices: maxDevices,
+    updated_at: record.processedAt,
+  };
+  if (userId) {
+    subscriptionPayload.user_id = userId;
+  }
+
   const { error: upsertErr } = await supabaseAdmin
     .from('subscriptions')
-    .upsert(
-      {
-        external_reference: record.externalReference,
-        mp_payment_id: record.id,
-        status: 'active',
-        plan_type: planType,
-        amount: record.transactionAmount,
-        currency: record.currency,
-        payer_email: record.payerEmail,
-        payment_method: record.paymentMethod,
-        activated_at: record.processedAt,
-        current_period_ends_at: currentPeriodEndsAt.toISOString(),
-        max_devices: maxDevices,
-        updated_at: record.processedAt,
-      },
-      { onConflict: 'external_reference' }
-    );
+    .upsert(subscriptionPayload, { onConflict: 'external_reference' });
 
   if (upsertErr) {
     console.error('[MercadoPago] Error provisioning subscription:', upsertErr.message);
   } else {
-    console.log(`[MercadoPago] ✅ Subscription activated for ref: ${record.externalReference}, plan: ${planType}`);
+    console.log(`[MercadoPago] ✅ Subscription activated for ref: ${record.externalReference}, plan: ${planType}, userId: ${userId || 'unassigned'}`);
+
+    // Audit trail logging
+    try {
+      await supabaseAdmin.from('audit_log').insert({
+        user_id: userId,
+        event_type: 'subscription_activated',
+        event_timestamp: new Date().toISOString(),
+        actor_type: 'payment_webhook',
+        resource_type: 'subscription',
+        action: 'activated',
+        additional_metadata: {
+          external_reference: record.externalReference,
+          payment_id: record.id,
+          plan_type: planType,
+          amount: record.transactionAmount,
+          currency: record.currency,
+        },
+      });
+    } catch (auditErr) {
+      console.warn('[MercadoPago] Audit log write failed:', auditErr);
+    }
   }
 }
 

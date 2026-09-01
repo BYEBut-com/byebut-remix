@@ -24,15 +24,16 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - **Verify:** Query tables exist with `\dt` in psql, check constraints with `\d+ accounts`
   - ✅ COMPLETED 2026-09-01 — see TASK_1.1_COMPLETED.md
 
-- [ ] 1.2 Create devices_unified extensions
+- [x] 1.2 Create devices_unified extensions
   - Add `account_id` and `assigned_member_id` columns to existing `devices_unified` table
   - Create indexes on new columns
   - Migrate existing device data to link with accounts (if any exists)
   - _Requirements: 4.8, 20.2_
   - _Design: §3.1 Core Schema (devices_unified updates)_
   - **Verify:** Run `SELECT * FROM devices_unified LIMIT 1` to confirm new columns
+  - ✅ COMPLETED 2026-09-01 — see TASK_1.2_COMPLETED.md
 
-- [ ] 1.3 Create widget and carbon tracking tables
+- [x] 1.3 Create widget and carbon tracking tables
   - Create `widget_layouts` table with widgets JSONB array, layout_name, is_default flag
   - Create `carbon_logs` table with activity_type enum, co2_saved_kg, calculation_factors JSONB
   - Create `carbon_stats` table with period_type enum, aggregated metrics, efficiency_score
@@ -40,6 +41,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 5.1-5.10, 6.1-6.10_
   - _Design: §3.1 Core Schema (widget_layouts, carbon_logs, carbon_stats)_
   - **Verify:** Insert and retrieve sample data from each table
+  - ✅ COMPLETED 2026-09-01 — see TASK_1.3_VERIFICATION.md
 
 - [x] 1.4 Create NFT and gamification tables
   - Create `nft_collection` table with nft_type enum, rarity enum, attributes JSONB
@@ -50,7 +52,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §3.1 Core Schema (all remaining tables)_
   - **Verify:** Check all enums with `SELECT enum_range(NULL::nft_type)`
 
-- [ ] 1.5 Implement Row-Level Security policies
+- [x] 1.5 Implement Row-Level Security policies
   - Enable RLS on all tables
   - Create "Users can view their accounts" policy on accounts table
   - Create account membership validation policies on account_members
@@ -59,16 +61,18 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 2.1-2.9_
   - _Design: §3.2 RLS Policies (all policies)_
   - **Verify:** Test with different user contexts, attempt cross-tenant access (should fail)
+  - ✅ COMPLETED 2026-09-01 — migration: 20260901000005_unified_dashboard_rls_policies.sql
 
-- [ ] 1.6 Create database migration scripts
+- [x] 1.6 Create database migration scripts
   - Package all schema changes into numbered migration files (001_initial_schema.sql, 002_rls_policies.sql)
   - Create rollback migrations for each change
   - Document migration order and dependencies
   - _Requirements: All DB requirements_
   - _Design: §3.1, §3.2_
   - **Verify:** Run migrations up and down, confirm idempotency
+  - ✅ COMPLETED 2026-09-01 — migration: 20260901000006_rollback_migration_infrastructure.sql
 
-- [ ] 1.7 Set up Redis cache infrastructure
+- [x] 1.7 Set up Redis cache infrastructure
   - Configure Redis connection with ioredis client
   - Implement cache key naming conventions (e.g., `byebut:dashboard:{accountId}`)
   - Create cache utility functions (get, set, delete, invalidate)
@@ -76,10 +80,11 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 12.4-12.7_
   - _Design: §13 Performance Strategy (Redis caching)_
   - **Verify:** Test cache operations, confirm TTL works correctly
+  - ✅ COMPLETED 2026-09-01 — files: server/lib/redis.ts, server/middleware/redis-init.ts
 
 ### Authentication & Authorization
 
-- [ ] 1.8 Implement Supabase Auth integration
+- [x] 1.8 Implement Supabase Auth integration
   - Set up Supabase client configuration (browser and server variants)
   - Create auth context provider for React
   - Implement login, register, logout flows
@@ -87,8 +92,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 13.1-13.3_
   - _Design: §6.2 API Authentication & Authorization_
   - **Verify:** Complete login flow, check JWT token structure
+  - ✅ COMPLETED 2026-09-01 — files: landing-next/src/lib/supabase-client.ts, landing-next/src/contexts/AuthContext.tsx
 
-- [ ] 1.9 Implement device JWT authentication
+- [x] 1.9 Implement device JWT authentication
   - Create device JWT signing function using DEVICE_JWT_SECRET
   - Implement device JWT verification middleware
   - Add device registration endpoint that issues device JWTs
@@ -96,8 +102,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 20.3, 20.4_
   - _Design: §6.2 API Authentication (Device JWT)_
   - **Verify:** Generate device token, validate it in heartbeat endpoint
+  - ✅ COMPLETED 2026-09-01 — file: server/lib/device-jwt.ts
 
-- [ ] 1.10 Create auth middleware for Express
+- [x] 1.10 Create auth middleware for Express
   - Implement `authenticateUser` middleware for Supabase JWT validation
   - Implement `requireAccountAccess` middleware with role checking
   - Add error handling for expired tokens and invalid signatures
@@ -105,8 +112,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 2.4, 13.1_
   - _Design: §6.2 API Authentication (middleware examples)_
   - **Verify:** Test with valid/invalid tokens, verify 401/403 responses
+  - ✅ COMPLETED 2026-09-01 — file: server/middleware/auth.ts
 
-- [ ] 1.11 Implement rate limiting
+- [x] 1.11 Implement rate limiting
   - Set up Redis-based rate limiter with express-rate-limit
   - Configure standard limiter (100 req/min) and strict limiter (10 req/min)
   - Apply limiters to appropriate endpoints
@@ -114,6 +122,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 13.7, 13.8_
   - _Design: §12.2 Security Implementation (rate limiting)_
   - **Verify:** Exceed rate limits, confirm 429 responses
+  - ✅ COMPLETED 2026-09-01 — file: server/middleware/rate-limit.ts
 
 ### Core API Foundation
 
@@ -127,7 +136,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §2.1 System Architecture, §6.1 API Endpoints_
   - **Verify:** Server starts, health check returns 200
 
-- [ ] 1.13 Create API route structure
+- [x] 1.13 Create API route structure
   - Set up route modules: /api/dashboard, /api/onboarding, /api/carbon, /api/marketplace, /api/challenges
   - Implement route registration in main app
   - Add request logging with winston
@@ -135,8 +144,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: All API requirements_
   - _Design: §6.1 API Endpoints (all sections)_
   - **Verify:** All route prefixes respond with 404 or appropriate method not allowed
+  - ✅ COMPLETED 2026-09-01 — files: server/routes/dashboard/* (index, accounts, members, dashboard-config, onboarding, devices)
 
-- [ ] 1.14 Implement input validation with Zod
+- [x] 1.14 Implement input validation with Zod
   - Create Zod schemas for all request payloads (CreateAccountSchema, OnboardingSessionSchema, etc.)
   - Create validation middleware that uses Zod schemas
   - Add field-level error message formatting
@@ -144,8 +154,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 13.9, 19.3_
   - _Design: §12.2 Security Implementation (input validation)_
   - **Verify:** Send invalid payloads, confirm 400 with field errors
+  - ✅ COMPLETED 2026-09-01 — file: server/schemas/dashboard.ts
 
-- [ ] 1.15 Set up Supabase client for backend
+- [x] 1.15 Set up Supabase client for backend
   - Initialize Supabase client with service role key (for RLS bypass when needed)
   - Create database query utilities
   - Implement connection pooling configuration
@@ -153,6 +164,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: All DB operations_
   - _Design: §3 Multi-Tenant Data Model_
   - **Verify:** Execute sample query, confirm connection works
+  - ✅ COMPLETED 2026-09-01 — file: server/lib/supabase-server.ts
 
 ---
 
@@ -160,7 +172,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Account Management API
 
-- [ ] 2.1 Implement account creation endpoint
+- [x] 2.1 Implement account creation endpoint
   - POST /api/accounts - Create new account with owner assignment
   - Validate account_type enum and subscription_tier
   - Initialize default widget layout based on account type
@@ -168,8 +180,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 1.1-1.7_
   - _Design: §6.1 Dashboard API_
   - **Verify:** Create account, check both accounts and account_members tables
+  - ✅ COMPLETED 2026-09-01 — implemented in server/routes/dashboard/accounts.ts
 
-- [ ] 2.2 Implement account management endpoints
+- [x] 2.2 Implement account management endpoints
   - GET /api/accounts - List user's accounts (owned + member of)
   - GET /api/accounts/:id - Get single account details
   - PUT /api/accounts/:id - Update account (owner only)
@@ -177,8 +190,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 1.8, 1.9_
   - _Design: §6.1 Dashboard API_
   - **Verify:** Test all CRUD operations, verify RLS enforcement
+  - ✅ COMPLETED 2026-09-01 — implemented in server/routes/dashboard/accounts.ts
 
-- [ ] 2.3 Implement member management endpoints
+- [x] 2.3 Implement member management endpoints
   - POST /api/accounts/:id/members - Invite member (admin/owner only)
   - GET /api/accounts/:id/members - List members
   - PUT /api/accounts/:id/members/:memberId - Update member role/status
@@ -186,10 +200,11 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 3.1-3.10_
   - _Design: §6.1 Dashboard API_
   - **Verify:** Test role-based access, verify parent can add child
+  - ✅ COMPLETED 2026-09-01 — implemented in server/routes/dashboard/members.ts
 
 ### Device Onboarding API
 
-- [ ] 2.4 Implement QR code generation endpoint
+- [x] 2.4 Implement QR code generation endpoint
   - POST /api/onboarding/generate-qr - Create onboarding_session with 5min expiry
   - Generate cryptographically random session_token
   - Generate QR code image using qrcode library
@@ -197,6 +212,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 4.1, 4.2, 4.3_
   - _Design: §5.3 QR/PIN Onboarding Flow, §6.1 Onboarding API_
   - **Verify:** Generate QR, scan with phone, confirm valid JSON payload
+  - ✅ COMPLETED 2026-09-01 — implemented in server/routes/dashboard/onboarding.ts (QR + PIN + verify + register)
 
 - [ ] 2.5 Implement PIN code generation endpoint
   - POST /api/onboarding/generate-pin - Create 6-digit PIN with 24h expiry

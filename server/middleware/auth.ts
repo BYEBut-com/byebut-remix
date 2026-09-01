@@ -1,236 +1,388 @@
 /**
- * ByeBut Backend - Auth Middleware (Supabase JWT)
- *
- * Verifies Supabase JWT tokens on protected routes.
- * Uses the service_role client to validate tokens without RLS bypass.
- *
- * Usage:
- *   import { requireAuth } from './middleware/auth';
- *   router.get('/protected', requireAuth, handler);
+ * Express Authentication Middleware
+ * 
+ * Handles user authentication (Supabase JWT) and authorization (role checking).
+ * 
+ * Task: 1.10 Create auth middleware for Express
+ * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { verifySupabaseToken } from '../services/supabaseClient.js';
+import { createClient } from '@supabase/supabase-js';
+import { logger } from '../services/logger';
 
-// Extend Express Request to include user
-declare global {
-  namespace Express {
-    interface Request {
-      user?: {
-        id: string;
-        email: string;
-        aud: string;
-        role: string;
-        app_metadata?: Record<string, any>;
-        user_metadata?: Record<string, any>;
-      };
-    }
-  }
+// ============================================
+// TYPES
+// ============================================
+
+export interface AuthenticatedRequest extends Request {
+  user?: {
+    id: string;
+    email?: string;
+    metadata?: Record<string, any>;
+  };
+  jwt?: string;
+  accountId?: string;
 }
 
+// ============================================
+// SUPABASE ADMIN CLIENT (Server-side)
+// ============================================
+
+const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseServiceRole) {
+  throw new Error(
+    'Missing Supabase configuration. ' +
+    'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY'
+  );
+}
+
+const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRole, {
+  auth: {
+    autoRefreshToken: false,
+    persistSession: false,
+  },
+  global: {
+    headers: {
+      'X-Client-Info': 'byebut-api/1.0.0',
+    },
+  },
+});
+
+// ============================================
+// MIDDLEWARE: EXTRACT JWT
+// ============================================
+
 /**
- * Middleware que requiere un token JWT válido de Supabase
+ * Extract and validate JWT from Authorization header
  * 
- * Verifica el token en el header Authorization y adjunta la información del usuario
- * al objeto request. Retorna 401 si el token falta o es inválido.
+ * Expected format: "Bearer <jwt>"
  * 
- * @param req - Objeto de solicitud Express
- * @param res - Objeto de respuesta Express
- * @param next - Función next de Express para continuar al siguiente middleware
- * @returns Promise<void>
- * 
- * @example
- * ```typescript
- * router.get('/protected', requireAuth, handler);
- * ```
+ * Sets req.jwt if valid, otherwise returns 401
  */
-/**
- * Extrae el token de sesión del header Authorization o de la httpOnly cookie.
- * La cookie es el mecanismo principal (XSS-safe); el header queda para
- * clientes no-browser (device agents, tests).
- */
-function extractSessionToken(req: Request): string | null {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    return authHeader.slice(7);
-  }
-  const cookieToken = (req as Request & { cookies?: Record<string, string> }).cookies?.['byebut_session'];
-  return cookieToken || null;
-}
+export function extractJWT() {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    const authHeader = req.headers.authorization;
 
-export async function requireAuth(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  try {
-    console.log('[Auth] requireAuth called, TEST_MODE:', process.env.TEST_MODE, 'NODE_ENV:', process.env.NODE_ENV);
-    const token = extractSessionToken(req);
-    if (!token) {
-      res.status(401).json({
-        error: 'UNAUTHORIZED',
-        message: 'Missing credentials. Provide Authorization: Bearer <token> or the byebut_session cookie.',
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      logger.debug('Missing or malformed Authorization header');
+      return res.status(401).json({
+        error: 'Unauthorized',
+        message: 'Missing or invalid JWT',
       });
-      return;
     }
 
-    // In test mode, allow mock JWT tokens (simplified for test reliability)
-    if (process.env.NODE_ENV === 'test' || process.env.TEST_MODE === 'true') {
-      try {
-        const jwt = await import('jsonwebtoken');
-        const JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
-        
-        console.log('[Auth] Test mode: attempting mock JWT verification');
-        const decoded = jwt.default.verify(token, JWT_SECRET) as any;
-        console.log('[Auth] Mock JWT decoded successfully:', { sub: decoded.sub, email: decoded.email });
-        
-        if (decoded && decoded.sub) {
-          req.user = {
-            id: decoded.sub,
-            email: decoded.email || 'test@example.com',
-            aud: decoded.aud || 'authenticated',
-            role: decoded.role || 'authenticated',
-            app_metadata: decoded.app_metadata || {},
-            user_metadata: decoded.user_metadata || {},
-          };
-          console.log('[Auth] Mock JWT authentication successful');
-          return next();
-        }
-      } catch (jwtError) {
-        // In test mode, if JWT verification fails, try to decode without verification
-        // This allows tests to work even if there's a secret mismatch
-        try {
-          const jwt = await import('jsonwebtoken');
-          const decoded = jwt.default.decode(token) as any;
-          if (decoded && decoded.sub) {
-            console.log('[Auth] Test mode: decoded without verification:', { sub: decoded.sub });
-            req.user = {
-              id: decoded.sub,
-              email: decoded.email || 'test@example.com',
-              aud: decoded.aud || 'authenticated',
-              role: decoded.role || 'authenticated',
-              app_metadata: decoded.app_metadata || {},
-              user_metadata: decoded.user_metadata || {},
-            };
-            console.log('[Auth] Mock JWT authentication successful (no verification)');
-            return next();
-          }
-        } catch (decodeError) {
-          console.log('[Auth] Mock JWT decode failed, trying Supabase:', decodeError);
-        }
-      }
-    }
-
-    const user = await verifySupabaseToken(token);
-
-    if (!user) {
-      res.status(401).json({
-        error: 'UNAUTHORIZED',
-        message: 'Invalid or expired token. Please login again.',
-      });
-      return;
-    }
-
-    // Attach user to request for downstream handlers
-    req.user = {
-      id: user.id,
-      email: user.email || '',
-      aud: user.aud || '',
-      role: user.role || '',
-      app_metadata: user.app_metadata,
-      user_metadata: user.user_metadata,
-    };
-
-    next();
-  } catch (error) {
-    console.error('[Auth Middleware] Error:', error);
-    res.status(500).json({
-      error: 'INTERNAL_ERROR',
-      message: 'Authentication service error. Please try again.',
-    });
-  }
-}
-
-/**
- * Middleware: Optional auth - attaches user if token present, continues anyway
- */
-export async function optionalAuth(
-  req: Request,
-  res: Response,
-  next: NextFunction
-): Promise<void> {
-  try {
-    const token = extractSessionToken(req);
-    if (token) {
-      const user = await verifySupabaseToken(token);
-      if (user) {
-        req.user = {
-          id: user.id,
-          email: user.email || '',
-          aud: user.aud || '',
-          role: user.role || '',
-          app_metadata: user.app_metadata,
-          user_metadata: user.user_metadata,
-        };
-      }
-    }
-    next();
-  } catch {
-    // Silently continue without user
-    next();
-  }
-}
-
-/**
- * Middleware: Requires specific role
- * Must be used AFTER requireAuth
- */
-export function requireRole(...roles: string[]) {
-  return (req: Request, res: Response, next: NextFunction): void => {
-    if (!req.user) {
-      res.status(401).json({
-        error: 'UNAUTHORIZED',
-        message: 'Authentication required',
-      });
-      return;
-    }
-
-    const userRole = req.user.role || req.user.app_metadata?.['role'] || 'user';
-    if (!roles.includes(userRole)) {
-      res.status(403).json({
-        error: 'FORBIDDEN',
-        message: `Requires one of roles: ${roles.join(', ')}`,
-        userRole,
-      });
-      return;
-    }
-
+    const token = authHeader.substring(7); // Remove "Bearer " prefix
+    req.jwt = token;
     next();
   };
 }
 
+// ============================================
+// MIDDLEWARE: AUTHENTICATE USER
+// ============================================
+
 /**
- * Middleware: Requires admin role
- * Must be used AFTER requireAuth
+ * Authenticate user from JWT
+ * 
+ * Validates JWT against Supabase and extracts user info.
+ * Sets req.user with authenticated user data.
+ * 
+ * Requires extractJWT() to be called first
+ * 
+ * @example
+ * app.get('/api/dashboard', extractJWT(), authenticateUser(), (req, res) => {
+ *   const userId = req.user.id;
+ *   // ...
+ * });
  */
-export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
-  if (!req.user) {
-    res.status(401).json({
-      error: 'UNAUTHORIZED',
-      message: 'Authentication required',
-    });
-    return;
-  }
+export function authenticateUser() {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.jwt) {
+      logger.warn('No JWT found in request');
+      return res.status(401).json({
+        error: 'Unauthorized',
+        message: 'Missing JWT token',
+      });
+    }
 
-  const userRole = req.user.role || req.user.app_metadata?.['role'] || 'user';
-  if (userRole !== 'admin') {
-    res.status(403).json({
-      error: 'FORBIDDEN',
-      message: 'Admin role required',
-      userRole,
-    });
-    return;
-  }
+    try {
+      const {
+        data: { user },
+        error,
+      } = await supabaseAdmin.auth.getUser(req.jwt);
 
-  next();
+      if (error || !user) {
+        logger.warn('Invalid JWT token:', error?.message);
+        return res.status(401).json({
+          error: 'Unauthorized',
+          message: 'Invalid or expired JWT',
+        });
+      }
+
+      req.user = {
+        id: user.id,
+        email: user.email,
+        metadata: user.user_metadata,
+      };
+
+      logger.debug(`✓ User authenticated: ${user.id}`);
+      next();
+    } catch (error) {
+      logger.error('JWT verification failed:', error);
+      return res.status(401).json({
+        error: 'Unauthorized',
+        message: 'Authentication failed',
+      });
+    }
+  };
 }
+
+// ============================================
+// MIDDLEWARE: REQUIRE ACCOUNT ACCESS
+// ============================================
+
+/**
+ * Verify user has access to account
+ * 
+ * Checks RLS policies by querying account_members table.
+ * Sets req.accountId for route use.
+ * 
+ * Requires authenticateUser() to be called first
+ * 
+ * @param getRoleRequired - Optional function to get required role from request
+ * 
+ * @example
+ * app.get('/api/accounts/:id', 
+ *   extractJWT(), 
+ *   authenticateUser(), 
+ *   requireAccountAccess(),
+ *   (req, res) => { ... }
+ * );
+ */
+export function requireAccountAccess(
+  getRoleRequired?: (req: AuthenticatedRequest) => string[]
+) {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      logger.warn('No user found in request (authenticateUser not called?)');
+      return res.status(401).json({
+        error: 'Unauthorized',
+        message: 'User not authenticated',
+      });
+    }
+
+    const accountId = req.params.id || req.body.account_id;
+    if (!accountId) {
+      logger.warn('No account ID provided');
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'account_id is required',
+      });
+    }
+
+    try {
+      // Query account_members table to verify access
+      const { data: membership, error } = await supabaseAdmin
+        .from('account_members')
+        .select('member_role, status')
+        .eq('account_id', accountId)
+        .eq('user_id', req.user.id)
+        .eq('status', 'active')
+        .single();
+
+      if (error || !membership) {
+        logger.warn(
+          `User ${req.user.id} does not have access to account ${accountId}`
+        );
+        return res.status(403).json({
+          error: 'Forbidden',
+          message: 'You do not have access to this account',
+        });
+      }
+
+      // Check role if required
+      const rolesRequired = getRoleRequired?.(req);
+      if (rolesRequired && !rolesRequired.includes(membership.member_role)) {
+        logger.warn(
+          `User ${req.user.id} has role '${membership.member_role}' but required roles are: ${rolesRequired.join(', ')}`
+        );
+        return res.status(403).json({
+          error: 'Forbidden',
+          message: `This operation requires one of these roles: ${rolesRequired.join(', ')}`,
+        });
+      }
+
+      req.accountId = accountId;
+      logger.debug(
+        `✓ User ${req.user.id} verified for account ${accountId} (role: ${membership.member_role})`
+      );
+      next();
+    } catch (error) {
+      logger.error('Account access verification failed:', error);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to verify account access',
+      });
+    }
+  };
+}
+
+// ============================================
+// MIDDLEWARE: ERROR HANDLING
+// ============================================
+
+/**
+ * Compose multiple auth middleware
+ * 
+ * @example
+ * const middleware = composeAuthMiddleware({
+ *   extractJWT: true,
+ *   authenticate: true,
+ *   requireAccountAccess: { getRoleRequired: () => ['owner', 'admin'] }
+ * });
+ * 
+ * app.post('/api/accounts/:id', ...middleware, (req, res) => { ... });
+ */
+export function composeAuthMiddleware(options: {
+  extractJWT?: boolean;
+  authenticate?: boolean;
+  requireAccountAccess?: boolean | { getRoleRequired?: (req: AuthenticatedRequest) => string[] };
+}) {
+  const middleware = [];
+
+  if (options.extractJWT) {
+    middleware.push(extractJWT());
+  }
+
+  if (options.authenticate) {
+    middleware.push(authenticateUser());
+  }
+
+  if (options.requireAccountAccess) {
+    const getRoleRequired = 
+      typeof options.requireAccountAccess === 'object'
+        ? options.requireAccountAccess.getRoleRequired
+        : undefined;
+    middleware.push(requireAccountAccess(getRoleRequired));
+  }
+
+  return middleware;
+}
+
+// ============================================
+// AUTHORIZATION HELPERS
+// ============================================
+
+/**
+ * Check if user is account owner
+ * 
+ * @param userId - User ID to check
+ * @param accountId - Account ID
+ * 
+ * @returns true if user is owner
+ */
+export async function isAccountOwner(userId: string, accountId: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('accounts')
+      .select('owner_id')
+      .eq('id', accountId)
+      .single();
+
+    if (error || !data) {
+      return false;
+    }
+
+    return data.owner_id === userId;
+  } catch (error) {
+    logger.error('Failed to check account owner:', error);
+    return false;
+  }
+}
+
+/**
+ * Check if user has specific role in account
+ * 
+ * @param userId - User ID
+ * @param accountId - Account ID
+ * @param role - Role to check
+ * 
+ * @returns true if user has the role
+ */
+export async function hasAccountRole(
+  userId: string,
+  accountId: string,
+  role: string
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('account_members')
+      .select('member_role')
+      .eq('account_id', accountId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .single();
+
+    if (error || !data) {
+      return false;
+    }
+
+    return data.member_role === role;
+  } catch (error) {
+    logger.error('Failed to check account role:', error);
+    return false;
+  }
+}
+
+/**
+ * Check if user has any of multiple roles
+ * 
+ * @param userId - User ID
+ * @param accountId - Account ID
+ * @param roles - Array of roles to check
+ * 
+ * @returns true if user has any of the roles
+ */
+export async function hasAnyAccountRole(
+  userId: string,
+  accountId: string,
+  roles: string[]
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('account_members')
+      .select('member_role')
+      .eq('account_id', accountId)
+      .eq('user_id', userId)
+      .eq('status', 'active')
+      .single();
+
+    if (error || !data) {
+      return false;
+    }
+
+    return roles.includes(data.member_role);
+  } catch (error) {
+    logger.error('Failed to check account roles:', error);
+    return false;
+  }
+}
+
+// ============================================
+// EXPORT
+// ============================================
+
+export const authMiddleware = {
+  extractJWT,
+  authenticateUser,
+  requireAccountAccess,
+  compose: composeAuthMiddleware,
+  isOwner: isAccountOwner,
+  hasRole: hasAccountRole,
+  hasAnyRole: hasAnyAccountRole,
+};
+
+export default authMiddleware;

@@ -80,6 +80,10 @@ import mobileBridgeRoutes from './mobileBridge.js';
 import nftMarketplaceRoutes from './nftMarketplace.js';
 import { enterpriseNFTRouter } from './enterpriseNFT.js';
 import smartTvRoutes from './smartTv.js';
+import geoRoutingRoutes from './geoRouting.js';
+import aiMLRoutes from './aiML.js';
+import screenTimeRoutes from './screenTime.js';
+import settingsRoutes from './settings.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -120,9 +124,7 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/swarm', swarmRoutes);
 
   // 4. Payments & Monetization
-  apiV1Router.use('/payments/webhook', webhookRateLimiter, webhookRoutes);
   apiV1Router.use('/payments', paymentRoutes);
-  apiV1Router.use('/stripe/webhook', webhookRateLimiter, webhookRoutes);
   apiV1Router.use('/stripe', stripeRoutes);
   apiV1Router.use('/upsell', upsellRoutes);
   apiV1Router.use('/admin/subscriptions', adminSubscriptionsRoutes);
@@ -160,6 +162,10 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/leaderboard', leaderboardRoutes);
 
   // 8. Misc / Integrations
+  apiV1Router.use('/geo-routing', geoRoutingRoutes);
+  apiV1Router.use('/ai-ml', aiMLRoutes);
+  apiV1Router.use('/screen-time', screenTimeRoutes);
+  apiV1Router.use('/settings', settingsRoutes);
   apiV1Router.use('/schools', schoolsRoutes);
   apiV1Router.use('/downloads', downloadRoutes);
   apiV1Router.use('/white-label', whiteLabelRoutes);

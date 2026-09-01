@@ -43,8 +43,8 @@ export default function PressPage() {
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Diferenciadores</h2>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
               <li>Primera plataforma de bienestar digital con modo on-prem para instituciones en Latinoamérica</li>
-              <li>Sin datos en la nube - 100% privacidad garantizada</li>
-              <li>Encriptación de extremo a extremo (E2E)</li>
+              <li>Opción de deployment on-prem disponible para instituciones</li>
+              <li>Cifrado en tránsito (TLS) y en reposo (AES-256)</li>
               <li>Desarrollado por padres para padres</li>
               <li>Código abierto en componentes clave</li>
             </ul>

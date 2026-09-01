@@ -60,11 +60,40 @@ async function runBackupJob() {
 }
 
 async function sendAlert(subject: string, message: string) {
-  // Implementation for sending alerts (email, Slack, etc.)
+  // Send alerts via email and log
   logger.error(`[Backup Cron] ALERT: ${subject} - ${message}`);
   
-  // TODO: Integrate with email service or webhook notifications
-  // Example: await emailService.sendAlert(subject, message);
+  // Send alert via email service
+  try {
+    const { sendEmail } = await import('../services/emailService.js');
+    const alertEmails = process.env.ALERT_EMAIL_TO?.split(',') || [];
+    
+    if (alertEmails.length > 0) {
+      for (const email of alertEmails) {
+        await sendEmail({
+          to: email.trim(),
+          subject: `🚨 ByeBut Alert: ${subject}`,
+          htmlContent: `
+            <div style="font-family: monospace; padding: 20px; background: #fef2f2; border-left: 4px solid #dc2626;">
+              <h3 style="color: #dc2626;">⚠️ ${subject}</h3>
+              <p>${message}</p>
+              <hr />
+              <p style="color: #6b7280; font-size: 12px;">
+                Timestamp: ${new Date().toISOString()}<br />
+                Environment: ${process.env.NODE_ENV || 'production'}
+              </p>
+            </div>
+          `,
+          textContent: `ALERT: ${subject}\n\n${message}\n\nTimestamp: ${new Date().toISOString()}`,
+        });
+      }
+      logger.info(`[Backup Cron] Alert sent to ${alertEmails.length} recipients`);
+    } else {
+      logger.warn('[Backup Cron] No ALERT_EMAIL_TO configured - alert logged only');
+    }
+  } catch (error) {
+    logger.error('[Backup Cron] Failed to send alert email:', error);
+  }
 }
 
 /**

@@ -28,6 +28,9 @@ import requests
 import logging
 from pathlib import Path
 
+# Storage manager (local/cloud/hybrid modes)
+from storage_manager import StorageManager
+
 # Ed25519 signing (PyNaCl already in requirements.txt)
 try:
     from nacl.signing import SigningKey
@@ -135,7 +138,7 @@ def load_env_file(env_path: str = None) -> None:
 class DeviceAgent:
     """Main device agent class"""
     
-    def __init__(self, device_name: str, platform: str, backend_url: str, parent_user_id: Optional[str] = None):
+    def __init__(self, device_name: str, platform: str, backend_url: str, parent_user_id: Optional[str] = None, storage_mode: str = 'cloud'):
         self.device_name = device_name
         self.platform = platform
         self.backend_url = backend_url.rstrip('/')
@@ -146,6 +149,10 @@ class DeviceAgent:
         self.is_linked = False
         self.current_enforcement_status = 'active'  # 'active' or 'paused'
         self.should_run = True
+        
+        # Storage mode: 'local', 'cloud', or 'hybrid'
+        self.storage_mode = storage_mode
+        self.storage_manager: Optional['StorageManager'] = None
         
         # Unlock token mechanism
         self.current_unlock_token: Optional[str] = None
@@ -272,8 +279,26 @@ class DeviceAgent:
                 self.private_key_hex = state.get('private_key_hex')
                 self.public_key_hex = state.get('public_key_hex')
                 logger.info(f"[DeviceAgent] Loaded state from {self.state_file}")
+                
+                # Initialize storage manager if device_id is available
+                if self.device_id:
+                    self._init_storage_manager()
+                    
         except Exception as e:
             logger.warning(f"[DeviceAgent] Failed to load state: {e}")
+    
+    def _init_storage_manager(self) -> None:
+        """Initialize StorageManager based on storage_mode"""
+        try:
+            if self.storage_mode and self.device_id:
+                self.storage_manager = StorageManager(
+                    mode=self.storage_mode,
+                    device_id=self.device_id,
+                    sync_interval_seconds=900  # 15 min
+                )
+                logger.info(f"[DeviceAgent] StorageManager initialized (mode: {self.storage_mode})")
+        except Exception as e:
+            logger.error(f"[DeviceAgent] Failed to initialize StorageManager: {e}")
     
     def save_state(self) -> None:
         """Save agent state to file (encrypted with DPAPI on Windows)"""
@@ -411,6 +436,36 @@ class DeviceAgent:
             logger.error("Cannot send heartbeat: Ed25519 keys not available")
             return False
 
+        # Build telemetry JSON with sorted keys (lexicographic order)
+        # NOTE: pending_commands will be populated from backend response after heartbeat
+        telemetry_json = json.dumps({
+            'agent_version': self.current_version,
+            'pending_commands': [],  # Will be updated from response.json().get('pending_commands', [])
+            'status': 'online'
+        }, sort_keys=True, separators=(',', ':'))
+
+        # Storage mode handling
+        if self.storage_mode == 'local':
+            # Local mode: save to SQLite, DO NOT send to server
+            if self.storage_manager:
+                # Collect real system metrics
+                import psutil
+                telemetry_data = {
+                    'cpu_usage': psutil.cpu_percent(interval=0.1),  # CPU % usage
+                    'memory_usage': psutil.virtual_memory().percent,  # RAM % usage
+                    'disk_usage': psutil.disk_usage('/').percent,  # Disk % usage
+                    'network_status': 'online',
+                    'metadata': json.loads(telemetry_json)
+                }
+                success = self.storage_manager.save_telemetry(telemetry_data)
+                if success:
+                    logger.debug(f"[LOCAL MODE] Telemetry saved locally (CPU: {telemetry_data['cpu_usage']:.1f}%, RAM: {telemetry_data['memory_usage']:.1f}%)")
+                return success
+            else:
+                logger.warning("[LOCAL MODE] StorageManager not initialized")
+                return False
+        
+        # Cloud or hybrid mode: send to server (original behavior)
         url = f"{self.backend_url}/api/child-devices/{self.device_id}/heartbeat"
         headers = {
             'Authorization': f'Bearer {self.device_token}'
@@ -418,13 +473,6 @@ class DeviceAgent:
 
         # Generate nonce (32 random bytes, hex encoded = 64 chars)
         nonce = os.urandom(32).hex()
-
-        # Build telemetry JSON with sorted keys (lexicographic order)
-        telemetry_json = json.dumps({
-            'agent_version': self.current_version,
-            'pending_commands': [],  # TODO: Fetch from backend response
-            'status': 'online'
-        }, sort_keys=True, separators=(',', ':'))
 
         # Hash telemetry with SHA-256
         telemetry_hash = hashlib.sha256(telemetry_json.encode('utf-8')).hexdigest()
@@ -464,6 +512,26 @@ class DeviceAgent:
             response = requests.post(url, json=payload, headers=headers, timeout=10)
             response.raise_for_status()
             data = response.json()
+            
+            # Hybrid mode: también guardar en local
+            if self.storage_mode == 'hybrid' and self.storage_manager:
+                import psutil
+                telemetry_data = {
+                    'cpu_usage': psutil.cpu_percent(interval=0.1),
+                    'memory_usage': psutil.virtual_memory().percent,
+                    'disk_usage': psutil.disk_usage('/').percent,
+                    'network_status': 'online',
+                    'metadata': json.loads(telemetry_json)
+                }
+                self.storage_manager.save_telemetry(telemetry_data)
+            
+            # Extract pending commands from backend response
+            pending_commands = data.get('pending_commands', [])
+            if pending_commands:
+                logger.info(f"Received {len(pending_commands)} pending commands from backend")
+                for cmd in pending_commands:
+                    logger.debug(f"Command: {cmd.get('type')} - {cmd.get('payload')}")
+                    # TODO: Process commands (e.g., update settings, trigger actions)
             
             # Check if device is locked
             if data.get('status') == 'locked':
@@ -1292,6 +1360,11 @@ class DeviceAgent:
     def stop(self) -> None:
         """Stop the agent"""
         self.should_run = False
+        
+        # Cleanup storage manager
+        if self.storage_manager:
+            logger.info("[DeviceAgent] Stopping StorageManager...")
+            self.storage_manager.stop()
 
 
 def main():
@@ -1350,6 +1423,13 @@ def main():
         help='Enable auto-update checks (default: true)'
     )
     parser.add_argument(
+        '--storage',
+        type=str,
+        choices=['local', 'cloud', 'hybrid'],
+        default=os.getenv('BYEBUT_STORAGE_MODE', 'cloud'),
+        help='Storage mode: local (SQLite only), cloud (server), or hybrid (both). Default: cloud'
+    )
+    parser.add_argument(
         '--enable-anti-tampering',
         type=lambda x: x.lower() in ['true', '1', 'yes'],
         default=True,
@@ -1374,6 +1454,7 @@ def main():
         platform=args.platform,
         backend_url=args.backend_url,
         parent_user_id=args.parent_user_id,
+        storage_mode=args.storage
     )
     agent.polling_interval = args.polling_interval
     agent.heartbeat_interval = args.heartbeat_interval

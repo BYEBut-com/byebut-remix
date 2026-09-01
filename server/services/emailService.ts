@@ -548,3 +548,60 @@ export default {
   sendDeletionCancellationEmail,
   sendAlertEmail,
 };
+
+
+/**
+ * Send parental consent verification email
+ */
+export async function sendParentalConsentEmail(
+  parentEmail: string,
+  parentName: string,
+  verificationUrl: string
+): Promise<boolean> {
+  const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2>ByeBut - Parental Consent Required</h2>
+      <p>Hi ${parentName},</p>
+      <p>A minor has signed up for ByeBut and listed you as their parent/guardian.</p>
+      <p>To complete the registration, please verify your consent by clicking the button below:</p>
+      <div style="text-align: center; margin: 30px 0;">
+        <a href="${verificationUrl}" style="background-color: #4F46E5; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+          Verify Consent
+        </a>
+      </div>
+      <p>Or copy and paste this link: ${verificationUrl}</p>
+      <p>This link expires in 48 hours.</p>
+      <p>If you did not authorize this registration, please ignore this email.</p>
+      <hr style="margin: 30px 0; border: none; border-top: 1px solid #e5e7eb;" />
+      <p style="color: #6b7280; font-size: 12px;">
+        ByeBut - Digital Wellbeing for Families<br />
+        This is an automated message. Please do not reply.
+      </p>
+    </div>
+  `;
+
+  const textContent = `
+ByeBut - Parental Consent Required
+
+Hi ${parentName},
+
+A minor has signed up for ByeBut and listed you as their parent/guardian.
+
+To complete the registration, please verify your consent by visiting:
+${verificationUrl}
+
+This link expires in 48 hours.
+
+If you did not authorize this registration, please ignore this email.
+
+---
+ByeBut - Digital Wellbeing for Families
+  `;
+
+  return sendEmail({
+    to: parentEmail,
+    subject: 'Parental Consent Required - ByeBut',
+    htmlContent,
+    textContent,
+  });
+}

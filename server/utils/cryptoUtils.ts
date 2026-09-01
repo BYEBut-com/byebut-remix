@@ -166,6 +166,7 @@ export function verifyEd25519Signature(
 /**
  * Alternative Ed25519 verification using raw key format
  * More suitable for device agent keys stored as raw 32-byte public keys
+ * Uses tweetnacl for raw key format verification
  */
 export function verifyEd25519SignatureRaw(
   publicKeyRaw: Buffer | string,
@@ -196,12 +197,25 @@ export function verifyEd25519SignatureRaw(
       throw new Error(`Invalid Ed25519 signature length: ${signature.length} (expected 64)`);
     }
 
-    // For raw format, we need to use a library like tweetnacl
-    // For now, return placeholder (to be implemented with tweetnacl)
-    console.warn('[Crypto] ⚠️  Raw Ed25519 verification requires tweetnacl - install with: npm install tweetnacl');
-    
-    // TODO: Implement with tweetnacl.sign.detached.verify
-    return false;
+    // Use tweetnacl for raw format verification
+    // Lazy-load to avoid bundle bloat if not needed
+    try {
+      // @ts-ignore - tweetnacl doesn't have official types
+      const nacl = require('tweetnacl');
+      
+      // Convert buffers to Uint8Arrays (tweetnacl requires Uint8Array)
+      const publicKeyArray = new Uint8Array(publicKey);
+      const signatureArray = new Uint8Array(signature);
+      const messageArray = new Uint8Array(msg);
+      
+      // Verify signature (constant-time)
+      const isValid = nacl.sign.detached.verify(messageArray, signatureArray, publicKeyArray);
+      
+      return isValid;
+    } catch (importError) {
+      console.error('[Crypto] ❌ tweetnacl not available - install with: npm install tweetnacl');
+      throw new Error('tweetnacl dependency missing for raw Ed25519 verification');
+    }
   } catch (error: any) {
     console.error('[Crypto] ❌ Ed25519 raw verification failed:', error.message);
     return false;

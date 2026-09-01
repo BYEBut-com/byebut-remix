@@ -39,7 +39,7 @@ function generateDeviceToken(
     platform,
   };
 
-  return (jwt.sign as any)(payload, DEVICE_JWT_SECRET, { expiresIn });
+  return (jwt.sign as any)(payload, DEVICE_JWT_SECRET, { expiresIn, jwtid: crypto.randomUUID() });
 }
 
 describe('Device Auth Middleware', () => {
@@ -58,8 +58,8 @@ describe('Device Auth Middleware', () => {
   describe('requireDeviceAuth Middleware', () => {
     it('should reject requests without Authorization header', () => {
       // Simulating middleware behavior
-      const authHeader = undefined;
-      const hasBearer = authHeader?.startsWith('Bearer ');
+      const authHeader: string | undefined = undefined;
+      const hasBearer = authHeader ? authHeader.startsWith('Bearer ') : false;
       expect(hasBearer).toBe(false);
       console.log('  ✅ Missing header detected');
     });

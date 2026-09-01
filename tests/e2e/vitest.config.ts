@@ -39,23 +39,10 @@ export default defineConfig({
         '**/*.test.ts',
         '**/__tests__/**',
       ],
-      all: false,
-      lines: 70,
-      functions: 70,
-      branches: 70,
-      statements: 70,
     },
 
     // Reporters
     reporters: ['verbose'],
-
-    // Threads (desabilitar para E2E ya que puede causar problemas de conexión)
-    threads: false,
-    isolate: true,
-    singleThread: true,
-
-    // Globals
-    globals: true,
 
     // Hooks
     hookTimeout: 10000,

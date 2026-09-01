@@ -288,7 +288,10 @@ export default function CarbonNFTDashboardPage() {
                 Carbon NFT Marketplace
               </h1>
               <p className="text-sm text-slate-400">
-                Minería de CO₂ verificada on-chain mediante Proof of Disconnection (PoD) y bienestar digital.
+                {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true' 
+                  ? 'Minería de CO₂ verificada on-chain mediante Proof of Disconnection (PoD) y bienestar digital.'
+                  : 'Minería de CO₂ verificada mediante Proof of Disconnection (PoD) y bienestar digital. Blockchain on-chain próximamente.'
+                }
               </p>
             </div>
           </div>
@@ -680,7 +683,10 @@ export default function CarbonNFTDashboardPage() {
               Mintear Carbon NFT
             </h3>
             <p className="text-xs text-slate-400 mb-4">
-              Convierte tus horas de desconexión acumuladas en un Miner coleccionable con firma notarial EIP-712 y yield diario on-chain.
+              {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true'
+                ? 'Convierte tus horas de desconexión acumuladas en un Miner coleccionable con firma notarial EIP-712 y yield diario on-chain.'
+                : 'Convierte tus horas de desconexión acumuladas en un Miner coleccionable con yield diario. Registro on-chain próximamente.'
+              }
             </p>
 
             {/* Live Visual Preview */}
@@ -808,7 +814,12 @@ export default function CarbonNFTDashboardPage() {
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Red Blockchain</span>
-                <span className="font-semibold text-slate-200">{selectedMinerDetail.network || 'Polygon Amoy (80002)'}</span>
+                <span className="font-semibold text-slate-200">
+                  {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true' 
+                    ? (selectedMinerDetail.network || 'Polygon Amoy (80002)')
+                    : 'Off-chain (Preview)'
+                  }
+                </span>
               </div>
               <div className="flex justify-between py-1.5 border-b border-slate-800/80">
                 <span className="text-slate-400">Energía Ahorrada</span>

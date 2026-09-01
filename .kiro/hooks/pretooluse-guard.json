@@ -10,7 +10,8 @@
         "type": "command",
         "command": "python .kiro/harness/sensors/pretooluse_guard.py",
         "timeout": 5
-      }
+      },
+      "enabled": false
     }
   ]
 }

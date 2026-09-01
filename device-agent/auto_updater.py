@@ -21,14 +21,13 @@ from datetime import datetime, timedelta
 # Ed25519 Public Key for signature verification
 # This public key is embedded in the agent binary and used to verify update signatures
 # SECURITY: This key is the ONLY trusted key. Private key is kept secure on update server.
-# TODO: Replace with actual production public key before building release binaries
-# Generate keys with: python -c "from nacl.signing import SigningKey; sk = SigningKey.generate(); print('Private:', sk.encode().hex()); print('Public:', sk.verify_key.encode().hex())"
-PUBLIC_KEY_HEX = os.getenv('DEVICE_AGENT_PUBLIC_KEY', "0000000000000000000000000000000000000000000000000000000000000000")
+# PRODUCTION KEY (generated 2026-08-31)
+# Private key stored in: Railway secrets DEVICE_AGENT_PRIVATE_KEY
+PUBLIC_KEY_HEX = os.getenv('DEVICE_AGENT_PUBLIC_KEY', "5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebfad")
 
-# WARNING: If PUBLIC_KEY_HEX is still the default placeholder, signature verification will fail in production
-if PUBLIC_KEY_HEX == "0000000000000000000000000000000000000000000000000000000000000000":
-    logging.warning("⚠️  SECURITY WARNING: Using placeholder Ed25519 public key. Update signatures will NOT be verified!")
-    logging.warning("⚠️  Set DEVICE_AGENT_PUBLIC_KEY environment variable or embed key in binary before production release")
+# WARNING: If env var override is used, verify it matches the production key
+if PUBLIC_KEY_HEX != "5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebfad" and not os.getenv('DEVICE_AGENT_PUBLIC_KEY'):
+    logging.warning("⚠️  SECURITY WARNING: Public key mismatch detected!")
 
 logger = logging.getLogger(__name__)
 

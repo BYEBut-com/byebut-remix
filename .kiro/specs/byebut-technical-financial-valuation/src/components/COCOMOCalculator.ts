@@ -99,20 +99,20 @@ export function calcularCOCOMOII(
  * **Validates: Requirements 3.2 (IA acceleration), 2.2 (attribution consistency)**
  *
  * @param estimacionesBase Base COCOMO estimates
- * @param porcentajeCodigoAsistidoPorIA Percentage of code assisted by IA (0-100)
+ * @param porcentajeAsistidoPorIA Percentage of code assisted by IA (0-100)
  * @returns Adjusted COCOMO estimates with IA factor applied
  */
 export function ajustarCOCOMOPorIA(
   estimacionesBase: EstimacionesDeCOCOMO,
-  porcentajeCodigoAsistidoPorIA: number
+  porcentajeAsistidoPorIA: number
 ): { personMesesAjustados: EstimacionesDeCOCOMO; factorDeAceleración: number; ahorroEnPersonMeses: number; ahorroEnHoras: number; justificación: string } {
   // Validate input
-  if (porcentajeCodigoAsistidoPorIA < 0 || porcentajeCodigoAsistidoPorIA > 100) {
+  if (porcentajeAsistidoPorIA < 0 || porcentajedoPorIA > 100) {
     throw new Error('Porcentaje de código asistido por IA debe estar entre 0 y 100');
   }
 
   // No IA assistance case
-  if (porcentajeCodigoAsistidoPorIA === 0) {
+  if (porcentajeAsistidoPorIA === 0) {
     return {
       personMesesAjustados: estimacionesBase,
       factorDeAceleración: 1.0,
@@ -124,7 +124,7 @@ export function ajustarCOCOMOPorIA(
 
   // Calculate acceleration factor
   // Maximum 65% reduction for 100% IA code
-  const factorDeAceleración = 1 - (porcentajeCodigoAsistidoPorIA / 100) * 0.65;
+  const factorDeAceleración = 1 - (porcentajeAsistidoPorIA / 100) * 0.65;
 
   // Apply factor to estimates
   const personMesesAjustados: EstimacionesDeCOCOMO = {
@@ -154,7 +154,7 @@ export function ajustarCOCOMOPorIA(
     factorDeAceleración,
     ahorroEnPersonMeses,
     ahorroEnHoras,
-    justificación: `Con ${porcentajeCodigoAsistidoPorIA}% de código asistido por IA, se aplica factor ${factorDeAceleración.toFixed(2)}x, ahorrando ${porcentajeAhorro}% del esfuerzo estimado`,
+    justificación: `Con ${porcentajedoPorIA}% de código asistido por IA, se aplica factor ${factorDeAceleración.toFixed(2)}x, ahorrando ${porcentajeAhorro}% del esfuerzo estimado`,
   };
 }
 

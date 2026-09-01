@@ -92,7 +92,7 @@ export default function COPPAPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Seguridad y Encriptación</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Todos los datos de control parental están protegidos con encriptación de extremo a extremo (E2E). En modo cloud-first, los datos se protegen con estándares industriales. En modo on-prem, la información reside exclusivamente en la infraestructura del cliente, garantizando que no salga de su jurisdicción.
+              Todos los datos de control parental están protegidos con cifrado en tránsito (TLS) y en reposo (AES-256). En modo cloud-first, los datos se protegen con estándares industriales y políticas de Row-Level Security. En modo on-prem (disponible bajo contrato para instituciones), la información reside exclusivamente en la infraestructura del cliente, garantizando que no salga de su jurisdicción.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Modificaciones del Servicio</h2>

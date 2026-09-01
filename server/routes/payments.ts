@@ -404,8 +404,8 @@ router.post(
         request_id: requestId,
       });
       
-      // Always return 200 to acknowledge receipt - MP will retry on 5xx
-      res.status(200).json({ 
+      // Return 500 so Mercado Pago will retry using exponential backoff on transient errors
+      res.status(500).json({ 
         received: true, 
         handled: false,
         error: error instanceof Error ? error.message : 'Unknown error',

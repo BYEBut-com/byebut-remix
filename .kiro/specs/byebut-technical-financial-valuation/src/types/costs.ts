@@ -86,7 +86,7 @@ export interface EstimacionesAjustadosPorIA {
   ahorroEnHoras: number;
 
   /** Percentage of code assisted by IA */
-  porcentajeCodigoAsistidoPorIA: number;
+  porcentajeAsistidoPorIA: number;
 
   /** Explanation for report */
   justificación: string;

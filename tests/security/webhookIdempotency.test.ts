@@ -161,7 +161,7 @@ describe('Webhook Idempotency Service', () => {
       );
 
       expect(second).toEqual(expect.objectContaining(expectedResult));
-      expect(second.idempotent).toBe(true);
+      expect((second as any).idempotent).toBe(true);
     });
 
     it('should check if event already processed', async () => {
@@ -290,7 +290,7 @@ describe('Webhook Idempotency Service', () => {
       );
 
       expect(second.handled).toBe(false);
-      expect(second.error).toBe('Payment declined');
+      expect((second as any).error).toBe('Payment declined');
       expect(second.idempotent).toBe(true);
     });
 

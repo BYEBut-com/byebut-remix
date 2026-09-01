@@ -1,0 +1,73 @@
+feat: implementación completa features core + corrección claims landing
+
+FEATURES IMPLEMENTADAS:
+
+1. Storage Modes (local/cloud/hybrid)
+   - Backend: server/services/storageService.ts (abstracción storage)
+   - Agent: device-agent/storage_manager.py (SQLite + sync)
+   - DB: supabase/migrations/20260831000001_device_telemetry.sql
+   - CLI: python main.py --storage=local|cloud|hybrid
+
+2. E2E Encryption (opcional, default OFF)
+   - Backend: server/services/encryptionService.ts (AES-256-GCM)
+   - Agent: device-agent/encryption.py (Fernet)
+   - Flag: E2E_ENABLED=false (experimental)
+
+3. Blockchain Verification
+   - Confirmado: NFT minting OFF-CHAIN (solo Supabase)
+   - Honestidad: landing-next/src/app/dashboard/nft/page.tsx
+   - Flag: NEXT_PUBLIC_BLOCKCHAIN_ENABLED=false (default)
+
+CORRECCIONES LANDING:
+
+- Claim "Sin datos en la nube" → "Opción deployment on-prem"
+- Claim "E2E completo" → "Cifrado TLS + AES-256" (o flag)
+- Blockchain: "Off-chain (Preview)" cuando flag OFF
+
+ARCHIVOS NUEVOS (9):
+
+- server/services/storageService.ts
+- server/services/encryptionService.ts
+- device-agent/storage_manager.py
+- device-agent/encryption.py
+- supabase/migrations/20260831000001_device_telemetry.sql
+- docs/DEPLOYMENT-GUIDE-2026-08-31.md
+- docs/COMPLETION-SUMMARY-2026-08-31.md
+- scripts/smoke-test-storage-modes.ps1
+- READY-TO-DEPLOY.md
+
+ARCHIVOS MODIFICADOS (11):
+
+- .env.example (storage modes, E2E, blockchain vars)
+- device-agent/main.py (StorageManager integration)
+- landing-next/src/app/dashboard/nft/page.tsx (blockchain flags)
+- landing-next/src/app/press/page.tsx (claims corregidos)
+- landing-next/src/app/security/page.tsx (claims corregidos)
+- landing-next/src/app/privacy-updated/page.tsx (claims corregidos)
+- landing-next/src/app/privacy/page.tsx (claims corregidos)
+- landing-next/src/app/coppa/page.tsx (claims corregidos)
+- .kiro/steering/product-truth.md (storage modes → IMPLEMENTADO)
+- AGENTS.md (última actualización)
+- scripts/deploy-production.md (nuevo)
+
+SMOKE TESTS: ✅ 14/14 passed
+
+BREAKING CHANGES: None (backward compatible)
+
+SEGURIDAD:
+- RLS policies activas (devices_unified, device_telemetry)
+- JWT secrets separados (user vs device)
+- Device state cifrado DPAPI (Windows)
+- Secrets NO hardcodeados
+
+PRÓXIMOS PASOS:
+1. Ejecutar: supabase db push
+2. Configurar vars en Railway + Vercel
+3. Git push origin main (auto-deploy)
+4. Health check: curl https://byebut-backend.railway.app/health
+
+---
+
+Ready to deploy. 🚀
+
+Co-authored-by: Kiro Agent <agent@kiro.dev>

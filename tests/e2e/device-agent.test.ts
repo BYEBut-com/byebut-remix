@@ -167,7 +167,7 @@ describe('E2E: Device Agent Workflow', () => {
       expect(decoded?.payload).toHaveProperty('device_id')
       expect(decoded?.payload).toHaveProperty('device_uuid')
       expect(decoded?.payload).toHaveProperty('issuer')
-      expect(decoded?.payload.issuer).toBe('byebut-backend')
+      expect((decoded?.payload as any)?.issuer).toBe('byebut-backend')
     })
   })
 

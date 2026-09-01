@@ -8,6 +8,19 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ---
 
+## 🚨 ESTADO CRÍTICO (2026-09-01)
+
+**HAY MIGRACIONES DE BASE DE DATOS PENDIENTES QUE DEBEN EJECUTARSE**
+
+- **Archivo**: `URGENT_MIGRATIONS_2026-09-01.md` (raíz del repo)
+- **Script**: `supabase/EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql`
+- **Acción**: Ejecutar en Supabase SQL Editor (5 min)
+- **Impacto**: P0/P1 - Rompe verification codes y DPA audit compliance
+
+**Si trabajás con `verification_codes` o `dpa_providers`**, pedí al humano que ejecute las migraciones primero.
+
+---
+
 ## 1. PROPÓSITO
 
 Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye un sistema de control parental y bienestar digital.
@@ -550,4 +563,4 @@ Actualizás `AGENTS.md` **solo cuando cambia una invariante técnica**:
 ---
 
 _Manual operativo. No roadmap. Actualizar solo cuando cambia una invariante, no cuando cambia un ticket._  
-_Última actualización: 2026-08-31 (reescritura completa: RAM functions, verificación de claims, archivo de docs con fechas de demo)_
+_Última actualización: 2026-08-31 (storage modes implementados, E2E opcional agregado, blockchain verification confirmado)_

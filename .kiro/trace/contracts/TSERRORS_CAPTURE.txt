@@ -1,0 +1,49 @@
+server/routes/childDevices.ts(413,20): error TS2352: Conversion of type '{ device_id: string; user_id: string; device_uuid: string; }' to type 'DeviceTokenPayload' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type '{ device_id: string; user_id: string; device_uuid: string; }' is missing the following properties from type 'DeviceTokenPayload': parent_user_id, platform, iat, exp
+server/routes/co2.ts(50,7): error TS2322: Type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server" | "tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+  Type '"tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+server/routes/co2.ts(110,9): error TS2322: Type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server" | "tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+  Type '"tv"' is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "smart_tv" | "server"'.
+server/services/rustBridge.test.ts(250,7): error TS2578: Unused '@ts-expect-error' directive.
+server/tests/integration/co2-telemetry-pipeline.test.ts(41,31): error TS2339: Property '__setRustBridgeForTest' does not exist on type 'typeof import("C:/Users/byebu/Desktop/ByeBut Remix/server/routes/co2") | { default: any; __setRustBridgeForTest: any; }'.
+server/tests/types.test.ts(10,3): error TS2305: Module '"../../src/types"' has no exported member 'ResumenPorTipo'.
+server/tests/types.test.ts(13,3): error TS2305: Module '"../../src/types"' has no exported member 'M├®tricasDeComplejidad'.
+server/tests/types.test.ts(14,3): error TS2305: Module '"../../src/types"' has no exported member 'SLOCPorLenguaje'.
+server/tests/types.test.ts(15,3): error TS2305: Module '"../../src/types"' has no exported member 'GrafoDeDependencias'.
+server/tests/types.test.ts(16,3): error TS2305: Module '"../../src/types"' has no exported member 'InventarioDeTecnolog├¡as'.
+server/tests/types.test.ts(39,7): error TS2820: Type '"TypeScript"' is not assignable to type 'Lenguaje'. Did you mean 'Lenguaje.TypeScript'?
+server/tests/types.test.ts(47,7): error TS2353: Object literal may only specify known properties, and 'resumenPorTipo' does not exist in type 'InventarioDeArchivos'.
+src/components/AggregatorDeAtribuci├│n.test.ts(7,10): error TS2614: Module '"fast-check"' has no exported member 'fc'. Did you mean to use 'import fc from "fast-check"' instead?
+src/components/AggregatorDeAtribuci├│n.test.ts(36,5): error TS2353: Object literal may only specify known properties, and 'atribuci├│n' does not exist in type 'InfoDelArchivo'.
+src/components/AggregatorDeAtribuci├│n.ts(82,20): error TS2339: Property 'atribuci├│n' does not exist on type 'InfoDelArchivo'.
+src/components/AggregatorDeAtribuci├│n.ts(87,21): error TS2339: Property 'atribuci├│n' does not exist on type 'InfoDelArchivo'.
+src/components/AggregatorDeAtribuci├│n.ts(150,32): error TS2339: Property 'atribuci├│n' does not exist on type 'InfoDelArchivo'.
+src/components/CalculadorSensibilidadDCF.ts(108,17): error TS2323: Cannot redeclare exported variable 'generarRangosPredeterminados'.
+src/components/CalculadorSensibilidadDCF.ts(379,3): error TS2323: Cannot redeclare exported variable 'generarRangosPredeterminados'.
+src/components/CalculadorSensibilidadDCF.ts(379,3): error TS2484: Export declaration conflicts with exported declaration of 'generarRangosPredeterminados'.
+src/components/GeneradorDeVisualizaciones.ts(361,15): error TS2484: Export declaration conflicts with exported declaration of 'DatosParaVisualizar'.
+src/components/GeneradorDeVisualizaciones.ts(361,36): error TS2484: Export declaration conflicts with exported declaration of 'Visualizaci├│n'.
+src/components/ScannerDeWorkspace.ts(138,3): error TS2739: Type '{ archivos: InfoDelArchivo[]; resumen: { totalArchivos: number; totalTama├▒o: number; archivoPorLenguaje: Record<Lenguaje, number>; exclusionesAplicadas: string[]; }; }' is missing the following properties from type 'InventarioDeArchivos': totalArchivos, totalSLOC, totalTama├▒o
+src/test/CalculadorRCNLD.test.ts(162,13): error TS2353: Object literal may only specify known properties, and 'ubicaci├│n' does not exist in type 'ProblemaDeDeudaT├®cnica'.
+src/test/detectarModulos.test.ts(15,5): error TS2739: Type '{ archivos: undefined[]; resumen: { totalArchivos: number; totalTama├▒o: number; archivoPorLenguaje: { typescript: number; javascript: number; rust: number; python: number; sql: number; config: number; }; exclusionesAplicadas: undefined[]; }; }' is missing the following properties from type 'InventarioDeArchivos': totalArchivos, totalSLOC, totalTama├▒o
+src/test/detectarModulos.test.ts(144,5): error TS2739: Type '{ archivos: InfoDelArchivo[]; resumen: { totalArchivos: number; totalTama├▒o: number; archivoPorLenguaje: { typescript: number; javascript: number; rust: number; python: number; sql: number; config: number; }; exclusionesAplicadas: undefined[]; }; }' is missing the following properties from type 'InventarioDeArchivos': totalArchivos, totalSLOC, totalTama├▒o
+src/test/detectarModulos.test.ts(462,13): error TS2739: Type '{ archivos: InfoDelArchivo[]; resumen: { totalArchivos: number; totalTama├▒o: number; archivoPorLenguaje: { typescript: number; javascript: number; rust: number; python: number; sql: number; config: number; }; exclusionesAplicadas: undefined[]; }; }' is missing the following properties from type 'InventarioDeArchivos': totalArchivos, totalSLOC, totalTama├▒o
+src/test/DetectorDeDeudaT├®cnica.test.ts(341,11): error TS2739: Type '{ archivos: any; resumen: any; }' is missing the following properties from type 'InventarioDeArchivos': totalArchivos, totalSLOC, totalTama├▒o
+src/test/GeneradorDeReportesMarkdown.test.ts(117,13): error TS2353: Object literal may only specify known properties, and 'ubicaci├│n' does not exist in type 'ProblemaDeDeudaT├®cnica'.
+src/test/GeneradorDeReportesMarkdown.test.ts(122,13): error TS2353: Object literal may only specify known properties, and 'ubicaci├│n' does not exist in type 'ProblemaDeDeudaT├®cnica'.
+src/test/generateSampleReport.ts(121,9): error TS2353: Object literal may only specify known properties, and 'ubicaci├│n' does not exist in type 'ProblemaDeDeudaT├®cnica'.
+src/test/generateSampleReport.ts(126,9): error TS2353: Object literal may only specify known properties, and 'ubicaci├│n' does not exist in type 'ProblemaDeDeudaT├®cnica'.
+src/test/generateSampleReport.ts(131,9): error TS2353: Object literal may only specify known properties, and 'ubicaci├│n' does not exist in type 'ProblemaDeDeudaT├®cnica'.
+tests/e2e/device-agent.test.ts(170,31): error TS2339: Property 'issuer' does not exist on type 'string | JwtPayload'.
+  Property 'issuer' does not exist on type 'string'.
+tests/e2e/harness.ts(189,9): error TS2353: Object literal may only specify known properties, and 'registration_code' does not exist in type 'DeviceRegistrationPayload'.
+tests/e2e/vitest.config.ts(42,7): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Object literal may only specify known properties, and 'all' does not exist in type 'CoverageOptions'.
+tests/e2e/vitest.config.ts(58,5): error TS1117: An object literal cannot have multiple properties with the same name.
+tests/security/webhookIdempotency.test.ts(164,21): error TS2339: Property 'idempotent' does not exist on type 'never'.
+tests/security/webhookIdempotency.test.ts(293,21): error TS2339: Property 'error' does not exist on type '{ handled: true; action: string; } & { idempotent: boolean; }'.
+tests/tasks-6-7-8.test.ts(12,53): error TS2307: Cannot find module '../components/CalculadorDCF' or its corresponding type declarations.
+tests/tasks-6-7-8.test.ts(16,8): error TS2307: Cannot find module '../components/CalculadorSensibilidadDCF' or its corresponding type declarations.
+tests/tasks-6-7-8.test.ts(17,51): error TS2307: Cannot find module '../components/GeneradorDeExcel' or its corresponding type declarations.
+tests/tasks-6-7-8.test.ts(23,8): error TS2307: Cannot find module '../config/schema' or its corresponding type declarations.

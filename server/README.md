@@ -225,6 +225,154 @@ POST /api/auth/device-token  # NEW: Device JWT generation
 - Audit logging for security events
 - **Device JWT tokens** for device-to-server authentication
 
+### Device Registration & Management (Unified API)
+
+**Tabla canónica:** `devices_unified` en Supabase Postgres
+
+```bash
+# Register or update device (idempotent upsert)
+POST /api/v1/devices/register
+Authorization: Bearer <user_jwt>
+Content-Type: application/json
+
+{
+  "device_id": "laptop-abc123",           // Required: alphanumeric + hyphens/underscores
+  "device_type": "laptop",                // Required: laptop | tv | tablet | phone | other
+  "device_name": "Mi Laptop Personal",    // Optional
+  "storage_mode": "cloud",                // Optional: local | cloud | hybrid (default: cloud)
+  "metadata": { "custom": "data" },       // Optional: flexible JSONB
+  "agent_version": "v1.2.3",              // Optional
+  "os_info": "Windows 11 Pro",            // Optional
+  "hardware_info": { "cpu": "i7" }        // Optional: JSONB
+}
+
+Response (200 OK):
+{
+  "message": "Device registered successfully",
+  "device": {
+    "id": "uuid",
+    "device_id": "laptop-abc123",
+    "device_type": "laptop",
+    "device_name": "Mi Laptop Personal",
+    "owner_id": "user-uuid",
+    "storage_mode": "cloud",
+    "status": "online",
+    "metadata": { "custom": "data" },
+    "created_at": "2026-09-01T10:00:00Z",
+    "updated_at": "2026-09-01T10:00:00Z"
+  }
+}
+
+Errors:
+- 400 Bad Request: Invalid device_id, device_type, or storage_mode
+- 401 Unauthorized: Missing or invalid JWT token
+- 403 Forbidden: Attempting to register device for another user
+- 409 Conflict: Device already registered to another user
+- 500 Internal Server Error: Database error
+
+# List user's devices (with filters)
+GET /api/v1/devices/list?device_type=laptop&status=online&limit=50&offset=0
+Authorization: Bearer <user_jwt>
+
+Response (200 OK):
+{
+  "devices": [...],
+  "count": 10,
+  "limit": 50,
+  "offset": 0
+}
+
+# Get single device by device_id
+GET /api/v1/devices/:device_id
+Authorization: Bearer <user_jwt>
+
+Response (200 OK):
+{
+  "device": { ... }
+}
+
+Errors:
+- 404 Not Found: Device not found or not owned by user
+
+# Update storage mode
+PATCH /api/v1/devices/:device_id/storage-mode
+Authorization: Bearer <user_jwt>
+Content-Type: application/json
+
+{
+  "storage_mode": "hybrid"  // local | cloud | hybrid
+}
+
+Response (200 OK):
+{
+  "ok": true,
+  "success": true,
+  "storage_mode": "hybrid",
+  "device": { ... }
+}
+
+Errors:
+- 400 Bad Request: Invalid storage_mode
+- 403 Forbidden: Device not owned by user
+- 404 Not Found: Device does not exist
+
+# Device heartbeat (requires Device JWT)
+POST /api/v1/devices/heartbeat
+Authorization: Bearer <device_jwt>
+Content-Type: application/json
+
+{
+  "status": "online",        // Optional: online | offline | locked | suspended
+  "battery_level": 85,       // Optional: 0-100
+  "metadata": { ... }        // Optional: custom data
+}
+
+Response (200 OK):
+{
+  "message": "Heartbeat received",
+  "device": {
+    "id": "device-uuid",
+    "status": "online",
+    "last_heartbeat": "2026-09-01T10:30:00Z",
+    "metadata": { ... }
+  },
+  "cached": true  // Indicates heartbeat was written to Redis
+}
+```
+
+**Key Features:**
+- ✅ **Idempotent registration** - Retry-safe upsert behavior (same device_id + owner_id)
+- ✅ **Ownership validation** - Prevents conflicts between users
+- ✅ **RLS enforcement** - Users only see their own devices
+- ✅ **Storage mode config** - local | cloud | hybrid (future: affects telemetry routing)
+- ✅ **Flexible metadata** - Store custom device-specific data (JSONB)
+- ✅ **Redis-backed heartbeats** - Fast writes with 5-minute TTL, async sync to Postgres
+
+**Architecture:**
+- **Service:** `server/services/deviceRegistration.ts`
+- **Routes:** `server/routes/devices-unified.ts`
+- **Schemas:** `server/schemas/device.ts` (Zod validation)
+- **Middleware:** `requireAuth` (user JWT), `requireDeviceAuth` (device JWT)
+- **Database:** `devices_unified` table with RLS policy `users_select_own_devices`
+
+**Migration from Legacy:**
+- ❌ **Deprecated:** `POST /api/v1/child-devices/register` → Use `/api/v1/devices/register`
+- ❌ **Deprecated:** `GET /api/v1/child-devices/list` → Use `/api/v1/devices/list`
+- ❌ **Deprecated:** `POST /api/v1/smart-tv/pair` → Use `/api/v1/devices/register`
+- ⚠️ **Views only:** Tables `devices`, `child_devices`, `smart_tv_devices` are now read-only views over `devices_unified`
+
+**Error Codes Reference:**
+
+| Error Code | HTTP Status | Description | Recovery |
+|-----------|-------------|-------------|----------|
+| `VALIDATION_ERROR` | 400 | Invalid request body or query params | Fix input and retry |
+| `UNAUTHORIZED` | 401 | Missing or invalid JWT token | Re-authenticate |
+| `FORBIDDEN` | 403 | Attempting to register device for another user | Use correct user credentials |
+| `DEVICE_NOT_FOUND` | 404 | Device not found or not owned by user | Check device_id |
+| `DEVICE_OWNERSHIP_CONFLICT` | 409 | Device already registered to another user | Use different device_id |
+| `DATABASE_ERROR` | 500 | Supabase/Postgres error | Retry with exponential backoff |
+| `INTERNAL_ERROR` | 500 | Unexpected server error | Contact support |
+
 ---
 
 ## Device Authentication Flow (Device JWT)

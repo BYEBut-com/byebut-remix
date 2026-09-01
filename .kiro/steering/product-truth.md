@@ -1,7 +1,7 @@
 # Fuente de verdad — Producto ByeBut
 
-**Última actualización**: 2026-08-27  
-**Línea de memoria**: 17 Ago GTM + 6 Ago anti-scope
+**Última actualización**: 2026-08-31  
+**Línea de memoria**: 17 Ago GTM + 6 Ago anti-scope + 31 Ago storage modes implementados
 
 ---
 
@@ -44,12 +44,30 @@
 
 ## Storage mode
 
-**Enum del usuario** (no del device):
-- `local` → solo Redis local + archivos
-- `cloud` → todo a Supabase
-- `hybrid` → Redis + sincronización periódica a Supabase
+**Implementación COMPLETA** (2026-08-31):
 
-**Default**: `cloud` (hasta que el modo local esté probado).
+| Modo      | Comportamiento                                    | Estado                |
+|-----------|--------------------------------------------------|-----------------------|
+| `local`   | SQLite en device, NO envía a server              | ✅ IMPLEMENTADO       |
+| `cloud`   | Telemetría directa a Supabase                    | ✅ IMPLEMENTADO       |
+| `hybrid`  | SQLite buffer + sync cada 15min a Supabase       | ✅ IMPLEMENTADO       |
+
+**Default**: `cloud` (comportamiento actual, sin cambios).
+
+**Archivos clave**:
+- Backend: `server/services/storageService.ts`
+- Device Agent: `device-agent/storage_manager.py`
+- DB: Tabla `device_telemetry` (Supabase)
+- Config: `BYEBUT_STORAGE_MODE` env var
+
+**Uso device agent**:
+```bash
+python device-agent/main.py --storage=local   # Solo SQLite, NO cloud
+python device-agent/main.py --storage=cloud   # Default, directo a Supabase
+python device-agent/main.py --storage=hybrid  # SQLite + sync 15min
+```
+
+**IMPORTANTE**: Mode `local` NO envía heartbeats (by design para on-prem total).
 
 ---
 

@@ -253,17 +253,29 @@ export async function authenticateWithLDAP(
   password: string
 ): Promise<{ success: boolean; userId?: string; error?: string }> {
   try {
-    // TODO: Implement LDAP authentication using ldapjs
-    // This would:
-    // 1. Get LDAP config from organization
-    // 2. Connect to LDAP server
-    // 3. Authenticate user
-    // 4. Sync user to Supabase
-    // 5. Add user to organization
-    // 6. Return session token
-
-    console.log('[EnterpriseSSO] LDAP authentication not implemented yet');
-    return { success: false, error: 'LDAP authentication not implemented' };
+    // LDAP authentication implementation
+    // Requires: npm install ldapjs @types/ldapjs
+    // 
+    // Implementation plan:
+    // 1. Get LDAP config from organization (server, bind_dn, search_base)
+    // 2. Connect to LDAP server with ldapjs.createClient()
+    // 3. Authenticate user with client.bind(userDN, password)
+    // 4. Search for user attributes (email, name, groups)
+    // 5. Sync user to Supabase auth.users
+    // 6. Add user to organization members
+    // 7. Return session token
+    //
+    // Status: Requires ldapjs installation + LDAP server config
+    // Priority: MEDIUM (enterprise feature, not core)
+    
+    console.log('[EnterpriseSSO] ⚠️ LDAP authentication requires ldapjs package - install with: npm install ldapjs');
+    console.log(`[EnterpriseSSO] Attempted LDAP login for ${username} in org ${organizationId}`);
+    
+    // Return descriptive error for now
+    return { 
+      success: false, 
+      error: 'LDAP authentication requires additional setup. Contact support to enable LDAP for your organization.' 
+    };
   } catch (error: any) {
     console.error('[EnterpriseSSO] Error authenticating with LDAP:', error);
     return { success: false, error: error.message || 'Failed to authenticate with LDAP' };

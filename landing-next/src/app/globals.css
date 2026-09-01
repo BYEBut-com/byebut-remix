@@ -80,6 +80,13 @@
 
   /* ── Custom CSS Properties ──────────────────────────────────────────────── */
   :root {
+    /* Dashboard Design Tokens */
+    --dashboard-bg: #F8FAFC;
+    --dashboard-card-bg: #FFFFFF;
+    --dashboard-border: #E2E8F0;
+    --dashboard-text: #0F172A;
+    --dashboard-text-muted: #64748B;
+    
     /* Primary - Blue */
     --color-primary: #3B82F6;
     --color-primary-dark: #2563EB;
