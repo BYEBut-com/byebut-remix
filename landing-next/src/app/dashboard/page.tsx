@@ -3,10 +3,12 @@
 import { useAuthStore } from '@/contexts/auth-store';
 import SimplifiedDashboard from '@/components/dashboard/SimplifiedDashboard';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export default function DashboardPage() {
   const { isAuthenticated, user } = useAuthStore();
   const [isMounted, setIsMounted] = useState(false);
+  const t = useTranslations();
 
   useEffect(() => {
     setIsMounted(true);
@@ -18,7 +20,7 @@ export default function DashboardPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600 mx-auto"></div>
-          <p className="text-slate-600 mt-4">Cargando...</p>
+          <p className="text-slate-600 mt-4">{t('common.loading')}</p>
         </div>
       </div>
     );
@@ -28,9 +30,9 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4">No autenticado</h1>
-          <p className="text-slate-600 mb-4">Debes iniciar sesión para acceder al dashboard</p>
-          <a href="/auth" className="text-emerald-600 hover:underline">Ir a autenticación</a>
+          <h1 className="text-2xl font-bold mb-4">{t('dashboard.notAuthenticated')}</h1>
+          <p className="text-slate-600 mb-4">{t('dashboard.mustSignIn')}</p>
+          <a href="/auth" className="text-emerald-600 hover:underline">{t('dashboard.goToAuth')}</a>
         </div>
       </div>
     );
