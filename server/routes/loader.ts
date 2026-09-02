@@ -5,12 +5,14 @@ import {
   userRateLimiter, 
   webhookRateLimiter 
 } from '../middleware/rateLimiter.js';
+import { extractJWT, authenticateUser } from '../middleware/auth.js';
 
 import authRoutes from './auth.js';
 import signupRoutes from './signup.js';
 import relayRoutes from './relay.js';
 import co2Routes from './co2.js';
 import carbonRoutes from './carbon.js';
+import carbonLogRoutes from './carbon-log.js';
 import agentRoutes from './agent.js';
 import organizationRoutes from './organizations.js';
 // import deviceRoutes from './devices.js'; // UNUSED - use devicesUnifiedRoutes instead
@@ -58,6 +60,7 @@ import contentRoutes from './content.js';
 import communityRoutes from './community.js';
 import childProfilesRoutes from './childProfiles.js';
 import deviceRulesRoutes from './deviceRules.js';
+import dashboardChallengesRoutes from './dashboard/challenges.js';
 import permissionRequestsRoutes from './permissionRequests.js';
 import specialModesRoutes from './specialModes.js';
 import familyCalendarRoutes from './familyCalendar.js';
@@ -79,11 +82,14 @@ import minorDataProtectionRoutes from './minorDataProtection.js';
 import mobileBridgeRoutes from './mobileBridge.js';
 import nftMarketplaceRoutes from './nftMarketplace.js';
 import { enterpriseNFTRouter } from './enterpriseNFT.js';
+import marketplaceBrowseRouter from './dashboard/marketplace.js';
 import smartTvRoutes from './smartTv.js';
 import geoRoutingRoutes from './geoRouting.js';
 import aiMLRoutes from './aiML.js';
 import screenTimeRoutes from './screenTime.js';
 import settingsRoutes from './settings.js';
+import broadcastRouter from './broadcast.js';
+import subscriptionsRoutes from './subscriptions.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -126,6 +132,7 @@ export function loadRoutes(app: Express) {
   // 4. Payments & Monetization
   apiV1Router.use('/payments', paymentRoutes);
   apiV1Router.use('/stripe', stripeRoutes);
+  apiV1Router.use('/subscriptions', subscriptionsRoutes);
   apiV1Router.use('/upsell', upsellRoutes);
   apiV1Router.use('/admin/subscriptions', adminSubscriptionsRoutes);
   apiV1Router.use('/admin/retention', adminRetentionRoutes);
@@ -143,15 +150,22 @@ export function loadRoutes(app: Express) {
 
   // 6. Environment & ESG
   apiV1Router.use('/co2', co2Routes);
+  // carbon-log (new unified dashboard endpoint) must be registered before legacy carbonRoutes
+  apiV1Router.use('/carbon', carbonLogRoutes);
   apiV1Router.use('/carbon', carbonRoutes);
   apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
   apiV1Router.use('/nft', nftMarketplaceRoutes);
   apiV1Router.use('/enterprise/nft', enterpriseNFTRouter);
   apiV1Router.use('/mobile-bridge', mobileBridgeRoutes);
 
+  // Marketplace browse (unified platform dashboard — spec task 3.9)
+  // Requires user auth via extractJWT + authenticateUser (applied inside the router)
+  apiV1Router.use('/marketplace', extractJWT(), authenticateUser(), marketplaceBrowseRouter);
+
   // 7. Gamification & Simulator
   apiV1Router.use('/gamification', gamificationEventsRoutes);
   apiV1Router.use('/simulator/challenges', challengeRoutes);
+  apiV1Router.use('/challenges', dashboardChallengesRoutes);
   apiV1Router.use('/sponsored-challenges', sponsoredChallengesRoutes);
   apiV1Router.use('/simulator/habits', habitRoutes);
   apiV1Router.use('/simulator/rewards', rewardRoutes);
@@ -183,6 +197,11 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/metaverse', metaverseRoutes);
   apiV1Router.use('/webhooks', webhookRoutes);
   apiV1Router.use('/notifications', notificationRoutes);
+
+  // Internal broadcast endpoint (no /api/v1 prefix — internal only)
+  // POST /broadcast  →  forward WebSocket event to Rust sidecar
+  // Protected by x-internal-broadcast-secret header
+  app.use('/broadcast', broadcastRouter);
 
   // Mount API v1
   app.use('/api/v1', apiV1Router);
