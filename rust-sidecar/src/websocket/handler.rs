@@ -3,8 +3,8 @@
 //! Processes incoming WebSocket messages and routes them to appropriate handlers
 
 use super::protocol::{WebSocketMessage, MessageType, AgentCommandParameters};
-use byebut_sidecar::modules::curfew_engine::{CurfewEngine, CurfewConfig, CurfewStatus};
-use byebut_sidecar::agent_interface::AgentCommandProcessor;
+use crate::modules::curfew_engine::{CurfewEngine, CurfewConfig, CurfewStatus};
+use crate::agent_interface::AgentCommandProcessor;
 use chrono::Utc;
 use tracing::{info, error, warn};
 use std::sync::Arc;
@@ -217,7 +217,7 @@ fn handle_xp_calculation(
     streak_bonus: u32,
     client_id: &str,
 ) -> WebSocketMessage {
-    use byebut_sidecar::modules::xp_calculator::{XpCalculator, XpCalculationParams};
+    use crate::modules::xp_calculator::{XpCalculator, XpCalculationParams};
     
     let calculator = XpCalculator::new();
     let params = XpCalculationParams {
@@ -256,7 +256,7 @@ fn handle_xp_calculation(
 
 /// Handle CO2 savings request
 fn handle_co2_savings(screen_time_hours: f64, device_type: String, client_id: &str) -> WebSocketMessage {
-    use byebut_sidecar::modules::co2_tracker::{Co2Tracker, Co2CalculationParams, DeviceType};
+    use crate::modules::co2_tracker::{Co2Tracker, Co2CalculationParams, DeviceType};
     
     let tracker = Co2Tracker::new();
     let device = match device_type.as_str() {
