@@ -1,10 +1,32 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import createMiddleware from 'next-intl/middleware';
+import { i18nConfig } from '@/i18n/config';
+
+// i18n middleware
+const intlMiddleware = createMiddleware(i18nConfig);
 
 export async function middleware(request: NextRequest) {
-  let response = NextResponse.next();
   const pathname = request.nextUrl.pathname;
+
+  // Skip i18n middleware for API routes and static files
+  if (
+    pathname.startsWith('/_next') ||
+    pathname.startsWith('/api') ||
+    pathname.match(/\.(jpg|jpeg|png|gif|ico|svg|webp|woff|woff2|ttf|eot|css|js)$/) ||
+    pathname === '/favicon.ico' ||
+    pathname === '/manifest.json' ||
+    pathname === '/robots.txt' ||
+    pathname === '/sitemap.xml'
+  ) {
+    return NextResponse.next();
+  }
+
+  // Apply i18n middleware
+  let response = intlMiddleware(request);
+  let newPathname = request.nextUrl.pathname;
+
 
   // Bloquear /web3-dev en producción — solo accesible en desarrollo
   if (pathname.startsWith('/web3-dev') && process.env.NODE_ENV === 'production') {
@@ -133,7 +155,9 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public folder
+     * - api/ (API routes)
+     * - assets
      */
-    '/((?!_next/static|_next/image|favicon.ico|public).*)',
+    '/((?!_next/static|_next/image|favicon.ico|public|api|assets).*)',
   ],
 };
