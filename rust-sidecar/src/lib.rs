@@ -18,6 +18,7 @@ pub mod swarm;
 pub mod llm_integration;
 pub mod api;
 pub mod data_aggregation;
+pub mod websocket;
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
