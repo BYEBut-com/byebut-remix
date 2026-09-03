@@ -157,6 +157,45 @@ export const GetNFTCollectionSchema = z.object({
 
 export type GetNFTCollectionRequest = z.infer<typeof GetNFTCollectionSchema>;
 
+// ── Trade offer schemas (Task 3.15, Requirements 23.1-23.11) ─────────────────
+
+/** POST /api/marketplace/trade/offer */
+export const CreateTradeOfferSchema = z.object({
+  /** UUID of the NFT being offered (must be owned by offered_by_member_id) */
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  /** Member creating the offer (must own the NFT) */
+  offered_by_member_id: z.string().uuid('offered_by_member_id must be a valid UUID'),
+  /** Member who is the intended recipient of this offer */
+  target_member_id: z.string().uuid('target_member_id must be a valid UUID'),
+  /** Eco-points requested in exchange (0 = NFT-only swap, requires requested_nft_id) */
+  offer_eco_points: z.number().int().min(0).default(0),
+}).refine(
+  (data) => data.offered_by_member_id !== data.target_member_id,
+  { message: 'offered_by_member_id and target_member_id must be different', path: ['target_member_id'] }
+);
+
+export type CreateTradeOfferRequest = z.infer<typeof CreateTradeOfferSchema>;
+
+/** POST /api/marketplace/trade/accept */
+export const AcceptTradeOfferSchema = z.object({
+  /** UUID of the NFT with a pending trade offer (same nft_id returned by /trade/offer) */
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  /** Must match trade_offer.target_member_id stored on the NFT (Req 23.5, Property 24) */
+  accepting_member_id: z.string().uuid('accepting_member_id must be a valid UUID'),
+});
+
+export type AcceptTradeOfferRequest = z.infer<typeof AcceptTradeOfferSchema>;
+
+/** PUT /api/marketplace/trade/cancel */
+export const CancelTradeOfferSchema = z.object({
+  /** UUID of the NFT whose pending offer should be cancelled */
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  /** Must be the NFT owner or the original offerer (Req 23.9) */
+  member_id: z.string().uuid('member_id must be a valid UUID'),
+});
+
+export type CancelTradeOfferRequest = z.infer<typeof CancelTradeOfferSchema>;
+
 // ============================================
 // CHALLENGE SCHEMAS
 // ============================================
@@ -226,6 +265,24 @@ export const CarbonLeaderboardQuerySchema = z.object({
 export type CarbonStatsQuery = z.infer<typeof CarbonStatsQuerySchema>;
 export type CarbonLogRequest = z.infer<typeof CarbonLogSchema>;
 export type CarbonLeaderboardQuery = z.infer<typeof CarbonLeaderboardQuerySchema>;
+
+// ============================================
+// CARBON OFFSET PURCHASE SCHEMA
+// ============================================
+
+/**
+ * Schema for POST /api/carbon/offset/purchase
+ * Task 3.7: Carbon offset marketplace
+ * Requirements: 22.1-22.10
+ */
+export const CarbonOffsetPurchaseSchema = z.object({
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+  member_id: z.string().uuid('member_id must be a valid UUID'),
+  co2_kg: z.number().positive('co2_kg must be a positive number'),
+  payment_method: z.enum(['eco_points', 'nft_trade']),
+});
+
+export type CarbonOffsetPurchaseRequest = z.infer<typeof CarbonOffsetPurchaseSchema>;
 
 // ============================================
 // WIDGET SCHEMAS
@@ -349,6 +406,7 @@ export const dashboardSchemas = {
     stats: CarbonStatsQuerySchema,
     log: CarbonLogSchema,
     leaderboard: CarbonLeaderboardQuerySchema,
+    offsetPurchase: CarbonOffsetPurchaseSchema,
   },
 };
 

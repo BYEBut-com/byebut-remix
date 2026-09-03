@@ -1,5 +1,7 @@
 /**
  * COCOMO II Calculator - Implements effort estimation methodology
+ * 
+ * UPDATED 2026-09-02: Eliminados hardcodes, ahora usa ConfigDEValoración
  */
 
 import {
@@ -7,16 +9,16 @@ import {
   EsfuerzoMultiplicadores,
   DatosDeProyecto,
 } from '../types/costs';
+import { ConfigDEValoración } from '../config/schema';
 
 /**
  * COCOMO II Constants
  */
-const COCOMO_A = 2.94;
-const COCOMO_B = 0.91;
 const HORAS_POR_MES = 152; // Standard effort hours per month
 
 /**
  * Default effort multipliers (moderate project)
+ * Used as fallback when config doesn't provide multipliers
  */
 const MULTIPLICADORES_DEFECTO: EsfuerzoMultiplicadores = {
   rely: 1.0,
@@ -33,32 +35,45 @@ const MULTIPLICADORES_DEFECTO: EsfuerzoMultiplicadores = {
  * Calculate COCOMO II effort estimation
  *
  * Formula: PM = A × (SLOC/1000)^B × ∏(EMi)
+ * Where B = 0.91 + 0.01 × Σ(SF)
  *
  * **Validates: Requirements 3.1, 3.2**
+ * **UPDATED 2026-09-02**: Now uses config instead of hardcoded values
  *
  * @param sloc Source Lines of Code
  * @param datosDeProyecto Project configuration data
+ * @param config Complete configuration (includes COCOMO parameters)
  * @returns COCOMO effort estimates with ranges
  */
 export function calcularCOCOMOII(
   sloc: number,
-  datosDeProyecto: DatosDeProyecto
+  datosDeProyecto: DatosDeProyecto,
+  config: ConfigDEValoración
 ): EstimacionesDeCOCOMO {
   // Handle edge case: no code
   if (sloc <= 0) {
-    return crearEstimacionesVacías();
+    return crearEstimacionesVacías(config);
   }
 
-  // Use provided multipliers or defaults
-  const multiplicadores = datosDeProyecto.multiplicadores || MULTIPLICADORES_DEFECTO;
+  // Use provided multipliers or defaults from config
+  const multiplicadores = datosDeProyecto.multiplicadores || convertirDriversAMultiplicadores(config.cocomoDrivers!);
+
+  // Calculate B exponent from Scale Factors (SF)
+  // Formula: B = 0.91 + 0.01 × (PREC + FLEX + RESL + TEAM + PMAT)
+  const scaleFactors = config.cocomoScaleFactors!;
+  const sumaSF = scaleFactors.PREC + scaleFactors.FLEX + scaleFactors.RESL + scaleFactors.TEAM + scaleFactors.PMAT;
+  const B = 0.91 + (0.01 * sumaSF);
+
+  // Get A coefficient from config
+  const A = config.parámetrosDECOCOMO!.a;
 
   // Calculate product of effort multipliers
   const productoDEMultiplicadores = calcularProductoDeMultiplicadores(multiplicadores);
 
   // Apply COCOMO formula: PM = A × (SLOC/1000)^B × ∏(EMi)
   const slocEnMiles = sloc / 1000;
-  const exponencialTerm = Math.pow(slocEnMiles, COCOMO_B);
-  const personMesesCentral = COCOMO_A * exponencialTerm * productoDEMultiplicadores;
+  const exponencialTerm = Math.pow(slocEnMiles, B);
+  const personMesesCentral = A * exponencialTerm * productoDEMultiplicadores;
 
   // Calculate ranges (low ±25%, high ±33%)
   const personMesesBajo = personMesesCentral * 0.75;
@@ -83,8 +98,8 @@ export function calcularCOCOMOII(
     horasBajas,
     horasAltas,
     fechaEntregaProbable,
-    coeficienteA: COCOMO_A,
-    exponenteB: COCOMO_B,
+    coeficienteA: A,
+    exponenteB: B,
     productoDEMultiplicadores,
     multiplicadores,
   };
@@ -107,7 +122,7 @@ export function ajustarCOCOMOPorIA(
   porcentajeAsistidoPorIA: number
 ): { personMesesAjustados: EstimacionesDeCOCOMO; factorDeAceleración: number; ahorroEnPersonMeses: number; ahorroEnHoras: number; justificación: string } {
   // Validate input
-  if (porcentajeAsistidoPorIA < 0 || porcentajedoPorIA > 100) {
+  if (porcentajeAsistidoPorIA < 0 || porcentajeAsistidoPorIA > 100) {
     throw new Error('Porcentaje de código asistido por IA debe estar entre 0 y 100');
   }
 
@@ -154,7 +169,7 @@ export function ajustarCOCOMOPorIA(
     factorDeAceleración,
     ahorroEnPersonMeses,
     ahorroEnHoras,
-    justificación: `Con ${porcentajedoPorIA}% de código asistido por IA, se aplica factor ${factorDeAceleración.toFixed(2)}x, ahorrando ${porcentajeAhorro}% del esfuerzo estimado`,
+    justificación: `Con ${porcentajeAsistidoPorIA}% de código asistido por IA, se aplica factor ${factorDeAceleración.toFixed(2)}x, ahorrando ${porcentajeAhorro}% del esfuerzo estimado`,
   };
 }
 
@@ -175,9 +190,32 @@ function calcularProductoDeMultiplicadores(multiplicadores: EsfuerzoMultiplicado
 }
 
 /**
+ * Convert COCOMO drivers from config to EsfuerzoMultiplicadores type
+ * (config has more fields, we map only the ones used in the formula)
+ */
+function convertirDriversAMultiplicadores(drivers: ConfigDEValoración['cocomoDrivers']): EsfuerzoMultiplicadores {
+  if (!drivers) {
+    return MULTIPLICADORES_DEFECTO;
+  }
+  return {
+    rely: drivers.RELY,
+    data: drivers.DATA,
+    cplx: drivers.CPLX,
+    ruse: drivers.RUSE,
+    docu: drivers.DOCU,
+    time: drivers.TIME,
+    stor: drivers.STOR,
+    pvol: drivers.PVOL,
+  };
+}
+
+/**
  * Create empty estimates for zero SLOC
  */
-function crearEstimacionesVacías(): EstimacionesDeCOCOMO {
+function crearEstimacionesVacías(config: ConfigDEValoración): EstimacionesDeCOCOMO {
+  const A = config.parámetrosDECOCOMO!.a;
+  const B = config.parámetrosDECOCOMO!.b;
+  
   return {
     personMesesCentral: 0,
     personMesesBajo: 0,
@@ -186,8 +224,8 @@ function crearEstimacionesVacías(): EstimacionesDeCOCOMO {
     horasBajas: 0,
     horasAltas: 0,
     fechaEntregaProbable: new Date(),
-    coeficienteA: COCOMO_A,
-    exponenteB: COCOMO_B,
+    coeficienteA: A,
+    exponenteB: B,
     productoDEMultiplicadores: 1.0,
     multiplicadores: MULTIPLICADORES_DEFECTO,
   };

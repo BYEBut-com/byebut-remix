@@ -539,4 +539,184 @@ router.post('/purchase', validate(PurchaseNFTSchema), async (req, res) => {
   }
 });
 
+// ============================================
+// P2P NFT TRADING  (Task 3.15, Req 23.1-23.11)
+// ============================================
+
+/**
+ * POST /api/marketplace/trade/offer
+ *
+ * Create a trade offer: the authenticated user proposes to transfer one of
+ * their NFTs to a specific member, optionally requesting eco_points in return.
+ *
+ * The offer is stored as `trade_offer` inside nft_collection.attributes JSONB
+ * so no extra table migration is required.
+ *
+ * Body: { nft_id, offered_by_member_id, target_member_id, offer_eco_points? }
+ *
+ * Requirements: 23.1, 23.2, 23.3
+ * Returns: { success: true, offer_id: nft_id, expires_at }
+ */
+router.post(
+  '/trade/offer',
+  validate(CreateTradeOfferSchema),
+  async (req: Request, res: Response) => {
+    const { nft_id, offered_by_member_id, target_member_id, offer_eco_points } =
+      req.body as {
+        nft_id: string;
+        offered_by_member_id: string;
+        target_member_id: string;
+        offer_eco_points: number;
+      };
+
+    const userId = (req as any).user?.id;
+    logger.debug(
+      `NFT trade offer: user=${userId} nft_id=${nft_id} offerer=${offered_by_member_id} target=${target_member_id} eco_points=${offer_eco_points}`
+    );
+
+    try {
+      const result = await createTradeOffer({
+        nft_id,
+        offered_by_member_id,
+        target_member_id,
+        offer_eco_points: offer_eco_points ?? 0,
+      });
+
+      return res.status(201).json({
+        success: true,
+        offer_id: result.offer_id,
+        expires_at: result.expires_at,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error('NFT trade offer error:', err);
+
+      if (message === 'NFT not found') {
+        return res.status(404).json({ error: 'Not Found', message });
+      }
+      if (
+        message === 'NFT not owned by offerer' ||
+        message === 'NFT is not tradeable' ||
+        message === 'NFT already has a pending trade offer'
+      ) {
+        return res.status(400).json({ error: 'Bad Request', message });
+      }
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to create trade offer',
+      });
+    }
+  }
+);
+
+/**
+ * POST /api/marketplace/trade/accept
+ *
+ * Accept a pending trade offer.
+ * Only the member named as target_member_id in the offer may accept it.
+ * If offer_eco_points > 0, eco_points are transferred atomically before
+ * the NFT ownership moves.
+ *
+ * Body: { nft_id, accepting_member_id }
+ *
+ * Requirements: 23.5, 23.6, 23.7
+ * Property 23: atomic (points + ownership in same logical operation)
+ * Property 24: only offer target can accept
+ * Returns: { success: true, nft: <updated NFT row> }
+ */
+router.post(
+  '/trade/accept',
+  validate(AcceptTradeOfferSchema),
+  async (req: Request, res: Response) => {
+    const { nft_id, accepting_member_id } = req.body as {
+      nft_id: string;
+      accepting_member_id: string;
+    };
+
+    const userId = (req as any).user?.id;
+    logger.debug(
+      `NFT trade accept: user=${userId} nft_id=${nft_id} acceptor=${accepting_member_id}`
+    );
+
+    try {
+      const { nft } = await acceptTradeOffer({ nft_id, accepting_member_id });
+
+      return res.status(200).json({
+        success: true,
+        nft,
+      });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error('NFT trade accept error:', err);
+
+      if (message === 'NFT not found') {
+        return res.status(404).json({ error: 'Not Found', message });
+      }
+      if (
+        message === 'No pending trade offer on this NFT' ||
+        message === 'Trade offer has expired' ||
+        message === 'Only the offer target can accept this trade' ||
+        message === 'Insufficient eco points to accept this trade'
+      ) {
+        return res.status(400).json({ error: 'Bad Request', message });
+      }
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to accept trade offer',
+      });
+    }
+  }
+);
+
+/**
+ * PUT /api/marketplace/trade/cancel
+ *
+ * Cancel a pending trade offer.
+ * The caller must be the NFT owner or the original offerer.
+ *
+ * Body: { nft_id, member_id }
+ *
+ * Requirements: 23.9
+ * Returns: { success: true }
+ */
+router.put(
+  '/trade/cancel',
+  validate(CancelTradeOfferSchema),
+  async (req: Request, res: Response) => {
+    const { nft_id, member_id } = req.body as {
+      nft_id: string;
+      member_id: string;
+    };
+
+    const userId = (req as any).user?.id;
+    logger.debug(
+      `NFT trade cancel: user=${userId} nft_id=${nft_id} member=${member_id}`
+    );
+
+    try {
+      await cancelTradeOffer({ nft_id, member_id });
+
+      return res.status(200).json({ success: true });
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      logger.error('NFT trade cancel error:', err);
+
+      if (message === 'NFT not found') {
+        return res.status(404).json({ error: 'Not Found', message });
+      }
+      if (
+        message === 'No pending trade offer on this NFT' ||
+        message === 'Only the NFT owner or the offerer can cancel this trade'
+      ) {
+        return res.status(400).json({ error: 'Bad Request', message });
+      }
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to cancel trade offer',
+      });
+    }
+  }
+);
+
 export default router;
+

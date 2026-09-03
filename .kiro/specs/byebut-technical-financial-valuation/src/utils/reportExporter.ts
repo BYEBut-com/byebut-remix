@@ -7,6 +7,8 @@
  * - Data-real vs estimated differentiation
  * - Multi-currency formatting
  *
+ * UPDATED 2026-09-02: Ahora incluye metadata headers/footers
+ *
  * Validates: T7.2, T7.3, T7.7, T7.8 (markdown + Excel + risk flags + real vs estimated)
  */
 
@@ -14,6 +16,8 @@ import * as path from 'path';
 import * as fs from 'fs';
 import type { FlujoDeCajaDescontado } from '../types/valuation';
 import type { ConfigDEValoración } from '../config/schema';
+import type { ReportMetadata } from './reportMetadata';
+import { generarMarkdownHeader, generarMarkdownFooter } from './reportMetadata';
 import {
   renderBarChart,
   renderSensitivityMatrix,
@@ -54,6 +58,8 @@ export interface ValuationData {
   advertencias: string[];
   /** Generation timestamp */
   generadoEn: Date;
+  /** Report metadata (optional) */
+  metadata?: ReportMetadata;
 }
 
 export interface ExportOptions {
@@ -155,7 +161,7 @@ ${rows}
     })
     .join('\n');
 
-  return `# Reporte de Valoración Técnico-Financiera — ByeBut
+  const mainContent = `# Reporte de Valoración Técnico-Financiera — ByeBut
 
 **Fecha:** ${fecha}  
 **Workspace:** \`${data.rutaWorkspace}\`  
@@ -255,6 +261,15 @@ Las siguientes métricas mejorarían la precisión:
 > _Generado automáticamente por ByeBut Valuation System — ${data.generadoEn.toISOString()}_  
 > _Este reporte es orientativo. Cifras de ARR y crecimiento son estimadas hasta disponer de datos reales._
 `;
+
+  // Add metadata header and footer if available
+  if (data.metadata) {
+    const header = generarMarkdownHeader(data.metadata);
+    const footer = generarMarkdownFooter(data.metadata);
+    return header + mainContent + footer;
+  }
+  
+  return mainContent;
 }
 
 // ─── Excel Workbook ───────────────────────────────────────────────────────────
@@ -383,6 +398,28 @@ export async function generarExcel(
     });
   wsSloc.addRow(['TOTAL', data.slocTotal, 1]);
   autoWidth(wsSloc);
+
+  // ── Sheet 7: Metadata ─────────────────────────────────────────────────────
+  if (data.metadata) {
+    const wsMeta = wb.addWorksheet('Metadata');
+    addHeader(wsMeta, 'Report Metadata');
+    wsMeta.addRow([]);
+    wsMeta.addRow(['Campo', 'Valor']);
+    wsMeta.addRow(['Report ID', data.metadata.reportId]);
+    wsMeta.addRow(['Generated At', data.metadata.generatedAt.toISOString()]);
+    wsMeta.addRow(['Config Hash', data.metadata.configHash]);
+    wsMeta.addRow(['Tool Version', data.metadata.toolVersion]);
+    wsMeta.addRow(['Git Commit', data.metadata.codeSnapshot.commitHash || 'N/A']);
+    wsMeta.addRow(['Git Branch', data.metadata.codeSnapshot.branch || 'N/A']);
+    wsMeta.addRow(['Workspace Dirty', data.metadata.codeSnapshot.isDirty ? 'Yes' : 'No']);
+    wsMeta.addRow(['Total SLOC', data.metadata.codeSnapshot.totalSLOC]);
+    wsMeta.addRow(['Files Analyzed', data.metadata.codeSnapshot.filesAnalyzed]);
+    wsMeta.addRow(['Report Valid', data.metadata.isValid ? 'Yes' : 'No']);
+    if (data.metadata.invalidatedBy && data.metadata.invalidatedBy.length > 0) {
+      wsMeta.addRow(['Invalidation Reasons', data.metadata.invalidatedBy.join('; ')]);
+    }
+    autoWidth(wsMeta);
+  }
 
   return wb.xlsx.writeBuffer() as unknown as Promise<Buffer>;
 }

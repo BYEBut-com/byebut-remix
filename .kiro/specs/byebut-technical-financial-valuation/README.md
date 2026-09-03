@@ -3,8 +3,74 @@
 **Sistema de Valoración Técnico-Financiera de ByeBut**
 
 Spec completado: 2026-08-30  
-Status: ✅ 100% COMPLETADO (119/119 tareas)  
+**⚡ ACTUALIZACIÓN CRÍTICA**: 2026-09-02  
+Status: ✅ 100% COMPLETADO (119/119 tareas) + ✅ Deuda técnica resuelta  
 Tests: ✅ 427 PASSED (>80% cobertura)
+
+> **🎉 NUEVO**: Sistema ahora 100% configurable vía YAML. Todos los hardcodes eliminados, metadata completa, y audit trail implementado. Ver `COMPLETION_CERTIFICATE.md`.
+
+---
+
+## 🚀 Quick Start (ACTUALIZADO 2026-09-02)
+
+### 1. Migrar a Nueva Configuración
+
+```bash
+# Crear configuración desde template
+npm run migrate-config
+
+# Editar config/valuation_config.yaml según tu escenario
+code config/valuation_config.yaml
+```
+
+### 2. Ejecutar Valoración
+
+```bash
+# Con configuración personalizada
+npm run valorate -- --workspace . --config config/valuation_config.yaml
+
+# Con configuración por defecto
+npm run valorate -- --workspace .
+```
+
+### 3. Validar Reporte
+
+```bash
+# Verificar si un reporte sigue siendo válido
+npm run validate-report -- reports/valuation_report.md
+```
+
+### 4. Ver Historial de Cambios
+
+```bash
+# Ver todos los cambios de configuración
+npm run audit-report
+
+# Filtrar por metodología
+npm run audit-report -- --methodology DCF
+```
+
+---
+
+## 📂 Nuevos Archivos (2026-09-02)
+
+### Configuración
+- **`config/valuation_config.yaml.example`** — Template completo (479 líneas, 17 secciones)
+- **`config/valuation_config.yaml`** — Tu configuración (se crea con `npm run migrate-config`)
+
+### Utilidades
+- **`src/utils/reportMetadata.ts`** — Metadata + versioning de reportes
+- **`src/utils/auditTrail.ts`** — Tracking de cambios de configuración
+
+### Scripts
+- **`scripts/migrate-to-new-config.ts`** — Helper de migración
+- **`scripts/validate-report.ts`** — Validación de reportes
+- **`scripts/audit-trail-report.ts`** — Generador de reportes de audit trail
+
+### Documentación
+- **`COMPLETION_CERTIFICATE.md`** — ✅ Certificado de resolución completa
+- **`RESOLUTION_SUMMARY_2026-09-02.md`** — Resumen detallado de resolución
+- **`INTEGRATION_CHECKLIST.md`** — Guía de integración paso a paso
 
 ---
 
@@ -102,8 +168,10 @@ npm run test
 \\\
 
 ### Salida
-- Markdown: eports/valuation_report.md
-- Excel: eports/valuation_report.xlsx (si exceljs está disponible)
+- Markdown: 
+eports/valuation_report.md
+- Excel: 
+eports/valuation_report.xlsx (si exceljs está disponible)
 
 ---
 

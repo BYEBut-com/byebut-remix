@@ -31,6 +31,7 @@
 import * as path from 'path';
 import * as fs from 'fs';
 import * as readline from 'readline';
+import * as crypto from 'crypto';
 import { ejecutarValoración } from './orchestrator';
 import { exportarReportes } from './utils/reportExporter';
 import { obtenerConfigPredeterminada } from './config/schema';
@@ -326,9 +327,85 @@ async function runAnalyze(args: CliArgs): Promise<void> {
   }
 }
 
+/**
+ * Calculate SHA-256 hash of config object (deterministic JSON stringify)
+ */
+function calcularHashDeConfig(config: any): string {
+  const jsonString = JSON.stringify(config, Object.keys(config).sort());
+  return crypto.createHash('sha256').update(jsonString).digest('hex');
+}
+
+/**
+ * Track config changes by comparing with last known hash
+ * Returns true if config changed (or no previous hash exists)
+ */
+function detectarCambioDeConfig(
+  config: any, 
+  workspacePath: string
+): { changed: boolean; previousHash?: string; currentHash: string } {
+  const hashDir = path.join(workspacePath, 'config');
+  const hashFile = path.join(hashDir, '.last_config_hash');
+  const currentHash = calcularHashDeConfig(config);
+
+  try {
+    if (fs.existsSync(hashFile)) {
+      const previousHash = fs.readFileSync(hashFile, 'utf-8').trim();
+      const changed = previousHash !== currentHash;
+      return { changed, previousHash, currentHash };
+    }
+    return { changed: true, currentHash };
+  } catch (error) {
+    logger.warn(`Error al leer hash anterior: ${error}`);
+    return { changed: true, currentHash };
+  }
+}
+
+/**
+ * Update the last known config hash
+ */
+function actualizarHashDeConfig(config: any, workspacePath: string): void {
+  const hashDir = path.join(workspacePath, 'config');
+  const hashFile = path.join(hashDir, '.last_config_hash');
+  const currentHash = calcularHashDeConfig(config);
+
+  try {
+    fs.mkdirSync(hashDir, { recursive: true });
+    fs.writeFileSync(hashFile, currentHash);
+    logger.debug(`Hash de config guardado: ${hashFile}`);
+  } catch (error) {
+    logger.warn(`Error al guardar hash de config: ${error}`);
+  }
+}
+
 // ─── Subcommand: valorate ─────────────────────────────────────────────────────
 
 async function runValorate(args: CliArgs): Promise<void> {
+  // Load config first to track changes
+  const config = args.config && fs.existsSync(args.config)
+    ? cargarConfiguración(args.config)
+    : obtenerConfigPredeterminada();
+
+  // Detect config changes and log to audit trail
+  const hashCheck = detectarCambioDeConfig(config, args.workspace);
+  if (hashCheck.changed) {
+    logger.info('Detectado cambio de configuración');
+    if (hashCheck.previousHash) {
+      logger.info(`Hash anterior: ${hashCheck.previousHash.substring(0, 8)}...`);
+    }
+    logger.info(`Hash actual:    ${hashCheck.currentHash.substring(0, 8)}...`);
+
+    // For a more detailed audit trail, we would need to save the old config
+    // For now, we just log the hash change
+    if (hashCheck.previousHash) {
+      logger.info(`Configuración cambiada (hash: ${hashCheck.previousHash.substring(0, 8)}... → ${hashCheck.currentHash.substring(0, 8)}...)`);
+    } else {
+      logger.info('Primera ejecución con esta configuración');
+    }
+
+    // Update the hash for next run
+    actualizarHashDeConfig(config, args.workspace);
+  }
+
   const resultado = await ejecutarValoración({
     rutaWorkspace: args.workspace,
     rutaConfig: args.config,

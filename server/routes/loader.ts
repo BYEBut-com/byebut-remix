@@ -61,6 +61,7 @@ import communityRoutes from './community.js';
 import childProfilesRoutes from './childProfiles.js';
 import deviceRulesRoutes from './deviceRules.js';
 import dashboardChallengesRoutes from './dashboard/challenges.js';
+import carbonOffsetRoutes from './dashboard/carbon-offset.js';
 import permissionRequestsRoutes from './permissionRequests.js';
 import specialModesRoutes from './specialModes.js';
 import familyCalendarRoutes from './familyCalendar.js';
@@ -153,6 +154,8 @@ export function loadRoutes(app: Express) {
   // carbon-log (new unified dashboard endpoint) must be registered before legacy carbonRoutes
   apiV1Router.use('/carbon', carbonLogRoutes);
   apiV1Router.use('/carbon', carbonRoutes);
+  // carbon offset marketplace (task 3.7) — POST /api/carbon/offset/purchase
+  apiV1Router.use('/carbon/offset', carbonOffsetRoutes);
   apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
   apiV1Router.use('/nft', nftMarketplaceRoutes);
   apiV1Router.use('/enterprise/nft', enterpriseNFTRouter);

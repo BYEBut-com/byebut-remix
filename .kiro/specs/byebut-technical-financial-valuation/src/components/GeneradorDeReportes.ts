@@ -11,8 +11,7 @@
  */
 
 import type { FlujoDeCajaDescontado, ValoraciónBerkus, ValoraciónScorecard, ComparacionesDeMercado, EscenariosDEAdquirentes, ReporteDeValidación } from '../types/valuation';
-import type { CostoDeReposiciónNuevo, AnálisisDeDeudaTécnica, EstimacionesDeCOCOMO } from '../types/costs';
-import type { AtribuciónPorModulo } from '../types/attribution';
+import type { CostoDeReposiciónNuevo } from '../types/costs';
 
 /**
  * Configuración para generación de reportes
@@ -305,11 +304,13 @@ function formatearMoneda(valor: number | undefined, moneda: 'USD' | 'EUR' | 'UYU
 }
 
 function formatearRangoValuación(resultados: ResultadosValuación, config: ConfigGenerador): string {
-  const { bajo = 0, medio = 0, alto = 0 } = resultados.validación?.rango || {};
+  const { bajo = 0, alto = 0 } = resultados.validación?.rango || {};
+  // Calculate RCN total from costoLatAm medio (default region)
+  const rcnTotal = resultados.rcn?.costoLatAm?.medio || 0;
   return `
 | Metodología | Valuación |
 |---|---|
-| RCN | ${formatearMoneda(resultados.rcn?.total || 0, config.moneda)} |
+| RCN | ${formatearMoneda(rcnTotal, config.moneda)} |
 | RCNLD | ${formatearMoneda(resultados.rcnld?.rcnld?.medio || 0, config.moneda)} |
 | DCF | ${formatearMoneda(resultados.dcf?.valorEmpresa || 0, config.moneda)} |
 | Berkus | ${formatearMoneda(resultados.berkus?.totalValuación || 0, config.moneda)} |
@@ -320,18 +321,27 @@ function formatearRangoValuación(resultados: ResultadosValuación, config: Conf
 }
 
 function generarSeccióRCN(rcn: CostoDeReposiciónNuevo, config: ConfigGenerador): string {
+  // Calculate total from costoLatAm medio (default region)
+  const rcnTotal = rcn?.costoLatAm?.medio || 0;
+  
+  // Calculate module costs from porMódulo map
+  const getModuloCosto = (moduleName: string): number => {
+    const moduloData = rcn?.porMódulo?.get(moduleName);
+    return moduloData?.costoLatAm?.medio || 0;
+  };
+  
   return `
 El costo de reposición nuevo (RCN) es la estimación bottom-up del costo de reconstruir
 el producto desde cero usando tasas de desarrollador actuales.
 
-**Valuación RCN:** ${formatearMoneda(rcn?.total || 0, config.moneda)}
+**Valuación RCN:** ${formatearMoneda(rcnTotal, config.moneda)}
 
 ### Desglose por Módulo
-- Landing Next: ${formatearMoneda(rcn?.precioPorModulo?.['Landing_Next'] || 0, config.moneda)}
-- Express Backend: ${formatearMoneda(rcn?.precioPorModulo?.['Express_Backend'] || 0, config.moneda)}
-- Rust Sidecar: ${formatearMoneda(rcn?.precioPorModulo?.['Rust_Sidecar'] || 0, config.moneda)}
-- Python Device Agent: ${formatearMoneda(rcn?.precioPorModulo?.['Python_Device_Agent'] || 0, config.moneda)}
-- Supabase Schema: ${formatearMoneda(rcn?.precioPorModulo?.['Supabase_Schema'] || 0, config.moneda)}
+- Landing Next: ${formatearMoneda(getModuloCosto('Landing_Next'), config.moneda)}
+- Express Backend: ${formatearMoneda(getModuloCosto('Express_Backend'), config.moneda)}
+- Rust Sidecar: ${formatearMoneda(getModuloCosto('Rust_Sidecar'), config.moneda)}
+- Python Device Agent: ${formatearMoneda(getModuloCosto('Python_Device_Agent'), config.moneda)}
+- Supabase Schema: ${formatearMoneda(getModuloCosto('Supabase_Schema'), config.moneda)}
 `;
 }
 
@@ -422,7 +432,7 @@ function generarTablaSupuestos(supuestos: SupuestoDocumentado[]): string {
   return `${encabezado}\n${separador}\n${filas}`;
 }
 
-function generarMatrizSensibilidad(matriz: any, config: ConfigGenerador): string {
+function generarMatrizSensibilidad(_matriz: any, _config: ConfigGenerador): string {
   const líneas: string[] = [];
   líneas.push('Matriz NPV (WACC vs. Crecimiento):');
   líneas.push('');
@@ -430,45 +440,53 @@ function generarMatrizSensibilidad(matriz: any, config: ConfigGenerador): string
 }
 
 // Funciones para generar solapas de Excel
-function generarSolapaResumen(resultados: ResultadosValuación, config: ConfigGenerador): any[][] {
+function generarSolapaResumen(resultados: ResultadosValuación, _config: ConfigGenerador): any[][] {
+  // Calculate RCN total from costoLatAm medio
+  const rcnTotal = resultados.rcn.costoLatAm?.medio || 0;
   return [
     ['Método', 'Valuación'],
-    ['RCN', resultados.rcn.total],
+    ['RCN', rcnTotal],
     ['RCNLD', resultados.rcnld.rcnld.medio],
     ['DCF', resultados.dcf.valorEmpresa],
     ['Berkus', resultados.berkus.totalValuación],
   ];
 }
 
-function generarSolapaRCN(rcn: CostoDeReposiciónNuevo, config: ConfigGenerador): any[][] {
+function generarSolapaRCN(rcn: CostoDeReposiciónNuevo, _config: ConfigGenerador): any[][] {
+  // Calculate module costs from porMódulo map
+  const getModuloCosto = (moduleName: string): number => {
+    const moduloData = rcn?.porMódulo?.get(moduleName);
+    return moduloData?.costoLatAm?.medio || 0;
+  };
+  
   return [
     ['Módulo', 'Costo'],
-    ['Landing Next', rcn.precioPorModulo?.['Landing_Next'] || 0],
-    ['Express Backend', rcn.precioPorModulo?.['Express_Backend'] || 0],
+    ['Landing Next', getModuloCosto('Landing_Next')],
+    ['Express Backend', getModuloCosto('Express_Backend')],
   ];
 }
 
-function generarSolapaRCNLD(rcnld: CostoDeReposiciónNuevoMenosDepreciación, config: ConfigGenerador): any[][] {
+function generarSolapaRCNLD(rcnld: CostoDeReposiciónNuevoMenosDepreciación, _config: ConfigGenerador): any[][] {
   return [['RCN Bajo', rcnld.rcnld.bajo], ['RCN Medio', rcnld.rcnld.medio], ['RCN Alto', rcnld.rcnld.alto]];
 }
 
-function generarSolapaDCF(dcf: FlujoDeCajaDescontado, config: ConfigGenerador): any[][] {
+function generarSolapaDCF(dcf: FlujoDeCajaDescontado, _config: ConfigGenerador): any[][] {
   return dcf.proyecciones.map((p) => [p.año, p.ingresos, p.ebitda, p.flujoDeCajaLibre]);
 }
 
-function generarSolapaBerkus(berkus: ValoraciónBerkus, config: ConfigGenerador): any[][] {
+function generarSolapaBerkus(berkus: ValoraciónBerkus, _config: ConfigGenerador): any[][] {
   return berkus.factores.map((f) => [f.factor, f.valor]);
 }
 
-function generarSolapaScorecard(scorecard: ValoraciónScorecard, config: ConfigGenerador): any[][] {
+function generarSolapaScorecard(scorecard: ValoraciónScorecard, _config: ConfigGenerador): any[][] {
   return scorecard.factores.map((f) => [f.factor, f.peso, f.puntaje]);
 }
 
-function generarSolapaComparables(comparables: ComparacionesDeMercado, config: ConfigGenerador): any[][] {
+function generarSolapaComparables(comparables: ComparacionesDeMercado, _config: ConfigGenerador): any[][] {
   return comparables.comparables.map((c) => [c.empresa, c.múltiploARR, c.tasaDeCrecimiento]);
 }
 
-function generarSolapaAdquirentes(adquirentes: EscenariosDEAdquirentes, config: ConfigGenerador): any[][] {
+function generarSolapaAdquirentes(adquirentes: EscenariosDEAdquirentes, _config: ConfigGenerador): any[][] {
   return adquirentes.escenarios.map((e) => [e.perfil, e.valorTotal, e.primaEstrategica]);
 }
 

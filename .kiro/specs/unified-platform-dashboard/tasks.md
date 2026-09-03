@@ -438,7 +438,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §8.2 Carbon Calculator (AI Recommendations)_
   - **Verify:** Generate recommendations, verify Property 27 (difficulty classification)
 
-- [~] 3.7 Implement carbon offset marketplace
+- [x] 3.7 Implement carbon offset marketplace
   - POST /api/carbon/offset/purchase - Purchase carbon credits
   - Deduct eco_points from user
   - Generate carbon_credit NFT with certificate
@@ -503,7 +503,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 NFT Marketplace API (POST /api/marketplace/equip)_
   - **Verify:** Equip NFT, verify Property 14 (single equipped per type)
 
-- [~] 3.13 Create NFT marketplace page
+- [x] 3.13 Create NFT marketplace page
   - Create (dashboard)/marketplace/page.tsx
   - Display NFT grid with filters and sorting
   - Implement NFT card component with image, rarity, price
@@ -513,7 +513,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (marketplace/)_
   - **Verify:** Browse marketplace, purchase NFT, verify UI updates
 
-- [~] 3.14 Create NFT collection page
+- [x] 3.14 Create NFT collection page
   - Create (dashboard)/marketplace/collection/page.tsx
   - Display user's NFT collection in grid
   - Show equipped indicator on NFTs
@@ -523,7 +523,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (marketplace/collection/)_
   - **Verify:** View collection, equip NFT, see visual changes
 
-- [~] 3.15 Implement P2P NFT trading
+- [x] 3.15 Implement P2P NFT trading
   - POST /api/marketplace/trade/offer - Create trade offer
   - POST /api/marketplace/trade/accept - Accept trade
   - PUT /api/marketplace/trade/cancel - Cancel trade
@@ -639,7 +639,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Progressive Web App Implementation
 
-- [~] 4.1 Create PWA manifest
+- [-] 4.1 Create PWA manifest
   - Implement app/manifest.ts with Next.js 14 metadata
   - Configure icons (72x72 to 512x512)
   - Add shortcuts for dashboard, carbon, marketplace, add device
@@ -747,7 +747,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Subscription & Billing
 
-- [~] 4.12 Implement subscription tier enforcement
+- [-] 4.12 Implement subscription tier enforcement
   - Create middleware to check subscription_tier for features
   - Enforce device limits (free: 5, basic: 20, premium: 100, enterprise: unlimited)
   - Enforce member limits (free: 3, basic: 10, premium: 50, enterprise: unlimited)
@@ -768,7 +768,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Internationalization (i18n)
 
-- [~] 4.14 Set up i18n infrastructure
+- [-] 4.14 Set up i18n infrastructure
   - Install next-intl or react-i18next
   - Create translation files for en, es, pt
   - Set up locale detection and persistence
@@ -797,7 +797,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Accessibility (WCAG 2.1 AA)
 
-- [~] 4.17 Implement keyboard navigation
+- [-] 4.17 Implement keyboard navigation
   - Ensure all interactive elements are keyboard accessible
   - Add visible focus indicators (outline)
   - Implement skip navigation links
@@ -834,7 +834,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Performance Optimization
 
-- [~] 4.21 Implement code splitting and lazy loading
+- [x] 4.21 Implement code splitting and lazy loading
   - Use Next.js dynamic imports for widgets below fold
   - Lazy load charts (recharts) and heavy components
   - Split route bundles automatically with App Router

@@ -4,6 +4,8 @@
  * Módulo responsable de cuantificar el costo de remediar problemas de deuda técnica
  * utilizando la metodología CAST (tasa de 1.6-2.1 días/KLOC) y tarifas regionales.
  *
+ * UPDATED 2026-09-02: Ahora usa ConfigDEValoración en lugar de ConfigDEDeudaTécnica
+ *
  * Implementa:
  * - 5.8.1: Función principal cuantificarDeudaTécnica()
  * - 5.8.2: Cálculo de días de remediación (calcularDíasDeRemediación)
@@ -19,42 +21,11 @@ import {
   ProblemaDeDeudaTécnica,
   AnálisisDeDeudaTécnica,
 } from '../types/costs';
-
-/**
- * Configuración para el calculador de deuda técnica
- */
-export interface ConfigDEDeudaTécnica {
-  /** Tasas CAST (días por KLOC) */
-  tasaCAST: {
-    bajo: number;  // 1.6
-    medio: number; // 1.85
-    alto: number;  // 2.1
-  };
-
-  /** Multiplicadores por severidad */
-  multiplicadores: {
-    crítica: number;  // 1.5
-    alta: number;     // 1.0
-    media: number;    // 0.5
-    baja: number;     // 0.2
-  };
-
-  /** Tarifas de desarrollador por región (USD/hora) */
-  tarifas: {
-    latAm: { bajo: number; medio: number; alto: number };
-    us: { bajo: number; medio: number; alto: number };
-    eu: { bajo: number; medio: number; alto: number };
-  };
-
-  /** Región para aplicar tarifas */
-  región: 'latAm' | 'us' | 'eu';
-
-  /** Horas de persona-mes */
-  horasDEPersonMes: number;
-}
+import { ConfigDEValoración } from '../config/schema';
 
 /**
  * Resultado detallado de la cuantificación de deuda técnica
+ * Extiende el tipo base con información adicional
  */
 export interface AnálisisDeDeudaTécnicaDetallado extends AnálisisDeDeudaTécnica {
   /** Estadísticas de problemas por severidad */
@@ -85,7 +56,7 @@ export interface AnálisisDeDeudaTécnicaDetallado extends AnálisisDeDeudaTécn
     baja: number;
   };
 
-  /** Tasa CAST aplicada (días/KLOC) */
+  /** Tasa CAST aplicada (horas/KLOC) */
   tasaCAST: number;
 
   /** Tarifa aplicada (USD o EUR/hora) */
@@ -101,9 +72,12 @@ export interface AnálisisDeDeudaTécnicaDetallado extends AnálisisDeDeudaTécn
  * Calcula el costo total de remediación de problemas de deuda técnica
  * usando tasas CAST y tarifas regionales configuradas.
  *
+ * UPDATED 2026-09-02: Usa config.technicalDebtRates y config.tasasDEDesarrollador
+ *
  * @param problemas Lista de problemas de deuda técnica detectados
  * @param sloc Total de SLOC del proyecto
- * @param config Configuración de deuda técnica con tasas y tarifas
+ * @param config Configuración completa del sistema
+ * @param región Región para aplicar tarifas ('latAm' | 'us' | 'eu')
  * @returns Análisis detallado de deuda técnica con costo y días
  *
  * Fórmula:
@@ -114,7 +88,8 @@ export interface AnálisisDeDeudaTécnicaDetallado extends AnálisisDeDeudaTécn
 export function cuantificarDeudaTécnica(
   problemas: ProblemaDeDeudaTécnica[],
   sloc: number,
-  config: ConfigDEDeudaTécnica
+  config: ConfigDEValoración,
+  región: 'latAm' | 'us' | 'eu' = 'latAm'
 ): AnálisisDeDeudaTécnicaDetallado {
   // Calcular estadísticas
   const estadísticas = calcularEstadísticasDeProblemas(problemas);
@@ -126,7 +101,7 @@ export function cuantificarDeudaTécnica(
   const días = calcularDíasDeRemediación(problemas, sloc, config);
 
   // Obtener tarifa aplicada
-  const tarifaAplicada = obtenerTarifaAplicada(config);
+  const tarifaAplicada = config.tasasDEDesarrollador![región].medio;
 
   // Convertir días a costo
   const costo = convertirDíasACosto(días, tarifaAplicada);
@@ -148,6 +123,7 @@ export function cuantificarDeudaTécnica(
     locAfectadas,
     días,
     config,
+    región,
     tarifaAplicada
   );
 
@@ -159,7 +135,7 @@ export function cuantificarDeudaTécnica(
     locAfectadas,
     díasPorSeveridad,
     costoPorSeveridad,
-    tasaCAST: config.tasaCAST.medio,
+    tasaCAST: config.technicalDebtRates!.horasPorKLOC.medio,
     tarifaAplicada,
     justificación,
   };
@@ -169,38 +145,43 @@ export function cuantificarDeudaTécnica(
  * T5.8.2: Calcula los días totales de remediación
  *
  * Agrupa problemas por severidad, calcula LOC afectadas,
- * aplica tasa CAST base (1.8 días/KLOC) y multiplicadores de severidad.
+ * aplica tasa CAST base y multiplicadores de severidad.
+ *
+ * UPDATED 2026-09-02: Usa config.technicalDebtRates
  *
  * Fórmula:
  * Días_Total = Σ(LOC_i / 1000) × Tasa_CAST × Multiplicador_Severidad_i
  *
  * Donde:
- * - Tasa CAST: 1.6-2.1 días/KLOC (default 1.8)
+ * - Tasa CAST: 1.6-2.1 horas/KLOC (default 1.85)
  * - Multiplicadores: crítica 1.5×, alta 1.0×, media 0.5×, baja 0.2×
  *
  * @param problemas Lista de problemas
  * @param sloc Total de SLOC
- * @param config Configuración con tasas CAST y multiplicadores
+ * @param config Configuración completa
  * @returns Total de días de remediación
  */
 export function calcularDíasDeRemediación(
   problemas: ProblemaDeDeudaTécnica[],
   sloc: number,
-  config: ConfigDEDeudaTécnica
+  config: ConfigDEValoración
 ): number {
   if (problemas.length === 0) {
     return 0;
   }
 
-  // Usar tasa CAST media por defecto
-  const tasaCAST = config.tasaCAST.medio;
+  // Usar tasa CAST media por defecto (en horas por KLOC)
+  const horasPorKLOC = config.technicalDebtRates!.horasPorKLOC.medio;
+  
+  // Obtener multiplicadores de severidad
+  const severityWeights = config.technicalDebtRates!.severityWeights;
 
   // Convertir SLOC a KLOC
   const kloc = sloc / 1000;
 
-  let díasTotal = 0;
+  let horasTotal = 0;
 
-  // Agrupar por severidad y calcular días
+  // Agrupar por severidad y calcular horas
   const severidades: Array<'crítica' | 'alta' | 'media' | 'baja'> = [
     'crítica',
     'alta',
@@ -212,23 +193,25 @@ export function calcularDíasDeRemediación(
     const problemasConSeveridad = problemas.filter((p) => p.severidad === severidad);
 
     if (problemasConSeveridad.length > 0) {
-      // Multiplicador de severidad
-      const multiplicador = config.multiplicadores[severidad];
+      // Multiplicador de severidad (map 'crítica' to 'critica' for schema)
+      const severidadKey = severidad === 'crítica' ? 'critica' : severidad;
+      const multiplicador = severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] || (severidad === 'baja' ? 0.2 : 1.0);
 
       // Aproximar LOC afectadas para esta severidad
       // Distribuir proporcionalmente entre problemas de la misma severidad
       const locAFectadasPorSeveridad =
         (kloc * 1000 * problemasConSeveridad.length) / (problemas.length * 10);
 
-      // Calcular días para esta severidad
+      // Calcular horas para esta severidad
       const kloc_severity = Math.max(locAFectadasPorSeveridad / 1000, 0.1);
-      const días = kloc_severity * tasaCAST * multiplicador;
+      const horas = kloc_severity * horasPorKLOC * multiplicador;
 
-      díasTotal += días;
+      horasTotal += horas;
     }
   }
 
-  return díasTotal;
+  // Convertir horas a días (8 horas por día)
+  return horasTotal / 8;
 }
 
 /**
@@ -307,17 +290,6 @@ export function estimarLOCAfectadas(
 }
 
 /**
- * Obtiene la tarifa horaria aplicada según la región configurada
- *
- * @param config Configuración con tarifas regionales
- * @returns Tarifa media aplicada (USD o EUR/hora)
- */
-export function obtenerTarifaAplicada(config: ConfigDEDeudaTécnica): number {
-  const tarifas = config.tarifas[config.región];
-  return tarifas.medio;
-}
-
-/**
  * Calcula costo por severidad de problema
  *
  * Distribuye el costo total proporcionalmente entre severidades
@@ -325,14 +297,14 @@ export function obtenerTarifaAplicada(config: ConfigDEDeudaTécnica): number {
  *
  * @param problemas Lista de problemas
  * @param sloc Total de SLOC
- * @param config Configuración
+ * @param config Configuración completa
  * @param tarifaAplicada Tarifa horaria
  * @returns Objeto con costo por severidad
  */
 function calcularCostoPorSeveridad(
   problemas: ProblemaDeDeudaTécnica[],
   sloc: number,
-  config: ConfigDEDeudaTécnica,
+  config: ConfigDEValoración,
   tarifaAplicada: number
 ): {
   crítica: number;
@@ -340,7 +312,8 @@ function calcularCostoPorSeveridad(
   media: number;
   baja: number;
 } {
-  const tasaCAST = config.tasaCAST.medio;
+  const horasPorKLOC = config.technicalDebtRates!.horasPorKLOC.medio;
+  const severityWeights = config.technicalDebtRates!.severityWeights;
   const kloc = sloc / 1000;
 
   const resultado = {
@@ -361,11 +334,12 @@ function calcularCostoPorSeveridad(
     const problemasConSeveridad = problemas.filter((p) => p.severidad === severidad);
 
     if (problemasConSeveridad.length > 0) {
-      const multiplicador = config.multiplicadores[severidad];
+      const severidadKey = severidad === 'crítica' ? 'critica' : severidad;
+      const multiplicador = severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] || (severidad === 'baja' ? 0.2 : 1.0);
       const locAFectadas =
         (kloc * 1000 * problemasConSeveridad.length) / (problemas.length * 10);
-      const días = (locAFectadas / 1000) * tasaCAST * multiplicador;
-      const costo = convertirDíasACosto(días, tarifaAplicada);
+      const horas = (locAFectadas / 1000) * horasPorKLOC * multiplicador;
+      const costo = horas * tarifaAplicada;
 
       resultado[severidad] = costo;
     }
@@ -379,20 +353,21 @@ function calcularCostoPorSeveridad(
  *
  * @param problemas Lista de problemas
  * @param sloc Total de SLOC
- * @param config Configuración
+ * @param config Configuración completa
  * @returns Objeto con días por severidad
  */
 function calcularDíasPorSeveridad(
   problemas: ProblemaDeDeudaTécnica[],
   sloc: number,
-  config: ConfigDEDeudaTécnica
+  config: ConfigDEValoración
 ): {
   crítica: number;
   alta: number;
   media: number;
   baja: number;
 } {
-  const tasaCAST = config.tasaCAST.medio;
+  const horasPorKLOC = config.technicalDebtRates!.horasPorKLOC.medio;
+  const severityWeights = config.technicalDebtRates!.severityWeights;
   const kloc = sloc / 1000;
 
   const resultado = {
@@ -413,10 +388,12 @@ function calcularDíasPorSeveridad(
     const problemasConSeveridad = problemas.filter((p) => p.severidad === severidad);
 
     if (problemasConSeveridad.length > 0) {
-      const multiplicador = config.multiplicadores[severidad];
+      const severidadKey = severidad === 'crítica' ? 'critica' : severidad;
+      const multiplicador = severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] || (severidad === 'baja' ? 0.2 : 1.0);
       const locAFectadas =
         (kloc * 1000 * problemasConSeveridad.length) / (problemas.length * 10);
-      const días = (locAFectadas / 1000) * tasaCAST * multiplicador;
+      const horas = (locAFectadas / 1000) * horasPorKLOC * multiplicador;
+      const días = horas / 8;
 
       resultado[severidad] = días;
     }
@@ -432,6 +409,7 @@ function calcularDíasPorSeveridad(
  * @param locAfectadas LOC estimadas afectadas
  * @param días Días totales de remediación
  * @param config Configuración aplicada
+ * @param región Región de tarifas
  * @param tarifaAplicada Tarifa horaria aplicada
  * @returns Cadena de justificación
  */
@@ -439,14 +417,16 @@ function construirJustificación(
   estadísticas: any,
   locAfectadas: number,
   días: number,
-  config: ConfigDEDeudaTécnica,
+  config: ConfigDEValoración,
+  región: string,
   tarifaAplicada: number
 ): string {
+  const horasPorKLOC = config.technicalDebtRates!.horasPorKLOC.medio;
   return (
     `Análisis de deuda técnica CAST: ${estadísticas.total} problemas detectados ` +
     `(${estadísticas.crítica} crítica, ${estadísticas.alta} alta, ${estadísticas.media} media, ${estadísticas.baja} baja). ` +
     `Se estiman ${locAfectadas.toFixed(0)} LOC afectadas (~${((locAfectadas / 1000) * 100).toFixed(1)}% del total). ` +
-    `Remediación estimada: ${días.toFixed(1)} días a tarifa ${config.región} $${tarifaAplicada.toFixed(2)}/hora, ` +
-    `usando tasa CAST ${config.tasaCAST.medio} días/KLOC con multiplicadores de severidad.`
+    `Remediación estimada: ${días.toFixed(1)} días a tarifa ${región} $${tarifaAplicada.toFixed(2)}/hora, ` +
+    `usando tasa CAST ${horasPorKLOC} horas/KLOC con multiplicadores de severidad.`
   );
 }
