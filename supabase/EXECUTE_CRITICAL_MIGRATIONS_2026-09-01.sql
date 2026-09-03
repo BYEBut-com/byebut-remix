@@ -57,22 +57,22 @@ BEGIN
     ) INTO v_audit_log_exists;
     
     IF NOT v_devices_unified_exists THEN
-        RAISE EXCEPTION '❌ TABLA devices_unified NO EXISTE. Ejecutar migraciones anteriores primero.';
+        RAISE EXCEPTION 'ERROR: TABLA devices_unified NO EXISTE. Ejecutar migraciones anteriores primero.';
     END IF;
     
     IF NOT v_verification_codes_exists THEN
-        RAISE NOTICE '⚠️ TABLA verification_codes NO EXISTE. Se omitirá migración de FK.';
+        RAISE NOTICE 'WARNING: TABLA verification_codes NO EXISTE. Se omitirá migración de FK.';
     END IF;
     
     IF NOT v_dpa_providers_exists THEN
-        RAISE NOTICE '⚠️ TABLA dpa_providers NO EXISTE. Se omitirá migración de DPA audit.';
+        RAISE NOTICE 'WARNING: TABLA dpa_providers NO EXISTE. Se omitirá migración de DPA audit.';
     END IF;
     
     IF NOT v_audit_log_exists THEN
-        RAISE EXCEPTION '❌ TABLA audit_log NO EXISTE. Ejecutar migraciones anteriores primero.';
+        RAISE EXCEPTION 'ERROR: TABLA audit_log NO EXISTE. Ejecutar migraciones anteriores primero.';
     END IF;
     
-    RAISE NOTICE '✅ Verificación de tablas completada';
+    RAISE NOTICE 'SUCCESS: Verificación de tablas completada';
 END $$;
 
 -- ============================================================================
@@ -115,9 +115,9 @@ BEGIN
             ALTER TABLE verification_codes
             DROP CONSTRAINT verification_codes_device_id_fkey;
             
-            RAISE NOTICE '✅ Constraint antiguo eliminado';
+            RAISE NOTICE 'SUCCESS: Constraint antiguo eliminado';
         ELSE
-            RAISE NOTICE '⚠️ Constraint antiguo no encontrado (puede ser primera ejecución)';
+            RAISE NOTICE 'WARNING: Constraint antiguo no encontrado (puede ser primera ejecución)';
         END IF;
         
         -- Add new foreign key constraint referencing devices_unified
@@ -132,9 +132,9 @@ BEGIN
             'Verification codes for parental consent (GDPR Art. 8) and account recovery. '
             'FK fixed to reference devices_unified (2026-09-01)';
         
-        RAISE NOTICE '✅ MIGRACIÓN 1 COMPLETADA: verification_codes FK actualizado';
+        RAISE NOTICE 'SUCCESS: MIGRACIÓN 1 COMPLETADA: verification_codes FK actualizado';
     ELSE
-        RAISE NOTICE '⚠️ MIGRACIÓN 1 OMITIDA: tabla verification_codes no existe';
+        RAISE NOTICE 'WARNING: MIGRACIÓN 1 OMITIDA: tabla verification_codes no existe';
     END IF;
 END $$;
 
@@ -169,7 +169,7 @@ BEGIN
         DROP TRIGGER IF EXISTS audit_dpa_changes ON dpa_providers;
         DROP FUNCTION IF EXISTS audit_dpa_status_changes();
         
-        RAISE NOTICE '✅ Trigger y función antiguos eliminados';
+        RAISE NOTICE 'SUCCESS: Trigger y función antiguos eliminados';
         
         -- Create the FIXED audit trigger function
         CREATE OR REPLACE FUNCTION audit_dpa_status_changes()
@@ -225,9 +225,9 @@ BEGIN
             'Compatible con schema de audit_log consolidado (20260802000002). '
             'Usado para compliance GDPR Art. 28.';
         
-        RAISE NOTICE '✅ MIGRACIÓN 2 COMPLETADA: DPA Audit Trigger corregido';
+        RAISE NOTICE 'SUCCESS: MIGRACIÓN 2 COMPLETADA: DPA Audit Trigger corregido';
     ELSE
-        RAISE NOTICE '⚠️ MIGRACIÓN 2 OMITIDA: tabla dpa_providers no existe';
+        RAISE NOTICE 'WARNING: MIGRACIÓN 2 OMITIDA: tabla dpa_providers no existe';
     END IF;
 END $$;
 
@@ -254,9 +254,9 @@ BEGIN
     ) INTO v_constraint_exists;
     
     IF v_constraint_exists THEN
-        RAISE NOTICE '✅ verification_codes FK constraint existe y apunta a devices_unified';
+        RAISE NOTICE 'SUCCESS: verification_codes FK constraint existe y apunta a devices_unified';
     ELSE
-        RAISE NOTICE '⚠️ verification_codes FK constraint no encontrado (tabla puede no existir)';
+        RAISE NOTICE 'WARNING: verification_codes FK constraint no encontrado (tabla puede no existir)';
     END IF;
 END $$;
 
@@ -277,9 +277,9 @@ BEGIN
     ) INTO v_trigger_exists;
     
     IF v_function_exists AND v_trigger_exists THEN
-        RAISE NOTICE '✅ DPA audit trigger y función existen y están activos';
+        RAISE NOTICE 'SUCCESS: DPA audit trigger y función existen y están activos';
     ELSE
-        RAISE NOTICE '⚠️ DPA audit trigger/función no encontrados (tabla dpa_providers puede no existir)';
+        RAISE NOTICE 'WARNING: DPA audit trigger/función no encontrados (tabla dpa_providers puede no existir)';
     END IF;
 END $$;
 
@@ -293,7 +293,7 @@ BEGIN
     RAISE NOTICE 'RESUMEN DE MIGRACIONES';
     RAISE NOTICE '============================================';
     RAISE NOTICE '';
-    RAISE NOTICE '✅ Migraciones críticas ejecutadas exitosamente';
+    RAISE NOTICE 'SUCCESS: Migraciones críticas ejecutadas exitosamente';
     RAISE NOTICE '';
     RAISE NOTICE 'Migraciones aplicadas:';
     RAISE NOTICE '  1. verification_codes FK → devices_unified';
@@ -315,7 +315,7 @@ BEGIN
     RAISE NOTICE '-- Ver constraints de verification_codes:';
     RAISE NOTICE 'SELECT * FROM information_schema.table_constraints WHERE table_name = ''verification_codes'';';
     RAISE NOTICE '';
-    RAISE NOTICE '¡Migraciones completadas! 🚀';
+    RAISE NOTICE '¡Migraciones completadas!';
 END $$;
 
 COMMIT;
@@ -323,6 +323,6 @@ COMMIT;
 -- ============================================================================
 -- FIN DEL SCRIPT
 -- ============================================================================
--- Si todo salió bien, deberías ver mensajes con ✅
+-- Si todo salió bien, deberías ver mensajes con SUCCESS
 -- Si hay errores, el script hará ROLLBACK automáticamente
 -- ============================================================================

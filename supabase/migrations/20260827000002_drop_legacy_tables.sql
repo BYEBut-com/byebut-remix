@@ -8,11 +8,31 @@
 BEGIN;
 
 -- ============================================================================
--- 1. Drop Legacy Physical Tables
+-- 1. Preserve Foreign Keys Before Dropping Tables
 -- ============================================================================
-DROP TABLE IF EXISTS public.devices CASCADE;
-DROP TABLE IF EXISTS public.child_devices CASCADE;
-DROP TABLE IF EXISTS public.smart_tv_devices CASCADE;
+-- Before dropping devices table, we need to temporarily drop any FKs that reference it
+-- We'll recreate them after creating the views
+
+-- Drop FK from verification_codes if it exists
+ALTER TABLE IF EXISTS public.verification_codes
+DROP CONSTRAINT IF EXISTS verification_codes_device_id_fkey;
+
+-- Drop other potential FKs to devices table
+ALTER TABLE IF EXISTS public.device_commands
+DROP CONSTRAINT IF EXISTS device_commands_device_id_fkey;
+
+ALTER TABLE IF EXISTS public.deletion_requests
+DROP CONSTRAINT IF EXISTS deletion_requests_device_id_fkey;
+
+ALTER TABLE IF EXISTS public.malware_scan_logs
+DROP CONSTRAINT IF EXISTS malware_scan_logs_device_id_fkey;
+
+-- ============================================================================
+-- 2. Drop Legacy Physical Tables (now safe without CASCADE)
+-- ============================================================================
+DROP TABLE IF EXISTS public.devices;
+DROP TABLE IF EXISTS public.child_devices;
+DROP TABLE IF EXISTS public.smart_tv_devices;
 
 -- ============================================================================
 -- 2. Create PostgreSQL Compatibility Views over devices_unified
@@ -119,3 +139,15 @@ GRANT EXECUTE ON FUNCTION public.verify_legacy_tables_dropped() TO authenticated
 -- Commit
 -- ============================================================================
 COMMIT;
+
+-- ============================================================================
+-- NOTE: Foreign Key Restoration
+-- ============================================================================
+-- Foreign keys that referenced devices(id) have been dropped above.
+-- These must be recreated to point to devices_unified(id) in a separate migration:
+-- - verification_codes.device_id_fkey
+-- - device_commands.device_id_fkey (if exists)
+-- - deletion_requests.device_id_fkey (if exists)
+-- - malware_scan_logs.device_id_fkey (if exists)
+--
+-- See: 20260901000001_fix_verification_codes_fk.sql for FK restoration
