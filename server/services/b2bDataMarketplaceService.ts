@@ -239,11 +239,11 @@ export async function validateB2BAccess(
     if (err instanceof z.ZodError) {
       logger.error('[B2BMarketplace] validateB2BAccess validation error', {
         partnerId,
-        errors: err.errors,
+        errors: err.issues,
       });
       return {
         isValid: false,
-        reason: `Validation error: ${err.errors[0].message}`,
+        reason: `Validation error: ${err.issues[0].message}`,
       };
     }
 
@@ -364,9 +364,9 @@ export async function recordDataAccess(
     if (err instanceof z.ZodError) {
       logger.error('[B2BMarketplace] recordDataAccess validation error', {
         partnerId,
-        errors: err.errors,
+        errors: err.issues,
       });
-      throw new Error(`Validation error: ${err.errors[0].message}`);
+      throw new Error(`Validation error: ${err.issues[0].message}`);
     }
 
     if (err instanceof Error) {
@@ -444,9 +444,9 @@ export function calculatePackagePrice(
     if (err instanceof z.ZodError) {
       logger.error('[B2BMarketplace] calculatePackagePrice validation error', {
         packageType: dataPackageType,
-        errors: err.errors,
+        errors: err.issues,
       });
-      throw new Error(`Validation error: ${err.errors[0].message}`);
+      throw new Error(`Validation error: ${err.issues[0].message}`);
     }
 
     if (err instanceof Error) {

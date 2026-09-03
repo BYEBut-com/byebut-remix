@@ -218,7 +218,7 @@ export class CacheService {
       try {
         const data = await this.redisClient.get(key);
         
-        if (data) {
+        if (typeof data === 'string' && data) {
           this.metrics.redis_hits++;
           const entry = JSON.parse(data) as CacheEntry<T>;
           console.log(`[CacheService] ✅ Redis HIT: ${key}`);

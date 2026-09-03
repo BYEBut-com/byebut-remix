@@ -18,12 +18,15 @@ import { logger } from '../services/logger';
 export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
-    email?: string;
+    email: string;
+    role?: string;
     metadata?: Record<string, any>;
   };
   jwt?: string;
   accountId?: string;
 }
+
+
 
 // ============================================
 // SUPABASE ADMIN CLIENT (Server-side)
@@ -63,15 +66,16 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRole, {
  * Sets req.jwt if valid, otherwise returns 401
  */
 export function extractJWT() {
-  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       logger.debug('Missing or malformed Authorization header');
-      return res.status(401).json({
+      res.status(401).json({
         error: 'Unauthorized',
         message: 'Missing or invalid JWT',
       });
+      return;
     }
 
     const token = authHeader.substring(7); // Remove "Bearer " prefix
@@ -99,13 +103,14 @@ export function extractJWT() {
  * });
  */
 export function authenticateUser() {
-  return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  return async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
     if (!req.jwt) {
       logger.warn('No JWT found in request');
-      return res.status(401).json({
+      res.status(401).json({
         error: 'Unauthorized',
         message: 'Missing JWT token',
       });
+      return;
     }
 
     try {
@@ -115,27 +120,29 @@ export function authenticateUser() {
       } = await supabaseAdmin.auth.getUser(req.jwt);
 
       if (error || !user) {
-        logger.warn('Invalid JWT token:', error?.message);
-        return res.status(401).json({
+        logger.warn('Invalid JWT token:', { message: error?.message });
+        res.status(401).json({
           error: 'Unauthorized',
           message: 'Invalid or expired JWT',
         });
+        return;
       }
 
       req.user = {
         id: user.id,
-        email: user.email,
+        email: user.email || '',
         metadata: user.user_metadata,
       };
 
       logger.debug(`✓ User authenticated: ${user.id}`);
       next();
     } catch (error) {
-      logger.error('JWT verification failed:', error);
-      return res.status(401).json({
+      logger.error('JWT verification failed:', { error: String(error) });
+      res.status(401).json({
         error: 'Unauthorized',
         message: 'Authentication failed',
       });
+      return;
     }
   };
 }
@@ -370,6 +377,60 @@ export async function hasAnyAccountRole(
     return false;
   }
 }
+
+// ============================================
+// CONVENIENCE EXPORTS (for legacy imports)
+// ============================================
+
+// Combined middleware for most common case
+export const requireAuth = [extractJWT(), authenticateUser()];
+
+// Auth with admin requirement (checks user_metadata.role === 'admin')
+export const requireAdmin = [
+  extractJWT(),
+  authenticateUser(),
+  (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const role = req.user.metadata?.role || req.user.role;
+    if (role !== 'admin') {
+      logger.warn(`User ${req.user.id} attempted admin-only route`);
+      return res.status(403).json({ 
+        error: 'Forbidden', 
+        message: 'Admin access required' 
+      });
+    }
+    next();
+  }
+];
+
+// Optional auth (doesn't fail if no JWT)
+export const optionalAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+  
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    // No auth header, continue without user
+    return next();
+  }
+
+  const token = authHeader.substring(7);
+  req.jwt = token;
+
+  // Try to authenticate, but don't fail if invalid
+  supabaseAdmin.auth.getUser(token)
+    .then(({ data: { user }, error }) => {
+      if (user && !error) {
+        req.user = {
+          id: user.id,
+          email: user.email || '',
+          metadata: user.user_metadata,
+        };
+      }
+      next();
+    })
+    .catch(() => next()); // Silently continue on error
+};
 
 // ============================================
 // EXPORT

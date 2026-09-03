@@ -9,8 +9,8 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import type { Database } from '../types/database';
-import { logger } from './logger';
+import type { Database } from '../types/database.js';
+import { logger } from '../services/logger.js';
 
 // ============================================
 // CONFIGURATION
@@ -38,8 +38,8 @@ if (!supabaseUrl || !supabaseServiceRole) {
  * - NEVER use for user-facing API endpoints without validation
  */
 export const supabaseAdmin = createClient<Database>(
-  supabaseUrl,
-  supabaseServiceRole,
+  supabaseUrl!,
+  supabaseServiceRole!,
   {
     auth: {
       autoRefreshToken: false,
@@ -71,7 +71,7 @@ export const supabaseAdmin = createClient<Database>(
  *   .eq('owner_id', userId);  // RLS automatically filters
  */
 export function createUserClient(userJWT: string) {
-  return createClient<Database>(supabaseUrl, supabaseServiceRole, {
+  return createClient<Database>(supabaseUrl!, supabaseServiceRole!, {
     global: {
       headers: {
         Authorization: `Bearer ${userJWT}`,
@@ -92,33 +92,33 @@ export function createUserClient(userJWT: string) {
 /**
  * Execute query and handle errors consistently
  * 
- * @param query - Query promise
+ * @param queryBuilder - Query builder (will be converted to promise)
  * @param context - Context for logging
  * 
  * @returns Resolved data or throws error
  * 
  * @example
- * const { data } = await executeQuery(
+ * const data = await executeQuery(
  *   supabaseAdmin.from('accounts').select(),
  *   'fetch accounts'
  * );
  */
 export async function executeQuery<T>(
-  query: Promise<any>,
+  queryBuilder: PromiseLike<any>,
   context: string
 ): Promise<T> {
   try {
-    const { data, error } = await query;
+    const { data, error } = await queryBuilder;
 
     if (error) {
-      logger.error(`Query failed (${context}):`, String(error));
+      logger.error(`Query failed (${context}):`, { error: String(error) });
       throw new Error(`Database error: ${error.message}`);
     }
 
     logger.debug(`✓ Query succeeded (${context})`);
     return data;
   } catch (err) {
-    logger.error(`Query exception (${context}):`, String(err));
+    logger.error(`Query exception (${context}):`, { error: String(err) });
     throw err;
   }
 }
@@ -244,14 +244,14 @@ export async function testConnection(): Promise<boolean> {
       .limit(1);
 
     if (error) {
-      logger.error('Supabase connection test failed:', String(error));
+      logger.error('Supabase connection test failed:', { error: String(error) });
       return false;
     }
 
     logger.info('✅ Supabase connection successful');
     return true;
   } catch (error) {
-    logger.error('Supabase connection test exception:', String(error));
+    logger.error('Supabase connection test exception:', { error: String(error) });
     return false;
   }
 }

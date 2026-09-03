@@ -29,16 +29,11 @@ import { Request } from 'express';
 
 // Create Redis client if REDIS_URL is configured
 let redisClient: any = null;
-let redisStore: any = null;
+let store: any = undefined;
 
-async function initializeRedisStore() {
-  const redisUrl = process.env.REDIS_URL;
-  
-  if (!redisUrl) {
-    console.log('[RateLimit] REDIS_URL not configured. Using in-memory store for rate limiting.');
-    return null;
-  }
+const redisUrl = process.env.REDIS_URL;
 
+if (redisUrl) {
   try {
     console.log('[RateLimit] Initializing Redis connection from REDIS_URL...');
     
@@ -56,7 +51,6 @@ async function initializeRedisStore() {
       },
     });
 
-    // Handle Redis connection events
     redisClient.on('error', (err: Error) => {
       console.error('[RateLimit] Redis connection error:', err.message);
     });
@@ -65,29 +59,27 @@ async function initializeRedisStore() {
       console.log('[RateLimit] ✅ Redis connected successfully');
     });
 
-    // Connect to Redis
-    await redisClient.connect();
+    // Connect to Redis in the background (non-blocking)
+    redisClient.connect().catch((err: any) => {
+      console.warn('[RateLimit] Redis background connection failed, falling back to in-memory store:', err.message);
+    });
 
     // Create RedisStore for rate-limit-redis
-    redisStore = new RedisStore({
+    store = new RedisStore({
       sendCommand: (...args: string[]) => (redisClient as any).sendCommand(args),
       prefix: 'rl:', // Rate limit key prefix
     });
 
     console.log('[RateLimit] ✅ RedisStore initialized successfully (distributed rate limiting enabled)');
-    return redisStore;
   } catch (err) {
     console.error('[RateLimit] Failed to initialize Redis:', err instanceof Error ? err.message : err);
     console.warn('[RateLimit] Falling back to in-memory store. This is NOT suitable for production clusters.');
     redisClient = null;
-    return null;
+    store = undefined;
   }
+} else {
+  console.log('[RateLimit] REDIS_URL not configured. Using in-memory store for rate limiting.');
 }
-
-// Initialize Redis store on module load
-const redisStorePromise = initializeRedisStore();
-
-const store = await redisStorePromise;
 
 /**
  * Strict Rate Limiter for Authentication endpoints (/api/auth/*)

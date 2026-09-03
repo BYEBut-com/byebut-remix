@@ -136,9 +136,9 @@ export async function getIdentificationTypes(): Promise<IdentificationType[]> {
       return getFallbackIdentificationTypes();
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as IdentificationType[];
     return data;
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('[Validation] Error fetching identification types:', error);
     return getFallbackIdentificationTypes();
   }

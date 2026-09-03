@@ -528,3 +528,20 @@ async function startServer() {
 startServer();
 
 export default app;
+
+
+// ==============================================
+// TIMELINE HEALTH ENDPOINTS
+// ==============================================
+import { timelineHealthCheck, livenessProbe, readinessProbe, metricsEndpoint } from './routes/timeline-health.js';
+
+// Public health endpoints (no authentication required)
+app.get('/health', healthCheck); // Existing simple health check
+app.get('/health/timeline', timelineHealthCheck); // Extended timeline health check
+app.get('/health/liveness', livenessProbe); // Liveness probe for Kubernetes/Railway
+app.get('/health/readiness', readinessProbe); // Readiness probe for load balancers
+app.get('/metrics', metricsEndpoint); // Prometheus metrics endpoint
+
+// Health endpoints with version prefix
+app.get('/api/v1/health', healthCheck);
+app.get('/api/v1/health/timeline', timelineHealthCheck);
