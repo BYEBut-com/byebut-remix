@@ -182,8 +182,8 @@ function _calcularValorEmpresa(supuestos: Required<SupuestosDCF>): number {
  */
 export function calcularDCF(supuestos: SupuestosDCF): FlujoDeCajaDescontado {
   const supuestosCompletos: Required<SupuestosDCF> = {
-    años: 5,
-    múltiploSalida: 0,
+    años: supuestos.años || 5, // Default to 5 if not provided in config
+    múltiploSalida: supuestos.múltiploSalida || 0, // Default to 0 (Gordon Growth) if not provided
     ...supuestos,
   };
 

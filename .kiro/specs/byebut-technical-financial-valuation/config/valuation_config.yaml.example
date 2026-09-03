@@ -260,6 +260,19 @@ dcfAssumptions:
   
   # Target ARR after 12 months
   arrObjetivo12Meses: 120000    # $120K ARR target
+  
+  # EBITDA margin (fraction of revenue)
+  margenEbitda: 0.15            # 15% EBITDA margin
+  
+  # Terminal growth rate for Gordon Growth Model
+  tasaDeCrecimientoTerminal: 0.03  # 3% perpetual growth
+  
+  # Number of years for DCF projection
+  años: 5                       # Standard 5-year projection
+  
+  # Exit multiple (alternative to Gordon Growth)
+  # Set to 0 to use Gordon Growth Model
+  múltiploSalida: 0             # 0 = Gordon Growth, >0 = exit multiple
 
 # ----------------------------------------------------------------------------
 # SECTION 10: MARKET DATA & COMPARABLES

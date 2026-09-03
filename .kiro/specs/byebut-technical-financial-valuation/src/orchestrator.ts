@@ -178,16 +178,18 @@ export async function ejecutarValoración(
     // RCNLD: descuento deuda técnica + obsolescencia (20% por defecto)
     metodologías['RCNLD'] = Math.round(costoBase * 0.80);
 
-    // DCF — using config assumptions
+    // DCF — using config assumptions (now fully configurable via YAML)
     const dcfConfig = config.dcfAssumptions!;
     const supuestosDCF = {
       arrActual: dcfConfig.arrInicial,
       tasaDeCrecimientoAlta: dcfConfig.crecimientoDERevenue[0], // First year multiplier
       tasaDeCrecimientoBaja: dcfConfig.crecimientoDERevenue[dcfConfig.crecimientoDERevenue.length - 1], // Last year
-      margenEbitda: 0.15, // TODO: Add to config if needed
+      margenEbitda: dcfConfig.margenEbitda,
       capexComoFracciónDeIngresos: dcfConfig.capexRatio,
       wacc: config.rangoDeWACC!.latAm.medio,
-      tasaDeCrecimientoTerminal: 0.03, // TODO: Add to config if needed
+      tasaDeCrecimientoTerminal: dcfConfig.tasaDeCrecimientoTerminal,
+      años: dcfConfig.años,
+      múltiploSalida: dcfConfig.múltiploSalida,
     };
     const dcf = calcularDCF(supuestosDCF);
     metodologías['DCF'] = dcf.valorEmpresa;

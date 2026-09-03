@@ -186,6 +186,10 @@ const DCFAssumptionsSchema = z.object({
   crecimientoDERevenue: z.array(z.number()).length(5).default([2.0, 1.8, 1.5, 1.3, 1.2]).describe('Multiplicador de revenue por año (5 años)'),
   arrInicial: z.number().nonnegative('ARR inicial debe ser >= 0').default(0).describe('ARR inicial (USD)'),
   arrObjetivo12Meses: z.number().nonnegative('ARR objetivo debe ser >= 0').default(120000).describe('ARR objetivo a 12 meses (USD)'),
+  margenEbitda: z.number().min(0).max(1).default(0.15).describe('Margen EBITDA (0.15 = 15%)'),
+  tasaDeCrecimientoTerminal: z.number().min(0).max(0.1).default(0.03).describe('Tasa de crecimiento terminal para modelo Gordon (3%)'),
+  años: z.number().min(1).max(10).default(5).describe('Número de años para proyección DCF'),
+  múltiploSalida: z.number().min(0).max(20).default(0).describe('Múltiplo de salida (0 = usar Gordon Growth Model)'),
 }).describe('Supuestos para valoración DCF');
 
 /**
@@ -523,6 +527,10 @@ export function obtenerConfigPredeterminada(): ConfigDEValoración {
       crecimientoDERevenue: [2.0, 1.8, 1.5, 1.3, 1.2],
       arrInicial: 0,
       arrObjetivo12Meses: 120000,
+      margenEbitda: 0.15,
+      tasaDeCrecimientoTerminal: 0.03,
+      años: 5,
+      múltiploSalida: 0,
     },
     horasDEPersonMes: 152,
     datosDelMercado: {

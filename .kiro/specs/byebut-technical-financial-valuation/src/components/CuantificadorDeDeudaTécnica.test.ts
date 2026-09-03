@@ -20,33 +20,14 @@ import {
   calcularEstadísticasDeProblemas,
   estimarLOCAfectadas,
   obtenerTarifaAplicada,
-  ConfigDEDeudaTécnica,
 } from './CuantificadorDeDeudaTécnica';
+import { ConfigDEValoración, obtenerConfigPredeterminada } from '../config/schema';
 import type { ProblemaDeDeudaTécnica } from '../types/costs';
 
 /**
  * Configuración de prueba estándar
  */
-const configPrueba: ConfigDEDeudaTécnica = {
-  tasaCAST: {
-    bajo: 1.6,
-    medio: 1.85,
-    alto: 2.1,
-  },
-  multiplicadores: {
-    crítica: 1.5,
-    alta: 1.0,
-    media: 0.5,
-    baja: 0.2,
-  },
-  tarifas: {
-    latAm: { bajo: 45, medio: 57.5, alto: 70 },
-    us: { bajo: 120, medio: 150, alto: 180 },
-    eu: { bajo: 110, medio: 137.5, alto: 165 },
-  },
-  región: 'latAm',
-  horasDEPersonMes: 152,
-};
+const configPrueba: ConfigDEValoración = obtenerConfigPredeterminada();
 
 // ============================================================================
 // Generators para Property-Based Testing
@@ -518,7 +499,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba);
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
 
     expect(análisis.problemas).toEqual(problemas);
     expect(análisis.costo).toBeGreaterThan(0);
@@ -547,7 +528,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba);
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
 
     expect(análisis.estadísticas.crítica).toBe(1);
     expect(análisis.estadísticas.media).toBe(1);
@@ -566,7 +547,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba);
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
 
     expect(análisis.costoPorSeveridad.crítica).toBeGreaterThan(0);
     expect(análisis.costoPorSeveridad.alta).toBe(0); // Sin problemas alta
@@ -586,7 +567,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba);
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
 
     expect(análisis.justificación).toContain('1 problemas detectados');
     expect(análisis.justificación).toContain('latAm');
