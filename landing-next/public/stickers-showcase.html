@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByeBut • Prototipo de Stickers con QR Inteligente (Listo para Imprenta)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070d18;
+      --card-bg: rgba(15, 23, 42, 0.75);
+      --card-border: rgba(30, 41, 59, 0.9);
+      --brand-teal: #1b859d;
+      --brand-teal-light: #38bdf8;
+      --brand-orange: #ff8a00;
+      --accent-green: #00e599;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(27, 133, 157, 0.15) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(255, 138, 0, 0.12) 0px, transparent 50%);
+      background-attachment: fixed;
+    }
+
+    header {
+      padding: 24px 32px;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(12px);
+      background: rgba(7, 13, 24, 0.85);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .brand-logo svg {
+      width: 38px;
+      height: 38px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .brand-tagline {
+      font-size: 11px;
+      color: var(--brand-teal-light);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn {
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+      border: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--brand-teal), #13697d);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(27, 133, 157, 0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(27, 133, 157, 0.5);
+    }
+
+    .btn-outline {
+      background: rgba(30, 41, 59, 0.6);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-outline:hover {
+      background: rgba(51, 65, 85, 0.8);
+      border-color: var(--brand-teal);
+    }
+
+    main {
+      flex: 1;
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 40px 24px;
+      width: 100%;
+    }
+
+    .hero-banner {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: rgba(27, 133, 157, 0.15);
+      border: 1px solid rgba(27, 133, 157, 0.4);
+      color: var(--brand-teal-light);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .hero-title {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: -1px;
+      margin-bottom: 12px;
+      background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 16px;
+      color: var(--text-muted);
+      max-width: 680px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Tabs Navigation */
+    .tabs-nav {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 36px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 12px 22px;
+      border-radius: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      background: rgba(30, 41, 59, 0.9);
+      color: #fff;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(27, 133, 157, 0.25), rgba(255, 138, 0, 0.15));
+      border-color: var(--brand-teal);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Content Cards */
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .tab-content.active {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .preview-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 32px;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .sticker-stage {
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1/1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin-bottom: 24px;
+      background: radial-gradient(circle, rgba(255,255,255,0.03) 0%, transparent 70%);
+    }
+
+    .sticker-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 15px 25px rgba(0,0,0,0.5));
+      transition: transform 0.3s ease;
+    }
+
+    .sticker-img:hover {
+      transform: scale(1.03);
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      justify-content: center;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .details-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .item-header h2 {
+      font-size: 26px;
+      font-weight: 900;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .item-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .badge-gamer { background: rgba(0, 229, 153, 0.15); color: #00e599; border: 1px solid rgba(0, 229, 153, 0.4); }
+    .badge-pacto { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .badge-kit { background: rgba(27, 133, 157, 0.15); color: var(--brand-teal-light); border: 1px solid rgba(27, 133, 157, 0.4); }
+    .badge-espacio { background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.4); }
+
+    .micro-copy-box {
+      background: rgba(10, 17, 30, 0.85);
+      border: 1px solid rgba(30, 41, 59, 0.8);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    .micro-copy-box h4 {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .micro-copy-item {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #e2e8f0;
+      margin-bottom: 8px;
+    }
+
+    .micro-copy-item strong {
+      color: var(--brand-orange);
+    }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .spec-pill {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(30, 41, 59, 0.7);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .spec-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .spec-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .qr-tester-box {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px dashed var(--brand-teal);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .qr-tester-icon {
+      font-size: 28px;
+    }
+
+    .qr-tester-info {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .qr-tester-info strong {
+      color: var(--brand-teal-light);
+    }
+
+    /* Planchas layout */
+    .sheet-full-view {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .sheet-img-wrap {
+      max-width: 680px;
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    }
+
+    .sheet-img-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+    }
+
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 24px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 60px;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <a href="#" class="brand-logo">
+      <svg viewBox="0 0 50 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="50" height="50" rx="12" fill="#1b859d" />
+        <path d="M 15 11 H 27.5 C 32.25 11 35.5 13.25 35.5 16.75 C 35.5 18.9 34.1 20.6 32 21.4 C 34.75 22.25 36.5 24.4 36.5 27.25 C 36.5 31.25 32.75 33.5 27.5 33.5 H 15 Z M 20.5 15.5 V 20 H 26.75 C 28.25 20 29.5 19.1 29.5 17.75 C 29.5 16.4 28.25 15.5 26.75 15.5 Z M 20.5 24 V 29 H 27.25 C 29 29 30.5 28 30.5 26.5 C 30.5 25 29 24 27.25 24 Z" fill="#FFFFFF" />
+        <path d="M 10.5 30.75 C 13.25 22.75 21 16.5 33.25 10.25 L 29.75 14.75 L 37.5 9 L 34.25 17.25 L 31.5 13.25 C 20.75 18.5 14 24.25 10.5 30.75 Z" fill="#ff8a00" />
+      </svg>
+      <div>
+        <div class="brand-title">ByeBut</div>
+        <div class="brand-tagline">SMART QR STICKERS • SUITE 2026</div>
+      </div>
+    </a>
+    <div class="header-actions">
+      <a href="/docs/GUIA_IMPRENTA_STICKERS_QR.md" class="btn btn-outline" target="_blank">📄 Ficha de Imprenta</a>
+      <a href="/assets/stickers/plancha-produccion-a4.svg" download class="btn btn-primary">⬇️ Descargar Plancha A4</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-banner">
+      <div class="badge-pill">Colección Oficial de Stickers Físicos</div>
+      <h1 class="hero-title">Prototipo de Stickers con QR Inteligente</h1>
+      <p class="hero-subtitle">
+        Vectores puros a escala 1:1 listos para imprenta, con sangría de 3 mm, línea de corte técnica (magenta spot) y códigos QR ópticamente testeados para lectura instantánea.
+      </p>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-nav">
+      <button class="tab-btn active" onclick="switchTab('tab-gamer')">🎮 #1 Gamer Escolar</button>
+      <button class="tab-btn" onclick="switchTab('tab-pacto')">🛡️ #2 Pacto Dispositivo</button>
+      <button class="tab-btn" onclick="switchTab('tab-kit')">✨ #3 Kit Bienvenida</button>
+      <button class="tab-btn" onclick="switchTab('tab-espacio')">🏠 #4 Espacio Común</button>
+      <button class="tab-btn" onclick="switchTab('tab-a5')">📋 Plancha A5 (Kit)</button>
+      <button class="tab-btn" onclick="switchTab('tab-a4')">🏭 Plancha A4 (Producción)</button>
+    </div>
+
+    <!-- TAB 1: GAMER ESCOLAR -->
+    <div id="tab-gamer" class="tab-content active">
+      <div class="preview-card">
+        <div class="sticker-stage">
+          <img src="/assets/stickers/sticker-1-gamer-escolar.svg" alt="Sticker Gamer Escolar" class="sticker-img">
+        </div>
+        <div class="controls-row">
+          <a href="/assets/stickers/sticker-1-gamer-escolar.svg" download class="btn btn-primary">⬇️ Descargar SVG Vector</a>
+          <a href="/assets/stickers/sticker-1-gamer-escolar.png" download class="btn btn-outline">🖼️ PNG 300 DPI</a>
+        </div>
+      </div>
+
+      <div class="details-card">
+        <div class="item-header">
+          <span class="item-badge badge-gamer">Gamer Escolar / Viralidad Sana</span>
+          <h2>Modo Pro: Jugá más, scrolleá menos</h2>
+          <p style="color: var(--text-muted); font-size: 14px;">Diseñado para repartir a la salida de escuelas, pegar en termos, carpetas y laptops juveniles.</p>
+        </div>
+
+        <div class="micro-copy-box">
+          <h4>Micro-copy Rioplatense Definitivo</h4>
+          <div class="micro-copy-item"><strong>Pill Superior:</strong> ★ MODO PRO ACTIVADO ★</div>
+          <div class="micro-copy-item"><strong>Titular:</strong> JUGÁ MÁS, SCROLLEÁ MENOS 🚀</div>
+          <div class="micro-copy-item"><strong>Bajada:</strong> Tu tiempo vale oro.</div>
+          <div class="micro-copy-item"><strong>Callout QR:</strong> ¿Cuál es tu Rango? Escaneá con tu celu 👉 ¡Reto gamer interactivo!</div>
+          <div class="micro-copy-item"><strong>Footer:</strong> ByeBut • byebut.com/qr/gamer</div>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-pill">
+            <div class="spec-label">Dimensiones</div>
+            <div class="spec-value">60 x 60 mm (+3mm bleed)</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Destino QR</div>
+            <div class="spec-value">byebut.com/qr/gamer</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Troquel</div>
+            <div class="spec-value">Squircle (rx=10mm, Magenta #FF00FF)</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Sustrato</div>
+            <div class="spec-value">Vinilo Mate Waterproof</div>
+          </div>
+        </div>
+
+        <div class="qr-tester-box">
+          <div class="qr-tester-icon">📱</div>
+          <div class="qr-tester-info">
+            <strong>Probá el QR ahora:</strong> Abrí la cámara de tu celular y apuntale al sticker de la izquierda. Resuelve directamente a la experiencia interactiva de gamificación de ByeBut.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PACTO DISPOSITIVO -->
+    <div id="tab-pacto" class="tab-content">
+      <div class="preview-card">
+        <div class="sticker-stage">
+          <img src="/assets/stickers/sticker-2-pacto-dispositivo.svg" alt="Sticker Pacto Dispositivo" class="sticker-img">
+        </div>
+        <div class="controls-row">
+          <a href="/assets/stickers/sticker-2-pacto-dispositivo.svg" download class="btn btn-primary">⬇️ Descargar SVG Vector</a>
+          <a href="/assets/stickers/sticker-2-pacto-dispositivo.png" download class="btn btn-outline">🖼️ PNG 300 DPI</a>
+        </div>
+      </div>
+
+      <div class="details-card">
+        <div class="item-header">
+          <span class="item-badge badge-pacto">Dispositivo / Privacidad LocalFirst</span>
+          <h2>Pacto Digital Familiar 🤝</h2>
+          <p style="color: var(--text-muted); font-size: 14px;">Para la tapa de la laptop, tablet o celular del menor. Sello visible de soberanía y confianza.</p>
+        </div>
+
+        <div class="micro-copy-box">
+          <h4>Micro-copy Rioplatense Definitivo</h4>
+          <div class="micro-copy-item"><strong>Pill Superior:</strong> 🛡️ DISPOSITIVO PROTEGIDO</div>
+          <div class="micro-copy-item"><strong>Titular:</strong> PACTO DIGITAL FAMILIAR 🤝</div>
+          <div class="micro-copy-item"><strong>Bajada:</strong> 🔒 100% LocalFirst • Tus datos en tus manos. Sin rastreo en la nube.</div>
+          <div class="micro-copy-item"><strong>Callout QR:</strong> Acuerdos del Equipo: Escaneá para consultar 👉 Horarios y bienestar acordados</div>
+          <div class="micro-copy-item"><strong>Footer:</strong> ByeBut • byebut.com/qr/pacto</div>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-pill">
+            <div class="spec-label">Dimensiones</div>
+            <div class="spec-value">60 x 60 mm (+3mm bleed)</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Destino QR</div>
+            <div class="spec-value">byebut.com/qr/pacto</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Corte</div>
+            <div class="spec-value">Squircle Oficial ByeBut</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Seguridad</div>
+            <div class="spec-value">E2E Cifrado • Sin nube</div>
+          </div>
+        </div>
+
+        <div class="qr-tester-box">
+          <div class="qr-tester-icon">🤝</div>
+          <div class="qr-tester-info">
+            <strong>Función Inteligente:</strong> Al escanearlo, los padres y los hijos pueden consultar de mutuo acuerdo las horas habilitadas y las metas semanales cumplidas.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: KIT BIENVENIDA -->
+    <div id="tab-kit" class="tab-content">
+      <div class="preview-card">
+        <div class="sticker-stage">
+          <img src="/assets/stickers/sticker-3-onboarding-bienvenida.svg" alt="Sticker Kit Bienvenida" class="sticker-img">
+        </div>
+        <div class="controls-row">
+          <a href="/assets/stickers/sticker-3-onboarding-bienvenida.svg" download class="btn btn-primary">⬇️ Descargar SVG Vector</a>
+          <a href="/assets/stickers/sticker-3-onboarding-bienvenida.png" download class="btn btn-outline">🖼️ PNG 300 DPI</a>
+        </div>
+      </div>
+
+      <div class="details-card">
+        <div class="item-header">
+          <span class="item-badge badge-kit">Kit de Bienvenida / Packaging</span>
+          <h2>¡Hola Familia! Bienvenida Express</h2>
+          <p style="color: var(--text-muted); font-size: 14px;">Para pegar en la caja del router, sobre del kit o tarjeta de bienvenida inicial.</p>
+        </div>
+
+        <div class="micro-copy-box">
+          <h4>Micro-copy Rioplatense Definitivo</h4>
+          <div class="micro-copy-item"><strong>Pill Superior:</strong> ✨ KIT DE BIENVENIDA</div>
+          <div class="micro-copy-item"><strong>Titular:</strong> ¡HOLA FAMILIA! Tu bienestar digital empieza hoy</div>
+          <div class="micro-copy-item"><strong>3 Pasos Rápidos:</strong> 1. Escaneá el QR • 2. Vinculá en 30s • 3. ¡Listo! Familia cuidada</div>
+          <div class="micro-copy-item"><strong>Callout QR:</strong> Guía de Inicio Rápido: Escaneá para activar 👉</div>
+          <div class="micro-copy-item"><strong>Footer:</strong> ByeBut • Activación Express</div>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-pill">
+            <div class="spec-label">Dimensiones</div>
+            <div class="spec-value">60 x 60 mm (+3mm bleed)</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Destino QR</div>
+            <div class="spec-value">byebut.com/qr/bienvenida</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Objetivo</div>
+            <div class="spec-value">Reducir fricción de onboarding</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Tiempo Setup</div>
+            <div class="spec-value">30 segundos</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: ESPACIO COMPARTIDO -->
+    <div id="tab-espacio" class="tab-content">
+      <div class="preview-card">
+        <div class="sticker-stage">
+          <img src="/assets/stickers/sticker-4-espacio-comun.svg" alt="Sticker Espacio Compartido" class="sticker-img">
+        </div>
+        <div class="controls-row">
+          <a href="/assets/stickers/sticker-4-espacio-comun.svg" download class="btn btn-primary">⬇️ Descargar SVG Vector</a>
+          <a href="/assets/stickers/sticker-4-espacio-comun.png" download class="btn btn-outline">🖼️ PNG 300 DPI</a>
+        </div>
+      </div>
+
+      <div class="details-card">
+        <div class="item-header">
+          <span class="item-badge badge-espacio">Espacios Comunes / Smart TV & Consola</span>
+          <h2>Menos pantalla, más sobremesa 🏠</h2>
+          <p style="color: var(--text-muted); font-size: 14px;">Para colocar en el marco de la TV del living, consola o la mesa familiar de comedor.</p>
+        </div>
+
+        <div class="micro-copy-box">
+          <h4>Micro-copy Rioplatense Definitivo</h4>
+          <div class="micro-copy-item"><strong>Pill Superior:</strong> 🏠 ZONA DE CONVIVENCIA</div>
+          <div class="micro-copy-item"><strong>Titular:</strong> MENOS PANTALLA, MÁS SOBREMESA</div>
+          <div class="micro-copy-item"><strong>Bajada:</strong> ✨ Momento de desconexión. Acá charlamos, jugamos y nos miramos a los ojos.</div>
+          <div class="micro-copy-item"><strong>Callout QR:</strong> Desafío Familiar ⏱️: Escaneá para activar 👉 Cena o juegos sin pantallas</div>
+          <div class="micro-copy-item"><strong>Footer:</strong> ByeBut • byebut.com/qr/espacio-comun</div>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-pill">
+            <div class="spec-label">Dimensiones</div>
+            <div class="spec-value">60 x 60 mm (+3mm bleed)</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Destino QR</div>
+            <div class="spec-value">byebut.com/qr/espacio-comun</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Función</div>
+            <div class="spec-value">Timer de Sobremesa / Desafío familiar</div>
+          </div>
+          <div class="spec-pill">
+            <div class="spec-label">Estilo</div>
+            <div class="spec-value">Cálido hogareño nocturno</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: PLANCHA A5 -->
+    <div id="tab-a5" class="tab-content">
+      <div class="sheet-full-view">
+        <div class="sheet-img-wrap">
+          <img src="/assets/stickers/plancha-stickers-a5.svg" alt="Plancha A5 Colección Completa">
+        </div>
+        <div class="controls-row" style="margin-top: 24px;">
+          <a href="/assets/stickers/plancha-stickers-a5.svg" download class="btn btn-primary">⬇️ Descargar Plancha A5 Vectorial (SVG)</a>
+          <a href="/assets/stickers/plancha-stickers-a5.png" download class="btn btn-outline">🖼️ Plancha A5 (PNG 300 DPI)</a>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-top: 12px; text-align: center;">
+          Medida estándar A5: 148 x 210 mm (+3mm sangría = 154 x 216 mm). Incluye los 4 stickers con micro-troquel individual para despegar fácilmente.
+        </p>
+      </div>
+    </div>
+
+    <!-- TAB 6: PLANCHA A4 -->
+    <div id="tab-a4" class="tab-content">
+      <div class="sheet-full-view">
+        <div class="sheet-img-wrap">
+          <img src="/assets/stickers/plancha-produccion-a4.svg" alt="Plancha A4 Producción Masiva">
+        </div>
+        <div class="controls-row" style="margin-top: 24px;">
+          <a href="/assets/stickers/plancha-produccion-a4.svg" download class="btn btn-primary">⬇️ Descargar Plancha A4 para Imprenta (SVG)</a>
+          <a href="/assets/stickers/plancha-produccion-a4.png" download class="btn btn-outline">🖼️ Pliego A4 (PNG 300 DPI)</a>
+        </div>
+        <p style="color: var(--text-muted); font-size: 13px; margin-top: 12px; text-align: center;">
+          Pliego de Producción A4 (210 x 297 mm): Grilla de 12 unidades (3x de cada modelo), con barras de calibración de densidad CMYK y cruces de registro para el operario de imprenta.
+        </p>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    ByeBut Remix • Bienestar Digital & Privacidad LocalFirst • Hecho con orgullo en Uruguay
+  </footer>
+
+  <script>
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+      event.currentTarget.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+  </script>
+</body>
+</html>
