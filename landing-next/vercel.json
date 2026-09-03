@@ -1,5 +1,39 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": ".next",
-  "framework": "nextjs"
+  "version": 2,
+  "builds": [
+    {
+      "src": "package.json",
+      "use": "@vercel/next",
+      "config": {
+        "installCommand": "npm ci",
+        "buildCommand": "npm run build"
+      }
+    }
+  ],
+  "routes": [
+    {
+      "src": "/health",
+      "dest": "/api/health"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "/$1"
+    }
+  ],
+  "env": {
+    "NODE_ENV": "staging"
+  },
+  "build": {
+    "env": {
+      "NEXT_PUBLIC_API_URL": "https://byebut-backend-staging.up.railway.app",
+      "NEXT_PUBLIC_SUPABASE_URL": "https://byebut-staging.supabase.co",
+      "NEXT_PUBLIC_BASE_URL": "https://byebut-staging.vercel.app"
+    }
+  },
+  "regions": ["iad1"],
+  "public": false,
+  "github": {
+    "enabled": true,
+    "autoAlias": true
+  }
 }
