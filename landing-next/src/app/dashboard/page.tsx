@@ -4,15 +4,38 @@ import { useAuthStore } from '@/contexts/auth-store';
 import SimplifiedDashboard from '@/components/dashboard/SimplifiedDashboard';
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { useToastNotifications } from '@/hooks/useToastNotifications';
+import ToastNotification from '@/components/dashboard/dashboard/ToastNotification';
 
 export default function DashboardPage() {
   const { isAuthenticated, user } = useAuthStore();
   const [isMounted, setIsMounted] = useState(false);
   const t = useTranslations();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { toast, showToast, hideToast } = useToastNotifications();
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
+
+  // Handle payment status from Mercado Pago redirect
+  useEffect(() => {
+    if (!isMounted) return;
+
+    const paymentStatus = searchParams.get('payment_status');
+    
+    if (paymentStatus === 'success') {
+      showToast('¡Suscripción activada!', 'success');
+      // Clear query params from URL
+      router.replace('/dashboard');
+    } else if (paymentStatus === 'failure') {
+      showToast('El pago falló', 'error');
+      // Clear query params from URL
+      router.replace('/dashboard');
+    }
+  }, [isMounted, searchParams, showToast, router]);
 
   // Evitar renderizado durante SSR/build
   if (!isMounted) {
@@ -38,5 +61,16 @@ export default function DashboardPage() {
     );
   }
 
-  return <SimplifiedDashboard userName={user?.user_metadata?.displayName || user?.email || 'Usuario'} tenantId={user?.id} />;
+  return (
+    <>
+      <SimplifiedDashboard userName={user?.user_metadata?.displayName || user?.email || 'Usuario'} tenantId={user?.id} />
+      {toast && (
+        <ToastNotification
+          message={toast.message}
+          type={toast.type}
+          onClose={hideToast}
+        />
+      )}
+    </>
+  );
 }

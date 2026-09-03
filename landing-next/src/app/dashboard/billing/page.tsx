@@ -5,9 +5,81 @@ import { useAuthStore } from '@/contexts/auth-store';
 import { CreditCard, Check, AlertCircle, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui';
 import Link from 'next/link';
+import { useToast } from '@/hooks/use-toast';
 
 export default function BillingPage() {
-  const { isAuthenticated } = useAuthStore();
+  const { isAuthenticated, session } = useAuthStore();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+
+  const handleUpgrade = async () => {
+    setLoading(true);
+    try {
+      // Get authentication token from Supabase session
+      const accessToken = session?.access_token;
+
+      if (!accessToken) {
+        toast({
+          title: 'Error de autenticación',
+          description: 'Sesión expirada, ingresá nuevamente',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      // Call checkout API route
+      const response = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        // Handle error responses
+        if (response.status === 401) {
+          toast({
+            title: 'Sesión expirada',
+            description: 'Por favor ingresá nuevamente',
+            variant: 'destructive',
+          });
+        } else if (response.status >= 500) {
+          toast({
+            title: 'Error de conexión',
+            description: 'Intentá en unos minutos',
+            variant: 'destructive',
+          });
+        } else {
+          toast({
+            title: 'Error al procesar pago',
+            description: data.error || 'Contactá soporte',
+            variant: 'destructive',
+          });
+        }
+        setLoading(false);
+        return;
+      }
+
+      // Redirect to Mercado Pago hosted checkout
+      if (data.checkout_url) {
+        window.location.href = data.checkout_url;
+      } else {
+        throw new Error('No se recibió URL de checkout');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      toast({
+        title: 'Error de conexión',
+        description: 'Verificá tu conexión a internet',
+        variant: 'destructive',
+      });
+      setLoading(false);
+    }
+  };
 
   if (!isAuthenticated) {
     return (
@@ -119,8 +191,15 @@ export default function BillingPage() {
                   Plan actual
                 </Button>
               ) : (
-                <Button className="w-full" variant={plan.popular ? 'glow' : 'default'}>
-                  {plan.popular ? (
+                <Button 
+                  className="w-full" 
+                  variant={plan.popular ? 'glow' : 'default'}
+                  onClick={plan.popular ? handleUpgrade : undefined}
+                  disabled={loading}
+                >
+                  {loading && plan.popular ? (
+                    'Procesando...'
+                  ) : plan.popular ? (
                     <>
                       Actualizar a Premium
                       <ArrowRight className="w-4 h-4 ml-2" />
