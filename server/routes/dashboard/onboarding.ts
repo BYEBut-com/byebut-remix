@@ -376,7 +376,7 @@ router.post('/register', validate(RegisterDeviceSchema), async (req, res) => {
       .eq('id', session.id);
 
     if (updateError) {
-      logger.warn('Failed to mark session as completed (non-critical):', String(updateError));
+      logger.warn('Failed to mark session as completed (non-critical):', { error: String(updateError) });
     }
 
     // Invalidate caches

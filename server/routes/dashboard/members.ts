@@ -54,7 +54,7 @@ router.post(
       try {
         const { data: { users }, error: listError } = await supabaseAdmin.auth.admin.listUsers();
         if (!listError) {
-          authUser = users?.find((u) => u.email === email);
+          authUser = users?.find((u: any) => u.email === email);
         }
       } catch (err) {
         logger.debug(`Failed to list users for email lookup: ${err}`);

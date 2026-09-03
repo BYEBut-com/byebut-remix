@@ -11,7 +11,7 @@
  */
 
 import express, { Request, Response } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import {
   detectUpsellOpportunities,
@@ -31,7 +31,7 @@ const router = express.Router();
 router.get(
   '/opportunities',
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
       return res.status(401).json({
@@ -65,7 +65,7 @@ router.get(
 router.get(
   '/campaign/:campaignId',
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const { campaignId } = req.params;
     const userId = req.user?.id;
 
@@ -120,7 +120,7 @@ router.get(
 router.post(
   '/interaction',
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     const userId = req.user?.id;
     if (!userId) {
       return res.status(401).json({
@@ -169,9 +169,9 @@ router.post(
 router.get(
   '/campaigns',
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     // Check if user is admin
-    const isAdmin = req.user?.app_metadata?.role === 'admin';
+    const isAdmin = req.user?.metadata?.role === 'admin' || req.user?.role === 'admin';
     
     if (!isAdmin) {
       return res.status(403).json({
@@ -205,9 +205,9 @@ router.get(
 router.get(
   '/metrics/:campaignId',
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     // Check if user is admin
-    const isAdmin = req.user?.app_metadata?.role === 'admin';
+    const isAdmin = req.user?.metadata?.role === 'admin' || req.user?.role === 'admin';
     
     if (!isAdmin) {
       return res.status(403).json({

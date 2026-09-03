@@ -83,7 +83,9 @@ export async function createSubscriptionPlan(
           frequency_type: 'days' as const,
         },
       },
-      back_url: 'https://byebut.com/success', // Usar una URL válida para producción
+      // Redirect to dashboard with payment status query param
+      // Success/failure/pending status is determined by webhook handler
+      back_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
       status: 'active',
     };
 
@@ -157,7 +159,9 @@ export async function createFamilySubscription(params: {
           frequency_type: 'days' as const,
         },
       },
-      back_url: `${process.env.FRONTEND_URL || 'https://byebut.com'}/family/success`,
+      // Redirect to dashboard with payment status query param
+      // Success/failure/pending status is determined by webhook handler
+      back_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
       status: 'active',
     };
 
@@ -237,7 +241,9 @@ export async function createFamilySubscriptionWithCardToken(params: {
           frequency_type: 'days' as const,
         },
       },
-      back_url: `${process.env.FRONTEND_URL || 'https://byebut.com'}/family/success`,
+      // Redirect to dashboard with payment status query param
+      // Success/failure/pending status is determined by webhook handler
+      back_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
       status: 'authorized', // OBLIGATORIO para planes asociados
     };
 
@@ -310,7 +316,9 @@ export async function createSubscriptionWithCardToken(params: {
         transaction_amount: 100, // Se ajustará según el plan
         currency_id: 'USD',
       },
-      back_url: `${process.env.FRONTEND_URL || 'https://byebut.com'}/success`,
+      // Redirect to dashboard with payment status query param
+      // Success/failure/pending status is determined by webhook handler
+      back_url: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
       status: 'authorized', // OBLIGATORIO para pago autorizado
     };
 

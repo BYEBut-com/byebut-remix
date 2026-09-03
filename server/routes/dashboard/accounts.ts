@@ -102,7 +102,7 @@ router.post('/', validate(CreateAccountSchema), async (req, res) => {
       });
 
     if (layoutError) {
-      logger.warn('Default widget layout creation failed (non-critical):', String(layoutError));
+      logger.warn('Default widget layout creation failed (non-critical):', { error: String(layoutError) });
       // Don't fail if layout creation fails; it's not critical
     }
 

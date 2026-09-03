@@ -22,8 +22,11 @@ import {
 
 const router = express.Router();
 
-// Variable mutable para permitir inyección en tests
-let rustBridge = defaultRustBridge;
+// Permite inyección en tests sin evaluar defaultRustBridge al momento de importar el módulo
+let customRustBridge: any = null;
+function getRustBridge() {
+  return customRustBridge || defaultRustBridge;
+}
 
 // Allowed device types (mirrors Rust DeviceType enum)
 const DEVICE_TYPES = ['smartphone', 'tablet', 'laptop', 'desktop', 'smart_tv', 'server'] as const;
@@ -48,7 +51,7 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { screen_time_hours, device_type, energy_efficiency, carbon_intensity } = req.body;
 
-    const result = await rustBridge.calculateCO2({
+    const result = await getRustBridge().calculateCO2({
       screen_time_hours,
       device_type: device_type as DeviceType,
       energy_efficiency: energy_efficiency ?? 0.065,
@@ -108,7 +111,7 @@ router.post(
     // ── Rust sidecar call (fail-closed) ──────────────────────────────────────
     let co2Result;
     try {
-      co2Result = await rustBridge.calculateCO2({
+      co2Result = await getRustBridge().calculateCO2({
         screen_time_hours,
         device_type: device_type as DeviceType,
         energy_efficiency: energy_efficiency ?? 0.065,
@@ -162,7 +165,7 @@ router.post(
     // ── Swarm alert when CO2 threshold exceeded ───────────────────────────────
     if (co2Result.avoided_kg >= CO2_ALERT_THRESHOLD_KG) {
       try {
-        await rustBridge.dispatchSwarmEvent(userId ?? 'system', {
+        await getRustBridge().dispatchSwarmEvent(userId ?? 'system', {
           event_type: 'co2_threshold_exceeded',
           device_id,
           avoided_kg: co2Result.avoided_kg,
@@ -197,7 +200,7 @@ router.post(
  * Esto es SOLO para testing de integración y NO debe usarse en producción.
  */
 export function __setRustBridgeForTest(bridge: typeof defaultRustBridge): void {
-  rustBridge = bridge;
+  customRustBridge = bridge;
 }
 
 export default router;

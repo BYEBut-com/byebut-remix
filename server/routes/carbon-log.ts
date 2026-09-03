@@ -287,7 +287,7 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
           period,
           loggedAt,
         ).catch((err) =>
-          logger.warn(`carbon_stats upsert failed (${period}):`, String(err)),
+          logger.warn(`carbon_stats upsert failed (${period}):`, { error: String(err) }),
         ),
       ),
     );
@@ -325,7 +325,7 @@ router.post('/log', verifyDeviceJWTMiddleware(), async (req: any, res: any) => {
 
       if (pointsError) {
         // Non-critical: log but don't fail the request
-        logger.warn('eco_points_transactions insert failed:', String(pointsError));
+        logger.warn('eco_points_transactions insert failed:', { error: String(pointsError) });
       } else {
         logger.debug(`✓ eco_points awarded: ${ecoPointsAwarded} to member=${memberId}`);
       }

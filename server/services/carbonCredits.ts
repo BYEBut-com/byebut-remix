@@ -119,7 +119,7 @@ async function getVerraCredits(params: {
       throw new Error(`Verra API HTTP ${response.status}`);
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     const credits: CarbonCredit[] = (data.items || data.credits || []).map((item: any) => ({
       id: `verra-${item.id || item.project_id}`,
       registry: 'verra' as CarbonRegistry,
@@ -172,7 +172,7 @@ async function getGoldStandardCredits(params: {
 
     if (!response.ok) throw new Error(`Gold Standard API HTTP ${response.status}`);
 
-    const data = await response.json();
+    const data: any = await response.json();
     const credits: CarbonCredit[] = (data.data || data.issuances || []).map((item: any) => ({
       id: `gs-${item.id || item.project_id}`,
       registry: 'gold_standard' as CarbonRegistry,
@@ -225,7 +225,7 @@ async function getClimateTradeCredits(params: {
 
     if (!response.ok) throw new Error(`ClimateTrade API HTTP ${response.status}`);
 
-    const data = await response.json();
+    const data: any = await response.json();
     const credits: CarbonCredit[] = (data.projects || data.data || []).map((item: any) => ({
       id: `ct-${item.id}`,
       registry: 'climatetrade' as CarbonRegistry,
@@ -390,9 +390,9 @@ async function retireCredit(credit: CarbonCredit, organizationId: string): Promi
     });
 
     if (response.ok) {
-      const data = await response.json();
+      const data: any = await response.json();
       console.info(`[CarbonCredits] ✅ ClimateTrade retirement confirmed: ${data.certificate_url}`);
-      return data.certificate_url || null;
+      return (data.certificate_url as string) || null;
     }
   }
 
@@ -409,9 +409,9 @@ async function retireCredit(credit: CarbonCredit, organizationId: string): Promi
     });
 
     if (response.ok) {
-      const data = await response.json();
+      const data: any = await response.json();
       console.info(`[CarbonCredits] ✅ Gold Standard retirement confirmed: ${data.serial_number}`);
-      return data.certificate_url || `https://registry.goldstandard.org/retirements/${data.id}`;
+      return (data.certificate_url as string) || `https://registry.goldstandard.org/retirements/${data.id}`;
     }
   }
 

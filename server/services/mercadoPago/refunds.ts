@@ -228,7 +228,7 @@ export async function checkAvailableBalance(requiredAmount: number): Promise<boo
       throw new Error('Failed to check balance');
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     const availableBalance = data.available_balance || 0;
 
     return availableBalance >= requiredAmount;

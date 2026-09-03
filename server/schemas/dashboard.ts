@@ -346,7 +346,7 @@ export function validate(
       next();
     } catch (error) {
       if (error instanceof z.ZodError) {
-        logger.warn(`✗ Validation failed for ${source}:`, error.issues);
+        logger.warn(`✗ Validation failed for ${source}:`, { issues: error.issues });
 
         return res.status(400).json({
           error: 'Bad Request',

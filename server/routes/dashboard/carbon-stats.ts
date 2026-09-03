@@ -633,12 +633,12 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
       }
     > = {};
 
-    (stats || []).forEach((stat) => {
+    (stats || []).forEach((stat: any) => {
       const memberId = stat.member_id;
       if (!memberId) return; // Skip records without member_id
 
       if (!memberAggregates[memberId]) {
-        const memberInfo = (stat.account_members as any);
+        const memberInfo = stat.account_members as any;
         memberAggregates[memberId] = {
           total_co2_kg: 0,
           member_name: memberInfo?.display_name || `Member ${memberId.substring(0, 8)}`,
@@ -646,7 +646,7 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
         };
       }
 
-      memberAggregates[memberId].total_co2_kg += stat.total_co2_saved_kg;
+      memberAggregates[memberId].total_co2_kg += stat.total_co2_saved_kg || 0;
     });
 
     // 7. Convert to sorted rankings
