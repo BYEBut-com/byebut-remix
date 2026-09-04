@@ -26,7 +26,7 @@ VITE_LANDING_URL=https://byebut.com
 
 **Supabase (CRITICAL - REQUIRED):**
 ```
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
+SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_PUBLISHABLE_KEY=<SET_IN_RAILWAY_SECRETS>
 SUPABASE_SECRET_KEY=<SET_IN_RAILWAY_SECRETS>
 SUPABASE_JWKS_URL=<SET_IN_RAILWAY_SECRETS>

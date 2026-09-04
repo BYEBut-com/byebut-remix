@@ -218,7 +218,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ### **Supabase (Cloud DB)**
 ```bash
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
+SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your_production_key
 DATABASE_URL=postgresql://postgres:password@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
 ```

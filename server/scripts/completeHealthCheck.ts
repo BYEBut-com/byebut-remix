@@ -72,7 +72,7 @@ async function checkDatabaseConnection(): Promise<HealthCheckResult> {
   const DB_HOST = process.env.DB_HOST || "aws-0-sa-east-1.pooler.supabase.com";
   const DB_PORT = parseInt(process.env.DB_PORT || "5432");
   const DB_NAME = process.env.DB_NAME || "postgres";
-  const DB_USER = process.env.DB_USER || "postgres.mkshoaosrtjhsxvwskxe";
+  const DB_USER = process.env.DB_USER || "postgres.bcnlkieshcjseyyqnrwx";
   const DB_PASSWORD = process.env.DB_PASSWORD || process.env.SUPABASE_DB_PASSWORD;
 
   if (!DB_PASSWORD) {

@@ -15,7 +15,7 @@ dotenv.config();
 const { Client } = pg;
 
 // Configuración de la base de datos desde variables de entorno
-const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "mkshoaosrtjhsxvwskxe";
+const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "bcnlkieshcjseyyqnrwx";
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD;
 
 if (!DB_PASSWORD) {

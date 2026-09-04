@@ -41,7 +41,7 @@ set_var "VITE_LANDING_URL" "https://byebut.com" "byebut-remix"
 
 # Supabase variables
 echo "🗄️  Setting Supabase variables..."
-set_var "SUPABASE_URL" "https://mkshoaosrtjhsxvwskxe.supabase.co" "byebut-remix"
+set_var "SUPABASE_URL" "https://bcnlkieshcjseyyqnrwx.supabase.co" "byebut-remix"
 set_var "SUPABASE_PUBLISHABLE_KEY" "<SET_IN_RAILWAY_SECRETS>" "byebut-remix"
 set_var "SUPABASE_SECRET_KEY" "<SET_IN_RAILWAY_SECRETS>" "byebut-remix"
 set_var "SUPABASE_JWKS_URL" "<SET_IN_RAILWAY_SECRETS>" "byebut-remix"

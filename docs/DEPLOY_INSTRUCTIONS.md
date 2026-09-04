@@ -57,7 +57,7 @@ SENDGRID_FROM_EMAIL=noreply@byebut.com
 SENDGRID_FROM_NAME=ByeBut
 
 # Supabase
-NEXT_PUBLIC_SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
+NEXT_PUBLIC_SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ
 
 # Backend

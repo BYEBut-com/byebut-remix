@@ -22,7 +22,7 @@ El **Carbon Engine** está completamente implementado con:
 
 **Opción A: Manual (Recomendada para primera vez)**
 
-1. Ir al dashboard de Supabase: https://supabase.com/dashboard/project/mkshoaosrtjhsxvwskxe/sql
+1. Ir al dashboard de Supabase: https://supabase.com/dashboard/project/bcnlkieshcjseyyqnrwx/sql
 2. Copiar el contenido del archivo: `migrations/carbon_engine_schema.sql`
 3. Pegar en el editor SQL de Supabase
 4. Hacer clic en "Run" para ejecutar el script
@@ -231,7 +231,7 @@ go mod download
 ### Error: Migración falla con HTTP 404
 
 Usa la opción manual:
-1. Ir a https://supabase.com/dashboard/project/mkshoaosrtjhsxvwskxe/sql
+1. Ir a https://supabase.com/dashboard/project/bcnlkieshcjseyyqnrwx/sql
 2. Ejecutar el SQL manualmente
 
 ### Frontend no muestra datos

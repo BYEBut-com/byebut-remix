@@ -11,10 +11,10 @@ import { existsSync } from 'fs';
 // Credenciales de producción (del archivo GITHUB_SECRETS_CONFIGURATION.md)
 const PRODUCTION_CREDENTIALS = {
   // Supabase
-  SUPABASE_URL: 'https://mkshoaosrtjhsxvwskxe.supabase.co',
+  SUPABASE_URL: 'https://bcnlkieshcjseyyqnrwx.supabase.co',
   SUPABASE_ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ',
   SUPABASE_SERVICE_ROLE_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A',
-  DATABASE_URL: 'postgresql://postgres:5HmpA2HNxtVQb@db.mkshoaosrtjhsxvwskxe.supabase.co:5432/postgres',
+  DATABASE_URL: 'postgresql://postgres:5HmpA2HNxtVQb@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres',
   
   // JWT y Secrets
   JWT_SECRET: '02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66',

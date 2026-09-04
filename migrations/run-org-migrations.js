@@ -17,8 +17,8 @@ const parseDatabaseUrl = () => {
   if (databaseUrl) {
     // Reemplazar postgres:// por postgresql:// y forzar IPv4 si es posible
     const url = databaseUrl.replace('postgres://', 'postgresql://');
-    // Agregar parámetro para forzar IPv4 si el hostname es db.mkshoaosrtjhsxvwskxe.supabase.co
-    if (url.includes('db.mkshoaosrtjhsxvwskxe.supabase.co')) {
+    // Agregar parámetro para forzar IPv4 si el hostname es db.bcnlkieshcjseyyqnrwx.supabase.co
+    if (url.includes('db.bcnlkieshcjseyyqnrwx.supabase.co')) {
       return url + '?family=4';
     }
     return url;

@@ -148,7 +148,7 @@ node --import tsx test_fases_implementation.ts
 - Crear proyecto en [console.cloud.google.com](https://console.cloud.google.com)
 - Crea credenciales OAuth 2.0 Client ID
 - Configura en Supabase: Authentication > Providers > Google
-- Agrega redirect URL: `https://mkshoaosrtjhsxvwskxe.supabase.co/auth/v1/callback`
+- Agrega redirect URL: `https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/callback`
 
 ### 2. ⚠️ Configurar SendGrid para Emails
 Variables de entorno necesarias en `.env`:

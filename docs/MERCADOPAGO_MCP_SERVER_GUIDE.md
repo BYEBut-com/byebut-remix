@@ -48,7 +48,7 @@ El archivo `.codeium/mcp_config.json` ya está configurado con:
       "args": [
         "-y",
         "mcp-remote",
-        "https://mcp.supabase.com/mcp?project_ref=mkshoaosrtjhsxvwskxe&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching"
+        "https://mcp.supabase.com/mcp?project_ref=bcnlkieshcjseyyqnrwx&features=docs%2Caccount%2Cdatabase%2Cdebugging%2Cdevelopment%2Cfunctions%2Cbranching"
       ]
     },
     "mercadopago-mcp-server": {
