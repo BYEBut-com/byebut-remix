@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "cd landing-next && npm run dev",
+    "build": "cd landing-next && npm install && npm run build",
     "dev:server": "node --import tsx server/index.ts",
     "clean:ports": "node scripts/clean-ports.js",
     "dev:all": "npm run clean:ports && concurrently \"npm run dev\" \"npm run dev:server\"",
