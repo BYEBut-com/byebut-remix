@@ -1,6 +1,7 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": ".next",
+  "buildCommand": "cd landing-next && npm install && npm run build",
+  "outputDirectory": "landing-next/.next",
+  "installCommand": "cd landing-next && npm install",
   "framework": "nextjs",
   "git": {
     "deploymentEnabled": {
