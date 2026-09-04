@@ -1,0 +1,35 @@
+# Node modules
+node_modules/
+dist/
+coverage/
+
+# TypeScript build outputs
+*.d.ts
+*.js.map
+*.tsbuildinfo
+
+# Logs
+*.log
+logs/
+
+# Environment files
+.env*
+!.env.example
+
+# IDE files
+.vscode/
+.idea/
+
+# Test files
+*.test.ts
+*.spec.ts
+
+# Temporary files
+*.tmp
+*.temp
+
+# Supabase files
+supabase/functions/
+
+# Documentation
+*.md

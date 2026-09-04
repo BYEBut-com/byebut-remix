@@ -4,6 +4,7 @@ import Logo from '../../brand/brand/Logo';
 import EnforcementLevelIndicator from '../EnforcementLevelIndicator';
 import SystemHealthIndicator from '../SystemHealthIndicator';
 import DashboardModeToggle from '../DashboardModeToggle';
+import { useTranslations } from 'next-intl';
 import { 
   Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, 
   LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar, 
@@ -53,6 +54,7 @@ export default function DashboardHeader({
   const { config } = useContextTheme();
   const term = config.terminology;
   const { palette, icon, label } = config.option;
+  const t = useTranslations();
 
   return (
     <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md border-b border-slate-800 px-6 py-3.5 relative z-10">
@@ -62,7 +64,7 @@ export default function DashboardHeader({
           <Logo variant="icon" size="md" />
           <div>
             <h1 className="text-base md:text-lg font-bold text-white flex items-center gap-2">
-              Hola, {userName}
+              {t('dashboard.welcome')}, {userName}
               {isRefreshing && <RefreshCw className="w-3.5 h-3.5 text-blue-400 animate-spin" />}
             </h1>
             <p className="text-xs text-slate-400 group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
@@ -78,7 +80,7 @@ export default function DashboardHeader({
           {/* Prominent Context Selector Button */}
           <button
             onClick={onOpenContextSelector}
-            title="Cambiar entorno / contexto"
+            title={t('header.settings')}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-white transition-all cursor-pointer hover:scale-105 border"
             style={{
               background: `linear-gradient(135deg, ${palette.gradientFrom}40, ${palette.gradientTo}40)`,
@@ -104,7 +106,7 @@ export default function DashboardHeader({
             <div className="flex items-center gap-0.5 bg-slate-800/60 rounded-xl p-1 border border-slate-700/80">
               <button
                 onClick={() => onPanelChange('main')}
-                title="Panel Principal"
+                title={t('navigation.dashboard')}
                 className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'main' 
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
@@ -115,7 +117,7 @@ export default function DashboardHeader({
               </button>
               <button
                 onClick={() => onPanelChange('executive')}
-                title="Dashboard Ejecutivo"
+                title={t('dashboard.overview')}
                 className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'executive' 
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
@@ -148,7 +150,7 @@ export default function DashboardHeader({
               </button>
               <button
                 onClick={() => onPanelChange('co2')}
-                title={config.co2esg.title}
+                title={t('navigation.carbon')}
                 className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'co2' 
                     ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' 
@@ -170,7 +172,7 @@ export default function DashboardHeader({
               </button>
               <button
                 onClick={() => onPanelChange('family')}
-                title={term.teamTitle}
+                title={t('dashboard.children')}
                 className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'family' 
                     ? 'bg-blue-600 text-white shadow-md shadow-blue-500/20' 
@@ -235,7 +237,7 @@ export default function DashboardHeader({
 
           <button
             onClick={onShowGDPRHub}
-            title="Centro de Privacidad"
+            title={t('privacy.title')}
             className="p-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-105"
           >
             <ShieldCheck className="w-4 h-4" />
@@ -243,7 +245,7 @@ export default function DashboardHeader({
 
           <button
             onClick={onShowNotificationSettings}
-            title="Conectividad y Notificaciones"
+            title={t('header.help')}
             className="p-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-105"
           >
             <Wifi className="w-4 h-4" />

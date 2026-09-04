@@ -74,7 +74,7 @@ export async function getClientCredentialsToken(): Promise<{
       throw new Error(`Failed to get client credentials token: ${error}`);
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     console.log('[OAuth] Client credentials token obtained successfully');
     
@@ -677,7 +677,7 @@ export async function checkAvailableBalance(requiredAmount: number): Promise<boo
       throw new Error('Failed to check balance');
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     const availableBalance = data.available_balance || 0;
 
     return availableBalance >= requiredAmount;
@@ -878,7 +878,13 @@ export async function createSubscriptionPlan(
           frequency_type: 'days' as const,
         },
       },
-      back_url: 'https://byebut.com/success', // Usar una URL válida para producción
+      // Redirect URLs for different payment outcomes
+      // Mercado Pago redirects user after payment completion
+      back_urls: {
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`
+      },
       status: 'active',
     };
 
@@ -952,7 +958,13 @@ export async function createFamilySubscription(params: {
           frequency_type: 'days' as const,
         },
       },
-      back_url: `${process.env.FRONTEND_URL || 'https://byebut.com'}/family/success`,
+      // Redirect URLs for different payment outcomes
+      // Mercado Pago redirects user after payment completion
+      back_urls: {
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`
+      },
       status: 'active',
     };
 
@@ -1032,7 +1044,13 @@ export async function createFamilySubscriptionWithCardToken(params: {
           frequency_type: 'days' as const,
         },
       },
-      back_url: `${process.env.FRONTEND_URL || 'https://byebut.com'}/family/success`,
+      // Redirect URLs for different payment outcomes
+      // Mercado Pago redirects user after payment completion
+      back_urls: {
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`
+      },
       status: 'authorized', // OBLIGATORIO para planes asociados
     };
 
@@ -1105,7 +1123,13 @@ export async function createSubscriptionWithCardToken(params: {
         transaction_amount: 100, // Se ajustará según el plan
         currency_id: 'USD',
       },
-      back_url: `${process.env.FRONTEND_URL || 'https://byebut.com'}/success`,
+      // Redirect URLs for different payment outcomes
+      // Mercado Pago redirects user after payment completion
+      back_urls: {
+        success: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=success`,
+        failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
+        pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`
+      },
       status: 'authorized', // OBLIGATORIO para pago autorizado
     };
 

@@ -64,7 +64,7 @@ VITE_LANDING_URL=https://byebut.com
 
 **Supabase Configuration:**
 ```
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
+SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
 SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
 SUPABASE_JWKS_URL=<SET_IN_RAILWAY_SECRETS>
@@ -171,7 +171,7 @@ ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-p
 HOST=0.0.0.0
 PORT=8080
 RUST_LOG=info
-DATABASE_URL=postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
+DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
 JWT_SECRET=b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2d3e4f5
 SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c2d3e4f5
 ```

@@ -29,6 +29,7 @@ import { startBackupCron } from './scripts/backupCronJob.js';
 import { startRetentionCron } from './scripts/retentionCronJob.js';
 import { startDunningCron } from './scripts/dunningCronJob.js';
 import { startNFTYieldDistributionCron } from './cron/nftYieldDistributionCron.js';
+import { startChallengeProgressJob } from './services/challengeProgressService.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck } from './routes/health.js';
@@ -386,6 +387,10 @@ async function gracefulShutdown(signal: string) {
     await shutdownAnalytics();
   } catch { /* analytics shutdown is best-effort */ }
   try {
+    const { stopChallengeProgressJob } = await import('./services/challengeProgressService.js');
+    stopChallengeProgressJob();
+  } catch { /* job may not have started */ }
+  try {
     await closePool();
   } catch { /* pool already closed */ }
   try {
@@ -486,6 +491,14 @@ async function startServer() {
     } catch (nftError) {
       logger.warn('⚠️  Carbon NFT yield cron initialization failed');
     }
+
+    // Initialize challenge progress background job
+    try {
+      startChallengeProgressJob(60_000);
+      logger.info('🏆 Challenge progress background job initialized (interval=60s)');
+    } catch (challengeError) {
+      logger.warn('⚠️  Challenge progress job initialization failed - continuing without automated progress updates');
+    }
     
     const server = app.listen(Number(PORT), '0.0.0.0', () => {
       logger.info(`🚀 ByeBut Backend running on http://0.0.0.0:${PORT}`);
@@ -515,3 +528,20 @@ async function startServer() {
 startServer();
 
 export default app;
+
+
+// ==============================================
+// TIMELINE HEALTH ENDPOINTS
+// ==============================================
+import { timelineHealthCheck, livenessProbe, readinessProbe, metricsEndpoint } from './routes/timeline-health.js';
+
+// Public health endpoints (no authentication required)
+app.get('/health', healthCheck); // Existing simple health check
+app.get('/health/timeline', timelineHealthCheck); // Extended timeline health check
+app.get('/health/liveness', livenessProbe); // Liveness probe for Kubernetes/Railway
+app.get('/health/readiness', readinessProbe); // Readiness probe for load balancers
+app.get('/metrics', metricsEndpoint); // Prometheus metrics endpoint
+
+// Health endpoints with version prefix
+app.get('/api/v1/health', healthCheck);
+app.get('/api/v1/health/timeline', timelineHealthCheck);

@@ -1,14 +1,314 @@
 import { Suspense } from 'react';
+import dynamic from 'next/dynamic';
 import { Metadata } from 'next';
+import { Smartphone, Clock, Leaf, Award, Activity, Monitor, Tv } from 'lucide-react';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export const metadata: Metadata = {
   title: 'Dashboard | ByeBut',
-  description: 'ByeBut Unified Platform Dashboard - Monitor devices, track carbon footprint, and manage your digital wellness',
+  description:
+    'ByeBut Unified Platform Dashboard - Monitor devices, track carbon footprint, and manage your digital wellness',
 };
+
+// ISR: revalidate every 60 seconds (segment-level config, Next.js App Router)
+export const revalidate = 60;
+
+// Lazy-load WidgetGrid client component — no SSR needed for drag-and-drop grid
+const WidgetGrid = dynamic(
+  () =>
+    import('@/components/dashboard/WidgetGrid').then((m) => ({
+      default: m.WidgetGrid,
+    })),
+  { ssr: false },
+);
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+interface DashboardStats {
+  devices: {
+    total: number;
+    online: number;
+  };
+  screenTime: {
+    todayMinutes: number;
+    weeklyAverageMinutes: number;
+  };
+  carbon: {
+    weekKg: number;
+    monthKg: number;
+  };
+  ecoPoints: {
+    balance: number;
+    rank: number | null;
+  };
+}
+
+interface ActivityRow {
+  id: string;
+  icon: React.ReactNode;
+  text: string;
+  timestamp: string;
+}
+
+// ---------------------------------------------------------------------------
+// Data fetching (RSC, graceful fallback when API is unavailable)
+// ---------------------------------------------------------------------------
+
+async function getDashboardStats(): Promise<DashboardStats | null> {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  if (!apiUrl) return null;
+
+  try {
+    const res = await fetch(`${apiUrl}/api/dashboard/stats`, {
+      // ISR handled at segment level via `export const revalidate = 60`
+      // For RSC fetch we also hint the cache layer
+      next: { revalidate: 60 },
+    });
+    if (!res.ok) return null;
+    return res.json() as Promise<DashboardStats>;
+  } catch {
+    // API not available yet (task 2.11 is pending) — graceful fallback
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function formatScreenTime(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m}m`;
+  if (m === 0) return `${h}h`;
+  return `${h}h ${m}m`;
+}
+
+// ---------------------------------------------------------------------------
+// Stat Card
+// ---------------------------------------------------------------------------
+
+interface StatCardProps {
+  icon: React.ReactNode;
+  title: string;
+  value: string;
+  description: string;
+  trend: string;
+  unavailable?: boolean;
+}
+
+function StatCard({
+  icon,
+  title,
+  value,
+  description,
+  trend,
+  unavailable = false,
+}: StatCardProps) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium">{title}</CardTitle>
+        <span className="text-muted-foreground">{icon}</span>
+      </CardHeader>
+      <CardContent>
+        <div className="flex items-center gap-2">
+          <p className="text-2xl font-bold">{value}</p>
+          {unavailable && (
+            <span className="inline-flex items-center rounded-full border border-muted px-2 py-0.5 text-xs text-muted-foreground">
+              Data unavailable
+            </span>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground mt-1">{description}</p>
+        <p className="text-xs font-medium text-primary mt-1">{trend}</p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function StatCardSkeleton() {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <Skeleton className="h-4 w-24" />
+        <Skeleton className="h-5 w-5 rounded" />
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <Skeleton className="h-8 w-20" />
+        <Skeleton className="h-3 w-32" />
+        <Skeleton className="h-3 w-24" />
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Stats grid (async RSC — suspendable)
+// ---------------------------------------------------------------------------
+
+async function StatsGrid() {
+  const stats = await getDashboardStats();
+  const unavailable = stats === null;
+
+  const cards: StatCardProps[] = [
+    {
+      icon: <Smartphone className="h-4 w-4" />,
+      title: 'Devices',
+      value: unavailable ? '—' : String(stats.devices.total),
+      description: unavailable
+        ? 'Registered devices'
+        : `${stats.devices.online} online`,
+      trend: unavailable ? '' : `${stats.devices.total} registered`,
+      unavailable,
+    },
+    {
+      icon: <Clock className="h-4 w-4" />,
+      title: 'Screen Time',
+      value: unavailable ? '—' : formatScreenTime(stats.screenTime.todayMinutes),
+      description: "Today's usage",
+      trend: unavailable
+        ? ''
+        : `Weekly avg: ${formatScreenTime(stats.screenTime.weeklyAverageMinutes)}`,
+      unavailable,
+    },
+    {
+      icon: <Leaf className="h-4 w-4" />,
+      title: 'CO₂ Saved',
+      value: unavailable ? '—' : `${stats.carbon.weekKg.toFixed(2)} kg`,
+      description: 'This week',
+      trend: unavailable ? '' : `${stats.carbon.monthKg.toFixed(2)} kg this month`,
+      unavailable,
+    },
+    {
+      icon: <Award className="h-4 w-4" />,
+      title: 'Eco Points',
+      value: unavailable ? '—' : String(stats.ecoPoints.balance),
+      description: 'Current balance',
+      trend:
+        unavailable || stats.ecoPoints.rank === null
+          ? 'Rank: —'
+          : `Rank: #${stats.ecoPoints.rank}`,
+      unavailable,
+    },
+  ];
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {cards.map((card) => (
+        <StatCard key={card.title} {...card} />
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Recent Activity section
+// ---------------------------------------------------------------------------
+
+// Placeholder rows shown when no real data is available yet.
+// Real-time updates coming in task 2.18-2.20.
+const PLACEHOLDER_ACTIVITY: ActivityRow[] = [
+  {
+    id: 'act-1',
+    icon: <Monitor className="h-4 w-4 text-blue-500" />,
+    text: 'Device "Laptop" came online',
+    timestamp: 'Just now',
+  },
+  {
+    id: 'act-2',
+    icon: <Leaf className="h-4 w-4 text-green-500" />,
+    text: '0.12 kg CO₂ saved — screen off activity',
+    timestamp: '5 min ago',
+  },
+  {
+    id: 'act-3',
+    icon: <Tv className="h-4 w-4 text-purple-500" />,
+    text: 'Device "Smart TV" heartbeat received',
+    timestamp: '12 min ago',
+  },
+];
+
+function ActivityRowItem({ row }: { row: ActivityRow }) {
+  return (
+    <div className="flex items-start gap-3 rounded-md border px-4 py-3">
+      <span className="mt-0.5 shrink-0">{row.icon}</span>
+      <div className="flex-1 min-w-0">
+        <p className="text-sm leading-snug truncate">{row.text}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{row.timestamp}</p>
+      </div>
+    </div>
+  );
+}
+
+function ActivityRowSkeleton() {
+  return (
+    <div className="flex items-start gap-3 rounded-md border px-4 py-3">
+      <Skeleton className="mt-0.5 h-4 w-4 shrink-0 rounded" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-3 w-1/4" />
+      </div>
+    </div>
+  );
+}
+
+function RecentActivitySection() {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Activity className="h-5 w-5" />
+          Recent Activity
+        </CardTitle>
+        <CardDescription>
+          Latest device events and eco actions · Real-time updates coming in
+          task 2.18-2.20
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {PLACEHOLDER_ACTIVITY.map((row) => (
+          <ActivityRowItem key={row.id} row={row} />
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function RecentActivitySkeleton() {
+  return (
+    <Card>
+      <CardHeader>
+        <Skeleton className="h-5 w-36" />
+        <Skeleton className="h-4 w-64 mt-1" />
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <ActivityRowSkeleton />
+        <ActivityRowSkeleton />
+        <ActivityRowSkeleton />
+      </CardContent>
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
 
 /**
  * Dashboard Overview Page (RSC)
- * Main landing page after login - displays widgets and stats
+ *
+ * Data fetching via getDashboardStats() — graceful null fallback while
+ * GET /api/dashboard/stats (task 2.11) is not yet implemented.
  */
 export default function DashboardPage() {
   return (
@@ -21,96 +321,51 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      {/* Dashboard Stats Summary */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Suspense fallback={<StatCardSkeleton />}>
-          <StatCard
-            title="Total Devices"
-            value="0"
-            description="Registered devices"
-            trend="+0 this week"
-          />
-        </Suspense>
-        
-        <Suspense fallback={<StatCardSkeleton />}>
-          <StatCard
-            title="Screen Time"
-            value="0h"
-            description="Today's usage"
-            trend="-0% from yesterday"
-          />
-        </Suspense>
+      {/* Stats Cards */}
+      <Suspense
+        fallback={
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <StatCardSkeleton />
+            <StatCardSkeleton />
+            <StatCardSkeleton />
+            <StatCardSkeleton />
+          </div>
+        }
+      >
+        <StatsGrid />
+      </Suspense>
 
-        <Suspense fallback={<StatCardSkeleton />}>
-          <StatCard
-            title="CO₂ Saved"
-            value="0.0 kg"
-            description="This week"
-            trend="+0.0 kg this month"
-          />
-        </Suspense>
+      {/* Recent Activity */}
+      <Suspense fallback={<RecentActivitySkeleton />}>
+        <RecentActivitySection />
+      </Suspense>
 
-        <Suspense fallback={<StatCardSkeleton />}>
-          <StatCard
-            title="Eco Points"
-            value="0"
-            description="Current balance"
-            trend="Rank: --"
-          />
-        </Suspense>
-      </div>
-
-      {/* Widget Grid - Will be implemented in task 2.16 */}
-      <div className="rounded-lg border border-dashed p-8 text-center">
-        <h3 className="text-lg font-semibold mb-2">Widget Grid</h3>
-        <p className="text-sm text-muted-foreground">
-          Customizable widget grid will be implemented in task 2.16
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/**
- * StatCard Component (RSC)
- * Displays a single stat with title, value, description and trend
- */
-function StatCard({
-  title,
-  value,
-  description,
-  trend,
-}: {
-  title: string;
-  value: string;
-  description: string;
-  trend: string;
-}) {
-  return (
-    <div className="rounded-lg border bg-card p-6 shadow-sm">
-      <div className="flex flex-col space-y-1.5">
-        <h3 className="text-sm font-medium text-muted-foreground">{title}</h3>
-        <p className="text-2xl font-bold">{value}</p>
-        <p className="text-xs text-muted-foreground">{description}</p>
-        <p className="text-xs font-medium text-primary">{trend}</p>
-      </div>
-    </div>
-  );
-}
-
-/**
- * StatCardSkeleton Component
- * Loading state for stat cards
- */
-function StatCardSkeleton() {
-  return (
-    <div className="rounded-lg border bg-card p-6 shadow-sm animate-pulse">
-      <div className="flex flex-col space-y-1.5">
-        <div className="h-4 w-24 bg-muted rounded" />
-        <div className="h-8 w-16 bg-muted rounded" />
-        <div className="h-3 w-32 bg-muted rounded" />
-        <div className="h-3 w-20 bg-muted rounded" />
-      </div>
+      {/* Widget Grid */}
+      <section aria-label="Dashboard widgets">
+        <h2 className="text-lg font-semibold mb-3">Widgets</h2>
+        <WidgetGrid
+          initialWidgets={[
+            {
+              id: 'device-status-1',
+              type: 'device_status',
+              enabled: true,
+              position: 0,
+            },
+            {
+              id: 'screen-time-1',
+              type: 'screen_time',
+              enabled: true,
+              position: 1,
+            },
+            {
+              id: 'carbon-1',
+              type: 'carbon_footprint',
+              enabled: true,
+              position: 2,
+            },
+          ]}
+        />
+      </section>
     </div>
   );
 }

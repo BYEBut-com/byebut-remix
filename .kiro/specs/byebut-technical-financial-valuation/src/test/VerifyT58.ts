@@ -1,6 +1,8 @@
 /**
  * Verification script for T5.8 implementation
  * Tests all functions without relying on vitest runner
+ * 
+ * UPDATED 2026-09-02: Uses ConfigDEValoración instead of ConfigDEDeudaTécnica
  */
 
 import {
@@ -8,31 +10,11 @@ import {
   convertirDíasACosto,
   calcularEstadísticasDeProblemas,
   estimarLOCAfectadas,
-  obtenerTarifaAplicada,
-  ConfigDEDeudaTécnica,
 } from '../components/CuantificadorDeDeudaTécnica';
+import { obtenerConfigPredeterminada, ConfigDEValoración } from '../config/schema';
 import type { ProblemaDeDeudaTécnica } from '../types/costs';
 
-const config: ConfigDEDeudaTécnica = {
-  tasaCAST: {
-    bajo: 1.6,
-    medio: 1.85,
-    alto: 2.1,
-  },
-  multiplicadores: {
-    crítica: 1.5,
-    alta: 1.0,
-    media: 0.5,
-    baja: 0.2,
-  },
-  tarifas: {
-    latAm: { bajo: 45, medio: 57.5, alto: 70 },
-    us: { bajo: 120, medio: 150, alto: 180 },
-    eu: { bajo: 110, medio: 137.5, alto: 165 },
-  },
-  región: 'latAm',
-  horasDEPersonMes: 152,
-};
+const config: ConfigDEValoración = obtenerConfigPredeterminada();
 
 console.log('='.repeat(80));
 console.log('T5.8: CUANTIFICADOR DE DEUDA TÉCNICA - VERIFICATION');
@@ -138,12 +120,10 @@ const costo = convertirDíasACosto(5, 57.5);
 console.log(`   5 days × 8 hours/day × $57.5/hour = $${costo.toFixed(2)}`);
 console.assert(costo === 5 * 8 * 57.5, 'Cost should equal days × 8 × hourly rate');
 
-// Test 7: Regional tariff selection
-console.log('\n7. Testing regional tariff selection:');
-const configLatAm = { ...config, región: 'latAm' as const };
-const configUS = { ...config, región: 'us' as const };
-const tarifaLatAm = obtenerTarifaAplicada(configLatAm);
-const tarifaUS = obtenerTarifaAplicada(configUS);
+// Test 7: Regional tariff comparison
+console.log('\n7. Testing regional tariff comparison:');
+const tarifaLatAm = config.tasasDEDesarrollador!.latAm.medio;
+const tarifaUS = config.tasasDEDesarrollador!.us.medio;
 console.log(`   LatAm tariff: $${tarifaLatAm}/hour, US tariff: $${tarifaUS}/hour`);
 console.assert(tarifaUS > tarifaLatAm, 'US tariff should be higher');
 

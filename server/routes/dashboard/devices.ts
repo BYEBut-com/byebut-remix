@@ -1,14 +1,16 @@
-/**
+﻿/**
  * Devices API Routes
- * 
+ *
  * Endpoints for device management and heartbeat.
- * 
- * Task: 1.13 Create API route structure
- * Routes: 2.8 Device heartbeat (also uses device JWT)
+ *
+ * Task: 2.8 Implement device heartbeat endpoint
+ * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.1 Device Agent Integration
  */
 
 import { Router } from 'express';
 import { verifyDeviceJWTMiddleware } from '../../lib/device-jwt';
+import { supabaseAdmin } from '../../lib/supabase-server';
+import { cacheSet } from '../../lib/redis';
 import { logger } from '../../services/logger';
 
 const router = Router();
@@ -19,42 +21,27 @@ const router = Router();
 
 /**
  * GET /api/dashboard/devices?account_id=:id
- * 
- * List all devices in account
- * 
- * Returns:
- * - Array of devices with status (online/offline), last_seen, device_type
  */
 router.get('/', async (req, res) => {
   try {
     const accountId = req.query.account_id as string;
-    const userId = (req as any).user?.id;
-
     if (!accountId) {
-      return res.status(400).json({
-        error: 'Bad Request',
-        message: 'account_id query param is required',
-      });
+      return res.status(400).json({ error: 'Bad Request', message: 'account_id query param is required' });
     }
-
     logger.debug(`Listing devices for account=${accountId}`);
-
-    // TODO: Implement device listing
-    // 1. Query devices_unified for this account
-    // 2. Include status, last_seen, type
-    // 3. Return devices array
-    res.status(200).json({
-      message: 'Device listing not yet implemented',
-      todo: 'Implement in task 2.8',
-      accountId,
-      devices: [],
-    });
-  } catch (error) {
-    logger.error('Device listing failed:', error);
-    res.status(500).json({
-      error: 'Internal Server Error',
-      message: 'Failed to list devices',
-    });
+    const { data, error } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id, device_id, device_name, device_type, status, last_seen, storage_mode, created_at')
+      .eq('account_id', accountId)
+      .order('last_seen', { ascending: false });
+    if (error) {
+      logger.error('Device listing failed:', error);
+      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to list devices' });
+    }
+    return res.status(200).json({ devices: data ?? [], total: (data ?? []).length });
+  } catch (err) {
+    logger.error('Device listing exception:', err);
+    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to list devices' });
   }
 });
 
@@ -62,35 +49,22 @@ router.get('/', async (req, res) => {
 // GET DEVICE DETAILS
 // ============================================
 
-/**
- * GET /api/dashboard/devices/:device_id
- * 
- * Get device details
- * 
- * Returns:
- * - device_id, account_id, device_type, status
- * - last_seen, created_at, metadata
- * - screen_time (today, weekly)
- */
 router.get('/:device_id', async (req, res) => {
   try {
-    const deviceId = req.params.device_id;
-    const userId = (req as any).user?.id;
-
-    logger.debug(`Getting device=${deviceId}`);
-
-    // TODO: Implement device details
-    res.status(200).json({
-      message: 'Device details not yet implemented',
-      todo: 'Implement in task 2.8',
-      deviceId,
-    });
-  } catch (error) {
-    logger.error('Get device failed:', error);
-    res.status(500).json({
-      error: 'Internal Server Error',
-      message: 'Failed to get device details',
-    });
+    const { device_id } = req.params;
+    logger.debug(`Getting device=${device_id}`);
+    const { data: device, error } = await supabaseAdmin
+      .from('devices_unified')
+      .select('*')
+      .eq('device_id', device_id)
+      .single();
+    if (error || !device) {
+      return res.status(404).json({ error: 'Not Found', message: 'Device not found' });
+    }
+    return res.status(200).json({ device });
+  } catch (err) {
+    logger.error('Get device exception:', err);
+    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to get device details' });
   }
 });
 
@@ -98,37 +72,28 @@ router.get('/:device_id', async (req, res) => {
 // UPDATE DEVICE
 // ============================================
 
-/**
- * PUT /api/dashboard/devices/:device_id
- * 
- * Update device (rename, assigned member, metadata)
- * 
- * Body:
- * - device_name: string (optional)
- * - assigned_member_id: UUID (optional)
- * - metadata: JSONB (optional)
- * 
- * Returns: Updated device
- */
 router.put('/:device_id', async (req, res) => {
   try {
-    const deviceId = req.params.device_id;
+    const { device_id } = req.params;
     const { device_name, assigned_member_id, metadata } = req.body;
-
-    logger.debug(`Updating device=${deviceId}`);
-
-    // TODO: Implement device update
-    res.status(200).json({
-      message: 'Device update not yet implemented',
-      todo: 'Implement in task 2.8',
-      deviceId,
-    });
-  } catch (error) {
-    logger.error('Device update failed:', error);
-    res.status(500).json({
-      error: 'Internal Server Error',
-      message: 'Failed to update device',
-    });
+    logger.debug(`Updating device=${device_id}`);
+    const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (device_name !== undefined) updates.device_name = device_name;
+    if (assigned_member_id !== undefined) updates.assigned_member_id = assigned_member_id;
+    if (metadata !== undefined) updates.metadata = metadata;
+    const { data, error } = await supabaseAdmin
+      .from('devices_unified')
+      .update(updates)
+      .eq('device_id', device_id)
+      .select()
+      .single();
+    if (error || !data) {
+      return res.status(404).json({ error: 'Not Found', message: 'Device not found' });
+    }
+    return res.status(200).json({ device: data });
+  } catch (err) {
+    logger.error('Device update exception:', err);
+    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to update device' });
   }
 });
 
@@ -136,31 +101,22 @@ router.put('/:device_id', async (req, res) => {
 // DELETE DEVICE
 // ============================================
 
-/**
- * DELETE /api/dashboard/devices/:device_id
- * 
- * Unregister device
- * 
- * Returns: Success message
- */
 router.delete('/:device_id', async (req, res) => {
   try {
-    const deviceId = req.params.device_id;
-
-    logger.debug(`Deleting device=${deviceId}`);
-
-    // TODO: Implement device deletion
-    res.status(200).json({
-      message: 'Device deletion not yet implemented',
-      todo: 'Implement in task 2.8',
-      deviceId,
-    });
-  } catch (error) {
-    logger.error('Device deletion failed:', error);
-    res.status(500).json({
-      error: 'Internal Server Error',
-      message: 'Failed to delete device',
-    });
+    const { device_id } = req.params;
+    logger.debug(`Deleting device=${device_id}`);
+    const { error } = await supabaseAdmin
+      .from('devices_unified')
+      .delete()
+      .eq('device_id', device_id);
+    if (error) {
+      logger.error('Device delete failed:', error);
+      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to delete device' });
+    }
+    return res.status(204).send();
+  } catch (err) {
+    logger.error('Device delete exception:', err);
+    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to delete device' });
   }
 });
 
@@ -170,44 +126,44 @@ router.delete('/:device_id', async (req, res) => {
 
 /**
  * POST /api/dashboard/devices/heartbeat
- * 
- * Device sends heartbeat with telemetry data
- * 
- * Auth: Requires Device JWT in Authorization header
- * 
- * Body:
- * - screen_time_minutes: number
- * - battery_percent: number
- * - active_apps: string[]
- * - activity: string (current activity)
- * - carbon_activity: { type: string, duration_minutes: number } (optional)
- * 
- * Returns: Next heartbeat interval
+ *
+ * Auth: Device JWT validated by verifyDeviceJWTMiddleware.
  */
 router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
   try {
-    const deviceAuth = (req as any).deviceAuth;
-    const { screen_time_minutes, battery_percent, active_apps, activity, carbon_activity } = req.body;
-
+    const deviceAuth = (req as any).deviceAuth as { device_id: string; account_id: string };
+    const { screen_time_minutes, battery_percent, active_apps, activity } = req.body;
+    const now = new Date().toISOString();
     logger.debug(`Heartbeat from device=${deviceAuth.device_id}`);
 
-    // TODO: Implement device heartbeat
-    // 1. Update devices_unified (last_seen, status=online)
-    // 2. Buffer/store telemetry data
-    // 3. Process carbon_activity if provided
-    // 4. Return next heartbeat interval + any commands
-    res.status(200).json({
-      message: 'Device heartbeat not yet implemented',
-      todo: 'Implement in task 2.8',
-      deviceId: deviceAuth.device_id,
-      nextHeartbeatSeconds: 60,
-    });
-  } catch (error) {
-    logger.error('Device heartbeat failed:', error);
-    res.status(500).json({
-      error: 'Internal Server Error',
-      message: 'Failed to process device heartbeat',
-    });
+    // 1. Update last_seen and status
+    const { error: updateError } = await supabaseAdmin
+      .from('devices_unified')
+      .update({ status: 'online', last_seen: now, updated_at: now })
+      .eq('device_id', deviceAuth.device_id);
+    if (updateError) {
+      logger.error(`Heartbeat: failed to update device=${deviceAuth.device_id}: ${String(updateError)}`);
+      return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to process heartbeat' });
+    }
+
+    // 2. Buffer telemetry in Redis (TTL 5 min) — non-blocking
+    const telemetry = {
+      device_id: deviceAuth.device_id,
+      account_id: deviceAuth.account_id,
+      timestamp: now,
+      screen_time_minutes: screen_time_minutes ?? 0,
+      battery_percent: battery_percent ?? null,
+      active_apps: active_apps ?? [],
+      activity: activity ?? null,
+    };
+    await cacheSet(`byebut:telemetry:${deviceAuth.device_id}`, JSON.stringify(telemetry), 300)
+      .catch((e: unknown) => logger.warn(`Redis telemetry write skipped: ${String(e)}`));
+
+    logger.debug(`Heartbeat OK for device=${deviceAuth.device_id}`);
+    return res.status(200).json({ next_heartbeat_seconds: 60, commands: [], timestamp: now });
+  } catch (err) {
+    logger.error('Device heartbeat exception:', err);
+    return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to process device heartbeat' });
   }
 });
 

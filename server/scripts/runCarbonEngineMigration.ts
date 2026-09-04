@@ -46,7 +46,7 @@ async function executeCarbonEngineMigration() {
   } catch (error) {
     console.error('❌ Error crítico en la migración:', error);
     console.log('📝 Instrucciones alternativas:');
-    console.log('1. Ir a https://supabase.com/dashboard/project/mkshoaosrtjhsxvwskxe/sql');
+    console.log('1. Ir a https://supabase.com/dashboard/project/bcnlkieshcjseyyqnrwx/sql');
     console.log('2. Copiar el contenido de migrations/carbon_engine_schema.sql');
     console.log('3. Ejecutar el SQL manualmente en el editor SQL de Supabase');
   }

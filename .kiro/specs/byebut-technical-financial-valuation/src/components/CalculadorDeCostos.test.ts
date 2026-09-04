@@ -23,8 +23,8 @@ import {
   cuantificarDeudaTécnica,
   calcularDíasDeRemediación,
   convertirDíasACosto,
-  ConfigDEDeudaTécnica,
 } from './CuantificadorDeDeudaTécnica';
+import { ConfigDEValoración, obtenerConfigPredeterminada } from '../config/schema';
 import {
   convertirEsfuerzoACosto,
   convertirPersonMesesAHoras,
@@ -39,17 +39,7 @@ import type { DatosDeProyecto } from '../types/costs';
 // Fixtures reutilizables
 // ============================================================================
 
-const configDeudaTécnicaEstándar: ConfigDEDeudaTécnica = {
-  tasaCAST: { bajo: 1.6, medio: 1.85, alto: 2.1 },
-  multiplicadores: { crítica: 1.5, alta: 1.0, media: 0.5, baja: 0.2 },
-  tarifas: {
-    latAm: { bajo: 45, medio: 57.5, alto: 70 },
-    us: { bajo: 120, medio: 150, alto: 180 },
-    eu: { bajo: 110, medio: 137.5, alto: 165 },
-  },
-  región: 'latAm',
-  horasDEPersonMes: 152,
-};
+const configEstándar: ConfigDEValoración = obtenerConfigPredeterminada();
 
 const datosDeProyectoEstándar: DatosDeProyecto = {
   sloc: 5000,
@@ -81,7 +71,7 @@ describe('COCOMO II — Límites de SLOC y comportamiento base', () => {
     const datosVacíos: DatosDeProyecto = { sloc: 0, módulo: 'Express_Backend' };
 
     // Act
-    const resultado = calcularCOCOMOII(0, datosVacíos);
+    const resultado = calcularCOCOMOII(0, datosVacíos, configEstándar);
 
     // Assert
     expect(resultado.personMesesCentral).toBe(0);
@@ -90,7 +80,7 @@ describe('COCOMO II — Límites de SLOC y comportamiento base', () => {
 
   it('debe retornar 0 person-meses para SLOC negativo', () => {
     // Arrange / Act
-    const resultado = calcularCOCOMOII(-100, datosDeProyectoEstándar);
+    const resultado = calcularCOCOMOII(-100, datosDeProyectoEstándar, configEstándar);
 
     // Assert
     expect(resultado.personMesesCentral).toBe(0);
@@ -98,7 +88,7 @@ describe('COCOMO II — Límites de SLOC y comportamiento base', () => {
 
   it('debe producir person-meses positivos para SLOC válido', () => {
     // Arrange / Act
-    const resultado = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const resultado = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
 
     // Assert
     expect(resultado.personMesesCentral).toBeGreaterThan(0);
@@ -106,7 +96,7 @@ describe('COCOMO II — Límites de SLOC y comportamiento base', () => {
 
   it('debe ordenar correctamente: bajo ≤ central ≤ alto', () => {
     // Arrange / Act
-    const resultado = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const resultado = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
 
     // Assert — Requirement 3.7: estimaciones en rango ordenado
     expect(resultado.personMesesBajo).toBeLessThanOrEqual(resultado.personMesesCentral);
@@ -116,8 +106,8 @@ describe('COCOMO II — Límites de SLOC y comportamiento base', () => {
   it('debe escalar más que linealmente con SLOC (carácter superlineal de COCOMO)', () => {
     // COCOMO II tiene exponente > 1, so doubling SLOC > doubles effort
     // Arrange
-    const resultado1k = calcularCOCOMOII(1000, datosDeProyectoEstándar);
-    const resultado2k = calcularCOCOMOII(2000, datosDeProyectoEstándar);
+    const resultado1k = calcularCOCOMOII(1000, datosDeProyectoEstándar, configEstándar);
+    const resultado2k = calcularCOCOMOII(2000, datosDeProyectoEstándar, configEstándar);
 
     // Act — ratio de esfuerzo
     const ratio = resultado2k.personMesesCentral / resultado1k.personMesesCentral;
@@ -128,12 +118,12 @@ describe('COCOMO II — Límites de SLOC y comportamiento base', () => {
   });
 
   it('debe respetar el coeficiente A = 2.94 almacenado en el resultado', () => {
-    const resultado = calcularCOCOMOII(1000, datosDeProyectoEstándar);
+    const resultado = calcularCOCOMOII(1000, datosDeProyectoEstándar, configEstándar);
     expect(resultado.coeficienteA).toBeCloseTo(2.94, 2);
   });
 
   it('debe calcular horas = person-meses × 152', () => {
-    const resultado = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const resultado = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
     expect(resultado.horasCentrales).toBeCloseTo(resultado.personMesesCentral * 152, 0);
   });
 });
@@ -145,7 +135,7 @@ describe('COCOMO II — Límites de SLOC y comportamiento base', () => {
 describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
   it('no debe reducir esfuerzo cuando IA = 0%', () => {
     // Arrange
-    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
 
     // Act
     const { personMesesAjustados, factorDeAceleración } = ajustarCOCOMOPorIA(base, 0);
@@ -157,7 +147,7 @@ describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
 
   it('debe reducir esfuerzo cuando IA > 0%', () => {
     // Arrange
-    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
 
     // Act
     const { personMesesAjustados } = ajustarCOCOMOPorIA(base, 50);
@@ -168,7 +158,7 @@ describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
 
   it('debe producir mayor ahorro con mayor porcentaje de IA', () => {
     // Arrange
-    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
 
     // Act
     const { ahorroEnPersonMeses: ahorro50 } = ajustarCOCOMOPorIA(base, 50);
@@ -180,7 +170,7 @@ describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
 
   it('debe limitar reducción máxima al 65% (IA 100%)', () => {
     // Arrange
-    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
 
     // Act
     const { factorDeAceleración } = ajustarCOCOMOPorIA(base, 100);
@@ -191,7 +181,7 @@ describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
 
   it('debe preservar el ordenamiento bajo ≤ central ≤ alto tras ajuste', () => {
     // Arrange
-    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const base = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
 
     // Act
     const { personMesesAjustados } = ajustarCOCOMOPorIA(base, 60);
@@ -206,12 +196,12 @@ describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
   });
 
   it('debe lanzar error para porcentaje < 0', () => {
-    const base = calcularCOCOMOII(1000, datosDeProyectoEstándar);
+    const base = calcularCOCOMOII(1000, datosDeProyectoEstándar, configEstándar);
     expect(() => ajustarCOCOMOPorIA(base, -1)).toThrow();
   });
 
   it('debe lanzar error para porcentaje > 100', () => {
-    const base = calcularCOCOMOII(1000, datosDeProyectoEstándar);
+    const base = calcularCOCOMOII(1000, datosDeProyectoEstándar, configEstándar);
     expect(() => ajustarCOCOMOPorIA(base, 101)).toThrow();
   });
 });
@@ -223,7 +213,7 @@ describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
 describe('Deuda técnica — Costo ≤ RCN', () => {
   it('debe retornar 0 costo si no hay problemas', () => {
     // Arrange / Act
-    const análisis = cuantificarDeudaTécnica([], 5000, configDeudaTécnicaEstándar);
+    const análisis = cuantificarDeudaTécnica([], 5000, configEstándar, "latAm");
 
     // Assert
     expect(análisis.costo).toBe(0);
@@ -235,7 +225,7 @@ describe('Deuda técnica — Costo ≤ RCN', () => {
     const problemas = [crearProblema('alta')];
 
     // Act
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configDeudaTécnicaEstándar);
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configEstándar, "latAm");
 
     // Assert
     expect(análisis.costo).toBeGreaterThan(0);
@@ -243,7 +233,7 @@ describe('Deuda técnica — Costo ≤ RCN', () => {
 
   it('costo de deuda técnica debe ser menor que el costo de desarrollo (RCN proxy)', () => {
     // Arrange — costo de desarrollo: 5000 SLOC, LatAm tarifa media, COCOMO central
-    const cocomo = calcularCOCOMOII(5000, datosDeProyectoEstándar);
+    const cocomo = calcularCOCOMOII(5000, datosDeProyectoEstándar, configEstándar);
     const esfuerzo: EstimaciónDeRango = {
       bajo: cocomo.personMesesBajo,
       medio: cocomo.personMesesCentral,
@@ -256,7 +246,7 @@ describe('Deuda técnica — Costo ≤ RCN', () => {
     const problemas = Array.from({ length: 20 }, (_, i) =>
       crearProblema(i % 4 === 0 ? 'crítica' : i % 4 === 1 ? 'alta' : i % 4 === 2 ? 'media' : 'baja')
     );
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configDeudaTécnicaEstándar);
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configEstándar, "latAm");
 
     // Assert — Requirement 4.4: costo deuda ≤ RCN
     expect(análisis.costo).toBeLessThanOrEqual(rcnProxy);
@@ -271,12 +261,14 @@ describe('Deuda técnica — Costo ≤ RCN', () => {
     const análisisCrítico = cuantificarDeudaTécnica(
       problemaCrítico,
       5000,
-      configDeudaTécnicaEstándar
+      configEstándar,
+      "latAm"
     );
     const análisisMedia = cuantificarDeudaTécnica(
       problemaMedia,
       5000,
-      configDeudaTécnicaEstándar
+      configEstándar,
+      "latAm"
     );
 
     // Assert — ratio multiplicadores: crítica 1.5 vs media 0.5 = factor 3×
@@ -395,7 +387,7 @@ describe('Property 8 — COCOMO II: linealidad controlada con SLOC', () => {
   it('Property 8: esfuerzo COCOMO no supera límite razonable para SLOC ≤ 100k', () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 100_000 }), (sloc) => {
-        const resultado = calcularCOCOMOII(sloc, datosDeProyectoEstándar);
+        const resultado = calcularCOCOMOII(sloc, datosDeProyectoEstándar, configEstándar);
 
         // Límite superior razonable: 2000 person-meses para 100k SLOC
         return resultado.personMesesCentral <= 2_000;
@@ -418,8 +410,8 @@ describe('Property 8 — COCOMO II: linealidad controlada con SLOC', () => {
 
           if (s1 === s2) return true; // trivial
 
-          const e1 = calcularCOCOMOII(s1, datosDeProyectoEstándar).personMesesCentral;
-          const e2 = calcularCOCOMOII(s2, datosDeProyectoEstándar).personMesesCentral;
+          const e1 = calcularCOCOMOII(s1, datosDeProyectoEstándar, configEstándar).personMesesCentral;
+          const e2 = calcularCOCOMOII(s2, datosDeProyectoEstándar, configEstándar).personMesesCentral;
 
           return e1 <= e2;
         }
@@ -433,7 +425,7 @@ describe('Property 8 — COCOMO II: linealidad controlada con SLOC', () => {
      */
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 50_000 }), (sloc) => {
-        const resultado = calcularCOCOMOII(sloc, datosDeProyectoEstándar);
+        const resultado = calcularCOCOMOII(sloc, datosDeProyectoEstándar, configEstándar);
         // convertirPersonMesesAHoras redondea, así que usamos tolerancia de ±1h
         const horasEsperadas = resultado.personMesesCentral * 152;
         return Math.abs(resultado.horasCentrales - horasEsperadas) <= 1;
@@ -452,7 +444,7 @@ describe('Property 9 — Ajuste IA: costo ajustado siempre < costo base (para %I
         fc.integer({ min: 1, max: 5_000 }), // SLOC
         fc.integer({ min: 1, max: 100 }),    // %IA
         (sloc, porcIA) => {
-          const base = calcularCOCOMOII(sloc, datosDeProyectoEstándar);
+          const base = calcularCOCOMOII(sloc, datosDeProyectoEstándar, configEstándar);
           if (base.personMesesCentral === 0) return true; // skip SLOC=0
 
           const { personMesesAjustados } = ajustarCOCOMOPorIA(base, porcIA);
@@ -469,7 +461,7 @@ describe('Property 9 — Ajuste IA: costo ajustado siempre < costo base (para %I
         fc.integer({ min: 1, max: 5_000 }),
         fc.integer({ min: 0, max: 100 }),
         (sloc, porcIA) => {
-          const base = calcularCOCOMOII(sloc, datosDeProyectoEstándar);
+          const base = calcularCOCOMOII(sloc, datosDeProyectoEstándar, configEstándar);
           const { ahorroEnPersonMeses } = ajustarCOCOMOPorIA(base, porcIA);
 
           return ahorroEnPersonMeses >= 0;
@@ -488,7 +480,7 @@ describe('Property 9 — Ajuste IA: costo ajustado siempre < costo base (para %I
       fc.property(
         fc.integer({ min: 0, max: 100 }),
         (porcIA) => {
-          const base = calcularCOCOMOII(1000, datosDeProyectoEstándar);
+          const base = calcularCOCOMOII(1000, datosDeProyectoEstándar, configEstándar);
           const { factorDeAceleración } = ajustarCOCOMOPorIA(base, porcIA);
 
           return factorDeAceleración >= 0.35 && factorDeAceleración <= 1.0;
@@ -512,7 +504,7 @@ describe('Property 10 — Deuda técnica: costo ≤ RCN para inputs realistas', 
         fc.integer({ min: 0, max: 30 }),         // nro de problemas
         (sloc, numProblemas) => {
           // RCN proxy: costo LatAm central del COCOMO
-          const cocomo = calcularCOCOMOII(sloc, datosDeProyectoEstándar);
+          const cocomo = calcularCOCOMOII(sloc, datosDeProyectoEstándar, configEstándar);
           const esfuerzo: EstimaciónDeRango = {
             bajo: cocomo.personMesesBajo,
             medio: cocomo.personMesesCentral,
@@ -654,7 +646,7 @@ describe('Property 11 — Conversiones de unidades: inversibilidad horas ↔ per
 describe('Casos edge — SLOC = 0, módulo desconocido, tarifas extremas', () => {
   it('SLOC = 0: COCOMO debe retornar estructura de cero sin lanzar error', () => {
     // Arrange / Act
-    const resultado = calcularCOCOMOII(0, datosDeProyectoEstándar);
+    const resultado = calcularCOCOMOII(0, datosDeProyectoEstándar, configEstándar);
 
     // Assert — no lanza, todos los valores son 0
     expect(resultado.personMesesCentral).toBe(0);
@@ -670,8 +662,8 @@ describe('Casos edge — SLOC = 0, módulo desconocido, tarifas extremas', () =>
     const datos: DatosDeProyecto = { sloc: 1000, módulo: 'UnknownModule_XYZ' };
 
     // Act / Assert — no lanza
-    expect(() => calcularCOCOMOII(1000, datos)).not.toThrow();
-    const resultado = calcularCOCOMOII(1000, datos);
+    expect(() => calcularCOCOMOII(1000, datos, configEstándar)).not.toThrow();
+    const resultado = calcularCOCOMOII(1000, datos, configEstándar);
     expect(resultado.personMesesCentral).toBeGreaterThan(0);
   });
 
@@ -720,7 +712,7 @@ describe('Casos edge — SLOC = 0, módulo desconocido, tarifas extremas', () =>
   });
 
   it('lista vacía de problemas: análisis de deuda técnica retorna costo = 0', () => {
-    const análisis = cuantificarDeudaTécnica([], 10000, configDeudaTécnicaEstándar);
+    const análisis = cuantificarDeudaTécnica([], 10000, configEstándar, "latAm");
     expect(análisis.costo).toBe(0);
     expect(análisis.días).toBe(0);
   });
@@ -739,7 +731,7 @@ describe('Casos edge — SLOC = 0, módulo desconocido, tarifas extremas', () =>
     };
 
     // Act / Assert — no lanza
-    expect(() => calcularCOCOMOII(3000, datos)).not.toThrow();
+    expect(() => calcularCOCOMOII(3000, datos, configEstándar)).not.toThrow();
   });
 
   it('validarMultiplicador debe aceptar valores en rango', () => {

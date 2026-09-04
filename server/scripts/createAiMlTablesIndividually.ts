@@ -9,7 +9,7 @@ dotenv.config();
 
 const { Client } = pg;
 
-const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "mkshoaosrtjhsxvwskxe";
+const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "bcnlkieshcjseyyqnrwx";
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD;
 
 if (!DB_PASSWORD) {

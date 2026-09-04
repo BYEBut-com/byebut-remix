@@ -11,7 +11,6 @@
  */
 
 import crypto from 'crypto';
-import type { Cipheriv, Decipheriv } from 'crypto';
 import logger from './logger.js';
 
 export interface EncryptionConfig {

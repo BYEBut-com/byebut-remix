@@ -12,7 +12,7 @@
 
 import express, { Request, Response } from 'express';
 import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler, ConflictError, UnauthorizedError } from '../middleware/errorHandler.js';
 import { validateBody, schemas, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
@@ -235,7 +235,7 @@ router.post(
 router.get(
   '/me',
   requireAuth,
-  asyncHandler(async (req: Request, res: Response) => {
+  asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
     // User is attached by requireAuth middleware
     const user = req.user!;
 
@@ -250,7 +250,7 @@ router.get(
       user: {
         id: user.id,
         email: user.email,
-        displayName: profile?.display_name || profile?.full_name || (user.user_metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined || user.email.split('@')[0],
+        displayName: profile?.display_name || profile?.full_name || (user.metadata as Record<string, unknown> | undefined)?.['displayName'] as string | undefined || user.email?.split('@')[0] || 'Usuario',
         timezone: profile?.timezone || 'UTC',
         language: profile?.language || 'es',
         createdAt: profile?.created_at || null,

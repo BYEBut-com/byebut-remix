@@ -6,9 +6,9 @@
  */
 
 import { logger } from '../services/logger.js';
-import { cache } from '../utils/cacheOperations.js';
+import { getCacheHealthStatus } from '../utils/cacheOperations.js';
 import { checkR2Health } from '../utils/r2Storage.js';
-import { pool } from '../services/db.js';
+import { supabaseAdmin } from '../lib/supabase-server.js';
 
 interface InitializationStatus {
   component: string;
@@ -26,18 +26,20 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
 
   // 1. Database Migrations Check
   try {
-    const migrations = await pool.query(`
-      SELECT version FROM schema_migrations 
-      ORDER BY applied_at DESC 
-      LIMIT 5
-    `);
+    const { data: migrations, error } = await supabaseAdmin
+      .from('schema_migrations')
+      .select('version')
+      .order('applied_at', { ascending: false })
+      .limit(5);
+    
+    if (error) throw error;
     
     results.push({
       component: 'Database Migrations',
       status: 'success',
-      message: `${migrations.rows.length} migrations applied`,
+      message: `${migrations?.length || 0} migrations applied`,
     });
-    console.log('  ✅ Database Migrations:', migrations.rows.length, 'applied');
+    console.log('  ✅ Database Migrations:', migrations?.length || 0, 'applied');
   } catch (error: any) {
     results.push({
       component: 'Database Migrations',
@@ -49,10 +51,9 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
 
   // 2. Redis Cache (LRU fallback available)
   try {
-    await cache.set('init-test', 'ok', 60);
-    const value = await cache.get('init-test');
+    const health = await getCacheHealthStatus();
     
-    if (value === 'ok') {
+    if (health.status === 'healthy') {
       results.push({
         component: 'Redis Cache',
         status: 'success',
@@ -60,7 +61,7 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
       });
       console.log('  ✅ Redis Cache: Connected');
     } else {
-      throw new Error('Cache test failed');
+      throw new Error('Cache not healthy');
     }
   } catch (error: any) {
     results.push({
@@ -82,15 +83,13 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
         message: `Bucket: ${r2Health.bucket}`,
       });
       console.log('  ✅ R2 Storage:', r2Health.bucket);
-    } else if (r2Health.status === 'unconfigured') {
+    } else {
       results.push({
         component: 'R2 Storage',
         status: 'warning',
-        message: 'Not configured (set R2 env vars)',
+        message: r2Health.error || 'Not configured (set R2 env vars)',
       });
-      console.log('  ⚠️  R2 Storage: Not configured');
-    } else {
-      throw new Error(r2Health.error || 'Unknown error');
+      console.log('  ⚠️  R2 Storage:', r2Health.error || 'Not configured');
     }
   } catch (error: any) {
     results.push({
@@ -124,20 +123,24 @@ export async function initializeSecurityComponents(): Promise<InitializationStat
 
   // 5. Database Tables (GDPR)
   try {
-    const tables = await pool.query(`
-      SELECT table_name 
-      FROM information_schema.tables 
-      WHERE table_schema = 'public' 
-        AND table_name IN (
-          'verification_codes',
-          'deletion_requests',
-          'dpa_providers',
-          'malware_scan_logs'
-        )
-    `);
-    
     const expectedTables = ['verification_codes', 'deletion_requests', 'dpa_providers', 'malware_scan_logs'];
-    const foundTables = tables.rows.map(r => r.table_name);
+    const foundTables: string[] = [];
+    
+    // Check each table existence
+    for (const tableName of expectedTables) {
+      try {
+        const { error } = await supabaseAdmin
+          .from(tableName as any)
+          .select('*')
+          .limit(1);
+        if (!error) {
+          foundTables.push(tableName);
+        }
+      } catch {
+        // Table doesn't exist or error
+      }
+    }
+    
     const missingTables = expectedTables.filter(t => !foundTables.includes(t));
     
     if (missingTables.length === 0) {
@@ -223,10 +226,11 @@ export async function verifyGDPRCompliance(): Promise<{
 
   // Check Art. 8 - Parental Verification
   try {
-    const verificationCodes = await pool.query(`
-      SELECT COUNT(*) FROM verification_codes LIMIT 1
-    `);
-    if (verificationCodes.rows.length === 0) {
+    const { error } = await supabaseAdmin
+      .from('verification_codes')
+      .select('id')
+      .limit(1);
+    if (error) {
       missingRequirements.push('GDPR Art. 8: verification_codes table missing');
     }
   } catch {
@@ -235,10 +239,11 @@ export async function verifyGDPRCompliance(): Promise<{
 
   // Check Art. 17 - Data Deletion
   try {
-    const deletionRequests = await pool.query(`
-      SELECT COUNT(*) FROM deletion_requests LIMIT 1
-    `);
-    if (deletionRequests.rows.length === 0) {
+    const { error } = await supabaseAdmin
+      .from('deletion_requests')
+      .select('id')
+      .limit(1);
+    if (error) {
       missingRequirements.push('GDPR Art. 17: deletion_requests table missing');
     }
   } catch {
@@ -247,10 +252,11 @@ export async function verifyGDPRCompliance(): Promise<{
 
   // Check Art. 28 - DPA Providers
   try {
-    const dpaProviders = await pool.query(`
-      SELECT COUNT(*) FROM dpa_providers LIMIT 1
-    `);
-    if (dpaProviders.rows.length === 0) {
+    const { error } = await supabaseAdmin
+      .from('dpa_providers')
+      .select('id')
+      .limit(1);
+    if (error) {
       missingRequirements.push('GDPR Art. 28: dpa_providers table missing');
     }
   } catch {
@@ -259,8 +265,8 @@ export async function verifyGDPRCompliance(): Promise<{
 
   // Check Art. 20 - Data Export (R2)
   const r2Health = await checkR2Health();
-  if (r2Health.status !== 'healthy' && r2Health.status !== 'unconfigured') {
-    missingRequirements.push('GDPR Art. 20: R2 storage error');
+  if (r2Health.status !== 'healthy') {
+    missingRequirements.push(`GDPR Art. 20: R2 storage ${r2Health.status}`);
   }
 
   return {

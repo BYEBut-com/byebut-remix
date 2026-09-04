@@ -25,9 +25,9 @@ Even after fixing the health check path, you MUST add the 4 critical environment
 
 **Go to Settings → Variables → New Variable:**
 
-1. **SUPABASE_URL** = `https://mkshoaosrtjhsxvwskxe.supabase.co`
+1. **SUPABASE_URL** = `https://bcnlkieshcjseyyqnrwx.supabase.co`
 2. **SUPABASE_SERVICE_ROLE_KEY** = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A`
-3. **DATABASE_URL** = `postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+3. **DATABASE_URL** = `postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
 4. **JWT_SECRET** = `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
 
 ### **STEP 3: Redeploy**

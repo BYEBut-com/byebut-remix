@@ -1,0 +1,25 @@
+<svg width="320" height="90" viewBox="0 0 320 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="tealPetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00e599" />
+      <stop offset="100%" stop-color="#1b859d" />
+    </linearGradient>
+    <linearGradient id="orangePetal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffaa00" />
+      <stop offset="100%" stop-color="#ff6b00" />
+    </linearGradient>
+  </defs>
+  <!-- ICON: Two organic curved waves that embrace forming a B -->
+  <g transform="translate(10, 10)">
+    <rect x="0" y="0" width="70" height="70" rx="20" fill="#071220" />
+    <!-- Left Spine -->
+    <path d="M 22 18 C 22 18, 22 52, 22 52" stroke="#ffffff" stroke-width="5" stroke-linecap="round" />
+    <!-- Top Arc (Teal) -->
+    <path d="M 22 20 C 38 16, 50 24, 44 36 C 40 44, 26 42, 22 36" fill="url(#tealPetal)" opacity="0.9" />
+    <!-- Bottom Arc (Orange) -->
+    <path d="M 22 36 C 42 34, 52 44, 46 54 C 40 64, 24 60, 22 52" fill="url(#orangePetal)" opacity="0.9" />
+  </g>
+  <!-- WORDMARK -->
+  <text x="96" y="52" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="34" font-weight="900" fill="#ffffff" letter-spacing="-1">Bye<tspan fill="#00e599">But</tspan></text>
+  <text x="98" y="68" font-family="'Plus Jakarta Sans', Arial, sans-serif" font-size="10" font-weight="700" fill="#94a3b8" letter-spacing="1.5">FAMILY FIRST TECH</text>
+</svg>

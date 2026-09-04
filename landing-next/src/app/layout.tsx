@@ -11,6 +11,7 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Web3ConditionalProvider } from "@/components/web3/Web3ConditionalProvider";
 import { InitAuthProvider } from "@/contexts/InitAuthProvider";
+import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
 
 // Optimizar fonts con next/font
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -56,23 +57,13 @@ export default function RootLayout({
                   <Analytics />
                   <SpeedInsights />
                   <VercelAnalytics />
+                  <ServiceWorkerRegistration />
                   {children}
                 </Web3ConditionalProvider>
               </ReactQueryProvider>
             </ErrorBoundary>
           </ThemeProvider>
         </InitAuthProvider>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if ('serviceWorker' in navigator) {
-                window.addEventListener('load', () => {
-                  navigator.serviceWorker.register('/sw.js');
-                });
-              }
-            `,
-          }}
-        />
       </body>
     </html>
   );

@@ -59,7 +59,7 @@ export async function getClientCredentialsToken(): Promise<{
       throw new Error(`Failed to get client credentials token: ${error}`);
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     
     console.log('[OAuth] Client credentials token obtained successfully');
     

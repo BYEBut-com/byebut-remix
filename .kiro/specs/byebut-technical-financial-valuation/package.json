@@ -13,7 +13,10 @@
     "analyze": "node dist/main.js analyze --workspace",
     "export": "node dist/main.js export",
     "completion:bash": "node dist/main.js completion bash",
-    "completion:zsh": "node dist/main.js completion zsh"
+    "completion:zsh": "node dist/main.js completion zsh",
+    "migrate-config": "ts-node scripts/migrate-to-new-config.ts",
+    "validate-report": "ts-node scripts/validate-report.ts",
+    "audit-report": "ts-node scripts/audit-trail-report.ts"
   },
   "keywords": [
     "valuation",

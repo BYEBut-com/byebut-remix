@@ -23,7 +23,7 @@
 
 **Variable 1:**
 - **Name:** `SUPABASE_URL`
-- **Value:** `https://mkshoaosrtjhsxvwskxe.supabase.co`
+- **Value:** `https://bcnlkieshcjseyyqnrwx.supabase.co`
 
 **Variable 2:**
 - **Name:** `SUPABASE_SERVICE_ROLE_KEY`
@@ -31,7 +31,7 @@
 
 **Variable 3:**
 - **Name:** `DATABASE_URL`
-- **Value:** `postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
+- **Value:** `postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
 
 **Variable 4:**
 - **Name:** `JWT_SECRET`
@@ -52,9 +52,9 @@ VITE_LANDING_URL=https://byebut.com
 ```
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
 SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
-SUPABASE_JWKS_URL=https://mkshoaosrtjhsxvwskxe.supabase.co/auth/v1/.well-known/jwks.json
+SUPABASE_JWKS_URL=https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/.well-known/jwks.json
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ2ODkwODUsImV4cCI6MjEwMDI2NTA4NX0.i4qrHpZOLailDlOT94dgSSXct2HRQ5JNlqy8Ar-7UKQ
-SUPABASE_PROJECT_REF=mkshoaosrtjhsxvwskxe
+SUPABASE_PROJECT_REF=bcnlkieshcjseyyqnrwx
 SUPABASE_DB_PASSWORD=5HmpA2HNxtVQb
 SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
 ```

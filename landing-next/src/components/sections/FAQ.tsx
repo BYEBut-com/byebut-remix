@@ -12,6 +12,16 @@ type FAQItem = {
 const FAQS: FAQItem[] = [
   {
     tag: 'General',
+    q: "¿Cómo instalo ByeBut?",
+    a: [
+      "1. Creá tu cuenta gratis en ByeBut",
+      "2. Descargá el agente para tu dispositivo",
+      "3. Instalá y empezá a acumular Brotes",
+      "Es rápido y no requiere conocimientos técnicos. ",
+    ],
+  },
+  {
+    tag: 'General',
     q: "¿ByeBut vigila lo que hacen mis hijos en sus dispositivos?",
     a: "No. ByeBut no graba pantallas, no lee mensajes ni registra lo que escriben. Su función es gestionar el tiempo de uso y establecer acuerdos de uso saludable. Vos configurás los límites, la app los hace cumplir de forma automática y transparente.",
   },
@@ -110,7 +120,23 @@ export function FAQ() {
                   }`}
                 >
                   <div className="px-6 pb-6 text-[#4B5563] text-sm leading-relaxed border-t border-[#F0F1F0] pt-4">
-                    {answer}
+                    {Array.isArray(a) ? (
+                      <>
+                        {a.map((line, idx) => (
+                          <p key={idx} className="mb-2 last:mb-0">{line}</p>
+                        ))}
+                        {i === 0 && (
+                          <a
+                            href="/onboarding?step=2"
+                            className="inline-block mt-3 text-[#1A5F1A] font-medium hover:underline"
+                          >
+                            Descargar para Windows →
+                          </a>
+                        )}
+                      </>
+                    ) : (
+                      answer
+                    )}
                   </div>
                 </div>
               </div>

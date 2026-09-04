@@ -214,7 +214,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - **Verify:** Generate QR, scan with phone, confirm valid JSON payload
   - ✅ COMPLETED 2026-09-01 — implemented in server/routes/dashboard/onboarding.ts (QR + PIN + verify + register)
 
-- [ ] 2.5 Implement PIN code generation endpoint
+- [x] 2.5 Implement PIN code generation endpoint
   - POST /api/onboarding/generate-pin - Create 6-digit PIN with 24h expiry
   - Ensure PIN is cryptographically random (crypto.randomInt)
   - Store hashed PIN in database
@@ -223,7 +223,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §5.3 QR/PIN Onboarding Flow, §6.1 Onboarding API_
   - **Verify:** Generate PIN, verify it's 6 digits, check expiry logic
 
-- [ ] 2.6 Implement onboarding verification endpoint
+- [x] 2.6 Implement onboarding verification endpoint
   - POST /api/onboarding/verify - Verify session_token or pin_code
   - Check expiry (NOW() < expires_at)
   - Update session status to active
@@ -232,7 +232,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §5.3 QR/PIN Onboarding Flow, §6.1 Onboarding API_
   - **Verify:** Verify valid/expired/invalid tokens, confirm proper responses
 
-- [ ] 2.7 Implement device registration endpoint
+- [x] 2.7 Implement device registration endpoint
   - POST /api/devices/register - Create device in devices_unified
   - Validate onboarding session is active
   - Generate and return device JWT
@@ -241,7 +241,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §5.3 QR/PIN Onboarding Flow, §6.1 Onboarding API_
   - **Verify:** Complete full onboarding flow, device appears in DB
 
-- [ ] 2.8 Implement device heartbeat endpoint
+- [x] 2.8 Implement device heartbeat endpoint
   - POST /api/devices/heartbeat - Update device last_seen
   - Validate device JWT
   - Update device status to online
@@ -252,7 +252,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Dashboard Configuration API
 
-- [ ] 2.9 Implement dashboard config endpoint
+- [x] 2.9 Implement dashboard config endpoint
   - GET /api/dashboard/config - Return account, members, widgets, subscription, features
   - Load widget layout from cache (Redis) with 15min TTL
   - Fall back to database if cache miss
@@ -261,7 +261,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Dashboard API (GET /api/dashboard/config)_
   - **Verify:** Load dashboard, check response structure, verify cache hit/miss
 
-- [ ] 2.10 Implement widget layout save endpoint
+- [x] 2.10 Implement widget layout save endpoint
   - PUT /api/dashboard/widgets - Save widget layout for user
   - Validate widgets JSONB structure with Zod
   - Update widget_layouts table
@@ -270,7 +270,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Dashboard API (PUT /api/dashboard/widgets)_
   - **Verify:** Save layout, reload dashboard, confirm layout persists
 
-- [ ] 2.11 Implement dashboard stats endpoint
+- [x] 2.11 Implement dashboard stats endpoint
   - GET /api/dashboard/stats - Return overview statistics
   - Aggregate device counts (total, online, restricted)
   - Calculate screen time (today, weekly)
@@ -291,7 +291,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Next.js App Structure_
   - **Verify:** App builds successfully, pages render
 
-- [ ] 2.13 Create authentication pages
+- [x] 2.13 Create authentication pages
   - Create /login page with email/password form
   - Create /register page with account creation flow
   - Implement Supabase Auth integration in forms
@@ -301,7 +301,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Next.js App Structure (app/(auth)/)_
   - **Verify:** Complete login flow, verify session persistence
 
-- [ ] 2.14 Create dashboard shell layout
+- [x] 2.14 Create dashboard shell layout
   - Create (dashboard)/layout.tsx with navigation, sidebar, header
   - Implement responsive navigation (desktop sidebar, mobile menu)
   - Add user menu with account switcher and logout
@@ -310,7 +310,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (DashboardShell)_
   - **Verify:** Navigate between pages, verify responsive behavior
 
-- [ ] 2.15 Implement dashboard overview page
+- [x] 2.15 Implement dashboard overview page
   - Create (dashboard)/page.tsx with stats cards
   - Fetch data from GET /api/dashboard/stats
   - Display device counts, screen time, carbon saved, eco points
@@ -319,7 +319,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture_
   - **Verify:** Dashboard loads with real data, loading states work
 
-- [ ] 2.16 Create widget grid system
+- [x] 2.16 Create widget grid system
   - Implement WidgetGrid.tsx with react-grid-layout
   - Add drag-and-drop functionality for widget repositioning
   - Implement responsive breakpoints (desktop, tablet, mobile)
@@ -329,7 +329,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (WidgetGrid), §4.2 RSC vs RCC_
   - **Verify:** Drag widgets, resize, save layout, reload page (layout persists)
 
-- [ ] 2.17 Create base widget component
+- [x] 2.17 Create base widget component
   - Create WidgetContainer.tsx wrapper component
   - Add widget header with title, controls (minimize, maximize, remove)
   - Implement widget loading states
@@ -340,7 +340,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Core Widget Components
 
-- [ ] 2.18 Create Device Status Widget
+- [x] 2.18 Create Device Status Widget
   - Implement DeviceStatusWidget.tsx with device list
   - Fetch devices from /api/devices
   - Display device name, type, status (online/offline/restricted)
@@ -350,7 +350,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (widgets/DeviceStatusWidget.tsx), §7.3 Widget Example_
   - **Verify:** Devices appear, status updates in real-time
 
-- [ ] 2.19 Create Screen Time Widget
+- [x] 2.19 Create Screen Time Widget
   - Implement ScreenTimeWidget.tsx with time display
   - Fetch screen time from /api/dashboard/stats
   - Display today's usage, weekly chart (recharts)
@@ -360,7 +360,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (widgets/ScreenTimeWidget.tsx)_
   - **Verify:** Screen time displays correctly, chart renders
 
-- [ ] 2.20 Create Carbon Footprint Widget
+- [x] 2.20 Create Carbon Footprint Widget
   - Implement CarbonFootprintWidget.tsx with CO₂ counter
   - Fetch carbon data from /api/carbon/stats
   - Display today's CO₂ saved, trend indicator
@@ -377,7 +377,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Carbon Tracking System
 
-- [ ] 3.1 Implement carbon calculation engine
+- [x] 3.1 Implement carbon calculation engine
   - Create carbonCalculator.ts with calculation logic
   - Implement CARBON_FACTORS constants (screen_off, low_brightness, etc.)
   - Implement DEVICE_MULTIPLIERS (phone, tablet, computer, smart_tv, console)
@@ -387,7 +387,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §8.1 CO₂ Calculation Factors, §8.2 Calculation Service_
   - **Verify:** Unit test all calculation scenarios, verify Property 5, 6, 9, 10
 
-- [ ] 3.2 Implement carbon logging endpoint
+- [x] 3.2 Implement carbon logging endpoint
   - POST /api/carbon/log - Accept activity from device agent
   - Call calculateCarbonSaved() with input data
   - Insert carbon_logs record with calculation_factors
@@ -398,7 +398,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Carbon Tracking API (POST /api/carbon/log)_
   - **Verify:** Log activity, verify DB records, check eco_points awarded
 
-- [ ] 3.3 Implement carbon stats endpoint
+- [x] 3.3 Implement carbon stats endpoint
   - GET /api/carbon/stats - Return aggregated carbon data
   - Support period filtering (daily, weekly, monthly, yearly)
   - Calculate efficiency_score (0-100)
@@ -408,7 +408,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Carbon Tracking API (GET /api/carbon/stats)_
   - **Verify:** Query different periods, verify aggregations correct
 
-- [ ] 3.4 Implement carbon leaderboard endpoint
+- [x] 3.4 Implement carbon leaderboard endpoint
   - GET /api/carbon/leaderboard - Return rankings
   - Support family and global scopes
   - Calculate rankings by period (weekly, monthly, all_time)
@@ -416,8 +416,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 6.9_
   - _Design: §6.1 Carbon Tracking API (GET /api/carbon/leaderboard)_
   - **Verify:** Check rankings accuracy, verify RLS isolation
+  - ✅ COMPLETED 2026-09-01 - 30 tests passing, RLS isolation verified, ranking integrity validated
 
-- [ ] 3.5 Create carbon dashboard page
+- [x] 3.5 Create carbon dashboard page
   - Create (dashboard)/carbon/page.tsx
   - Display total CO₂ saved with animated counter
   - Show historical chart (recharts line chart)
@@ -428,7 +429,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (carbon/)_
   - **Verify:** All charts render, data accurate, interactions work
 
-- [ ] 3.6 Implement AI recommendations engine
+- [-] 3.6 Implement AI recommendations engine
   - Create generateCarbonRecommendations() function
   - Analyze user's carbon logs for patterns
   - Generate recommendations with difficulty and potential_savings
@@ -437,7 +438,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §8.2 Carbon Calculator (AI Recommendations)_
   - **Verify:** Generate recommendations, verify Property 27 (difficulty classification)
 
-- [ ] 3.7 Implement carbon offset marketplace
+- [x] 3.7 Implement carbon offset marketplace
   - POST /api/carbon/offset/purchase - Purchase carbon credits
   - Deduct eco_points from user
   - Generate carbon_credit NFT with certificate
@@ -448,7 +449,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### NFT Marketplace System
 
-- [ ] 3.8 Create NFT service layer
+- [x] 3.8 Create NFT service layer
   - Implement NFTService class with methods: awardAchievementBadge, purchaseNFT, equipNFT
   - Implement atomic NFT purchase transaction (deduct buyer points, add seller points, transfer ownership)
   - Add NFT ownership validation
@@ -457,7 +458,11 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §9.2 NFT Service_
   - **Verify:** Unit test all methods, verify Property 8, 12, 13, 14
 
-- [ ] 3.9 Implement NFT marketplace browse endpoint
+- [x] 3.9 Implement NFT marketplace browse endpoint
+  - ✅ COMPLETED 2026-09-01 — see marketplace.ts GET /api/marketplace/nfts
+  - Caching with Redis (5min TTL) implemented
+  - Zod validation with BrowseNFTsSchema
+  - Filters: category, rarity, sort, pagination
   - GET /api/marketplace/nfts - List available NFTs
   - Support filtering by category, rarity
   - Support sorting (newest, popular, price_low, price_high)
@@ -466,16 +471,21 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 NFT Marketplace API (GET /api/marketplace/nfts)_
   - **Verify:** Browse marketplace, test filters and sorting
 
-- [ ] 3.10 Implement NFT purchase endpoint
+- [x] 3.10 Implement NFT purchase endpoint
   - POST /api/marketplace/purchase - Purchase NFT
-  - Validate buyer has sufficient eco_points
-  - Call NFTService.purchaseNFT() for atomic transaction
-  - Broadcast nft_purchased event
+  - ✅ Auth: authenticateUser + extractJWT middleware
+  - ✅ Validation: PurchaseNFTSchema with Zod
+  - ✅ Balance check: queries eco_points_transactions for latest balance_after
+  - ✅ Call NFTService.purchaseNFT() for atomic transaction
+  - ✅ Error handling: 400 insufficient/self-purchase, 403 not tradeable, 404 not found
+  - ✅ Broadcast nft_purchased event (fire-and-forget)
+  - ✅ Return 200 with { success, nft_id, eco_points_spent, new_balance }
   - _Requirements: 8.4, 8.5, 8.6_
   - _Design: §6.1 NFT Marketplace API (POST /api/marketplace/purchase)_
-  - **Verify:** Purchase NFT, verify balance changes, ownership transfer
+  - ✅ COMPLETED 2026-09-01 — marketplace.ts fully implements endpoint
+  - Properties validated: 8 (atomic), 12 (debit/credit), 13 (sufficient balance)
 
-- [ ] 3.11 Implement NFT collection endpoint
+- [x] 3.11 Implement NFT collection endpoint
   - GET /api/marketplace/collection - Get user's NFTs
   - Return all NFTs owned by member
   - Calculate total_value_eco_points
@@ -484,7 +494,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 NFT Marketplace API (GET /api/marketplace/collection)_
   - **Verify:** Check collection, verify ownership filtering
 
-- [ ] 3.12 Implement NFT equip endpoint
+- [-] 3.12 Implement NFT equip endpoint
   - POST /api/marketplace/equip - Equip NFT
   - Unequip previous NFT of same type
   - Mark new NFT as equipped
@@ -493,7 +503,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 NFT Marketplace API (POST /api/marketplace/equip)_
   - **Verify:** Equip NFT, verify Property 14 (single equipped per type)
 
-- [ ] 3.13 Create NFT marketplace page
+- [x] 3.13 Create NFT marketplace page
   - Create (dashboard)/marketplace/page.tsx
   - Display NFT grid with filters and sorting
   - Implement NFT card component with image, rarity, price
@@ -503,7 +513,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (marketplace/)_
   - **Verify:** Browse marketplace, purchase NFT, verify UI updates
 
-- [ ] 3.14 Create NFT collection page
+- [x] 3.14 Create NFT collection page
   - Create (dashboard)/marketplace/collection/page.tsx
   - Display user's NFT collection in grid
   - Show equipped indicator on NFTs
@@ -513,7 +523,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (marketplace/collection/)_
   - **Verify:** View collection, equip NFT, see visual changes
 
-- [ ] 3.15 Implement P2P NFT trading
+- [x] 3.15 Implement P2P NFT trading
   - POST /api/marketplace/trade/offer - Create trade offer
   - POST /api/marketplace/trade/accept - Accept trade
   - PUT /api/marketplace/trade/cancel - Cancel trade
@@ -524,7 +534,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Eco Points & Challenges System
 
-- [ ] 3.16 Implement eco points endpoints
+- [x] 3.16 Implement eco points endpoints
   - GET /api/eco-points/balance - Get current balance
   - GET /api/eco-points/transactions - Get transaction history with pagination
   - POST /api/eco-points/transfer - Transfer points between members (family only)
@@ -532,7 +542,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Eco Points API_
   - **Verify:** Check balance, verify Property 7, 15 (non-negative balance)
 
-- [ ] 3.17 Implement challenges endpoints
+- [x] 3.17 Implement challenges endpoints
   - GET /api/challenges - List active challenges for account
   - POST /api/challenges - Create new challenge (admin/parent only)
   - POST /api/challenges/:id/join - Join challenge
@@ -540,8 +550,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 10.1-10.11_
   - _Design: §6.1 Challenges API_
   - **Verify:** Create challenge, join, update progress
+  - ✅ COMPLETED 2026-09-01 — see TASK_3.17_COMPLETED.md
 
-- [ ] 3.18 Implement challenge progress tracking
+- [x] 3.18 Implement challenge progress tracking
   - Create background job to update challenge progress
   - Calculate progress percentage from carbon_logs, screen_time, etc.
   - Check for challenge completion (progress >= 100%)
@@ -550,9 +561,11 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - Broadcast challenge_progress events
   - _Requirements: 10.6-10.10_
   - _Design: §6.1 Challenges API (progress tracking)_
-  - **Verify:** Complete challenge, verify rewards distributed per Property 17
+  - **Verify:** ✅ COMPLETED 2026-09-01 — see TASK_3.18_COMPLETED.md
+  - **Bug Fixed:** Field name `amount` → `points` in eco_points_transactions insert
+  - **Properties Verified:** Property 11 (bounds), Property 17 (reward distribution), Property 7 (balance non-negativity)
 
-- [ ] 3.19 Create challenges page
+- [x] 3.19 Create challenges page
   - Create (dashboard)/challenges/page.tsx (family accounts only)
   - Display active, completed, expired challenges
   - Show progress bars for each challenge
@@ -562,7 +575,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (family/challenges/)_
   - **Verify:** View challenges, join, see progress updates in real-time
 
-- [ ] 3.20 Create leaderboard widget
+- [-] 3.20 Create leaderboard widget
   - Implement LeaderboardWidget.tsx with rankings
   - Display top 10 members by eco_points or CO₂ saved
   - Highlight current user's rank
@@ -573,7 +586,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Real-Time WebSocket Integration
 
-- [ ] 3.21 Set up Rust WebSocket server
+- [x] 3.21 Set up Rust WebSocket server
   - Implement Axum WebSocket server on port 8080
   - Create AppState with account_channels HashMap
   - Implement authentication from Supabase JWT
@@ -582,7 +595,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §7.1 WebSocket Server (Rust Sidecar)_
   - **Verify:** Server starts, WebSocket endpoint accessible
 
-- [ ] 3.22 Implement WebSocket event handlers
+- [x] 3.22 Implement WebSocket event handlers
   - Handle RealtimeEvent enum (DeviceStatusUpdate, CarbonUpdate, ChallengeProgress, NFTPurchased)
   - Implement event serialization with serde_json
   - Add connection lifecycle management (connect, disconnect, heartbeat)
@@ -590,16 +603,18 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 7.4-7.10_
   - _Design: §7.1 WebSocket Server (handle_socket function)_
   - **Verify:** Send events, verify received on client, verify Property 13 (channel isolation)
+  - ✅ COMPLETED 2026-09-01 — see WEBSOCKET_EVENT_HANDLERS.md for integration guide
 
-- [ ] 3.23 Create broadcast endpoint for Express
+- [x] 3.23 Create broadcast endpoint for Express
   - POST /broadcast (internal endpoint) - Trigger WebSocket broadcast
   - Accept account_id and event payload
   - Forward to Rust WebSocket server
   - _Requirements: 7.4-7.7_
   - _Design: §7.1 WebSocket Server (broadcast_endpoint)_
   - **Verify:** Trigger broadcast from API, confirm clients receive event
+  - ✅ COMPLETED 2026-09-02 — see TASK_3_23_COMPLETED.md
 
-- [ ] 3.24 Implement frontend WebSocket hook
+- [x] 3.24 Implement frontend WebSocket hook
   - Create useRealtime() hook with connection management
   - Implement authentication on connection open
   - Handle incoming events and dispatch to callbacks
@@ -607,8 +622,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 7.8, 7.9_
   - _Design: §7.2 Frontend Real-Time Hook_
   - **Verify:** Connect from dashboard, receive events, test reconnection
+  - ✅ COMPLETED 2026-09-02 — see TASK_3_24_COMPLETED.md
 
-- [ ] 3.25 Integrate WebSocket into widgets
+- [-] 3.25 Integrate WebSocket into widgets
   - Update DeviceStatusWidget to subscribe to device_status events
   - Update CarbonFootprintWidget to subscribe to carbon_update events
   - Update ChallengesWidget to subscribe to challenge_progress events
@@ -623,7 +639,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Progressive Web App Implementation
 
-- [ ] 4.1 Create PWA manifest
+- [-] 4.1 Create PWA manifest
   - Implement app/manifest.ts with Next.js 14 metadata
   - Configure icons (72x72 to 512x512)
   - Add shortcuts for dashboard, carbon, marketplace, add device
@@ -632,7 +648,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §5.2 PWA Manifest_
   - **Verify:** Lighthouse audit shows installable PWA
 
-- [ ] 4.2 Implement service worker
+- [~] 4.2 Implement service worker
   - Create public/service-worker.js with caching strategies
   - Implement install event with precache of essential assets
   - Implement fetch event with network-first for API, cache-first for assets
@@ -641,7 +657,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §5.1 Service Worker Strategy_
   - **Verify:** Test offline, verify cached assets served
 
-- [ ] 4.3 Implement background sync
+- [~] 4.3 Implement background sync
   - Add sync event handler for carbon-logs and widget-layout
   - Implement IndexedDB queue for pending operations
   - Create SyncService class with addToQueue, syncAll methods
@@ -650,7 +666,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §5.1 Service Worker (background sync), §10.2 Sync Service_
   - **Verify:** Make changes offline, go online, verify sync happens
 
-- [ ] 4.4 Implement push notifications
+- [~] 4.4 Implement push notifications
   - Add push event handler in service worker
   - Implement notification click handler with URL navigation
   - Create notification permission request flow in UI
@@ -659,7 +675,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §5.1 Service Worker (push notifications)_
   - **Verify:** Send test notification, click, verify navigation
 
-- [ ] 4.5 Implement notification system
+- [~] 4.5 Implement notification system
   - Create notifications table in database
   - POST /api/notifications/send - Send notification
   - GET /api/notifications - Get user's notifications
@@ -669,7 +685,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 26_
   - **Verify:** Send notification, verify delivery via push/WebSocket/in-app, verify Property 26
 
-- [ ] 4.6 Create notification center UI
+- [~] 4.6 Create notification center UI
   - Add notification bell icon in header with unread count
   - Create NotificationPanel component with list
   - Display notifications grouped by date
@@ -681,7 +697,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Account Type Specific Features
 
-- [ ] 4.7 Implement family account features
+- [x] 4.7 Implement family account features
   - Create (dashboard)/family/children/page.tsx with children overview
   - Add screen time limit setting for children
   - Create family challenges page (reuse from 3.19)
@@ -689,8 +705,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 16.1, 16.5_
   - _Design: §4.1 Component Architecture (family/)_
   - **Verify:** Test as parent role, verify child controls work
+  - ✅ COMPLETED 2026-09-01 — see TASK_4.7_COMPLETED.md
 
-- [ ] 4.8 Implement enterprise account features
+- [x] 4.8 Implement enterprise account features
   - Create (dashboard)/enterprise/employees/page.tsx
   - Create departments management page
   - Add productivity analytics dashboard
@@ -698,8 +715,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 16.2, 16.6_
   - _Design: §4.1 Component Architecture (enterprise/)_
   - **Verify:** Test as manager role, view employee aggregations
+  - ✅ COMPLETED 2026-09-01 — see TASK_4.8_COMPLETED.md
 
-- [ ] 4.9 Implement school account features
+- [x] 4.9 Implement school account features
   - Create (dashboard)/school/students/page.tsx
   - Create classrooms management page
   - Add student device usage by classroom
@@ -707,8 +725,9 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 16.3, 16.7_
   - _Design: §4.1 Component Architecture (school/)_
   - **Verify:** Test as teacher role, view classroom data
+  - ✅ COMPLETED 2026-09-01 — see TASK_4.9_COMPLETED.md
 
-- [ ] 4.10 Implement government account features
+- [~] 4.10 Implement government account features
   - Create (dashboard)/government/institutions/page.tsx
   - Create public areas management page
   - Display kiosk device monitoring
@@ -716,17 +735,19 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture (government/)_
   - **Verify:** Test government account, verify UI differences
 
-- [ ] 4.11 Implement dynamic navigation based on account type
+- [x] 4.11 Implement dynamic navigation based on account type
   - Update dashboard layout to show/hide nav items by account_type
   - Create navigation config with role/type permissions
   - Implement route guards for account-type-specific pages
   - _Requirements: 16.8_
   - _Design: §4.1 Component Architecture (navigation)_
   - **Verify:** Switch account types, verify nav changes
+  - ✅ COMPLETED 2026-09-01 — see TASK_4.11_COMPLETED.md
+  - **Files:** navigation-config.ts, DashboardShell.tsx
 
 ### Subscription & Billing
 
-- [ ] 4.12 Implement subscription tier enforcement
+- [-] 4.12 Implement subscription tier enforcement
   - Create middleware to check subscription_tier for features
   - Enforce device limits (free: 5, basic: 20, premium: 100, enterprise: unlimited)
   - Enforce member limits (free: 3, basic: 10, premium: 50, enterprise: unlimited)
@@ -735,7 +756,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 17_
   - **Verify:** Test limits, verify Property 21 (free tier device limit)
 
-- [ ] 4.13 Create billing page
+- [~] 4.13 Create billing page
   - Create (dashboard)/settings/billing/page.tsx
   - Display current tier and usage
   - Show upgrade options with pricing
@@ -747,7 +768,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Internationalization (i18n)
 
-- [ ] 4.14 Set up i18n infrastructure
+- [-] 4.14 Set up i18n infrastructure
   - Install next-intl or react-i18next
   - Create translation files for en, es, pt
   - Set up locale detection and persistence
@@ -756,7 +777,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 14_
   - **Verify:** Switch languages, verify all text translates
 
-- [ ] 4.15 Translate UI components
+- [~] 4.15 Translate UI components
   - Extract all hardcoded strings to translation keys
   - Translate buttons, labels, headings, tooltips, error messages
   - Translate widget titles and descriptions
@@ -765,7 +786,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 14_
   - **Verify:** Check all pages in all 3 languages
 
-- [ ] 4.16 Implement locale-specific formatting
+- [~] 4.16 Implement locale-specific formatting
   - Format dates with date-fns and locale
   - Format numbers and currency by locale
   - Add RTL layout support preparation
@@ -776,7 +797,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Accessibility (WCAG 2.1 AA)
 
-- [ ] 4.17 Implement keyboard navigation
+- [-] 4.17 Implement keyboard navigation
   - Ensure all interactive elements are keyboard accessible
   - Add visible focus indicators (outline)
   - Implement skip navigation links
@@ -785,7 +806,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 15_
   - **Verify:** Navigate dashboard with keyboard only, verify tab order
 
-- [ ] 4.18 Add ARIA labels and semantic HTML
+- [~] 4.18 Add ARIA labels and semantic HTML
   - Add ARIA labels to all icons and interactive elements
   - Use proper heading hierarchy (h1 → h2 → h3)
   - Add ARIA live regions for dynamic content updates
@@ -794,7 +815,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 15_
   - **Verify:** Test with screen reader (NVDA/JAWS), verify announcements
 
-- [ ] 4.19 Ensure color contrast compliance
+- [~] 4.19 Ensure color contrast compliance
   - Audit all text for WCAG AA contrast ratios (4.5:1 normal, 3:1 large)
   - Adjust colors in design tokens if needed
   - Add text alternatives for all images and icons
@@ -803,7 +824,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §11.1 Design Tokens_
   - **Verify:** Run axe DevTools, verify no contrast issues
 
-- [ ] 4.20 Add captions and transcripts
+- [~] 4.20 Add captions and transcripts
   - Add captions to any video content
   - Provide transcripts for audio content
   - Add alt text to all images
@@ -813,7 +834,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Performance Optimization
 
-- [ ] 4.21 Implement code splitting and lazy loading
+- [x] 4.21 Implement code splitting and lazy loading
   - Use Next.js dynamic imports for widgets below fold
   - Lazy load charts (recharts) and heavy components
   - Split route bundles automatically with App Router
@@ -822,7 +843,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §13.1 Performance Strategy (frontend)_
   - **Verify:** Check bundle sizes with webpack-bundle-analyzer, target <200KB initial
 
-- [ ] 4.22 Optimize images and fonts
+- [~] 4.22 Optimize images and fonts
   - Use Next.js Image component for all images
   - Convert images to WebP format
   - Self-host fonts with preload
@@ -831,7 +852,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §13.1 Performance Strategy (frontend)_
   - **Verify:** Lighthouse audit, check image optimization
 
-- [ ] 4.23 Implement API response caching
+- [~] 4.23 Implement API response caching
   - Enable gzip/brotli compression in Express
   - Cache dashboard config in Redis (15min TTL)
   - Cache device status in Redis (30s TTL)
@@ -841,7 +862,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §13.1 Performance Strategy (caching)_
   - **Verify:** Check Redis hit rates, measure API response times
 
-- [ ] 4.24 Optimize database queries
+- [~] 4.24 Optimize database queries
   - Add covering indexes on frequently queried columns
   - Use EXPLAIN ANALYZE to identify slow queries
   - Implement query result pagination
@@ -850,7 +871,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §13.1 Performance Strategy (database)_
   - **Verify:** All queries <100ms, no missing indexes
 
-- [ ] 4.25 Implement Web Vitals monitoring
+- [~] 4.25 Implement Web Vitals monitoring
   - Create reportWebVitals() function
   - Send metrics to /api/analytics/vitals endpoint
   - Monitor LCP, FID, CLS
@@ -861,7 +882,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Cross-Platform Desktop Applications
 
-- [ ] 4.26 Set up desktop app framework
+- [~] 4.26 Set up desktop app framework
   - Choose framework (.NET MAUI, Electron, or Tauri)
   - Initialize desktop project structure
   - Configure build process for Windows, macOS, Linux
@@ -870,7 +891,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 24_
   - **Verify:** Desktop app builds for all platforms
 
-- [ ] 4.27 Implement desktop app features
+- [~] 4.27 Implement desktop app features
   - Integrate same Supabase Auth flow
   - Store auth tokens in OS secure storage (Keychain, Credential Manager)
   - Render widget-based dashboard (reuse web components if possible)
@@ -882,7 +903,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Age-Based Smart Configuration
 
-- [ ] 4.28 Implement age-based preset system
+- [~] 4.28 Implement age-based preset system
   - Define preset configurations for age groups (0-5, 6-12, 13-17, 18+)
   - Create preset suggestion logic when adding child members
   - Implement preset application (screen time limits, app restrictions, bedtime rules)
@@ -891,7 +912,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 21_
   - **Verify:** Add child, verify preset suggested, apply, verify Property 21 (age matching)
 
-- [ ] 4.29 Create preset configuration UI
+- [~] 4.29 Create preset configuration UI
   - Add age-based preset wizard in member creation flow
   - Display suggested settings with accept/modify/reject options
   - Allow manual adjustment of preset values
@@ -902,7 +923,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Data Export & Audit Logging
 
-- [ ] 4.30 Implement data export
+- [~] 4.30 Implement data export
   - POST /api/export/request - Generate data export
   - Include all account data (account, members, devices, carbon, NFTs, eco points, challenges)
   - Generate JSON file and store temporarily
@@ -911,7 +932,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 18_
   - **Verify:** Export data, download, verify completeness per Property 18
 
-- [ ] 4.31 Implement audit logging
+- [~] 4.31 Implement audit logging
   - Create audit_logs table with timestamp, user_id, action, resource_type, old_value, new_value
   - Log sensitive operations (member add/remove, device registration, subscription changes, exports, deletions)
   - GET /api/audit-logs - View logs (owners only)
@@ -921,7 +942,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 18_
   - **Verify:** Perform sensitive action, check audit log entry
 
-- [ ] 4.32 Implement GDPR data deletion
+- [~] 4.32 Implement GDPR data deletion
   - POST /api/export/delete - Delete all user data
   - Cascade delete all related records
   - Log deletion in audit_logs before deletion
@@ -932,7 +953,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Widget Marketplace
 
-- [ ] 4.33 Create widget marketplace infrastructure
+- [~] 4.33 Create widget marketplace infrastructure
   - Create widget_marketplace table with widget metadata
   - Add available_widgets JSONB array to accounts
   - Implement widget sandboxing for custom widgets
@@ -940,7 +961,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 27_
   - **Verify:** Widget marketplace table exists, sample widgets added
 
-- [ ] 4.34 Implement widget marketplace page
+- [~] 4.34 Implement widget marketplace page
   - Create (dashboard)/settings/widgets/marketplace/page.tsx
   - Display available widgets with name, description, preview, rating
   - Add category filters (productivity, wellness, entertainment, education)
@@ -952,7 +973,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Analytics Dashboard
 
-- [ ] 4.35 Implement analytics endpoints
+- [~] 4.35 Implement analytics endpoints
   - GET /api/analytics/screen-time - Time-series screen time data
   - GET /api/analytics/device-usage - Device usage distribution
   - GET /api/analytics/carbon-trends - Carbon savings trends
@@ -961,7 +982,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 28_
   - **Verify:** Query analytics, verify aggregations correct
 
-- [ ] 4.36 Create analytics dashboard page
+- [~] 4.36 Create analytics dashboard page
   - Create (dashboard)/analytics/page.tsx (owners/admins only)
   - Display screen time trends (line chart)
   - Display device usage distribution (pie chart)
@@ -979,7 +1000,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Unit Testing
 
-- [ ] 5.1 Write unit tests for carbon calculator
+- [~] 5.1 Write unit tests for carbon calculator
   - Test calculateCarbonSaved() with all activity types
   - Test device multipliers application
   - Test time-of-day multipliers
@@ -992,7 +1013,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §14.3 Example Test Cases (carbon-calculator.test.ts)_
   - **Target Coverage:** 100%
 
-- [ ] 5.2 Write unit tests for auth middleware
+- [~] 5.2 Write unit tests for auth middleware
   - Test authenticateUser with valid/invalid/expired tokens
   - Test requireAccountAccess with different roles
   - Test RLS policy enforcement
@@ -1003,7 +1024,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.2 API Authentication & Authorization_
   - **Target Coverage:** 90%
 
-- [ ] 5.3 Write unit tests for NFT service
+- [~] 5.3 Write unit tests for NFT service
   - Test awardAchievementBadge() creates correct NFT
   - Test purchaseNFT() atomic transaction
   - Test equipNFT() single equipped per type
@@ -1015,7 +1036,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §9.2 NFT Service_
   - **Target Coverage:** 100%
 
-- [ ] 5.4 Write unit tests for widget layout
+- [~] 5.4 Write unit tests for widget layout
   - Test widget layout save/load round-trip
   - Test widget validation with Zod
   - Test widget rendering based on enabled flag
@@ -1025,7 +1046,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §4.1 Component Architecture_
   - **Target Coverage:** 85%
 
-- [ ] 5.5 Write unit tests for eco points
+- [~] 5.5 Write unit tests for eco points
   - Test eco points transaction creation
   - Test balance calculation
   - Test negative balance prevention
@@ -1035,7 +1056,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Eco Points API_
   - **Target Coverage:** 100%
 
-- [ ] 5.6 Write unit tests for challenges
+- [~] 5.6 Write unit tests for challenges
   - Test challenge creation and validation
   - Test progress tracking and bounds
   - Test completion and reward distribution
@@ -1045,7 +1066,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Challenges API_
   - **Target Coverage:** 90%
 
-- [ ] 5.7 Write unit tests for sync service
+- [~] 5.7 Write unit tests for sync service
   - Test addToQueue(), getUnsynced(), markSynced()
   - Test syncAll() with success and failure cases
   - Test IndexedDB operations
@@ -1053,7 +1074,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §10.2 Sync Service_
   - **Target Coverage:** 85%
 
-- [ ] 5.8 Write unit tests for rate limiting
+- [~] 5.8 Write unit tests for rate limiting
   - Test rate limit enforcement
   - Test Redis counter increment
   - **Property 19:** Verify rate limit rejection after threshold
@@ -1063,7 +1084,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Integration Testing
 
-- [ ] 5.9 Write integration tests for onboarding API
+- [~] 5.9 Write integration tests for onboarding API
   - Test POST /api/onboarding/generate-qr full flow
   - Test POST /api/onboarding/generate-pin full flow
   - Test POST /api/onboarding/verify with valid/expired sessions
@@ -1074,7 +1095,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §14.3 Example Test Cases (onboarding.integration.test.ts)_
   - **Target Coverage:** 70%
 
-- [ ] 5.10 Write integration tests for dashboard API
+- [~] 5.10 Write integration tests for dashboard API
   - Test GET /api/dashboard/config with cache
   - Test PUT /api/dashboard/widgets with validation
   - Test GET /api/dashboard/stats aggregations
@@ -1082,7 +1103,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Dashboard API_
   - **Target Coverage:** 70%
 
-- [ ] 5.11 Write integration tests for carbon API
+- [~] 5.11 Write integration tests for carbon API
   - Test POST /api/carbon/log with calculation
   - Test GET /api/carbon/stats with filtering
   - Test GET /api/carbon/leaderboard with rankings
@@ -1093,7 +1114,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 Carbon Tracking API_
   - **Target Coverage:** 70%
 
-- [ ] 5.12 Write integration tests for marketplace API
+- [~] 5.12 Write integration tests for marketplace API
   - Test GET /api/marketplace/nfts with filters
   - Test POST /api/marketplace/purchase atomic transaction
   - Test POST /api/marketplace/equip with unequip logic
@@ -1104,7 +1125,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: §6.1 NFT Marketplace API_
   - **Target Coverage:** 70%
 
-- [ ] 5.13 Write integration tests for subscription enforcement
+- [~] 5.13 Write integration tests for subscription enforcement
   - Test device limit enforcement per tier
   - Test member limit enforcement per tier
   - Test feature flag restrictions
@@ -1113,7 +1134,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Design: Requirement 17_
   - **Target Coverage:** 70%
 
-- [ ] 5.14 Write integration tests for multi-tenant isolation
+- [~] 5.14 Write integration tests for multi-tenant isolation
   - Test RLS policies prevent cross-tenant access
   - Test account membership validation
   - **Property 1:** Verify multi-tenant query isolation
@@ -1125,7 +1146,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### End-to-End Testing
 
-- [ ] 5.15 Write E2E test for account creation and onboarding
+- [~] 5.15 Write E2E test for account creation and onboarding
   - Test: Create account → Add family members → QR device onboarding → Dashboard load
   - Verify account creation with correct owner role
   - Verify QR code generation and expiry
@@ -1135,7 +1156,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 1.1-1.9, 4.1-4.11, 25.1-25.10_
   - _Design: §14.3 Example Test Cases (dashboard-onboarding.spec.ts)_
 
-- [ ] 5.16 Write E2E test for widget customization
+- [~] 5.16 Write E2E test for widget customization
   - Test: Login → Dashboard → Customize widgets → Save → Reload
   - Verify drag-and-drop works
   - Verify widget enable/disable works
@@ -1143,7 +1164,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 5.1-5.10_
   - _Design: §4.1 Component Architecture_
 
-- [ ] 5.17 Write E2E test for carbon tracking flow
+- [~] 5.17 Write E2E test for carbon tracking flow
   - Test: Device logs activity → Carbon update appears → View stats → Purchase offset
   - Verify carbon log processed
   - Verify CO₂ calculation correct
@@ -1153,7 +1174,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 6.1-6.10, 22.1-22.10_
   - _Design: §8 Carbon Calculation Engine_
 
-- [ ] 5.18 Write E2E test for NFT marketplace
+- [~] 5.18 Write E2E test for NFT marketplace
   - Test: Browse marketplace → Filter NFTs → Purchase → Equip → View in collection
   - Verify filtering works
   - Verify purchase deducts eco_points
@@ -1162,7 +1183,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 8.1-8.12_
   - _Design: §9 NFT Marketplace Integration_
 
-- [ ] 5.19 Write E2E test for family challenges
+- [~] 5.19 Write E2E test for family challenges
   - Test: Create challenge → Members join → Progress updates → Challenge completes → Rewards distributed
   - Verify challenge creation (parents only)
   - Verify members can join
@@ -1171,7 +1192,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 10.1-10.11_
   - _Design: §6.1 Challenges API_
 
-- [ ] 5.20 Write E2E test for PWA offline functionality
+- [~] 5.20 Write E2E test for PWA offline functionality
   - Test: Load dashboard online → Go offline → Interact with cached pages → Go online → Verify sync
   - Verify service worker caches assets
   - Verify offline page served when unavailable
@@ -1179,7 +1200,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 11.1-11.11_
   - _Design: §5 PWA Implementation_
 
-- [ ] 5.21 Write E2E test for real-time updates
+- [~] 5.21 Write E2E test for real-time updates
   - Test: Open dashboard in two browsers → Trigger event in one → Verify updates in other
   - Verify device status updates
   - Verify carbon updates
@@ -1189,7 +1210,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 7.1-7.10_
   - _Design: §7 Real-Time Architecture_
 
-- [ ] 5.22 Write E2E test for notifications
+- [~] 5.22 Write E2E test for notifications
   - Test: Device goes offline → Notification sent → Click notification → Navigate to device page
   - Verify push notification received
   - Verify WebSocket notification received
@@ -1200,35 +1221,35 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Property-Based Testing
 
-- [ ] 5.23 Write property tests for carbon calculations
+- [~] 5.23 Write property tests for carbon calculations
   - **Property 5:** For any identical inputs, co2_saved_kg is identical
   - **Property 6:** For any calculation, co2_saved_kg >= 0
   - Generate random inputs with fast-check
   - _Requirements: 6.1-6.5_
   - _Design: §8.2 Calculation Service_
 
-- [ ] 5.24 Write property tests for eco points
+- [~] 5.24 Write property tests for eco points
   - **Property 7:** For any transaction, balance_after >= 0
   - **Property 15:** Balance never goes negative
   - Generate random transaction sequences with fast-check
   - _Requirements: 9.1-9.9_
   - _Design: §6.1 Eco Points API_
 
-- [ ] 5.25 Write property tests for NFT system
+- [~] 5.25 Write property tests for NFT system
   - **Property 8:** Purchase transfers ownership and adjusts balances correctly
   - **Property 14:** At most one NFT per type is equipped
   - Generate random purchase and equip operations
   - _Requirements: 8.1-8.12_
   - _Design: §9 NFT Marketplace Integration_
 
-- [ ] 5.26 Write property tests for RLS policies
+- [~] 5.26 Write property tests for RLS policies
   - **Property 1:** All query results have account_id matching user's accounts
   - **Property 27:** Universal RLS enforcement on all tables
   - Generate random queries across different tables
   - _Requirements: 2.1-2.9_
   - _Design: §3.2 RLS Policies_
 
-- [ ] 5.27 Write property tests for input validation
+- [~] 5.27 Write property tests for input validation
   - **Property 20:** Invalid inputs are rejected with 400 and field errors
   - Generate random malformed payloads with fast-check
   - _Requirements: 13.9, 19.3_
@@ -1236,7 +1257,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Performance Testing
 
-- [ ] 5.28 Conduct load testing
+- [~] 5.28 Conduct load testing
   - Use k6 or Artillery to simulate 10,000 concurrent users
   - Test critical endpoints: /api/dashboard/config, /api/devices/heartbeat, /api/carbon/log
   - Verify response times stay under thresholds (dashboard: 500ms, heartbeat: 100ms)
@@ -1244,14 +1265,14 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: NFR-1 Scalability_
   - _Design: §13 Performance Strategy_
 
-- [ ] 5.29 Conduct WebSocket load testing
+- [~] 5.29 Conduct WebSocket load testing
   - Simulate 10,000 concurrent WebSocket connections
   - Broadcast events and measure delivery time
   - Verify channel isolation under load
   - _Requirements: NFR-1 Scalability, 7.1-7.10_
   - _Design: §7.1 WebSocket Server_
 
-- [ ] 5.30 Run Lighthouse audits
+- [~] 5.30 Run Lighthouse audits
   - Run Lighthouse on all major pages
   - Verify Web Vitals: LCP <2.5s, FID <100ms, CLS <0.1
   - Verify Performance score >90
@@ -1261,7 +1282,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 12.1-12.3, 15.1_
   - _Design: §13.2 Performance Monitoring_
 
-- [ ] 5.31 Measure bundle sizes
+- [~] 5.31 Measure bundle sizes
   - Run webpack-bundle-analyzer
   - Verify initial JS bundle <200KB
   - Verify no duplicate dependencies
@@ -1271,7 +1292,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Security Testing
 
-- [ ] 5.32 Conduct security audit
+- [~] 5.32 Conduct security audit
   - Run npm audit and fix vulnerabilities
   - Test SQL injection attempts (verify parameterized queries prevent)
   - Test XSS attempts (verify CSP headers prevent)
@@ -1281,7 +1302,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 13.1-13.15_
   - _Design: §12 Security & Privacy_
 
-- [ ] 5.33 Test authentication security
+- [~] 5.33 Test authentication security
   - Verify JWT expiry enforcement
   - Verify device JWT validation
   - Test token refresh flow
@@ -1289,7 +1310,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: 13.1-13.3_
   - _Design: §6.2 API Authentication_
 
-- [ ] 5.34 Test multi-tenant isolation
+- [~] 5.34 Test multi-tenant isolation
   - Attempt cross-tenant data access from browser
   - Attempt direct database queries from different users
   - Verify all attempts blocked by RLS
@@ -1299,7 +1320,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Documentation
 
-- [ ] 5.35 Write API documentation
+- [~] 5.35 Write API documentation
   - Document all endpoints with OpenAPI/Swagger
   - Include request/response examples
   - Document authentication requirements
@@ -1308,7 +1329,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: NFR-3 Maintainability_
   - _Design: §6.1 API Endpoints_
 
-- [ ] 5.36 Write component documentation
+- [~] 5.36 Write component documentation
   - Document all public components with JSDoc
   - Include prop types and examples
   - Document hooks and their usage
@@ -1316,7 +1337,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: NFR-3 Maintainability_
   - _Design: §4 Component Architecture_
 
-- [ ] 5.37 Write developer onboarding guide
+- [~] 5.37 Write developer onboarding guide
   - Create CONTRIBUTING.md with setup instructions
   - Document development workflow (branch strategy, PR process)
   - Document local development setup (env vars, database, services)
@@ -1325,7 +1346,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: NFR-3 Maintainability_
   - _Design: All sections_
 
-- [ ] 5.38 Write user documentation
+- [~] 5.38 Write user documentation
   - Create user guide for dashboard usage
   - Document device onboarding process (QR and PIN)
   - Document carbon tracking features
@@ -1334,7 +1355,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - Create FAQ section
   - _Requirements: All user-facing features_
 
-- [ ] 5.39 Write database schema documentation
+- [~] 5.39 Write database schema documentation
   - Document all tables with descriptions
   - Document column purposes and constraints
   - Document RLS policies and their purpose
@@ -1342,7 +1363,7 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
   - _Requirements: All DB requirements_
   - _Design: §3 Multi-Tenant Data Model_
 
-- [ ] 5.40 Create deployment documentation
+- [~] 5.40 Create deployment documentation
   - Document production deployment steps
   - Document environment variable configuration
   - Document monitoring and alerting setup
@@ -1431,14 +1452,14 @@ This implementation plan breaks down the ByeBut Unified Platform Dashboard into 
 
 ### Security Checklist
 
-- [ ] All passwords hashed with bcrypt (salt rounds = 12)
-- [ ] All API inputs validated with Zod
-- [ ] All database queries parameterized (no string interpolation)
-- [ ] All sensitive endpoints rate limited
-- [ ] All tables have RLS policies enabled
-- [ ] All secrets in environment variables (not committed)
-- [ ] Content Security Policy headers configured
-- [ ] HTTPS enforced (TLS 1.3)
+- [~] All passwords hashed with bcrypt (salt rounds = 12)
+- [~] All API inputs validated with Zod
+- [~] All database queries parameterized (no string interpolation)
+- [~] All sensitive endpoints rate limited
+- [~] All tables have RLS policies enabled
+- [~] All secrets in environment variables (not committed)
+- [~] Content Security Policy headers configured
+- [~] HTTPS enforced (TLS 1.3)
 
 ---
 

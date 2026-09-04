@@ -129,6 +129,162 @@ export type DeviceHeartbeatRequest = z.infer<typeof DeviceHeartbeatSchema>;
 export type UpdateDeviceRequest = z.infer<typeof UpdateDeviceSchema>;
 
 // ============================================
+// MARKETPLACE SCHEMAS
+// ============================================
+
+export const BrowseNFTsSchema = z.object({
+  category: z.enum(['achievement_badge', 'premium_skin', 'power_up', 'carbon_credit']).optional(),
+  rarity: z.enum(['common', 'rare', 'epic', 'legendary']).optional(),
+  sort: z.enum(['newest', 'popular', 'price_low', 'price_high']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type BrowseNFTsQuery = z.infer<typeof BrowseNFTsSchema>;
+
+export const PurchaseNFTSchema = z.object({
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  buyer_member_id: z.string().uuid('buyer_member_id must be a valid UUID'),
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+});
+
+export type PurchaseNFTRequest = z.infer<typeof PurchaseNFTSchema>;
+
+export const GetNFTCollectionSchema = z.object({
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+  member_id: z.string().uuid('member_id must be a valid UUID'),
+});
+
+export type GetNFTCollectionRequest = z.infer<typeof GetNFTCollectionSchema>;
+
+// ── Trade offer schemas (Task 3.15, Requirements 23.1-23.11) ─────────────────
+
+/** POST /api/marketplace/trade/offer */
+export const CreateTradeOfferSchema = z.object({
+  /** UUID of the NFT being offered (must be owned by offered_by_member_id) */
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  /** Member creating the offer (must own the NFT) */
+  offered_by_member_id: z.string().uuid('offered_by_member_id must be a valid UUID'),
+  /** Member who is the intended recipient of this offer */
+  target_member_id: z.string().uuid('target_member_id must be a valid UUID'),
+  /** Eco-points requested in exchange (0 = NFT-only swap, requires requested_nft_id) */
+  offer_eco_points: z.number().int().min(0).default(0),
+}).refine(
+  (data) => data.offered_by_member_id !== data.target_member_id,
+  { message: 'offered_by_member_id and target_member_id must be different', path: ['target_member_id'] }
+);
+
+export type CreateTradeOfferRequest = z.infer<typeof CreateTradeOfferSchema>;
+
+/** POST /api/marketplace/trade/accept */
+export const AcceptTradeOfferSchema = z.object({
+  /** UUID of the NFT with a pending trade offer (same nft_id returned by /trade/offer) */
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  /** Must match trade_offer.target_member_id stored on the NFT (Req 23.5, Property 24) */
+  accepting_member_id: z.string().uuid('accepting_member_id must be a valid UUID'),
+});
+
+export type AcceptTradeOfferRequest = z.infer<typeof AcceptTradeOfferSchema>;
+
+/** PUT /api/marketplace/trade/cancel */
+export const CancelTradeOfferSchema = z.object({
+  /** UUID of the NFT whose pending offer should be cancelled */
+  nft_id: z.string().uuid('nft_id must be a valid UUID'),
+  /** Must be the NFT owner or the original offerer (Req 23.9) */
+  member_id: z.string().uuid('member_id must be a valid UUID'),
+});
+
+export type CancelTradeOfferRequest = z.infer<typeof CancelTradeOfferSchema>;
+
+// ============================================
+// CHALLENGE SCHEMAS
+// ============================================
+
+export const CreateChallengeSchema = z.object({
+  account_id: z.string().uuid(),
+  challenge_type: z.enum(['daily', 'weekly', 'monthly', 'special_event']),
+  challenge_name: z.string().min(1).max(255),
+  challenge_description: z.string().max(1000).optional(),
+  goal_type: z.enum(['screen_time_reduction', 'co2_saved', 'device_usage', 'app_blocking']),
+  goal_target: z.record(z.string(), z.any()),
+  reward_eco_points: z.number().int().min(0).default(0),
+  start_date: z.string().datetime(),
+  end_date: z.string().datetime(),
+  participant_member_ids: z.array(z.string().uuid()).optional(),
+}).refine(
+  (data) => new Date(data.end_date) > new Date(data.start_date),
+  {
+    message: 'end_date must be after start_date',
+    path: ['end_date'],
+  }
+);
+
+export const JoinChallengeSchema = z.object({
+  member_id: z.string().uuid(),
+});
+
+export type CreateChallengeRequest = z.infer<typeof CreateChallengeSchema>;
+export type JoinChallengeRequest = z.infer<typeof JoinChallengeSchema>;
+
+// ============================================
+// CARBON SCHEMAS
+// ============================================
+
+export const CarbonStatsQuerySchema = z.object({
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+  period: z.enum(['daily', 'weekly', 'monthly', 'yearly']).default('daily'),
+  member_id: z.string().uuid().optional(),
+  device_id: z.string().optional(),
+  start_date: z.string().datetime().optional(),
+  end_date: z.string().datetime().optional(),
+}).refine(
+  (data) => !data.start_date || !data.end_date || new Date(data.end_date) >= new Date(data.start_date),
+  { message: 'end_date must be after or equal to start_date' }
+);
+
+export const CarbonLogSchema = z.object({
+  device_id: z.string().min(1),
+  activity_type: z.enum([
+    'screen_off',
+    'low_brightness',
+    'wifi_off',
+    'sleep_mode',
+    'cloud_sync_optimized',
+    'efficient_usage',
+  ]),
+  duration_seconds: z.number().int().min(1),
+  timestamp: z.string().datetime(),
+});
+
+export const CarbonLeaderboardQuerySchema = z.object({
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+  scope: z.enum(['family', 'global']).default('family'),
+  period: z.enum(['weekly', 'monthly', 'all_time']).default('weekly'),
+});
+
+export type CarbonStatsQuery = z.infer<typeof CarbonStatsQuerySchema>;
+export type CarbonLogRequest = z.infer<typeof CarbonLogSchema>;
+export type CarbonLeaderboardQuery = z.infer<typeof CarbonLeaderboardQuerySchema>;
+
+// ============================================
+// CARBON OFFSET PURCHASE SCHEMA
+// ============================================
+
+/**
+ * Schema for POST /api/carbon/offset/purchase
+ * Task 3.7: Carbon offset marketplace
+ * Requirements: 22.1-22.10
+ */
+export const CarbonOffsetPurchaseSchema = z.object({
+  account_id: z.string().uuid('account_id must be a valid UUID'),
+  member_id: z.string().uuid('member_id must be a valid UUID'),
+  co2_kg: z.number().positive('co2_kg must be a positive number'),
+  payment_method: z.enum(['eco_points', 'nft_trade']),
+});
+
+export type CarbonOffsetPurchaseRequest = z.infer<typeof CarbonOffsetPurchaseSchema>;
+
+// ============================================
 // WIDGET SCHEMAS
 // ============================================
 
@@ -190,7 +346,7 @@ export function validate(
       next();
     } catch (error) {
       if (error instanceof z.ZodError) {
-        logger.warn(`✗ Validation failed for ${source}:`, error.issues);
+        logger.warn(`✗ Validation failed for ${source}:`, { issues: error.issues });
 
         return res.status(400).json({
           error: 'Bad Request',
@@ -237,6 +393,20 @@ export const dashboardSchemas = {
   },
   widget: {
     saveLayout: SaveWidgetLayoutSchema,
+  },
+  marketplace: {
+    browseNFTs: BrowseNFTsSchema,
+    purchaseNFT: PurchaseNFTSchema,
+  },
+  challenge: {
+    create: CreateChallengeSchema,
+    join: JoinChallengeSchema,
+  },
+  carbon: {
+    stats: CarbonStatsQuerySchema,
+    log: CarbonLogSchema,
+    leaderboard: CarbonLeaderboardQuerySchema,
+    offsetPurchase: CarbonOffsetPurchaseSchema,
   },
 };
 

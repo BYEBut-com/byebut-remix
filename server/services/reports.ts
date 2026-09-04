@@ -77,7 +77,7 @@ export async function getReleasedMoneyReport(params: ReportParams) {
       throw new Error('Failed to fetch released money report');
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     return data;
   } catch (error) {
     console.error('[Reports] Error fetching released money report:', error);
@@ -121,7 +121,7 @@ export async function getAccountMoneyReport(params: ReportParams) {
       throw new Error('Failed to fetch account money report');
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     return data;
   } catch (error) {
     console.error('[Reports] Error fetching account money report:', error);
@@ -164,7 +164,7 @@ export async function getAllTransactionsReport(params: ReportParams) {
       throw new Error('Failed to fetch all transactions report');
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     return data;
   } catch (error) {
     console.error('[Reports] Error fetching all transactions report:', error);
@@ -200,7 +200,7 @@ export async function getSplitPaymentsReport(params: ReportParams) {
       throw new Error('Failed to fetch split payments report');
     }
 
-    const data = await response.json();
+    const data: any = await response.json();
     return data;
   } catch (error) {
     console.error('[Reports] Error fetching split payments report:', error);

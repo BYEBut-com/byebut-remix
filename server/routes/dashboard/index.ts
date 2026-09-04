@@ -18,6 +18,10 @@ import membersRouter from './members';
 import dashboardConfigRouter from './dashboard-config';
 import onboardingRouter from './onboarding';
 import devicesRouter from './devices';
+import ecoPointsRouter from '../ecoPoints';
+import challengesRouter from './challenges';
+import marketplaceRouter from './marketplace';
+import carbonStatsRouter from './carbon-stats';
 
 const router = Router();
 
@@ -92,6 +96,38 @@ router.use('/onboarding', onboardingRouter);
  * - Delete device
  */
 router.use('/devices', devicesRouter);
+
+/**
+ * Eco Points: /api/dashboard/eco-points
+ * - Get member balance
+ * - List transactions
+ * - Transfer between family members
+ */
+router.use('/eco-points', ecoPointsRouter);
+
+/**
+ * Challenges: /api/dashboard/challenges
+ * - List challenges for account
+ * - Create new challenge
+ * - Join challenge
+ * - Get challenge progress
+ */
+router.use('/challenges', challengesRouter);
+
+/**
+ * Marketplace: /api/dashboard/marketplace
+ * - Browse NFT marketplace
+ * - Purchase NFTs
+ */
+router.use('/marketplace', marketplaceRouter);
+
+/**
+ * Carbon Stats: /api/dashboard/carbon
+ * - Get carbon statistics
+ * - Get carbon leaderboard
+ * - Log carbon activities
+ */
+router.use('/carbon', carbonStatsRouter);
 
 // ============================================
 // ERROR HANDLING

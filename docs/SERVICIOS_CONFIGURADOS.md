@@ -75,7 +75,7 @@ SENDGRID_ACCOUNT_ID=113155331
 **Estado:** ✅ Configurado
 
 ```env
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
+SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```

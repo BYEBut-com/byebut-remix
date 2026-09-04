@@ -1,14 +1,16 @@
 /**
  * Dashboard Configuration Routes
- * 
+ *
  * Endpoints for dashboard config, widgets, and stats.
- * 
- * Task: 1.13 Create API route structure
- * Routes: 2.9 - 2.11 Implement dashboard endpoints
+ *
+ * Task: 2.9 Implement dashboard config endpoint
+ * Task: 2.11 Implement dashboard stats endpoint
  */
 
 import { Router } from 'express';
 import { logger } from '../../services/logger';
+import { supabaseAdmin } from '../../lib/supabase-server';
+import { cacheGet, cacheSet, cacheDelete } from '../../lib/redis';
 
 const router = Router();
 
@@ -18,20 +20,18 @@ const router = Router();
 
 /**
  * GET /api/dashboard/config?account_id=:id
- * 
- * Get complete dashboard configuration
- * 
+ *
  * Returns:
- * - account info
- * - members list
- * - widget layout (from cache or DB)
- * - subscription tier
- * - available features
+ * - account info (id, account_type, subscription_tier)
+ * - active members list
+ * - widget layout (default layout from DB, or empty)
+ * - features enabled for the subscription tier
+ *
+ * Cache: Redis key byebut:dashboard:config:{accountId}, TTL 15 min (900 s)
  */
 router.get('/', async (req, res) => {
   try {
     const accountId = req.query.account_id as string;
-    const userId = (req as any).user?.id;
 
     if (!accountId) {
       return res.status(400).json({
@@ -42,19 +42,65 @@ router.get('/', async (req, res) => {
 
     logger.debug(`Getting dashboard config for account=${accountId}`);
 
-    // TODO: Implement dashboard config
-    // 1. Query account + members + widget layout
-    // 2. Check cache first (Redis)
-    // 3. Include subscription features
-    // 4. Return config
-    res.status(200).json({
-      message: 'Dashboard config not yet implemented',
-      todo: 'Implement in task 2.9',
-      accountId,
-    });
+    // 1. Check Redis cache
+    const cacheKey = `byebut:dashboard:config:${accountId}`;
+    const cached = await cacheGet(cacheKey).catch(() => null);
+    if (cached) return res.status(200).json(JSON.parse(cached as string));
+
+    // 2. Query account
+    const { data: account, error: accountError } = await supabaseAdmin
+      .from('accounts')
+      .select('id, account_type, subscription_tier, created_at')
+      .eq('id', accountId)
+      .single();
+
+    if (accountError || !account) {
+      logger.warn(`Account not found: ${accountId} — ${accountError?.message ?? 'no data'}`);
+      return res.status(404).json({ error: 'Not Found', message: 'Account not found' });
+    }
+
+    // 3. Query active members
+    const { data: members } = await supabaseAdmin
+      .from('account_members')
+      .select('id, user_id, member_role, status')
+      .eq('account_id', accountId)
+      .eq('status', 'active');
+
+    // 4. Query default widget layout
+    const { data: widgetLayout } = await supabaseAdmin
+      .from('widget_layouts')
+      .select('widgets, layout_name')
+      .eq('account_id', accountId)
+      .eq('is_default', true)
+      .maybeSingle();
+
+    // 5. Features per subscription tier
+    const TIER_FEATURES: Record<string, string[]> = {
+      free: ['basic_monitoring', 'qr_onboarding'],
+      basic: ['basic_monitoring', 'qr_onboarding', 'pin_onboarding', 'carbon_tracking'],
+      premium: ['basic_monitoring', 'qr_onboarding', 'pin_onboarding', 'carbon_tracking', 'nft_marketplace', 'challenges', 'analytics'],
+      enterprise: ['basic_monitoring', 'qr_onboarding', 'pin_onboarding', 'carbon_tracking', 'nft_marketplace', 'challenges', 'analytics', 'custom_widgets', 'api_access'],
+    };
+
+    // 6. Build response
+    const config = {
+      account: {
+        id: account.id,
+        account_type: account.account_type,
+        subscription_tier: account.subscription_tier,
+      },
+      members: members ?? [],
+      widgets: widgetLayout?.widgets ?? [],
+      features: TIER_FEATURES[account.subscription_tier as string] ?? TIER_FEATURES.free,
+    };
+
+    // 7. Cache for 15 minutes
+    await cacheSet(cacheKey, JSON.stringify(config), 900).catch(() => {});
+
+    return res.status(200).json(config);
   } catch (error) {
     logger.error('Dashboard config fetch failed:', error);
-    res.status(500).json({
+    return res.status(500).json({
       error: 'Internal Server Error',
       message: 'Failed to get dashboard config',
     });
@@ -67,19 +113,18 @@ router.get('/', async (req, res) => {
 
 /**
  * PUT /api/dashboard/config/widgets
- * 
- * Save widget layout for user
- * 
+ *
+ * Save widget layout for account.
+ *
  * Body:
  * - account_id: UUID
  * - layout: array of widget configs
- * 
+ *
  * Returns: Updated layout
  */
 router.put('/widgets', async (req, res) => {
   try {
     const { account_id, layout } = req.body;
-    const userId = (req as any).user?.id;
 
     if (!account_id || !layout) {
       return res.status(400).json({
@@ -90,19 +135,51 @@ router.put('/widgets', async (req, res) => {
 
     logger.debug(`Saving widget layout for account=${account_id}`);
 
-    // TODO: Implement widget layout save
-    // 1. Validate layout JSON against schema
-    // 2. Update widget_layouts table
-    // 3. Invalidate Redis cache
-    // 4. Return updated layout
-    res.status(200).json({
-      message: 'Widget layout save not yet implemented',
-      todo: 'Implement in task 2.10',
-      accountId: account_id,
+    const userId = (req as any).user?.id;
+
+    // Validate layout is an array
+    if (!Array.isArray(layout)) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'layout must be an array',
+      });
+    }
+
+    // Upsert widget_layouts (is_default=true for the user's default layout)
+    const { data, error } = await supabaseAdmin
+      .from('widget_layouts')
+      .upsert(
+        {
+          account_id: account_id,
+          created_by_user_id: userId,
+          widgets: layout,
+          layout_name: 'default',
+          is_default: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'account_id,layout_name' },
+      )
+      .select()
+      .single();
+
+    if (error) {
+      logger.error('Widget layout upsert failed:', error);
+      return res.status(500).json({
+        error: 'Internal Server Error',
+        message: 'Failed to save widget layout',
+      });
+    }
+
+    // Invalidate config cache so next GET /config returns fresh layout
+    await cacheDelete(`byebut:dashboard:config:${account_id}`).catch(() => {});
+
+    return res.status(200).json({
+      layout: data.widgets,
+      message: 'Widget layout saved',
     });
   } catch (error) {
     logger.error('Widget layout save failed:', error);
-    res.status(500).json({
+    return res.status(500).json({
       error: 'Internal Server Error',
       message: 'Failed to save widget layout',
     });
@@ -115,20 +192,18 @@ router.put('/widgets', async (req, res) => {
 
 /**
  * GET /api/dashboard/stats?account_id=:id
- * 
- * Get dashboard overview statistics
- * 
- * Returns:
- * - device counts (total, online, restricted)
- * - screen time (today, weekly)
- * - carbon data (today, weekly, monthly)
- * - eco points balance
- * - active challenges count
+ *
+ * Returns aggregated statistics:
+ * - device counts (total, online, offline)
+ * - screen time (placeholder until telemetry is wired up)
+ * - carbon savings (weekly and monthly from carbon_stats)
+ * - eco points balance (latest transaction balance)
+ *
+ * Cache: Redis key byebut:dashboard:stats:{accountId}, TTL 5 min (300 s)
  */
 router.get('/stats', async (req, res) => {
   try {
     const accountId = req.query.account_id as string;
-    const userId = (req as any).user?.id;
 
     if (!accountId) {
       return res.status(400).json({
@@ -139,41 +214,71 @@ router.get('/stats', async (req, res) => {
 
     logger.debug(`Getting dashboard stats for account=${accountId}`);
 
-    // TODO: Implement dashboard stats
-    // 1. Query devices (count by status)
-    // 2. Query screen time (today, weekly)
-    // 3. Query carbon stats (aggregated)
-    // 4. Query eco points balance
-    // 5. Count active challenges
-    // 6. Cache results (Redis TTL 5 min)
-    // 7. Return stats
-    res.status(200).json({
-      message: 'Dashboard stats not yet implemented',
-      todo: 'Implement in task 2.11',
-      accountId,
-      stats: {
-        devices: {
-          total: 0,
-          online: 0,
-          offline: 0,
-          restricted: 0,
-        },
-        screenTime: {
-          today: 0,
-          weekly: 0,
-        },
-        carbon: {
-          todayCo2Kg: 0,
-          weeklyCo2Kg: 0,
-          monthlyCo2Kg: 0,
-        },
-        ecoPoints: 0,
-        activeChallenges: 0,
+    // 1. Check Redis cache
+    const cacheKey = `byebut:dashboard:stats:${accountId}`;
+    const cached = await cacheGet(cacheKey).catch(() => null);
+    if (cached) return res.status(200).json(JSON.parse(cached as string));
+
+    // 2. Device counts
+    const { data: devices } = await supabaseAdmin
+      .from('devices_unified')
+      .select('status')
+      .eq('account_id', accountId);
+
+    const total = devices?.length ?? 0;
+    const online = devices?.filter((d: { status: string }) => d.status === 'online').length ?? 0;
+
+    // 3. Carbon stats — latest weekly aggregate
+    const { data: carbonWeek } = await supabaseAdmin
+      .from('carbon_stats')
+      .select('co2_saved_kg')
+      .eq('account_id', accountId)
+      .eq('period_type', 'weekly')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    // 4. Carbon stats — latest monthly aggregate
+    const { data: carbonMonth } = await supabaseAdmin
+      .from('carbon_stats')
+      .select('co2_saved_kg')
+      .eq('account_id', accountId)
+      .eq('period_type', 'monthly')
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    // 5. Eco points — latest balance
+    const { data: ecoPointsRow } = await supabaseAdmin
+      .from('eco_points_transactions')
+      .select('balance_after')
+      .eq('account_id', accountId)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    // 6. Build response
+    const stats = {
+      devices: { total, online, offline: total - online },
+      // Will be populated when device telemetry is fully implemented
+      screenTime: { todayMinutes: 0, weeklyAverageMinutes: 0 },
+      carbon: {
+        weekKg: (carbonWeek as { co2_saved_kg: number } | null)?.co2_saved_kg ?? 0,
+        monthKg: (carbonMonth as { co2_saved_kg: number } | null)?.co2_saved_kg ?? 0,
       },
-    });
+      ecoPoints: {
+        balance: (ecoPointsRow as { balance_after: number } | null)?.balance_after ?? 0,
+        rank: null,
+      },
+    };
+
+    // 7. Cache for 5 minutes
+    await cacheSet(cacheKey, JSON.stringify(stats), 300).catch(() => {});
+
+    return res.status(200).json(stats);
   } catch (error) {
     logger.error('Dashboard stats fetch failed:', error);
-    res.status(500).json({
+    return res.status(500).json({
       error: 'Internal Server Error',
       message: 'Failed to get dashboard stats',
     });

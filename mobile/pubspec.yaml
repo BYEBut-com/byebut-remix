@@ -1,0 +1,94 @@
+name: byebut_mobile
+description: ByeBut Mobile App - Control Parental Inteligente
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.16.0 <4.0.0'
+  flutter: '>=3.16.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # State Management
+  provider: ^6.1.1
+  riverpod: ^2.4.9
+  
+  # Navigation
+  go_router: ^13.4.0
+  
+  # HTTP Client
+  http: ^1.2.1
+  dio: ^5.4.3
+  
+  # Local Storage
+  shared_preferences: ^2.3.0
+  flutter_secure_storage: ^9.2.0
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+  
+  # Firebase
+  firebase_core: ^3.7.0
+  firebase_messaging: ^15.1.6
+  firebase_analytics: ^10.22.3
+  firebase_crashlytics: ^4.10.0
+  
+  # UI Components
+  fl_chart: ^0.70.0
+  cached_network_image: ^3.3.0
+  intl: ^0.19.0
+  flutter_localizations:
+    sdk: flutter
+  flutter_native_splash: ^2.4.0
+  qr_code_scanner: ^1.0.1
+  pull_to_refresh: ^3.0.0
+  
+  # Forms & Validation
+  flutter_form_builder: ^9.0.2
+  form_validator: ^1.1.1
+  
+  # Utilities
+  url_launcher: ^6.3.3
+  connectivity_plus: ^5.0.2
+  package_info_plus: ^5.1.0
+  
+  # Charts & Visualization
+  syncfusion_flutter_charts: ^24.1.53
+  
+  # Animations
+  animations: ^2.0.9
+  lottie: ^5.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  integration_test:
+    sdk: flutter
+  flutter_driver:
+    sdk: flutter
+  mockito: ^5.4.4
+  build_runner: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/images/
+    - assets/icons/
+    - assets/animations/
+    - assets/fonts/
+    - assets/translations/
+  
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/Inter-Regular.ttf
+        - asset: assets/fonts/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700

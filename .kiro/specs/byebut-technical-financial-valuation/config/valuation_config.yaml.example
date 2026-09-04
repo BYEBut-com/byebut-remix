@@ -1,0 +1,442 @@
+# ============================================================================
+# BYEBUT TECHNICAL & FINANCIAL VALUATION - CONFIGURATION FILE
+# ============================================================================
+# Version: 2.0.0
+# Last Updated: 2026-09-02
+# 
+# This file contains ALL configurable parameters for the valuation system.
+# No hardcoded values should exist in the codebase - everything is here.
+#
+# USAGE:
+#   1. Copy this file to `valuation_config.yaml`
+#   2. Modify values as needed for your scenario
+#   3. Run: npm run valorate -- --config config/valuation_config.yaml
+#
+# VALIDATION:
+#   - All values are validated via Zod schemas
+#   - Invalid ranges will throw descriptive errors
+#   - See src/config/schema.ts for exact constraints
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# SECTION 1: DEVELOPER RATES (USD/hour or EUR/hour)
+# ----------------------------------------------------------------------------
+# Hourly rates for software developers by region and experience level.
+# Used in RCN (Replacement Cost New) and RCNLD calculations.
+
+tasasDEDesarrollador:
+  latAm:
+    bajo: 45      # Junior developer, LatAm (USD/hour)
+    medio: 60     # Mid-level developer, LatAm (USD/hour)
+    alto: 75      # Senior developer, LatAm (USD/hour)
+  
+  us:
+    bajo: 120     # Junior developer, US (USD/hour)
+    medio: 150    # Mid-level developer, US (USD/hour)
+    alto: 200     # Senior developer, US (USD/hour)
+  
+  eu:
+    bajo: 110     # Junior developer, EU (EUR/hour)
+    medio: 145    # Mid-level developer, EU (EUR/hour)
+    alto: 190     # Senior developer, EU (EUR/hour)
+
+# ----------------------------------------------------------------------------
+# SECTION 2: AI ACCELERATION FACTORS
+# ----------------------------------------------------------------------------
+# Multipliers representing productivity gains from AI-assisted development.
+# Factor of 3.0 means: "3x faster than manual coding"
+# Used to calculate time savings and adjust COCOMO estimates.
+
+factoresDEaceleraciónDEIA:
+  ui:
+    bajo: 3.0     # UI components (Next.js, React, Tailwind)
+    medio: 4.5
+    alto: 6.0
+  
+  backend:
+    bajo: 2.0     # Backend APIs (Express, REST, GraphQL)
+    medio: 3.0
+    alto: 4.0
+  
+  sistemas:
+    bajo: 1.2     # Systems code (Rust, low-level, architecture)
+    medio: 1.6
+    alto: 2.0
+  
+  baseDatos:
+    bajo: 2.0     # Database schemas, SQL, migrations
+    medio: 2.5
+    alto: 3.0
+
+# ----------------------------------------------------------------------------
+# SECTION 3: COCOMO II PARAMETERS
+# ----------------------------------------------------------------------------
+# Constants for COCOMO II effort estimation formula:
+#   PM = A × (SLOC / 1000)^B × EAF
+# Where:
+#   PM = Person-Months
+#   SLOC = Source Lines of Code
+#   EAF = Effort Adjustment Factor (product of cost drivers)
+
+parámetrosDECOCOMO:
+  a: 2.94       # COCOMO II constant (default: 2.94)
+  b: 1.08       # Scale factor exponent (range: 0.91 - 1.23)
+
+# ----------------------------------------------------------------------------
+# SECTION 4: COCOMO II SCALE FACTORS
+# ----------------------------------------------------------------------------
+# Scale factors (SF) that modify the exponent B:
+#   B = 0.91 + 0.01 × Σ(SF)
+# Each factor ranges from 0 (very low) to 5 (extra high)
+# Lower values = more complex/risky project = higher effort
+
+cocomoScaleFactors:
+  PREC: 4.0     # Precedentedness (thoroughness of planning)
+                # 5 = familiar, 0 = unprecedented
+  
+  FLEX: 3.0     # Development flexibility
+                # 5 = general goals, 0 = strict requirements
+  
+  RESL: 3.5     # Architecture/risk resolution
+                # 5 = fully resolved, 0 = high risk areas
+  
+  TEAM: 2.0     # Team cohesion
+                # 5 = seamless, 0 = very difficult interactions
+  
+  PMAT: 4.5     # Process maturity (CMM/CMMI level)
+                # 5 = Level 5 (optimizing), 0 = Level 1 (initial)
+
+# ----------------------------------------------------------------------------
+# SECTION 5: COCOMO II EFFORT MULTIPLIERS (Cost Drivers)
+# ----------------------------------------------------------------------------
+# Cost drivers adjust effort based on product, platform, personnel, and project.
+# Range: 0.73 (very low) to 1.74 (very high)
+# Value of 1.00 = nominal (no adjustment)
+
+cocomoDrivers:
+  # Product factors
+  RELY: 1.10    # Required software reliability
+                # 0.82 (low) → 1.26 (very high)
+  
+  DATA: 1.00    # Database size
+                # 0.90 (low) → 1.28 (very high)
+  
+  CPLX: 1.15    # Product complexity
+                # 0.73 (very low) → 1.74 (extra high)
+  
+  RUSE: 1.00    # Required reusability
+                # 0.95 (nominal) → 1.24 (extra high)
+  
+  DOCU: 1.00    # Documentation match to lifecycle needs
+                # 0.81 (very low) → 1.23 (very high)
+  
+  # Platform factors
+  TIME: 1.00    # Execution time constraint
+                # 1.00 (nominal) → 1.63 (extra high)
+  
+  STOR: 1.00    # Main storage constraint
+                # 1.00 (nominal) → 1.46 (extra high)
+  
+  PVOL: 1.00    # Platform volatility
+                # 0.87 (low) → 1.30 (very high)
+  
+  # Personnel factors
+  ACAP: 0.85    # Analyst capability
+                # 1.42 (very low) → 0.71 (very high) [inverse]
+  
+  PCAP: 0.88    # Programmer capability
+                # 1.34 (very low) → 0.76 (very high) [inverse]
+  
+  PCON: 1.00    # Personnel continuity
+                # 1.29 (very low) → 0.81 (very high) [inverse]
+  
+  APEX: 0.90    # Applications experience
+                # 1.22 (very low) → 0.81 (very high) [inverse]
+  
+  PLEX: 0.95    # Platform experience
+                # 1.19 (very low) → 0.85 (very high) [inverse]
+  
+  LTEX: 0.92    # Language and tool experience
+                # 1.20 (very low) → 0.84 (very high) [inverse]
+  
+  # Project factors
+  TOOL: 0.90    # Use of software tools
+                # 1.17 (very low) → 0.78 (very high) [inverse]
+  
+  SITE: 0.93    # Multisite development
+                # 1.22 (very low) → 0.80 (very high) [inverse]
+  
+  SCED: 1.00    # Required development schedule
+                # 1.43 (very low) → 1.00 (nominal) → 1.10 (accelerated)
+
+# ----------------------------------------------------------------------------
+# SECTION 6: WACC (Weighted Average Cost of Capital)
+# ----------------------------------------------------------------------------
+# Discount rate used in DCF (Discounted Cash Flow) valuation.
+# Reflects risk premium by region and market maturity.
+# Format: decimal (0.45 = 45%)
+
+rangoDeWACC:
+  latAm:
+    bajo: 0.35    # LatAm early-stage SaaS (35%)
+    medio: 0.45   # Default for ByeBut (45%)
+    alto: 0.55    # Higher risk scenario (55%)
+  
+  us:
+    bajo: 0.15    # US early-stage SaaS (15%)
+    medio: 0.20   # Default (20%)
+    alto: 0.25    # Higher risk (25%)
+  
+  eu:
+    bajo: 0.12    # EU early-stage SaaS (12%)
+    medio: 0.17   # Default (17%)
+    alto: 0.22    # Higher risk (22%)
+
+# ----------------------------------------------------------------------------
+# SECTION 7: OBSOLESCENCE / DEPRECIATION RATES
+# ----------------------------------------------------------------------------
+# Depreciation applied to RCN to calculate RCNLD.
+# Accounts for:
+#   - Technological obsolescence
+#   - Codebase aging
+#   - Depreciation over time
+# Format: decimal (0.20 = 20% depreciation)
+
+tasasDEObsolescencia:
+  bajo: 0.10      # Well-maintained, modern stack (10%)
+  medio: 0.20     # Default (20%)
+  alto: 0.30      # Legacy tech, high debt (30%)
+
+# ----------------------------------------------------------------------------
+# SECTION 8: TECHNICAL DEBT RATES
+# ----------------------------------------------------------------------------
+# Hours required to fix technical debt per 1,000 lines of code (KLOC).
+# Used in "Technical Debt Quantifier" (Tarea 5.8).
+
+technicalDebtRates:
+  horasPorKLOC:
+    bajo: 1.6     # Low complexity codebase (1.6 hours/KLOC)
+    medio: 1.85   # Default (1.85 hours/KLOC)
+    alto: 2.1     # High complexity/legacy (2.1 hours/KLOC)
+  
+  severityWeights:
+    critica: 1.5  # Critical issues (1.5x multiplier)
+    alta: 1.0     # High severity (1.0x = baseline)
+    media: 0.5    # Medium severity (0.5x)
+    baja: 0.2     # Low severity (0.2x)
+
+# ----------------------------------------------------------------------------
+# SECTION 9: DCF ASSUMPTIONS
+# ----------------------------------------------------------------------------
+# Parameters for Discounted Cash Flow valuation.
+# Projections for revenue growth, operational expenses, and capital expenses.
+
+dcfAssumptions:
+  # Initial OpEx (monthly operational expenses, USD)
+  opexInicial: 300000
+  
+  # CapEx as % of revenue (capital expenditures)
+  capexRatio: 0.05      # 5% of revenue
+  
+  # OpEx growth per year (array of 5 years)
+  # Example: Year 1 = +15%, Year 2 = +12%, ..., Year 5 = +7%
+  crecimientoDEOpex:
+    - 0.15    # Year 1: +15%
+    - 0.12    # Year 2: +12%
+    - 0.10    # Year 3: +10%
+    - 0.08    # Year 4: +8%
+    - 0.07    # Year 5: +7%
+  
+  # Revenue growth assumptions (ARR projections)
+  crecimientoDERevenue:
+    - 2.0     # Year 1: 2x growth
+    - 1.8     # Year 2: 1.8x growth
+    - 1.5     # Year 3: 1.5x growth
+    - 1.3     # Year 4: 1.3x growth
+    - 1.2     # Year 5: 1.2x growth
+  
+  # Initial ARR (Annual Recurring Revenue) in USD
+  arrInicial: 0         # Pre-revenue (seed stage)
+  
+  # Target ARR after 12 months
+  arrObjetivo12Meses: 120000    # $120K ARR target
+  
+  # EBITDA margin (fraction of revenue)
+  margenEbitda: 0.15            # 15% EBITDA margin
+  
+  # Terminal growth rate for Gordon Growth Model
+  tasaDeCrecimientoTerminal: 0.03  # 3% perpetual growth
+  
+  # Number of years for DCF projection
+  años: 5                       # Standard 5-year projection
+  
+  # Exit multiple (alternative to Gordon Growth)
+  # Set to 0 to use Gordon Growth Model
+  múltiploSalida: 0             # 0 = Gordon Growth, >0 = exit multiple
+
+# ----------------------------------------------------------------------------
+# SECTION 10: MARKET DATA & COMPARABLES
+# ----------------------------------------------------------------------------
+# Benchmarks for SaaS valuation using comparable company analysis.
+# Based on industry multiples and regional adjustments.
+
+datosDelMercado:
+  # Baseline valuations for LatAm seed-stage SaaS (USD)
+  líneasLatAmSeed:
+    bajo: 1000000       # Conservative ($1M)
+    medio: 2500000      # Default ($2.5M)
+    alto: 5000000       # Optimistic ($5M)
+  
+  # SaaS revenue multiples (ARR × multiple = valuation)
+  múltiplosDESaaS:
+    bajo: 1.0           # Low-growth, early stage (1x ARR)
+    medio: 5.0          # Default (5x ARR)
+    alto: 15.0          # High-growth, proven (15x ARR)
+  
+  # LatAm discount (applied to US/EU comparables)
+  descuentoLatAm:
+    bajo: 0.20          # 20% discount (mature market)
+    medio: 0.30         # 30% discount (default)
+    alto: 0.40          # 40% discount (early stage)
+
+# ----------------------------------------------------------------------------
+# SECTION 11: WORKING HOURS
+# ----------------------------------------------------------------------------
+# Standard working hours per person-month for effort calculations.
+
+horasDEPersonMes: 152   # Effective working hours/month (38h/week × 4 weeks)
+
+# ----------------------------------------------------------------------------
+# SECTION 12: RENDERING / VISUALIZATION
+# ----------------------------------------------------------------------------
+# Parameters for report rendering (charts, tables, colors).
+
+rendering:
+  # ASCII chart colors (ANSI escape codes)
+  colors:
+    primary: "\x1b[36m"       # Cyan
+    secondary: "\x1b[33m"     # Yellow
+    success: "\x1b[32m"       # Green
+    warning: "\x1b[33m"       # Yellow
+    danger: "\x1b[31m"        # Red
+    reset: "\x1b[0m"          # Reset
+  
+  # Chart dimensions
+  chartWidth: 80              # Characters
+  chartHeight: 20             # Lines
+  
+  # Number formatting
+  locale: "en-US"
+  currency: "USD"
+
+# ----------------------------------------------------------------------------
+# SECTION 13: ATTRIBUTION OVERRIDES (Manual)
+# ----------------------------------------------------------------------------
+# Override automatic attribution detection for specific files.
+# Use when heuristics fail or manual attribution is known.
+# Each override must sum to 100%.
+
+attributions:
+  manual:
+    # Example: File with 100% founder code
+    - archivo: "server/core/authentication.ts"
+      códigoDeFundador: 100
+      códigoAsistidoPorIA: 0
+      códigoDeScaffolding: 0
+    
+    # Example: File with mixed attribution
+    - archivo: "landing-next/components/Hero.tsx"
+      códigoDeFundador: 40
+      códigoAsistidoPorIA: 50
+      códigoDeScaffolding: 10
+
+# ----------------------------------------------------------------------------
+# SECTION 14: METHODOLOGY WEIGHTS
+# ----------------------------------------------------------------------------
+# Weights for blended valuation (weighted average of methodologies).
+# Must sum to 1.00 (100%).
+
+methodologyWeights:
+  rcn: 0.15         # Replacement Cost New (15%)
+  rcnld: 0.20       # RCN Less Depreciation (20%)
+  dcf: 0.30         # Discounted Cash Flow (30%)
+  comparables: 0.20 # Market Comparables (20%)
+  berkus: 0.10      # Berkus Method (10%)
+  # scorecard: 0.05 # Scorecard Method (optional)
+
+# ----------------------------------------------------------------------------
+# SECTION 15: SENSITIVITY ANALYSIS
+# ----------------------------------------------------------------------------
+# Parameters for sensitivity/scenario analysis.
+# Defines ranges and step sizes for key variables.
+
+sensitivityAnalysis:
+  # WACC sensitivity (vary WACC by ±10% in 5% steps)
+  wacc:
+    min: 0.35       # Minimum WACC (35%)
+    max: 0.55       # Maximum WACC (55%)
+    step: 0.05      # Step size (5%)
+  
+  # AI acceleration factor sensitivity
+  aiAcceleration:
+    min: 2.0        # Minimum acceleration (2x)
+    max: 6.0        # Maximum acceleration (6x)
+    step: 0.5       # Step size (0.5x)
+  
+  # Revenue growth sensitivity
+  revenueGrowth:
+    min: 1.0        # Minimum growth (1x = flat)
+    max: 3.0        # Maximum growth (3x)
+    step: 0.25      # Step size (0.25x)
+
+# ----------------------------------------------------------------------------
+# SECTION 16: REPORT METADATA
+# ----------------------------------------------------------------------------
+# Metadata to include in generated reports.
+# Enables version tracking and reproducibility.
+
+reportMetadata:
+  # Include git information
+  includeGitInfo: true
+  
+  # Include configuration hash (SHA-256)
+  includeConfigHash: true
+  
+  # Include timestamp
+  includeTimestamp: true
+  
+  # Include tool version
+  includeToolVersion: true
+  
+  # Output formats
+  formats:
+    - markdown
+    - excel
+    # - pdf       # Optional: requires additional setup
+    # - json      # Optional: machine-readable output
+    # - html      # Optional: interactive dashboard
+
+# ----------------------------------------------------------------------------
+# SECTION 17: EXPERIMENTAL / OPTIONAL
+# ----------------------------------------------------------------------------
+# Features under development or optional integrations.
+
+experimental:
+  # Enable AI-powered debt prediction (ML model)
+  enableDebtPrediction: false
+  
+  # Carta API integration (requires API key)
+  cartaIntegration:
+    enabled: false
+    apiKey: ""      # Set in environment variable: CARTA_API_KEY
+  
+  # Multi-valuation comparison mode
+  enableDeltaAnalysis: true
+
+# ============================================================================
+# END OF CONFIGURATION
+# ============================================================================
+# For questions, see: docs/CONFIGURATION_GUIDE.md
+# For validation rules, see: src/config/schema.ts
+# For changelog, see: CONFIGURATION_CHANGELOG.md
+# ============================================================================

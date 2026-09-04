@@ -5,7 +5,7 @@ process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const clientConfig = {
   host: 'aws-0-sa-east-1.pooler.supabase.com',
   port: 5432,
-  user: 'postgres.mkshoaosrtjhsxvwskxe',
+  user: 'postgres.bcnlkieshcjseyyqnrwx',
   password: '5HmpA2HNxtVQb',
   database: 'postgres',
   ssl: {

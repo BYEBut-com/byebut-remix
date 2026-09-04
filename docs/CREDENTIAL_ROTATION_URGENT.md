@@ -13,7 +13,7 @@ Las siguientes credenciales fueron encontradas hardcodeadas en el repositorio y 
 
 ### 1. SUPABASE (CRÍTICO)
 ```
-URL: https://mkshoaosrtjhsxvwskxe.supabase.co
+URL: https://bcnlkieshcjseyyqnrwx.supabase.co
 SERVICE_ROLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 DB_PASSWORD: 5HmpA2HNxtVQb

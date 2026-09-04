@@ -88,7 +88,7 @@ export function generateDeviceJWT(
     logger.debug(`✓ Device JWT generated for device: ${payload.device_id}`);
     return token;
   } catch (error) {
-    logger.error('Failed to generate device JWT:', error);
+    logger.error('Failed to generate device JWT:', { error: String(error) });
     throw new Error('JWT generation failed');
   }
 }
@@ -134,7 +134,7 @@ export function verifyDeviceJWT(
       logger.warn(`✗ Device JWT expired: ${error.message}`);
       throw new Error('JWT token expired');
     }
-    logger.error('JWT verification failed:', error);
+    logger.error('JWT verification failed:', { error: String(error) });
     throw error;
   }
 }
@@ -153,7 +153,7 @@ export function decodeDeviceJWT(token: string): DeviceJWTPayload | null {
     const decoded = jwt.decode(token) as DeviceJWTPayload | null;
     return decoded;
   } catch (error) {
-    logger.warn('Failed to decode device JWT:', String(error));
+    logger.warn('Failed to decode device JWT:', { error: String(error) });
     return null;
   }
 }
@@ -194,7 +194,7 @@ export function verifyDeviceJWTMiddleware(options?: DeviceJWTVerifyOptions) {
       req.deviceAuth = payload;
       next();
     } catch (error) {
-      logger.warn('Device JWT verification failed:', String(error));
+      logger.warn('Device JWT verification failed:', { error: String(error) });
       return res.status(401).json({
         error: 'Unauthorized',
         message: error instanceof Error ? error.message : 'JWT verification failed',
@@ -243,7 +243,7 @@ export function refreshDeviceJWT(
     logger.debug(`✓ Device JWT refreshed for device: ${payload.device_id}`);
     return newToken;
   } catch (error) {
-    logger.error('Failed to refresh device JWT:', error);
+    logger.error('Failed to refresh device JWT:', { error: String(error) });
     throw error;
   }
 }

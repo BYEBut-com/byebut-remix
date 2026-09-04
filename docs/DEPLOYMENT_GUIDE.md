@@ -1,270 +1,298 @@
-# Deployment Guide - ByeBut MVP
+# Deployment Guide — PWA + Flutter + Backend
 
-> ## ⚠️ ANTES DE DESPLEGAR
->
-> **→ [DECISIÓN DE CUENTAS Y SERVICIOS](../DECISION_CUENTAS_Y_SERVICIOS.md)**
->
-> Verificá qué email/cuenta corresponde a cada servicio (Vercel, Cloudflare, Mercado Pago, Supabase, GitHub). **No mezclar cuentas ni crear duplicados.**
+**Última actualización:** 2026-09-02
 
-This guide covers deploying the ByeBut MVP to production using Docker Compose.
+---
 
-## Prerequisites
+## 1. BACKEND (Express + Railway)
 
-- Docker and Docker Compose installed
-- Supabase project configured (usar cuenta `byebut@hotmail.com`)
-- Mercado Pago sandbox credentials (usar cuenta `alltcoins@hotmail.com`)
-- Gemini API key
+### 1.1 Configuración actual (ya hecha)
 
-## Environment Configuration
+- **Plataforma:** Railway
+- **Port:** 3002
+- **Environment:** .env.railway, .env.railway.production
+- **Deploy:** Push a main → automático
 
-1. Copy the example environment file:
-```bash
-cp .env.example .env
-```
+### 1.2 Variables de entorno (Railway)
 
-2. Configure the following variables in `.env`:
+En Railway dashboard, configurar:
 
-### Required Environment Variables
+\\\
+DATABASE_URL=postgresql://user:pass@host:5432/byebut
+SUPABASE_ANON_KEY=your-key
+SUPABASE_SERVICE_ROLE_KEY=your-key
+DEVICE_JWT_SECRET=your-32-byte-hex-key
+JWT_SECRET=your-32-byte-hex-key
+REDIS_URL=redis://user:pass@host:6379
+NODE_ENV=production
+LOG_LEVEL=info
+\\\
 
-```bash
-# AI Configuration
-GEMINI_API_KEY="your-gemini-api-key"
-APP_URL="https://your-domain.com"
+### 1.3 Deploy workflow
 
-# Supabase Configuration
-VITE_SUPABASE_URL="https://your-project.supabase.co"
-VITE_SUPABASE_PUBLISHABLE_KEY="your-supabase-anon-key"
+\\\ash
+git push origin main
+# Railway detecta cambios en server/ → build + deploy automático
+# Health check: GET http://api.byebut.com/health
+\\\
 
-# Mercado Pago (Sandbox)
-MERCADOPAGO_ACCESS_TOKEN="your-sandbox-access-token"
-MERCADOPAGO_PUBLIC_KEY="your-sandbox-public-key"
+### 1.4 Verificación post-deploy
 
-# Cloudflare R2 Storage (cuenta alltcoins@hotmail.com)
-R2_ACCOUNT_ID="3855e5c720be5faa832a4e663172a56e"
-R2_ACCESS_KEY_ID="your-r2-access-key-id"
-R2_SECRET_ACCESS_KEY="your-r2-secret-access-key"
-R2_BUCKET="byebut"
-R2_ENDPOINT="https://3855e5c720be5faa832a4e663172a56e.r2.cloudflarestorage.com"
+\\\ash
+# Test healthcheck
+curl https://api.byebut.com/health
 
-# PostgreSQL (for Docker)
-POSTGRES_DB="byebut"
-POSTGRES_USER="postgres"
-POSTGRES_PASSWORD="secure-password-here"
-```
+# Test auth endpoint
+curl -X POST https://api.byebut.com/auth/login \\
+  -H "Content-Type: application/json" \\
+  -d '{"email":"test@test.com","password":"test123"}'
 
-### Getting Mercado Pago Sandbox Credentials
+# Monitorear logs
+railway logs -f
+\\\
 
-1. Go to [Mercado Pago Developers](https://www.mercadopago.com.uy/developers/panel)
-2. Create a new application or select existing one
-3. Navigate to "Credentials" section
-4. Copy the "Access Token" (Production/Test)
-5. Copy the "Public Key" (Production/Test)
-6. Use the Test credentials for sandbox mode
+---
 
-## Local Testing with Docker
+## 2. PWA (Next.js + Vercel)
 
-1. Build and start the application:
-```bash
-docker-compose up -d
-```
+### 2.1 Configuración Vercel (una vez)
 
-2. View logs:
-```bash
-docker-compose logs -f app
-```
+\\\ash
+npm install -g vercel
+vercel login
+cd byebut-pwa
+vercel
+\\\
 
-3. Stop the application:
-```bash
-docker-compose down
-```
+Preguntas:
+- **Project name:** byebut-pwa
+- **Framework:** Next.js
+- **Build command:** npm run build
+- **Install command:** npm install
 
-4. Rebuild after changes:
-```bash
-docker-compose up -d --build
-```
+### 2.2 Conectar a GitHub
 
-## Production Deployment
+1. Push a repo: \https://github.com/byebut/remix\
+2. Vercel dashboard → Import project → Seleccionar repo
+3. Framework: Next.js
+4. Root directory: \yebut-pwa\
 
-### Option 1: VPS/Cloud Server
+### 2.3 Variables de entorno (Vercel)
 
-1. **Prepare the server:**
-```bash
-# Install Docker and Docker Compose
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-sudo usermod -aG docker $USER
-```
+Settings → Environment Variables:
 
-2. **Deploy the application:**
-```bash
-# Clone the repository
-git clone <your-repo-url>
-cd ByeBut-Remix
+\\\
+NEXT_PUBLIC_API_URL=https://api.byebut.com (producción)
+                  =http://localhost:3002 (dev)
+NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
+\\\
 
-# Configure environment
-cp .env.example .env
-nano .env  # Edit with production values
+### 2.4 Deploy workflow
 
-# Build and start
-docker-compose up -d
-```
+\\\ash
+# Desarrollo
+npm run dev  # localhost:3000
 
-3. **Configure reverse proxy (nginx):**
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
+# Staging (optional)
+vercel --prebuilt
 
-    location / {
-        proxy_pass http://localhost:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
+# Producción
+git push origin main  # Vercel auto-deploy
+\\\
 
-4. **Enable HTTPS with Let's Encrypt:**
-```bash
-sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d your-domain.com
-```
+### 2.5 Verificación post-deploy
 
-### Option 2: Cloud Run (Google Cloud)
+\\\ash
+# PWA live en: https://byebut-pwa.vercel.app
+# O dominio custom: https://pwa.byebut.com
 
-1. **Build the container:**
-```bash
-gcloud builds submit --tag gcr.io/PROJECT_ID/byebut
-```
+# Test:
+curl https://byebut-pwa.vercel.app
+# Debe devolver HTML de landing
+\\\
 
-2. **Deploy to Cloud Run:**
-```bash
-gcloud run deploy byebut \
-  --image gcr.io/PROJECT_ID/byebut \
-  --platform managed \
-  --region us-central1 \
-  --allow-unauthenticated \
-  --set-env-vars GEMINI_API_KEY=$GEMINI_API_KEY \
-  --set-env-vars APP_URL=https://your-url.run.app \
-  --set-env-vars VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
-  --set-env-vars VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY \
-  --set-env-vars MERCADOPAGO_ACCESS_TOKEN=$MERCADOPAGO_ACCESS_TOKEN \
-  --set-env-vars MERCADOPAGO_PUBLIC_KEY=$MERCADOPAGO_PUBLIC_KEY
-```
+---
 
-### Option 3: Railway/Vercel/Render
+## 3. FLUTTER (iOS + Android)
 
-These platforms support Docker deployments:
+### 3.1 Prerequisitos
 
-1. Connect your repository
-2. Configure environment variables in the platform dashboard
-3. Deploy using the Dockerfile
+\\\ash
+# iOS (solo macOS)
+flutter pub global activate fastlane
+gem install fastlane -NV
 
-### Configurar dominio `byebut.com` con Cloudflare → Vercel
+# Android (todo sistema)
+flutter doctor -v  # Validar setup
+\\\
 
-> **Referencia oficial:** [Get started - Cloudflare DNS](https://developers.cloudflare.com/dns/get-started/)
-> El dominio `byebut.com` está en la cuenta de Cloudflare `alltcoins@hotmail.com`.
+### 3.2 Build APK (Android)
 
-1. **Añadir el sitio** `byebut.com` en Cloudflare Dashboard (**Add a site**, plan Free) si no está.
-2. **Cambiar los nameservers** en el registrador de dominios por los 2 nameservers de Cloudflare (propagación hasta 24h).
-3. **Crear los registros DNS** en Cloudflare → **DNS → Records** apuntando a Vercel:
-   - **A record** para `byebut.com` → IPs que indica Vercel (Project → Domains), ej: `76.76.21.21`
-   - **CNAME** para `www` → `byebut.vercel.app`
-   - Mantener ambos en **Proxied** (nube naranja 🟠) cuando el sitio esté **Active**
-4. **Agregar los dominios** `byebut.com` y `www.byebut.com` en Vercel → Project → Settings → Domains.
-5. **Verificar HTTPS**: Cloudflare gestiona el certificado automáticamente (Flexible/Full según configuración; para Vercel se recomienda **Full**).
+\\\ash
+cd byebut_app
 
-> ⚠️ **Origin CA keys (Service Keys) están deprecadas** (se eliminan el 30/09/2026). Para autenticar requests del API de certificados Origin CA usar un **API Token** con permisos `Zone → SSL and Certificates → Edit` (ver [Get Origin CA keys](https://developers.cloudflare.com/fundamentals/api/get-started/ca-keys/)). No usar Origin CA keys.
+# Build release
+flutter build apk --release
 
-> ⚠️ No crear una segunda cuenta de Vercel. Seguir la estructura de cuentas definida en [DECISION_CUENTAS_Y_SERVICIOS.md](../DECISION_CUENTAS_Y_SERVICIOS.md).
+# Output: build/app/outputs/flutter-app.apk
 
-## Database Setup
+# Testing local
+adb install build/app/outputs/flutter-app.apk
+\\\
 
-The PostgreSQL container will automatically run migrations from the `migrations/` directory on startup.
+### 3.3 Deploy Play Store (Android)
 
-To manually run migrations:
-```bash
-docker-compose exec app npm run migrate
-```
+#### Paso 1: Crear cuenta Google Play Developer
+- Cost: USD 25 (una vez)
+- https://play.google.com/console/
 
-## Monitoring
+#### Paso 2: Crear app en Play Console
+1. New app → byebut
+2. App type: App
+3. Category: Parental Control
 
-### Check application logs:
-```bash
-docker-compose logs -f app
-```
+#### Paso 3: Firmar APK
 
-### Check database logs:
-```bash
-docker-compose logs -f postgres
-```
+\\\ash
+# Generar signing key (una sola vez)
+keytool -genkey -v -keystore ~/byebut-key.jks -keyalg RSA \\
+  -keysize 2048 -validity 10000 -alias byebut-key
 
-### View running containers:
-```bash
-docker-compose ps
-```
+# Build signed APK
+flutter build apk --release -v
 
-## Backup
+# Ubicación: build/app/outputs/app-release.apk
+\\\
 
-### Backup PostgreSQL database:
-```bash
-docker-compose exec postgres pg_dump -U postgres byebut > backup.sql
-```
+#### Paso 4: Upload a Play Console
 
-### Restore from backup:
-```bash
-docker-compose exec -T postgres psql -U postgres byebut < backup.sql
-```
+\\\ash
+# Usar Google Play Console UI:
+1. Sign in
+2. Select app (byebut)
+3. Release → Production
+4. Upload app-release.apk
+5. Review app details + privacy policy
+6. Submit for review (48-72h)
+\\\
 
-## Security Checklist
+#### Paso 5: Release
 
-- [ ] Change default PostgreSQL password
-- [ ] Use production Mercado Pago credentials (not sandbox)
-- [ ] Enable HTTPS
-- [ ] Configure firewall rules
-- [ ] Set up regular backups
-- [ ] Monitor application logs
-- [ ] Keep dependencies updated
+\\\ash
+# Una vez aprobado:
+# Play Console → Release to Production
+# ~30 min después: visible en Play Store
+\\\
 
-## Troubleshooting
+---
 
-### Container won't start
-```bash
-docker-compose logs app
-```
+## 4. Entornos (Dev, Staging, Prod)
 
-### Database connection issues
-```bash
-docker-compose exec postgres psql -U postgres -d byebut
-```
+| Ambiente | PWA URL | Flutter API | Backend |
+|----------|---------|-------------|---------|
+| **DEV** | localhost:3000 | localhost:3002 | localhost:3002 |
+| **STAGING** | staging.byebut.com | api-staging.byebut.com | Railway staging |
+| **PROD** | byebut.com | api.byebut.com | Railway prod |
 
-### Rebuild everything from scratch
-```bash
-docker-compose down -v
-docker-compose up -d --build
-```
+---
 
-## Testing Suite
+## 5. CI/CD GitHub Actions
 
-Run the test suite before deployment:
+### 5.1 PWA Deploy (.github/workflows/deploy-pwa.yml)
 
-```bash
-# Install dependencies
-npm install
+\\\yaml
+name: Deploy PWA
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'byebut-pwa/**'
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Setup Node
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+      - name: Install & Build
+        run: |
+          cd byebut-pwa
+          npm install
+          npm run lint
+          npm run type-check
+          npm run build
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: secrets.VERCEL_TOKEN
+        run: vercel deploy --prod
+\\\
 
-# Run tests
-npm test
+### 5.2 Flutter Build (.github/workflows/build-flutter.yml)
 
-# Run tests with coverage
-npm run test:coverage
-```
+\\\yaml
+name: Build Flutter
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'byebut_app/**'
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.13.0'
+      - name: Build APK
+        run: |
+          cd byebut_app
+          flutter pub get
+          flutter build apk --release
+      - name: Upload APK
+        uses: actions/upload-artifact@v3
+        with:
+          name: app-release.apk
+          path: byebut_app/build/app/outputs/app-release.apk
+\\\
 
-## Support
+---
 
-For issues or questions, refer to:
-- Project README.md
-- Architecture documentation in `docs/`
-- Supabase documentation
-- Mercado Pago documentation
+## 6. Domains & SSL
+
+Subdomios necesarios:
+
+- **pwa.byebut.com** → Vercel (CNAME)
+- **api.byebut.com** → Railway (CNAME)
+
+SSL: Automático en ambos (Let's Encrypt)
+
+---
+
+## 7. Launch Checklist
+
+### Backend
+- [ ] Todos los endpoints funciona
+- [ ] Auth JWT activo
+- [ ] RLS policies en Supabase
+- [ ] Rate limiting
+- [ ] Backups
+
+### PWA
+- [ ] Login/Register funciona
+- [ ] Dashboard conecta al backend
+- [ ] Responsive (mobile/desktop)
+- [ ] Lighthouse score > 90
+- [ ] HTTPS
+
+### Flutter
+- [ ] Login/Register funciona
+- [ ] Mismo flujo que PWA
+- [ ] Push notifications
+- [ ] Testflight beta > 10 usuarios
+- [ ] App Store & Play Store listings
+

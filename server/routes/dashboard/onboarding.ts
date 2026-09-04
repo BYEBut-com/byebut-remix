@@ -19,7 +19,7 @@ import { supabaseAdmin } from '../../lib/supabase-server';
 import { generateDeviceJWT } from '../../lib/device-jwt';
 import { cacheInvalidatePattern } from '../../lib/redis';
 import { logger } from '../../services/logger';
-import { randomBytes, randomInt } from 'crypto';
+import { randomBytes, randomInt, createHash } from 'crypto';
 
 const router = Router();
 
@@ -130,7 +130,8 @@ router.post('/pin', validate(GeneratePINSchema), async (req, res) => {
 
     // 1. Generate random 6-digit PIN
     const pinCode = String(randomInt(0, 1000000)).padStart(6, '0');
-    const sessionToken = crypto.randomBytes(32).toString('hex');
+    const pinCodeHash = createHash('sha256').update(pinCode).digest('hex');
+    const sessionToken = randomBytes(32).toString('hex');
 
     // 2. Create onboarding_session with 24h expiry
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
@@ -142,7 +143,7 @@ router.post('/pin', validate(GeneratePINSchema), async (req, res) => {
         created_by_user_id: userId,
         onboarding_method: 'pin_code',
         session_token: sessionToken,
-        pin_code: pinCode,
+        pin_code: pinCodeHash, // stored as SHA-256 hash, never plaintext
         status: 'pending',
         expires_at: expiresAt.toISOString(),
       })
@@ -210,7 +211,8 @@ router.post('/verify', validate(VerifyOnboardingSchema), async (req, res) => {
     if (session_token) {
       query = query.eq('session_token', session_token);
     } else if (pin_code) {
-      query = query.eq('pin_code', pin_code);
+      const hashedPin = createHash('sha256').update(pin_code).digest('hex');
+      query = query.eq('pin_code', hashedPin); // pin_code column stores SHA-256 hash
     }
 
     const { data: session, error: sessionError } = await query.single();
@@ -374,7 +376,7 @@ router.post('/register', validate(RegisterDeviceSchema), async (req, res) => {
       .eq('id', session.id);
 
     if (updateError) {
-      logger.warn('Failed to mark session as completed (non-critical):', String(updateError));
+      logger.warn('Failed to mark session as completed (non-critical):', { error: String(updateError) });
     }
 
     // Invalidate caches

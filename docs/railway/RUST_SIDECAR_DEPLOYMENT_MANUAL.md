@@ -67,11 +67,11 @@ Copiar y pegar estas variables de entorno:
 ```bash
 HOST=0.0.0.0
 PORT=8080
-DATABASE_URL=postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=no-verify
+DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=no-verify
 JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
-SUPABASE_URL=https://mkshoaosrtjhsxvwskxe.supabase.co
+SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
-SUPABASE_JWKS_URL=https://mkshoaosrtjhsxvwskxe.supabase.co/auth/v1/.well-known/jwks.json
+SUPABASE_JWKS_URL=https://bcnlkieshcjseyyqnrwx.supabase.co/auth/v1/.well-known/jwks.json
 RUST_LOG=info
 ENABLE_WEBSOCKET=true
 ENABLE_METRICS=true

@@ -10,6 +10,8 @@
  *   6. Motor de Metodologías (RCN, RCNLD, DCF, Berkus, Scorecard)
  *   7. Generador de Reportes (markdown + Excel)
  *
+ * UPDATED 2026-09-02: Ahora genera metadata y usa config en calculadoras
+ *
  * Todos los errores se capturan y loguean. Si una fase no crítica falla
  * el pipeline continúa con datos parciales y marca la fase como degradada.
  *
@@ -23,6 +25,8 @@ import { obtenerConfigPredeterminada } from './config/schema';
 import { cargarConfiguración } from './config/loader';
 import type { ConfigDEValoración } from './config/schema';
 import { calcularDCF } from './components/Methodologies/DCF';
+import { calcularCOCOMOII } from './components/COCOMOCalculator';
+import { generarMetadata, guardarMetadata } from './utils/reportMetadata';
 import {
   calcularBerkus,
   calcularScorecard,
@@ -68,7 +72,10 @@ export interface ResultadosOrquestador {
   duracionTotalMs: number;
   /** true si todas las fases críticas completaron */
   exitoso: boolean;
+  /** Lista de advertencias no bloqueantes */
   advertencias: string[];
+  /** Report metadata (versioning, config hash, git info) */
+  metadata?: import('./utils/reportMetadata').ReportMetadata;
 }
 
 // ─── Pipeline ────────────────────────────────────────────────────────────────
@@ -140,13 +147,22 @@ export async function ejecutarValoración(
 
   // ─── Fase 4: Calculador de Costos ─────────────────────────────────────────
   let costoBase = 0;
+  let filesAnalyzed = 0; // For metadata
   const faseCostos = ejecutarFase('Cálculo de costos (COCOMO II)', () => {
-    const { a, b } = config.parámetrosDECOCOMO;
-    const eaf = 0.756; // EAF predeterminado documentado
-    const pm = a * Math.pow(slocEstimado / 1000, b) * eaf;
-    const horas = pm * 152;
-    costoBase = Math.round(horas * config.tasasDEDesarrollador.latAm.medio);
-    logger.info(`  Person-months (central): ${pm.toFixed(1)}`);
+    // Use calcularCOCOMOII with config
+    const datosDeProyecto = {
+      sloc: slocEstimado,
+      módulo: 'ByeBut Full Stack',
+    };
+    
+    const estimacion = calcularCOCOMOII(slocEstimado, datosDeProyecto, config);
+    const horas = estimacion.horasCentrales;
+    costoBase = Math.round(horas * config.tasasDEDesarrollador!.latAm.medio);
+    
+    // Estimate files analyzed (rough approximation: 1 file per 150 SLOC)
+    filesAnalyzed = Math.max(Math.round(slocEstimado / 150), 1);
+    
+    logger.info(`  Person-months (central): ${estimacion.personMesesCentral.toFixed(1)}`);
     logger.info(`  Costo base LatAm: USD ${costoBase.toLocaleString()}`);
     reportarProgreso('Costos', 60, `USD ${costoBase.toLocaleString()}`);
   });
@@ -162,15 +178,18 @@ export async function ejecutarValoración(
     // RCNLD: descuento deuda técnica + obsolescencia (20% por defecto)
     metodologías['RCNLD'] = Math.round(costoBase * 0.80);
 
-    // DCF
+    // DCF — using config assumptions (now fully configurable via YAML)
+    const dcfConfig = config.dcfAssumptions!;
     const supuestosDCF = {
-      arrActual: config.datosDelMercado?.líneasLatAmSeed?.medio ?? 0,
-      tasaDeCrecimientoAlta: 1.5,
-      tasaDeCrecimientoBaja: 0.80,
-      margenEbitda: 0.15,
-      capexComoFracciónDeIngresos: 0.05,
-      wacc: config.rangoDeWACC.latAm.medio,
-      tasaDeCrecimientoTerminal: 0.03,
+      arrActual: dcfConfig.arrInicial,
+      tasaDeCrecimientoAlta: dcfConfig.crecimientoDERevenue[0], // First year multiplier
+      tasaDeCrecimientoBaja: dcfConfig.crecimientoDERevenue[dcfConfig.crecimientoDERevenue.length - 1], // Last year
+      margenEbitda: dcfConfig.margenEbitda,
+      capexComoFracciónDeIngresos: dcfConfig.capexRatio,
+      wacc: config.rangoDeWACC!.latAm.medio,
+      tasaDeCrecimientoTerminal: dcfConfig.tasaDeCrecimientoTerminal,
+      años: dcfConfig.años,
+      múltiploSalida: dcfConfig.múltiploSalida,
     };
     const dcf = calcularDCF(supuestosDCF);
     metodologías['DCF'] = dcf.valorEmpresa;
@@ -249,6 +268,21 @@ export async function ejecutarValoración(
   const duracionTotalMs = Date.now() - inicio;
   const exitoso = fases.filter((f) => f.fase !== 'Generación de reportes').every((f) => f.éxito);
 
+  // ─── Generate Metadata ────────────────────────────────────────────────────
+  const metadata = generarMetadata(
+    config,
+    opciones.rutaWorkspace,
+    slocEstimado,
+    filesAnalyzed
+  );
+
+  // Save metadata alongside the report
+  if (!opciones.dryRun && archivosGenerados.length > 0) {
+    const reportPath = archivosGenerados[0]; // Main markdown report
+    guardarMetadata(metadata, reportPath);
+    logger.info(`  Metadata: ${reportPath.replace(/\.md$/, '.metadata.json')}`);
+  }
+
   logger.info('═══════════════════════════════════════════════');
   logger.info(`  Valoración ByeBut (LatAm, USD)`);
   logger.info(`  Bajo:  ${formatUSD(valorBajo)}`);
@@ -265,6 +299,7 @@ export async function ejecutarValoración(
     duracionTotalMs,
     exitoso,
     advertencias,
+    metadata, // Include metadata in results
   };
 }
 

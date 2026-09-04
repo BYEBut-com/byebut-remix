@@ -10,7 +10,9 @@
  */
 
 import { Express, Router } from 'express';
-import { GDPRSecurityIntegration } from './gdprSecurityIntegration.js';
+import gdprSecurityIntegration from './gdprSecurityIntegration.js';
+
+type GDPRSecurityIntegration = typeof gdprSecurityIntegration;
 
 // ============================================
 // ROUTE METADATA TYPES
