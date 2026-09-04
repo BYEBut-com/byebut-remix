@@ -138,6 +138,9 @@ export default function QrRouterPage({ params }: Props) {
           </Link>
         </div>
       </div>
+    );
+  }
+
   if (slug === 'co2') {
     return (
       <div className="min-h-screen bg-[#070d18] text-white flex flex-col items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#0a3828] via-[#070d18] to-black">
