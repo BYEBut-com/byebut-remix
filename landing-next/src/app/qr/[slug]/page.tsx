@@ -138,6 +138,51 @@ export default function QrRouterPage({ params }: Props) {
           </Link>
         </div>
       </div>
+  if (slug === 'co2') {
+    return (
+      <div className="min-h-screen bg-[#070d18] text-white flex flex-col items-center justify-center p-6 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#0a3828] via-[#070d18] to-black">
+        <div className="max-w-md w-full bg-[#052016] border border-[#00e599]/40 rounded-3xl p-8 text-center shadow-2xl shadow-[#00e599]/10">
+          <div className="inline-block px-4 py-1.5 rounded-full bg-[#00e599]/15 border border-[#00e599]/40 text-[#00e599] text-xs font-black tracking-wider uppercase mb-6">
+            🌱 HUELLA DE CARBONO • BYEBUT ECO
+          </div>
+          
+          <div className="text-6xl mb-4">🌍⚡</div>
+          
+          <h1 className="text-2xl font-black tracking-tight mb-2 text-white">
+            Menos Watts, Más Planeta
+          </h1>
+          <p className="text-sm text-slate-300 mb-6">
+            ¡Felicitaciones! Al apagar pantallas y jugar en la vida real, tu familia reduce emisiones de CO₂ Scope 2 y Scope 3.
+          </p>
+
+          <div className="bg-[#03150e] rounded-2xl p-5 border border-emerald-900/60 text-left mb-6 space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-400">
+              <span>AHORRO ESTIMADO ESTE MES:</span>
+              <span className="text-[#00e599] font-black">14.8 kg CO₂</span>
+            </div>
+            <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+              <div className="bg-gradient-to-r from-[#10b981] to-[#00e599] h-full w-3/4 rounded-full"></div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-center pt-2">
+              <div className="bg-[#052217] p-2.5 rounded-xl border border-emerald-800/40">
+                <div className="text-lg font-black text-white">3.2</div>
+                <div className="text-[10px] text-slate-400">Árboles equivalentes</div>
+              </div>
+              <div className="bg-[#052217] p-2.5 rounded-xl border border-emerald-800/40">
+                <div className="text-lg font-black text-[#ff8a00]">28 kWh</div>
+                <div className="text-[10px] text-slate-400">Energía evitada</div>
+              </div>
+            </div>
+          </div>
+
+          <Link
+            href="/dashboard"
+            className="block w-full py-3.5 px-6 rounded-xl font-extrabold text-sm bg-gradient-to-r from-[#00e599] to-[#059669] text-black shadow-lg shadow-[#00e599]/20 hover:scale-[1.02] transition-transform"
+          >
+            Ver Reporte de Carbono Familiar
+          </Link>
+        </div>
+      </div>
     );
   }
 

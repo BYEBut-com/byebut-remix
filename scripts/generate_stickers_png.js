@@ -29,6 +29,7 @@ async function main() {
     await renderPng('sticker-2-pacto-dispositivo.svg', 1200, 1200);
     await renderPng('sticker-3-onboarding-bienvenida.svg', 1200, 1200);
     await renderPng('sticker-4-espacio-comun.svg', 1200, 1200);
+    await renderPng('sticker-5-huella-carbono.svg', 1200, 1200);
 
     // A5: 154 x 216 mm with bleed at 300 DPI = 1818 x 2551 px
     await renderPng('plancha-stickers-a5.svg', 1818, 2551);

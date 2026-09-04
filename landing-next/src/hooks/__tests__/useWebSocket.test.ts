@@ -290,16 +290,19 @@ describe('useWebSocket Hook - URL Construction', () => {
   });
 
   it('should encode JWT token in query parameter', () => {
-    const token = 'test-token-with-special@#$%^&*chars';
+    const token = 'test@example.com/path?query=value&special#hash';
     const encoded = encodeURIComponent(token);
 
     // Check that special characters are encoded
     expect(encoded).not.toContain('@');
-    expect(encoded).not.toContain('#');
-    expect(encoded).not.toContain('$');
-    expect(encoded).not.toContain('^');
+    expect(encoded).not.toContain('/');
+    expect(encoded).not.toContain('?');
     expect(encoded).not.toContain('&');
-    expect(encoded).not.toContain('*');
+    expect(encoded).not.toContain('#');
+    
+    // Verify encoding happened
+    expect(encoded).toContain('%40'); // @ -> %40
+    expect(encoded).toContain('%2F'); // / -> %2F
   });
 
   it('should validate WebSocket URL format', () => {

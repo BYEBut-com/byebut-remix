@@ -1,7 +1,7 @@
 "use client";
 
 import Link from 'next/link';
-import { ArrowRight, Leaf } from 'lucide-react';
+import { ArrowRight, Leaf, Download } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 // Números reales del impacto — se actualizan periódicamente
@@ -86,6 +86,13 @@ export function HeroPremium() {
           >
             Empezar gratis 30 días
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" />
+          </Link>
+          <Link
+            href="/onboarding?step=2"
+            className="group w-full sm:w-auto border border-white/20 hover:border-white/40 text-white px-6 py-4 rounded-xl font-medium text-base transition-all duration-150 flex items-center justify-center gap-2"
+          >
+            <Download className="w-4 h-4" />
+            Descargar para Windows
           </Link>
           <Link
             href="/contact"
