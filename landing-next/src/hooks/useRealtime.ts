@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { useAuth } from '@contexts/AuthContext';
+import { useAuth } from '../contexts/AuthContext';
 import type {
   RealtimeEvent,
   RealtimeEventType,
   WebSocketAuthMessage,
   UseRealtimeOptions,
   UseRealtimeReturn,
-} from '@types/realtime';
+} from '../types/realtime';
 
 /**
  * useRealtime Hook

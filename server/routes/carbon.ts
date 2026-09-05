@@ -305,6 +305,104 @@ router.get('/report', async (req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/carbon/nft/:tokenId/retire
+ * Retire a carbon NFT (burn it to offset emissions)
+ */
+router.post('/nft/:tokenId/retire', async (req: Request, res: Response) => {
+  try {
+    const { tokenId } = req.params;
+    const { retirement_reason, co2_offset_kg } = req.body || {};
+    const userId = req.user!.id;
+
+    if (!tokenId) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'Token ID required' });
+      return;
+    }
+
+    // Get user's organization
+    const { data: org, error: orgError } = await supabaseAdmin
+      .from('organizations')
+      .select('*')
+      .eq('owner_id', userId)
+      .single();
+
+    if (orgError || !org) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Organization not found' });
+      return;
+    }
+
+    // Get carbon NFT record
+    const { data: nft, error: nftError } = await supabaseAdmin
+      .from('carbon_nfts')
+      .select('*')
+      .eq('token_id', tokenId)
+      .eq('organization_id', org.id)
+      .eq('is_retired', false)
+      .single();
+
+    if (nftError || !nft) {
+      res.status(404).json({ error: 'NOT_FOUND', message: 'Carbon NFT not found or already retired' });
+      return;
+    }
+
+    // Mark NFT as retired
+    const { error: updateError } = await supabaseAdmin
+      .from('carbon_nfts')
+      .update({
+        is_retired: true,
+        retired_at: new Date().toISOString(),
+        retirement_reason: retirement_reason || 'user_requested',
+        co2_offset_kg: co2_offset_kg || nft.co2_credits_kg,
+      })
+      .eq('id', nft.id);
+
+    if (updateError) {
+      console.error('[Carbon] NFT retirement error:', updateError);
+      res.status(400).json({ error: 'RETIREMENT_FAILED', message: updateError.message });
+      return;
+    }
+
+    // Update organization's carbon credentials
+    const { data: credentials, error: credError } = await supabaseAdmin
+      .from('carbon_credentials')
+      .select('*')
+      .eq('organization_id', org.id)
+      .single();
+
+    if (credentials) {
+      const { error: credUpdateError } = await supabaseAdmin
+        .from('carbon_credentials')
+        .update({
+          available_credits: Math.max(0, credentials.available_credits - (co2_offset_kg || nft.co2_credits_kg)),
+          co2_avoided_kg: credentials.co2_avoided_kg + (co2_offset_kg || nft.co2_credits_kg),
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', credentials.id);
+
+      if (credUpdateError) {
+        console.error('[Carbon] Credentials update error:', credUpdateError);
+      }
+    }
+
+    logger.info('Carbon NFT retired', {
+      tokenId,
+      organization_id: org.id,
+      co2_offset_kg: co2_offset_kg || nft.co2_credits_kg,
+    });
+
+    res.status(200).json({
+      retired: true,
+      retired_at: new Date().toISOString(),
+      token_id: tokenId,
+      co2_offset_kg: co2_offset_kg || nft.co2_credits_kg,
+    });
+  } catch (error) {
+    console.error('[Carbon] NFT retirement error:', error);
+    res.status(500).json({ error: 'INTERNAL_ERROR', message: 'NFT retirement failed' });
+  }
+});
+
+/**
  * POST /api/carbon/verify
  * Verify carbon credentials (for third-party verification)
  */

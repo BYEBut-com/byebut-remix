@@ -14,6 +14,7 @@
 import { Router, Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
+import { logger } from '../services/logger.js';
 import {
   DeviceRegistrationSchema,
   DeviceListQuerySchema,
@@ -199,6 +200,7 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
       // Don't fail the request - Redis heartbeat was successful
     }
 
+    logger.info('heartbeat_received', { device_id, last_heartbeat: updatePayload.last_heartbeat });
     res.status(200).json({
       message: 'Heartbeat received',
       device: {
@@ -431,4 +433,5 @@ router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Respons
 });
 
 export default router;
+
 

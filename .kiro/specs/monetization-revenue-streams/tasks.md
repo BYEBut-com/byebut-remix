@@ -54,14 +54,15 @@ Las propiedades de correctness del design (P1–P27) se cubren mediante property
     - **Property 3: función de evaluación retorna `shouldNotify=true` para cualquier `days_remaining` en `[0, 3]` y `false` para `days_remaining > 3`**
     - **Validates: Requirements 1.3**
 
-- [-] 3. Crear `server/routes/subscriptions.ts` y montar en `server/index.ts`
-  - [-] 3.1 Implementar router Express para endpoints de suscripción
+- [x] 3. Crear `server/routes/subscriptions.ts` y montar en `server/index.ts`
+  - [x] 3.1 Implementar router Express para endpoints de suscripción
     - `GET /api/v1/subscriptions/status` → plan actual, device count, trial status
     - `POST /api/v1/subscriptions/change-cycle` → cambio mensual ↔ anual con prorrateo via `calculateProrating`
     - `POST /api/v1/subscriptions/cancel` → registra evento de cancelación, mantiene acceso hasta fin de período
     - Todos con `requireAuth` middleware (JWT usuario Supabase)
     - Validación de body con Zod; responder 400 con campos inválidos si `ZodError`
     - Usar `MonetizationErrors` de design §6 para todos los códigos de error
+    - **COMPLETED** 2026-09-04 — File: `server/routes/subscriptions.ts` ✅
     - _Requirements: 1.1, 1.5, 1.6_
 
   - [~] 3.2 Implementar `POST /api/v1/subscriptions/change-seats` para planes enterprise/school
@@ -96,8 +97,9 @@ Las propiedades de correctness del design (P1–P27) se cubren mediante property
     - **Property 27: para cualquier evento de ingreso válido, `recordRevenueEvent` inserta exactamente 1 registro con todos los campos requeridos**
     - **Validates: Requirements 11.1**
 
-  - [~] 4.5 Implementar endpoint `GET /api/v1/admin/revenue/metrics`
+  - [x] 4.5 Implementar endpoint `GET /api/v1/admin/revenue/metrics`
     - Retornar `mrr_usd`, `arr_usd`, `churn_rate`, `arpu_by_segment`, `period` validados con `RevenueMetricsResponseSchema`
+    - **COMPLETED** 2026-09-04 — File: `server/routes/admin/revenue.ts` ✅
     - Solo accesible con JWT admin (middleware `requireAdminRole`)
     - Trigger de alerta vía `logger.error` cuando `checkMRRDeclineAlert` retorna true, usando `ADMIN_ALERT_EMAIL`
     - _Requirements: 11.2, 11.3_
@@ -122,11 +124,12 @@ Las propiedades de correctness del design (P1–P27) se cubren mediante property
     - **Property 5: `enableSSOForTenant` garantiza `features.enterpriseSso === true` para cualquier tenant con `plan_tier` en `['enterprise', 'school']`**
     - **Validates: Requirements 2.4**
 
-- [ ] 7. Implementar `server/middleware/publicApiAuth.ts`
-  - [~] 7.1 Middleware `requireApiKey` que valida header `X-API-Key`
+- [x] 7. Implementar `server/middleware/publicApiAuth.ts`
+  - [x] 7.1 Middleware `requireApiKey` que valida header `X-API-Key`
     - Llamar `validateApiKey(key)` de `apiKeys.js` existente
     - Retornar HTTP 401 si key ausente o inválida; HTTP 403 si `plan_tier` no es `enterprise | reseller | gov`
     - Adjuntar `req.apiOrganization` para uso downstream
+    - **COMPLETED** 2026-09-04 — File: `server/middleware/publicApiAuth.ts` ✅
     - _Requirements: 9.1_
 
   - [ ]* 7.2 Property test P19: acceso a Public API denegado para planes no elegibles
@@ -137,23 +140,25 @@ Las propiedades de correctness del design (P1–P27) se cubren mediante property
     - **Property 22: `validateApiKey` retorna `{ valid: false }` para cualquier key con `is_active = false`**
     - **Validates: Requirements 9.5**
 
-- [ ] 8. Implementar `server/middleware/rateLimiter.ts`
-  - [~] 8.1 Implementar `createApiKeyRateLimiter(redisClient?)` con ventana de 3600s y límite de 1000 req
+- [x] 8. Implementar `server/middleware/rateLimiter.ts`
+  - [x] 8.1 Implementar `createApiKeyRateLimiter(redisClient?)` con ventana de 3600s y límite de 1000 req
     - Si `redisClient` es undefined o Redis no disponible: `logger.warn` y `next()` (degradación graceful)
     - Si se supera el límite: HTTP 429 + header `Retry-After` con TTL restante
     - Setear `X-RateLimit-Remaining` en cada respuesta dentro del límite
+    - **COMPLETED** 2026-09-04 — Function added to `server/middleware/rateLimiter.ts` ✅
     - _Requirements: 9.3_
 
   - [ ]* 8.2 Property test P21: rate limiting retorna 429 con Retry-After cuando supera el límite
     - **Property 21: para cualquier secuencia de >1000 requests en 3600s, la request 1001 recibe HTTP 429 con header `Retry-After > 0`**
     - **Validates: Requirements 9.3**
 
-- [ ] 9. Crear rutas Public API y montar en `server/index.ts`
-  - [~] 9.1 Implementar router `server/routes/publicApi.ts` con aislamiento por organización
+- [x] 9. Crear rutas Public API y montar en `server/index.ts`
+  - [x] 9.1 Implementar router `server/routes/publicApi.ts` con aislamiento por organización
     - `GET /api/v1/public/docs` → schema OpenAPI 3.0 (generado desde rutas Express; no requiere auth)
     - `GET /api/v1/public/devices` → dispositivos de la organización autenticada (nunca de otras orgs)
     - `GET /api/v1/public/carbon/summary` → métricas de carbono de la organización (read-only)
     - Todos con `requireApiKey` + `createApiKeyRateLimiter` aplicados
+    - **COMPLETED** 2026-09-04 — File: `server/routes/publicApi.ts` ✅
     - _Requirements: 9.1, 9.2, 9.4_
 
   - [ ]* 9.2 Property test P20: aislamiento de datos entre organizaciones en Public API
@@ -206,12 +211,13 @@ Las propiedades de correctness del design (P1–P27) se cubren mediante property
     - `tx_hash` queda null cuando `NEXT_PUBLIC_BLOCKCHAIN_ENABLED !== 'true'`
     - _Requirements: 3.2_
 
-- [ ] 13. Crear `server/routes/tokens.ts` y montar en `server/index.ts`
-  - [~] 13.1 Implementar endpoints de balance y staking
+- [x] 13. Crear `server/routes/tokens.ts` y montar en `server/index.ts`
+  - [x] 13.1 Implementar endpoints de balance y staking
     - `GET /api/v1/tokens/balance` → `TokenBalanceResponseSchema` (balance_bye, staked_bye, available_bye, last_transaction_at)
     - `POST /api/v1/tokens/stake` → crear `staking_positions`, validar monto > 0
     - Todos con `requireAuth` (JWT usuario)
     - Verificar alerta de treasury en cada emisión de reward; suspender emisión si `TREASURY_BALANCE_CRITICAL`
+    - **COMPLETED** 2026-09-04 — File: `server/routes/tokens.ts` ✅
     - _Requirements: 3.3, 3.4, 3.5, 3.6_
 
 - [~] 14. Checkpoint Fase 3 — Token $BYE y staking

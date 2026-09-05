@@ -2,15 +2,18 @@
  * Storage Service - Abstracción para storage modes (local/cloud/hybrid)
  * 
  * Implementa la lógica de almacenamiento según el storage_mode del dispositivo:
- * - local: Solo Redis/SQLite, NO persiste en Supabase
+ * - local: SQLite real (implementado 2026-09-04) + Redis opcional como cache
  * - cloud: Todo a Supabase (comportamiento actual)
  * - hybrid: Buffer en Redis + sync periódica a Supabase
  * 
- * Created: 2026-08-31
+ * Updated: 2026-09-04 - SQLite real implementation for local mode
  */
 
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
+import Database from 'better-sqlite3';
+import * as path from 'path';
+import * as fs from 'fs';
 
 // Redis es opcional - solo se usa en hybrid/local modes
 let Redis: any = null;
@@ -28,6 +31,43 @@ async function loadRedis() {
 
 // Call loadRedis at module init
 loadRedis().catch(err => logger.error('Failed to load Redis', err));
+
+// SQLite database for local storage
+let localDb: Database.Database | null = null;
+
+function getLocalDb(): Database.Database {
+  if (!localDb) {
+    const dbDir = path.join(process.cwd(), 'data', 'local_storage');
+    if (!fs.existsSync(dbDir)) {
+      fs.mkdirSync(dbDir, { recursive: true });
+    }
+    
+    const dbPath = path.join(dbDir, 'telemetry.db');
+    localDb = new Database(dbPath);
+    
+    // Create table if not exists
+    localDb.exec(`
+      CREATE TABLE IF NOT EXISTS telemetry (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        device_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        cpu_usage REAL,
+        memory_usage REAL,
+        network_status TEXT,
+        metadata TEXT,
+        timestamp DATETIME NOT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      
+      CREATE INDEX IF NOT EXISTS idx_device_id ON telemetry(device_id);
+      CREATE INDEX IF NOT EXISTS idx_timestamp ON telemetry(timestamp);
+    `);
+    
+    logger.info('SQLite local storage initialized', { dbPath });
+  }
+  
+  return localDb;
+}
 
 export type StorageMode = 'local' | 'cloud' | 'hybrid';
 
@@ -108,32 +148,81 @@ export class StorageService {
   }
 
   /**
-   * LOCAL MODE: Solo Redis/memoria
+   * LOCAL MODE: SQLite real + Redis opcional como cache
    */
   private async saveToLocal(data: TelemetryData): Promise<void> {
-    if (!this.config.redisClient) {
-      logger.warn('Local storage mode requires Redis, falling back to memory (NOT PERSISTENT)');
-      // En producción real, aquí iría SQLite o archivo local
-      return;
+    // Primary storage: SQLite
+    const db = getLocalDb();
+    
+    const stmt = db.prepare(`
+      INSERT INTO telemetry (device_id, user_id, cpu_usage, memory_usage, network_status, metadata, timestamp)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    
+    stmt.run(
+      data.device_id,
+      data.user_id,
+      data.cpu_usage,
+      data.memory_usage,
+      data.network_status,
+      data.metadata ? JSON.stringify(data.metadata) : null,
+      data.timestamp.toISOString()
+    );
+    
+    // Optional: Cache in Redis if available
+    if (this.config.redisClient) {
+      const key = `telemetry:local:${data.device_id}`;
+      const payload = JSON.stringify(data);
+      
+      await this.config.redisClient.lpush(key, payload);
+      await this.config.redisClient.ltrim(key, 0, 99); // Keep last 100 in cache
+      await this.config.redisClient.expire(key, 60 * 60); // 1 hour cache TTL
     }
-
-    const key = `telemetry:local:${data.device_id}`;
-    const payload = JSON.stringify(data);
-
-    await this.config.redisClient.lpush(key, payload);
-    await this.config.redisClient.ltrim(key, 0, 999); // Keep last 1000 entries
-    await this.config.redisClient.expire(key, 7 * 24 * 60 * 60); // 7 days TTL
+    
+    logger.debug('Telemetry saved to local SQLite', { deviceId: data.device_id });
   }
 
   private async retrieveFromLocal(deviceId: string, limit: number): Promise<TelemetryData[]> {
-    if (!this.config.redisClient) {
-      return [];
+    // Primary: SQLite
+    const db = getLocalDb();
+    
+    const stmt = db.prepare(`
+      SELECT device_id, user_id, cpu_usage, memory_usage, network_status, metadata, timestamp
+      FROM telemetry
+      WHERE device_id = ?
+      ORDER BY timestamp DESC
+      LIMIT ?
+    `);
+    
+    const rows = stmt.all(deviceId, limit);
+    
+    const results = rows.map((row: any) => ({
+      device_id: row.device_id,
+      user_id: row.user_id,
+      cpu_usage: row.cpu_usage,
+      memory_usage: row.memory_usage,
+      network_status: row.network_status,
+      timestamp: new Date(row.timestamp),
+      metadata: row.metadata ? JSON.parse(row.metadata) : undefined,
+    }));
+    
+    // Optional: Enhance with Redis cache if available
+    if (this.config.redisClient && results.length < limit) {
+      const key = `telemetry:local:${deviceId}`;
+      const rawData = await this.config.redisClient.lrange(key, 0, limit - results.length - 1);
+      
+      const cachedData = rawData.map((item) => JSON.parse(item));
+      const combined = [...results, ...cachedData];
+      
+      // Dedup by timestamp
+      const unique = Array.from(
+        new Map(combined.map((item) => [item.timestamp.toISOString(), item])).values()
+      );
+      
+      return unique.slice(0, limit);
     }
-
-    const key = `telemetry:local:${deviceId}`;
-    const rawData = await this.config.redisClient.lrange(key, 0, limit - 1);
-
-    return rawData.map((item) => JSON.parse(item));
+    
+    return results;
   }
 
   /**
@@ -268,7 +357,7 @@ export class StorageService {
   }
 
   /**
-   * Cleanup: detiene sync timers
+   * Cleanup: detiene sync timers y cierra SQLite
    */
   cleanup(): void {
     for (const [deviceId, timer] of this.syncTimers.entries()) {
@@ -276,6 +365,13 @@ export class StorageService {
       logger.info('Sync timer stopped', { deviceId });
     }
     this.syncTimers.clear();
+    
+    // Close SQLite connection
+    if (localDb) {
+      localDb.close();
+      localDb = null;
+      logger.info('SQLite local storage closed');
+    }
   }
 }
 

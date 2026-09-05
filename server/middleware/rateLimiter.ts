@@ -189,6 +189,56 @@ export const webhookRateLimiter = rateLimit({
 });
 
 /**
+ * API Key Rate Limiter for Public API endpoints
+ * 1000 requests per hour per API key.
+ * Graceful degradation: if Redis is unavailable, logs warning and allows requests.
+ * 
+ * @param redisClient Optional Redis client for distributed rate limiting
+ * @returns Express middleware function
+ */
+export function createApiKeyRateLimiter(redisClient?: any) {
+  const apiKeyStore = redisClient ? new RedisStore({
+    sendCommand: (...args: string[]) => redisClient.sendCommand(args),
+    prefix: 'rl:api:',
+  }) : undefined;
+
+  return rateLimit({
+    windowMs: 3600 * 1000, // 1 hour
+    max: 1000, // 1000 requests per hour
+    store: apiKeyStore || undefined,
+    keyGenerator: (req) => {
+      // Use API key as rate limit key
+      const apiKey = req.headers['x-api-key'] as string;
+      return apiKey || ipKeyGenerator(req as any);
+    },
+    standardHeaders: true,
+    legacyHeaders: false,
+    skipSuccessfulRequests: false,
+    handler: (req, res) => {
+      const apiKey = req.headers['x-api-key'] as string;
+      console.warn('[RateLimit] API key rate limit exceeded:', {
+        apiKey: apiKey?.substring(0, 10) + '...',
+        ip: req.ip,
+        path: req.path,
+      });
+      res.status(429).json({
+        error: 'TOO_MANY_REQUESTS',
+        message: 'API key rate limit exceeded. Please try again later.',
+        retryAfter: Math.ceil(3600),
+      });
+    },
+    // Graceful degradation: if Redis is not configured, log warning but don't block
+    skip: (req) => {
+      if (!redisClient) {
+        console.warn('[RateLimit] Redis not available for API key rate limiting, allowing request');
+        return true;
+      }
+      return false;
+    },
+  });
+}
+
+/**
  * Cleanup function for graceful shutdown
  */
 export async function closeRedisConnection(): Promise<void> {

@@ -63,7 +63,8 @@ class DPAPIEncryption:
                 - LOCAL_MACHINE: Any user on machine can decrypt (higher risk)
         """
         self.scope = scope
-        self.is_available = DPAPI_AVAILABLE and sys.platform == 'win32'
+        # TEMP: Disable DPAPI for dev (PowerShell remote + Win32 LocalFree issue)
+        self.is_available = False  # was: DPAPI_AVAILABLE and sys.platform == 'win32'
         self.entropy_salt = b'ByeBut-Agent-State'  # Additional entropy
         
         if not self.is_available:

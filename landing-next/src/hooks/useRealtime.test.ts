@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { RealtimeEvent, UseRealtimeOptions } from '@types/realtime';
+import type { RealtimeEvent, UseRealtimeOptions } from '../types/realtime';
 
 /**
  * **Validates: Requirements 7.8, 7.9**

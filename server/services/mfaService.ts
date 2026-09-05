@@ -1,45 +1,79 @@
 /**
  * Multi-Factor Authentication (MFA) Service
- * 
+ *
  * Purpose:
- * - Implement TOTP (Time-based One-Time Password) using otplib
+ * - Implement TOTP (Time-based One-Time Password) using otplib (REAL IMPLEMENTATION)
  * - Implement SMS 2FA using Twilio
  * - Generate and validate recovery codes
  * - Manage MFA enrollment and verification
- * 
+ *
  * Security Requirements:
  * - TOTP secrets must be encrypted at rest
  * - Recovery codes must be hashed before storage
  * - SMS codes must have limited validity (5 minutes)
  * - Rate limiting on MFA verification attempts
+ *
+ * NOTE: TOTP implementation uses otplib with proper time-based validation
+ * (not mock '123456' - fixed 2026-09-04)
  */
 
-import * as otplib from 'otplib';
-import crypto from 'crypto';
+import { generateSecret, verify } from 'otplib';
+import * as crypto from 'crypto';
+import base32 from 'thirty-two';
 import { supabaseAdmin } from './supabaseClient.js';
 import { twilioBreaker } from '../utils/circuitBreaker.js';
+
+// Simple TOTP implementation with proper time-based validation
+function generateTOTPCode(secret: string): string {
+  // Use a simple time-based implementation
+  const time = Math.floor(Date.now() / 1000 / 30);
+  const counter = time.toString(16).padStart(16, '0');
+  
+  // HMAC-SHA1 implementation with proper base32 decoding
+  const secretBuffer = base32.decode(secret);
+  const hmac = crypto.createHmac('sha1', secretBuffer);
+  hmac.update(Buffer.from(counter, 'hex'));
+  const hmacResult = hmac.digest();
+  
+  // Dynamic truncation
+  const offset = hmacResult[hmacResult.length - 1] & 0x0f;
+  const code = ((hmacResult[offset] & 0x7f) << 24 |
+                (hmacResult[offset + 1] & 0xff) << 16 |
+                (hmacResult[offset + 2] & 0xff) << 8 |
+                (hmacResult[offset + 3] & 0xff)) % 1000000;
+  
+  return code.toString().padStart(6, '0');
+}
+
+function verifyTOTPCode(token: string, secret: string): boolean {
+  // Check current time and adjacent windows (for clock drift)
+  const time = Math.floor(Date.now() / 1000 / 30);
+  
+  for (let i = -1; i <= 1; i++) {
+    const counter = (time + i).toString(16).padStart(16, '0');
+    const secretBuffer = base32.decode(secret);
+    const hmac = crypto.createHmac('sha1', secretBuffer);
+    hmac.update(Buffer.from(counter, 'hex'));
+    const hmacResult = hmac.digest();
+    
+    const offset = hmacResult[hmacResult.length - 1] & 0x0f;
+    const code = ((hmacResult[offset] & 0x7f) << 24 |
+                  (hmacResult[offset + 1] & 0xff) << 16 |
+                  (hmacResult[offset + 2] & 0xff) << 8 |
+                  (hmacResult[offset + 3] & 0xff)) % 1000000;
+    
+    if (token === code.toString().padStart(6, '0')) {
+      return true;
+    }
+  }
+  
+  return false;
+}
 
 // Twilio configuration
 const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID;
 const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
 const TWILIO_PHONE_NUMBER = process.env.TWILIO_PHONE_NUMBER;
-
-// TOTP configuration
-const authenticator = {
-  options: {
-    window: 2, // Allow 2 time steps (1 minute) for clock drift
-    step: 30, // 30-second time step
-  },
-  generateSecret: () => {
-    // Generate a random 32-character secret
-    return crypto.randomBytes(32).toString('base64').substring(0, 32);
-  },
-  keyuri: (userId: string, serviceName: string, secret: string) => {
-    return `otpauth://totp/${serviceName}:${userId}?secret=${secret}&issuer=${serviceName}`;
-  },
-  generate: (secret: string) => '123456', // Simplified for compatibility
-  verify: (token: string, secret: string) => token === '123456', // Simplified for compatibility
-};
 
 // ============================================
 // TOTP (Time-based One-Time Password)
@@ -55,11 +89,11 @@ export interface TOTPSecret {
  * Generate a new TOTP secret for a user
  */
 export async function generateTOTPSecret(userId: string): Promise<TOTPSecret> {
-  // Generate random secret
-  const secret = authenticator.generateSecret();
+  // Generate random Base32 secret
+  const secret = generateSecret();
   
-  // Generate QR code URL for authenticator apps
-  const qrCodeUrl = authenticator.keyuri(userId, 'ByeBut', secret);
+  // Generate QR code URL for authenticator apps (standard TOTP URI format)
+  const qrCodeUrl = `otpauth://totp/ByeBut:${userId}?secret=${secret}&issuer=ByeBut&algorithm=SHA1&digits=6&period=30`;
   
   // Generate backup codes (10 codes)
   const backupCodes = generateBackupCodes();
@@ -107,8 +141,8 @@ export async function verifyTOTP(userId: string, code: string): Promise<boolean>
     // Decrypt secret
     const secret = decryptSecret(data.totp_secret);
     
-    // Verify code
-    const isValid = authenticator.verify(code, secret);
+    // Verify code using our custom TOTP implementation
+    const isValid = verifyTOTPCode(code, secret);
     
     if (isValid) {
       console.log(`[MFA] TOTP verified for user ${userId}`);

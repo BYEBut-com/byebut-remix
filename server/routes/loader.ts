@@ -91,6 +91,11 @@ import screenTimeRoutes from './screenTime.js';
 import settingsRoutes from './settings.js';
 import broadcastRouter from './broadcast.js';
 import subscriptionsRoutes from './subscriptions.js';
+import tokensRoutes from './tokens.js';
+import dataConsentRoutes from './dataConsent.js';
+import b2bMarketplaceRoutes from './b2bMarketplace.js';
+import insuranceRoutes from './insurance.js';
+import adminRevenueRoutes from './admin/revenue.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -117,7 +122,8 @@ export function loadRoutes(app: Express) {
   // - /list: 60 req/min per user (list devices)
   apiV1Router.use('/devices', userRateLimiter, devicesUnifiedRoutes);
   apiV1Router.use('/smart-tv', smartTvRoutes);
-  apiV1Router.use('/child-devices', childDevicesRoutes);
+  // NOTE: /child-devices is mounted directly on app (line ~212) for legacy agent v0 compatibility
+  // Do NOT mount here to avoid route duplication
   apiV1Router.use('/device-updates', deviceUpdatesRoutes);
   apiV1Router.use('/device-rules', deviceRulesRoutes);
   apiV1Router.use('/schedules', schedulesRoutes);
@@ -201,10 +207,27 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/webhooks', webhookRoutes);
   apiV1Router.use('/notifications', notificationRoutes);
 
+  // Monetization routes
+  apiV1Router.use('/subscriptions', subscriptionsRoutes);
+  apiV1Router.use('/tokens', tokensRoutes);
+  apiV1Router.use('/data-consent', dataConsentRoutes);
+  apiV1Router.use('/insurance', insuranceRoutes);
+  apiV1Router.use('/admin/revenue', adminRevenueRoutes);
+
+  // Public API routes (with API key auth)
+  apiV1Router.use('/public', publicApiRoutes);
+  apiV1Router.use('/public/data-packages', b2bMarketplaceRoutes);
+
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar
   // Protected by x-internal-broadcast-secret header
   app.use('/broadcast', broadcastRouter);
+
+  // Legacy device agent API (v0 compatibility)
+  // Mounted at /api/child-devices (without /v1 prefix)
+  // Used by device-agent/main.py (Python agent)
+  // MUST be mounted BEFORE /api/v1 to avoid conflict with /api/v1/child-devices
+  app.use('/api/child-devices', childDevicesRoutes);
 
   // Mount API v1
   app.use('/api/v1', apiV1Router);
@@ -226,3 +249,4 @@ export function loadRoutes(app: Express) {
   // Mount Legacy Routes (Alias of v1)
   app.use('/api', apiV1Router);
 }
+

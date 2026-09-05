@@ -1,3 +1,9 @@
+[workspace]
+members = [
+    ".",
+    "crates/intelligence-feed-poc",
+]
+
 [package]
 name = "byebut-sidecar"
 version = "0.1.0"

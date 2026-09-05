@@ -1,0 +1,72 @@
+[package]
+name = "intelligence-feed-poc"
+version = "0.1.0"
+edition = "2021"
+authors = ["ByeBut LATAM Team"]
+description = "Sistema de inteligencia con razonamiento profundo - POC de 2 semanas"
+
+[[bin]]
+name = "intelligence-feed-poc"
+path = "src/main.rs"
+
+[dependencies]
+# Async runtime
+tokio = { version = "1.35", features = ["full"] }
+
+# Database
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.6", features = ["v4", "serde"] }
+
+# CLI
+clap = { version = "4.5", features = ["derive"] }
+
+# Error handling
+anyhow = "1.0"
+thiserror = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# HTTP client
+reqwest = { version = "0.11", default-features = false, features = ["json", "rustls-tls"] }
+
+# RSS parsing
+feed-rs = "2.0"
+
+# HTML scraping
+scraper = "0.20"
+url = "2.5"
+
+# Regex
+regex = "1.10"
+
+# Parallelism
+rayon = "1.8"
+
+# Math/Statistics
+statrs = "0.17"
+
+# Random number generation
+rand = "0.8"
+
+# Redis (optional)
+redis = { version = "0.24", features = ["tokio-comp", "connection-manager"], optional = true }
+
+# Environment
+dotenv = "0.15"
+
+[dev-dependencies]
+tokio-test = "0.4"
+quickcheck = "1.0"
+quickcheck_macros = "1.0"
+mockito = "1.2"
+
+[features]
+default = ["redis-cache"]
+redis-cache = ["redis"]
