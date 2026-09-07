@@ -246,5 +246,7 @@ supabase/migrations.DEPRECATED/
 # Active contract es versionable, pero si tiene secrets se debe excluir manualmente
 # .kiro/trace/contracts/ACTIVE.md  # Descomenta si contiene datos sensibles
 
-# Python agent state
-device-agent/agent_state.json
+# Python agent state & backups
+device-agent/agent_state.json*
+*.backup
+*.enc

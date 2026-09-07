@@ -1,27 +1,40 @@
-BYEBUT PROPRIETARY LICENSE
+BYEBUT PROPRIETARY & SOVEREIGN SOFTWARE LICENSE
 
-Copyright (c) 2026 ByeBut
-All Rights Reserved
+Copyright (c) 2026 Christian Andrés Pereira Burgos / ByeBut.
+Montevideo, República Oriental del Uruguay.
+All Rights Reserved / Todos los Derechos Reservados.
 
-This software is the proprietary and confidential property of ByeBut
-(Christian Andrés Pereira Burgos). Unauthorized copying, distribution,
-modification, or use of this software, in whole or in part, is strictly
-prohibited.
+JURISDICCIÓN Y MARCO LEGAL:
+Esta obra de software, su código fuente, arquitectura, esquemas y componentes 
+(incluyendo pero no limitándose al motor Local-First en Rust, agente Python, 
+orquestador Express y front-end Next.js) son propiedad intelectual exclusiva y 
+confidencial de Christian Andrés Pereira Burgos.
 
-RESTRICTIONS:
-- You may NOT view, copy, modify, or distribute the source code
-- You may NOT reverse engineer, decompile, or disassemble this software
-- You may NOT use this software for commercial purposes without explicit written license
-- You may NOT remove or alter any proprietary notices or license information
+Protegido formalmente por:
+- Ley N° 9.739 y Ley N° 17.616 de Propiedad Intelectual y Derechos de Autor de la República Oriental del Uruguay.
+- Convenio de Berna para la Protección de las Obras Literarias y Artísticas (reconocimiento internacional de autoría en >170 países).
+- Tratado de la OMPI sobre Derecho de Autor (WCT).
+- Leyes y tratados internacionales de secretos comerciales y competencia desleal.
 
-AUTHORIZED USE:
-This software may only be used by authorized ByeBut customers with valid
-commercial licenses. Use is governed by separate commercial agreements
-and service contracts.
+RESTRICCIONES Y PROHIBICIONES ESTRICTAS:
+1. Queda terminantemente prohibida la copia total o parcial, reproducción, distribución,
+   modificación, traducción o exhibición pública del código fuente o binarios sin la 
+   autorización previa, expresa y por escrito del autor titular.
+2. Queda estrictamente prohibida la ingeniería inversa, descompilación, desensamblado
+   o extracción de lógica de los componentes de software.
+3. Prohibido el uso de este software o sus modelos locales para el entrenamiento de 
+   sistemas de inteligencia artificial de terceros sin licencia comercial explícita.
+4. Queda prohibida la remoción, alteración u ocultamiento de este aviso de derechos de autor.
 
-INFRINGEMENT:
-Any unauthorized use, copying, or distribution of this software constitutes
-copyright infringement and violation of trade secret laws. ByeBut reserves
-all rights to pursue legal remedies for unauthorized use.
+USO AUTORIZADO:
+El uso de esta tecnología está reservado únicamente a usuarios, familias o instituciones 
+con licencias comerciales vigentes emitidas por el titular, sujeto a los términos del 
+servicio y acuerdos de confidencialidad respectivos.
 
-For licensing inquiries, contact: licensing@byebut.com
+ACCIONES LEGALES ANTE INFRACCIÓN:
+Cualquier uso no autorizado, filtración o violación de esta propiedad intelectual facultará
+al titular a iniciar acciones civiles y penales con medidas cautelares inmediatas e 
+indemnización por daños y perjuicios ante los tribunales competentes de la República 
+Oriental del Uruguay y cortes internacionales bajo jurisdicción de los tratados suscriptos.
+
+Contacto y licencias: licensing@byebut.com
