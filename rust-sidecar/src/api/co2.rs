@@ -133,10 +133,37 @@ pub async fn generate_report(
     }
 }
 
+#[derive(Deserialize)]
+pub struct BatchProcessRequest {
+    pub organization_id: String,
+    pub events: Vec<crate::modules::co2_tracker::BatchScreenTimeEvent>,
+    pub region: Option<String>,
+}
+
+pub async fn batch_process(
+    tracker: web::Data<Co2Tracker>,
+    req: web::Json<BatchProcessRequest>,
+) -> impl Responder {
+    let region = match req.region.as_deref() {
+        Some("north_america") | Some("us") => crate::modules::co2_tracker::RegionalGridIntensity::NorthAmerica,
+        Some("europe") | Some("eu") => crate::modules::co2_tracker::RegionalGridIntensity::Europe,
+        Some("global") => crate::modules::co2_tracker::RegionalGridIntensity::GlobalAverage,
+        _ => crate::modules::co2_tracker::RegionalGridIntensity::Latam,
+    };
+
+    match tracker.process_batch_events(&req.organization_id, &req.events, region) {
+        Ok(result) => HttpResponse::Ok().json(result),
+        Err(e) => HttpResponse::BadRequest().json(serde_json::json!({
+            "error": e.to_string()
+        })),
+    }
+}
+
 pub fn co2_routes() -> actix_web::Scope {
     web::scope("/co2")
         .route("/calculate-savings", web::post().to(calculate_savings))
         .route("/validate-credit", web::post().to(validate_credit))
+        .route("/batch-process", web::post().to(batch_process))
         .route("/{organization_id}/esg-metrics", web::get().to(get_esg_metrics))
         .route("/{organization_id}/report", web::get().to(generate_report))
 }

@@ -237,11 +237,16 @@ impl XpCalculator {
             sorted_history.sort_by(|a, b| a.timestamp.cmp(&b.timestamp));
 
             for window in sorted_history.windows(2) {
+                let seconds_diff = (window[1].timestamp - window[0].timestamp).num_seconds();
                 let time_diff = (window[1].timestamp - window[0].timestamp).num_minutes();
                 let xp_diff = window[1].xp_gained.abs_diff(window[0].xp_gained);
 
-                // If gaining more than 1000 XP per minute, suspicious
-                if time_diff > 0 && xp_diff as f64 / time_diff as f64 > 1000.0 {
+                if seconds_diff < 10 && (window[0].xp_gained >= 200 || window[1].xp_gained >= 200) {
+                    cheating_indicators.push(format!(
+                        "Suspicious rapid XP gain: {} XP in {} seconds",
+                        window[1].xp_gained, seconds_diff
+                    ));
+                } else if time_diff > 0 && xp_diff as f64 / time_diff as f64 > 1000.0 {
                     cheating_indicators.push(format!(
                         "Suspicious XP gain rate: {} XP in {} minutes",
                         xp_diff, time_diff

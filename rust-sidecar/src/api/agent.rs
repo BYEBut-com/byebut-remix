@@ -10,8 +10,17 @@ use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use tokio::sync::Mutex;
-use crate::agent_interface::AgentCommandProcessor;
+use crate::agent_interface::{AgentCommandProcessor, ChatInterface, CodeInspector, InspectionRequest, SecuritySentry, KillSwitchRequest};
 use crate::extraordinary::IntelligenceCore;
+
+/// Agent chat request
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AgentChatRequest {
+    pub message: String,
+    pub session_id: Option<String>,
+    pub user_tier: Option<String>,
+    pub audio_seconds: Option<f64>,
+}
 
 /// Agent command request
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -183,10 +192,113 @@ pub async fn get_agent_status(
     })
 }
 
+/// Execute conversational chat with token metering
+pub async fn chat_handler(
+    chat_interface: web::Data<Arc<Mutex<ChatInterface>>>,
+    req: web::Json<AgentChatRequest>,
+) -> impl Responder {
+    let mut chat = chat_interface.lock().await;
+    match chat.process_message_with_tier(&req.message, req.user_tier.as_deref()).await {
+        Ok(response) => HttpResponse::Ok().json(response),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string(),
+            "message": "Error processing agent chat message"
+        })),
+    }
+}
+
+/// Retrieve conversational chat history
+pub async fn chat_history_handler(
+    chat_interface: web::Data<Arc<Mutex<ChatInterface>>>,
+) -> impl Responder {
+    let chat = chat_interface.lock().await;
+    let history = chat.get_history().to_vec();
+    HttpResponse::Ok().json(serde_json::json!({
+        "total_messages": history.len(),
+        "messages": history
+    }))
+}
+
+/// Retrieve monetization and token savings ledger
+pub async fn monetization_handler(
+    chat_interface: web::Data<Arc<Mutex<ChatInterface>>>,
+) -> impl Responder {
+    let chat = chat_interface.lock().await;
+    let ledger = chat.get_ledger();
+    HttpResponse::Ok().json(ledger)
+}
+
+/// Execute proactive code inspection using the code_evolution engines
+pub async fn inspect_handler(
+    code_inspector: web::Data<Arc<Mutex<CodeInspector>>>,
+    req: web::Json<InspectionRequest>,
+) -> impl Responder {
+    let inspector = code_inspector.lock().await;
+    match inspector.inspect(&req.into_inner()).await {
+        Ok(report) => HttpResponse::Ok().json(report),
+        Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
+            "error": e.to_string(),
+            "message": "Error running code inspection"
+        })),
+    }
+}
+
+/// Retrieve Security Sentry status and Kill-Switch state
+pub async fn sentry_status_handler(
+    security_sentry: web::Data<Arc<SecuritySentry>>,
+) -> impl Responder {
+    let status = security_sentry.get_status().await;
+    HttpResponse::Ok().json(status)
+}
+
+/// Toggle the Kill-Switch or update security parameters
+pub async fn sentry_kill_switch_handler(
+    security_sentry: web::Data<Arc<SecuritySentry>>,
+    req: web::Json<KillSwitchRequest>,
+) -> impl Responder {
+    security_sentry.set_armed(req.arm);
+    let status = security_sentry.get_status().await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "action": if req.arm { "ARMED" } else { "KILLED_FROZEN" },
+        "status": status
+    }))
+}
+
+/// Validate if a prospective file path is allowed to be modified
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ValidateWriteRequest {
+    pub file_path: String,
+}
+
+pub async fn sentry_validate_write_handler(
+    security_sentry: web::Data<Arc<SecuritySentry>>,
+    req: web::Json<ValidateWriteRequest>,
+) -> impl Responder {
+    match security_sentry.validate_write_permission(&req.file_path).await {
+        Ok(()) => HttpResponse::Ok().json(serde_json::json!({
+            "allowed": true,
+            "file_path": req.file_path,
+        })),
+        Err(reason) => HttpResponse::Forbidden().json(serde_json::json!({
+            "allowed": false,
+            "file_path": req.file_path,
+            "reason": reason,
+        })),
+    }
+}
+
 /// Agent routes
 pub fn agent_routes() -> actix_web::Scope {
     web::scope("/agent")
+        .route("/chat", web::post().to(chat_handler))
+        .route("/chat/history", web::get().to(chat_history_handler))
+        .route("/monetization", web::get().to(monetization_handler))
         .route("/command", web::post().to(execute_command))
         .route("/insights", web::post().to(get_insights))
         .route("/status", web::get().to(get_agent_status))
+        .route("/inspect", web::post().to(inspect_handler))
+        .route("/sentry/status", web::get().to(sentry_status_handler))
+        .route("/sentry/kill-switch", web::post().to(sentry_kill_switch_handler))
+        .route("/sentry/validate-write", web::post().to(sentry_validate_write_handler))
 }
