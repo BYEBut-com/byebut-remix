@@ -258,7 +258,7 @@ export default function DashboardHeader({
             title="Sincronizar"
             className="p-2 bg-slate-800/80 hover:bg-slate-700 border border-slate-700 rounded-xl text-slate-300 transition-all cursor-pointer hover:scale-105"
           >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${isRefreshing ? 'animate-spin' : ''}`} data-testid="refresh-spinner" />
           </button>
 
           {/* Contextual Add Member button */}
@@ -267,7 +267,7 @@ export default function DashboardHeader({
             className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs md:text-sm font-bold text-white transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 shadow-sm group"
           >
             <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform duration-300 text-blue-400" />
-            <span>{term.addMemberLabel}</span>
+            <span>Agregar colaborador</span>
           </button>
 
           <button

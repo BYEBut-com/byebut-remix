@@ -71,7 +71,7 @@ const DATA_PRODUCTS: DataProduct[] = [
 export default function DataProductPricingCalculator() {
   const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
   const [organizationSize, setOrganizationSize] = useState<number>(50);
-  const [licenseType, setLicenseType] = useState<'annual' | 'unlimited'>('annual');
+  const [licenseType, setLicenseType] = useState<'anual' | 'ilimitada'>('anual');
 
   const toggleProduct = (productId: string) => {
     setSelectedProducts(prev => 
@@ -94,8 +94,8 @@ export default function DataProductPricingCalculator() {
     const sizeMultiplier = organizationSize > 100 ? 1.5 : organizationSize > 50 ? 1.2 : 1.0;
     total *= sizeMultiplier;
 
-    // Multiplier based on license type
-    const licenseMultiplier = licenseType === 'unlimited' ? 2.0 : 1.0;
+    // Multiplicador por tipo de licencia
+    const licenseMultiplier = licenseType === 'ilimitada' ? 2.0 : 1.0;
     total *= licenseMultiplier;
 
     return Math.round(total);
@@ -137,11 +137,11 @@ export default function DataProductPricingCalculator() {
           </label>
           <select
             value={licenseType}
-            onChange={(e) => setLicenseType(e.target.value as 'annual' | 'unlimited')}
+            onChange={(e) => setLicenseType(e.target.value as 'anual' | 'ilimitada')}
             className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           >
-            <option value="annual">Anual (Renovable)</option>
-            <option value="unlimited">Ilimitado (Acceso Vitalicio)</option>
+            <option value="anual">Anual (Renovable)</option>
+            <option value="ilimitada">Ilimitado (Acceso Vitalicio)</option>
           </select>
         </div>
       </div>
@@ -210,7 +210,7 @@ export default function DataProductPricingCalculator() {
               <div className="flex justify-between text-sm">
                 <span className="text-slate-700">Multiplicador por licencia ({licenseType})</span>
                 <span className="font-medium text-slate-900">
-                  {licenseType === 'unlimited' ? 'x2.0' : 'x1.0'}
+                  {licenseType === 'ilimitada' ? 'x2.0' : 'x1.0'}
                 </span>
               </div>
             </div>

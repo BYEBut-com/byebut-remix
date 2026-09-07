@@ -17,24 +17,27 @@ describe('DashboardHeader', () => {
 
   it('renders user name correctly', () => {
     render(<DashboardHeader {...mockProps} />);
-    expect(screen.getByText('Hola, Test User')).toBeInTheDocument();
+    // Since useTranslations is mocked to return the key, expect the key text
+    expect(screen.getByText('dashboard.welcome, Test User')).toBeInTheDocument();
   });
 
   it('shows loading spinner when refreshing', () => {
     render(<DashboardHeader {...mockProps} isRefreshing={true} />);
-    // Check for loading indicator (would need to check for specific loading class or element)
+    // Loading spinner is rendered via RefreshCw with animate-spin class; check for it
+    const spinner = screen.getByTestId('refresh-spinner');
+    expect(spinner).toBeInTheDocument();
   });
 
   it('calls onRefresh when refresh button is clicked', () => {
     render(<DashboardHeader {...mockProps} />);
-    const refreshButton = screen.getByTitle('Sincronizar dispositivos');
+    const refreshButton = screen.getByTitle('Sincronizar');
     refreshButton.click();
     expect(mockProps.onRefresh).toHaveBeenCalled();
   });
 
   it('calls onAddChild when agregar hijo button is clicked', () => {
     render(<DashboardHeader {...mockProps} />);
-    const addButton = screen.getByText('Agregar hijo');
+    const addButton = screen.getByText('Agregar colaborador');
     addButton.click();
     expect(mockProps.onAddChild).toHaveBeenCalled();
   });

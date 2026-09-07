@@ -36,10 +36,10 @@ const loginSchema = z.object({
   email: z.string()
     .min(1, 'Email es requerido')
     .max(254, 'Email demasiado largo')
-    .refine((email) => validateEmail(email).valid, {
+    .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     })
-    .transform((email) => validateEmail(email).sanitized),
+    .transform((email) => sanitizeInput(email.toLowerCase().trim())),
   password: z.string()
     .min(8, 'Mínimo 8 caracteres')
     .max(128, 'Contraseña demasiado larga'),
@@ -53,10 +53,10 @@ const registerSchema = z.object({
   email: z.string()
     .min(1, 'Email es requerido')
     .max(254, 'Email demasiado largo')
-    .refine((email) => validateEmail(email).valid, {
+    .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     })
-    .transform((email) => validateEmail(email).sanitized),
+    .transform((email) => sanitizeInput(email.toLowerCase().trim())),
   password: z.string()
     .min(8, 'Mínimo 8 caracteres')
     .max(128, 'Contraseña demasiado larga')
@@ -68,7 +68,7 @@ const registerSchema = z.object({
 const forgotSchema = z.object({
   email: z.string()
     .min(1, 'Email es requerido')
-    .refine((email) => validateEmail(email).valid, {
+    .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     }),
 });

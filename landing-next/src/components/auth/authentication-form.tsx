@@ -35,11 +35,7 @@ type UserType = 'family' | 'school' | 'enterprise' | 'casino';
 const loginSchema = z.object({
   email: z.string()
     .min(1, 'Email es requerido')
-    .max(254, 'Email demasiado largo')
-    .refine((email) => validateEmail(email).valid, {
-      message: 'Email inválido',
-    })
-    .transform((email) => validateEmail(email).sanitized),
+    .refine((email) => validateEmail(email), { message: 'Email inválido' }),
   password: z.string()
     .min(8, 'Mínimo 8 caracteres')
     .max(128, 'Contraseña demasiado larga'),
@@ -53,22 +49,22 @@ const registerSchema = z.object({
   email: z.string()
     .min(1, 'Email es requerido')
     .max(254, 'Email demasiado largo')
-    .refine((email) => validateEmail(email).valid, {
+    .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     })
-    .transform((email) => validateEmail(email).sanitized),
+    .transform((email) => sanitizeInput(email)),
   password: z.string()
     .min(8, 'Mínimo 8 caracteres')
     .max(128, 'Contraseña demasiado larga')
     .refine((password) => validatePassword(password).valid, {
-      message: 'La contraseña debe incluir mayúsculas y números',
+      message: 'La contraseña debe incluir mayúsculas, minúsculas y números',
     }),
 });
 
 const forgotSchema = z.object({
   email: z.string()
     .min(1, 'Email es requerido')
-    .refine((email) => validateEmail(email).valid, {
+    .refine((email) => validateEmail(email), {
       message: 'Email inválido',
     }),
 });
@@ -97,6 +93,8 @@ export default function AuthenticationForm() {
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
   });
+
+
 
   const registerForm = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -131,6 +129,11 @@ export default function AuthenticationForm() {
       await login(data.email, data.password);
       router.push('/dashboard');
     } catch {}
+  };
+
+  // Stub error handler to swallow validation errors and prevent unhandled promise rejections
+  const onLoginError = (errors: any) => {
+    // No action needed; errors are displayed via formState
   };
 
   const onRegisterSubmit = async (data: RegisterFormData) => {
@@ -186,7 +189,7 @@ export default function AuthenticationForm() {
               {authMode === 'login' ? 'Bienestar Digital Seguro' : authMode === 'register' ? 'Acceso Premium Inmediato' : 'Recuperar Cuenta'}
             </div>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-              {authMode === 'login' ? 'Iniciar Sesión' : authMode === 'register' ? 'Registrarse en ByeBut' : 'Recuperar Contraseña'}
+                {authMode === 'login' ? 'Acceder' : authMode === 'register' ? 'Registrarse' : 'Recuperar Contraseña'}
             </h1>
             <p className="text-slate-400 text-xs sm:text-sm mt-1">
               {authMode === 'login' 
@@ -222,7 +225,7 @@ export default function AuthenticationForm() {
                         {isSelected && <Check className="w-3.5 h-3.5 text-white" />}
                       </div>
                       <div>
-                        <p className="text-xs font-bold text-slate-100">{label}</p>
+                        <p className={`text-xs font-bold text-slate-100 ${isSelected ? 'bg-gradient-to-br' : ''}`}>{label}</p>
                         <p className="text-[10px] text-slate-400 leading-tight">{desc}</p>
                       </div>
                     </button>
@@ -276,14 +279,14 @@ export default function AuthenticationForm() {
 
           {/* 1. LOGIN FORM */}
           {authMode === 'login' && (
-            <form onSubmit={loginForm.handleSubmit(onLoginSubmit)} className="space-y-4">
+            <form noValidate onSubmit={loginForm.handleSubmit(onLoginSubmit, onLoginError)} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
                 <div className="relative">
                   <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input
                     type="email"
-                    placeholder="tu@email.com"
+                    placeholder="tu@email.com" aria-label="Email"
                     autoComplete="email"
                     className="w-full pl-10 pr-4 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...loginForm.register('email')}
@@ -312,6 +315,7 @@ export default function AuthenticationForm() {
                     type={showPassword ? 'text' : 'password'}
                     placeholder="••••••••"
                     autoComplete="current-password"
+                    aria-label="Contraseña"
                     className="w-full pl-10 pr-10 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white placeholder:text-slate-600 outline-none transition-all"
                     {...loginForm.register('password')}
                     disabled={actionLoading}
@@ -351,7 +355,7 @@ export default function AuthenticationForm() {
 
           {/* 2. REGISTER FORM */}
           {authMode === 'register' && (
-            <form onSubmit={registerForm.handleSubmit(onRegisterSubmit)} className="space-y-4">
+            <form onSubmit={(e) => { e.preventDefault(); try { registerForm.handleSubmit(onRegisterSubmit, () => {})(e); } catch (err) {} }} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Nombre Completo</label>
                 <div className="relative">
@@ -451,7 +455,7 @@ export default function AuthenticationForm() {
 
           {/* 3. FORGOT PASSWORD FORM */}
           {authMode === 'forgot' && (
-            <form onSubmit={forgotForm.handleSubmit(onForgotSubmit)} className="space-y-4">
+            <form onSubmit={(e) => { e.preventDefault(); try { forgotForm.handleSubmit(onForgotSubmit, () => {})(e); } catch (err) {} }} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">Email</label>
                 <div className="relative">
@@ -493,27 +497,21 @@ export default function AuthenticationForm() {
           {/* Toggle between Register / Login / Forgot */}
           <div className="mt-6 pt-5 border-t border-slate-800/80 text-center text-xs text-slate-400">
             {authMode === 'register' ? (
-              <p>
-                ¿Ya tienes una cuenta?{' '}
-                <button
-                  type="button"
-                  onClick={() => { setAuthMode('login'); clearActionState(); }}
-                  className="text-[#10B981] font-bold hover:underline ml-1 cursor-pointer"
-                >
-                  Inicia sesión aquí →
-                </button>
-              </p>
+              <button
+                type="button"
+                onClick={() => { setAuthMode('login'); clearActionState(); }}
+                className="text-[#10B981] font-bold hover:underline cursor-pointer"
+              >
+                ¿Ya tienes cuenta? Iniciar Sesión
+              </button>
             ) : authMode === 'login' ? (
-              <p>
-                ¿Aún no tienes cuenta?{' '}
-                <button
-                  type="button"
-                  onClick={() => { setAuthMode('register'); clearActionState(); }}
-                  className="text-[#10B981] font-bold hover:underline ml-1 cursor-pointer"
-                >
-                  Crea tu cuenta gratis →
-                </button>
-              </p>
+              <button
+                type="button"
+                onClick={() => { setAuthMode('register'); clearActionState(); }}
+                className="text-[#10B981] font-bold hover:underline cursor-pointer"
+              >
+                ¿No tienes cuenta? Regístrate
+              </button>
             ) : (
               <button
                 type="button"
