@@ -187,6 +187,7 @@ export function loadRoutes(app: Express) {
   // 8. Misc / Integrations
   apiV1Router.use('/geo-routing', geoRoutingRoutes);
   apiV1Router.use('/ai-ml', aiMLRoutes);
+  apiV1Router.use('/agent', agentRoutes);
   apiV1Router.use('/screen-time', screenTimeRoutes);
   apiV1Router.use('/settings', settingsRoutes);
   apiV1Router.use('/schools', schoolsRoutes);
@@ -228,6 +229,9 @@ export function loadRoutes(app: Express) {
   // Used by device-agent/main.py (Python agent)
   // MUST be mounted BEFORE /api/v1 to avoid conflict with /api/v1/child-devices
   app.use('/api/child-devices', childDevicesRoutes);
+
+  // Direct mount for agent API (chat, audio, monetization)
+  app.use('/api/agent', agentRoutes);
 
   // Mount API v1
   app.use('/api/v1', apiV1Router);

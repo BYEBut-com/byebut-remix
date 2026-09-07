@@ -14,7 +14,7 @@
 import express, { Request, Response } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
-import { requireDeviceAuth } from '../middleware/deviceAuth.ts';
+import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import { asyncHandler, NotFoundError, UnauthorizedError } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
 import { logger } from '../services/logger.js';

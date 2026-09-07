@@ -6,8 +6,31 @@
 
 import express, { Request, Response } from 'express';
 import { rustBridge } from '../index.js';
+import * as fs from 'fs/promises';
+import * as path from 'path';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 const router = express.Router();
+
+// Allowed workspace root — all file operations are sandboxed here
+const WORKSPACE_ROOT = path.resolve(
+  process.env.BYEBUT_WORKSPACE_ROOT || path.join(__dirname, '..', '..')
+);
+
+/**
+ * Validate that a resolved path is inside the workspace root (path traversal prevention).
+ * Returns the resolved absolute path or null if invalid.
+ */
+function safePath(relativePath: string): string | null {
+  const resolved = path.resolve(WORKSPACE_ROOT, relativePath);
+  if (!resolved.startsWith(WORKSPACE_ROOT)) return null;
+  return resolved;
+}
+
 
 router.post('/command', async (req: Request, res: Response) => {
   try {
@@ -70,5 +93,323 @@ router.get('/status', async (req: Request, res: Response) => {
     });
   }
 });
+
+/**
+ * POST /api/agent/chat or /api/v1/agent/chat
+ * Primary conversation endpoint for ByeBut AI Agent with Voice & Text
+ */
+router.post('/chat', async (req: Request, res: Response) => {
+  try {
+    const { message, tier, session_id, audio_seconds } = req.body || {};
+
+    if (!message || typeof message !== 'string' || message.trim().length === 0) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'message string is required and cannot be empty',
+      });
+    }
+
+    const validTier = (tier === 'enterprise' || tier === 'internal') ? tier : 'consumer';
+    const response = await rustBridge.sendAgentChat(message.trim(), validTier, session_id, audio_seconds);
+
+    return res.status(200).json(response);
+  } catch (error: any) {
+    console.error('Agent chat failed:', error);
+    const status = error?.name === 'CircuitBreakerOpenError' ? 503 : 500;
+    return res.status(status).json({
+      error: error instanceof Error ? error.message : 'Error processing agent chat',
+      status: 'error',
+    });
+  }
+});
+
+/**
+ * GET /api/agent/history or /api/v1/agent/history
+ * Retrieve conversation history
+ */
+router.get('/history', async (_req: Request, res: Response) => {
+  try {
+    const history = await rustBridge.getAgentChatHistory();
+    return res.status(200).json(history);
+  } catch (error) {
+    console.error('Agent chat history failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * GET /api/agent/monetization or /api/v1/agent/monetization
+ * Retrieve token metering and compute savings ledger
+ */
+router.get('/monetization', async (_req: Request, res: Response) => {
+  try {
+    const ledger = await rustBridge.getAgentMonetizationLedger();
+    return res.status(200).json(ledger);
+  } catch (error) {
+    console.error('Agent monetization ledger failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * POST /api/agent/inspect
+ * Read source files from disk, send to Rust sidecar for analysis, return findings.
+ */
+router.post('/inspect', async (req: Request, res: Response) => {
+  try {
+    const { paths, categories } = req.body || {};
+
+    if (!Array.isArray(paths) || paths.length === 0) {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'paths array is required and cannot be empty',
+      });
+    }
+
+    // Collect files from requested paths
+    const files: { path: string; content: string; language?: string }[] = [];
+    const MAX_FILE_SIZE = 512 * 1024; // 512 KB per file
+    const MAX_FILES = 100;
+
+    for (const reqPath of paths) {
+      const absPath = safePath(reqPath);
+      if (!absPath) {
+        console.warn(`[Agent:inspect] Path traversal blocked: ${reqPath}`);
+        continue;
+      }
+
+      try {
+        const stat = await fs.stat(absPath);
+        if (stat.isDirectory()) {
+          // Recursively read source files from directory
+          const dirFiles = await walkSourceFiles(absPath, MAX_FILE_SIZE);
+          for (const f of dirFiles) {
+            if (files.length >= MAX_FILES) break;
+            files.push({
+              path: path.relative(WORKSPACE_ROOT, f.absPath),
+              content: f.content,
+              language: extToLanguage(f.absPath),
+            });
+          }
+        } else if (stat.isFile() && stat.size <= MAX_FILE_SIZE) {
+          const content = await fs.readFile(absPath, 'utf-8');
+          files.push({
+            path: path.relative(WORKSPACE_ROOT, absPath),
+            content,
+            language: extToLanguage(absPath),
+          });
+        }
+      } catch (err) {
+        console.warn(`[Agent:inspect] Cannot read ${reqPath}:`, err);
+      }
+    }
+
+    if (files.length === 0) {
+      return res.status(400).json({
+        error: 'No readable files found',
+        message: 'None of the provided paths contained readable source files.',
+      });
+    }
+
+    const report = await rustBridge.inspectCode(files, categories);
+    return res.status(200).json(report);
+  } catch (error: any) {
+    console.error('Agent inspect failed:', error);
+    const status = error?.name === 'CircuitBreakerOpenError' ? 503 : 500;
+    return res.status(status).json({
+      error: error instanceof Error ? error.message : 'Error running code inspection',
+      status: 'error',
+    });
+  }
+});
+
+/**
+ * POST /api/agent/apply-fix
+ * Apply a specific fix to a file on disk.
+ * Protected by:
+ * 1. Kill-Switch validation via Rust Security Sentry
+ * 2. Safe workspace path confinement
+ * 3. Automatic immutable snapshot backup (.bak) created before write
+ */
+router.post('/apply-fix', async (req: Request, res: Response) => {
+  try {
+    const { file_path, original, replacement } = req.body || {};
+
+    if (!file_path || typeof original !== 'string' || typeof replacement !== 'string') {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'file_path (string), original (string), and replacement (string) are required',
+      });
+    }
+
+    // 1. Rust Security Sentry Validation & Kill-Switch Check
+    try {
+      const check = await rustBridge.validateWritePath(file_path);
+      if (!check.allowed) {
+        return res.status(403).json({
+          error: 'Forbidden by Security Sentry',
+          message: check.reason || 'Modification denied by Security Sentry / Kill-Switch',
+        });
+      }
+    } catch (sentryErr: any) {
+      console.warn('[Agent:apply-fix] Sentry check failed, failing closed for safety:', sentryErr?.message);
+      return res.status(503).json({
+        error: 'Security Guard Unreachable',
+        message: 'Cannot verify write permission: Security Sentry is offline or rejecting writes.',
+      });
+    }
+
+    // 2. Path Traversal & Workspace Confinement
+    const absPath = safePath(file_path);
+    if (!absPath) {
+      return res.status(403).json({
+        error: 'Forbidden',
+        message: 'Path is outside the allowed workspace',
+      });
+    }
+
+    const currentContent = await fs.readFile(absPath, 'utf-8');
+
+    if (!currentContent.includes(original)) {
+      return res.status(409).json({
+        error: 'Conflict',
+        message: 'The original code was not found in the file. It may have been already modified.',
+      });
+    }
+
+    // 3. Automatic Immutable Snapshot / Backup
+    const backupPath = `${absPath}.bak`;
+    try {
+      await fs.writeFile(backupPath, currentContent, 'utf-8');
+      console.info(`[SecuritySentry] Backup snapshot sealed at ${backupPath}`);
+    } catch (bakErr) {
+      console.error('[SecuritySentry] Failed to create backup snapshot:', bakErr);
+      return res.status(500).json({
+        error: 'Snapshot Failed',
+        message: 'Could not create safety snapshot before applying fix. Operation aborted.',
+      });
+    }
+
+    // 4. Apply Modification
+    const newContent = currentContent.replace(original, replacement);
+    await fs.writeFile(absPath, newContent, 'utf-8');
+
+    return res.status(200).json({
+      status: 'applied',
+      file_path,
+      snapshot_path: path.relative(WORKSPACE_ROOT, backupPath),
+      message: `Fix applied successfully to ${file_path} with immutable snapshot backup.`,
+    });
+  } catch (error) {
+    console.error('Agent apply-fix failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Unknown error',
+    });
+  }
+});
+
+/**
+ * GET /api/agent/sentry/status
+ * Get the live status of the Security Sentry and Kill-Switch
+ */
+router.get('/sentry/status', async (_req: Request, res: Response) => {
+  try {
+    const status = await rustBridge.getSentryStatus();
+    return res.status(200).json(status);
+  } catch (error: any) {
+    console.error('Sentry status check failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Failed to retrieve Sentry status',
+    });
+  }
+});
+
+/**
+ * POST /api/agent/sentry/kill-switch
+ * Master sovereign toggle for the Kill-Switch
+ */
+router.post('/sentry/kill-switch', async (req: Request, res: Response) => {
+  try {
+    const { arm, reason } = req.body || {};
+    if (typeof arm !== 'boolean') {
+      return res.status(400).json({
+        error: 'Bad Request',
+        message: 'arm (boolean) is required',
+      });
+    }
+    const result = await rustBridge.toggleKillSwitch(arm, reason);
+    return res.status(200).json(result);
+  } catch (error: any) {
+    console.error('Toggle kill-switch failed:', error);
+    return res.status(500).json({
+      error: 'Internal Server Error',
+      message: error instanceof Error ? error.message : 'Failed to toggle Kill-Switch',
+    });
+  }
+});
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+const SOURCE_EXTENSIONS = new Set([
+  '.ts', '.tsx', '.js', '.jsx', '.rs', '.py', '.html', '.css', '.json',
+]);
+
+function extToLanguage(filePath: string): string | undefined {
+  const ext = path.extname(filePath).toLowerCase();
+  const map: Record<string, string> = {
+    '.ts': 'typescript', '.tsx': 'tsx', '.js': 'javascript', '.jsx': 'jsx',
+    '.rs': 'rust', '.py': 'python', '.html': 'html', '.css': 'css',
+  };
+  return map[ext];
+}
+
+async function walkSourceFiles(
+  dir: string,
+  maxSize: number,
+  depth = 0
+): Promise<{ absPath: string; content: string }[]> {
+  if (depth > 5) return []; // Prevent extremely deep traversals
+
+  const entries = await fs.readdir(dir, { withFileTypes: true });
+  const results: { absPath: string; content: string }[] = [];
+
+  for (const entry of entries) {
+    // Skip hidden dirs, node_modules, .next, target, __pycache__
+    if (entry.name.startsWith('.') || entry.name === 'node_modules' ||
+        entry.name === '.next' || entry.name === 'target' ||
+        entry.name === '__pycache__' || entry.name === 'dist') {
+      continue;
+    }
+
+    const fullPath = path.join(dir, entry.name);
+
+    if (entry.isDirectory()) {
+      const sub = await walkSourceFiles(fullPath, maxSize, depth + 1);
+      results.push(...sub);
+    } else if (entry.isFile()) {
+      const ext = path.extname(entry.name).toLowerCase();
+      if (!SOURCE_EXTENSIONS.has(ext)) continue;
+
+      try {
+        const stat = await fs.stat(fullPath);
+        if (stat.size > maxSize) continue;
+        const content = await fs.readFile(fullPath, 'utf-8');
+        results.push({ absPath: fullPath, content });
+      } catch {
+        // Skip unreadable files
+      }
+    }
+  }
+
+  return results;
+}
 
 export default router;
