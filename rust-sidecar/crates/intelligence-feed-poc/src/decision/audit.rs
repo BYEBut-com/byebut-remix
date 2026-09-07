@@ -130,7 +130,7 @@ impl AuditFeatures {
         reporte_b: &ReporteDecision,
     ) -> Result<ComparacionDecisiones> {
         let mut diferencias_puntajes = serde_json::Map::new();
-        let mut diferencias_umbrales = serde_json::Map::new();
+        let diferencias_umbrales = serde_json::Map::new();
         
         // Comparar puntajes de análisis
         Self::comparar_puntaje(

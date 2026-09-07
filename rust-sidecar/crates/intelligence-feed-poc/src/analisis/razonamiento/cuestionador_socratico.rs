@@ -26,6 +26,7 @@ pub enum NivelCuestionamiento {
 }
 
 impl NivelCuestionamiento {
+    #[allow(dead_code)]
     fn as_str(&self) -> &str {
         match self {
             Self::Definicion => "definicion",

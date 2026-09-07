@@ -10,7 +10,6 @@
 use clap::Parser;
 use intelligence_feed_poc::cli::{Cli, Comando};
 use std::path::PathBuf;
-use uuid::Uuid;
 
 /// Test: Help message genera sin errores
 #[test]

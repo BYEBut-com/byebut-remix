@@ -24,6 +24,7 @@ use crate::validacion::DetectorObsolescencia;
 pub struct EstadisticasRevalidacion {
     pub total_insights_procesados: i64,
     pub insights_obsoletos_detectados: i64,
+    #[allow(dead_code)]
     pub insights_actualizados: i64,
     pub insights_sin_cambios: i64,
     pub errores_procesamiento: i64,
@@ -201,11 +202,11 @@ pub async fn re_validar_todos(
 async fn re_validar_insight(
     db: &PgPool,
     insight_id: &str,
-    categoria: &str,
+    _categoria: &str,
     dry_run: bool,
 ) -> Result<bool> {
     // Obtener detector de obsolescencia
-    let detector = DetectorObsolescencia::new(db.clone());
+    let _detector = DetectorObsolescencia::new(db.clone());
 
     // Obtener la validación existente
     let validacion: (String, String) = sqlx::query_as(
@@ -217,7 +218,7 @@ async fn re_validar_insight(
     .context("Error obteniendo validación")?
     .context("Validación no encontrada")?;
 
-    let estado_actual = &validacion.0;
+    let _estado_actual = &validacion.0;
     let factor_decay_str = &validacion.1;
     let factor_decay: f64 = factor_decay_str.parse().unwrap_or(1.0);
 

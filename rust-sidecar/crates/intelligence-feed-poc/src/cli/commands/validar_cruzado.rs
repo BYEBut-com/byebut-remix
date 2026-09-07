@@ -32,7 +32,7 @@ const COLOR_BLUE: &str = "\x1b[34m";
 /// * `force` - Forzar re-validación aunque exista
 pub async fn validar_cruzado(
     db: PgPool,
-    config: Configuracion,
+    _config: Configuracion,
     insight_id: Uuid,
     explain: bool,
     force: bool,

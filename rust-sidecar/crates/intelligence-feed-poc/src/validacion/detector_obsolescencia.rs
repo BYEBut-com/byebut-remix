@@ -190,7 +190,7 @@ impl DetectorObsolescencia {
 
         for (validacion_id,) in validaciones {
             match self.calcular_decay(&validacion_id).await {
-                Ok((factor_decay, estado)) => {
+                Ok((factor_decay, _estado)) => {
                     if factor_decay < 0.30 {
                         desactualizados += 1;
                         debug!("Validacion {} marcada desactualizada", validacion_id);

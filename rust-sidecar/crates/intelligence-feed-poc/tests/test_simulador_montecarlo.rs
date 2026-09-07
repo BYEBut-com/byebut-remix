@@ -3,9 +3,7 @@
 //! Tests the Monte Carlo simulator implementation independently
 //! to verify all acceptance criteria are met.
 
-use chrono::Utc;
 use serde_json::json;
-use uuid::Uuid;
 
 // Mock the Insight struct locally for testing
 #[derive(Clone, Debug)]
@@ -50,9 +48,6 @@ fn test_percentile_calculation() {
     let datos = vec![1.0, 2.0, 3.0, 4.0, 5.0];
     
     // Calculate percentiles manually using linear interpolation
-    let p10_expected = 1.4; // 10% position interpolated
-    let p50_expected = 3.0; // 50% position (median)
-    let p90_expected = 4.6; // 90% position interpolated
     
     // Verify the sorted data
     assert_eq!(datos[0], 1.0);
@@ -109,7 +104,7 @@ fn test_roi_formula() {
     let roi = ((beneficio - costo) / costo) * 100.0;
     
     // Expected: 100% ROI
-    assert!((roi - 100.0).abs() < 0.01);
+    assert!((roi - 100.0_f64).abs() < 0.01, "Expected ROI 100.0, got {}", roi);
 }
 
 /// Verifies normal distribution sampling parameters
@@ -142,7 +137,7 @@ fn test_resultado_montecarlo_structure() {
     let percentil_10 = 50.0;
     let percentil_50 = 100.0;
     let percentil_90 = 150.0;
-    let advertencias = vec![];
+    let advertencias: Vec<String> = vec![];
     
     assert_eq!(num_simulaciones, 1000);
     assert!(success_rate >= 0.0 && success_rate <= 1.0);

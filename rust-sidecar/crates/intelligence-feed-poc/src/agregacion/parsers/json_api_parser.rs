@@ -256,6 +256,7 @@ impl Default for JsonApiParser {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct NvdCveResponse {
     results_per_page: i32,
     start_index: i32,
@@ -306,6 +307,7 @@ struct Metrics {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct CvssMetricV31 {
     source: String,
     #[serde(rename = "type")]
@@ -315,6 +317,7 @@ struct CvssMetricV31 {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct CvssMetricV30 {
     source: String,
     #[serde(rename = "type")]
@@ -324,6 +327,7 @@ struct CvssMetricV30 {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct CvssMetricV2 {
     source: String,
     #[serde(rename = "type")]
@@ -333,6 +337,7 @@ struct CvssMetricV2 {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct CvssDataV31 {
     version: String,
     vector_string: String,
@@ -342,6 +347,7 @@ struct CvssDataV31 {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct CvssDataV30 {
     version: String,
     vector_string: String,
@@ -351,6 +357,7 @@ struct CvssDataV30 {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[allow(dead_code)]
 struct CvssDataV2 {
     version: String,
     vector_string: String,
@@ -358,6 +365,7 @@ struct CvssDataV2 {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[allow(dead_code)]
 struct Weakness {
     source: String,
     #[serde(rename = "type")]
@@ -366,6 +374,7 @@ struct Weakness {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[allow(dead_code)]
 struct Reference {
     url: String,
     #[serde(skip_serializing_if = "Option::is_none")]

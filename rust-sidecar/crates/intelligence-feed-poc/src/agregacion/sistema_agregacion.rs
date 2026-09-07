@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn test_determinar_categoria_cve() {
         // Create minimal data for testing - don't need actual instances
-        let contenido = ContenidoRaw {
+        let _contenido = ContenidoRaw {
             titulo: "CVE-2024-1234: Critical vulnerability".to_string(),
             resumen: "A critical security issue found in OpenSSL".to_string(),
             url: "https://example.com".to_string(),

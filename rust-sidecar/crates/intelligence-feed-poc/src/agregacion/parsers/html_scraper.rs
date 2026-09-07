@@ -540,8 +540,8 @@ mod tests {
     async fn test_parsear_html_async_metadata() {
         // Create a mock HTTP client (this would need mockito in real tests)
         // For now, we just verify the signature exists
-        let client = reqwest::Client::new();
-        let config = ConfiguracionSelectores::default();
+        let _client = reqwest::Client::new();
+        let _config = ConfiguracionSelectores::default();
         
         // Note: This test is simplified - in production, use mockito or similar
         // The method signature is: pub async fn parsear_html(url: &str, http_client: &reqwest::Client, selectores: &ConfiguracionSelectores) -> Result<Vec<ContenidoRaw>>

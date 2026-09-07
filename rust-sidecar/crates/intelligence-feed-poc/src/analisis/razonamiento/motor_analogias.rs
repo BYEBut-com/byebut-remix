@@ -379,6 +379,7 @@ mod integration_tests {
     use uuid::Uuid;
 
     /// Helper para crear test insight
+    #[allow(dead_code)]
     fn create_test_insight(keywords: Vec<String>) -> Insight {
         Insight {
             id: Uuid::new_v4(),
