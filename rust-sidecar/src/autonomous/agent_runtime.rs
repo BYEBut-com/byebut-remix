@@ -248,7 +248,7 @@ impl AutonomousAgent {
             .unwrap_or_else(|| vec!["observe", "evaluate", "improve"]);
 
         AgentInsight {
-            summary: format!("{topic} is being handled by an autonomous runtime with persistent learning memory, planner heuristics, and metric-aware decisions."),
+            summary: format!("El tema '{topic}' está siendo coordinado por el motor autónomo de ByeBut con memoria persistente y reglas determinísticas de soberanía digital."),
             confidence: 0.91,
             actions: actions.into_iter().map(String::from).collect(),
         }

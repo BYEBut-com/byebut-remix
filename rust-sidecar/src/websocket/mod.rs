@@ -10,6 +10,7 @@
 
 pub mod server;
 pub mod protocol;
+pub mod binary_protocol;
 pub mod handler;
 pub mod event_handlers;
 
@@ -19,6 +20,7 @@ pub mod event_handlers;
 pub mod axum_server;
 
 pub use protocol::{WebSocketMessage, MessageType};
+pub use binary_protocol::{BinaryProtocol, BinaryPayload, BinaryOpcode};
 pub use handler::handle_websocket_message;
 pub use event_handlers::{
     handle_device_status_update,

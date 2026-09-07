@@ -176,7 +176,7 @@ impl AgentCircuitBreaker {
                     );
                     *state = CircuitState::Closed;
                     *self.consecutive_failures.write().await = 0;
-                    *self.consecutive_successes.write().await = 0;
+                    *successes = 0;
                 }
             }
             CircuitState::Open => {
@@ -209,7 +209,7 @@ impl AgentCircuitBreaker {
                         self.role, *failures
                     );
                     *state = CircuitState::Open;
-                    *self.consecutive_failures.write().await = 0;
+                    *failures = 0;
                     
                     // Set cooldown
                     let cooldown = Duration::from_secs(self.config.cooldown_seconds);

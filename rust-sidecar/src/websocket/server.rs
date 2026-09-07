@@ -41,8 +41,8 @@ impl ConnectionManager {
 
 /// WebSocket route handler (simplified version)
 pub async fn websocket_route(
-    req: HttpRequest,
-    payload: web::Payload,
+    _req: HttpRequest,
+    _payload: web::Payload,
     connection_manager: web::Data<ConnectionManager>,
 ) -> Result<HttpResponse, actix_web::Error> {
     let client_id = Uuid::new_v4().to_string();

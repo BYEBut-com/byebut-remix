@@ -347,7 +347,7 @@ async fn handle_agent_command(
 
 /// Handle chat message via WebSocket
 async fn handle_chat_message(
-    role: String,
+    _role: String,
     content: String,
     command_processor: Arc<Mutex<AgentCommandProcessor>>,
     client_id: &str,

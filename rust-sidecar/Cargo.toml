@@ -39,8 +39,8 @@ actix-web = "4.4"
 actix-cors = "0.6"
 actix-web-actors = "4.3"
 
-# Database (future)
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono"] }
+# Database (Postgres + SQLite for local knowledge base)
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "sqlite", "chrono"] }
 
 # Logging & Tracing
 tracing = "0.1"
@@ -54,7 +54,7 @@ thiserror = "1.0"
 uuid = { version = "1.6", features = ["v4", "serde"] }
 
 # Random number generation
-rand = "0.8"
+rand = "0.9"
 
 # Environment variables
 dotenv = "0.15"
@@ -81,6 +81,30 @@ sha2 = "0.10"
 
 # HTTP client for LLM API calls (using rustls-tls to avoid OpenSSL issues on Alpine/musl)
 reqwest = { version = "0.11", default-features = false, features = ["json", "rustls-tls"] }
+
+# Knowledge Extraction dependencies
+# Groq client for free tier inference
+simple-groq-rs = "0.1"
+
+# Together AI client for free tier embeddings and models
+llm-kit-togetherai = "0.1"
+llm-kit-core = "0.1"
+llm-kit-provider = "0.1"
+
+# Hugging Face Hub for model downloads
+hf-hub = { version = "0.3", features = ["tokio"] }
+
+# Candle for local ML processing (will be added in Knowledge Processor phase)
+# Temporarily removed to avoid rand dependency conflicts
+# candle-core = "0.7"
+# candle-nn = "0.7"
+# candle-transformers = "0.7"
+
+# SafeTensors for model serialization (will be added in Knowledge Processor phase)
+# safetensors = "0.4"
+
+# Vector database (hnswlib-rs alternative: use sqlite with custom index for now)
+# Will add dedicated vector DB later
 
 # Hash functions
 md5 = "0.7"
@@ -136,6 +160,11 @@ path = "src/bin/agent-cli.rs"
 [[bin]]
 name = "ws-server"
 path = "src/bin/ws-server.rs"
+
+# Knowledge Extractor - Extract knowledge from external APIs for local autonomous operation
+[[bin]]
+name = "knowledge-extractor"
+path = "src/bin/knowledge-extractor.rs"
 
 # [[bin]]
 # name = "byebut-agent"

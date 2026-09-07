@@ -1158,16 +1158,15 @@ mod tests {
 
     #[tokio::test]
     async fn test_day_type_detection() {
-        // Monday (weekday)
-        let monday_dt = DateTime::<Utc>::from_timestamp(0, 0).unwrap(); // 1970-01-01 was Thursday
-        let monday_ms = monday_dt.timestamp_millis() as u64 + (3 * 24 * 3600 * 1000); // +3 days = Sunday
-        let sunday_ms = monday_ms + (24 * 3600 * 1000); // +1 day = Monday
+        let epoch = DateTime::<Utc>::from_timestamp(0, 0).unwrap(); // 1970-01-01 was Thursday
+        let monday_ms = epoch.timestamp_millis() as u64 + (4 * 24 * 3600 * 1000); // +4 days = Monday (1970-01-05)
+        assert_eq!(WebFilterAgent::get_day_type(monday_ms), DayType::Weekday);
         
-        assert_eq!(WebFilterAgent::get_day_type(sunday_ms), DayType::Weekday);
-        
-        // Saturday (weekend)
-        let saturday_ms = monday_ms + (5 * 24 * 3600 * 1000); // +5 days = Saturday
+        let saturday_ms = epoch.timestamp_millis() as u64 + (2 * 24 * 3600 * 1000); // +2 days = Saturday (1970-01-03)
         assert_eq!(WebFilterAgent::get_day_type(saturday_ms), DayType::Weekend);
+
+        let sunday_ms = epoch.timestamp_millis() as u64 + (3 * 24 * 3600 * 1000); // +3 days = Sunday (1970-01-04)
+        assert_eq!(WebFilterAgent::get_day_type(sunday_ms), DayType::Weekend);
     }
 
     #[tokio::test]

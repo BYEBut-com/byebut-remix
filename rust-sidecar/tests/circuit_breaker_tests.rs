@@ -61,7 +61,7 @@ async fn test_circuit_breaker_basic_flow() {
 async fn test_circuit_breaker_half_open_failure() {
     let config = CircuitBreakerConfig {
         failure_threshold: 3,
-        cooldown_seconds: 0, // Immediate cooldown for testing
+        cooldown_seconds: 1,
         success_threshold: 2, // Need 2 successes to close
     };
     
@@ -77,13 +77,8 @@ async fn test_circuit_breaker_half_open_failure() {
     }
     assert_eq!(breaker.get_state().await, CircuitState::Open);
     
-    // Force transition to HalfOpen
-    // We need to manipulate the state directly for testing
-    // This is a bit of a hack but necessary for testing HalfOpen behavior
-    
-    // Since we can't directly manipulate the state, let's use the allow_request
-    // which should transition to HalfOpen after cooldown
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    // Allow request which should transition to HalfOpen after cooldown
+    tokio::time::sleep(Duration::from_millis(1100)).await;
     assert!(breaker.allow_request().await);
     assert_eq!(breaker.get_state().await, CircuitState::HalfOpen);
     

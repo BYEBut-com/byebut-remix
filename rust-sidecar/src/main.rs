@@ -5,7 +5,7 @@
 
 use actix_web::{web, App, HttpServer, middleware};
 use actix_cors::Cors;
-use byebut_sidecar::agent_interface::AgentCommandProcessor;
+use byebut_sidecar::agent_interface::{AgentCommandProcessor, ChatInterface, CodeInspector, SecuritySentry};
 use byebut_sidecar::init_logging;
 use byebut_sidecar::modules::auth::AuthEngine;
 use byebut_sidecar::modules::blind_relay;
@@ -43,9 +43,14 @@ async fn main() -> std::io::Result<()> {
     let bind_address = format!("{}:{}", host, port);
     
     // ─── Database (PostgreSQL) ─────────────────────────────────────────
-    let database_url = env::var("DATABASE_URL")
+    let mut database_url = env::var("DATABASE_URL")
         .unwrap_or_else(|_| "postgres://postgres:postgres@localhost:5432/byebut".to_string());
     
+    // sqlx only accepts disable, allow, prefer, require, verify-ca, verify-full
+    if database_url.contains("sslmode=no-verify") {
+        database_url = database_url.replace("sslmode=no-verify", "sslmode=require");
+    }
+
     let db_pool = PgPoolOptions::new()
         .max_connections(10)
         .connect(&database_url)
@@ -64,6 +69,9 @@ async fn main() -> std::io::Result<()> {
     // Initialize blind relay state
     let relay_state = Arc::new(Mutex::new(blind_relay::BlindRelayState::new()));
     let agent_processor = Arc::new(Mutex::new(AgentCommandProcessor::new()));
+    let chat_interface = Arc::new(tokio::sync::Mutex::new(ChatInterface::new()));
+    let code_inspector = Arc::new(tokio::sync::Mutex::new(CodeInspector::new()));
+    let security_sentry = Arc::new(SecuritySentry::new());
     
     // Initialize core business logic engines
     let habit_tracker = Arc::new(HabitTracker::new());
@@ -84,6 +92,11 @@ async fn main() -> std::io::Result<()> {
 
     // Initialize License Manager for data products
     let license_manager = Arc::new(LicenseManager::new());
+
+    // Initialize state for the 5 Rust Sidecar Superpowers
+    let local_ai_state = web::Data::new(api::ai::LocalAiState::default());
+    let crypto_relay_state = web::Data::new(api::crypto::CryptoRelayState::default());
+    let rule_engine_state = web::Data::new(api::rules::RuleEngineState::default());
 
     let experimental_enabled = env::var("ENABLE_EXPERIMENTAL_SYSTEMS")
         .map(|value| value == "true" || value == "1")
@@ -130,6 +143,9 @@ async fn main() -> std::io::Result<()> {
             .wrap(middleware::Compress::default())
             .app_data(web::Data::new(relay_state.clone()))
             .app_data(web::Data::new(agent_processor.clone()))
+            .app_data(web::Data::new(chat_interface.clone()))
+            .app_data(web::Data::new(code_inspector.clone()))
+            .app_data(web::Data::new(security_sentry.clone()))
             .app_data(swarm_data.clone())
             .app_data(web::Data::new(db_pool.clone()))
             .app_data(web::Data::new(auth_engine.clone()))
@@ -138,6 +154,9 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(xp_calculator.clone()))
             .app_data(web::Data::new(policy_validator.clone()))
             .app_data(web::Data::new(license_manager.clone()))
+            .app_data(local_ai_state.clone())
+            .app_data(crypto_relay_state.clone())
+            .app_data(rule_engine_state.clone())
 
             .route("/health", web::get().to(api::health::health_check))
             .service(
@@ -157,6 +176,9 @@ async fn main() -> std::io::Result<()> {
                     .service(api::heartbeat::heartbeat_routes())
                     .service(api::context::context_routes())
                     .service(api::data_products::data_products_routes())
+                    .service(api::ai::ai_routes())
+                    .service(api::crypto::crypto_routes())
+                    .service(api::rules::rule_routes())
             )
             .route("/ws/relay", web::get().to(blind_relay::ws_connect))
     })

@@ -10,8 +10,12 @@ pub mod cli;
 pub mod agent_commands;
 pub mod chat_interface;
 pub mod rest_api;
+pub mod code_inspector;
+pub mod security_sentry;
 
 pub use cli::AgentCLI;
 pub use agent_commands::AgentCommandProcessor;
 pub use chat_interface::ChatInterface;
 pub use rest_api::AgentRestAPI;
+pub use code_inspector::{CodeInspector, InspectionRequest, InspectionFile, InspectionReport};
+pub use security_sentry::{SecuritySentry, SentryStatus, KillSwitchRequest, SecurityViolation};
