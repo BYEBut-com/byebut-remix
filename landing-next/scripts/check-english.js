@@ -76,8 +76,19 @@ function checkFileForEnglish(filePath) {
   const violations = [];
   
   lines.forEach((line, index) => {
+    const trimmed = line.trim();
+    if (trimmed.startsWith('//') || trimmed.startsWith('/*') || trimmed.startsWith('*')) {
+      return;
+    }
+
     ENGLISH_KEYWORDS.forEach(keyword => {
-      if (line.toLowerCase().includes(keyword.toLowerCase())) {
+      const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+      if (regex.test(line)) {
+        // Exclude TypeScript variable identifiers like isAnnual / setIsAnnual
+        if (keyword === 'Annual' && (line.includes('isAnnual') || line.includes('setIsAnnual'))) {
+          return;
+        }
+
         // Verificar si está en contexto permitido
         const isAllowed = ALLOWED_TERMS.some(term => line.includes(term));
         

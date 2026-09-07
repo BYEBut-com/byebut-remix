@@ -8,7 +8,7 @@
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
  */
 
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type Provider } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -137,7 +137,7 @@ export async function signIn(email: string, password: string) {
  * if (url) window.location.href = url;
  */
 export async function signInWithOAuth(
-  provider: 'google' | 'github' | 'discord' | 'microsoft'
+  provider: Provider
 ) {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider,

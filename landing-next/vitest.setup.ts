@@ -1,3 +1,7 @@
+import path from 'path';
+import dotenv from 'dotenv';
+dotenv.config({ path: path.resolve(__dirname, '.env.test') });
+
 /**
  * Vitest Setup File - Landing Next
  * Configures testing environment for Next.js frontend
@@ -73,4 +77,28 @@ vi.mock('posthog-js', () => ({
 vi.mock('canvas-confetti', () => ({
   default: vi.fn(),
 }));
+
+// Mock next-intl
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => 'es',
+  NextIntlClientProvider: ({ children }: any) => children,
+}));
+
+// Compatibility polyfill for @hookform/resolvers/zod with Zod 4 issues/errors
+import { z } from 'zod';
+try {
+  z.string().parse(123);
+} catch (e: any) {
+  const proto = Object.getPrototypeOf(e);
+  if (proto && !Object.getOwnPropertyDescriptor(proto, 'errors')) {
+    Object.defineProperty(proto, 'errors', {
+      get() {
+        return this.issues ? [...this.issues] : [];
+      },
+      configurable: true,
+    });
+  }
+}
+
 

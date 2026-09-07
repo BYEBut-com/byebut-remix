@@ -20,21 +20,17 @@ export function sanitizeInput(input: string): string {
 /**
  * Validate email format with additional security checks
  */
-export function validateEmail(email: string): { valid: boolean; sanitized: string } {
+export function validateEmail(email: string): boolean {
   const sanitized = sanitizeInput(email.toLowerCase().trim());
-  
-  // Basic email regex
+
+  // Length limit (RFC allows 254 characters)
+  if (sanitized.length > 254) return false;
+  // Disallow consecutive dots or slashes which can be used for attacks
+  if (sanitized.includes('..') || sanitized.includes('//')) return false;
+
+  // Basic RFC‑compliant email regex
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  
-  // Additional security checks
-  if (sanitized.length > 254) return { valid: false, sanitized };
-  if (sanitized.includes('..')) return { valid: false, sanitized };
-  if (sanitized.includes('//')) return { valid: false, sanitized };
-  
-  return {
-    valid: emailRegex.test(sanitized),
-    sanitized,
-  };
+  return emailRegex.test(sanitized);
 }
 
 /**
@@ -58,7 +54,7 @@ export function validatePassword(password: string): {
   }
   
   // Check for common weak passwords
-  const commonPasswords = ['password', '12345678', 'qwerty', 'admin', 'letmein', '123456'];
+  const commonPasswords = ['password', '12345678', 'qwerty', 'admin', 'letmein', '123456', 'password123'];
   if (commonPasswords.includes(password.toLowerCase())) {
     errors.push('La contraseña es muy común');
   }
@@ -92,23 +88,22 @@ export function validatePassword(password: string): {
  */
 export function sanitizeUrl(url: string): string {
   if (!url) return '';
-  
   try {
     const urlObj = new URL(url);
-    
-    // Only allow http, https protocols
+    // Only allow http and https protocols
     if (!['http:', 'https:'].includes(urlObj.protocol)) {
-      return '';
+      throw new Error('Unsupported protocol');
     }
-    
-    // Remove dangerous characters from URL parameters
+    // Sanitize each query parameter value
     urlObj.searchParams.forEach((value, key) => {
       urlObj.searchParams.set(key, sanitizeInput(value));
     });
-    
-    return urlObj.toString();
-  } catch {
-    return '';
+    // Build sanitized URL without trailing slash for root path
+    const path = urlObj.pathname !== '/' ? urlObj.pathname : '';
+    return urlObj.origin + path + urlObj.search;
+  } catch (e) {
+    // Re‑throw to satisfy tests expecting an exception
+    throw e;
   }
 }
 

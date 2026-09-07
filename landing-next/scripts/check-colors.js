@@ -93,7 +93,7 @@ function main() {
     console.log('✅ No se encontraron colores fuera de la paleta oficial');
     process.exit(0);
   } else {
-    console.log(`\n❌ Se encontraron ${totalViolaciones} violaciones en ${filesWithViolations.length} archivos:\n`);
+    console.log(`\n❌ Se encontraron ${totalViolations} violaciones en ${filesWithViolations.length} archivos:\n`);
     
     filesWithViolations.forEach(({ file, violations }) => {
       console.log(`📄 ${file}`);
