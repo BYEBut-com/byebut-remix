@@ -217,6 +217,154 @@ interface AgentStatusResponse {
   version: string;
 }
 
+export interface AgentChatTokenMetering {
+  prompt_tokens: number;
+  completion_tokens: number;
+  total_tokens: number;
+  tokens_saved_by_rust: number;
+  tier: string;
+  rate_tokens_per_sec: number;
+  estimated_cost_usd: number;
+  estimated_savings_usd: number;
+  savings_percentage: number;
+  engine_source: string;
+}
+
+export interface AgentChatMessage {
+  id: string;
+  role: 'User' | 'Agent' | 'System';
+  content: string;
+  timestamp: string;
+  metadata?: {
+    command_type?: string;
+    confidence?: number;
+    requires_approval?: boolean;
+    auto_executed?: boolean;
+    reasoning_trace?: string[];
+    decision_confidence?: number;
+    token_metering?: AgentChatTokenMetering;
+    action_suggested?: any;
+    latency_us?: number;
+    intent?: string;
+  };
+}
+
+export interface AgentMonetizationLedger {
+  total_queries: number;
+  local_queries: number;
+  llm_queries: number;
+  total_tokens_billed: number;
+  total_tokens_saved: number;
+  estimated_revenue_usd: number;
+  estimated_cost_usd: number;
+  gross_margin_usd: number;
+}
+
+// ----------------------------------------------------------------------------
+// 5 RUST SIDECAR SUPERPOWERS TYPES
+// ----------------------------------------------------------------------------
+
+export interface LocalAiRiskIndicator {
+  category: 'BullyingOrHarassment' | 'SelfHarmOrDepression' | 'PredatoryOrGrooming' | 'SevereDistress' | 'InappropriateContent' | 'ExcessiveAddictionPattern';
+  severity: 'Safe' | 'Low' | 'Moderate' | 'High' | 'Critical';
+  confidence: number;
+  trigger_pattern: string;
+  explanation: string;
+}
+
+export interface LocalAiEvaluation {
+  text_length: number;
+  detected_language: string;
+  sentiment_score: number;
+  sentiment_polarity: 'Positive' | 'Neutral' | 'Negative';
+  highest_severity: 'Safe' | 'Low' | 'Moderate' | 'High' | 'Critical';
+  detected_risks: LocalAiRiskIndicator[];
+  recommended_action: 'AllowQuietly' | 'LogInsight' | 'GentleNudgeChild' | 'AlertParentDiscreetly' | 'ImmediateInterventionRequired';
+  processed_at: string;
+  latency_micros: number;
+}
+
+export interface ZeroKnowledgeEnvelope {
+  protocol_version: number;
+  envelope_id: string;
+  sender_device_id: string;
+  recipient_device_id: string;
+  timestamp: string;
+  nonce: string;
+  encrypted_payload: string;
+  payload_sha256: string;
+  sender_signature: string;
+}
+
+export interface EnvelopeValidationResult {
+  status: 'ValidAndVerified' | 'InvalidSignature' | 'PayloadChecksumMismatch' | 'ReplayAttackDetected' | 'ClockDriftExceeded' | 'UnsupportedProtocolVersion' | { MalformedEnvelope: string };
+  envelope_id: string;
+  sender_device_id: string;
+  recipient_device_id: string;
+  verified_at: string;
+  routing_token?: string;
+}
+
+export interface BatchScreenTimeEvent {
+  event_id: string;
+  user_id: string;
+  device_id: string;
+  device_type: 'Smartphone' | 'Tablet' | 'Laptop' | 'Desktop' | 'SmartTv' | 'Server';
+  screen_time_reduced_minutes: number;
+  timestamp: string;
+}
+
+export interface EsgAuditCertificate {
+  certificate_id: string;
+  organization_id: string;
+  issued_at: string;
+  standard: string;
+  total_events_verified: number;
+  total_screen_hours_saved: number;
+  total_kwh_avoided: number;
+  verified_co2_kg: number;
+  merkle_root: string;
+  cryptographic_seal: string;
+}
+
+export interface BatchEsgResult {
+  batch_id: string;
+  events_processed: number;
+  total_kwh_avoided: number;
+  total_co2_saved_kg: number;
+  equivalent_trees: number;
+  merkle_root: string;
+  certificate: EsgAuditCertificate;
+}
+
+export interface AutomationRule {
+  id: string;
+  name: string;
+  enabled: boolean;
+  condition: Record<string, unknown>;
+  action: Record<string, unknown>;
+  cooldown_seconds: number;
+}
+
+export interface EvaluationContext {
+  user_id: string;
+  device_id: string;
+  current_time: string;
+  screen_time_minutes_today: number;
+  current_app_category: string;
+  ai_risk_severity: number;
+  co2_saved_grams: number;
+  habit_streak_days: number;
+}
+
+export interface RuleEvaluationSummary {
+  rules_evaluated: number;
+  rules_matched: number;
+  actions_triggered: unknown[];
+  actions_suppressed_by_idempotency: number;
+  evaluation_micros: number;
+}
+
 // ============================================================================
 // RUST BRIDGE SERVICE
 // ============================================================================
@@ -742,6 +890,326 @@ export class RustSidecarBridge {
       averageLatencyMs: 0,
       sidecarUnreachableCount: 0,
     };
+  }
+
+  // ==========================================================================
+  // SUPERPOWER 1: LOCAL AI RISK & SENTIMENT (ZERO-PRIVACY RISK)
+  // ==========================================================================
+  async analyzeLocalAi(text: string, userId?: string): Promise<LocalAiEvaluation> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking local AI request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post<LocalAiEvaluation>('/api/ai/analyze-risk', {
+        text,
+        user_id: userId,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'analyzeLocalAi');
+    }
+  }
+
+  // ==========================================================================
+  // SUPERPOWER 2: ZERO-KNOWLEDGE CRYPTO ENVELOPE (MILITARY-GRADE E2E)
+  // ==========================================================================
+  async verifyCryptoEnvelope(
+    envelope: ZeroKnowledgeEnvelope,
+    senderPublicKeyHex?: string
+  ): Promise<EnvelopeValidationResult> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking crypto envelope request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post<EnvelopeValidationResult>('/api/crypto/verify-envelope', {
+        envelope,
+        sender_public_key_hex: senderPublicKeyHex,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'verifyCryptoEnvelope');
+    }
+  }
+
+  // ==========================================================================
+  // SUPERPOWER 3: MASSIVE ESG BATCH PROCESSING & MERKLE CERTIFICATES
+  // ==========================================================================
+  async processBatchEsg(
+    organizationId: string,
+    events: BatchScreenTimeEvent[],
+    region?: string
+  ): Promise<BatchEsgResult> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking ESG batch request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post<BatchEsgResult>('/api/co2/batch-process', {
+        organization_id: organizationId,
+        events,
+        region,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'processBatchEsg');
+    }
+  }
+
+  // ==========================================================================
+  // SUPERPOWER 5: AUTOMATION RULE ENGINE & IDEMPOTENCY
+  // ==========================================================================
+  async evaluateRuleEngine(context: EvaluationContext): Promise<RuleEvaluationSummary> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking rule evaluation request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post<RuleEvaluationSummary>('/api/rules/evaluate', {
+        context,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'evaluateRuleEngine');
+    }
+  }
+
+  async registerAutomationRule(rule: AutomationRule): Promise<{ status: string; rule_id: string }> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking register rule request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post<{ status: string; rule_id: string }>('/api/rules/register', {
+        rule,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'registerAutomationRule');
+    }
+  }
+
+  // ==========================================================================
+  // AUTONOMOUS AGENT CONSOLE & TOKEN MONETIZATION
+  // ==========================================================================
+  async sendAgentChat(
+    message: string,
+    tier: 'consumer' | 'enterprise' | 'internal' = 'consumer',
+    sessionId?: string,
+    audioSeconds?: number
+  ): Promise<AgentChatMessage> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking agent chat request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post<AgentChatMessage>('/api/agent/chat', {
+        message,
+        user_tier: tier,
+        session_id: sessionId,
+        audio_seconds: audioSeconds,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'sendAgentChat');
+    }
+  }
+
+  async getAgentChatHistory(): Promise<{ total_messages: number; messages: AgentChatMessage[] }> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking agent history request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get<{ total_messages: number; messages: AgentChatMessage[] }>('/api/agent/chat/history');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getAgentChatHistory');
+    }
+  }
+
+  async getAgentMonetizationLedger(): Promise<AgentMonetizationLedger> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking monetization ledger request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.get<AgentMonetizationLedger>('/api/agent/monetization');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getAgentMonetizationLedger');
+    }
+  }
+
+  // ==========================================================================
+  // PROACTIVE CODE INSPECTION
+  // ==========================================================================
+
+  /**
+   * Inspects source code files using the Rust sidecar's code_evolution engines.
+   * Sends file contents to Rust for deterministic analysis (security, perf, SEO, bugs, a11y).
+   */
+  async inspectCode(
+    files: { path: string; content: string; language?: string }[],
+    categories?: string[]
+  ): Promise<{
+    report_id: string;
+    files_analyzed: number;
+    total_findings: number;
+    findings: {
+      id: string;
+      file_path: string;
+      line_start: number;
+      line_end: number;
+      severity: 'Critical' | 'Warning' | 'Info';
+      category: 'Security' | 'Performance' | 'BugRisk' | 'SEO' | 'Accessibility' | 'CodeQuality';
+      title: string;
+      description: string;
+      original_code: string;
+      suggested_fix: string | null;
+      confidence: number;
+    }[];
+    summary: {
+      critical_count: number;
+      warning_count: number;
+      info_count: number;
+      security_score: number;
+      performance_score: number;
+      seo_score: number;
+    };
+    latency_us: number;
+  }> {
+    const startTime = Date.now();
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking code inspection request');
+    }
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/agent/inspect', {
+        files,
+        categories: categories && categories.length > 0 ? categories : null,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'inspectCode');
+    }
+  }
+
+  // ==========================================================================
+  // SECURITY SENTRY & KILL-SWITCH
+  // ==========================================================================
+
+  /**
+   * Retrieves current status of the Security Sentry and Kill-Switch.
+   */
+  async getSentryStatus(): Promise<{
+    is_armed: boolean;
+    state_label: string;
+    protected_patterns: string[];
+    blocked_attempts_count: number;
+    recent_violations: Array<{ path: string; reason: string; timestamp_ms: number }>;
+    timestamp_ms: number;
+  }> {
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const response = await this.client.get('/api/agent/sentry/status');
+      this.trackSuccess(Date.now() - startTime);
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      throw this.handleError(error, 'getSentryStatus');
+    }
+  }
+
+  /**
+   * Toggles the Kill-Switch on the Rust Sidecar engine.
+   * arm: true = safe normal mode, false = KILLED / FROZEN (all disk writes blocked)
+   */
+  async toggleKillSwitch(arm: boolean, reason?: string): Promise<{
+    success: boolean;
+    action: string;
+    status: any;
+  }> {
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/agent/sentry/kill-switch', {
+        arm,
+        reason: reason || null,
+      });
+      this.trackSuccess(Date.now() - startTime);
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      throw this.handleError(error, 'toggleKillSwitch');
+    }
+  }
+
+  /**
+   * Validates with Rust Security Sentry if a file path is permitted to be modified.
+   */
+  async validateWritePath(filePath: string): Promise<{ allowed: boolean; file_path: string; reason?: string }> {
+    try {
+      const response = await this.client.post('/api/agent/sentry/validate-write', {
+        file_path: filePath,
+      });
+      return response.data;
+    } catch (error: any) {
+      if (error?.response?.data) {
+        return error.response.data;
+      }
+      return {
+        allowed: false,
+        file_path: filePath,
+        reason: error?.message || 'Security validation failed',
+      };
+    }
   }
 
   // ==========================================================================
