@@ -149,7 +149,6 @@ if ($FAILED -eq 0) {
     Write-Host "2. Test device agent: python device-agent/main.py --storage=local"
     Write-Host "3. Verify telemetry in Supabase Dashboard"
     exit 0
-} else {
-    Write-Host "✗ Some tests failed. Review implementation." -ForegroundColor Red
-    exit 1
 }
+Write-Host "✗ Some tests failed. Review implementation." -ForegroundColor Red
+exit 1
