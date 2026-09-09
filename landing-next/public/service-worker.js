@@ -1,7 +1,7 @@
 // Service Worker con estrategias de caching para ByeBut PWA
 // Implementa: network-first para APIs, cache-first para assets, network-first para HTML
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_NAMES = {
   html: `byebut-html-${CACHE_VERSION}`,
   api: `byebut-api-${CACHE_VERSION}`,
@@ -78,7 +78,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Estrategia 1: API calls (/api/*) → NETWORK-FIRST con timeout
-  if (url.pathname.startsWith('/api/')) {
+  // EXCEPT: /api/agent/ routes go to external Rust sidecar (port 8080)
+  if (url.pathname.startsWith('/api/') && !url.pathname.startsWith('/api/agent/')) {
     console.log('[SW] Network-first (API):', url.pathname);
     event.respondWith(
       fetchWithTimeout(request, API_TIMEOUT)
@@ -112,6 +113,13 @@ self.addEventListener('fetch', (event) => {
             });
         })
     );
+    return;
+  }
+
+  // /api/agent/ routes go directly to network (external Rust sidecar)
+  if (url.pathname.startsWith('/api/agent/')) {
+    console.log('[SW] Bypass cache for external agent API:', url.pathname);
+    event.respondWith(fetch(request));
     return;
   }
 

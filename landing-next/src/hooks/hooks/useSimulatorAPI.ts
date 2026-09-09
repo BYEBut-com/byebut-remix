@@ -61,7 +61,7 @@ export interface WeekendQuest {
   tasks: { id: string; text: string; done: boolean }[];
 }
 
-export interface CompletedChallenge extends FamilyChallenge {}
+export type CompletedChallenge = FamilyChallenge
 
 export interface SimulatorState {
   family_xp: number;

@@ -174,7 +174,7 @@ export function useRealtime({
           const data = JSON.parse(event.data);
 
           // Handle authentication confirmation
-          if (data.status === 'authenticated' || data.status === 'connected') {
+          if (data.type === 'auth_ok' || data.status === 'authenticated' || data.status === 'connected') {
             setIsConnected(true);
             setConnectionError(null);
             reconnectAttemptsRef.current = 0;

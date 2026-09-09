@@ -13,7 +13,7 @@ interface UseToastReturn {
 }
 
 export function useToast(): UseToastReturn {
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [, setToasts] = useState<Toast[]>([]);
 
   const toast = useCallback((props: Toast) => {
     const id = props.id || Date.now().toString();

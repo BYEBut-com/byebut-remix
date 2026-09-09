@@ -26,6 +26,8 @@ export type EventHandler = (data: any) => void;
 export interface UseWebSocketOptions {
   /** WebSocket server URL */
   url: string;
+  /** Account subscribed to the authenticated sidecar channel */
+  accountId?: string;
   /** JWT token for authentication (appended as query param) */
   token?: string;
   /** Enable automatic reconnection on disconnect (default: true) */
@@ -99,6 +101,7 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
   const {
     url,
     token,
+    accountId,
     autoReconnect = true,
     reconnectInterval = 1000,
     maxReconnectAttempts = 10,
@@ -213,6 +216,10 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
    * Main connection logic with authentication and event handling
    */
   const connect = useCallback(() => {
+    if (!token || !accountId) {
+      setStatus('disconnected');
+      return;
+    }
     // Prevent duplicate connections
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       console.log('[useWebSocket] Already connected');
@@ -229,21 +236,15 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
     isManualDisconnectRef.current = false;
 
     try {
-      // Build WebSocket URL with optional JWT token
-      const wsUrl = token ? `${url}?token=${encodeURIComponent(token)}` : url;
-      
       console.log('[useWebSocket] Connecting to:', url);
-      const ws = new WebSocket(wsUrl);
+      const ws = new WebSocket(url);
       wsRef.current = ws;
 
       /**
        * onopen: Connection established
        */
       ws.onopen = () => {
-        console.log('[useWebSocket] Connected');
-        setStatus('connected');
-        reconnectAttemptsRef.current = 0;
-        setReconnectAttempts(0);
+        ws.send(JSON.stringify({ token, account_id: accountId }));
       };
 
       /**
@@ -252,14 +253,27 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
        */
       ws.onmessage = (event) => {
         try {
-          const message: WebSocketMessage = JSON.parse(event.data);
+          const message: WebSocketMessage & { payload?: any; message?: string } = JSON.parse(event.data);
+
+          if (message.type === 'auth_ok') {
+            setStatus('connected');
+            reconnectAttemptsRef.current = 0;
+            setReconnectAttempts(0);
+            return;
+          }
+
+          if (message.type === 'auth_error') {
+            console.error('[useWebSocket] Authentication failed:', message.message);
+            ws.close(1008, 'WebSocket authentication failed');
+            return;
+          }
           
           // Dispatch to registered handlers
           const handlers = eventHandlersRef.current.get(message.type);
           if (handlers) {
             handlers.forEach(handler => {
               try {
-                handler(message.data);
+                handler(message.payload ?? message.data);
               } catch (error) {
                 console.error(`[useWebSocket] Handler error for event '${message.type}':`, error);
               }
@@ -316,7 +330,7 @@ export function useWebSocket(options: UseWebSocketOptions): UseWebSocketReturn {
       console.error('[useWebSocket] Failed to create WebSocket:', error);
       setStatus('disconnected');
     }
-  }, [url, token, autoReconnect, maxReconnectAttempts, getBackoffDelay, clearReconnectTimeout]);
+  }, [url, token, accountId, autoReconnect, maxReconnectAttempts, getBackoffDelay, clearReconnectTimeout]);
 
   /**
    * Handle browser tab visibility changes
