@@ -23,7 +23,7 @@ import subprocess
 import sys
 import time
 import uuid
-from typing import Optional, Dict, Any
+from typing import List, Optional, Dict, Any
 import requests
 import logging
 from pathlib import Path
@@ -138,11 +138,12 @@ def load_env_file(env_path: str = None) -> None:
 class DeviceAgent:
     """Main device agent class"""
     
-    def __init__(self, device_name: str, platform: str, backend_url: str, parent_user_id: Optional[str] = None, storage_mode: str = 'cloud'):
+    def __init__(self, device_name: str, platform: str, backend_url: str, parent_user_id: Optional[str] = None, parent_user_token: Optional[str] = None, storage_mode: str = 'cloud'):
         self.device_name = device_name
         self.platform = platform
         self.backend_url = backend_url.rstrip('/')
         self.parent_user_id = parent_user_id  # UUID del padre (requerido para registro)
+        self.parent_user_token = parent_user_token
         self.device_id: Optional[str] = None
         self.device_token: Optional[str] = None
         self.registration_code: Optional[str] = None
@@ -294,11 +295,33 @@ class DeviceAgent:
                 self.storage_manager = StorageManager(
                     mode=self.storage_mode,
                     device_id=self.device_id,
-                    sync_interval_seconds=900  # 15 min
+                    sync_interval_seconds=900,
+                    sync_callback=self._sync_hybrid_telemetry,
                 )
                 logger.info(f"[DeviceAgent] StorageManager initialized (mode: {self.storage_mode})")
         except Exception as e:
             logger.error(f"[DeviceAgent] Failed to initialize StorageManager: {e}")
+
+    def _sync_hybrid_telemetry(self, records: List[Dict[str, Any]]) -> bool:
+        """Sync queued hybrid telemetry and keep it queued when the server rejects it."""
+        if not self.device_token:
+            return False
+
+        try:
+            response = requests.post(
+                f"{self.backend_url}/api/v1/devices/heartbeat",
+                json={
+                    'status': 'online',
+                    'metadata': {'telemetry_batch': records},
+                },
+                headers={'Authorization': f'Bearer {self.device_token}'},
+                timeout=10,
+            )
+            response.raise_for_status()
+            return True
+        except requests.exceptions.RequestException as error:
+            logger.warning(f"Hybrid telemetry sync failed: {error}")
+            return False
     
     def save_state(self) -> None:
         """Save agent state to file (encrypted with DPAPI on Windows)"""
@@ -373,35 +396,51 @@ class DeviceAgent:
                 logger.error("[DeviceAgent] Failed to generate Ed25519 keys - registration aborted")
                 return False
 
-        url = f"{self.backend_url}/api/child-devices/register"
+        url = f"{self.backend_url}/api/v1/devices/register"
 
         # Fail-fast: parent_user_id is required by the server (NOT NULL in devices_unified)
-        if not self.parent_user_id:
+        if not self.parent_user_token:
             logger.error(
-                "[DeviceAgent] parent_user_id is required for registration.\n"
-                "  Set BYEBUT_PARENT_USER_ID in your .env file or pass --parent-user-id <UUID>.\n"
-                "  You can find your user ID in the ByeBut dashboard → Settings → Account."
+                "[DeviceAgent] a parent user JWT is required for registration.\n"
+                "  Set BYEBUT_PARENT_USER_TOKEN in your .env file or pass --parent-user-token <JWT>."
             )
             return False
 
+        if not self.device_id:
+            self.device_id = f"{self.platform}-{uuid.uuid4().hex}"
+
         payload = {
+            'device_id': self.device_id,
             'device_name': self.device_name,
-            'platform': self.platform,
-            'parent_user_id': self.parent_user_id,
-            'public_key': self.public_key_hex  # Hex-encoded public key
+            'device_type': 'tv' if self.platform == 'android' else 'laptop',
+            'storage_mode': self.storage_mode,
+            'agent_version': self.current_version,
+            'os_info': sys_platform.platform(),
+            'metadata': {'public_key': self.public_key_hex},
         }
+        headers = {'Authorization': f'Bearer {self.parent_user_token}'}
         
         try:
-            response = requests.post(url, json=payload, timeout=10)
+            response = requests.post(url, json=payload, headers=headers, timeout=10)
             response.raise_for_status()
             data = response.json()
-            
-            self.device_id = data.get('device_id')
-            self.device_token = data.get('device_token')
-            self.registration_code = data.get('registration_code')
-            
-            if not self.device_id or not self.device_token:
-                logger.error("Registration response missing device_id or device_token")
+
+            registered_device = data.get('device') or {}
+            self.device_id = registered_device.get('device_id') or self.device_id
+            if not self.device_id:
+                logger.error("Registration response missing device_id")
+                return False
+
+            token_response = requests.post(
+                f"{self.backend_url}/api/v1/auth/device-token",
+                json={'device_id': self.device_id},
+                headers=headers,
+                timeout=10,
+            )
+            token_response.raise_for_status()
+            self.device_token = token_response.json().get('device_token')
+            if not self.device_token:
+                logger.error("Device token response missing device_token")
                 return False
             
             # Update anti-tampering system with device credentials
@@ -413,9 +452,6 @@ class DeviceAgent:
             self.save_state()
             
             logger.info(f"Device registered successfully")
-            logger.info(f"Registration code: {self.registration_code}")
-            logger.info(f"Use this code to link the device in the parent dashboard")
-            
             return True
         except requests.exceptions.RequestException as e:
             logger.error(f"Registration failed: {e}")
@@ -466,7 +502,7 @@ class DeviceAgent:
                 return False
         
         # Cloud or hybrid mode: send to server (original behavior)
-        url = f"{self.backend_url}/api/child-devices/{self.device_id}/heartbeat"
+        url = f"{self.backend_url}/api/v1/devices/heartbeat"
         headers = {
             'Authorization': f'Bearer {self.device_token}'
         }
@@ -496,16 +532,15 @@ class DeviceAgent:
             current_token_hash = self.hash_token(self.current_unlock_token)
 
         payload = {
-            'device_id': self.device_id,
-            'timestamp': timestamp,
-            'nonce': nonce,
-            'signature': signature_hex,
-            'telemetry': {
+            'status': 'online',
+            'metadata': {
                 'agent_version': self.current_version,
                 'pending_commands': [],
-                'status': 'online'
+                'timestamp': timestamp,
+                'nonce': nonce,
+                'signature': signature_hex,
+                'current_token_hash': current_token_hash,
             },
-            'current_token_hash': current_token_hash
         }
         
         try:
@@ -1396,7 +1431,13 @@ def main():
         '--parent-user-id',
         type=str,
         default=os.getenv('BYEBUT_PARENT_USER_ID', None),
-        help='UUID del usuario parent (requerido para registro). Usar BYEBUT_PARENT_USER_ID env var.'
+        help='Legacy parent identifier retained for state compatibility.'
+    )
+    parser.add_argument(
+        '--parent-user-token',
+        type=str,
+        default=os.getenv('BYEBUT_PARENT_USER_TOKEN', None),
+        help='Supabase user JWT required for canonical device registration.'
     )
     parser.add_argument(
         '--polling-interval',
@@ -1454,6 +1495,7 @@ def main():
         platform=args.platform,
         backend_url=args.backend_url,
         parent_user_id=args.parent_user_id,
+        parent_user_token=args.parent_user_token,
         storage_mode=args.storage
     )
     agent.polling_interval = args.polling_interval

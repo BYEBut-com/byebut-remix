@@ -14,7 +14,7 @@ import json
 import os
 import time
 import logging
-from typing import Dict, List, Optional, Any
+from typing import Callable, Dict, List, Optional, Any
 from pathlib import Path
 from threading import Thread, Event
 from datetime import datetime, timedelta
@@ -31,6 +31,7 @@ class StorageManager:
         device_id: str,
         db_path: Optional[str] = None,
         sync_interval_seconds: int = 900,  # 15 min default
+        sync_callback: Optional[Callable[[List[Dict[str, Any]]], bool]] = None,
     ):
         """
         Args:
@@ -42,6 +43,7 @@ class StorageManager:
         self.mode = mode
         self.device_id = device_id
         self.sync_interval = sync_interval_seconds
+        self.sync_callback = sync_callback
         self.db_path = db_path or f"./agent_data_{device_id}.db"
 
         # Crear DB si mode es local o hybrid
@@ -344,10 +346,11 @@ class StorageManager:
                     unsynced = self.get_unsynced_telemetry(limit=100)
 
                     if unsynced:
-                        logger.info(f"Found {len(unsynced)} unsynced records, triggering sync callback")
-                        # Callback externo debe hacer POST al server
-                        # Por ahora solo loggeamos, el agent principal maneja el POST
-                        # En implementación completa: self.sync_callback(unsynced)
+                        if self.sync_callback and self.sync_callback(unsynced):
+                            self.mark_as_synced([record["id"] for record in unsynced])
+                            logger.info(f"Synced {len(unsynced)} hybrid telemetry records")
+                        else:
+                            logger.warning("Hybrid telemetry sync failed; records remain queued locally")
 
                     # Cleanup periódico
                     self.cleanup_old_data(days_to_keep=30)
