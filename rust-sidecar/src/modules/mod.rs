@@ -1,6 +1,5 @@
-//! Core modules for ByeBut sidecar
-//!
-//! Each module handles a specific domain of the digital wellness platform
+// Core modules for ByeBut sidecar
+// Each module handles a specific domain of the digital wellness platform
 
 pub mod auth;
 pub mod blind_relay;
@@ -20,3 +19,18 @@ pub mod local_knowledge;
 pub mod knowledge_synthesizer;
 pub mod autonomous_mode;
 pub mod data_sovereignty;
+pub mod data_loss_prevention;
+pub mod swarm_mesh;
+pub mod dialogue_gate;
+pub mod prompt_loader;
+pub mod system_prompts;
+pub mod system_bridge;
+
+// New autonomous development agent modules
+pub mod web_browser;
+pub mod file_system;
+pub mod git_operations;
+pub mod command_executor;
+pub mod code_generator;
+pub mod debugger;
+pub mod iterative_refinement;

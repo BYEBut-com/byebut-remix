@@ -16,6 +16,7 @@ pub mod validar_cruzado;
 pub mod auto_decidir;
 pub mod re_validar_todos;
 pub mod metricas_precision;
+pub mod registrar_resultado;
 
 use crate::cli::{Cli, Comando};
 use anyhow::Result;
@@ -164,6 +165,26 @@ pub async fn execute_command(cli: &Cli) -> Result<()> {
                 last_n.map(|n| n as u32),
                 export.as_deref().and_then(|p| p.to_str()),
                 *graphs,
+            )
+            .await?;
+            Ok(())
+        }
+
+        Comando::RegistrarResultado {
+            insight_id,
+            roi_real,
+            tiempo_real_dias,
+            resultado,
+            leccion,
+        } => {
+            info!("Ejecutando comando registrar-resultado para insight: {}", insight_id);
+            registrar_resultado::registrar_resultado(
+                db_pool,
+                *insight_id,
+                *roi_real,
+                *tiempo_real_dias,
+                resultado,
+                leccion.as_deref(),
             )
             .await?;
             Ok(())

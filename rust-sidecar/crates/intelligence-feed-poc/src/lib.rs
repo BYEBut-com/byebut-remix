@@ -23,6 +23,7 @@ pub mod persistencia;
 pub mod cache;
 pub mod config;
 pub mod cli;
+pub mod aprendizaje;
 
 // Re-exports públicos
 pub use config::{Configuracion, Umbrales};

@@ -96,13 +96,22 @@ pub struct ComplianceReport {
 /// Data Sovereignty Layer
 pub struct DataSovereigntyLayer {
     config: SovereigntyConfig,
-    egress_monitor: EgressMonitor,
+    pub egress_monitor: EgressMonitor,
     audit_trail: Vec<AuditEntry>,
 }
 
 impl DataSovereigntyLayer {
-    /// Create a new Data Sovereignty Layer
+    /// Create a new Data Sovereignty Layer with payment exceptions
     pub fn new(config: SovereigntyConfig) -> Self {
+        Self {
+            config,
+            egress_monitor: EgressMonitor::with_payment_exceptions(),
+            audit_trail: Vec::new(),
+        }
+    }
+
+    /// Create a new Data Sovereignty Layer with strict zero-egress (no exceptions)
+    pub fn new_strict(config: SovereigntyConfig) -> Self {
         Self {
             config,
             egress_monitor: EgressMonitor::new(),
@@ -332,26 +341,126 @@ impl DataSovereigntyLayer {
     }
 }
 
-/// Egress Monitor (reused from autonomous_mode)
+/// Egress Monitor with granular allowlist support
+/// Zero-egress by default with explicit exceptions
+#[derive(Debug, Clone)]
 pub struct EgressMonitor {
+    /// Global block toggle (false = allow all, true = block all except allowlist)
     blocked: bool,
+    /// Allowed ports (e.g., 443 for HTTPS payments)
+    allowed_ports: Vec<u16>,
+    /// Allowed domains/hosts (e.g., payment gateways)
+    allowed_domains: Vec<String>,
+    /// Audit log of egress attempts
+    egress_log: Vec<EgressAttempt>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EgressAttempt {
+    pub timestamp: DateTime<Utc>,
+    pub port: u16,
+    pub domain: Option<String>,
+    pub allowed: bool,
+    pub reason: String,
 }
 
 impl EgressMonitor {
     pub fn new() -> Self {
-        Self { blocked: true }
+        Self {
+            blocked: true,
+            allowed_ports: Vec::new(),
+            allowed_domains: Vec::new(),
+            egress_log: Vec::new(),
+        }
+    }
+
+    /// Create with default payment gateway exceptions
+    pub fn with_payment_exceptions() -> Self {
+        let mut monitor = Self::new();
+        // Allow HTTPS (port 443) for payment services
+        monitor.allowed_ports.push(443);
+        // Common payment gateways (domain-level allowlist)
+        monitor.allowed_domains.extend(vec![
+            "api.mercadopago.com".to_string(),
+            "api.stripe.com".to_string(),
+            "paypal.com".to_string(),
+        ]);
+        monitor
     }
 
     pub fn is_egress_blocked(&self) -> bool {
         self.blocked
     }
 
+    /// Check if specific egress attempt is allowed
+    pub fn is_egress_allowed(&self, port: u16, domain: Option<&str>) -> bool {
+        if !self.blocked {
+            return true; // If not in blocking mode, allow all
+        }
+
+        // Check port allowlist
+        if self.allowed_ports.contains(&port) {
+            // If domain specified, also check domain allowlist
+            if let Some(domain) = domain {
+                let domain_allowed = self.allowed_domains.iter()
+                    .any(|allowed| domain.contains(allowed) || allowed.contains(domain));
+                return domain_allowed;
+            }
+            return true;
+        }
+
+        false
+    }
+
+    /// Log an egress attempt
+    pub fn log_egress_attempt(&mut self, port: u16, domain: Option<String>, allowed: bool, reason: String) {
+        let attempt = EgressAttempt {
+            timestamp: Utc::now(),
+            port,
+            domain: domain.clone(),
+            allowed,
+            reason: reason.clone(),
+        };
+        self.egress_log.push(attempt);
+
+        tracing::info!(
+            "EGRESS ATTEMPT: port={}, domain={:?}, allowed={}, reason={}",
+            port,
+            domain,
+            allowed,
+            reason
+        );
+    }
+
     pub fn block_egress(&mut self) {
         self.blocked = true;
+        tracing::warn!("🔒 EGRESS BLOCKED: No external network requests allowed (except allowlist)");
     }
 
     pub fn allow_egress(&mut self) {
         self.blocked = false;
+        tracing::warn!("⚠️ EGRESS ALLOWED: External network requests permitted");
+    }
+
+    /// Add a port to the allowlist
+    pub fn allow_port(&mut self, port: u16) {
+        if !self.allowed_ports.contains(&port) {
+            self.allowed_ports.push(port);
+            tracing::info!("✅ Added port {} to egress allowlist", port);
+        }
+    }
+
+    /// Add a domain to the allowlist
+    pub fn allow_domain(&mut self, domain: String) {
+        if !self.allowed_domains.contains(&domain) {
+            self.allowed_domains.push(domain.clone());
+            tracing::info!("✅ Added domain {} to egress allowlist", domain);
+        }
+    }
+
+    /// Get egress log
+    pub fn egress_log(&self) -> &[EgressAttempt] {
+        &self.egress_log
     }
 }
 
@@ -371,6 +480,16 @@ mod tests {
     fn test_sovereignty_layer_creation() {
         let layer = DataSovereigntyLayer::new(SovereigntyConfig::default());
         assert!(layer.egress_monitor.is_egress_blocked());
+        // Payment exceptions should be configured
+        assert!(layer.egress_monitor.is_egress_allowed(443, Some("api.mercadopago.com")));
+    }
+
+    #[test]
+    fn test_sovereignty_layer_strict() {
+        let layer = DataSovereigntyLayer::new_strict(SovereigntyConfig::default());
+        assert!(layer.egress_monitor.is_egress_blocked());
+        // Strict mode should NOT allow payment ports by default
+        assert!(!layer.egress_monitor.is_egress_allowed(443, Some("api.mercadopago.com")));
     }
 
     #[test]
@@ -379,6 +498,17 @@ mod tests {
         let result = layer.block_egress();
         assert!(result.is_ok());
         assert!(layer.egress_monitor.is_egress_blocked());
+    }
+
+    #[test]
+    fn test_egress_allowlist() {
+        let mut monitor = EgressMonitor::new();
+        monitor.allow_port(443);
+        monitor.allow_domain("api.stripe.com".to_string());
+
+        assert!(monitor.is_egress_allowed(443, Some("api.stripe.com")));
+        assert!(!monitor.is_egress_allowed(80, Some("example.com")));
+        assert!(!monitor.is_egress_allowed(443, Some("malicious.com")));
     }
 
     #[test]

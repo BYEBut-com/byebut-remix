@@ -19,6 +19,9 @@ pub mod event_handlers;
 /// See `axum_server::build_router()` for setup.
 pub mod axum_server;
 
+/// Landing page WebSocket handler for public metrics
+pub mod landing_handler;
+
 pub use protocol::{WebSocketMessage, MessageType};
 pub use binary_protocol::{BinaryProtocol, BinaryPayload, BinaryOpcode};
 pub use handler::handle_websocket_message;
@@ -28,3 +31,4 @@ pub use event_handlers::{
     handle_challenge_progress,
     handle_nft_purchased,
 };
+pub use landing_handler::{LandingHandler, LandingMetrics, GamificationPreview};

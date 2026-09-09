@@ -28,6 +28,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::{broadcast, RwLock};
 use tracing::{error, info, warn};
+use crate::websocket::landing_handler::{LandingHandler, LandingMetrics, GamificationPreview, LandingMetricsRequest};
 
 // ─── Broadcast channel capacity ───────────────────────────────────────────────
 
@@ -95,12 +96,15 @@ pub struct AppState {
     /// Key: account UUID string
     /// Value: sender side of the broadcast channel
     pub account_channels: Arc<RwLock<HashMap<String, broadcast::Sender<RealtimeEvent>>>>,
+    /// Landing page handler for public metrics (no auth required)
+    pub landing_handler: Arc<LandingHandler>,
 }
 
 impl AppState {
     pub fn new() -> Self {
         Self {
             account_channels: Arc::new(RwLock::new(HashMap::new())),
+            landing_handler: Arc::new(LandingHandler::new()),
         }
     }
 
@@ -516,8 +520,138 @@ pub fn build_router(state: Arc<AppState>) -> axum::Router {
     axum::Router::new()
         .route("/ws", get(ws_handler))
         .route("/broadcast", post(broadcast_handler))
-        .with_state(state)
+        .route("/landing/ws", get(landing_ws_handler))
+        .route("/landing/metrics", get(landing_metrics_handler))
+        .route("/landing/gamification", post(landing_gamification_handler))
         .layer(cors)
+        .with_state(state)
+}
+
+// ─── Landing page WebSocket handler (public, no auth) ───────────────────────
+
+/// Landing page WebSocket message types
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "type")]
+enum LandingMessage {
+    #[serde(rename = "subscribe_landing_metrics")]
+    Subscribe { family_size: Option<u32>, region: Option<String> },
+    #[serde(rename = "gamification_preview_request")]
+    GamificationPreview { family_size: Option<u32>, region: Option<String> },
+}
+
+/// Landing page WebSocket response types
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(tag = "type")]
+enum LandingResponse {
+    #[serde(rename = "landing_metrics")]
+    Metrics(LandingMetrics),
+    #[serde(rename = "gamification_preview")]
+    Gamification(GamificationPreview),
+    #[serde(rename = "error")]
+    Error { message: String },
+}
+
+/// `GET /landing/ws` — Public WebSocket endpoint for landing page metrics
+///
+/// No authentication required. Broadcasts public system metrics:
+/// - CO₂ savings counter
+/// - Active families count
+/// - Hours disconnected
+/// - Brotes generated
+///
+/// Also supports gamification preview requests.
+pub async fn landing_ws_handler(
+    ws: WebSocketUpgrade,
+    State(state): State<Arc<AppState>>,
+) -> impl IntoResponse {
+    ws.on_upgrade(move |socket| handle_landing_socket(socket, state))
+}
+
+/// Landing page WebSocket connection handler
+async fn handle_landing_socket(mut socket: WebSocket, state: Arc<AppState>) {
+    info!("[LandingWS] New connection established");
+
+    // Send initial metrics immediately
+    let initial_metrics = state.landing_handler.get_metrics().await;
+    let response = LandingResponse::Metrics(initial_metrics);
+    if let Ok(json) = serde_json::to_string(&response) {
+        let _ = socket.send(Message::Text(json)).await;
+    }
+
+    // Background task to update metrics every second
+    let handler_clone = state.landing_handler.clone();
+    let metrics_update_task = tokio::spawn(async move {
+        loop {
+            tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
+            handler_clone.update_metrics().await;
+        }
+    });
+
+    // Handle incoming messages
+    loop {
+        match socket.recv().await {
+            Some(Ok(Message::Text(text))) => {
+                match serde_json::from_str::<LandingMessage>(&text) {
+                    Ok(LandingMessage::Subscribe { family_size, region }) => {
+                        let request = LandingMetricsRequest { family_size, region };
+                        let metrics = state.landing_handler.handle_subscribe(request).await;
+                        let response = LandingResponse::Metrics(metrics);
+                        if let Ok(json) = serde_json::to_string(&response) {
+                            let _ = socket.send(Message::Text(json)).await;
+                        }
+                    }
+                    Ok(LandingMessage::GamificationPreview { family_size, region }) => {
+                        let request = LandingMetricsRequest { family_size, region };
+                        let preview = state.landing_handler.handle_gamification_preview(request).await;
+                        let response = LandingResponse::Gamification(preview);
+                        if let Ok(json) = serde_json::to_string(&response) {
+                            let _ = socket.send(Message::Text(json)).await;
+                        }
+                    }
+                    Err(e) => {
+                        warn!("[LandingWS] Invalid message: {}", e);
+                        let response = LandingResponse::Error {
+                            message: format!("Invalid message: {}", e),
+                        };
+                        if let Ok(json) = serde_json::to_string(&response) {
+                            let _ = socket.send(Message::Text(json)).await;
+                        }
+                    }
+                }
+            }
+            Some(Ok(Message::Close(_))) | None => {
+                info!("[LandingWS] Client disconnected");
+                metrics_update_task.abort();
+                break;
+            }
+            Some(Ok(Message::Ping(data))) => {
+                let _ = socket.send(Message::Pong(data)).await;
+            }
+            Some(Err(e)) => {
+                error!("[LandingWS] WebSocket error: {}", e);
+                metrics_update_task.abort();
+                break;
+            }
+            Some(Ok(_)) => {} // Ignore other message types
+        }
+    }
+}
+
+/// `GET /landing/metrics` — HTTP endpoint for current landing metrics
+pub async fn landing_metrics_handler(
+    State(state): State<Arc<AppState>>,
+) -> impl IntoResponse {
+    let metrics = state.landing_handler.get_metrics().await;
+    (StatusCode::OK, Json(metrics))
+}
+
+/// `POST /landing/gamification` — HTTP endpoint for gamification preview
+pub async fn landing_gamification_handler(
+    State(state): State<Arc<AppState>>,
+    Json(request): Json<LandingMetricsRequest>,
+) -> impl IntoResponse {
+    let preview = state.landing_handler.handle_gamification_preview(request).await;
+    (StatusCode::OK, Json(preview))
 }
 
 // ─── Tests ────────────────────────────────────────────────────────────────────

@@ -160,7 +160,7 @@ pub async fn metricas_precision(
     let puntaje_etico_promedio = result_promedios.3.unwrap_or(0.0);
 
     // Calcular precision_roi como RMSE (Root Mean Square Error)
-    let precision_roi = calcular_precision_roi(&db, categoria).await?;
+    let precision_roi = calcular_precision_roi(&db, categoria, last_n).await?;
 
     // Calcular tasa de éxito
     let tasa_exito = if num_insights_total > 0 {
@@ -202,30 +202,30 @@ pub async fn metricas_precision(
 }
 
 /// Calcular precision_roi como RMSE (Root Mean Square Error)
-async fn calcular_precision_roi(db: &PgPool, categoria: Option<&str>) -> Result<f64> {
-    let sql = if let Some(cat) = categoria {
-        format!(
-            "SELECT 
-                SQRT(AVG(POWER(COALESCE(roi_porcentaje, 0) - 
-                    (SELECT AVG(roi_porcentaje) FROM reportes_decision 
-                     JOIN insights ON reportes_decision.insight_id = insights.id 
-                     WHERE insights.categoria = '{}'), 2))) as rmse 
-             FROM reportes_decision 
-             JOIN insights ON reportes_decision.insight_id = insights.id 
-             WHERE insights.categoria = '{}'",
-            cat, cat
+async fn calcular_precision_roi(
+    db: &PgPool,
+    categoria: Option<&str>,
+    last_n: Option<u32>,
+) -> Result<f64> {
+    let result: (Option<f64>,) = sqlx::query_as(
+        "WITH datos AS (
+            SELECT dh.roi_estimado, dh.roi_real
+            FROM intelligence.decisiones_historicas dh
+            JOIN intelligence.insights i ON dh.insight_original_id = i.id
+            WHERE dh.roi_estimado IS NOT NULL
+              AND dh.roi_real IS NOT NULL
+              AND ($1::text IS NULL OR i.categoria = $1)
+            ORDER BY dh.creado_en DESC
+            LIMIT COALESCE($2::int, 2147483647)
         )
-    } else {
-        "SELECT SQRT(AVG(POWER(COALESCE(roi_porcentaje, 0) - 
-            (SELECT AVG(roi_porcentaje) FROM reportes_decision), 2))) as rmse 
-         FROM reportes_decision"
-            .to_string()
-    };
-
-    let result: (Option<f64>,) = sqlx::query_as(&sql)
+        SELECT SQRT(AVG(POWER(roi_real - roi_estimado, 2))) AS rmse
+        FROM datos",
+    )
+    .bind(categoria)
+    .bind(last_n.map(|value| value as i32))
         .fetch_one(db)
         .await
-        .context("Error calculando RMSE")?;
+        .context("Error calculando RMSE contra resultados reales")?;
 
     Ok(result.0.unwrap_or(0.0))
 }

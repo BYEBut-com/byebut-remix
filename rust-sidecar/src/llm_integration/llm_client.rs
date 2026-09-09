@@ -7,12 +7,14 @@
 //! - Function calling and tool use
 //! - Context management with RAG support
 //! - Rate limiting and cost tracking
+//! - Dialogue-aware system prompts (chat vs code modes)
 
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::sync::{RwLock, Semaphore};
 use crate::error::{Result, SidecarError};
+use crate::modules::system_prompts::{format_system_prompt, get_few_shots};
 
 /// LLM Provider types
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -311,6 +313,72 @@ impl AdvancedLLMClient {
 
         let start = std::time::Instant::now();
         let result = Self::make_request(&self.config, &self.http_client, &messages, &params, tools).await?;
+        let latency = start.elapsed().as_millis() as u64;
+
+        // Update cost tracker
+        {
+            let mut tracker = self.cost_tracker.write().await;
+            tracker.total_tokens += result.tokens_used.total_tokens as u64;
+            tracker.total_cost_usd += Self::calculate_cost(&self.config.model, &result.tokens_used);
+            tracker.request_count += 1;
+        }
+
+        Ok(GenerationResult {
+            latency_ms: latency,
+            ..result
+        })
+    }
+
+    /// Generate response with dialogue-aware system prompt
+    pub async fn generate_with_dialogue(
+        &self,
+        user_message: &str,
+        mode: &str,
+        state_json: &str,
+        conversation_history: Vec<(String, String)>,
+        grounding_snippet: Option<&str>,
+        params: Option<GenerationParams>,
+    ) -> Result<GenerationResult> {
+        let _permit = self.rate_limiter.acquire().await.map_err(|_| {
+            SidecarError::rate_limit("Rate limit exceeded".to_string())
+        })?;
+
+        // Format system prompt with context
+        let history_text = conversation_history.iter()
+            .map(|(role, content)| format!("{}: {}", role, content))
+            .collect::<Vec<_>>()
+            .join("\n");
+        
+        let system_prompt = format_system_prompt(mode, state_json, &history_text, grounding_snippet);
+        
+        // Add few-shot examples
+        let few_shots = get_few_shots();
+        let few_shot_text = few_shots.iter()
+            .map(|(q, a)| format!("User: {}\nAssistant: {}", q, a))
+            .collect::<Vec<_>>()
+            .join("\n\n");
+        
+        let enhanced_system = format!("{}\n\nFEW-SHOT EXAMPLES:\n{}", system_prompt, few_shot_text);
+
+        // Build messages
+        let messages = vec![
+            ChatMessage {
+                role: MessageRole::System,
+                content: enhanced_system,
+                tool_calls: None,
+                tool_call_id: None,
+            },
+            ChatMessage {
+                role: MessageRole::User,
+                content: user_message.to_string(),
+                tool_calls: None,
+                tool_call_id: None,
+            },
+        ];
+
+        let generation_params = params.unwrap_or_default();
+        let start = std::time::Instant::now();
+        let result = Self::make_request(&self.config, &self.http_client, &messages, &generation_params, None).await?;
         let latency = start.elapsed().as_millis() as u64;
 
         // Update cost tracker

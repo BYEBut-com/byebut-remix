@@ -13,9 +13,18 @@ use byebut_sidecar::modules::co2_tracker::Co2Tracker;
 use byebut_sidecar::modules::habit_tracker::HabitTracker;
 use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
+use byebut_sidecar::modules::system_bridge::SystemBridge;
+use byebut_sidecar::modules::web_browser;
+use byebut_sidecar::modules::file_system;
+use byebut_sidecar::modules::git_operations;
+use byebut_sidecar::modules::command_executor;
+use byebut_sidecar::modules::code_generator;
+use byebut_sidecar::modules::debugger;
+use byebut_sidecar::modules::iterative_refinement;
 use byebut_sidecar::swarm::database::CurfewDatabase;
-use byebut_sidecar::api;
+use byebut_sidecar::api::{self, landing::LandingHandler};
 use byebut_sidecar::data_aggregation::LicenseManager;
+use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig, LLMProvider};
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 use std::sync::Arc;
@@ -69,7 +78,61 @@ async fn main() -> std::io::Result<()> {
     // Initialize blind relay state
     let relay_state = Arc::new(Mutex::new(blind_relay::BlindRelayState::new()));
     let agent_processor = Arc::new(Mutex::new(AgentCommandProcessor::new()));
-    let chat_interface = Arc::new(tokio::sync::Mutex::new(ChatInterface::new()));
+    let system_bridge = Arc::new(SystemBridge::new());
+    
+    // Initialize LLM client for chat interface
+    let llm_client = if let Ok(api_key) = env::var("GROQ_API_KEY") {
+        if !api_key.is_empty() && api_key != "gsk-your-groq-api-key-here" {
+            let config = LLMConfig {
+                provider: LLMProvider::Groq,
+                api_key,
+                model: "openai/gpt-oss-120b".to_string(), // Available Groq model (GPT OSS 120B)
+                base_url: None,
+                max_retries: 3,
+                timeout_seconds: 30,
+                rate_limit_rpm: 60,
+            };
+            tracing::info!("LLM client initialized with Groq (openai/gpt-oss-120b)");
+            Some(Arc::new(AdvancedLLMClient::new(config)))
+        } else {
+            tracing::warn!("GROQ_API_KEY is set but empty or placeholder. Chat will use fallback responses.");
+            None
+        }
+    } else if let Ok(api_key) = env::var("OPENAI_API_KEY") {
+        if !api_key.is_empty() && api_key != "sk-your-openai-api-key-here" {
+            let config = LLMConfig {
+                provider: LLMProvider::OpenAI,
+                api_key,
+                model: "gpt-4o-mini".to_string(),
+                base_url: None,
+                max_retries: 3,
+                timeout_seconds: 30,
+                rate_limit_rpm: 60,
+            };
+            tracing::info!("LLM client initialized with OpenAI (gpt-4o-mini)");
+            Some(Arc::new(AdvancedLLMClient::new(config)))
+        } else {
+            tracing::warn!("OPENAI_API_KEY is set but empty or placeholder. Chat will use fallback responses.");
+            None
+        }
+    } else {
+        tracing::warn!("Neither GROQ_API_KEY nor OPENAI_API_KEY set. Chat will use fallback responses.");
+        None
+    };
+    
+    let mut chat_interface = ChatInterface::new().with_system_bridge(system_bridge.clone());
+    if let Some(llm) = llm_client.clone() {
+        chat_interface = chat_interface.with_llm_client(llm.clone());
+        
+        // Initialize LLM client for autonomous development agent modules
+        code_generator::set_llm_client(llm.clone());
+        debugger::set_llm_client(llm.clone());
+        iterative_refinement::set_llm_client(llm.clone());
+        
+        tracing::info!("LLM client initialized for autonomous development agent modules");
+    }
+    let chat_interface = Arc::new(tokio::sync::Mutex::new(chat_interface));
+    
     let code_inspector = Arc::new(tokio::sync::Mutex::new(CodeInspector::new()));
     let security_sentry = Arc::new(SecuritySentry::new());
     
@@ -92,11 +155,15 @@ async fn main() -> std::io::Result<()> {
 
     // Initialize License Manager for data products
     let license_manager = Arc::new(LicenseManager::new());
+    
+    // Initialize Landing Handler for public metrics
+    let landing_handler = Arc::new(LandingHandler::new());
 
     // Initialize state for the 5 Rust Sidecar Superpowers
     let local_ai_state = web::Data::new(api::ai::LocalAiState::default());
     let crypto_relay_state = web::Data::new(api::crypto::CryptoRelayState::default());
     let rule_engine_state = web::Data::new(api::rules::RuleEngineState::default());
+    let security_state = web::Data::new(api::security::SecurityState::new());
 
     let experimental_enabled = env::var("ENABLE_EXPERIMENTAL_SYSTEMS")
         .map(|value| value == "true" || value == "1")
@@ -146,6 +213,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(chat_interface.clone()))
             .app_data(web::Data::new(code_inspector.clone()))
             .app_data(web::Data::new(security_sentry.clone()))
+            .app_data(web::Data::new(system_bridge.clone()))
             .app_data(swarm_data.clone())
             .app_data(web::Data::new(db_pool.clone()))
             .app_data(web::Data::new(auth_engine.clone()))
@@ -154,9 +222,11 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(xp_calculator.clone()))
             .app_data(web::Data::new(policy_validator.clone()))
             .app_data(web::Data::new(license_manager.clone()))
+            .app_data(web::Data::new(landing_handler.clone()))
             .app_data(local_ai_state.clone())
             .app_data(crypto_relay_state.clone())
             .app_data(rule_engine_state.clone())
+            .app_data(security_state.clone())
 
             .route("/health", web::get().to(api::health::health_check))
             .service(
@@ -179,6 +249,16 @@ async fn main() -> std::io::Result<()> {
                     .service(api::ai::ai_routes())
                     .service(api::crypto::crypto_routes())
                     .service(api::rules::rule_routes())
+                    .service(api::landing::landing_routes())
+                    // New autonomous development agent modules
+                    .configure(web_browser::config)
+                    .configure(file_system::config)
+                    .configure(git_operations::config)
+                    .configure(command_executor::config)
+                    .configure(code_generator::config)
+                    .configure(debugger::config)
+                    .configure(iterative_refinement::config)
+                    .configure(api::security::configure_security_routes)
             )
             .route("/ws/relay", web::get().to(blind_relay::ws_connect))
     })

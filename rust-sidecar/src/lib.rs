@@ -19,6 +19,7 @@ pub mod llm_integration;
 pub mod api;
 pub mod data_aggregation;
 pub mod websocket;
+pub mod config;
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
@@ -32,6 +33,8 @@ pub use modules::context_detection;
 pub use modules::local_ai;
 pub use modules::crypto_envelope;
 pub use modules::rule_engine;
+pub use modules::dialogue_gate;
+pub use modules::system_prompts;
 pub use autonomous::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, LearningMemory};
 pub use extraordinary::IntelligenceCore;
 pub use agent_interface::AgentCommandProcessor;

@@ -236,33 +236,9 @@ impl AutonomousModeManager {
     }
 }
 
-/// Egress Monitor - Blocks all external network requests
-pub struct EgressMonitor {
-    blocked: bool,
-}
-
-impl EgressMonitor {
-    pub fn new() -> Self {
-        Self { blocked: true }
-    }
-
-    /// Check if egress is blocked
-    pub fn is_egress_blocked(&self) -> bool {
-        self.blocked
-    }
-
-    /// Block egress (strict mode)
-    pub fn block_egress(&mut self) {
-        self.blocked = true;
-        tracing::warn!("🔒 EGRESS BLOCKED: No external network requests allowed");
-    }
-
-    /// Allow egress (only for extraction phase)
-    pub fn allow_egress(&mut self) {
-        self.blocked = false;
-        tracing::warn!("⚠️ EGRESS ALLOWED: External network requests permitted");
-    }
-}
+/// Egress Monitor - Blocks all external network requests with granular allowlist
+/// Reuse from data_sovereignty module for consistency
+pub use crate::modules::data_sovereignty::EgressMonitor;
 
 #[cfg(test)]
 mod tests {
@@ -272,12 +248,23 @@ mod tests {
     fn test_egress_monitor() {
         let mut monitor = EgressMonitor::new();
         assert!(monitor.is_egress_blocked());
-        
+
         monitor.allow_egress();
         assert!(!monitor.is_egress_blocked());
-        
+
         monitor.block_egress();
         assert!(monitor.is_egress_blocked());
+    }
+
+    #[test]
+    fn test_egress_monitor_with_payment_exceptions() {
+        let monitor = EgressMonitor::with_payment_exceptions();
+        assert!(monitor.is_egress_blocked());
+        // Payment ports should be allowed
+        assert!(monitor.is_egress_allowed(443, Some("api.mercadopago.com")));
+        assert!(monitor.is_egress_allowed(443, Some("api.stripe.com")));
+        // Other ports should be blocked
+        assert!(!monitor.is_egress_allowed(80, Some("example.com")));
     }
 
     #[test]

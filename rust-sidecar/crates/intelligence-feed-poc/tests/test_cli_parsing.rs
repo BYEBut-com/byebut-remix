@@ -220,6 +220,38 @@ fn test_parse_metricas_precision() {
     }
 }
 
+#[test]
+fn test_parse_registrar_resultado() {
+    let insight_id = "550e8400-e29b-41d4-a716-446655440000";
+    let args = vec![
+        "prog",
+        "registrar-resultado",
+        insight_id,
+        "--roi-real", "85.5",
+        "--tiempo-real-dias", "6",
+        "--resultado", "implementado sin regresiones",
+        "--leccion", "La estimacion fue conservadora",
+    ];
+    let cli = Cli::try_parse_from(args).expect("Deberia parsear resultado real");
+
+    match cli.comando {
+        Comando::RegistrarResultado {
+            insight_id: id,
+            roi_real,
+            tiempo_real_dias,
+            resultado,
+            leccion,
+        } => {
+            assert_eq!(id.to_string(), insight_id);
+            assert_eq!(roi_real, Some(85.5));
+            assert_eq!(tiempo_real_dias, Some(6.0));
+            assert_eq!(resultado, "implementado sin regresiones");
+            assert_eq!(leccion, Some("La estimacion fue conservadora".to_string()));
+        }
+        _ => panic!("Deberia ser RegistrarResultado"),
+    }
+}
+
 /// Test: Defaults para listar-insights
 #[test]
 fn test_listar_insights_defaults() {

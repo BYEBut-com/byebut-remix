@@ -8,6 +8,7 @@
 //! - auto-decidir
 //! - re-validar-todos
 //! - metricas-precision
+//! - registrar-resultado
 //!
 //! Argumentos globales:
 //! - --config: Ruta a archivo de configuración
@@ -198,6 +199,30 @@ pub enum Comando {
         /// Incluye gráficos ASCII en output
         #[arg(long)]
         graphs: bool,
+    },
+
+    /// Registra el resultado real de una decisión para alimentar el aprendizaje
+    #[command(about = "Registra resultado real de una decision", long_about = None)]
+    RegistrarResultado {
+        /// UUID del insight analizado
+        #[arg(value_name = "ID")]
+        insight_id: Uuid,
+
+        /// ROI real observado en porcentaje
+        #[arg(long, value_name = "PERCENT")]
+        roi_real: Option<f64>,
+
+        /// Tiempo real de implementación en días
+        #[arg(long, value_name = "DAYS")]
+        tiempo_real_dias: Option<f64>,
+
+        /// Resultado libre, por ejemplo: "implementado sin regresiones"
+        #[arg(long, value_name = "TEXT")]
+        resultado: String,
+
+        /// Lección aprendida para futuras decisiones
+        #[arg(long, value_name = "TEXT")]
+        leccion: Option<String>,
     },
 }
 
