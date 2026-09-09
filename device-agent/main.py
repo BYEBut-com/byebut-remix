@@ -618,7 +618,7 @@ class DeviceAgent:
             self.failed_heartbeat_count = 0
             
             # If network was blocked but we got allowed response, unblock
-            if self.is_network_blocked:
+            if self.is_network_blocked and self.current_enforcement_status == 'active':
                 logger.info("Network was blocked, now unblocking after successful heartbeat")
                 self.unblock_network()
             
