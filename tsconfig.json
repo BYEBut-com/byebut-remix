@@ -26,8 +26,12 @@
     "e2e",
     "playwright-report",
     "landing-next",
+    "byebut-pwa",
     "device-agent",
     "byebut.com",
-    "node_modules"
+    "node_modules",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**"
   ]
 }

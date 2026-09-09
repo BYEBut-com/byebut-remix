@@ -5,7 +5,7 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
 const nextConfig: NextConfig = {
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
 
   // Server-side mode para full image optimization
@@ -14,10 +14,9 @@ const nextConfig: NextConfig = {
   // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
   assetPrefix: "",
 
-  // Turbopack deshabilitado para evitar errores internos
-  // turbopack: {
-  //   root: process.cwd(),
-  // },
+  turbopack: {
+    root: process.cwd(),
+  },
 
   // Allow dev origins for browser preview
   allowedDevOrigins: ['127.0.0.1'],
