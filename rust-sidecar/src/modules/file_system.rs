@@ -1,4 +1,4 @@
-//! File System Module
+//! File System Module (INTERNAL - Dashboard only)
 //! Provides real file system operations with safety sandboxing.
 
 use actix_web::{post, web, HttpResponse, Responder};
@@ -12,6 +12,7 @@ use tokio::sync::mpsc;
 use tracing::{info, error};
 use walkdir::WalkDir;
 use notify::{RecursiveMode, Watcher, Event, EventKind, Config as NotifyConfig};
+use crate::api::agent::AgentAuth;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ReadRequest {
@@ -117,9 +118,23 @@ impl FileSystem {
         }
     }
 
-    /// Validate path is within allowed base directory
+    /// Validate path is within allowed base directory with enhanced security
     fn validate_path(&self, path: &str) -> Result<PathBuf, String> {
         let requested_path = PathBuf::from(path);
+        
+        // Sanitize path - remove null bytes and control characters
+        let sanitized = path.chars()
+            .filter(|c| !c.is_control())
+            .collect::<String>();
+        
+        if sanitized != path {
+            return Err("Path contains invalid characters".to_string());
+        }
+        
+        // Check for obvious path traversal attempts
+        if sanitized.contains("..") || sanitized.contains("~") {
+            return Err("Path traversal detected: .. or ~ not allowed".to_string());
+        }
         
         // Resolve to absolute path
         let absolute_path = if requested_path.is_absolute() {
@@ -137,6 +152,19 @@ impl FileSystem {
 
         if !canonical_requested.starts_with(&canonical_base) {
             return Err("Path traversal detected: path outside allowed directory".to_string());
+        }
+        
+        // Additional check: ensure we're not accessing symlinks outside base
+        if let Ok(metadata) = fs::symlink_metadata(&canonical_requested) {
+            if metadata.file_type().is_symlink() {
+                if let Ok(link_target) = fs::read_link(&canonical_requested) {
+                    let canonical_link = fs::canonicalize(&link_target)
+                        .unwrap_or_else(|_| link_target.clone());
+                    if !canonical_link.starts_with(&canonical_base) {
+                        return Err("Symlink traversal detected: target outside allowed directory".to_string());
+                    }
+                }
+            }
         }
 
         Ok(canonical_requested)
@@ -351,7 +379,7 @@ impl Default for FileSystem {
 }
 
 #[post("/read")]
-async fn read(req: web::Json<ReadRequest>) -> impl Responder {
+async fn read(_auth: AgentAuth, req: web::Json<ReadRequest>) -> impl Responder {
     let fs = FileSystem::default();
     
     match fs.read(&req.path).await {
@@ -367,7 +395,7 @@ async fn read(req: web::Json<ReadRequest>) -> impl Responder {
 }
 
 #[post("/write")]
-async fn write(req: web::Json<WriteRequest>) -> impl Responder {
+async fn write(_auth: AgentAuth, req: web::Json<WriteRequest>) -> impl Responder {
     let fs = FileSystem::default();
     let overwrite = req.overwrite.unwrap_or(false);
     
@@ -384,7 +412,7 @@ async fn write(req: web::Json<WriteRequest>) -> impl Responder {
 }
 
 #[post("/delete")]
-async fn delete(req: web::Json<DeleteRequest>) -> impl Responder {
+async fn delete(_auth: AgentAuth, req: web::Json<DeleteRequest>) -> impl Responder {
     let fs = FileSystem::default();
     
     match fs.delete(&req.path).await {
@@ -400,7 +428,7 @@ async fn delete(req: web::Json<DeleteRequest>) -> impl Responder {
 }
 
 #[post("/list")]
-async fn list(req: web::Json<ListRequest>) -> impl Responder {
+async fn list(_auth: AgentAuth, req: web::Json<ListRequest>) -> impl Responder {
     let fs = FileSystem::default();
     let recursive = req.recursive.unwrap_or(false);
     
@@ -417,7 +445,7 @@ async fn list(req: web::Json<ListRequest>) -> impl Responder {
 }
 
 #[post("/watch")]
-async fn watch(req: web::Json<WatchRequest>) -> impl Responder {
+async fn watch(_auth: AgentAuth, req: web::Json<WatchRequest>) -> impl Responder {
     let fs = FileSystem::default();
     
     match fs.watch(&req.path).await {

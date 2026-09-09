@@ -34,3 +34,6 @@ pub mod command_executor;
 pub mod code_generator;
 pub mod debugger;
 pub mod iterative_refinement;
+
+// Biological architecture modules
+pub mod biological;

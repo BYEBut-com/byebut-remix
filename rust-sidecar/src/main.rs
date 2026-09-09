@@ -25,6 +25,7 @@ use byebut_sidecar::swarm::database::CurfewDatabase;
 use byebut_sidecar::api::{self, landing::LandingHandler};
 use byebut_sidecar::data_aggregation::LicenseManager;
 use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig, LLMProvider};
+use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 use std::sync::Arc;
@@ -77,7 +78,7 @@ async fn main() -> std::io::Result<()> {
     
     // Initialize blind relay state
     let relay_state = Arc::new(Mutex::new(blind_relay::BlindRelayState::new()));
-    let agent_processor = Arc::new(Mutex::new(AgentCommandProcessor::new()));
+    let agent_processor = Arc::new(tokio::sync::Mutex::new(AgentCommandProcessor::new()));
     let system_bridge = Arc::new(SystemBridge::new());
     
     // Initialize LLM client for chat interface
@@ -156,8 +157,28 @@ async fn main() -> std::io::Result<()> {
     // Initialize License Manager for data products
     let license_manager = Arc::new(LicenseManager::new());
     
-    // Initialize Landing Handler for public metrics
-    let landing_handler = Arc::new(LandingHandler::new());
+    // Initialize Landing Handler for public metrics with database access
+    let landing_handler = Arc::new(LandingHandler::new(Arc::new(db_pool.clone())));
+
+    // Initialize Biological Immune System for auto-repair and adaptive defense
+    let immune_system = Arc::new(BiologicalImmuneSystem::new());
+    
+    // Start immune system background tasks
+    let immune_system_clone = immune_system.clone();
+    tokio::spawn(async move {
+        tracing::info!("[Biological] Starting immune system background tasks...");
+        
+        // Hourly vulnerability scan
+        loop {
+            tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
+            if let Err(e) = immune_system_clone.scan_vulnerabilities().await {
+                tracing::error!("[Biological] Vulnerability scan failed: {}", e);
+            }
+            if let Err(e) = immune_system_clone.heal_detected_issues().await {
+                tracing::error!("[Biological] Auto-repair failed: {}", e);
+            }
+        }
+    });
 
     // Initialize state for the 5 Rust Sidecar Superpowers
     let local_ai_state = web::Data::new(api::ai::LocalAiState::default());
@@ -223,6 +244,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(policy_validator.clone()))
             .app_data(web::Data::new(license_manager.clone()))
             .app_data(web::Data::new(landing_handler.clone()))
+            .app_data(web::Data::new(immune_system.clone()))
             .app_data(local_ai_state.clone())
             .app_data(crypto_relay_state.clone())
             .app_data(rule_engine_state.clone())

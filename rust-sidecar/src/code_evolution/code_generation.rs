@@ -156,7 +156,7 @@ mod tests {
         code = code.replace("{{function_name}}", "generated_function");
         code = code.replace("{{parameters}}", "param: String");
         code = code.replace("{{return_type}}", "String");
-        code = code.replace("{{body}}", "// TODO: Implement based on requirements");
+        code = code.replace("{{body}}", "String::new()");
         
         Ok(code)
     }

@@ -20,6 +20,9 @@ pub mod tree_of_thought;
 pub mod self_reflection;
 pub mod meta_learning;
 pub mod tool_composition;
+pub mod adaptive_decision;
+pub mod run_orchestrator;
+pub mod staging;
 
 pub use self_questioning::SelfQuestioningSystem;
 pub use decision_engine::DecisionEngine;
@@ -34,3 +37,6 @@ pub use tree_of_thought::{TreeOfThoughtEngine, ToTConfig, ThoughtNode, Reasoning
 pub use self_reflection::{SelfReflectionEngine, ReflectionConfig, ReflectionEvent, ReflectionResult, PerformanceMetrics, LearningInsights, SelfAssessment};
 pub use meta_learning::{MetaLearningEngine, MetaLearningConfig, LearningExperience, TaskOutcome, PerformanceMetrics as MetaPerformanceMetrics, TaskContext, LearningStrategy, LearningInsights as MetaLearningInsights, ConsolidationResult, TransferResult};
 pub use tool_composition::{ToolCompositionEngine, ToolCompositionConfig, Tool, ToolCall, ToolExecutionResult, FunctionComposition, ToolPlan, ToolStatistics};
+pub use adaptive_decision::{assess as assess_adaptive_decision, review_interpretation, ActionClass, AdaptiveDecisionAssessment, AdaptiveDecisionInput, EvidenceItem, EvidenceLevel, InterpretationReview};
+pub use run_orchestrator::{ApplicationRun, EvidenceKind, RunArtifact, RunEvidence, RunStatus, RunStep, StepStatus};
+pub use staging::StagingPlan;

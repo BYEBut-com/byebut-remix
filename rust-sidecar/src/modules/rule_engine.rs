@@ -213,7 +213,7 @@ impl Default for RuleEngine {
 
 impl RuleEngine {
     pub fn new() -> Self {
-        let config = get_config();
+        let _config = get_config();
         // DPI configuration not yet implemented in AppConfig, using defaults
         let dpi_enabled = false;
         let inspect_packets = false;

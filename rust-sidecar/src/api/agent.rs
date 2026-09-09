@@ -6,7 +6,9 @@
 //! - Managing agent state and configuration
 //! - Retrieving agent analysis and recommendations
 
-use actix_web::{web, HttpResponse, Responder};
+use actix_web::{web, Error, FromRequest, HttpMessage, HttpRequest, HttpResponse, Responder};
+use actix_web::dev::Payload;
+use actix_web::error::ErrorUnauthorized;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -16,6 +18,37 @@ use crate::extraordinary::IntelligenceCore;
 use crate::modules::dialogue_gate::{ConversationMode, ConversationState};
 use crate::modules::system_bridge::SystemBridge;
 use crate::modules::local_ai::{LocalAiClassifier, LocalAiConfig};
+use crate::modules::auth::AuthEngine;
+
+pub struct AgentAuth;
+
+impl FromRequest for AgentAuth {
+    type Error = Error;
+    type Future = std::future::Ready<Result<Self, Self::Error>>;
+
+    fn from_request(request: &HttpRequest, _payload: &mut Payload) -> Self::Future {
+        let Some(header) = request.headers().get("Authorization") else {
+            return std::future::ready(Err(ErrorUnauthorized("Missing agent authorization")));
+        };
+        let Ok(value) = header.to_str() else {
+            return std::future::ready(Err(ErrorUnauthorized("Invalid agent authorization")));
+        };
+        let Some(token) = value.strip_prefix("Bearer ") else {
+            return std::future::ready(Err(ErrorUnauthorized("Bearer token required")));
+        };
+        let Some(auth_engine) = request.app_data::<web::Data<AuthEngine>>() else {
+            return std::future::ready(Err(ErrorUnauthorized("Agent authentication is unavailable")));
+        };
+
+        match auth_engine.validate_token(token) {
+            Ok(claims) => {
+                request.extensions_mut().insert(claims);
+                std::future::ready(Ok(AgentAuth))
+            }
+            Err(_) => std::future::ready(Err(ErrorUnauthorized("Invalid or expired agent token"))),
+        }
+    }
+}
 
 /// Agent chat request
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -220,6 +253,18 @@ pub async fn get_agent_status(
         uptime_seconds: 3600, // Placeholder
         version: crate::VERSION.to_string(),
     })
+}
+
+pub async fn get_agent_capabilities(
+    agent_processor: web::Data<Arc<Mutex<AgentCommandProcessor>>>,
+    _auth: AgentAuth,
+) -> impl Responder {
+    let processor = agent_processor.lock().await;
+    HttpResponse::Ok().json(serde_json::json!({
+        "agent": "rust-sidecar",
+        "version": crate::VERSION,
+        "capabilities": processor.capabilities(),
+    }))
 }
 
 /// Execute conversational chat with token metering
@@ -458,6 +503,7 @@ fn detect_language_from_path(path: &str) -> String {
 
 /// Search the internet for information
 pub async fn web_search_handler(
+    _auth: AgentAuth,
     req: web::Json<serde_json::Value>,
 ) -> impl Responder {
     let query = req.get("query")
@@ -478,24 +524,54 @@ pub async fn web_search_handler(
         query.replace(' ', "+")
     );
     
-    match reqwest::get(&search_url).await {
+    let client = match reqwest::Client::builder()
+        .user_agent("ByeBut-Rust-Agent/0.1")
+        .build()
+    {
+        Ok(client) => client,
+        Err(error) => {
+            return HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": error.to_string(),
+                "message": "Failed to initialize web search client"
+            }));
+        }
+    };
+
+    match client.get(&search_url).send().await {
         Ok(response) => {
             match response.text().await {
-                Ok(_html) => {
-                    // Extract search results from HTML (simplified)
-                    // In production, use proper HTML parsing
-                    let results: Vec<serde_json::Value> = vec![
-                        serde_json::json!({
-                            "title": format!("Search results for: {}", query),
-                            "url": search_url,
-                            "snippet": "Web search integration - results would be parsed from HTML in production"
+                Ok(html) => {
+                    let document = scraper::Html::parse_document(&html);
+                    let result_selector = scraper::Selector::parse(".result").map_err(|_| "invalid result selector");
+                    let title_selector = scraper::Selector::parse(".result__a").map_err(|_| "invalid title selector");
+                    let snippet_selector = scraper::Selector::parse(".result__snippet").map_err(|_| "invalid snippet selector");
+
+                    let (Ok(result_selector), Ok(title_selector), Ok(snippet_selector)) = (result_selector, title_selector, snippet_selector) else {
+                        return HttpResponse::InternalServerError().json(serde_json::json!({
+                            "error": "Invalid search result selectors",
+                            "message": "Failed to parse search response"
+                        }));
+                    };
+
+                    let results: Vec<serde_json::Value> = document.select(&result_selector)
+                        .take(10)
+                        .filter_map(|result| {
+                            let title_node = result.select(&title_selector).next()?;
+                            let title = title_node.text().collect::<Vec<_>>().join(" ").trim().to_string();
+                            let url = title_node.value().attr("href")?.to_string();
+                            let snippet = result.select(&snippet_selector)
+                                .next()
+                                .map(|node| node.text().collect::<Vec<_>>().join(" ").trim().to_string())
+                                .unwrap_or_default();
+                            Some(serde_json::json!({ "title": title, "url": url, "snippet": snippet }))
                         })
-                    ];
+                        .collect();
                     
                     HttpResponse::Ok().json(serde_json::json!({
                         "query": query,
                         "results": results,
-                        "total": results.len()
+                        "total": results.len(),
+                        "source": "duckduckgo_html"
                     }))
                 }
                 Err(e) => HttpResponse::InternalServerError().json(serde_json::json!({
@@ -522,6 +598,7 @@ pub async fn sentry_status_handler(
 /// Toggle the Kill-Switch or update security parameters
 pub async fn sentry_kill_switch_handler(
     security_sentry: web::Data<Arc<SecuritySentry>>,
+    _auth: AgentAuth,
     req: web::Json<KillSwitchRequest>,
 ) -> impl Responder {
     security_sentry.set_armed(req.arm);
@@ -554,17 +631,115 @@ pub struct ShellCommandResponse {
 
 /// Execute shell command safely
 pub async fn shell_command_handler(
+    _auth: AgentAuth,
     req: web::Json<ShellCommandRequest>,
 ) -> impl Responder {
-    let timeout = std::time::Duration::from_millis(req.timeout_ms.unwrap_or(30000));
-    let working_dir = req.working_directory.clone().unwrap_or_else(|| ".".to_string());
+    const ALLOWED_COMMANDS: [&str; 9] = [
+        "cargo", "git", "node", "npm", "pnpm", "python", "python3", "rustc", "tsc",
+    ];
+    const MAX_TIMEOUT_MS: u64 = 300_000;
+
+    let command_line = req.command.trim();
+    if command_line.is_empty() {
+        return HttpResponse::BadRequest().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some("Command cannot be empty".to_string()),
+        });
+    }
+
+    if command_line.chars().any(|character| "&|><;`\n\r".contains(character)) {
+        return HttpResponse::Forbidden().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some("Shell operators are not allowed; provide a single command and arguments".to_string()),
+        });
+    }
+
+    let mut parts = command_line.split_whitespace();
+    let program = parts.next().unwrap_or_default();
+    let Some(program_name) = std::path::Path::new(program).file_name().and_then(|name| name.to_str()) else {
+        return HttpResponse::BadRequest().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some("Invalid command".to_string()),
+        });
+    };
+
+    if !ALLOWED_COMMANDS.contains(&program_name.to_ascii_lowercase().as_str()) {
+        return HttpResponse::Forbidden().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some(format!("Command '{}' is not allowed", program_name)),
+        });
+    }
+
+    let repo_root = std::env::current_dir()
+        .ok()
+        .and_then(|path| path.parent().map(std::path::Path::to_path_buf))
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    let requested_dir = req.working_directory.as_deref().unwrap_or(".");
+    let working_dir = if std::path::Path::new(requested_dir).is_absolute() {
+        return HttpResponse::Forbidden().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some("Working directory must be relative to the repository workspace".to_string()),
+        });
+    } else {
+        repo_root.join(requested_dir)
+    };
+    let Ok(canonical_dir) = std::fs::canonicalize(&working_dir) else {
+        return HttpResponse::NotFound().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some("Working directory does not exist".to_string()),
+        });
+    };
+    let Ok(canonical_root) = std::fs::canonicalize(&repo_root) else {
+        return HttpResponse::InternalServerError().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some("Repository workspace is unavailable".to_string()),
+        });
+    };
+    if !canonical_dir.starts_with(&canonical_root) {
+        return HttpResponse::Forbidden().json(ShellCommandResponse {
+            success: false,
+            exit_code: None,
+            stdout: String::new(),
+            stderr: String::new(),
+            execution_time_ms: 0,
+            error: Some("Working directory is outside the repository workspace".to_string()),
+        });
+    }
+
+    let timeout = std::time::Duration::from_millis(req.timeout_ms.unwrap_or(30_000).min(MAX_TIMEOUT_MS));
     
     let start_time = std::time::Instant::now();
     
-    // Execute command using tokio::process
-    let mut cmd = tokio::process::Command::new("cmd");
-    cmd.args(["/C", &req.command]);
-    cmd.current_dir(&working_dir);
+    let mut cmd = tokio::process::Command::new(program_name);
+    cmd.args(parts).current_dir(&canonical_dir);
     
     match tokio::time::timeout(timeout, cmd.output()).await {
         Ok(Ok(output)) => {
@@ -619,11 +794,51 @@ pub struct FileReadResponse {
     pub error: Option<String>,
 }
 
+fn workspace_path(path: &str, allow_missing: bool) -> Result<std::path::PathBuf, String> {
+    let requested = std::path::Path::new(path);
+    if requested.is_absolute() {
+        return Err("File paths must be relative to the repository workspace".to_string());
+    }
+
+    let repo_root = std::env::current_dir()
+        .ok()
+        .and_then(|current| current.parent().map(std::path::Path::to_path_buf))
+        .ok_or_else(|| "Repository workspace is unavailable".to_string())?;
+    let canonical_root = std::fs::canonicalize(&repo_root)
+        .map_err(|error| format!("Failed to resolve repository workspace: {}", error))?;
+    let candidate = repo_root.join(requested);
+    let resolved = if allow_missing && !candidate.exists() {
+        let parent = candidate.parent().ok_or_else(|| "Invalid file path".to_string())?;
+        let canonical_parent = std::fs::canonicalize(parent)
+            .map_err(|error| format!("Invalid parent directory: {}", error))?;
+        canonical_parent.join(candidate.file_name().ok_or_else(|| "Invalid file name".to_string())?)
+    } else {
+        std::fs::canonicalize(&candidate)
+            .map_err(|error| format!("Invalid file path: {}", error))?
+    };
+
+    if !resolved.starts_with(&canonical_root) {
+        return Err("File path is outside the repository workspace".to_string());
+    }
+    Ok(resolved)
+}
+
 /// Read file from filesystem
 pub async fn file_read_handler(
+    _auth: AgentAuth,
     req: web::Json<FileReadRequest>,
 ) -> impl Responder {
-    let path = std::path::PathBuf::from(&req.path);
+    let path = match workspace_path(&req.path, false) {
+        Ok(path) => path,
+        Err(error) => {
+            return HttpResponse::Forbidden().json(FileReadResponse {
+                success: false,
+                content: String::new(),
+                size_bytes: 0,
+                error: Some(error),
+            });
+        }
+    };
     
     // Security check: prevent reading sensitive files
     let dangerous_patterns = vec![
@@ -684,9 +899,28 @@ pub struct FileWriteResponse {
 
 /// Write file to filesystem
 pub async fn file_write_handler(
+    security_sentry: web::Data<Arc<SecuritySentry>>,
+    _auth: AgentAuth,
     req: web::Json<FileWriteRequest>,
 ) -> impl Responder {
-    let path = std::path::PathBuf::from(&req.path);
+    if let Err(reason) = security_sentry.validate_write_permission(&req.path).await {
+        return HttpResponse::Forbidden().json(FileWriteResponse {
+            success: false,
+            bytes_written: 0,
+            error: Some(reason),
+        });
+    }
+
+    let path = match workspace_path(&req.path, true) {
+        Ok(path) => path,
+        Err(error) => {
+            return HttpResponse::Forbidden().json(FileWriteResponse {
+                success: false,
+                bytes_written: 0,
+                error: Some(error),
+            });
+        }
+    };
     
     // Security check: prevent writing to sensitive locations
     let dangerous_patterns = vec![
@@ -925,6 +1159,7 @@ pub fn agent_routes() -> actix_web::Scope {
         .route("/command", web::post().to(execute_command))
         .route("/insights", web::post().to(get_insights))
         .route("/status", web::get().to(get_agent_status))
+        .route("/capabilities", web::get().to(get_agent_capabilities))
         .route("/inspect", web::post().to(inspect_handler))
         .route("/sentry/status", web::get().to(sentry_status_handler))
         .route("/sentry/kill-switch", web::post().to(sentry_kill_switch_handler))

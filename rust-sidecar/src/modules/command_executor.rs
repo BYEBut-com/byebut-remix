@@ -1,4 +1,4 @@
-//! Command Executor Module
+//! Command Executor Module (INTERNAL - Dashboard only)
 //! Provides safe shell command execution with resource limits and security policies.
 
 use actix_web::{post, web, HttpResponse, Responder};
@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use std::time::Duration;
 use tokio::process::Command;
 use tracing::{info, warn, error};
+use crate::api::agent::AgentAuth;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ExecRequest {
@@ -61,12 +62,33 @@ impl CommandExecutor {
     pub fn new() -> Self {
         Self {
             allowed_commands: vec![
+                // Package managers
                 "npm".to_string(),
+                "npx".to_string(),
+                "yarn".to_string(),
+                "pnpm".to_string(),
+                "pip".to_string(),
+                "pip3".to_string(),
+                "poetry".to_string(),
+                "cargo".to_string(),
+                // Runtimes
                 "node".to_string(),
                 "python".to_string(),
                 "python3".to_string(),
-                "cargo".to_string(),
+                "ruby".to_string(),
+                "php".to_string(),
+                "go".to_string(),
+                "java".to_string(),
+                // Version control
                 "git".to_string(),
+                "hg".to_string(),
+                // Build tools
+                "make".to_string(),
+                "cmake".to_string(),
+                "gradle".to_string(),
+                "mvn".to_string(),
+                "dotnet".to_string(),
+                // File operations (safe)
                 "ls".to_string(),
                 "dir".to_string(),
                 "cat".to_string(),
@@ -74,6 +96,28 @@ impl CommandExecutor {
                 "echo".to_string(),
                 "pwd".to_string(),
                 "cd".to_string(),
+                "mkdir".to_string(),
+                "rm".to_string(),
+                "cp".to_string(),
+                "mv".to_string(),
+                "find".to_string(),
+                "grep".to_string(),
+                // System commands (safe)
+                "ps".to_string(),
+                "top".to_string(),
+                "htop".to_string(),
+                "df".to_string(),
+                "du".to_string(),
+                "uname".to_string(),
+                "whoami".to_string(),
+                // Testing
+                "jest".to_string(),
+                "pytest".to_string(),
+                "cargo-test".to_string(),
+                "go-test".to_string(),
+                // Docker (if available)
+                "docker".to_string(),
+                "docker-compose".to_string(),
             ],
             max_timeout: Duration::from_secs(300), // 5 minutes max
         }
@@ -229,7 +273,7 @@ impl Default for CommandExecutor {
 }
 
 #[post("/exec")]
-async fn exec(req: web::Json<ExecRequest>) -> impl Responder {
+async fn exec(_auth: AgentAuth, req: web::Json<ExecRequest>) -> impl Responder {
     let executor = CommandExecutor::default();
     let timeout = req.timeout_ms;
     let working_dir = req.working_dir.as_deref();
@@ -247,7 +291,7 @@ async fn exec(req: web::Json<ExecRequest>) -> impl Responder {
 }
 
 #[post("/kill")]
-async fn kill(req: web::Json<KillRequest>) -> impl Responder {
+async fn kill(_auth: AgentAuth, req: web::Json<KillRequest>) -> impl Responder {
     let executor = CommandExecutor::default();
     
     match executor.kill(req.pid).await {
@@ -263,7 +307,7 @@ async fn kill(req: web::Json<KillRequest>) -> impl Responder {
 }
 
 #[post("/status")]
-async fn status(req: web::Json<StatusRequest>) -> impl Responder {
+async fn status(_auth: AgentAuth, req: web::Json<StatusRequest>) -> impl Responder {
     let executor = CommandExecutor::default();
     
     match executor.status(req.pid).await {

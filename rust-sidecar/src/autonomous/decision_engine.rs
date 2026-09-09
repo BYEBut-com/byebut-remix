@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use crate::error::{Result, SidecarError};
 use super::self_questioning::{SelfQuestioningSystem, LogicChain};
+use super::adaptive_decision::{self, ActionClass, AdaptiveDecisionAssessment, AdaptiveDecisionInput, EvidenceItem, EvidenceLevel};
 
 /// Decision result
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -21,6 +22,7 @@ pub struct DecisionResult {
     pub risk_assessment: RiskAssessment,
     pub execution_plan: Option<ExecutionPlan>,
     pub auto_execute: bool,
+    pub adaptive_assessment: AdaptiveDecisionAssessment,
     pub reasoning: DecisionReasoning,
 }
 
@@ -193,6 +195,16 @@ pub enum RiskLevel {
     Medium,
     High,
     VeryHigh,
+}
+
+fn risk_assessment_impact(risk_tolerance: &RiskLevel) -> f64 {
+    match risk_tolerance {
+        RiskLevel::VeryLow => 5.0,
+        RiskLevel::Low => 4.0,
+        RiskLevel::Medium => 3.0,
+        RiskLevel::High => 2.0,
+        RiskLevel::VeryHigh => 1.0,
+    }
 }
 
 impl RiskLevel {
@@ -371,8 +383,11 @@ impl DecisionEngine {
             &questioning_result,
         );
         
-        // 6. Determine if auto-execution is appropriate
-        let auto_execute = self.should_auto_execute(final_confidence, &risk_assessment);
+        // 6. Combine confidence with evidence, expected value, reversibility, and action class.
+        let adaptive_assessment = self.assess_adaptive_decision(&decision, &best_option, final_confidence)?;
+        let auto_execute = self.should_auto_execute(final_confidence, &risk_assessment)
+            && adaptive_assessment.expected_value > 0.0
+            && !adaptive_assessment.requires_approval;
         
         // 7. Create execution plan if appropriate
         let execution_plan = if auto_execute {
@@ -391,6 +406,7 @@ impl DecisionEngine {
             risk_assessment,
             execution_plan,
             auto_execute,
+            adaptive_assessment,
             reasoning,
         };
         
@@ -398,6 +414,56 @@ impl DecisionEngine {
         self.decision_history.insert(decision.id.clone(), result.clone());
         
         Ok(result)
+    }
+
+    fn assess_adaptive_decision(
+        &self,
+        decision: &Decision,
+        option: &DecisionOption,
+        confidence: f64,
+    ) -> Result<AdaptiveDecisionAssessment> {
+        let evidence_reliability = decision.context.historical_data.success_rate.clamp(0.0, 1.0);
+        let action_class = match decision.decision_type {
+            DecisionType::Technical | DecisionType::Operational | DecisionType::Tactical => {
+                ActionClass::ReversibleExperiment
+            }
+            DecisionType::Ethical => ActionClass::SensitiveChange,
+            DecisionType::Strategic | DecisionType::Business => ActionClass::NormalChange,
+        };
+        let benefit = option.expected_outcomes.iter().map(|outcome| {
+            (match outcome.impact {
+                ImpactLevel::Critical => 1.0,
+                ImpactLevel::High => 0.8,
+                ImpactLevel::Medium => 0.6,
+                ImpactLevel::Low => 0.4,
+                ImpactLevel::Negligible => 0.2,
+            }) * outcome.probability
+        }).sum::<f64>();
+
+        adaptive_decision::assess(AdaptiveDecisionInput {
+            description: option.description.clone(),
+            success_probability: option.estimated_probability.clamp(0.0, 1.0),
+            benefit,
+            failure_probability: (1.0 - option.estimated_probability).clamp(0.0, 1.0),
+            failure_impact: risk_assessment_impact(&self.risk_tolerance),
+            cost: self.calculate_resource_penalty(&option.resource_requirements),
+            reversibility_minutes: if matches!(action_class, ActionClass::ReversibleExperiment) { Some(30) } else { None },
+            action_class,
+            evidence: vec![
+                EvidenceItem {
+                    source: "decision_context.historical_data".to_string(),
+                    level: EvidenceLevel::Observed,
+                    reliability: evidence_reliability,
+                    relevance: 0.8,
+                },
+                EvidenceItem {
+                    source: "decision_option.estimated_probability".to_string(),
+                    level: EvidenceLevel::Inferred,
+                    reliability: confidence.clamp(0.0, 1.0),
+                    relevance: 0.7,
+                },
+            ],
+        }).map_err(SidecarError::validation)
     }
 
     /// Analyze decision options

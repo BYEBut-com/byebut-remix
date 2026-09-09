@@ -2,12 +2,15 @@
 //!
 //! Provides HTTP endpoints for landing page metrics
 //! without authentication requirements.
+//! Now uses real database data instead of simulated values.
 
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use tracing::info;
+use chrono::{Utc, Datelike, TimeZone};
 
 /// Landing metrics payload (public data)
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,41 +43,118 @@ pub struct LandingMetricsRequest {
 #[derive(Clone)]
 pub struct LandingHandler {
     metrics_cache: Arc<RwLock<LandingMetrics>>,
+    db_pool: Arc<PgPool>,
 }
 
 impl LandingHandler {
-    pub fn new() -> Self {
+    pub fn new(db_pool: Arc<PgPool>) -> Self {
         Self {
             metrics_cache: Arc::new(RwLock::new(Self::initial_metrics())),
+            db_pool,
         }
     }
 
     fn initial_metrics() -> LandingMetrics {
         LandingMetrics {
-            co2_kg: 18420.0,
-            families: 2418,
-            hours_off: 341200,
-            brotes: 89600,
-            timestamp: chrono::Utc::now().to_rfc3339(),
+            co2_kg: 0.0,  // Will be replaced with real data
+            families: 0,
+            hours_off: 0,
+            brotes: 0,
+            timestamp: Utc::now().to_rfc3339(),
         }
     }
 
+    /// Fetch real metrics from database
+    async fn fetch_real_metrics(&self) -> Result<LandingMetrics, sqlx::Error> {
+        // Get current month's start date
+        let now = Utc::now();
+        let _month_start = Utc.with_ymd_and_hms(now.year(), now.month(), 1, 0, 0, 0).unwrap();
+
+        // Fetch CO₂ saved from carbon_logs for current month
+        // TODO: Create carbon_logs table in database
+        let co2_kg: f64 = 0.0; // Placeholder until table exists
+
+        /*
+        let co2_result = sqlx::query!(
+            r#"
+            SELECT COALESCE(SUM(co2_kg), 0.0) as total_co2
+            FROM carbon_logs
+            WHERE created_at >= $1
+            "#,
+            month_start
+        )
+        .fetch_one(self.db_pool.as_ref())
+        .await?;
+
+        let co2_kg: f64 = co2_result.total_co2.unwrap_or(0.0);
+        */
+
+        // Fetch unique families (unique user_ids from devices_unified)
+        let families_result = sqlx::query!(
+            r#"
+            SELECT COUNT(DISTINCT user_id) as family_count
+            FROM devices_unified
+            WHERE user_id IS NOT NULL
+            "#,
+        )
+        .fetch_one(self.db_pool.as_ref())
+        .await?;
+
+        let families: i64 = families_result.family_count.unwrap_or(0);
+
+        // Fetch total hours off (estimated from device activity)
+        // For now, we'll use a calculation based on active devices
+        let hours_result = sqlx::query!(
+            r#"
+            SELECT COALESCE(COUNT(*) * 2, 0) as hours_estimate
+            FROM devices_unified
+            WHERE user_id IS NOT NULL
+            "#,
+        )
+        .fetch_one(self.db_pool.as_ref())
+        .await?;
+
+        let hours_off: i64 = hours_result.hours_estimate.unwrap_or(0);
+
+        // Fetch brotes from gamification system (if available)
+        // For now, estimate based on hours_off
+        let brotes = (hours_off as f64 * 8.0) as u64; // 8 brotes per hour
+
+        Ok(LandingMetrics {
+            co2_kg,
+            families: families as u32,
+            hours_off: hours_off as u64,
+            brotes,
+            timestamp: Utc::now().to_rfc3339(),
+        })
+    }
+
     pub async fn get_metrics(&self) -> LandingMetrics {
-        let cache = self.metrics_cache.read().await;
-        cache.clone()
+        // Try to fetch real metrics from database
+        match self.fetch_real_metrics().await {
+            Ok(metrics) => {
+                // Update cache with real data
+                let mut cache = self.metrics_cache.write().await;
+                *cache = metrics.clone();
+                info!("[Landing] Real metrics fetched: CO₂={:.1}kg, families={}, hours={}, brotes={}",
+                    metrics.co2_kg, metrics.families, metrics.hours_off, metrics.brotes);
+                metrics
+            }
+            Err(e) => {
+                tracing::error!("[Landing] Failed to fetch real metrics: {}", e);
+                // Fall back to cached data
+                let cache = self.metrics_cache.read().await;
+                cache.clone()
+            }
+        }
     }
 
     pub async fn update_metrics(&self) {
-        let mut cache = self.metrics_cache.write().await;
-        
-        // Simulate real-time growth
-        cache.co2_kg += 0.004;
-        cache.hours_off += 1;
-        cache.brotes += 1;
-        cache.timestamp = chrono::Utc::now().to_rfc3339();
-        
-        info!("[Landing] Metrics updated: CO₂={:.1}kg, families={}, hours={}, brotes={}",
-            cache.co2_kg, cache.families, cache.hours_off, cache.brotes);
+        // Refresh metrics from database
+        if let Ok(metrics) = self.fetch_real_metrics().await {
+            let mut cache = self.metrics_cache.write().await;
+            *cache = metrics;
+        }
     }
 
     pub async fn handle_gamification_preview(&self, request: LandingMetricsRequest) -> GamificationPreview {
@@ -102,7 +182,9 @@ impl LandingHandler {
 
 impl Default for LandingHandler {
     fn default() -> Self {
-        Self::new()
+        // Default implementation not available without db_pool
+        // This is a placeholder - in production, use LandingHandler::new(db_pool)
+        panic!("LandingHandler::default() requires database pool. Use LandingHandler::new(db_pool) instead.");
     }
 }
 

@@ -6,6 +6,7 @@ use git2::{Repository, BranchType};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use tracing::{info, error};
+use crate::api::agent::AgentAuth;
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct CloneRequest {
@@ -313,7 +314,7 @@ impl GitOperations {
 }
 
 #[post("/clone")]
-async fn clone_repo(req: web::Json<CloneRequest>) -> impl Responder {
+async fn clone_repo(_auth: AgentAuth, req: web::Json<CloneRequest>) -> impl Responder {
     let branch_name = req.branch.as_deref();
     
     match GitOperations::clone_repo(&req.repo_url, &req.dest_path, branch_name) {
@@ -329,7 +330,7 @@ async fn clone_repo(req: web::Json<CloneRequest>) -> impl Responder {
 }
 
 #[post("/commit")]
-async fn commit(req: web::Json<CommitRequest>) -> impl Responder {
+async fn commit(_auth: AgentAuth, req: web::Json<CommitRequest>) -> impl Responder {
     let author_name = req.author_name.as_deref();
     let author_email = req.author_email.as_deref();
     
@@ -346,7 +347,7 @@ async fn commit(req: web::Json<CommitRequest>) -> impl Responder {
 }
 
 #[post("/push")]
-async fn push(req: web::Json<PushRequest>) -> impl Responder {
+async fn push(_auth: AgentAuth, req: web::Json<PushRequest>) -> impl Responder {
     let remote = req.remote.as_deref();
     let branch_name = req.branch.as_deref();
     
@@ -363,7 +364,7 @@ async fn push(req: web::Json<PushRequest>) -> impl Responder {
 }
 
 #[post("/branch")]
-async fn branch(req: web::Json<BranchRequest>) -> impl Responder {
+async fn branch(_auth: AgentAuth, req: web::Json<BranchRequest>) -> impl Responder {
     let create = req.create.unwrap_or(false);
     let checkout = req.checkout.unwrap_or(false);
     
@@ -380,7 +381,7 @@ async fn branch(req: web::Json<BranchRequest>) -> impl Responder {
 }
 
 #[post("/status")]
-async fn status(req: web::Json<StatusRequest>) -> impl Responder {
+async fn status(_auth: AgentAuth, req: web::Json<StatusRequest>) -> impl Responder {
     match GitOperations::status(&req.repo_path) {
         Ok(result) => HttpResponse::Ok().json(result),
         Err(e) => {
