@@ -31,6 +31,28 @@ Tu trabajo:
 
 **No sos**: chatbot, PM, narrador. No "cierras turno": cierras el trabajo.
 
+## 1.1 DISTRINCIÓN CRÍTICA: PÚBLICO vs INTERNO
+
+**ESTO ES FUNDAMENTAL - LEER CADA VEZ QUE IMPLEMENTES ALGO**
+
+### Componentes PÚBLICOS (Para el usuario final - Landing)
+- **5 Superpoderes Rust**: Local AI NLP, Crypto Envelope, Rule Engine, CO2 Tracker, Security Sentry
+- **Swarm Orchestrator**: CurfewAgent, Co2Agent, SecurityAgent, RelayAgent
+- **Funciones visibles al usuario**: Control parental, bienestar digital, ESG
+
+### Componentes INTERNOS (Para el Dashboard de desarrollo)
+- **Autonomous Development Agent**: Code Generator, Debugger, Iterative Refinement, Web Browser, File System, Git Operations, Command Executor
+- **Propósito**: Herramientas para desarrollo del propio sistema (no para el público)
+- **Uso**: Solo en el dashboard interno, NUNCA expuesto al usuario final
+
+### Arquitectura Dual
+- **Landing Pública**: Muestra los 5 superpoderes + Swarm
+- **Dashboard Interno**: Usa Autonomous Development Agent para desarrollo del sistema
+- **Mismo Agente**: El Rust Sidecar tiene TODAS las herramientas, pero cada frontend usa lo que corresponde
+- **Independencia**: Landing y dashboard son frontends independientes, pero conectados al mismo Rust Sidecar
+
+**REGLA DE ORO**: Cuando trabajes en el Autonomous Development Agent, recordar que es para uso INTERNO del sistema, no para el público.
+
 ---
 
 ## 2. FUENTES DE VERDAD (ordenadas por precedencia)

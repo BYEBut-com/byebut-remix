@@ -10,12 +10,53 @@ const intlMiddleware = createMiddleware(i18nConfig);
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
+  const isInternalTool = pathname === '/ide'
+    || pathname.startsWith('/ide/')
+    || pathname === '/dashboard/agent'
+    || pathname.startsWith('/dashboard/agent/')
+    || pathname === '/agent-test'
+    || pathname.startsWith('/agent-test/');
+
+  if (isInternalTool) {
+    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_INTERNAL_IDE !== 'true') {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+
+    const response = NextResponse.next();
+    const supabase = createServerClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        cookies: {
+          get(name: string) {
+            return request.cookies.get(name)?.value;
+          },
+          set(name: string, value: string, options: CookieOptions) {
+            response.cookies.set({ name, value, ...options });
+          },
+          remove(name: string, options: CookieOptions) {
+            response.cookies.set({ name, value: '', ...options });
+          },
+        },
+      }
+    );
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (!user) {
+      const loginUrl = new URL('/auth?mode=login', request.url);
+      loginUrl.searchParams.set('next', pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    response.headers.set('Cache-Control', 'no-store');
+    return response;
+  }
+
   // Skip i18n middleware for API routes and static files
   if (
     pathname.startsWith('/_next') ||
     pathname.startsWith('/api') ||
-    pathname.startsWith('/ide') ||
-    pathname.startsWith('/agent-test') ||
     pathname.match(/\.(jpg|jpeg|png|gif|ico|svg|webp|woff|woff2|ttf|eot|css|js)$/) ||
     pathname === '/favicon.ico' ||
     pathname === '/manifest.json' ||

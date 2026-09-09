@@ -138,12 +138,13 @@ def load_env_file(env_path: str = None) -> None:
 class DeviceAgent:
     """Main device agent class"""
     
-    def __init__(self, device_name: str, platform: str, backend_url: str, parent_user_id: Optional[str] = None, parent_user_token: Optional[str] = None, storage_mode: str = 'cloud'):
+    def __init__(self, device_name: str, platform: str, backend_url: str, parent_user_id: Optional[str] = None, parent_user_token: Optional[str] = None, enrollment_token: Optional[str] = None, storage_mode: str = 'cloud'):
         self.device_name = device_name
         self.platform = platform
         self.backend_url = backend_url.rstrip('/')
         self.parent_user_id = parent_user_id  # UUID del padre (requerido para registro)
         self.parent_user_token = parent_user_token
+        self.enrollment_token = enrollment_token
         self.device_id: Optional[str] = None
         self.device_token: Optional[str] = None
         self.registration_code: Optional[str] = None
@@ -398,11 +399,43 @@ class DeviceAgent:
 
         url = f"{self.backend_url}/api/v1/devices/register"
 
-        # Fail-fast: parent_user_id is required by the server (NOT NULL in devices_unified)
+        if self.enrollment_token:
+            url = f"{self.backend_url}/api/v1/devices/enrollment/claim"
+            if not self.device_id:
+                self.device_id = f"{self.platform}-{uuid.uuid4().hex}"
+
+            payload = {
+                'enrollment_token': self.enrollment_token,
+                'device_id': self.device_id,
+                'device_name': self.device_name,
+                'agent_version': self.current_version,
+                'os_info': sys_platform.platform(),
+                'metadata': {'public_key': self.public_key_hex},
+            }
+
+            try:
+                response = requests.post(url, json=payload, timeout=10)
+                response.raise_for_status()
+                data = response.json()
+                registered_device = data.get('device') or {}
+                self.device_id = registered_device.get('device_id') or self.device_id
+                self.device_token = data.get('device_token')
+                if not self.device_token:
+                    logger.error("Enrollment response missing device_token")
+                    return False
+                self.enrollment_token = None
+                self.save_state()
+                logger.info("Device claimed successfully through one-time enrollment")
+                return True
+            except requests.exceptions.RequestException as e:
+                logger.error(f"Enrollment claim failed: {e}")
+                return False
+
+        # Fail-fast: a parent JWT is required when no one-time enrollment exists.
         if not self.parent_user_token:
             logger.error(
-                "[DeviceAgent] a parent user JWT is required for registration.\n"
-                "  Set BYEBUT_PARENT_USER_TOKEN in your .env file or pass --parent-user-token <JWT>."
+                "[DeviceAgent] an enrollment token or parent user JWT is required for registration.\n"
+                "  Prefer --enrollment-token for the family installation flow."
             )
             return False
 
@@ -565,8 +598,7 @@ class DeviceAgent:
             if pending_commands:
                 logger.info(f"Received {len(pending_commands)} pending commands from backend")
                 for cmd in pending_commands:
-                    logger.debug(f"Command: {cmd.get('type')} - {cmd.get('payload')}")
-                    # TODO: Process commands (e.g., update settings, trigger actions)
+                    self._execute_pending_command(cmd)
             
             # Check if device is locked
             if data.get('status') == 'locked':
@@ -614,6 +646,88 @@ class DeviceAgent:
                 logger.error(f"Max failed heartbeats reached ({self.max_failed_heartbeats}), auto-blocking network")
                 self.block_network(reason="Fail-closed: Too many failed heartbeats")
             
+            return False
+
+    def _execute_pending_command(self, command: Dict[str, Any]) -> bool:
+        """Execute one backend command and acknowledge the result."""
+        command_id = command.get('id')
+        command_type = command.get('command')
+        params = command.get('params') or {}
+
+        if not command_id or command_type not in {'pause', 'resume', 'set_curfew', 'unlock'}:
+            logger.error("Ignoring invalid device command: %s", command)
+            return False
+
+        try:
+            if command_type == 'pause':
+                success = self.block_network(reason=params.get('reason', 'Parent pause command'))
+                if success:
+                    self.current_enforcement_status = 'paused'
+            elif command_type == 'resume':
+                success = self.unblock_network()
+                if success:
+                    self.current_enforcement_status = 'active'
+            elif command_type == 'unlock':
+                success = self.unblock_network()
+                if success:
+                    self.current_enforcement_status = 'active'
+            else:
+                success = self._apply_curfew_command(params)
+
+            if success:
+                self.save_state()
+            self._acknowledge_command(command_id, success, None if success else 'Local enforcement failed')
+            return success
+        except Exception as error:
+            logger.exception("Command execution failed: %s", command_id)
+            self._acknowledge_command(command_id, False, str(error))
+            return False
+
+    def _apply_curfew_command(self, params: Dict[str, Any]) -> bool:
+        """Apply the curfew payload through the same local rule evaluator."""
+        start = params.get('start') or params.get('curfew_start')
+        end = params.get('end') or params.get('curfew_end')
+        if not isinstance(start, str) or not isinstance(end, str):
+            logger.error("Curfew command requires start and end times")
+            return False
+
+        self.curfew_start = start
+        self.curfew_end = end
+        return True
+
+    def _acknowledge_command(self, command_id: str, success: bool, error: Optional[str]) -> bool:
+        """Send a signed acknowledgement so commands cannot remain falsely pending."""
+        if not self.device_id or not self.device_token or not self.private_key_hex or not ED25519_AVAILABLE:
+            return False
+
+        timestamp = int(time.time() * 1000)
+        nonce = os.urandom(32).hex()
+        status = 'applied' if success else 'failed'
+        error_hash = hashlib.sha256(error.encode()).hexdigest() if error else ''
+        canonical = f"{self.device_id}|{timestamp}|{nonce}|{command_id}|{status}|{error_hash}"
+        signing_key = SigningKey(bytes.fromhex(self.private_key_hex))
+        signature = signing_key.sign(canonical.encode('utf-8')).signature.hex()
+        payload = {
+            'device_id': self.device_id,
+            'timestamp': timestamp,
+            'nonce': nonce,
+            'status': status,
+            'error': error,
+            'applied_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+            'signature': signature,
+        }
+
+        try:
+            response = requests.post(
+                f"{self.backend_url}/api/child-devices/{self.device_id}/commands/{command_id}/ack",
+                json=payload,
+                headers={'Authorization': f'Bearer {self.device_token}'},
+                timeout=10,
+            )
+            response.raise_for_status()
+            return True
+        except requests.exceptions.RequestException as request_error:
+            logger.error("Failed to acknowledge command %s: %s", command_id, request_error)
             return False
     
     def fetch_enforcement_rules(self) -> Optional[Dict[str, Any]]:
@@ -1440,6 +1554,12 @@ def main():
         help='Supabase user JWT required for canonical device registration.'
     )
     parser.add_argument(
+        '--enrollment-token',
+        type=str,
+        default=os.getenv('BYEBUT_ENROLLMENT_TOKEN', None),
+        help='One-time enrollment token generated by the parent dashboard.'
+    )
+    parser.add_argument(
         '--polling-interval',
         type=int,
         default=30,
@@ -1496,6 +1616,7 @@ def main():
         backend_url=args.backend_url,
         parent_user_id=args.parent_user_id,
         parent_user_token=args.parent_user_token,
+        enrollment_token=args.enrollment_token,
         storage_mode=args.storage
     )
     agent.polling_interval = args.polling_interval

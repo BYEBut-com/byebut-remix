@@ -9,6 +9,7 @@
  */
 
 import { useState, useCallback } from 'react';
+import { request } from '@/lib/api';
 
 interface DeviceEnrollmentResult {
   // Estado del wizard
@@ -64,37 +65,24 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
     setDevicePlatform(platform);
     setCurrentStep(1);
     
-    try {
-      const response = await fetch('/api/devices/enrollment/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          parent_id: parentId,
-          platform,
-        }),
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setEnrollmentToken(data.token);
-        setManualCode(data.manual_code);
-        setQrCodeUrl(data.qr_code_url);
-      } else {
-        // Fallback: generar token local
-        const token = `enroll_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-        const manualCode = token.toUpperCase().substring(0, 6);
-        setEnrollmentToken(token);
-        setManualCode(manualCode);
-        setQrCodeUrl(`https://api.qrserver.com/v1/create-qr-code/?data=${token}`);
-      }
-    } catch (err) {
-      // Fallback: generar token local
-      const token = `enroll_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      const manualCode = token.toUpperCase().substring(0, 6);
-      setEnrollmentToken(token);
-      setManualCode(manualCode);
-      setQrCodeUrl(`https://api.qrserver.com/v1/create-qr-code/?data=${token}`);
+    const response = await request<{
+      token: string;
+      manual_code: string;
+      qr_code_url: string;
+      expires_at: string;
+    }>('POST', '/api/devices/enrollment/start', {
+      parent_id: parentId,
+      platform,
+    });
+
+    if (response.error || !response.data) {
+      setCurrentStep(0);
+      throw new Error(response.error || 'No se pudo iniciar la vinculacion del dispositivo.');
     }
+
+    setEnrollmentToken(response.data.token);
+    setManualCode(response.data.manual_code);
+    setQrCodeUrl(response.data.qr_code_url);
   }, [parentId]);
 
   // Paso 2: Generar QR code
@@ -111,71 +99,61 @@ export function useDeviceEnrollment(parentId?: string): DeviceEnrollmentResult {
   const verifyLinking = useCallback(async (code: string): Promise<boolean> => {
     setCurrentStep(3);
     
-    try {
-      const response = await fetch('/api/devices/enrollment/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code,
-          enrollment_token: enrollmentToken,
-        }),
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setDeviceLinked(data.linked);
-        if (data.linked) {
-          setDeviceInfo(data.device_info);
-          setDeviceVerified(true);
-          setCurrentStep(4);
-        }
-        return data.linked;
-      }
-      return false;
-    } catch (err) {
-      console.error('Error verifying linking:', err);
+    const response = await request<{
+      linked: boolean;
+      device_info?: DeviceInfo;
+    }>('POST', '/api/devices/enrollment/verify', {
+      code,
+      enrollment_token: enrollmentToken,
+    });
+
+    if (response.error || !response.data) {
+      console.error('Error verifying linking:', response.error);
       return false;
     }
+
+    setDeviceLinked(response.data.linked);
+    if (response.data.linked) {
+      setDeviceInfo(response.data.device_info || null);
+      setDeviceVerified(true);
+      setCurrentStep(4);
+    }
+    return response.data.linked;
   }, [enrollmentToken]);
 
   // Paso 4: Check device status
   const checkDeviceStatus = useCallback(async (token: string): Promise<DeviceInfo | null> => {
-    try {
-      const response = await fetch(`/api/devices/enrollment/status/${token}`);
-      if (response.ok) {
-        const data = await response.json();
-        setDeviceInfo(data);
-        setDeviceVerified(data.verified);
-        return data;
-      }
-      return null;
-    } catch (err) {
-      console.error('Error checking device status:', err);
+    const response = await request<{
+      status: string;
+      verified: boolean;
+      device_info: DeviceInfo | null;
+    }>('GET', `/api/devices/enrollment/status/${encodeURIComponent(token)}`);
+
+    if (response.error || !response.data) {
+      console.error('Error checking device status:', response.error);
       return null;
     }
+
+    setDeviceInfo(response.data.device_info);
+    setDeviceVerified(response.data.verified);
+    return response.data.device_info;
   }, []);
 
   // Paso 5: Completar enrollment
   const completeEnrollment = useCallback(async () => {
     setCurrentStep(5);
-    
-    try {
-      const response = await fetch('/api/devices/enrollment/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          enrollment_token: enrollmentToken,
-          parent_id: parentId,
-        }),
-      });
-      
-      if (response.ok) {
-        setEnrollmentComplete(true);
-        setCurrentStep(5); // Completed
-      }
-    } catch (err) {
-      console.error('Error completing enrollment:', err);
+    const response = await request<{ success: boolean }>('POST', '/api/devices/enrollment/complete', {
+      enrollment_token: enrollmentToken,
+      parent_id: parentId,
+    });
+
+    if (response.error || !response.data?.success) {
+      console.error('Error completing enrollment:', response.error);
+      return;
     }
+
+    setEnrollmentComplete(true);
+    setCurrentStep(5);
   }, [enrollmentToken, parentId]);
 
   const resetEnrollment = useCallback(() => {

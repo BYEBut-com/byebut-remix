@@ -188,7 +188,6 @@ export function loadRoutes(app: Express) {
   // 8. Misc / Integrations
   apiV1Router.use('/geo-routing', geoRoutingRoutes);
   apiV1Router.use('/ai-ml', aiMLRoutes);
-  apiV1Router.use('/agent', agentRoutes);
   apiV1Router.use('/screen-time', screenTimeRoutes);
   apiV1Router.use('/settings', settingsRoutes);
   apiV1Router.use('/schools', schoolsRoutes);

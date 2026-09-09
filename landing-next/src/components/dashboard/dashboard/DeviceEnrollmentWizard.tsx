@@ -44,6 +44,7 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
   const [selectedPlatform, setSelectedPlatform] = useState<'windows' | 'macos' | 'linux' | null>(null);
   const [manualCodeInput, setManualCodeInput] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [enrollmentError, setEnrollmentError] = useState<string | null>(null);
 
   const platforms = [
     {
@@ -74,7 +75,13 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
 
   const handlePlatformSelect = async (platform: 'windows' | 'macos' | 'linux') => {
     setSelectedPlatform(platform);
-    await startEnrollment(platform);
+    setEnrollmentError(null);
+    try {
+      await startEnrollment(platform);
+    } catch (error) {
+      setEnrollmentError(error instanceof Error ? error.message : 'No se pudo iniciar la vinculacion.');
+      setSelectedPlatform(null);
+    }
   };
 
   const handleDownload = () => {
@@ -102,9 +109,7 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
   };
 
   const handlePWAQROption = async () => {
-    // Simular PWA camera access para QR scanning
-    // En producción, esto usaría html5-qrcode o similar
-    alert('Función PWA QR Scanner en desarrollo - usando código manual por ahora');
+    setEnrollmentError('El escaneo QR desde el navegador todavía no está disponible. Usá el código manual de 6 caracteres.');
   };
 
   const handleComplete = async () => {
@@ -130,6 +135,11 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
       case 0:
         return (
           <div className="space-y-6">
+            {enrollmentError && (
+              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200" role="alert">
+                {enrollmentError}
+              </div>
+            )}
             <div>
               <h3 className="text-xl font-bold mb-2">Selecciona plataforma del dispositivo</h3>
               <p className="text-sm text-gray-400">Elige el sistema operativo del dispositivo del hijo</p>
@@ -248,7 +258,7 @@ export function DeviceEnrollmentWizard({ parentId, onComplete, onCancel }: Devic
                   </div>
                 )}
                 
-                <button
+                  <button
                   onClick={handlePWAQROption}
                   className="w-full bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg py-2 px-4 text-sm font-medium transition-colors flex items-center justify-center gap-2"
                 >

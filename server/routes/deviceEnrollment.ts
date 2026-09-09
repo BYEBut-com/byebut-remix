@@ -1,243 +1,221 @@
 /**
- * ByeBut Backend - Device Enrollment Routes
- * 
- * Endpoints para enrollment de dispositivos con QR code y código manual
- * 
- * Endpoints:
- *   POST   /api/devices/enrollment/start           - Start enrollment process
- *   POST   /api/devices/enrollment/verify          - Verify linking code
- *   GET    /api/devices/enrollment/status/:token    - Check device status
- *   POST   /api/devices/enrollment/complete       - Complete enrollment
+ * Device enrollment for the family MVP.
+ *
+ * The parent creates a short-lived enrollment. The installed agent claims it
+ * with the one-time token and receives a device JWT. The parent's JWT never
+ * needs to be copied to the child's device.
  */
 
+import crypto from 'node:crypto';
 import express, { Request, Response } from 'express';
 import { requireAuth } from '../middleware/auth.js';
-import { asyncHandler, NotFoundError } from '../middleware/errorHandler.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
+import { generateDeviceJWT } from '../lib/device-jwt.js';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
 const router = express.Router();
+const SUPPORTED_PLATFORMS = ['windows', 'macos', 'linux'] as const;
+type EnrollmentPlatform = (typeof SUPPORTED_PLATFORMS)[number];
 
-// All routes require authentication
+function hashSecret(value: string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+function generateManualCode(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function validPlatform(value: unknown): value is EnrollmentPlatform {
+  return typeof value === 'string' && SUPPORTED_PLATFORMS.includes(value as EnrollmentPlatform);
+}
+
+// The agent uses this endpoint. It must not be behind the parent's auth middleware.
+router.post('/claim', asyncHandler(async (req: Request, res: Response) => {
+  const { enrollment_token, device_id, device_name, agent_version, os_info, metadata } = req.body ?? {};
+
+  if (typeof enrollment_token !== 'string' || enrollment_token.length < 32 || typeof device_id !== 'string') {
+    return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'enrollment_token and device_id are required' });
+  }
+
+  const { data: enrollment, error: enrollmentError } = await supabaseAdmin
+    .from('device_enrollments')
+    .select('id, owner_id, platform, status, expires_at')
+    .eq('enrollment_token_hash', hashSecret(enrollment_token))
+    .maybeSingle();
+
+  if (enrollmentError || !enrollment) {
+    return res.status(404).json({ error: 'ENROLLMENT_NOT_FOUND', message: 'Enrollment token is invalid' });
+  }
+  if (enrollment.status !== 'pending' || new Date(enrollment.expires_at) <= new Date()) {
+    return res.status(410).json({ error: 'ENROLLMENT_EXPIRED', message: 'Enrollment token is no longer valid' });
+  }
+
+  const { data: device, error: deviceError } = await supabaseAdmin
+    .from('devices_unified')
+    .insert({
+      device_id,
+      device_type: 'laptop',
+      device_name: typeof device_name === 'string' && device_name.trim() ? device_name.trim() : `laptop-${device_id.slice(0, 8)}`,
+      owner_id: enrollment.owner_id,
+      storage_mode: 'cloud',
+      status: 'offline',
+      metadata: {
+        ...(metadata && typeof metadata === 'object' ? metadata : {}),
+        enrollment_id: enrollment.id,
+      },
+      agent_version: typeof agent_version === 'string' ? agent_version : null,
+      os_info: typeof os_info === 'string' ? os_info : null,
+    })
+    .select('id, device_id, device_type, owner_id')
+    .single();
+
+  if (deviceError || !device) {
+    logger.error('[Enrollment] Device claim failed', { error: deviceError?.message, device_id });
+    return res.status(deviceError?.code === '23505' ? 409 : 500).json({
+      error: deviceError?.code === '23505' ? 'DEVICE_ALREADY_REGISTERED' : 'DEVICE_REGISTRATION_FAILED',
+      message: 'Could not register the device',
+    });
+  }
+
+  const deviceToken = generateDeviceJWT({
+    device_id: device.device_id,
+    user_id: device.owner_id,
+    device_uuid: device.id,
+    device_type: device.device_type,
+  });
+
+  const { error: updateError } = await supabaseAdmin
+    .from('device_enrollments')
+    .update({ status: 'claimed', device_id: device.device_id, claimed_at: new Date().toISOString() })
+    .eq('id', enrollment.id)
+    .eq('status', 'pending');
+
+  if (updateError) {
+    logger.error('[Enrollment] Failed to consume enrollment', { error: updateError.message, enrollmentId: enrollment.id });
+    return res.status(500).json({ error: 'ENROLLMENT_CONSUME_FAILED', message: 'Could not finalize enrollment' });
+  }
+
+  return res.status(201).json({
+    device_token: deviceToken,
+    device: { id: device.id, device_id: device.device_id, device_type: device.device_type },
+  });
+}));
+
 router.use(requireAuth);
 
-/**
- * POST /api/devices/enrollment/start
- * Start enrollment process and generate enrollment token
- */
-router.post(
-  '/start',
-  asyncHandler(async (req: Request, res: Response) => {
-    const user = req.user as any;
-    const { parent_id, platform } = req.body;
-    
-    try {
-      // Generate enrollment token
-      const token = `enroll_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-      
-      // Generate manual code (6 character uppercase)
-      const manualCode = token.toUpperCase().substring(0, 6);
-      
-      // Generate QR code URL (using QR server API)
-      const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${token}&size=300`;
-      
-      // Store enrollment request in database
-      const { data, error } = await supabaseAdmin
-        .from('device_enrollments')
-        .insert({
-          enrollment_token: token,
-          manual_code: manualCode,
-          parent_id: parent_id || user.id,
-          platform,
-          status: 'pending',
-          created_at: new Date().toISOString(),
-          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24 hours
-        })
-        .select()
-        .single();
-      
-      if (error) {
-        throw error;
-      }
-      
-      logger.info(`[Enrollment] Started enrollment for ${platform} - token: ${token}`);
-      
-      return res.json({
-        token,
-        manual_code: manualCode,
-        qr_code_url: qrCodeUrl,
-        expires_at: data.expires_at,
-      });
-    } catch (err) {
-      logger.error('[Enrollment] Error starting enrollment:', err);
-      throw err;
-    }
-  })
-);
+router.post('/start', asyncHandler(async (req: Request, res: Response) => {
+  const { platform } = req.body ?? {};
+  if (!validPlatform(platform)) {
+    return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'platform must be windows, macos, or linux' });
+  }
 
-/**
- * POST /api/devices/enrollment/verify
- * Verify linking code from device
- */
-router.post(
-  '/verify',
-  asyncHandler(async (req: Request, res: Response) => {
-    const { code, enrollment_token } = req.body;
-    
-    try {
-      // Look up enrollment by code or token
-      const { data: enrollment, error } = await supabaseAdmin
-        .from('device_enrollments')
-        .select('*')
-        .or(`manual_code.eq.${code},enrollment_token.eq.${enrollment_token}`)
-        .single();
-      
-      if (error || !enrollment) {
-        return res.json({ linked: false, error: 'Invalid code or token' });
-      }
-      
-      // Check if expired
-      if (new Date(enrollment.expires_at) < new Date()) {
-        return res.json({ linked: false, error: 'Enrollment expired' });
-      }
-      
-      // Update enrollment status to linked
-      const { data: updated, error: updateError } = await supabaseAdmin
-        .from('device_enrollments')
-        .update({
-          status: 'linked',
-          linked_at: new Date().toISOString(),
-        })
-        .eq('id', enrollment.id)
-        .select()
-        .single();
-      
-      if (updateError) {
-        throw updateError;
-      }
-      
-      logger.info(`[Enrollment] Device linked - token: ${enrollment_token}`);
-      
-      return res.json({
-        linked: true,
-        device_info: {
-          id: enrollment.id,
-          platform: enrollment.platform,
-          status: 'pending_verification',
-        },
-      });
-    } catch (err) {
-      logger.error('[Enrollment] Error verifying linking:', err);
-      return res.json({ linked: false, error: 'Verification failed' });
-    }
-  })
-);
+  const enrollmentToken = `enroll_${crypto.randomBytes(32).toString('hex')}`;
+  const manualCode = generateManualCode();
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  const qrPayload = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/enroll?token=${encodeURIComponent(enrollmentToken)}`;
+  const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(qrPayload)}&size=300`;
 
-/**
- * GET /api/devices/enrollment/status/:token
- * Check device enrollment status
- */
-router.get(
-  '/status/:token',
-  asyncHandler(async (req: Request, res: Response) => {
-    const { token } = req.params;
-    
-    try {
-      const { data: enrollment, error } = await supabaseAdmin
-        .from('device_enrollments')
-        .select('*')
-        .eq('enrollment_token', token)
-        .single();
-      
-      if (error || !enrollment) {
-        return res.json({ status: 'not_found' });
-      }
-      
-      // Get device heartbeat if linked
-      let deviceInfo = null;
-      if (enrollment.status === 'linked' || enrollment.status === 'completed') {
-        const { data: device } = await supabaseAdmin
-          .from('child_devices')
-          .select('*')
-          .eq('enrollment_token', token)
-          .single();
-        
-        if (device) {
-          deviceInfo = {
-            id: device.id,
-            platform: device.platform,
-            osVersion: device.os_version || 'unknown',
-            agentVersion: device.agent_version || 'unknown',
-            enrolledAt: device.registered_at,
-            lastHeartbeat: device.last_heartbeat_at,
-            status: device.is_active ? 'active' : 'offline',
-          };
-        }
-      }
-      
-      return res.json({
-        status: enrollment.status,
-        verified: enrollment.status === 'completed',
-        device_info: deviceInfo,
-      });
-    } catch (err) {
-      logger.error('[Enrollment] Error checking status:', err);
-      return res.json({ status: 'error' });
-    }
-  })
-);
+  const { data, error } = await supabaseAdmin
+    .from('device_enrollments')
+    .insert({
+      owner_id: req.user!.id,
+      enrollment_token_hash: hashSecret(enrollmentToken),
+      manual_code_hash: hashSecret(manualCode),
+      platform,
+      status: 'pending',
+      expires_at: expiresAt,
+    })
+    .select('id, expires_at')
+    .single();
 
-/**
- * POST /api/devices/enrollment/complete
- * Complete enrollment process
- */
-router.post(
-  '/complete',
-  asyncHandler(async (req: Request, res: Response) => {
-    const { enrollment_token, parent_id } = req.body;
-    
-    try {
-      // Update enrollment to completed
-      const { data: enrollment, error } = await supabaseAdmin
-        .from('device_enrollments')
-        .update({
-          status: 'completed',
-          completed_at: new Date().toISOString(),
-        })
-        .eq('enrollment_token', enrollment_token)
-        .select()
-        .single();
-      
-      if (error) {
-        throw error;
-      }
-      
-      // Get device info
-      const { data: device } = await supabaseAdmin
-        .from('child_devices')
-        .select('*')
-        .eq('enrollment_token', enrollment_token)
-        .single();
-      
-      logger.info(`[Enrollment] Completed enrollment - token: ${enrollment_token}`);
-      
-      return res.json({
-        success: true,
-        device_info: {
-          id: device?.id,
-          platform: device?.platform,
-          osVersion: device?.os_version,
-          agentVersion: device?.agent_version,
-          enrolledAt: device?.registered_at,
-          lastHeartbeat: device?.last_heartbeat_at,
-          status: device?.is_active ? 'active' : 'offline',
-        },
-      });
-    } catch (err) {
-      logger.error('[Enrollment] Error completing enrollment:', err);
-      throw err;
+  if (error || !data) throw new Error(`Could not create device enrollment: ${error?.message || 'unknown error'}`);
+
+  return res.status(201).json({
+    enrollment_id: data.id,
+    token: enrollmentToken,
+    manual_code: manualCode,
+    qr_code_url: qrCodeUrl,
+    expires_at: data.expires_at,
+  });
+}));
+
+router.post('/verify', asyncHandler(async (req: Request, res: Response) => {
+  const { code, enrollment_token: enrollmentToken } = req.body ?? {};
+  const candidate = typeof code === 'string' && code.length > 0 ? code : enrollmentToken;
+  if (typeof candidate !== 'string') return res.status(400).json({ linked: false, error: 'CODE_REQUIRED' });
+
+  const { data: enrollment, error } = await supabaseAdmin
+    .from('device_enrollments')
+    .select('id, status, expires_at, device_id, platform')
+    .eq('owner_id', req.user!.id)
+    .or(`manual_code_hash.eq.${hashSecret(candidate)},enrollment_token_hash.eq.${hashSecret(candidate)}`)
+    .maybeSingle();
+
+  if (error || !enrollment) return res.status(404).json({ linked: false, error: 'INVALID_CODE' });
+  if (new Date(enrollment.expires_at) <= new Date()) return res.status(410).json({ linked: false, error: 'ENROLLMENT_EXPIRED' });
+
+  return res.status(200).json({
+    linked: enrollment.status === 'claimed' || enrollment.status === 'completed',
+    device_info: enrollment.device_id
+      ? { id: enrollment.device_id, platform: enrollment.platform, status: enrollment.status }
+      : undefined,
+  });
+}));
+
+router.get('/status/:token', asyncHandler(async (req: Request, res: Response) => {
+  const { data: enrollment, error } = await supabaseAdmin
+    .from('device_enrollments')
+    .select('status, device_id, platform')
+    .eq('owner_id', req.user!.id)
+    .eq('enrollment_token_hash', hashSecret(String(req.params.token)))
+    .maybeSingle();
+
+  if (error || !enrollment) return res.status(404).json({ status: 'not_found', verified: false, device_info: null });
+
+  let deviceInfo = null;
+  if (enrollment.device_id) {
+    const { data: device } = await supabaseAdmin
+      .from('devices_unified')
+      .select('device_id, device_type, agent_version, os_info, created_at, last_heartbeat, status')
+      .eq('device_id', enrollment.device_id)
+      .eq('owner_id', req.user!.id)
+      .maybeSingle();
+    if (device) {
+      deviceInfo = {
+        id: device.device_id,
+        platform: device.device_type,
+        osVersion: device.os_info || 'unknown',
+        agentVersion: device.agent_version || 'unknown',
+        enrolledAt: device.created_at,
+        lastHeartbeat: device.last_heartbeat,
+        status: device.status === 'online' ? 'active' : 'offline',
+      };
     }
-  })
-);
+  }
+
+  return res.status(200).json({
+    status: enrollment.status,
+    verified: enrollment.status === 'claimed' || enrollment.status === 'completed',
+    device_info: deviceInfo,
+  });
+}));
+
+router.post('/complete', asyncHandler(async (req: Request, res: Response) => {
+  const { enrollment_token: enrollmentToken } = req.body ?? {};
+  if (typeof enrollmentToken !== 'string') return res.status(400).json({ success: false, error: 'TOKEN_REQUIRED' });
+
+  const { data: enrollment, error } = await supabaseAdmin
+    .from('device_enrollments')
+    .update({ status: 'completed', completed_at: new Date().toISOString() })
+    .eq('owner_id', req.user!.id)
+    .eq('enrollment_token_hash', hashSecret(enrollmentToken))
+    .eq('status', 'claimed')
+    .select('device_id')
+    .maybeSingle();
+
+  if (error || !enrollment) return res.status(404).json({ success: false, error: 'ENROLLMENT_NOT_CLAIMED' });
+  return res.status(200).json({ success: true, device_id: enrollment.device_id });
+}));
 
 export default router;
