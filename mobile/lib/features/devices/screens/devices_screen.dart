@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/api/api_client.dart';
 import '../../../core/services/local_storage_service.dart';
 import '../../../widgets/device_card.dart';
 
@@ -30,14 +31,14 @@ class _DevicesScreenState extends State<DevicesScreen> {
     }
 
     try {
-      // TODO: Fetch devices from API
-      await Future.delayed(const Duration(seconds: 1)); // Simulate API call
-      
-      // For now, use local storage data
-      final devices = LocalStorageService.getDevices();
+      final devices = await ApiClient().getDevices();
+      final normalizedDevices = devices
+          .whereType<Map<String, dynamic>>()
+          .toList();
+      await LocalStorageService.saveDevices(normalizedDevices);
       
       setState(() {
-        _devices = devices;
+        _devices = normalizedDevices;
       });
     } catch (e) {
       print('Error loading devices: $e');
@@ -249,12 +250,9 @@ class _DevicesScreenState extends State<DevicesScreen> {
 
   Future<void> _deleteDevice(Map<String, dynamic> device) async {
     try {
-      // TODO: Delete from API
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      // Remove from local storage
       final deviceId = device['id']?.toString() ?? device['device_id'];
       if (deviceId != null) {
+        await ApiClient().deleteDevice(deviceId);
         await LocalStorageService.deleteDevice(deviceId);
         await _loadDevices(silent: true);
       }
