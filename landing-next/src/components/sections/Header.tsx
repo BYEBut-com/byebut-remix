@@ -74,7 +74,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
         {/* Desktop Nav */}
         <nav className="hidden lg:flex gap-6 items-center flex-1 ml-12" aria-label="Navegación principal">
           {navLinks.map(({ label, href }) => (
-            <a
+            <Link
               key={href}
               href={href}
               style={{
@@ -89,7 +89,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
               }}
             >
               {label}
-            </a>
+            </Link>
           ))}
           
           {isAuthenticated ? (

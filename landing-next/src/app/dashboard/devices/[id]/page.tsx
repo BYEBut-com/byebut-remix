@@ -75,13 +75,14 @@ export default function DeviceDetailPage() {
   const reconnectIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   // Get WebSocket URL from env
-  const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8082';
+  const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8080/ws';
   const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
 
   // Initialize WebSocket connection with JWT token
   const { status, on, off, reconnectAttempts, connect } = useWebSocket({
     url: wsUrl,
     token: session?.access_token,
+    accountId: session?.user?.id,
     autoReconnect: true,
     connectOnMount: true,
     maxReconnectAttempts: 10,

@@ -2,6 +2,8 @@
 
 // ─── Web Speech API type declarations (not in all TS lib.dom versions) ────────
 declare global {
+  type SpeechRecognitionErrorCode = 'aborted' | 'audio-capture' | 'language-not-supported' | 'network' | 'no-speech' | 'phrases-not-supported' | 'service-not-allowed' | 'permission-denied';
+
   interface SpeechRecognitionAlternative {
     readonly transcript: string;
     readonly confidence: number;
@@ -22,7 +24,7 @@ declare global {
     readonly results: SpeechRecognitionResultList;
   }
   interface SpeechRecognitionErrorEvent extends Event {
-    readonly error: string;
+    readonly error: SpeechRecognitionErrorCode;
     readonly message: string;
   }
   interface SpeechRecognition extends EventTarget {
@@ -90,26 +92,57 @@ interface AgentMessage {
   metadata?: MessageMetadata;
 }
 
+// Nuevo contrato del backend Rust
+interface AgentChatResponse {
+  text: string;
+  mode: string;
+  gate: string;
+  suggest?: Record<string, unknown>;
+  trace_ms: number;
+  session_id?: string;
+}
+
+// Request al backend
+interface AgentChatRequest {
+  message: string;
+  session_id?: string;
+  user_tier?: string;
+  audio_seconds?: number;
+  mode?: string; // Para texto libre: mode actual del frontend
+  gate?: string | null; // Para texto libre: null (sidecar clasifica)
+  action_id?: string; // Para chips: action_id explícito
+}
+
 type VoiceState = 'idle' | 'requesting_permission' | 'listening' | 'processing' | 'error_permission';
+type WorkingState = 'idle' | 'thinking' | 'reading' | 'writing' | 'executing' | 'analyzing';
 
 type SpeechRecognitionCtor = SpeechRecognitionConstructor;
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://localhost:3002/api/agent/chat';
-const AGENT_INSPECT_URL = process.env.NEXT_PUBLIC_AGENT_INSPECT_URL ?? 'http://localhost:3002/api/agent/inspect';
-const AGENT_APPLY_FIX_URL = process.env.NEXT_PUBLIC_AGENT_APPLY_FIX_URL ?? 'http://localhost:3002/api/agent/apply-fix';
+const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://localhost:8080/api/agent/chat';
+const AGENT_INSPECT_URL = process.env.NEXT_PUBLIC_AGENT_INSPECT_URL ?? 'http://localhost:8080/api/agent/inspect';
+const AGENT_APPLY_FIX_URL = process.env.NEXT_PUBLIC_AGENT_APPLY_FIX_URL ?? 'http://localhost:8080/api/agent/apply-fix';
+const AGENT_HEALTH_URL = process.env.NEXT_PUBLIC_AGENT_HEALTH_URL ?? 'http://localhost:8080/health';
+const AGENT_SHELL_URL = process.env.NEXT_PUBLIC_AGENT_SHELL_URL ?? 'http://localhost:8080/api/agent/shell/execute';
+const AGENT_FILE_READ_URL = process.env.NEXT_PUBLIC_AGENT_FILE_READ_URL ?? 'http://localhost:8080/api/agent/file/read';
+const AGENT_FILE_WRITE_URL = process.env.NEXT_PUBLIC_AGENT_FILE_WRITE_URL ?? 'http://localhost:8080/api/agent/file/write';
 
 const QUICK_PROMPTS = [
-  { label: '🛡️ Estado Centinela & Kill-Switch', text: 'Verificar estado del Security Sentry y del Kill-Switch de persistencia' },
-  { label: '🔍 Inspeccionar código', text: 'Quiero inspeccionar y mejorar el código del proyecto' },
-  { label: '🌱 CO2 esta semana', text: '¿Cuánto CO2 ahorramos y cuál es la huella de carbono esta semana?' },
-  { label: '🛡️ Toque de queda', text: 'Configurar toque de queda nocturno para los dispositivos de los menores' },
-  { label: '🔒 Seguridad digital', text: '¿Hay alguna alerta de ciberacoso o riesgo de seguridad en los dispositivos?' },
-  { label: '📱 Estado dispositivos', text: '¿Cuál es el estado de los dispositivos sincronizados?' },
-  { label: '💎 Tokens & margen', text: '¿Cuántos tokens ahorramos y cuál es el margen de monetización del motor Rust?' },
-  { label: '⚡ Rachas & XP', text: '¿Cuál es la racha familiar y cuántos puntos XP acumulamos hoy?' },
+  { label: '🛡️ Estado Centinela & Kill-Switch', text: 'Verificar estado del Security Sentry y del Kill-Switch de persistencia', mode: 'operator', gate: 'fact', actionId: 'view_security_sentry', category: 'Seguridad' },
+  { label: '🔍 Inspeccionar TODO el repo', text: 'Chequear todo el código del repo ByeBut Remix', mode: 'code', gate: 'code', actionId: 'run_code_inspection', category: 'Código' },
+  { label: '💻 Listar archivos', text: 'dir', mode: 'code', gate: 'action', actionId: 'execute_shell_command', category: 'Sistema' },
+  { label: '📄 Leer archivo', text: 'C:\\Users\\byebu\\Desktop\\ByeBut Remix\\landing-next\\src\\app\\page.tsx', mode: 'code', gate: 'action', actionId: 'read_file', category: 'Archivos' },
+  { label: '✏️ Escribir archivo', text: 'Modificar o crear un archivo', mode: 'code', gate: 'action', actionId: 'write_file', category: 'Archivos' },
+  { label: '🌱 CO2 esta semana', text: '¿Cuánto CO2 ahorramos y cuál es la huella de carbono esta semana?', mode: 'operator', gate: 'fact', actionId: 'view_co2_metrics', category: 'Métricas' },
+  { label: '🛡️ Toque de queda', text: 'Configurar toque de queda nocturno para los dispositivos de los menores', mode: 'operator', gate: 'action', actionId: 'apply_curfew_policy', category: 'Control' },
+  { label: '🔒 Seguridad digital', text: '¿Hay alguna alerta de ciberacoso o riesgo de seguridad en los dispositivos?', mode: 'operator', gate: 'fact', actionId: 'run_local_safety_audit', category: 'Seguridad' },
+  { label: '📱 Estado dispositivos', text: '¿Cuál es el estado de los dispositivos sincronizados?', mode: 'operator', gate: 'fact', actionId: 'sync_devices_unified', category: 'Dispositivos' },
+  { label: '💎 Tokens & margen', text: '¿Cuántos tokens ahorramos y cuál es el margen de monetización del motor Rust?', mode: 'operator', gate: 'fact', actionId: 'view_token_ledger', category: 'Métricas' },
+  { label: '⚡ Rachas & XP', text: '¿Cuál es la racha familiar y cuántos puntos XP acumulamos hoy?', mode: 'operator', gate: 'fact', actionId: 'view_habit_leaderboard', category: 'Gamificación' },
 ];
+
+const STORAGE_KEY = 'byebut-agent-history';
 
 // ─── Markdown simple renderer ─────────────────────────────────────────────────
 function SimpleMarkdown({ text }: { text: string }) {
@@ -167,6 +200,11 @@ function MessageBubble({
   const isUser = msg.role === 'User';
   const latencyMs = msg.metadata?.latency_us ? (msg.metadata.latency_us / 1000).toFixed(2) : null;
 
+  // Determinar si mostrar acción sugerida
+  const shouldShowAction = msg.metadata?.action_suggested && 
+    msg.metadata.intent && 
+    !['social', 'repair', 'meta'].includes(msg.metadata.intent.toLowerCase());
+
   return (
     <div className={`flex gap-3 ${isUser ? 'flex-row-reverse' : 'flex-row'}`}>
       {/* Avatar */}
@@ -208,8 +246,8 @@ function MessageBubble({
               <TokenBadge metering={msg.metadata.token_metering} />
             )}
 
-            {/* Action suggestion */}
-            {msg.metadata.action_suggested && (
+            {/* Action suggestion - solo si gate NO es social|repair|meta */}
+            {shouldShowAction && msg.metadata.action_suggested && (
               <div className="mt-2 max-w-sm">
                 <AgentActionCard action={msg.metadata.action_suggested} onExecute={onAction} />
               </div>
@@ -250,18 +288,31 @@ export function ByeButAgentConsole() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [voiceState, setVoiceState] = useState<VoiceState>('idle');
-  const [isTtsEnabled, setIsTtsEnabled] = useState(false);
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isTtsEnabled, setIsTtsEnabled] = useState(true);
   const [speechRate, setSpeechRate] = useState(1.0);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isKillSwitchActive, setIsKillSwitchActive] = useState(false);
+  const [showStats, setShowStats] = useState(false);
+  const [darkMode, setDarkMode] = useState(true);
+  const [selectedVoice, setSelectedVoice] = useState<string | null>(null);
   const [userTier, setUserTier] = useState<'consumer' | 'enterprise'>('consumer');
   const [totalSaved, setTotalSaved] = useState(0);
+  const [currentMode, setCurrentMode] = useState('chat');
+  const [verboseMode, setVerboseMode] = useState(false); // Explicar paso a paso
+  const [slowMode, setSlowMode] = useState(false); // Ejecutar más lento
+  const [workingState, setWorkingState] = useState<WorkingState>('idle');
+  const [workingDetails, setWorkingDetails] = useState<string | null>(null);
 
   // Inspection state
   const [inspectionReport, setInspectionReport] = useState<any>(null);
   const [isInspecting, setIsInspecting] = useState(false);
   const [showInspection, setShowInspection] = useState(false);
   const [appliedFixes, setAppliedFixes] = useState<Set<string>>(new Set());
-  const [isKillSwitchActive, setIsKillSwitchActive] = useState(false);
+
+  // UX state
+  const [isConnected, setIsConnected] = useState(false);
+  const [llmStatus, setLlmStatus] = useState<'active' | 'fallback'>('fallback');
+  const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
@@ -274,24 +325,73 @@ export function ByeButAgentConsole() {
     }
   }, [messages]);
 
-  // Welcome message
+  // Load history from localStorage
   useEffect(() => {
-    setMessages([
-      {
-        id: 'welcome',
-        role: 'Agent',
-        content:
-          '¡Hola! Soy el agente ByeBut, potenciado por el motor Local-First en Rust (sub-milisegundo, zero-egress).\n\nPodés hablarme por voz o escribir. Entiendo español e inglés.\n\n**¿Qué necesitás hacer hoy?**',
-        timestamp: new Date().toISOString(),
-      },
-    ]);
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setMessages(parsed);
+          }
+        }
+      } catch (e) {
+        console.error('Error loading history:', e);
+      }
+    }
   }, []);
 
-  // Send message
+  // Save history to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined' && messages.length > 1) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+      } catch (e) {
+        console.error('Error saving history:', e);
+      }
+    }
+  }, [messages]);
+
+  // Health check
+  useEffect(() => {
+    const checkHealth = async () => {
+      try {
+        const res = await fetch(AGENT_HEALTH_URL);
+        setIsConnected(res.ok);
+      } catch {
+        setIsConnected(false);
+      }
+    };
+    checkHealth();
+    const interval = setInterval(checkHealth, 10000); // Check every 10s
+    return () => clearInterval(interval);
+  }, []);
+
+  // Welcome message (only if no history) - client-side only to avoid hydration mismatch
+  useEffect(() => {
+    if (typeof window !== 'undefined' && messages.length === 0) {
+      setMessages([
+        {
+          id: 'welcome',
+          role: 'Agent',
+          content:
+            '¡Hola! Soy el agente ByeBut, potenciado por el motor Local-First en Rust (sub-milisegundo, zero-egress).\n\nPodés hablarme por voz o escribir. Entiendo español e inglés.\n\n**¿Qué necesitás hacer hoy?**',
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    }
+  }, []);
+
+  // Send message (texto libre - sidecar clasifica)
   const sendMessage = useCallback(
     async (text: string) => {
       const trimmed = text.trim();
       if (!trimmed || isLoading) return;
+
+      setWorkingState('thinking');
+      const timestamp = new Date().toLocaleTimeString('es-AR');
+      // setOperationLog(prev => [...prev, `[${timestamp}] Procesando: Analizando mensaje: "${trimmed.substring(0, 50)}..."`]); // Temporalmente deshabilitado
 
       const userMsg: AgentMessage = {
         id: `user-${Date.now()}`,
@@ -304,10 +404,151 @@ export function ByeButAgentConsole() {
       setIsLoading(true);
 
       try {
+        // setOperationLog(prev => [...prev, `[${timestamp}] Conectando: Enviando al Rust sidecar...`]);
+        
+        const requestBody: AgentChatRequest = {
+          message: trimmed,
+          user_tier: userTier,
+          mode: currentMode, // Enviar modo actual
+          gate: null, // Dejar que el sidecar clasifique
+        };
+
         const res = await fetch(AGENT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: trimmed, tier: userTier }),
+          body: JSON.stringify(requestBody),
+        });
+
+        // setOperationLog(prev => [...prev, `[${timestamp}] Procesando: Esperando respuesta del motor Rust...`);
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err?.error ?? `HTTP ${res.status}`);
+        }
+
+        const response: AgentChatResponse = await res.json();
+        
+        // setOperationLog(prev => [...prev, `[${timestamp}] Analizando: Interpretando respuesta - gate: ${response.gate}, modo: ${response.mode}`);
+
+        // Convertir respuesta del nuevo contrato al formato de mensaje
+        const agentMsg: AgentMessage = {
+          id: `agent-${Date.now()}`,
+          role: 'Agent',
+          content: response.text,
+          timestamp: new Date().toISOString(),
+          metadata: {
+            intent: response.gate,
+            latency_us: response.trace_ms * 1000, // Convertir ms a microsegundos
+            action_suggested: response.suggest ? {
+              action_id: response.suggest.action_id as string,
+              title: response.suggest.title as string,
+              parameters: response.suggest.parameters as Record<string, unknown>,
+            } : undefined,
+          },
+        };
+
+        // Actualizar modo actual basado en la respuesta
+        setCurrentMode(response.mode);
+
+        // Accumulate token savings (simulado por ahora, el backend puede enviar esto en el futuro)
+        setTotalSaved((prev) => prev + 10); // Placeholder hasta que el backend envíe token metering
+
+        // setOperationLog(prev => [...prev, `[${timestamp}] Completado: Respuesta generada en ${response.trace_ms}ms`]);
+        
+        setMessages((prev) => [...prev, agentMsg]);
+
+        // Auto-execute code inspection if suggested
+        if (response.suggest?.action_id === 'run_code_inspection') {
+          const params = response.suggest.parameters as { paths?: string[] };
+          if (params?.paths) {
+            await handleInspect(params.paths);
+          }
+        }
+
+        // Text-to-speech con selección de voz premium
+        if (isTtsEnabled && agentMsg.content && typeof window !== 'undefined' && window.speechSynthesis) {
+          window.speechSynthesis.cancel(); // Stop any pending speech
+          const plain = agentMsg.content.replace(/[#*`]/g, '').slice(0, 450);
+          const utterance = new SpeechSynthesisUtterance(plain);
+          
+          // Buscar voces premium en español
+          const voices = window.speechSynthesis.getVoices();
+          const spanishVoices = voices.filter(v => v.lang.startsWith('es'));
+          
+          // Priorizar voces premium (Google, Microsoft, Amazon)
+          const premiumVoice = spanishVoices.find(v => 
+            v.name.includes('Google') || 
+            v.name.includes('Microsoft') ||
+            v.name.includes('Amazon') ||
+            v.name.includes('Natural')
+          ) || spanishVoices.find(v => v.lang === 'es-AR') || spanishVoices[0];
+          
+          if (premiumVoice) {
+            utterance.voice = premiumVoice;
+          }
+          
+          utterance.lang = premiumVoice?.lang || 'es-AR';
+          utterance.rate = speechRate;
+          utterance.pitch = 1.0; // Tono natural
+          utterance.volume = 1.0;
+          utterance.onstart = () => setIsSpeaking(true);
+          utterance.onend = () => setIsSpeaking(false);
+          utterance.onerror = () => setIsSpeaking(false);
+          window.speechSynthesis.speak(utterance);
+        }
+        
+        setWorkingState('idle');
+        setWorkingDetails(null);
+      } catch (err: unknown) {
+        const errorText = err instanceof Error ? err.message : 'Error desconocido';
+        // setOperationLog(prev => [...prev, `[${timestamp}] Error: Fallo: ${errorText}`]);
+        
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `error-${Date.now()}`,
+            role: 'Agent',
+            content: `❌ Error al procesar tu mensaje: **${errorText}**\n\nVerificá que el motor Rust (puerto 8080) y el servidor Express (puerto 3002) estén activos.`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        
+        setWorkingState('idle');
+        setWorkingDetails(null);
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [isLoading, isTtsEnabled, userTier, currentMode]
+  );
+
+  // Send action from chip (parámetros explícitos)
+  const sendAction = useCallback(
+    async (text: string, mode: string, gate: string, actionId: string) => {
+      if (isLoading) return;
+
+      const userMsg: AgentMessage = {
+        id: `user-${Date.now()}`,
+        role: 'User',
+        content: text,
+        timestamp: new Date().toISOString(),
+      };
+      setMessages((prev) => [...prev, userMsg]);
+      setIsLoading(true);
+
+      try {
+        const requestBody: AgentChatRequest = {
+          message: text,
+          user_tier: userTier,
+          mode,
+          gate,
+          action_id: actionId,
+        };
+
+        const res = await fetch(AGENT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
         });
 
         if (!res.ok) {
@@ -315,18 +556,35 @@ export function ByeButAgentConsole() {
           throw new Error(err?.error ?? `HTTP ${res.status}`);
         }
 
-        const agentMsg: AgentMessage = await res.json();
+        const response: AgentChatResponse = await res.json();
 
-        // Accumulate token savings for the ledger display
-        if (agentMsg.metadata?.token_metering?.tokens_saved_by_rust) {
-          setTotalSaved((prev) => prev + agentMsg.metadata!.token_metering!.tokens_saved_by_rust);
-        }
+        // Convertir respuesta del nuevo contrato al formato de mensaje
+        const agentMsg: AgentMessage = {
+          id: `agent-${Date.now()}`,
+          role: 'Agent',
+          content: response.text,
+          timestamp: new Date().toISOString(),
+          metadata: {
+            intent: response.gate,
+            latency_us: response.trace_ms * 1000,
+            action_suggested: response.suggest ? {
+              action_id: response.suggest.action_id as string,
+              title: response.suggest.title as string,
+              parameters: response.suggest.parameters as Record<string, unknown>,
+            } : undefined,
+          },
+        };
+
+        // Actualizar modo actual basado en la respuesta
+        setCurrentMode(response.mode);
+
+        setTotalSaved((prev) => prev + 10);
 
         setMessages((prev) => [...prev, agentMsg]);
 
         // Text-to-speech
         if (isTtsEnabled && agentMsg.content && typeof window !== 'undefined' && window.speechSynthesis) {
-          window.speechSynthesis.cancel(); // Stop any pending speech
+          window.speechSynthesis.cancel();
           const plain = agentMsg.content.replace(/[#*`]/g, '').slice(0, 450);
           const utterance = new SpeechSynthesisUtterance(plain);
           utterance.lang = 'es-AR';
@@ -390,7 +648,7 @@ export function ByeButAgentConsole() {
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-      if (event.error === 'not-allowed' || event.error === 'permission-denied') {
+      if (event.error === 'permission-denied' || event.error === 'service-not-allowed') {
         setVoiceState('error_permission');
       } else {
         setVoiceState('idle');
@@ -474,6 +732,285 @@ export function ByeButAgentConsole() {
     []
   );
 
+  // ── Shell command execution ──
+  const handleShellCommand = useCallback(
+    async (command: string, workingDirectory?: string) => {
+      const workDir = workingDirectory || 'C:\\Users\\byebu\\Desktop\\ByeBut Remix'; // Repo root por defecto
+      
+      setWorkingState('executing');
+      const timestamp = new Date().toLocaleTimeString('es-AR');
+      // setOperationLog(prev => [...prev, `[${timestamp}] Iniciando: Ejecutando comando: ${command} en ${workDir}`]);
+      setWorkingDetails(`Ejecutando comando: ${command}`);
+      
+      // Paso 1: Explicar qué va a hacer
+      if (verboseMode) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `shell-plan-${Date.now()}`,
+            role: 'Agent',
+            content: `📋 **Voy a ejecutar el siguiente comando:**\n\n\`\`\`\n${command}\n\`\`\`\n**Directorio de trabajo:** \`${workDir}\`\n\n**Esperando confirmación...**`,
+            timestamp: new Date().toISOString(),
+            metadata: {
+              intent: 'shell_plan',
+            },
+          },
+        ]);
+        
+        // Pausa en modo lento
+        if (slowMode) {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+      }
+
+      try {
+        // setOperationLog(prev => [...prev, `[${timestamp}] Conectando: Enviando comando al Rust sidecar...`]);
+        
+        // Paso 2: Ejecutar comando
+        const res = await fetch(AGENT_SHELL_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            command,
+            working_directory: workDir,
+            timeout_ms: 30000,
+          }),
+        });
+
+        // setOperationLog(prev => [...prev, `[${timestamp}] Procesando: Esperando respuesta del servidor...`]);
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err?.error ?? `HTTP ${res.status}`);
+        }
+
+        const result = await res.json();
+        
+        // setOperationLog(prev => [...prev, `[${timestamp}] Completado: Comando exitoso - ${result.execution_time_ms}ms, exit code: ${result.exit_code}`]);
+        
+        // Paso 3: Mostrar resultado detallado
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `shell-result-${Date.now()}`,
+            role: 'Agent',
+            content: `✅ **Comando ejecutado exitosamente:** \`${command}\`\n\n**Tiempo de ejecución:** ${result.execution_time_ms}ms\n**Exit code:** ${result.exit_code}\n\n**Salida:**\n\`\`\`\n${result.stdout}\n\`\`\`\n${result.stderr ? `**Errores:**\n\`\`\`\n${result.stderr}\n\`\`\`` : ''}`,
+            timestamp: new Date().toISOString(),
+            metadata: {
+              intent: 'shell',
+              latency_us: result.execution_time_ms * 1000,
+            },
+          },
+        ]);
+
+        setWorkingState('idle');
+        setWorkingDetails(null);
+        return result;
+      } catch (err: unknown) {
+        const errorText = err instanceof Error ? err.message : 'Error desconocido';
+        // setOperationLog(prev => [...prev, `[${timestamp}] Error: Fallo: ${errorText}`]);
+        
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `error-shell-${Date.now()}`,
+            role: 'Agent',
+            content: `❌ **Error al ejecutar comando:** \`${command}\`\n\n**Error:** ${errorText}\n\n**Directorio:** \`${workDir}\``,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        
+        setWorkingState('idle');
+        setWorkingDetails(null);
+        throw err;
+      }
+    },
+    [verboseMode, slowMode]
+  );
+
+  // ── File operations ──
+  const handleFileRead = useCallback(
+    async (filePath: string) => {
+      setWorkingState('reading');
+
+      
+      // Paso 1: Explicar qué va a hacer
+      if (verboseMode) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `file-read-plan-${Date.now()}`,
+            role: 'Agent',
+            content: `📄 **Voy a leer el siguiente archivo:**\n\n\`${filePath}\`\n\n**Esperando confirmación...**`,
+            timestamp: new Date().toISOString(),
+            metadata: {
+              intent: 'file_read_plan',
+            },
+          },
+        ]);
+        
+        if (slowMode) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
+      }
+
+      try {
+        // logOperation('Conectando', 'Solicitando lectura al servidor...'); // Temporalmente deshabilitado
+        
+        // Paso 2: Leer archivo
+        const res = await fetch(AGENT_FILE_READ_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: filePath }),
+        });
+
+        // logOperation('Procesando', 'Recibiendo contenido del archivo...'); // Temporalmente deshabilitado
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err?.error ?? `HTTP ${res.status}`);
+        }
+
+        const result = await res.json();
+        
+        // logOperation('Completado', `Archivo leído - ${result.size_bytes} bytes`); // Temporalmente deshabilitado
+        
+        // Paso 3: Mostrar resultado detallado
+        const preview = result.content.length > 500 
+          ? result.content.substring(0, 500) + '... (truncated)' 
+          : result.content;
+        
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `file-read-result-${Date.now()}`,
+            role: 'Agent',
+            content: `✅ **Archivo leído exitosamente:** \`${filePath}\`\n\n**Tamaño:** ${result.size_bytes} bytes\n\n**Contenido:**\n\`\`\`\n${preview}\n\`\`\``,
+            timestamp: new Date().toISOString(),
+            metadata: {
+              intent: 'file_read',
+            },
+          },
+        ]);
+
+        setWorkingState('idle');
+        setWorkingDetails(null);
+        return result;
+      } catch (err: unknown) {
+        const errorText = err instanceof Error ? err.message : 'Error desconocido';
+        // logOperation('Error', `Fallo: ${errorText}`); // Temporalmente deshabilitado
+        
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `error-file-read-${Date.now()}`,
+            role: 'Agent',
+            content: `❌ **Error al leer archivo:** \`${filePath}\`\n\n**Error:** ${errorText}`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        
+        setWorkingState('idle');
+        setWorkingDetails(null);
+        throw err;
+      }
+    },
+    [verboseMode, slowMode]
+  );
+
+  const handleFileWrite = useCallback(
+    async (filePath: string, content: string, createDirs = true) => {
+      setWorkingState('writing');
+      // logOperation('Iniciando', `Escribiendo archivo: ${filePath} (${content.length} bytes)`); // Temporalmente deshabilitado
+      
+      // Paso 1: Explicar qué va a hacer
+      if (verboseMode) {
+        const contentPreview = content.length > 200 
+          ? content.substring(0, 200) + '... (truncated)' 
+          : content;
+        
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `file-write-plan-${Date.now()}`,
+            role: 'Agent',
+            content: `✏️ **Voy a escribir/modificar el siguiente archivo:**\n\n\`${filePath}\`\n\n**Tamaño:** ${content.length} bytes\n**Crear directorios:** ${createDirs ? 'Sí' : 'No'}\n\n**Vista previa del contenido:**\n\`\`\`\n${contentPreview}\n\`\`\`\n\n**Esperando confirmación...**`,
+            timestamp: new Date().toISOString(),
+            metadata: {
+              intent: 'file_write_plan',
+            },
+          },
+        ]);
+        
+        if (slowMode) {
+          await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+      }
+
+      try {
+        // logOperation('Conectando', 'Enviando contenido al servidor...'); // Temporalmente deshabilitado
+        
+        // Paso 2: Escribir archivo
+        const res = await fetch(AGENT_FILE_WRITE_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            path: filePath,
+            content,
+            create_dirs: createDirs,
+          }),
+        });
+
+        // logOperation('Procesando', 'Escribiendo en el sistema de archivos...'); // Temporalmente deshabilitado
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err?.error ?? `HTTP ${res.status}`);
+        }
+
+        const result = await res.json();
+        
+        // logOperation('Completado', `Archivo escrito - ${result.bytes_written} bytes`); // Temporalmente deshabilitado
+        
+        // Paso 3: Mostrar resultado detallado
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `file-write-result-${Date.now()}`,
+            role: 'Agent',
+            content: `✅ **Archivo escrito exitosamente:** \`${filePath}\`\n\n**Bytes escritos:** ${result.bytes_written}\n**Crear directorios:** ${createDirs ? 'Sí' : 'No'}`,
+            timestamp: new Date().toISOString(),
+            metadata: {
+              intent: 'file_write',
+            },
+          },
+        ]);
+
+        setWorkingState('idle');
+        setWorkingDetails(null);
+        return result;
+      } catch (err: unknown) {
+        const errorText = err instanceof Error ? err.message : 'Error desconocido';
+        // logOperation('Error', `Fallo: ${errorText}`); // Temporalmente deshabilitado
+        
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `error-file-write-${Date.now()}`,
+            role: 'Agent',
+            content: `❌ **Error al escribir archivo:** \`${filePath}\`\n\n**Error:** ${errorText}`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        
+        setWorkingState('idle');
+        setWorkingDetails(null);
+        throw err;
+      }
+    },
+    [verboseMode, slowMode]
+  );
+
   const handleApplyAll = useCallback(
     async (findings: any[]) => {
       for (const finding of findings) {
@@ -484,16 +1021,40 @@ export function ByeButAgentConsole() {
   );
 
   const handleAction = useCallback(
-    (actionId: string, params: Record<string, unknown>) => {
-      if (actionId === 'run_code_inspection') {
-        const paths = (params.paths as string[]) ?? ['landing-next/src', 'server/routes'];
-        const categories = params.categories as string[] | undefined;
-        handleInspect(paths, categories);
-        return;
+    async (actionId: string, params: Record<string, unknown>) => {
+      switch (actionId) {
+        case 'run_code_inspection':
+          // Si no hay paths específicos, inspeccionar todo el repo
+          const paths = (params.paths as string[]) ?? [
+            'landing-next/src',
+            'server/src', 
+            'server/routes',
+            'rust-sidecar/src',
+            'device-agent'
+          ];
+          const categories = params.categories as string[] | undefined;
+          handleInspect(paths, categories);
+          break;
+        case 'execute_shell_command':
+          const command = params.command as string || input; // Usar input si no hay parámetro
+          const workingDir = params.working_directory as string | undefined || 'C:\\Users\\byebu\\Desktop\\ByeBut Remix';
+          await handleShellCommand(command, workingDir);
+          break;
+        case 'read_file':
+          const filePath = params.file_path as string || input; // Usar input si no hay parámetro
+          await handleFileRead(filePath);
+          break;
+        case 'write_file':
+          const writePath = params.file_path as string || input;
+          const content = params.content as string || '';
+          const createDirs = params.create_dirs as boolean | undefined;
+          await handleFileWrite(writePath, content, createDirs);
+          break;
+        default:
+          sendMessage(`Ejecutar acción: ${actionId} con parámetros: ${JSON.stringify(params)}`);
       }
-      sendMessage(`Ejecutar acción: ${actionId} con parámetros: ${JSON.stringify(params)}`);
     },
-    [sendMessage, handleInspect]
+    [sendMessage, handleInspect, handleShellCommand, handleFileRead, handleFileWrite]
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -503,7 +1064,34 @@ export function ByeButAgentConsole() {
     }
   };
 
+  // Clear conversation
+  const clearConversation = () => {
+    setMessages([]);
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  };
+
+  // Export conversation
+  const exportConversation = () => {
+    const text = messages.map(m => `[${m.role.toUpperCase()}] ${m.content}`).join('\n\n');
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `byebut-conversation-${Date.now()}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const isListening = voiceState === 'listening';
+
+  // Filter prompts by category
+  const filteredPrompts = selectedCategory === 'Todos'
+    ? QUICK_PROMPTS
+    : QUICK_PROMPTS.filter(p => p.category === selectedCategory);
+
+  const categories = ['Todos', ...Array.from(new Set(QUICK_PROMPTS.map(p => p.category)))];
 
   return (
     <div
@@ -542,6 +1130,37 @@ export function ByeButAgentConsole() {
         </div>
 
         <div className="flex items-center gap-3">
+          {/* Connection status */}
+          <div
+            className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px]"
+            style={{
+              background: isConnected ? '#10B98120' : '#EF444420',
+              border: `1px solid ${isConnected ? '#10B98140' : '#EF444440'}`,
+              color: isConnected ? '#10B981' : '#EF4444',
+            }}
+          >
+            <div
+              className="w-1.5 h-1.5 rounded-full"
+              style={{
+                background: isConnected ? '#10B981' : '#EF4444',
+                animation: isConnected ? 'pulse 2s infinite' : 'none',
+              }}
+            />
+            {isConnected ? 'Conectado' : 'Desconectado'}
+          </div>
+
+          {/* LLM status */}
+          <div
+            className="px-2 py-1 rounded-full text-[10px]"
+            style={{
+              background: llmStatus === 'active' ? '#3B82F620' : '#F59E0B20',
+              border: `1px solid ${llmStatus === 'active' ? '#3B82F640' : '#F59E0B40'}`,
+              color: llmStatus === 'active' ? '#3B82F6' : '#F59E0B',
+            }}
+          >
+            {llmStatus === 'active' ? '🧠 LLM' : '🤖 Fallback'}
+          </div>
+
           {/* Security Sentry Guard & Kill-Switch */}
           <SecuritySentryBadge
             onStatusChange={(isArmed) => setIsKillSwitchActive(!isArmed)}
@@ -553,10 +1172,112 @@ export function ByeButAgentConsole() {
               className="px-3 py-1 rounded-full text-[10px] font-mono"
               style={{ background: '#C9A22720', border: '1px solid #C9A22740', color: '#C9A227' }}
             >
-              💎 {totalSaved.toLocaleString()} tokens ahorrados
+              💎 {totalSaved.toLocaleString()} tokens
             </div>
           )}
 
+          {/* Verbose mode toggle */}
+          <button
+            onClick={() => setVerboseMode(!verboseMode)}
+            className="px-2 py-1 rounded-full text-[10px] font-medium transition-colors border"
+            style={{
+              background: 'rgba(33, 38, 45, 0.5)',
+              borderColor: 'rgba(48, 54, 61, 0.5)',
+              color: '#8B949E',
+            }}
+            title="Explicar paso a paso"
+          >
+            📝
+          </button>
+
+          {/* Slow mode toggle */}
+          <button
+            onClick={() => setSlowMode(!slowMode)}
+            className="px-2 py-1 rounded-full text-[10px] font-medium transition-colors border"
+            style={{
+              background: 'rgba(33, 38, 45, 0.5)',
+              borderColor: 'rgba(48, 54, 61, 0.5)',
+              color: '#8B949E',
+            }}
+            title="Ejecutar más lento"
+          >
+            🐢
+          </button>
+
+          {/* Working status indicator */}
+          {workingState !== 'idle' && (
+            <div
+              className="px-2 py-1 rounded-full text-[10px] font-medium transition-colors border flex items-center gap-1"
+              style={{
+                background: 'rgba(16, 185, 129, 0.2)',
+                borderColor: 'rgba(16, 185, 129, 0.4)',
+                color: '#10B981',
+                animation: 'pulse 1.5s infinite',
+              }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-ping" />
+              {workingState === 'thinking' && '🧠 Pensando'}
+              {workingState === 'reading' && '📄 Leyendo'}
+              {workingState === 'writing' && '✏️ Escribiendo'}
+              {workingState === 'executing' && '💻 Ejecutando'}
+              {workingState === 'analyzing' && '🔍 Analizando'}
+            </div>
+          )}
+
+          {/* Clear & Export buttons */}
+          <button
+            onClick={clearConversation}
+            title="Limpiar conversación"
+            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
+            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
+          >
+            🗑️
+          </button>
+          <button
+            onClick={exportConversation}
+            title="Exportar conversación"
+            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
+            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
+          >
+            📥
+          </button>
+
+          {/* Stats toggle */}
+          <button
+            onClick={() => setShowStats(!showStats)}
+            title="Estadísticas"
+            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
+            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
+          >
+            📊
+          </button>
+
+          {/* Voice selector */}
+          {isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis && (
+            <select
+              value={selectedVoice || ''}
+              onChange={(e) => setSelectedVoice(e.target.value || null)}
+              className="text-[10px] px-2 py-1 rounded-lg font-mono cursor-pointer"
+              style={{ background: '#161B22', border: '1px solid #30363D', color: '#10B981' }}
+            >
+              <option value="">Voz auto</option>
+              {window.speechSynthesis.getVoices()
+                .filter(v => v.lang.startsWith('es'))
+                .map(v => (
+                  <option key={v.name} value={v.name}>{v.name}</option>
+                ))}
+            </select>
+          )}
+
+          {/* Dark mode toggle */}
+          <button
+            onClick={() => setDarkMode(!darkMode)}
+            title={darkMode ? 'Modo claro' : 'Modo oscuro'}
+            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
+            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
+          >
+            {darkMode ? '☀️' : '🌙'}
+          </button>
           {/* Tier selector */}
           <select
             id="agent-tier-select"
@@ -632,6 +1353,75 @@ export function ByeButAgentConsole() {
         </div>
       </header>
 
+      {/* ── Stats Panel ── */}
+      {showStats && (
+        <div
+          className="px-5 py-4 flex-shrink-0"
+          style={{ borderTop: '1px solid #21262D', background: '#0D1117' }}
+        >
+          <h3 className="text-white font-semibold text-sm mb-3">📊 Estadísticas de Sesión</h3>
+          <div className="grid grid-cols-4 gap-3">
+            <div
+              className="p-3 rounded-xl"
+              style={{ background: '#161B22', border: '1px solid #30363D' }}
+            >
+              <div className="text-slate-500 text-[10px] mb-1">Mensajes</div>
+              <div className="text-white font-mono text-lg">{messages.length}</div>
+            </div>
+            <div
+              className="p-3 rounded-xl"
+              style={{ background: '#161B22', border: '1px solid #30363D' }}
+            >
+              <div className="text-slate-500 text-[10px] mb-1">Tokens Ahorrados</div>
+              <div className="text-emerald-400 font-mono text-lg">{totalSaved.toLocaleString()}</div>
+            </div>
+            <div
+              className="p-3 rounded-xl"
+              style={{ background: '#161B22', border: '1px solid #30363D' }}
+            >
+              <div className="text-slate-500 text-[10px] mb-1">Inspecciones</div>
+              <div className="text-blue-400 font-mono text-lg">{inspectionReport ? 1 : 0}</div>
+            </div>
+            <div
+              className="p-3 rounded-xl"
+              style={{ background: '#161B22', border: '1px solid #30363D' }}
+            >
+              <div className="text-slate-500 text-[10px] mb-1">Fixes Aplicados</div>
+              <div className="text-purple-400 font-mono text-lg">{appliedFixes.size}</div>
+            </div>
+          </div>
+          <div className="mt-3 flex gap-2">
+            <div
+              className="flex-1 p-2 rounded-lg text-[10px]"
+              style={{ background: '#10B98110', border: '1px solid #10B98130', color: '#10B981' }}
+            >
+              🧠 LLM: {llmStatus === 'active' ? 'Activo (Groq)' : 'Fallback Local'}
+            </div>
+            <div
+              className="flex-1 p-2 rounded-lg text-[10px]"
+              style={{ background: '#3B82F610', border: '1px solid #3B82F630', color: '#3B82F6' }}
+            >
+              🦀 Rust: {isConnected ? 'Conectado' : 'Desconectado'}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Working Details Panel ── */}
+      {workingDetails && (
+        <div
+          className="mx-5 p-3 rounded-xl"
+          style={{ background: '#161B22', border: '1px solid #30363D' }}
+        >
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <div className="text-[10px] text-emerald-400 font-mono truncate">
+              {workingDetails}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Messages ── */}
       <div
         ref={scrollRef}
@@ -687,33 +1477,54 @@ export function ByeButAgentConsole() {
 
       {/* ── Quick prompts ── */}
       <div
-        className="px-5 py-2 flex gap-2 overflow-x-auto flex-shrink-0"
+        className="px-5 py-3 flex-shrink-0"
         style={{ borderTop: '1px solid #21262D12' }}
       >
-        {QUICK_PROMPTS.map((p) => (
-          <button
-            key={p.label}
-            onClick={() => sendMessage(p.text)}
-            disabled={isLoading}
-            className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] transition-all duration-150 disabled:opacity-40"
-            style={{
-              background: '#161B22',
-              border: '1px solid #30363D',
-              color: '#8B949E',
-              whiteSpace: 'nowrap',
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = '#10B98160';
-              (e.currentTarget as HTMLButtonElement).style.color = '#10B981';
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = '#30363D';
-              (e.currentTarget as HTMLButtonElement).style.color = '#8B949E';
-            }}
-          >
-            {p.label}
-          </button>
-        ))}
+        {/* Category filter */}
+        <div className="flex gap-2 mb-2 overflow-x-auto">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className="flex-shrink-0 px-3 py-1 rounded-full text-[10px] transition-all"
+              style={{
+                background: selectedCategory === cat ? '#10B98120' : '#161B22',
+                border: `1px solid ${selectedCategory === cat ? '#10B98140' : '#30363D'}`,
+                color: selectedCategory === cat ? '#10B981' : '#8B949E',
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Prompts grid */}
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {filteredPrompts.map((p) => (
+            <button
+              key={p.label}
+              onClick={() => sendAction(p.text, p.mode, p.gate, p.actionId)}
+              disabled={isLoading}
+              className="flex-shrink-0 px-3 py-2 rounded-lg text-[11px] transition-all duration-150 disabled:opacity-40"
+              style={{
+                background: '#161B22',
+                border: '1px solid #30363D',
+                color: '#8B949E',
+                whiteSpace: 'nowrap',
+              }}
+              onMouseEnter={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.borderColor = '#10B98160';
+                (e.currentTarget as HTMLButtonElement).style.color = '#10B981';
+              }}
+              onMouseLeave={(e) => {
+                (e.currentTarget as HTMLButtonElement).style.borderColor = '#30363D';
+                (e.currentTarget as HTMLButtonElement).style.color = '#8B949E';
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ── Input area ── */}

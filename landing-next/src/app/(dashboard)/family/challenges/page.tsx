@@ -1,6 +1,6 @@
 'use client';
 
-import type { Metadata } from 'next';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Trophy, Award, Plus, Calendar, TrendingUp, Users, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/Button';
@@ -25,7 +25,6 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { createBrowserClient } from '@supabase/ssr';
@@ -171,7 +170,7 @@ function ChallengeCard({
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-export default function FamilyChallengesPage() {
+function FamilyChallengesPageContent() {
   const searchParams = useSearchParams();
   const accountId = searchParams.get('account_id');
   const { toast } = useToast();
@@ -744,5 +743,13 @@ export default function FamilyChallengesPage() {
         )}
       </Tabs>
     </div>
+  );
+}
+
+export default function FamilyChallengesPage() {
+  return (
+    <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading challenges...</div>}>
+      <FamilyChallengesPageContent />
+    </Suspense>
   );
 }

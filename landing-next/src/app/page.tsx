@@ -23,6 +23,7 @@
 import { Header } from "@/components/sections/Header";
 import { HeroPremium } from "@/components/sections/HeroPremium";
 import { ImpactCounter } from "@/components/sections/ImpactCounter";
+import { GamificationPreview } from "@/components/sections/GamificationPreview";
 import { BenefitsPremium } from "@/components/sections/BenefitsPremium";
 import { SocialProofReal } from "@/components/sections/SocialProofReal";
 import { Sustainability } from "@/components/sections/Sustainability";
@@ -41,6 +42,7 @@ export default function LandingPage() {
       <Header />
       <HeroPremium />
       <ImpactCounter />
+      <GamificationPreview />
       <BenefitsPremium />
       <SocialProofReal />
       <Sustainability />

@@ -12,7 +12,6 @@ import { useAuthStore } from './auth-store';
 export function InitAuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Hidratación desde localStorage
-    const token = localStorage.getItem('auth_token');
     const state = useAuthStore.getState();
 
     // Si no tenemos session pero hay token en localStorage, no hacemos nada

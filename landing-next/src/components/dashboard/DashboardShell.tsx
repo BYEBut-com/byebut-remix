@@ -3,7 +3,6 @@
 import { type ReactNode, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
 import {
   LayoutDashboard,
   Smartphone,
@@ -49,10 +48,31 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
  * Navigation items are filtered by account_type + role via navigation-config.ts.
  */
 export function DashboardShell({ children }: { children: ReactNode }) {
-  const t = useTranslations();
   const pathname = usePathname();
   const router = useRouter();
   const { user, signOut } = useAuth();
+
+  const t = (key: string) => {
+    const map: Record<string, string> = {
+      'header.account': 'Account',
+      'header.signOut': 'Sign Out',
+      'header.notifications': 'Notifications',
+      'navigation.menu': 'Menu',
+      'navigation.dashboard': 'Dashboard',
+      'dashboard.devices': 'Devices',
+      'navigation.carbon': 'Carbon',
+      'navigation.marketplace': 'Marketplace',
+      'dashboard.children': 'Children',
+      'dashboard.challenges': 'Challenges',
+      'dashboard.employees': 'Employees',
+      'dashboard.departments': 'Departments',
+      'dashboard.students': 'Students',
+      'dashboard.classrooms': 'Classrooms',
+      'dashboard.institutions': 'Institutions',
+      'header.settings': 'Settings',
+    };
+    return map[key] ?? key;
+  };
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);

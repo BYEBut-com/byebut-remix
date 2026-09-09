@@ -312,16 +312,26 @@ function RecentActivitySkeleton() {
  */
 export default function DashboardPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {/* Page Header */}
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-        <p className="text-muted-foreground">
-          Welcome to your unified platform dashboard
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+          <p className="text-muted-foreground">
+            Welcome to your unified platform dashboard
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium">
+            Add Widget
+          </button>
+          <button className="px-4 py-2 border border-border rounded-lg text-sm font-medium">
+            Settings
+          </button>
+        </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats Cards - Vertical Layout */}
       <Suspense
         fallback={
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -335,37 +345,65 @@ export default function DashboardPage() {
         <StatsGrid />
       </Suspense>
 
-      {/* Recent Activity */}
-      <Suspense fallback={<RecentActivitySkeleton />}>
-        <RecentActivitySection />
-      </Suspense>
+      {/* Main Content Grid */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        {/* Recent Activity - Takes 2 columns */}
+        <div className="lg:col-span-2">
+          <Suspense fallback={<RecentActivitySkeleton />}>
+            <RecentActivitySection />
+          </Suspense>
+        </div>
 
-      {/* Widget Grid */}
-      <section aria-label="Dashboard widgets">
-        <h2 className="text-lg font-semibold mb-3">Widgets</h2>
-        <WidgetGrid
-          initialWidgets={[
-            {
-              id: 'device-status-1',
-              type: 'device_status',
-              enabled: true,
-              position: 0,
-            },
-            {
-              id: 'screen-time-1',
-              type: 'screen_time',
-              enabled: true,
-              position: 1,
-            },
-            {
-              id: 'carbon-1',
-              type: 'carbon_footprint',
-              enabled: true,
-              position: 2,
-            },
-          ]}
-        />
-      </section>
+        {/* Quick Actions - Takes 1 column */}
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Quick Actions</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors text-left">
+                <Smartphone className="h-5 w-5 text-primary" />
+                <span className="font-medium">Add Device</span>
+              </button>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors text-left">
+                <Leaf className="h-5 w-5 text-green-500" />
+                <span className="font-medium">View Carbon Report</span>
+              </button>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors text-left">
+                <Award className="h-5 w-5 text-yellow-500" />
+                <span className="font-medium">Eco Points Store</span>
+              </button>
+            </CardContent>
+          </Card>
+
+          {/* Widget Grid - Compact */}
+          <section aria-label="Dashboard widgets">
+            <h2 className="text-lg font-semibold mb-3">Widgets</h2>
+            <WidgetGrid
+              initialWidgets={[
+                {
+                  id: 'device-status-1',
+                  type: 'device_status',
+                  enabled: true,
+                  position: 0,
+                },
+                {
+                  id: 'screen-time-1',
+                  type: 'screen_time',
+                  enabled: true,
+                  position: 1,
+                },
+                {
+                  id: 'carbon-1',
+                  type: 'carbon_footprint',
+                  enabled: true,
+                  position: 2,
+                },
+              ]}
+            />
+          </section>
+        </div>
+      </div>
     </div>
   );
 }

@@ -29,14 +29,12 @@ export function StorageModeSelector({ userId }: StorageModeSelectorProps) {
     getModeRecommendation,
   } = useStorageModeSelector(userId);
 
-  const [selectedMode, setSelectedMode] = useState<'local' | 'cloud' | 'hybrid' | null>(null);
   const [showDetails, setShowDetails] = useState(false);
   const [showMigration, setShowMigration] = useState(false);
 
   const recommendation = getModeRecommendation();
 
   const handleModeChange = async (mode: 'local' | 'cloud' | 'hybrid') => {
-    setSelectedMode(mode);
     await setStorageMode(mode);
   };
 

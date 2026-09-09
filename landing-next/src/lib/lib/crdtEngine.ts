@@ -88,7 +88,7 @@ interface LWWMap<K, V> {
   [key: string]: LWWRegister<{ key: K; value: V }>;
 }
 
-interface LWWSet<T> extends Map<T, LWWRegister<boolean>> {}
+type LWWSet<T> = Map<T, LWWRegister<boolean>>
 
 // ==========================================
 // MOTOR CRDT PRINCIPAL

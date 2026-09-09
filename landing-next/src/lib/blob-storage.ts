@@ -1,4 +1,4 @@
-import { put, del, list, copy } from '@vercel/blob';
+import { put, del, list } from '@vercel/blob';
 
 export interface BlobUploadOptions {
   filename: string;

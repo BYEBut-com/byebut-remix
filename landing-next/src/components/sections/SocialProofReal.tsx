@@ -6,9 +6,9 @@
  * P1 Goal: Confianza + conversión +70%
  */
 
-import { Star, Shield, Award, Users } from 'lucide-react';
+import { Star, Shield, Users } from 'lucide-react';
 import { SPACING } from '@/lib/design-constants';
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 
 // Trust signals
 const trustSignals = [
@@ -95,25 +95,7 @@ const testimonials = {
 
 export function SocialProofReal({ segment = 'families' }: { segment?: keyof typeof testimonials }) {
   const data = testimonials[segment];
-  const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (sectionRef.current) {
-      observer.observe(sectionRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
 
   return (
     <section ref={sectionRef} className={`${SPACING.section} bg-[#F7F8F7]`}>
@@ -160,7 +142,7 @@ export function SocialProofReal({ segment = 'families' }: { segment?: keyof type
               </div>
               
               {/* Testimonial Text */}
-              <p className="text-[#4B7280] mb-6 italic leading-relaxed group-hover:text-[#0D1117] transition-colors">
+              <p className="text-[#4B5563] mb-6 italic leading-relaxed group-hover:text-[#0D1117] transition-colors">
                 "{t.content}"
               </p>
               

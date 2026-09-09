@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Plus, Minus } from "lucide-react";
 
 type FAQItem = {
@@ -126,12 +127,12 @@ export function FAQ() {
                           <p key={idx} className="mb-2 last:mb-0">{line}</p>
                         ))}
                         {i === 0 && (
-                          <a
+                          <Link
                             href="/onboarding?step=2"
                             className="inline-block mt-3 text-[#1A5F1A] font-medium hover:underline"
                           >
                             Descargar para Windows →
-                          </a>
+                          </Link>
                         )}
                       </>
                     ) : (
@@ -148,12 +149,12 @@ export function FAQ() {
         <div className="mt-10 text-center">
           <p className="text-sm text-[#6B7280]">
             ¿Tenés otra pregunta?{' '}
-            <a
+            <Link
               href="/contact"
               className="text-[#1A5F1A] font-medium hover:underline"
             >
               Escribinos
-            </a>
+            </Link>
             {' '}y te respondemos en menos de 24 horas.
           </p>
         </div>

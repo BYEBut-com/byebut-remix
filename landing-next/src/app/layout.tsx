@@ -10,8 +10,10 @@ import { ReactQueryProvider } from "@/lib/react-query-provider";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Web3ConditionalProvider } from "@/components/web3/Web3ConditionalProvider";
+import { AuthProvider } from "@/contexts/AuthContext";
 import { InitAuthProvider } from "@/contexts/InitAuthProvider";
 import { ServiceWorkerRegistration } from "@/components/ServiceWorkerRegistration";
+import { I18nProvider } from "@/components/I18nProvider";
 
 // Optimizar fonts con next/font
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -49,21 +51,25 @@ export default function RootLayout({
         <meta name="keywords" content="control parental, bienestar digital, productividad empresarial, escuelas digitales" />
       </head>
       <body>
-        <InitAuthProvider>
+        <I18nProvider>
           <ThemeProvider>
             <ErrorBoundary>
-            <ReactQueryProvider>
+              <ReactQueryProvider>
                 <Web3ConditionalProvider>
-                  <Analytics />
-                  <SpeedInsights />
-                  <VercelAnalytics />
-                  <ServiceWorkerRegistration />
-                  {children}
+                  <AuthProvider>
+                    <InitAuthProvider>
+                      <Analytics />
+                      <SpeedInsights />
+                      <VercelAnalytics />
+                      <ServiceWorkerRegistration />
+                      {children}
+                    </InitAuthProvider>
+                  </AuthProvider>
                 </Web3ConditionalProvider>
               </ReactQueryProvider>
             </ErrorBoundary>
           </ThemeProvider>
-        </InitAuthProvider>
+        </I18nProvider>
       </body>
     </html>
   );

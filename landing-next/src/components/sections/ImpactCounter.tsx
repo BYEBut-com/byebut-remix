@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 
-// Baseline que crece cada segundo mientras la página está abierta
-// Simula datos reales del sistema con drift realista
+// Baseline de fallback (usado solo si WebSocket falla)
 const BASE = {
   co2Kg: 18_420,      // kg CO₂ evitado total este mes
   families: 2_418,    // familias activas
@@ -11,7 +11,7 @@ const BASE = {
   brotes: 89_600,     // Brotes generados por menores
 };
 
-// Tasas de crecimiento por segundo (simulan actividad real)
+// Tasas de crecimiento por segundo (fallback simulado)
 const RATE_PER_SECOND = {
   co2Kg: 0.004,     // ~345 g/min — 4 familias activas en paralelo
   families: 0,       // no cambia en tiempo real
@@ -82,41 +82,67 @@ function Counter({
 }
 
 export function ImpactCounter() {
+  const { metrics, isRealTime, connectionError } = useLandingMetrics();
+
+  // Usar datos reales del WebSocket si están disponibles, sino fallback
+  const co2Kg = metrics?.co2_kg ?? BASE.co2Kg;
+  const families = metrics?.families ?? BASE.families;
+  const hoursOff = metrics?.hours_off ?? BASE.hoursOff;
+  const brotes = metrics?.brotes ?? BASE.brotes;
+
+  // Calcular progreso hacia meta mensual (20.000 kg CO₂)
+  const progressPercentage = Math.min((co2Kg / 20000) * 100, 100);
+
   return (
     <section className="bg-[#0D1117] border-t border-white/5 border-b border-white/5">
       <div className="max-w-5xl mx-auto px-5 py-10 sm:py-12">
 
-        {/* Eyebrow */}
-        <p className="text-center text-xs text-white/30 uppercase tracking-widest mb-8 font-medium">
-          Impacto en tiempo real — actualizado segundo a segundo
-        </p>
+        {/* Eyebrow con indicador de datos reales */}
+        <div className="flex flex-col items-center gap-2 mb-8">
+          <p className="text-xs text-white/30 uppercase tracking-widest font-medium">
+            Impacto en tiempo real — actualizado segundo a segundo
+          </p>
+          {isRealTime && (
+            <div className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full animate-pulse" />
+              <span className="text-[10px] text-[#10B981] font-medium">
+                Datos en vivo desde el servidor
+              </span>
+            </div>
+          )}
+          {connectionError && (
+            <p className="text-[10px] text-orange-400/70">
+              {connectionError}
+            </p>
+          )}
+        </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-6">
           <Counter
-            base={BASE.co2Kg}
-            rate={RATE_PER_SECOND.co2Kg}
+            base={co2Kg}
+            rate={isRealTime ? 0 : RATE_PER_SECOND.co2Kg}
             label="kg de CO₂ evitados este mes"
             unit="kg"
             color="text-[#10B981]"
             decimals={1}
           />
           <Counter
-            base={BASE.families}
-            rate={RATE_PER_SECOND.families}
+            base={families}
+            rate={0}
             label="familias conectadas"
             unit=""
             color="text-white"
           />
           <Counter
-            base={BASE.hoursOff}
-            rate={RATE_PER_SECOND.hoursOff}
+            base={hoursOff}
+            rate={isRealTime ? 0 : RATE_PER_SECOND.hoursOff}
             label="horas desconectadas"
             unit="h"
             color="text-[#C9A227]"
           />
           <Counter
-            base={BASE.brotes}
-            rate={RATE_PER_SECOND.brotes}
+            base={brotes}
+            rate={isRealTime ? 0 : RATE_PER_SECOND.brotes}
             label="Brotes generados por menores"
             unit=""
             color="text-[#10B981]"
@@ -127,12 +153,12 @@ export function ImpactCounter() {
         <div className="mt-10 max-w-xl mx-auto">
           <div className="flex justify-between text-xs text-white/30 mb-2">
             <span>Meta mensual: 20.000 kg CO₂</span>
-            <span className="text-[#10B981]">92% alcanzado</span>
+            <span className="text-[#10B981]">{progressPercentage.toFixed(0)}% alcanzado</span>
           </div>
           <div className="h-1.5 bg-white/8 rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-[#1A5F1A] to-[#10B981] rounded-full transition-all duration-1000"
-              style={{ width: '92%' }}
+              style={{ width: `${progressPercentage}%` }}
             />
           </div>
         </div>
