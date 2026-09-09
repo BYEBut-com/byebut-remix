@@ -885,6 +885,9 @@ export async function createSubscriptionPlan(
         failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
         pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`
       },
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
       status: 'active',
     };
 
@@ -965,6 +968,9 @@ export async function createFamilySubscription(params: {
         failure: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=failure`,
         pending: `${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard?payment_status=pending`
       },
+      notification_url:
+        process.env.MERCADOPAGO_WEBHOOK_URL ||
+        `${process.env.FRONTEND_URL || 'http://localhost:3000'}/api/mercado-pago/webhook`,
       status: 'active',
     };
 

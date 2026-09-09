@@ -10,11 +10,70 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
+import { type AuthenticatedRequest, extractJWT, authenticateUser } from '../middleware/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const router = express.Router();
+
+// The agent is an internal development surface; every route requires a verified user JWT.
+router.use(extractJWT(), authenticateUser());
+
+router.get('/capabilities', async (req: Request, res: Response) => {
+  try {
+    const result = await rustBridge.proxyAgentRequest(
+      'GET',
+      '/api/agent/capabilities',
+      (req as AuthenticatedRequest).jwt!,
+    );
+    return res.json(result);
+  } catch {
+    return res.status(502).json({ error: 'Agent sidecar unavailable' });
+  }
+});
+
+router.post('/shell/execute', async (req: Request, res: Response) => {
+  try {
+    const result = await rustBridge.proxyAgentRequest(
+      'POST',
+      '/api/agent/shell/execute',
+      (req as AuthenticatedRequest).jwt!,
+      req.body,
+    );
+    return res.json(result);
+  } catch {
+    return res.status(502).json({ error: 'Agent sidecar unavailable' });
+  }
+});
+
+router.post('/file/read', async (req: Request, res: Response) => {
+  try {
+    const result = await rustBridge.proxyAgentRequest(
+      'POST',
+      '/api/agent/file/read',
+      (req as AuthenticatedRequest).jwt!,
+      req.body,
+    );
+    return res.json(result);
+  } catch {
+    return res.status(502).json({ error: 'Agent sidecar unavailable' });
+  }
+});
+
+router.post('/file/write', async (req: Request, res: Response) => {
+  try {
+    const result = await rustBridge.proxyAgentRequest(
+      'POST',
+      '/api/agent/file/write',
+      (req as AuthenticatedRequest).jwt!,
+      req.body,
+    );
+    return res.json(result);
+  } catch {
+    return res.status(502).json({ error: 'Agent sidecar unavailable' });
+  }
+});
 
 // Allowed workspace root — all file operations are sandboxed here
 const WORKSPACE_ROOT = path.resolve(

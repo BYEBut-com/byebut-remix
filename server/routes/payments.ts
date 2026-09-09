@@ -47,7 +47,7 @@ import {
   type WebhookEvent,
 } from '../services/mercadoPago.js';
 import { FAMILY_PRICING, CORPORATE_TIERS, getCorporateTier } from '../config/pricing.js';
-import { optionalAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { webhookRateLimiter } from '../middleware/rateLimiter.js';
 import { validateWebhookSecurity } from '../middleware/webhookSecurity.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
@@ -980,7 +980,7 @@ router.post('/cancel-expired', optionalAuth, async (req: Request, res: Response)
  * POST /api/payments/family-subscription-with-card
  * Create family subscription with card token (CRITICAL for associated plans)
  */
-router.post('/family-subscription-with-card', optionalAuth, async (req: Request, res: Response) => {
+router.post('/family-subscription-with-card', requireAuth, async (req: Request, res: Response) => {
   try {
     const { payerEmail, billingCycle, currency, externalReference, cardTokenId } = req.body;
 
@@ -988,6 +988,13 @@ router.post('/family-subscription-with-card', optionalAuth, async (req: Request,
       return res.status(400).json({ 
         error: 'VALIDATION_ERROR', 
         message: 'payerEmail and cardTokenId are required' 
+      });
+    }
+
+    if (req.user?.email && payerEmail.toLowerCase() !== req.user.email.toLowerCase()) {
+      return res.status(403).json({
+        error: 'PAYER_MISMATCH',
+        message: 'payerEmail must match the authenticated account',
       });
     }
 

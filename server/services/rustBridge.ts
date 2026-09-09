@@ -518,6 +518,39 @@ export class RustSidecarBridge {
     }
   }
 
+  async proxyAgentRequest<T>(
+    method: 'GET' | 'POST',
+    endpoint: string,
+    jwt: string,
+    payload?: unknown,
+  ): Promise<T> {
+    if (!jwt) {
+      throw new Error('Agent proxy request requires an authenticated JWT');
+    }
+
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking agent proxy request');
+    }
+
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const response = await this.client.request<T>({
+        method,
+        url: endpoint,
+        data: payload,
+        headers: { Authorization: `Bearer ${jwt}` },
+      });
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, `Agent proxy request failed: ${endpoint}`);
+    }
+  }
+
   /**
    * Obtiene el estado detallado del sidecar para UI
    * Returns detailed sidecar status for UI display
