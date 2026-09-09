@@ -72,7 +72,7 @@ export function validarPatrón(patrón: string): boolean {
     // Intentar compilar el patrón
     minimatch('test.txt', patrón);
     return true;
-  } catch (error) {
+  } catch {
     return false;
   }
 }
