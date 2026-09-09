@@ -23,9 +23,9 @@ const DEVICE_ICONS: Record<Device['device_type'], React.ElementType> = {
 };
 
 const STATUS_COLOR: Record<Device['status'], string> = {
-  online: 'text-green-500',
-  offline: 'text-muted-foreground',
-  restricted: 'text-amber-500',
+  online: 'text-[#10B981]',
+  offline: 'text-[#6B7280]',
+  restricted: 'text-[#C9A227]',
 };
 
 /**
@@ -97,8 +97,8 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
   if (devices.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[80px] text-center gap-2">
-        <Smartphone className="h-8 w-8 text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">No devices registered yet.</p>
+        <Smartphone className="h-8 w-8 text-[#6B7280]" />
+        <p className="text-sm text-[#6B7280]">No hay dispositivos registrados aún.</p>
       </div>
     );
   }
@@ -107,10 +107,10 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
     <ul className="space-y-2" aria-label="Device list">
       {/* Connection Status Indicator */}
       <li className="flex items-center justify-between text-xs mb-3 px-1 py-1">
-        <span className="text-muted-foreground">Real-time Updates</span>
-        <span className={`flex items-center gap-1 ${isConnected ? 'text-green-500' : 'text-yellow-500'}`}>
+        <span className="text-[#6B7280]">Actualizaciones en tiempo real</span>
+        <span className={`flex items-center gap-1 ${isConnected ? 'text-[#10B981]' : 'text-[#C9A227]'}`}>
           <Circle className="h-2 w-2 fill-current" aria-hidden="true" />
-          {isConnected ? 'Connected' : 'Connecting...'}
+          {isConnected ? 'Conectado' : 'Conectando...'}
         </span>
       </li>
 
@@ -120,20 +120,20 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
         return (
           <li
             key={d.device_id}
-            className="flex items-center gap-3 rounded-md border px-3 py-2"
+            className="flex items-center gap-3 rounded-md border border-[#E2E8F0] px-3 py-2 hover:border-[#1A5F1A]/30 transition-colors"
           >
             <Icon
-              className="h-4 w-4 shrink-0 text-muted-foreground"
+              className="h-4 w-4 shrink-0 text-[#6B7280]"
               aria-hidden="true"
             />
-            <span className="flex-1 text-sm font-medium truncate">
+            <span className="flex-1 text-sm font-medium truncate text-[#0D1117]">
               {d.device_name}
             </span>
             <span
               className={`flex items-center gap-1 text-xs ${STATUS_COLOR[d.status]}`}
             >
               <Circle className="h-2 w-2 fill-current" aria-hidden="true" />
-              {d.status}
+              {d.status === 'online' ? 'En línea' : d.status === 'offline' ? 'Desconectado' : 'Restringido'}
             </span>
           </li>
         );

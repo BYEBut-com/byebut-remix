@@ -64,25 +64,28 @@ const FAQS: FAQItem[] = [
 ];
 
 export function FAQ() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const toggle = (i: number) => setOpenIndex(openIndex === i ? null : i);
 
   return (
-    <section id="faq" className="py-20 sm:py-24 bg-[#F7F8F7]">
-      <div className="max-w-3xl mx-auto px-5 sm:px-8">
+    <section id="faq" className="border-t border-[#E5E7EB] bg-white py-12 sm:py-16">
+      <div className="mx-auto max-w-3xl px-5 sm:px-8">
 
         {/* Encabezado */}
-        <div className="mb-12">
-          <p className="text-xs font-semibold text-[#1A5F1A] uppercase tracking-widest mb-3">
+        <div className="mb-8 flex items-end justify-between gap-6">
+          <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-[#1A5F1A]">
             Preguntas frecuentes
           </p>
-          <h2 className="text-3xl sm:text-4xl font-bold text-[#0D1117] leading-tight">
-            Todo lo que querés saber antes de empezar.
+          <h2 className="text-2xl font-bold leading-tight text-[#0D1117] sm:text-3xl">
+            Preguntas frecuentes
           </h2>
+          </div>
+          <Link href="/contact" className="hidden shrink-0 text-sm font-semibold text-[#1A5F1A] hover:underline sm:block">¿Necesitás ayuda?</Link>
         </div>
 
         {/* Acordeón */}
-        <div className="space-y-3">
+        <div className="grid gap-2 md:grid-cols-2">
           {FAQS.map(({ q, a, tag }, i) => {
             const isOpen = openIndex === i;
             const answer = Array.isArray(a) ? a.join(' ') : a;
@@ -98,7 +101,7 @@ export function FAQ() {
                 <button
                   onClick={() => toggle(i)}
                   aria-expanded={isOpen}
-                  className="w-full flex justify-between items-start gap-4 px-6 py-5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A5F1A] rounded-xl"
+                  className="flex w-full cursor-pointer items-start justify-between gap-4 rounded-xl px-5 py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1A5F1A]"
                 >
                   <div className="flex-1 min-w-0">
                     {tag && (
@@ -128,7 +131,7 @@ export function FAQ() {
                         ))}
                         {i === 0 && (
                           <Link
-                            href="/onboarding?step=2"
+                            href="/api/download/agent/windows"
                             className="inline-block mt-3 text-[#1A5F1A] font-medium hover:underline"
                           >
                             Descargar para Windows →
@@ -146,7 +149,7 @@ export function FAQ() {
         </div>
 
         {/* Footer del FAQ */}
-        <div className="mt-10 text-center">
+        <div className="mt-7 text-center">
           <p className="text-sm text-[#6B7280]">
             ¿Tenés otra pregunta?{' '}
             <Link

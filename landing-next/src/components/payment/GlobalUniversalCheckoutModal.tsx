@@ -11,7 +11,6 @@ import {
   ArrowRight, 
   Sparkles, 
   Copy, 
-  CheckCircle2, 
   ExternalLink,
   QrCode,
   Lock,
@@ -24,7 +23,6 @@ interface GlobalCheckoutProps {
   onClose: () => void;
   userEmail?: string;
   defaultPlan?: 'monthly' | 'annual' | 'enterprise';
-  onPaymentSuccess?: (method: string, details: any) => void;
 }
 
 type PaymentTab = 'stripe' | 'pix' | 'solana';
@@ -34,13 +32,11 @@ export default function GlobalUniversalCheckoutModal({
   onClose,
   userEmail = 'usuario@byebut.com',
   defaultPlan = 'annual',
-  onPaymentSuccess,
 }: GlobalCheckoutProps) {
   const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'annual' | 'enterprise'>(defaultPlan);
   const [activeTab, setActiveTab] = useState<PaymentTab>('stripe');
   const [isLoading, setIsLoading] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [paymentSuccess, setPaymentSuccess] = useState(false);
 
   // Data states
   const [solanaData, setSolanaData] = useState<any>(null);
@@ -142,15 +138,6 @@ export default function GlobalUniversalCheckoutModal({
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const handleSimulatePayment = (method: string) => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-      setPaymentSuccess(true);
-      onPaymentSuccess?.(method, { plan: currentPlan });
-    }, 1500);
-  };
-
   if (!isOpen) return null;
 
   return (
@@ -169,26 +156,7 @@ export default function GlobalUniversalCheckoutModal({
           <X className="w-5 h-5" />
         </button>
 
-        {paymentSuccess ? (
-          /* Payment Success View */
-          <div className="py-10 text-center space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="w-16 h-16 rounded-3xl bg-emerald-950/60 border border-[#10B981] text-[#10B981] flex items-center justify-center mx-auto shadow-xl shadow-emerald-950/50">
-              <CheckCircle2 className="w-10 h-10 text-[#10B981]" />
-            </div>
-            <h3 className="text-2xl font-black text-white">¡Suscripción Activada con Éxito!</h3>
-            <p className="text-sm text-slate-300 max-w-md mx-auto">
-              Tu cuenta ha sido actualizada al <strong className="text-[#10B981]">{currentPlan.name}</strong>. Ya tienes acceso a todas las funciones premium y telemetría de carbono.
-            </p>
-            <button
-              onClick={onClose}
-              className="mt-4 px-6 py-3 bg-[#1A5F1A] hover:bg-[#238636] text-white text-sm font-bold rounded-xl transition-all shadow-lg"
-            >
-              Ir al Dashboard
-            </button>
-          </div>
-        ) : (
-          /* Main Checkout Stage */
-          <>
+        <>
             {/* Modal Header */}
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-2">
@@ -337,11 +305,11 @@ export default function GlobalUniversalCheckoutModal({
                   )}
 
                   <button
-                    onClick={() => handleSimulatePayment('Pix')}
-                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    type="button"
+                    disabled
+                    className="w-full cursor-not-allowed rounded-xl bg-slate-700/60 py-2.5 text-xs font-bold text-slate-400"
                   >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirmar Pago Pix</span>
+                    <span>Confirmación automática de Pix pendiente</span>
                   </button>
                 </div>
               )}
@@ -381,11 +349,12 @@ export default function GlobalUniversalCheckoutModal({
                   )}
 
                   <button
-                    onClick={() => handleSimulatePayment('Solana Pay')}
-                    className="w-full py-2.5 bg-gradient-to-r from-purple-600 via-amber-600 to-emerald-600 hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    type="button"
+                    disabled
+                    className="w-full cursor-not-allowed rounded-xl bg-slate-700/60 py-2.5 text-xs font-bold text-slate-400"
                   >
                     <Coins className="w-4 h-4 text-amber-300" />
-                    <span>Pagar con Phantom / Solflare (Solana Pay)</span>
+                    <span>Confirmación de wallet pendiente</span>
                   </button>
                 </div>
               )}
@@ -402,8 +371,7 @@ export default function GlobalUniversalCheckoutModal({
                 <span>Encriptación 256-bit</span>
               </div>
             </div>
-          </>
-        )}
+        </>
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui";
 import { CardPaymentForm } from "@/components/payment/CardPaymentForm";
 import { CreditCard, Settings, History, Check, AlertCircle, Loader2, Crown, Users } from "lucide-react";
 import { paymentsApi } from "@/lib/api";
+import { FAMILY_PRICING } from "@/lib/lib/pricing";
 
 interface SubscriptionManagerProps {
   isOpen?: boolean;
@@ -39,11 +40,11 @@ export default function SubscriptionManager({
   // Pricing configuration
   const pricing = {
     monthly: {
-      family: 9.99,
+      family: FAMILY_PRICING.premium.monthlyUSD,
       enterprise: 29.99,
     },
     annual: {
-      family: 99.99,
+      family: FAMILY_PRICING.premium.annualUSD,
       enterprise: 299.99,
     },
   };
@@ -80,25 +81,16 @@ export default function SubscriptionManager({
 
       const billingCycle = selectedPlan;
 
-      // Call backend to create subscription with card token
-      const response = await fetch('/api/payments/family-subscription-with-card', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          payerEmail: userEmail,
-          billingCycle,
-          currency: 'USD',
-          externalReference: `BB-FAM-${Date.now()}`,
-          cardTokenId: token,
-        }),
+      const response = await paymentsApi.createFamilySubscriptionWithCardToken({
+        payerEmail: userEmail,
+        billingCycle,
+        currency: 'USD',
+        externalReference: `BB-FAM-${Date.now()}`,
+        cardTokenId: token,
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || 'Error al crear suscripción');
+      if (response.error || !response.data?.success) {
+        throw new Error(response.error || 'Error al crear suscripción');
       }
 
       setSuccess(true);

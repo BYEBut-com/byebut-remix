@@ -7,8 +7,8 @@ import { useEffect, useRef, useState } from 'react';
 // Pricing simple y transparente para cada segmento
 const pricing = {
   families: {
-    title: 'Planes para Familias',
-    subtitle: 'Sin sorpresas. El miner incluido genera CO₂ real desde el primer día.',
+    title: 'Planes para empezar',
+    subtitle: 'Sin sorpresas. Empezá gratis y elegí las herramientas que necesitás para sostener tus hábitos.',
     plans: [
       {
         name: 'Free',
@@ -28,62 +28,23 @@ const pricing = {
         planId: 'free',
       },
       {
-        name: 'Básico',
-        price: '$4.99',
+        name: 'Premium',
+        price: '$5.99',
         period: '/mes',
-        description: 'Para familias que empiezan a ordenar las pantallas',
-        badge: null,
-        miner: { name: 'Starter Miner', hashrate: '1 TH/s', yieldDaily: '~0.5 $BYE/día' },
+        description: 'Control familiar completo, sin sorpresas',
+        badge: 'Más popular',
+        miner: null,
         features: [
-          '2 dispositivos',
-          'Starter Miner incluido (1 TH/s)',
+          'Dispositivos ilimitados',
           'Horarios personalizados',
-          'Reportes diarios',
-          'Balance CO₂ en tiempo real',
+          'Reportes de uso',
+          'Pausa y reanudación remota',
+          'Prueba de 14 días',
           'Soporte por email',
         ],
-        cta: 'Probar 30 días gratis',
-        highlighted: false,
-        planId: 'trial-4.99',
-      },
-      {
-        name: 'Premium',
-        price: '$9.99',
-        period: '/mes',
-        description: 'Para familias activas con menores en múltiples dispositivos',
-        badge: 'Más popular',
-        miner: { name: 'Standard Miner', hashrate: '5 TH/s', yieldDaily: '~3 $BYE/día' },
-        features: [
-          '4 dispositivos',
-          'Standard Miner incluido (5 TH/s)',
-          'Asistente IA de hábitos digitales',
-          'Reportes detallados PDF/Excel',
-          'Alertas de uso excesivo',
-          'Programa Champions para menores',
-          'Soporte prioritario',
-        ],
-        cta: 'Probar 30 días gratis',
+        cta: 'Probar 14 días gratis',
         highlighted: true,
-        planId: 'trial-30',
-      },
-      {
-        name: 'Premium Plus',
-        price: '$14.99',
-        period: '/mes',
-        description: 'Para familias grandes o con varios hogares',
-        badge: null,
-        miner: { name: 'Premium Miner', hashrate: '10 TH/s', yieldDaily: '~8 $BYE/día' },
-        features: [
-          '6 dispositivos + múltiples hogares',
-          'Premium Miner incluido (10 TH/s)',
-          'Todo lo de Premium',
-          'Staking de $BYE disponible',
-          'Miners adicionales con descuento',
-          'Soporte 24/7',
-        ],
-        cta: 'Probar 30 días gratis',
-        highlighted: false,
-        planId: 'family-14.99',
+        planId: 'trial-14',
       },
     ],
   },
@@ -237,24 +198,25 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
   }, []);
 
   return (
-    <section ref={sectionRef} className="py-20 bg-gradient-to-b from-[#F3F4F6] to-white">
+    <section id="planes" ref={sectionRef} className="border-t border-[#E5E7EB] bg-[#F7F8F7] py-12 sm:py-16">
       <div className="max-w-6xl mx-auto px-5">
-        <div className="text-center mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold text-[#0D1117] mb-4">
+        <div className="mb-9 text-center">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[.18em] text-[#1A5F1A]">Elegí tu punto de partida</p>
+          <h2 className="mb-3 text-3xl font-bold text-[#0D1117] md:text-4xl">
             {data.title}
           </h2>
-          <p className="text-xl text-[#4B5563] max-w-2xl mx-auto">
+          <p className="mx-auto max-w-2xl text-base text-[#4B5563]">
             {data.subtitle}
           </p>
         </div>
 
-        <div className={`grid grid-cols-1 sm:grid-cols-2 ${segment === 'families' ? 'xl:grid-cols-4' : 'md:grid-cols-3'} gap-5 transition-all duration-700 ease-out ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}>
+        <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${segment === 'families' ? 'lg:grid-cols-4' : 'md:grid-cols-3'} transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
           {data.plans.map((plan, idx) => {
             const planAny = plan as typeof plan & { badge?: string | null; miner?: { name: string; hashrate: string; yieldDaily: string } | null };
             return (
             <div
               key={idx}
-              className={`relative rounded-2xl p-7 transition-all duration-300 ease-out group flex flex-col ${
+              className={`group relative flex flex-col rounded-2xl p-5 transition-all duration-300 ease-out ${
                 plan.highlighted
                   ? 'bg-white shadow-2xl ring-2 ring-[#1A5F1A] z-10 hover:shadow-3xl hover:-translate-y-1'
                   : 'bg-white shadow-md hover:shadow-xl hover:-translate-y-1'
@@ -267,16 +229,16 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
                 </div>
               )}
 
-              <h3 className="text-xl font-bold text-[#0D1117] mb-1.5 group-hover:text-[#1A5F1A] transition-colors">{plan.name}</h3>
-              <div className="flex items-baseline mb-2">
-                <span className="text-3xl font-bold text-[#0D1117]">{plan.price}</span>
+              <h3 className="mb-1 text-lg font-bold text-[#0D1117] transition-colors group-hover:text-[#1A5F1A]">{plan.name}</h3>
+              <div className="mb-1 flex items-baseline">
+                <span className="text-2xl font-bold text-[#0D1117]">{plan.price}</span>
                 <span className="text-[#6B7280] ml-1.5 text-sm">{plan.period}</span>
               </div>
-              <p className="text-[#6B7280] text-sm mb-4 leading-relaxed">{plan.description}</p>
+              <p className="mb-3 text-xs leading-relaxed text-[#6B7280]">{plan.description}</p>
 
               {/* Miner incluido (solo para planes de familias que lo tienen) */}
               {planAny.miner && (
-                <div className="mb-4 px-3 py-2.5 rounded-xl bg-gradient-to-r from-[#0D1117] to-[#161B22] border border-[#238636]/30">
+                <div className="mb-3 rounded-xl border border-[#238636]/30 bg-[#111820] px-3 py-2">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-[#10B981] text-xs font-bold uppercase tracking-wide">Carbon Miner incluido</span>
                   </div>
@@ -288,11 +250,11 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
                 </div>
               )}
 
-              <ul className="space-y-2.5 mb-7 flex-1">
+              <ul className="mb-5 flex-1 space-y-2">
                 {plan.features.map((feature, fIdx) => (
                   <li key={fIdx} className="flex items-start gap-2.5">
                     <Check className="w-4 h-4 text-[#10B981] flex-shrink-0 mt-0.5" />
-                    <span className="text-[#4B5563] text-sm leading-snug">{feature}</span>
+                    <span className="text-xs leading-snug text-[#4B5563]">{feature}</span>
                   </li>
                 ))}
               </ul>
@@ -305,7 +267,7 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
                     ? `/${segment}`
                     : `/contact?type=${segment}&plan=${plan.planId}`
                 }
-                className={`block w-full text-center py-3.5 rounded-xl font-semibold text-sm transition-all duration-300 ease-out ${
+                className={`block w-full rounded-xl py-3 text-center text-sm font-semibold transition-all duration-300 ease-out ${
                   plan.highlighted
                     ? 'bg-[#1A5F1A] text-white hover:bg-[#238636]'
                     : 'bg-[#F3F4F6] text-[#0D1117] hover:bg-[#E5E7EB]'
@@ -316,7 +278,7 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
 
               {/* Trust signals y métodos de pago */}
               {segment === 'families' && (plan.planId?.includes('trial') || plan.planId === 'free') && (
-                <div className="mt-5 pt-5 border-t border-[#F3F4F6]">
+                <div className="mt-4 border-t border-[#F3F4F6] pt-4">
                   <div className="flex flex-wrap justify-center gap-2 mb-3 text-xs text-[#6B7280]">
                     <span className="flex items-center gap-1">
                       <Check className="w-3 h-3 text-[#10B981]" />
@@ -324,12 +286,12 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
                     </span>
                     <span className="flex items-center gap-1">
                       <Check className="w-3 h-3 text-[#10B981]" />
-                      30 días gratis
+                      14 días gratis
                     </span>
                   </div>
                   {plan.planId !== 'free' && (
                     <>
-                      <p className="text-xs text-[#6B7280] text-center mb-2">Pago seguro con:</p>
+                      <p className="mb-2 text-center text-[11px] text-[#6B7280]">Pago seguro con:</p>
                       <div className="flex justify-center gap-3 items-center flex-wrap mb-2">
                         <img src="/logos/mercadopago-logo.svg" alt="Mercado Pago" className="h-5 opacity-80 hover:opacity-100 transition" width={20} height={20} />
                         <img src="/logos/visa.svg" alt="Visa" className="h-4 opacity-60" width={16} height={16} />

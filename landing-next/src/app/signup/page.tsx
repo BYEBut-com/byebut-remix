@@ -27,7 +27,7 @@ import Logo from '@/components/brand/brand/Logo';
 function SignupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const plan = searchParams.get('plan') || 'trial-30';
+  const plan = searchParams.get('plan') || 'trial-14';
   const initialMode = searchParams.get('mode') === 'login' ? 'login' : 'register';
 
   const [authMode, setAuthMode] = useState<'register' | 'login' | 'forgot'>(initialMode);
@@ -114,12 +114,11 @@ function SignupContent() {
   };
 
   const planInfo: Record<string, { name: string; price: string; badge: string }> = {
-    'trial-30': { name: 'Trial Premium 30 días', price: 'Gratis', badge: 'Recomendado' },
-    'family-9.99': { name: 'Plan Familiar Estándar', price: '$9.99/mes', badge: 'Popular' },
-    'family-14.99': { name: 'Plan Familiar Ilimitado', price: '$14.99/mes', badge: 'Full' },
+    'trial-14': { name: 'Prueba Premium 14 días', price: 'Gratis', badge: 'Recomendado' },
+    'family-premium': { name: 'Plan Familiar Premium', price: '$5.99/mes', badge: 'Popular' },
   };
 
-  const selectedPlan = planInfo[plan] || planInfo['trial-30'];
+  const selectedPlan = planInfo[plan] || planInfo['trial-14'];
 
   const userTypeCards = [
     { type: 'family', label: 'Familia', icon: Users, desc: 'Hogar & Convivencia digital' },

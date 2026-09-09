@@ -56,7 +56,7 @@ export function useLandingMetrics() {
       setConnectionError(null);
     } catch (error) {
       console.error('[useLandingMetrics] Failed to fetch metrics:', error);
-      // Fallback to simulation
+      // Fallback to estimated data
       const now = Date.now();
       setMetrics({
         co2_kg: 18420 + (now % 1000) / 100,
@@ -65,7 +65,7 @@ export function useLandingMetrics() {
         brotes: 89600 + Math.floor((now % 5000) / 5),
         timestamp: new Date().toISOString(),
       });
-      setConnectionError('Using simulated data (server unavailable)');
+      setConnectionError('Usando datos estimados (servidor no disponible)');
     }
   }, [API_URL]);
 
@@ -83,7 +83,7 @@ export function useLandingMetrics() {
       setGamification(response.data);
     } catch (error) {
       console.error('[useLandingMetrics] Failed to fetch gamification:', error);
-      // Fallback to simulation
+      // Fallback to estimated data
       setGamification({
         current_xp: 1250,
         current_level: 3,

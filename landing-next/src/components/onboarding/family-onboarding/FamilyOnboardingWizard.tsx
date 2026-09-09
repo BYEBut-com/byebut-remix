@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, CheckCircle, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useAuthStore } from '@/contexts/auth-store';
+import { parentalConsentApi } from '@/lib/api';
 
 // Pasos del onboarding
 type OnboardingStep = 'welcome' | 'device-setup' | 'rules-setup' | 'child-setup' | 'tutorial' | 'complete';
@@ -14,6 +15,7 @@ interface OnboardingData {
   familyName: string;
   deviceCode: string;
   deviceConnected: boolean;
+  parentalConsentRequested: boolean;
   basicRules: {
     curfewEnabled: boolean;
     curfewTime: string;
@@ -35,6 +37,7 @@ export default function FamilyOnboardingWizard() {
     familyName: '',
     deviceCode: '',
     deviceConnected: false,
+    parentalConsentRequested: false,
     basicRules: {
       curfewEnabled: true,
       curfewTime: '21:00',
@@ -57,7 +60,35 @@ export default function FamilyOnboardingWizard() {
 
   const currentStepIndex = steps.findIndex(s => s.id === currentStep);
 
-  const handleNext = () => {
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [consentSubmitting, setConsentSubmitting] = useState(false);
+
+  const handleNext = async () => {
+    if (currentStep === 'welcome' && !onboardingData.parentalConsentRequested) {
+      setConsentError('Confirmá que sos padre, madre o tutor legal para continuar.');
+      return;
+    }
+
+    if (currentStep === 'welcome') {
+      if (!user?.email) {
+        setConsentError('Necesitamos una cuenta de adulto activa para registrar el consentimiento.');
+        return;
+      }
+
+      setConsentSubmitting(true);
+      setConsentError(null);
+      const parentName = user.user_metadata?.displayName || user.email.split('@')[0];
+      const response = await parentalConsentApi.request(user.email, parentName);
+      setConsentSubmitting(false);
+
+      if (response.error) {
+        setConsentError('No pudimos registrar la solicitud de consentimiento. Revisá tu conexión e intentá nuevamente.');
+        return;
+      }
+
+      setOnboardingData(prev => ({ ...prev, parentalConsentRequested: true }));
+    }
+
     const nextStep = steps[currentStepIndex + 1]?.id;
     if (nextStep) {
       setCurrentStep(nextStep);
@@ -214,6 +245,8 @@ export default function FamilyOnboardingWizard() {
               data={onboardingData}
               onUpdate={setOnboardingData}
               onNext={handleNext}
+              consentError={consentError}
+              consentSubmitting={consentSubmitting}
             />
           )}
           {currentStep === 'device-setup' && (
@@ -253,7 +286,7 @@ export default function FamilyOnboardingWizard() {
 }
 
 // Componentes de cada paso (se implementarán en archivos separados)
-function WelcomeStep({ data, onUpdate, onNext }: any) {
+function WelcomeStep({ data, onUpdate, onNext, consentError, consentSubmitting }: any) {
   return (
     <div className="text-center">
       <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-4">
@@ -274,8 +307,24 @@ function WelcomeStep({ data, onUpdate, onNext }: any) {
           className="w-full px-4 py-3 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-700 text-slate-900 dark:text-white"
         />
       </div>
+      <label className="mb-6 flex items-start gap-3 text-left text-sm text-slate-600 dark:text-slate-400">
+        <input
+          type="checkbox"
+          checked={data.parentalConsentRequested}
+          onChange={(e) => onUpdate({ ...data, parentalConsentRequested: e.target.checked })}
+          className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+        />
+        <span>
+          Soy padre, madre o tutor legal y solicito registrar el consentimiento parental para configurar la cuenta familiar.
+        </span>
+      </label>
+      {consentError && (
+        <p role="alert" className="mb-4 text-sm text-red-600 dark:text-red-400">
+          {consentError}
+        </p>
+      )}
       <Button onClick={onNext} className="w-full">
-        Comenzar
+        {consentSubmitting ? 'Registrando...' : 'Comenzar'}
         <ChevronRight className="w-4 h-4 ml-2" />
       </Button>
     </div>

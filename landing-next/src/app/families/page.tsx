@@ -185,10 +185,10 @@ export default function FamiliesPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Comienza con Premium 30 Días Gratis
+              Comienza con Premium 14 Días Gratis
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Probá todas las funciones premium sin compromiso. Al día 30, elegí tu plan o degradate al modo básico gratuito.
+              Probá todas las funciones premium sin compromiso durante 14 días. Después elegí tu plan o pasá al modo gratuito.
             </p>
           </div>
 
@@ -196,7 +196,7 @@ export default function FamiliesPage() {
             <div className="bg-white rounded-2xl shadow-lg p-8 border-2 border-green-500">
               <div className="text-slate-900 font-semibold mb-2">Trial Premium</div>
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Probar Premium 30 Días
+                Probar Premium 14 Días
               </h3>
               <p className="text-gray-600 mb-4">Acceso completo a todas las funciones</p>
               <div className="text-4xl font-bold text-slate-900 mb-4">

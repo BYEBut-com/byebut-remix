@@ -7,39 +7,7 @@ interface FooterPremiumProps {
   segment?: Segment;
 }
 
-const SEGMENT_SECTIONS = {
-  families: {
-    label: 'Familias',
-    resources: [
-      { label: 'Guía de Padres', href: '/resources/parenting-guide' },
-      { label: 'Reportes de Progreso', href: '/resources/reports' },
-      { label: 'Comunidad de Padres', href: '/community' },
-      { label: 'FAQ Familias', href: '/faq/families' },
-    ],
-  },
-  schools: {
-    label: 'Escuelas',
-    resources: [
-      { label: 'Guía Docente', href: '/resources/teacher-guide' },
-      { label: 'Reportes Institucionales', href: '/resources/institutional-reports' },
-      { label: 'Integración LMS', href: '/integrations/lms' },
-      { label: 'FAQ Escuelas', href: '/faq/schools' },
-    ],
-  },
-  enterprise: {
-    label: 'Empresas',
-    resources: [
-      { label: 'Guía de Administradores', href: '/resources/admin-guide' },
-      { label: 'Reportes ESG', href: '/resources/esg-reports' },
-      { label: 'Integraciones', href: '/integrations' },
-      { label: 'FAQ Empresas', href: '/faq/enterprise' },
-    ],
-  },
-};
-
 export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
-  const segmentConfig = SEGMENT_SECTIONS[segment];
-  
   return (
     <footer className="bg-[#0D1117] text-white">
       {/* Main Footer Content */}
@@ -50,9 +18,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <Link href="/" className="mb-6 inline-block no-underline">
               <Logo variant="full" size={32} theme="white" />
             </Link>
-            <p className="text-[#4B5563] text-sm mb-6 max-w-xs">
-              Bienestar digital para familias, escuelas y empresas.
-              Soluciones sofisticadas que mejoran tu vida digital.
+            <p className="mb-6 max-w-xs text-sm leading-relaxed text-[#9CA3AF]">
+              Bienestar digital para familias, escuelas y empresas. Menos conflicto, más tiempo para lo que importa.
             </p>
             {/* Social Links */}
             <div className="flex gap-4">
@@ -79,58 +46,60 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             </div>
           </div>
 
-          {/* Segmentos */}
+          {/* Producto */}
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Segmentos</h3>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#D1D5DB]">Qué podés hacer</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/families" className="text-[#6B7280] hover:text-white transition-all duration-150 ease-out hover:-translate-y-0.5 active:translate-y-0 no-underline block">
-                  Familias
+                <Link href="#impacto" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                  Ver mi impacto
                 </Link>
               </li>
               <li>
-                <Link href="/schools" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
-                  Escuelas
+                <Link href="#brotes" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                  Conocer los Brotes
                 </Link>
               </li>
               <li>
-                <Link href="/enterprise" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
-                  Empresas
+                <Link href="#ecosistema" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                  Explorar el ecosistema
+                </Link>
+              </li>
+              <li>
+                <Link href="#planes" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                  Ver planes
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Sección Contextual por Segmento */}
+          {/* Comunidad */}
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">{segmentConfig.label}</h3>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#D1D5DB]">Comunidad</h3>
             <ul className="space-y-2">
-              {segmentConfig.resources.map(({ label: resLabel, href: resHref }) => (
-                <li key={resHref}>
-                  <Link href={resHref} className="text-[#4B5563] hover:text-white transition-colors no-underline block">
-                    {resLabel}
-                  </Link>
-                </li>
-              ))}
+              <li><Link href="/blog" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Blog</Link></li>
+              <li><Link href="/contact" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Hablar con el equipo</Link></li>
+              <li><Link href="/faq" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Preguntas frecuentes</Link></li>
+              <li><Link href="/api/download/agent/windows" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Descargar agente</Link></li>
             </ul>
           </div>
 
           {/* Legal */}
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Legal</h3>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#D1D5DB]">Legal</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/privacy" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
+                <Link href="/privacy" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Privacidad
                 </Link>
               </li>
               <li>
-                <Link href="/terms" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
+                <Link href="/terms" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Términos
                 </Link>
               </li>
               <li>
-                <Link href="/security" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
+                <Link href="/security" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Seguridad
                 </Link>
               </li>
@@ -139,15 +108,15 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
 
           {/* Soporte */}
           <div>
-            <h3 className="text-lg font-semibold mb-4 text-white">Soporte</h3>
+            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#D1D5DB]">Soporte</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="/contact" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
+                <Link href="/contact" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Ayuda
                 </Link>
               </li>
               <li>
-                <Link href="/dashboard" className="text-[#4B5563] hover:text-white transition-colors no-underline block">
+                <Link href="/dashboard" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Dashboard
                 </Link>
               </li>
@@ -156,7 +125,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
         </div>
 
         {/* Bottom */}
-        <div className="border-t border-[#161B22] pt-8 text-center text-[#4B5563] text-sm">
+        <div className="border-t border-[#26303B] pt-8 text-center text-sm text-[#9CA3AF]">
           <p>© 2026 ByeBut. Todos los derechos reservados.</p>
         </div>
       </div>

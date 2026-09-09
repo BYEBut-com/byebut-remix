@@ -882,6 +882,14 @@ export const paymentsApi = {
     currency: string;
     externalReference?: string;
   }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/api/payments/family-subscription', data),
+
+  createFamilySubscriptionWithCardToken: (data: {
+    payerEmail: string;
+    billingCycle: 'monthly' | 'annual';
+    currency: string;
+    externalReference?: string;
+    cardTokenId: string;
+  }) => request<{ success: boolean; plan: any; pricing: any }>('POST', '/api/payments/family-subscription-with-card', data),
 };
 
 // ─── Stripe API (International / USD) ──────────────────────────────────────
@@ -979,6 +987,15 @@ export const consentApi = {
       consentType,
       reason,
     }),
+};
+
+export const parentalConsentApi = {
+  request: (parentEmail: string, parentName: string, consentMethod: 'email_verification' = 'email_verification') =>
+    request<{ message: string; consent: { id: string; status: string } }>(
+      'POST',
+      '/api/v1/age-verification/parental-consent/request',
+      { parentEmail, parentName, consentMethod },
+    ),
 };
 
 // ─── Carbon Credentials API ───────────────────────────────────────────────────

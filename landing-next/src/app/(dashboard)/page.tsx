@@ -115,22 +115,22 @@ function StatCard({
   unavailable = false,
 }: StatCardProps) {
   return (
-    <Card>
+    <Card className="border-[#E2E8F0] hover:border-[#1A5F1A]/30 transition-colors">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <span className="text-muted-foreground">{icon}</span>
+        <CardTitle className="text-sm font-medium text-[#0D1117]">{title}</CardTitle>
+        <span className="text-[#4B5563]">{icon}</span>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-2">
-          <p className="text-2xl font-bold">{value}</p>
+          <p className="text-2xl font-bold text-[#0D1117]">{value}</p>
           {unavailable && (
-            <span className="inline-flex items-center rounded-full border border-muted px-2 py-0.5 text-xs text-muted-foreground">
-              Data unavailable
+            <span className="inline-flex items-center rounded-full border border-[#E2E8F0] px-2 py-0.5 text-xs text-[#6B7280]">
+              Datos no disponibles
             </span>
           )}
         </div>
-        <p className="text-xs text-muted-foreground mt-1">{description}</p>
-        <p className="text-xs font-medium text-primary mt-1">{trend}</p>
+        <p className="text-xs text-[#6B7280] mt-1">{description}</p>
+        <p className="text-xs font-medium text-[#1A5F1A] mt-1">{trend}</p>
       </CardContent>
     </Card>
   );
@@ -264,15 +264,14 @@ function ActivityRowSkeleton() {
 
 function RecentActivitySection() {
   return (
-    <Card>
+    <Card className="border-[#E2E8F0]">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Activity className="h-5 w-5" />
-          Recent Activity
+        <CardTitle className="flex items-center gap-2 text-[#0D1117]">
+          <Activity className="h-5 w-5 text-[#1A5F1A]" />
+          Actividad Reciente
         </CardTitle>
-        <CardDescription>
-          Latest device events and eco actions · Real-time updates coming in
-          task 2.18-2.20
+        <CardDescription className="text-[#6B7280]">
+          Últimos eventos de dispositivos y acciones ecológicas
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">
@@ -316,16 +315,16 @@ export default function DashboardPage() {
       {/* Page Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
-          <p className="text-muted-foreground">
-            Welcome to your unified platform dashboard
+          <h1 className="text-3xl font-bold tracking-tight text-[#0D1117]">Dashboard</h1>
+          <p className="text-[#4B5563]">
+            Bienvenido a tu dashboard de bienestar digital
           </p>
         </div>
         <div className="flex gap-2">
-          <button className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium">
+          <button className="px-4 py-2 bg-[#1A5F1A] text-white rounded-lg text-sm font-medium hover:bg-[#238636] transition-colors">
             Add Widget
           </button>
-          <button className="px-4 py-2 border border-border rounded-lg text-sm font-medium">
+          <button className="px-4 py-2 border border-[#E2E8F0] rounded-lg text-sm font-medium text-[#0D1117] hover:bg-[#F3F4F6] transition-colors">
             Settings
           </button>
         </div>
@@ -356,29 +355,29 @@ export default function DashboardPage() {
 
         {/* Quick Actions - Takes 1 column */}
         <div className="space-y-6">
-          <Card>
+          <Card className="border-[#E2E8F0]">
             <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
+              <CardTitle className="text-[#0D1117]">Acciones Rápidas</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors text-left">
-                <Smartphone className="h-5 w-5 text-primary" />
-                <span className="font-medium">Add Device</span>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-[#E2E8F0] hover:bg-[#F3F4F6] hover:border-[#1A5F1A]/30 transition-colors text-left">
+                <Smartphone className="h-5 w-5 text-[#1A5F1A]" />
+                <span className="font-medium text-[#0D1117]">Agregar Dispositivo</span>
               </button>
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors text-left">
-                <Leaf className="h-5 w-5 text-green-500" />
-                <span className="font-medium">View Carbon Report</span>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-[#E2E8F0] hover:bg-[#F3F4F6] hover:border-[#10B981]/30 transition-colors text-left">
+                <Leaf className="h-5 w-5 text-[#10B981]" />
+                <span className="font-medium text-[#0D1117]">Ver Reporte de Carbono</span>
               </button>
-              <button className="w-full flex items-center gap-3 p-3 rounded-lg border hover:bg-accent transition-colors text-left">
-                <Award className="h-5 w-5 text-yellow-500" />
-                <span className="font-medium">Eco Points Store</span>
+              <button className="w-full flex items-center gap-3 p-3 rounded-lg border border-[#E2E8F0] hover:bg-[#F3F4F6] hover:border-[#C9A227]/30 transition-colors text-left">
+                <Award className="h-5 w-5 text-[#C9A227]" />
+                <span className="font-medium text-[#0D1117]">Tienda de Puntos Ecológicos</span>
               </button>
             </CardContent>
           </Card>
 
           {/* Widget Grid - Compact */}
           <section aria-label="Dashboard widgets">
-            <h2 className="text-lg font-semibold mb-3">Widgets</h2>
+            <h2 className="text-lg font-semibold mb-3 text-[#0D1117]">Widgets</h2>
             <WidgetGrid
               initialWidgets={[
                 {

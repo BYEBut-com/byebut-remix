@@ -52,21 +52,21 @@ export function ScreenTimeWidget({ accountId }: { accountId?: string }) {
     <div className="space-y-4">
       <div className="flex items-end justify-between">
         <div>
-          <p className="text-3xl font-bold">{formatTime(today)}</p>
-          <p className="text-xs text-muted-foreground">Today&apos;s screen time</p>
+          <p className="text-3xl font-bold text-[#0D1117]">{formatTime(today)}</p>
+          <p className="text-xs text-[#6B7280]">Tiempo de pantalla hoy</p>
         </div>
         <div className="text-right">
-          <p className="text-sm font-medium text-muted-foreground">Limit</p>
-          <p className="text-sm font-semibold">{formatTime(limit)}</p>
+          <p className="text-sm font-medium text-[#6B7280]">Límite</p>
+          <p className="text-sm font-semibold text-[#0D1117]">{formatTime(limit)}</p>
         </div>
       </div>
       <div>
-        <div className="flex justify-between text-xs text-muted-foreground mb-1">
-          <span>Used</span>
+        <div className="flex justify-between text-xs text-[#6B7280] mb-1">
+          <span>Usado</span>
           <span>{pct}%</span>
         </div>
         <div
-          className="h-2 rounded-full bg-secondary"
+          className="h-2 rounded-full bg-[#E2E8F0]"
           role="progressbar"
           aria-valuenow={pct}
           aria-valuemin={0}
@@ -75,19 +75,19 @@ export function ScreenTimeWidget({ accountId }: { accountId?: string }) {
           <div
             className={`h-full rounded-full transition-all ${
               pct >= 90
-                ? 'bg-destructive'
+                ? 'bg-red-500'
                 : pct >= 70
-                  ? 'bg-amber-500'
-                  : 'bg-primary'
+                  ? 'bg-[#C9A227]'
+                  : 'bg-[#1A5F1A]'
             }`}
             style={{ width: `${pct}%` }}
           />
         </div>
       </div>
       {data && (
-        <p className="text-xs text-muted-foreground">
-          Weekly avg:{' '}
-          <span className="font-medium">
+        <p className="text-xs text-[#6B7280]">
+          Promedio semanal:{' '}
+          <span className="font-medium text-[#0D1117]">
             {formatTime(data.weeklyAverageMinutes)}
           </span>
         </p>

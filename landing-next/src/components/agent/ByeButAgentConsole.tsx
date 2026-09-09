@@ -120,13 +120,13 @@ type SpeechRecognitionCtor = SpeechRecognitionConstructor;
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL ?? 'http://localhost:8080/api/agent/chat';
-const AGENT_INSPECT_URL = process.env.NEXT_PUBLIC_AGENT_INSPECT_URL ?? 'http://localhost:8080/api/agent/inspect';
-const AGENT_APPLY_FIX_URL = process.env.NEXT_PUBLIC_AGENT_APPLY_FIX_URL ?? 'http://localhost:8080/api/agent/apply-fix';
-const AGENT_HEALTH_URL = process.env.NEXT_PUBLIC_AGENT_HEALTH_URL ?? 'http://localhost:8080/health';
-const AGENT_SHELL_URL = process.env.NEXT_PUBLIC_AGENT_SHELL_URL ?? 'http://localhost:8080/api/agent/shell/execute';
-const AGENT_FILE_READ_URL = process.env.NEXT_PUBLIC_AGENT_FILE_READ_URL ?? 'http://localhost:8080/api/agent/file/read';
-const AGENT_FILE_WRITE_URL = process.env.NEXT_PUBLIC_AGENT_FILE_WRITE_URL ?? 'http://localhost:8080/api/agent/file/write';
+const AGENT_URL = process.env.NEXT_PUBLIC_AGENT_URL ?? '/api/agent/chat';
+const AGENT_INSPECT_URL = process.env.NEXT_PUBLIC_AGENT_INSPECT_URL ?? '/api/agent/inspect';
+const AGENT_APPLY_FIX_URL = process.env.NEXT_PUBLIC_AGENT_APPLY_FIX_URL ?? '/api/agent/apply-fix';
+const AGENT_HEALTH_URL = process.env.NEXT_PUBLIC_AGENT_HEALTH_URL ?? '/health';
+const AGENT_SHELL_URL = process.env.NEXT_PUBLIC_AGENT_SHELL_URL ?? '/api/agent/shell/execute';
+const AGENT_FILE_READ_URL = process.env.NEXT_PUBLIC_AGENT_FILE_READ_URL ?? '/api/agent/file/read';
+const AGENT_FILE_WRITE_URL = process.env.NEXT_PUBLIC_AGENT_FILE_WRITE_URL ?? '/api/agent/file/write';
 
 const QUICK_PROMPTS = [
   { label: '🛡️ Estado Centinela & Kill-Switch', text: 'Verificar estado del Security Sentry y del Kill-Switch de persistencia', mode: 'operator', gate: 'fact', actionId: 'view_security_sentry', category: 'Seguridad' },
@@ -145,6 +145,15 @@ const QUICK_PROMPTS = [
 const STORAGE_KEY = 'byebut-agent-history';
 
 // ─── Markdown simple renderer ─────────────────────────────────────────────────
+function renderInlineMarkdown(text: string) {
+  return text.split(/(\*\*.+?\*\*)/g).map((part, index) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={index} className="text-white">{part.slice(2, -2)}</strong>;
+    }
+    return <span key={index}>{part}</span>;
+  });
+}
+
 function SimpleMarkdown({ text }: { text: string }) {
   const lines = text.split('\n');
   return (
@@ -157,12 +166,10 @@ function SimpleMarkdown({ text }: { text: string }) {
         if (line.startsWith('### '))
           return <h3 key={i} className="text-sm font-semibold text-emerald-300">{line.slice(4)}</h3>;
         if (line.startsWith('- ') || line.startsWith('* ')) {
-          const bold = line.slice(2).replace(/\*\*(.+?)\*\*/g, '<strong class="text-white">$1</strong>');
-          return <li key={i} className="ml-4 text-slate-300 text-sm list-disc" dangerouslySetInnerHTML={{ __html: bold }} />;
+          return <li key={i} className="ml-4 text-slate-300 text-sm list-disc">{renderInlineMarkdown(line.slice(2))}</li>;
         }
         if (line.trim() === '') return <br key={i} />;
-        const bold = line.replace(/\*\*(.+?)\*\*/g, '<strong class="text-white">$1</strong>');
-        return <p key={i} className="text-slate-300 text-sm" dangerouslySetInnerHTML={{ __html: bold }} />;
+        return <p key={i} className="text-slate-300 text-sm">{renderInlineMarkdown(line)}</p>;
       })}
     </div>
   );
@@ -405,6 +412,7 @@ export function ByeButAgentConsole() {
 
       try {
         // setOperationLog(prev => [...prev, `[${timestamp}] Conectando: Enviando al Rust sidecar...`]);
+        const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
         
         const requestBody: AgentChatRequest = {
           message: trimmed,
@@ -415,7 +423,10 @@ export function ByeButAgentConsole() {
 
         const res = await fetch(AGENT_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify(requestBody),
         });
 
@@ -537,6 +548,7 @@ export function ByeButAgentConsole() {
       setIsLoading(true);
 
       try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
         const requestBody: AgentChatRequest = {
           message: text,
           user_tier: userTier,
@@ -547,7 +559,10 @@ export function ByeButAgentConsole() {
 
         const res = await fetch(AGENT_URL, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
           body: JSON.stringify(requestBody),
         });
 

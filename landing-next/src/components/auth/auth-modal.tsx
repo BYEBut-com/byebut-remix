@@ -20,7 +20,6 @@ import {
   AlertCircle,
   Sparkles,
   Users,
-  Tv,
   ArrowRight
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
@@ -30,7 +29,7 @@ import FacebookOAuthButton from './facebook-oauth-button';
 import Logo from '@/components/brand/brand/Logo';
 
 type AuthMode = 'login' | 'register' | 'forgot';
-type UserType = 'family' | 'school' | 'enterprise' | 'casino';
+type UserType = 'family' | 'school' | 'enterprise';
 
 const loginSchema = z.object({
   email: z.string()
@@ -167,15 +166,14 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
   };
 
   const userTypeOptions = [
-    { type: 'family' as UserType, icon: Users, label: 'Familia', desc: 'Hogar & TV' },
-    { type: 'school' as UserType, icon: GraduationCap, label: 'Escuela', desc: 'Aulas' },
-    { type: 'enterprise' as UserType, icon: Building2, label: 'Empresa', desc: 'ESG Scope 2' },
-    { type: 'casino' as UserType, icon: Tv, label: 'Comercial', desc: 'Eco-Dimming' },
+    { type: 'family' as UserType, icon: Users, label: 'Hogar', desc: 'Hábitos compartidos y tiempo de calidad' },
+    { type: 'school' as UserType, icon: GraduationCap, label: 'Aula', desc: 'Foco, acuerdos y bienestar digital' },
+    { type: 'enterprise' as UserType, icon: Building2, label: 'Equipo', desc: 'Descanso, foco e impacto medible' },
   ];
 
   return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-[#161B22] border border-[#1A5F1A]/40 rounded-3xl shadow-2xl overflow-hidden p-6 sm:p-8 text-slate-100 animate-in zoom-in-95 duration-200">
+      <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-3xl border border-[#1A5F1A]/40 bg-[#161B22] p-6 text-slate-100 shadow-2xl animate-in zoom-in-95 duration-200 sm:p-8">
         
         {/* Glow corner */}
         <div className="absolute -top-20 -right-20 w-48 h-48 bg-[#238636]/20 rounded-full blur-2xl pointer-events-none" />
@@ -214,7 +212,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
         {authMode === 'register' && (
           <div className="mb-5">
             <label className="block text-[11px] font-semibold text-slate-300 mb-1.5">Perfil de uso:</label>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid gap-2 sm:grid-cols-3">
               {userTypeOptions.map(({ type, icon: Icon, label, desc }) => {
                 const isSelected = userType === type;
                 return (
@@ -222,17 +220,20 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
                     key={type}
                     type="button"
                     onClick={() => setUserType(type)}
-                    className={`p-2 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
+                    className={`min-h-[88px] rounded-2xl border p-3 text-left transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'bg-gradient-to-br from-[#1A5F1A] to-[#238636] border-[#10B981] text-white shadow-md'
-                        : 'bg-[#0D1117] border-slate-800 text-slate-400 hover:border-slate-700'
+                        ? 'bg-[#173C2A] border-[#10B981] text-white shadow-[0_0_0_1px_rgba(16,185,129,.15)]'
+                        : 'bg-[#0D1117] border-slate-800 text-slate-400 hover:border-slate-600 hover:bg-[#111820]'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`} />
-                      <span className="text-xs font-bold">{label}</span>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${isSelected ? 'bg-[#10B981]/15' : 'bg-white/5'}`}>
+                        <Icon className={`h-4 w-4 ${isSelected ? 'text-[#C9A227]' : 'text-slate-500'}`} />
+                      </span>
+                      {isSelected && <Check className="h-3.5 w-3.5 text-[#10B981]" />}
                     </div>
-                    {isSelected && <Check className="w-3 h-3 text-white" />}
+                    <span className="mt-2 block text-xs font-bold">{label}</span>
+                    <span className={`mt-0.5 block text-[10px] leading-tight ${isSelected ? 'text-white/65' : 'text-slate-500'}`}>{desc}</span>
                   </button>
                 );
               })}

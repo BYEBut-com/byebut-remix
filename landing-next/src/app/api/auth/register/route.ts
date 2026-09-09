@@ -13,7 +13,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || proc
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { email, password, fullName, displayName, userType = 'family', country, plan = 'trial-30' } = body;
+    const { email, password, fullName, displayName, userType = 'family', country, plan = 'trial-14' } = body;
 
     const name = fullName || displayName || email?.split('@')[0] || 'Usuario';
 

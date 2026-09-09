@@ -89,9 +89,9 @@ export function Sustainability() {
   const brotePerDay = Math.round(savedHours * 8); // 8 Brotes por hora desconectada
 
   return (
-    <section
+    <section id="ecosistema"
       ref={sectionRef}
-      className="py-20 sm:py-28 bg-[#0D1117] relative overflow-hidden"
+      className="relative overflow-hidden bg-gradient-to-b from-[#0D1117] via-[#0D1117] to-[#F7F8F7] py-14 sm:py-20"
     >
       {/* Glows */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -103,18 +103,18 @@ export function Sustainability() {
 
         {/* Encabezado */}
         <div
-          className={`text-center max-w-2xl mx-auto mb-16 transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
+          className={`mx-auto mb-9 max-w-2xl text-center transition-all duration-700 ${visible ? 'translate-y-0 opacity-100' : 'translate-y-6 opacity-0'}`}
         >
           <span className="inline-flex items-center gap-2 bg-[#1A5F1A]/20 border border-[#238636]/30 rounded-full px-4 py-1.5 text-xs text-[#10B981] font-semibold mb-5">
             <Leaf className="w-3.5 h-3.5" />
             Calculá tu impacto
           </span>
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4 leading-tight">
-            Menos pantallas = más dinero en tu cuenta.<br />
+            Menos pantallas = más bienestar en tu día.<br />
             <span className="text-[#10B981]">Y menos CO₂ en el planeta.</span>
           </h2>
           <p className="text-white/50 text-base leading-relaxed">
-            Mové el control para ver cuánto genera tu familia con ByeBut activo.
+            Mové el control para ver cómo cambia el impacto estimado de tu desconexión.
           </p>
         </div>
 
@@ -122,7 +122,7 @@ export function Sustainability() {
         <div
           className={`max-w-3xl mx-auto transition-all duration-700 delay-150 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
         >
-          <div className="bg-[#161B22] rounded-2xl border border-white/8 p-7 sm:p-10 mb-8">
+          <div className="mb-6 rounded-2xl border border-white/8 bg-[#161B22] p-5 sm:p-7">
 
             {/* Slider horas de pantalla */}
             <div className="mb-8">
@@ -238,7 +238,7 @@ export function Sustainability() {
           {/* CTA desde la calculadora */}
           <div className="text-center">
             <Link
-              href="/signup?plan=trial-30"
+              href="/signup?plan=trial-14"
               className="group inline-flex items-center gap-2 bg-[#1A5F1A] hover:bg-[#238636] text-white px-7 py-4 rounded-xl font-semibold text-sm transition-all duration-150 hover:-translate-y-0.5 shadow-lg shadow-[#1A5F1A]/20"
             >
               Empezar gratis y activar mi miner
@@ -251,52 +251,8 @@ export function Sustainability() {
 
         </div>
 
-        {/* Bloque explicativo — qué son los Brotes y $BYE en lenguaje humano */}
-        <div
-          className={`mt-20 grid grid-cols-1 md:grid-cols-2 gap-6 transition-all duration-700 delay-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}
-        >
-          {/* $BYE */}
-          <div className="bg-[#161B22] rounded-2xl p-8 border border-white/6">
-            <div className="inline-flex items-center gap-2 bg-[#C9A227]/10 border border-[#C9A227]/25 rounded-full px-3 py-1 mb-5">
-              <span className="text-[#C9A227] text-xs font-bold">$BYE</span>
-              <span className="text-white/30 text-xs">para adultos</span>
-            </div>
-            <h3 className="text-xl font-bold text-white mb-3">
-              Tu desconexión vale dinero real.
-            </h3>
-            <p className="text-white/50 text-sm leading-relaxed mb-5">
-              Cada hora que tu familia usa ByeBut, tu miner genera $BYE — una unidad de valor respaldada por CO₂ real evitado. Podés acumularlos, intercambiarlos con otros usuarios o simplemente verlos crecer. Solo los titulares adultos de la cuenta tienen acceso a $BYE.
-            </p>
-            <div className="flex items-center gap-4 text-xs text-white/30">
-              <span>Sin pre-venta</span>
-              <span>·</span>
-              <span>Sin especulación</span>
-              <span>·</span>
-              <span>100% ganado</span>
-            </div>
-          </div>
-
-          {/* Brotes */}
-          <div className="bg-[#161B22] rounded-2xl p-8 border border-white/6">
-            <div className="inline-flex items-center gap-2 bg-[#10B981]/10 border border-[#10B981]/25 rounded-full px-3 py-1 mb-5">
-              <Leaf className="w-3 h-3 text-[#10B981]" />
-              <span className="text-[#10B981] text-xs font-bold">Brotes</span>
-              <span className="text-white/30 text-xs">para menores</span>
-            </div>
-            <h3 className="text-xl font-bold text-white mb-3">
-              Ellos también tienen algo que ganar.
-            </h3>
-            <p className="text-white/50 text-sm leading-relaxed mb-5">
-              Los chicos acumulan Brotes con cada hora desconectada. No son dinero — son puntos de su jardín digital. Con la aprobación de un adulto, los canjean por descuentos en deporte, ropa activa, clases o experiencias reales. Un motivo propio para cerrar la pantalla.
-            </p>
-            <div className="flex items-center gap-4 text-xs text-white/30">
-              <span>COPPA compliant</span>
-              <span>·</span>
-              <span>Aprobación parental</span>
-              <span>·</span>
-              <span>Sin valor monetario</span>
-            </div>
-          </div>
+        <div className="mx-auto mt-8 max-w-3xl border-t border-white/10 pt-5 text-center text-xs leading-relaxed text-white/40">
+          <span className="font-semibold text-[#C9A227]">$BYE</span> es el valor del ecosistema para titulares adultos; <span className="font-semibold text-[#10B981]">Brotes</span> son puntos no monetarios para menores, siempre con aprobación adulta.
         </div>
 
       </div>

@@ -36,7 +36,7 @@ export function GamificationPreview() {
   const progressPercentage = ((totalXP - Math.pow(currentLevel, 2) * 100) / (Math.pow(currentLevel + 1, 2) * 100 - Math.pow(currentLevel, 2) * 100)) * 100;
 
   return (
-    <section className="bg-[#0D1117] border-t border-white/5">
+    <section id="brotes" className="bg-[#0D1117] border-t border-white/5">
       <div className="max-w-5xl mx-auto px-5 py-16 sm:py-20">
 
         {/* Header */}

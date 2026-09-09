@@ -2,56 +2,30 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-// Cada bloque responde UNA pregunta real del usuario
-// "¿Por qué ByeBut y no cualquier otra app de control parental?"
 const DIFFERENTIALS = [
   {
-    tag: 'Para familias',
-    headline: 'Menos peleas, no más reglas.',
-    body: 'Otras apps bloquean y generan conflicto. ByeBut establece acuerdos digitales que toda la familia firma. Los chicos entienden por qué, no solo qué está bloqueado.',
-    stat: { value: '87%', label: 'menos conflictos reportados el primer mes' },
-    accent: '#10B981',
-    size: 'lg',
-  },
-  {
     tag: 'Privacidad',
-    headline: 'No espiamos. Nunca.',
-    body: 'No grabamos pantallas, no leemos mensajes, no registramos teclas. Solo gestionamos el tiempo de uso. Tus datos se quedan en tus dispositivos.',
-    stat: { value: '0', label: 'servidores de terceros con tus datos' },
-    accent: '#C9A227',
-    size: 'sm',
-  },
-  {
-    tag: 'Para menores',
-    headline: 'Sus Brotes crecen mientras descansan de las pantallas.',
-    body: 'Cada hora desconectada genera Brotes — puntos canjeables por deporte, descuentos y actividades reales. Los chicos tienen un motivo propio para desconectarse.',
-    stat: { value: '3x', label: 'más motivación que el bloqueo simple' },
+    headline: 'El bienestar no necesita vigilancia.',
+    body: 'ByeBut trabaja con tiempo de uso y hábitos, no con mensajes, teclas ni pantallas grabadas. Cada modo de almacenamiento deja claro qué datos se procesan y dónde.',
+    stat: { value: '0', label: 'pantallas grabadas' },
     accent: '#10B981',
     size: 'sm',
   },
   {
-    tag: 'Para empresas',
-    headline: 'Bienestar que aparece en los reportes ESG.',
-    body: 'El CO₂ evitado por tu equipo se certifica y exporta automáticamente para tus informes de sostenibilidad. No hace falta una consultora externa para eso.',
-    stat: { value: '40%', label: 'menos burnout en equipos con ByeBut activo' },
+    tag: 'Hábitos',
+    headline: 'La desconexión se vuelve visible.',
+    body: 'Cada pausa suma progreso, acuerdos y Brotes no monetarios. El sistema convierte una intención abstracta en una señal que personas y equipos pueden sostener.',
+    stat: { value: '1', label: 'señal clara para cada hábito' },
     accent: '#C9A227',
     size: 'sm',
   },
   {
-    tag: 'Para escuelas',
-    headline: 'Aulas con foco sin conflicto docente.',
-    body: 'El docente activa el modo clase en segundos desde cualquier dispositivo. Sin IT, sin configuraciones complejas. Y el director tiene el reporte del ministerio generado solo.',
-    stat: { value: '48h', label: 'para implementar en toda la institución' },
-    accent: '#10B981',
-    size: 'sm',
-  },
-  {
-    tag: 'Impacto real',
-    headline: 'Cada desconexión reduce la huella de carbono del planeta.',
-    body: 'Los dispositivos consumen energía incluso en espera. Menos uso = menos CO₂. ByeBut mide ese ahorro en tiempo real y lo convierte en algo tangible para tu familia o empresa.',
-    stat: { value: '18 t', label: 'CO₂ evitado por la comunidad ByeBut este mes' },
+    tag: 'Impacto',
+    headline: 'Menos uso también puede medirse.',
+    body: 'ByeBut estima el impacto asociado a la desconexión y muestra la metodología, el estado de los datos y los límites de cada cálculo.',
+    stat: { value: 'CO₂', label: 'impacto estimado con trazabilidad' },
     accent: '#C9A227',
-    size: 'lg',
+    size: 'sm',
   },
 ];
 
@@ -77,21 +51,21 @@ export function BenefitsPremium() {
   }, []);
 
   return (
-    <section className="py-20 sm:py-24 bg-[#F7F8F7]">
+    <section className="relative overflow-hidden border-t border-[#E5E7EB] bg-gradient-to-b from-[#111820] via-[#18231F] to-[#F7F8F7] py-12 sm:py-16">
       <div className="max-w-6xl mx-auto px-5 sm:px-8">
 
         {/* Encabezado */}
-        <div className="max-w-xl mb-14">
+        <div className="mb-8 max-w-xl">
           <p className="text-xs font-semibold text-[#1A5F1A] uppercase tracking-widest mb-3">
             Por qué ByeBut
           </p>
-          <h2 className="text-3xl sm:text-4xl font-bold text-[#0D1117] leading-tight">
-            No es control parental. Es un acuerdo familiar con impacto real.
+          <h2 className="text-3xl font-bold leading-tight text-white sm:text-4xl">
+            Una forma más clara de cuidar tu relación con la tecnología.
           </h2>
         </div>
 
         {/* Bento grid asimétrico */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 auto-rows-auto">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {DIFFERENTIALS.map((item, idx) => {
             const isLarge = item.size === 'lg';
             return (
@@ -102,7 +76,6 @@ export function BenefitsPremium() {
                   group relative rounded-2xl p-7 bg-white border border-[#EAECEB]
                   hover:border-[#1A5F1A]/30 hover:shadow-lg
                   transition-all duration-300 ease-out
-                  ${isLarge ? 'lg:col-span-2' : ''}
                   ${visibleItems.has(idx)
                     ? 'opacity-100 translate-y-0'
                     : 'opacity-0 translate-y-5'
@@ -127,7 +100,7 @@ export function BenefitsPremium() {
                 </h3>
 
                 {/* Body */}
-                <p className="text-[#4B5563] text-sm leading-relaxed mb-6">
+                  <p className="mb-5 text-sm leading-relaxed text-[#4B5563]">
                   {item.body}
                 </p>
 

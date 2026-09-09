@@ -6,11 +6,9 @@
  */
 
 import { NextRequest, NextResponse } from 'next/server';
-import crypto from 'crypto';
 import { getBackendBaseUrl } from '@/lib/backendUrl';
 
 // Configuración
-const WEBHOOK_SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
 const BACKEND_URL = getBackendBaseUrl();
 
 export async function POST(request: NextRequest) {
@@ -18,30 +16,6 @@ export async function POST(request: NextRequest) {
     // Obtener el cuerpo de la solicitud como texto para verificación de firma
     const rawBody = await request.text();
     const body = JSON.parse(rawBody);
-
-    // Verificar firma de Mercado Pago si está configurada la clave secreta
-    if (WEBHOOK_SECRET) {
-      const signature = request.headers.get('x-signature') || request.headers.get('x-webhook-signature');
-      
-      if (signature) {
-        // Mercado Pago usa HMAC-SHA256 para firmar webhooks
-        const expectedSignature = crypto
-          .createHmac('sha256', WEBHOOK_SECRET)
-          .update(rawBody)
-          .digest('hex');
-
-        // Comparación segura de timing
-        if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature))) {
-          console.error('[MercadoPago Webhook] ❌ Invalid signature');
-          return NextResponse.json(
-            { error: 'Invalid signature' },
-            { status: 401 }
-          );
-        }
-        
-        console.log('[MercadoPago Webhook] ✅ Signature verified');
-      }
-    }
 
     // Extraer información del evento
     const eventId = body.id || `evt-${Date.now()}`;
@@ -67,7 +41,13 @@ export async function POST(request: NextRequest) {
       body: rawBody,
     });
 
-    const backendData = await backendResponse.json();
+    const backendText = await backendResponse.text();
+    let backendData: Record<string, unknown> = {};
+    try {
+      backendData = JSON.parse(backendText) as Record<string, unknown>;
+    } catch {
+      backendData = { response: backendText };
+    }
 
     console.log('[MercadoPago Webhook] Backend response:', {
       status: backendResponse.status,
@@ -75,20 +55,18 @@ export async function POST(request: NextRequest) {
       action: backendData.action,
     });
 
-    // Responder con éxito (Mercado Pago espera 200 OK)
     return NextResponse.json({
       received: true,
       ...backendData,
-    });
+    }, { status: backendResponse.ok ? 200 : 502 });
 
   } catch (error) {
     console.error('[MercadoPago Webhook] Error processing webhook:', error);
     
-    // Siempre retornar 200 para que Mercado Pago no reenvíe repetidamente
     return NextResponse.json({
       received: true,
       error: error instanceof Error ? error.message : 'Unknown error',
-    }, { status: 200 });
+    }, { status: 500 });
   }
 }
 

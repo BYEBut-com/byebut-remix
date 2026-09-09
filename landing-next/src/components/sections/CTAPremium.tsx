@@ -3,28 +3,28 @@ import { ArrowRight, Leaf } from 'lucide-react';
 
 const SEGMENTS = [
   {
-    href: '/signup?plan=trial-30',
-    label: 'Para mi familia',
-    description: '30 días gratis, sin tarjeta. Miner incluido desde el primer día.',
+    href: '/signup?plan=trial-14',
+    label: 'Empezar gratis',
+    description: '14 días para probar el sistema, sin tarjeta.',
     primary: true,
   },
   {
     href: '/schools',
-    label: 'Para mi escuela',
-    description: 'Piloto gratuito de 60 días para hasta 100 alumnos.',
+    label: 'Ver cómo funciona',
+    description: 'Conocé impacto, hábitos y modos de privacidad.',
     primary: false,
   },
   {
-    href: '/enterprise',
-    label: 'Para mi empresa',
-    description: 'Resultados en 30 días o no pagas. Reportes ESG incluidos.',
+    href: '/contact',
+    label: 'Hablar con el equipo',
+    description: 'Diseñemos el modo correcto para tu organización.',
     primary: false,
   },
 ];
 
 export function CTAPremium() {
   return (
-    <section className="relative overflow-hidden bg-[#0D1117] py-20 sm:py-28">
+    <section className="relative overflow-hidden bg-gradient-to-b from-[#0D1117] via-[#111820] to-[#18231F] py-14 sm:py-18">
       {/* Glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-[#1A5F1A]/12 rounded-full blur-[180px]" />
@@ -40,12 +40,12 @@ export function CTAPremium() {
 
         {/* Headline */}
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-5 leading-tight">
-          La pantalla puede esperar.<br />
-          <span className="text-[#10B981]">Tu familia, no.</span>
+          Recuperá atención.<br />
+          <span className="text-[#10B981]">Sostené lo que importa.</span>
         </h2>
 
         <p className="text-white/50 text-base sm:text-lg max-w-xl mx-auto mb-14 leading-relaxed">
-          Elegí cómo querés empezar. Todo incluye Brotes para los chicos, impacto de carbono real y soporte en español.
+          Elegí cómo querés empezar. Todo incluye hábitos medibles, Brotes para menores y soporte en español.
         </p>
 
         {/* Opciones de inicio */}

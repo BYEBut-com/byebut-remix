@@ -27,7 +27,7 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
 
   const fetchStatus = useCallback(async () => {
     try {
-      const res = await fetch('http://localhost:8080/api/agent/sentry/status');
+      const res = await fetch('/api/agent/sentry/status');
       if (res.ok) {
         const data: SentryStatusData = await res.json();
         setStatus(data);
@@ -58,7 +58,7 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
 
     setLoading(true);
     try {
-      const res = await fetch('http://localhost:8080/api/agent/sentry/kill-switch', {
+      const res = await fetch('/api/agent/sentry/kill-switch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

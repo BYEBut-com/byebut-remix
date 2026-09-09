@@ -1,109 +1,111 @@
 "use client";
 
 import Link from 'next/link';
-import { ArrowRight, Leaf, Download } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Leaf, Download, Volume2, VolumeX } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
-// Números reales del impacto — se actualizan periódicamente
-const TRUST_NUMBERS = [
-  { value: '2.400+', label: 'familias activas' },
-  { value: '18 t', label: 'CO₂ evitado este mes' },
-  { value: '94%', label: 'renuevan su plan' },
-];
-
-function AnimatedNumber({ target, suffix = '' }: { target: number; suffix?: string }) {
-  const [display, setDisplay] = useState(0);
-  const ref = useRef<HTMLSpanElement>(null);
-  const started = useRef(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !started.current) {
-          started.current = true;
-          const duration = 1400;
-          const start = performance.now();
-          const tick = (now: number) => {
-            const progress = Math.min((now - start) / duration, 1);
-            const ease = 1 - Math.pow(1 - progress, 3);
-            setDisplay(Math.round(ease * target));
-            if (progress < 1) requestAnimationFrame(tick);
-          };
-          requestAnimationFrame(tick);
-        }
-      },
-      { threshold: 0.5 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [target]);
-
-  return <span ref={ref}>{display.toLocaleString('es')}{suffix}</span>;
-}
-
+// Números estimados del impacto — basados en proyecciones
 export function HeroPremium() {
-  return (
-    <section className="relative overflow-hidden bg-[#0D1117] pt-16 pb-20 sm:pt-20 sm:pb-28">
-      {/* Glow ambiental — sutil, no distrae */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-32 right-0 w-[560px] h-[560px] bg-[#1A5F1A]/15 rounded-full blur-[140px]" />
-        <div className="absolute bottom-0 -left-20 w-[400px] h-[400px] bg-[#C9A227]/8 rounded-full blur-[120px]" />
-      </div>
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
-      <div className="relative max-w-5xl mx-auto px-5 sm:px-8">
+  const toggleSpeech = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(
+      'Cada hora sin pantallas, algo crece. ByeBut convierte el tiempo desconectado de tu familia en bienestar real, menos dióxido de carbono y recompensas concretas.'
+    );
+    const spanishVoices = window.speechSynthesis
+      .getVoices()
+      .filter((voice) => voice.lang.toLowerCase().startsWith('es'));
+    const preferredVoice = spanishVoices.find((voice) =>
+      ['es-UY', 'es-AR', 'es-ES'].includes(voice.lang)
+    ) || spanishVoices[0];
+
+    if (preferredVoice) utterance.voice = preferredVoice;
+    utterance.lang = preferredVoice?.lang || 'es-UY';
+    utterance.rate = 0.96;
+    utterance.pitch = 1;
+    utterance.onend = () => setIsSpeaking(false);
+    utterance.onerror = () => setIsSpeaking(false);
+
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    setIsSpeaking(true);
+  };
+
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+
+  return (
+    <section className="relative overflow-hidden bg-[#0D1117] py-12 sm:py-16">
+      <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(16,185,129,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.08)_1px,transparent_1px)] [background-size:48px_48px]" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#10B981]/50 to-transparent" aria-hidden="true" />
+
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-[1.05fr_.95fr] lg:gap-16">
+        <div>
 
         {/* Badge */}
-        <div className="flex justify-center mb-8">
-          <div className="inline-flex items-center gap-2 bg-[#1A5F1A]/20 border border-[#238636]/40 rounded-full px-4 py-1.5">
+        <div className="mb-6 flex justify-start lg:mb-5">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#238636]/40 bg-[#1A5F1A]/20 px-4 py-1.5">
             <Leaf className="w-3.5 h-3.5 text-[#10B981]" />
             <span className="text-[#10B981] text-xs font-semibold tracking-wide">
-              La primera app que te recompensa por desconectarte
+              Bienestar digital que convierte la desconexión en hábito
             </span>
           </div>
         </div>
 
         {/* Headline — directo, sin adornos */}
-        <div className="text-center max-w-3xl mx-auto mb-6">
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold text-white leading-[1.1] tracking-tight">
+        <div className="mb-5 max-w-3xl">
+          <h1 className="text-4xl font-bold leading-[1.05] tracking-tight text-white sm:text-5xl md:text-6xl">
             Cada hora sin pantallas,{' '}
             <span className="text-[#10B981]">algo crece.</span>
           </h1>
         </div>
 
         {/* Subtítulo — un párrafo, sin bullets, sin tecnología */}
-        <p className="text-center text-lg sm:text-xl text-white/60 max-w-2xl mx-auto mb-10 leading-relaxed">
-          ByeBut convierte el tiempo desconectado de tu familia en bienestar real, menos CO₂ y recompensas concretas. 
-          Para familias, escuelas y empresas que quieren resultados, no promesas.
+        <p className="mb-7 max-w-xl text-base leading-relaxed text-white/60 sm:text-lg">
+          ByeBut convierte el tiempo desconectado en bienestar medible, hábitos sostenibles y recompensas concretas. Para personas, hogares, escuelas y equipos.
         </p>
 
         {/* CTA principal único + secundario discreto */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-14">
+        <div className="mb-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
           <Link
-            href="/signup?plan=trial-30"
+            href="/signup?plan=trial-14"
             className="group w-full sm:w-auto bg-[#1A5F1A] hover:bg-[#238636] text-white px-8 py-4 rounded-xl font-semibold text-base transition-all duration-150 ease-out hover:-translate-y-0.5 active:translate-y-0 shadow-lg shadow-[#1A5F1A]/30 flex items-center justify-center gap-2"
           >
-            Empezar gratis 30 días
+            Empezar gratis 14 días
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" />
           </Link>
           <Link
-            href="/onboarding?step=2"
-            className="group w-full sm:w-auto border border-white/20 hover:border-white/40 text-white px-6 py-4 rounded-xl font-medium text-base transition-all duration-150 flex items-center justify-center gap-2"
+            href="/api/download/agent/windows"
+            className="group w-full rounded-xl border border-white/20 px-6 py-4 text-center text-base font-medium text-white transition-all duration-150 hover:border-white/40 sm:w-auto"
           >
             <Download className="w-4 h-4" />
             Descargar para Windows
           </Link>
-          <Link
-            href="/contact"
-            className="w-full sm:w-auto text-white/50 hover:text-white/80 text-sm font-medium py-4 transition-colors text-center"
-          >
-            Soy empresa o escuela →
+          <Link href="/contact" className="w-full py-3 text-center text-sm font-medium text-white/55 transition-colors hover:text-white/85 sm:w-auto">
+            Hablar con el equipo <ArrowRight className="ml-1 inline h-3.5 w-3.5" />
           </Link>
         </div>
+        <div className="mb-7 flex justify-start">
+          <button
+            type="button"
+            onClick={toggleSpeech}
+            disabled={typeof window !== 'undefined' && !('speechSynthesis' in window)}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs font-medium text-white/55 transition-colors hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            aria-label={isSpeaking ? 'Detener explicación' : 'Escuchar explicación'}
+          >
+            {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+            {isSpeaking ? 'Detener explicación' : 'Escuchar explicación'}
+          </button>
+        </div>
 
-        {/* Trust numbers — sin tarjeta, sin letra chica */}
-        <div className="flex flex-wrap justify-center gap-x-10 gap-y-3 mb-12 text-sm text-white/40">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-white/40">
           <span className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full inline-block" />
             Sin tarjeta de crédito
@@ -114,21 +116,26 @@ export function HeroPremium() {
           </span>
           <span className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full inline-block" />
-            Certificado COPPA · GDPR
+            Privacidad pensada desde el diseño
           </span>
         </div>
+        </div>
 
-        {/* Social proof compacto con números animados */}
-        <div className="border-t border-white/8 pt-10">
-          <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto text-center">
-            {TRUST_NUMBERS.map((item) => (
-              <div key={item.label}>
-                <div className="text-2xl sm:text-3xl font-bold text-white mb-1">
-                  {item.value}
-                </div>
-                <div className="text-xs text-white/40 leading-tight">{item.label}</div>
-              </div>
-            ))}
+        <div className="relative hidden min-h-[330px] lg:block" aria-label="Vista del sistema de bienestar ByeBut">
+          <div className="absolute inset-0 rounded-[28px] border border-white/10 bg-[#111820]/80 p-5 shadow-2xl shadow-black/20 backdrop-blur-sm">
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-white/40">Vista de ejemplo</p><p className="mt-1 text-sm text-white">Tu día, en equilibrio</p></div>
+              <span className="flex items-center gap-2 text-xs text-[#10B981]"><span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981]" />Activo</span>
+            </div>
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-[#10B981]/20 bg-[#10B981]/[.06] p-4"><p className="text-xs text-white/45">Tiempo recuperado</p><p className="mt-2 text-2xl font-bold text-white">2h 18m</p><p className="mt-1 text-xs text-[#10B981]">+18% esta semana</p></div>
+              <div className="rounded-2xl border border-[#C9A227]/20 bg-[#C9A227]/[.06] p-4"><p className="text-xs text-white/45">Brotes activos</p><p className="mt-2 text-2xl font-bold text-white">128</p><p className="mt-1 text-xs text-[#C9A227]">3 hábitos en marcha</p></div>
+            </div>
+            <div className="mt-3 rounded-2xl border border-white/10 bg-white/[.03] p-4">
+              <div className="mb-4 flex items-center justify-between"><p className="text-xs text-white/45">Ritmo de desconexión</p><span className="text-xs text-white/40">últimos 7 días</span></div>
+              <div className="flex h-24 items-end gap-2">{[34, 48, 42, 66, 57, 78, 92].map((height, index) => <span key={index} className="flex-1 rounded-t-md bg-gradient-to-t from-[#1A5F1A] to-[#10B981] opacity-80 transition-all duration-500 hover:opacity-100" style={{ height: `${height}%` }} />)}</div>
+            </div>
+            <div className="mt-3 flex items-center gap-2 text-xs text-white/45"><span className="h-1.5 w-1.5 rounded-full bg-[#C9A227]" />Cada pequeño hábito suma impacto.</div>
           </div>
         </div>
 

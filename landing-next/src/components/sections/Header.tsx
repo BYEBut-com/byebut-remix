@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui";
 import AuthModal from "@/components/auth/auth-modal";
 import { useAuthStore } from "@/contexts/auth-store";
-import { User, LogOut, Settings, CreditCard, Users, Key, ChevronDown } from "lucide-react";
+import { User, LogOut, Settings, CreditCard, Users, Key, ChevronDown, Menu, X, ArrowUp, BarChart3, Sprout, Coins, CircleHelp, type LucideIcon } from "lucide-react";
 import Logo from "@/components/brand/brand/Logo";
 import { COLORS } from "@/lib/design-constants";
 
@@ -51,47 +51,70 @@ export function Header({ segment = 'families' }: HeaderProps) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const navLinks = [
-    { label: "Familias", href: "/families" },
-    { label: "Escuelas", href: "/schools" },
-    { label: "Empresas", href: "/enterprise" },
-    { label: "Smart TV", href: "/tv" },
-    { label: "Blog", href: "/blog" },
+  const navGroups: Array<{ label: string; items: Array<{ label: string; href: string; description: string; icon?: LucideIcon }> }> = [
+    {
+      label: 'Cómo funciona',
+      items: [
+        { label: 'Impacto medible', href: '#impacto', icon: BarChart3, description: 'Mirá qué cambia cuando desconectarse cuenta.' },
+        { label: 'Brotes y hábitos', href: '#brotes', icon: Sprout, description: 'El sistema de motivación para sostener el cambio.' },
+        { label: 'Ecosistema $BYE', href: '#ecosistema', icon: Coins, description: 'Conocé la lógica de impacto y recompensas.' },
+        { label: 'Planes', href: '#planes', icon: CircleHelp, description: 'Elegí una forma simple de empezar.' },
+      ],
+    },
+    {
+      label: 'Para quién',
+      items: [
+        { label: 'Para cualquier persona', href: '/families', description: 'Bienestar digital para tu día a día.' },
+        { label: 'Escuelas', href: '/schools', description: 'Foco y acuerdos digitales en el aula.' },
+        { label: 'Empresas', href: '/enterprise', description: 'Descanso, foco y métricas de bienestar.' },
+        { label: 'Smart TV', href: '/tv', description: 'Una experiencia de desconexión en casa.' },
+      ],
+    },
   ];
+  const [openNav, setOpenNav] = useState<string | null>(null);
 
   return (
-    <header className="bg-white/85 backdrop-blur-xl sticky top-0 z-50 border-b border-[#F3F4F6]/80 transition-all duration-300">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
+    <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-xl transition-all duration-300">
+      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <Link
           href="/"
-          className="no-underline flex-shrink-0 transition-transform duration-300 hover:scale-105"
+          className="no-underline flex-shrink-0 transition-transform duration-200 hover:scale-[1.03]"
           aria-label="ByeBut - Inicio"
         >
           <Logo variant="full" size={36} theme="default" />
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden lg:flex gap-6 items-center flex-1 ml-12" aria-label="Navegación principal">
-          {navLinks.map(({ label, href }) => (
-            <Link
-              key={href}
-              href={href}
-              style={{
-                '--hover-color': colors.text,
-              } as React.CSSProperties}
-              className="text-[#4B5563] font-medium no-underline text-sm transition-all duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 focus-visible:ring-2 focus-visible:ring-offset-2 rounded px-1"
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLElement).style.color = colors.text;
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLElement).style.color = '#4B5563';
-              }}
-            >
-              {label}
-            </Link>
+        <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex" aria-label="Navegación principal">
+          {navGroups.map((group) => (
+            <div key={group.label} className="group relative">
+              <button
+                type="button"
+                onClick={() => setOpenNav(openNav === group.label ? null : group.label)}
+                onMouseEnter={() => setOpenNav(group.label)}
+                aria-expanded={openNav === group.label}
+                className="inline-flex items-center gap-1 rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#0D1117] focus-visible:ring-2 focus-visible:ring-[#1A5F1A] focus-visible:ring-offset-2"
+              >
+                {group.label}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${openNav === group.label ? 'rotate-180' : ''}`} />
+              </button>
+              {openNav === group.label && (
+                <div onMouseLeave={() => setOpenNav(null)} className="absolute left-1/2 top-full z-50 mt-2 w-[330px] -translate-x-1/2 rounded-2xl border border-[#E5E7EB] bg-white p-2 shadow-2xl">
+                  {group.items.map(({ label, href, icon: Icon, description }) => (
+                    <Link key={href} href={href} onClick={() => setOpenNav(null)} className="flex gap-3 rounded-xl p-3 no-underline transition-colors hover:bg-[#F3F4F6]">
+                      {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#1A5F1A]" />}
+                      <span><span className="block text-sm font-semibold text-[#0D1117]">{label}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#6B7280]">{description}</span></span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
           ))}
-          
+          <Link href="/blog" className="rounded-lg px-3 py-2 text-sm font-medium text-[#4B5563] no-underline transition-colors hover:bg-[#F3F4F6] hover:text-[#0D1117]">Blog</Link>
+        </nav>
+
+        <div className="hidden items-center gap-2 lg:flex">
           {isAuthenticated ? (
             <div className="relative">
               <button
@@ -198,53 +221,61 @@ export function Header({ segment = 'families' }: HeaderProps) {
               )}
             </div>
           ) : (
-            <Button 
-              size="sm" 
-              variant="glow" 
-              style={{ backgroundColor: colors.button }}
-              className="text-white hover:opacity-90 transition-opacity"
-              onClick={() => handleAuthClick('register')}
-            >
-              Probar Premium 30 Días
-            </Button>
+            <>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="px-3 text-[#374151] hover:bg-[#F3F4F6]"
+                onClick={() => handleAuthClick('login')}
+              >
+                Iniciar sesión
+              </Button>
+              <Button
+                size="sm"
+                variant="glow"
+                style={{ backgroundColor: colors.button }}
+                className="text-white hover:opacity-90"
+                onClick={() => handleAuthClick('register')}
+              >
+                Probar 14 días gratis
+              </Button>
+            </>
           )}
-        </nav>
+        </div>
 
         {/* Mobile menu button */}
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="lg:hidden flex flex-col justify-center items-center w-8 h-8 rounded-lg hover:bg-[#F3F4F6] transition-colors border-none bg-transparent cursor-pointer"
-          aria-label="Abrir menú"
+          className="flex h-10 w-10 items-center justify-center rounded-lg border-none bg-transparent text-[#0D1117] transition-colors hover:bg-[#F3F4F6] lg:hidden"
+          aria-label={isOpen ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={isOpen}
         >
-          <span className={`block w-5 h-0.5 bg-[#0D1117] transition-transform duration-300 ${isOpen ? "rotate-45 translate-y-1" : "-translate-y-1"}`} />
-          <span className={`block w-5 h-0.5 bg-[#0D1117] transition-opacity duration-300 ${isOpen ? "opacity-0" : "opacity-100"}`} />
-          <span className={`block w-5 h-0.5 bg-[#0D1117] transition-transform duration-300 ${isOpen ? "-rotate-45 -translate-y-1" : "translate-y-1"}`} />
+          {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {/* Mobile Nav Drawer */}
       {isOpen && (
-        <nav className="lg:hidden absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-[#F3F4F6] py-6 px-4 sm:px-6 flex flex-col gap-4 shadow-lg animate-fade-in" aria-label="Navegación móvil">
-          {navLinks.map(({ label, href }) => (
-            <a
-              key={href}
-              href={href}
-              onClick={() => setIsOpen(false)}
-              className="text-[#0D1117] font-semibold no-underline text-base py-3 px-2 border-b border-[#F3F4F6] hover:text-[#1A5F1A] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1A5F1A] rounded transition-colors"
-            >
-              {label}
-            </a>
+        <nav className="absolute left-0 top-full w-full border-b border-[#E5E7EB] bg-white px-4 py-5 shadow-xl sm:px-6 lg:hidden" aria-label="Navegación móvil">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+          {navGroups.map((group) => (
+            <div key={group.label} className="border-b border-[#E5E7EB] pb-2">
+              <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-[#6B7280]">{group.label}</p>
+              {group.items.map(({ label, href }) => (
+                <Link key={href} href={href} onClick={() => setIsOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm font-semibold text-[#0D1117] no-underline hover:bg-[#F3F4F6]">{label}</Link>
+              ))}
+            </div>
           ))}
-          <Button 
-            size="default" 
-            variant="glow" 
-            className="w-full mt-2 text-white hover:opacity-90 transition-opacity"
-            style={{ backgroundColor: colors.button }}
-            onClick={() => handleAuthClick('register')}
-          >
-            Probar Premium 30 Días
-          </Button>
+          <Link href="/blog" onClick={() => setIsOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-[#0D1117] no-underline hover:bg-[#F3F4F6]">Blog</Link>
+          <div className="mt-4 grid gap-2 border-t border-[#E5E7EB] pt-4 sm:grid-cols-2">
+            <Button size="default" variant="outline" className="w-full" onClick={() => handleAuthClick('login')}>
+              Iniciar sesión
+            </Button>
+            <Button size="default" variant="glow" className="w-full text-white" style={{ backgroundColor: colors.button }} onClick={() => handleAuthClick('register')}>
+              Probar 14 días gratis
+            </Button>
+          </div>
+          </div>
         </nav>
       )}
 
@@ -252,12 +283,10 @@ export function Header({ segment = 'families' }: HeaderProps) {
       {showBackToTop && (
         <button
           onClick={handleScrollToTop}
-          className="fixed bottom-6 right-6 w-12 h-12 bg-[#1A5F1A]/50 hover:bg-[#1A5F1A]/70 text-white/70 hover:text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 z-50 border-none cursor-pointer backdrop-blur-sm focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white"
+          className="fixed bottom-5 right-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-[#0D1117]/70 text-white/70 shadow-lg backdrop-blur-md transition-all duration-200 hover:bg-[#1A5F1A] hover:text-white focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:ring-offset-2 sm:bottom-7 sm:right-7"
           aria-label="Volver arriba"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
-          </svg>
+          <ArrowUp className="h-4 w-4" />
         </button>
       )}
 

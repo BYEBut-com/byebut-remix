@@ -23,14 +23,14 @@ export function WidgetContainer({
   const [minimized, setMinimized] = useState(defaultMinimized);
 
   return (
-    <Card className="flex flex-col h-full">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 py-3 px-4 border-b">
-        <CardTitle className="text-sm font-semibold">{title}</CardTitle>
+    <Card className="flex flex-col h-full border-[#E2E8F0] hover:border-[#1A5F1A]/30 transition-colors">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 py-3 px-4 border-b border-[#E2E8F0]">
+        <CardTitle className="text-sm font-semibold text-[#0D1117]">{title}</CardTitle>
         <div className="flex items-center gap-1">
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 w-7 p-0"
+            className="h-7 w-7 p-0 text-[#6B7280] hover:text-[#1A5F1A] hover:bg-[#1A5F1A]/10"
             aria-label={minimized ? 'Expand widget' : 'Minimize widget'}
             onClick={() => setMinimized((v) => !v)}
           >
@@ -44,7 +44,7 @@ export function WidgetContainer({
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+              className="h-7 w-7 p-0 text-[#6B7280] hover:text-red-500 hover:bg-red-50"
               aria-label={`Remove ${title} widget`}
               onClick={() => onRemove(id)}
             >
