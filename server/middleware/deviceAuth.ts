@@ -14,33 +14,22 @@
 
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import { verifyDeviceJWT } from '../lib/device-jwt.js';
+import { requireAuth, type AuthenticatedRequest } from './auth.js';
 
-// Extend Express Request type to include device
-declare global {
-  namespace Express {
-    interface Request {
-      device?: {
-        device_id: string;
-        user_id: string;
-        device_uuid: string;
-      };
-    }
+declare module 'express-serve-static-core' {
+  interface Request {
+    device?: {
+      device_id: string;
+      user_id: string;
+      device_uuid: string;
+    };
   }
 }
 
 /**
  * Device JWT payload interface
  */
-interface DeviceJWTPayload {
-  device_id: string;
-  user_id: string;
-  device_uuid: string;
-  iat: number;
-  exp: number;
-  iss?: string;
-  aud?: string;
-}
-
 /**
  * Middleware: Require device authentication via JWT token
  * 
@@ -88,32 +77,7 @@ export function requireDeviceAuth(
       return;
     }
     
-    // Verify DEVICE_JWT_SECRET is configured
-    const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET;
-    
-    if (!DEVICE_JWT_SECRET) {
-      console.error('[DeviceAuth] DEVICE_JWT_SECRET not configured');
-      res.status(500).json({
-        error: 'CONFIGURATION_ERROR',
-        message: 'Device authentication is not configured on the server',
-      });
-      return;
-    }
-    
-    // Verify and decode JWT token
-    const decoded = jwt.verify(token, DEVICE_JWT_SECRET, {
-      issuer: 'byebut-api',
-      audience: 'device-agent',
-    }) as DeviceJWTPayload;
-    
-    // Validate required fields
-    if (!decoded.device_id || !decoded.user_id || !decoded.device_uuid) {
-      res.status(401).json({
-        error: 'INVALID_TOKEN',
-        message: 'Token payload is missing required fields',
-      });
-      return;
-    }
+    const decoded = verifyDeviceJWT(token);
     
     // Attach device info to request
     req.device = {
@@ -123,9 +87,12 @@ export function requireDeviceAuth(
     };
     
     next();
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errorName = error instanceof Error ? error.name : '';
+    const errorMessage = error instanceof Error ? error.message : '';
+
     // Handle JWT errors
-    if (error.name === 'TokenExpiredError') {
+    if (errorName === 'TokenExpiredError') {
       res.status(401).json({
         error: 'TOKEN_EXPIRED',
         message: 'Device token has expired. Please re-register the device.',
@@ -133,7 +100,8 @@ export function requireDeviceAuth(
       return;
     }
     
-    if (error.name === 'JsonWebTokenError') {
+    if (errorName === 'JsonWebTokenError' || errorMessage === 'Invalid JWT token' ||
+      errorMessage === 'Device JWT payload is missing required claims') {
       res.status(401).json({
         error: 'INVALID_TOKEN',
         message: 'Invalid device token',
@@ -141,7 +109,7 @@ export function requireDeviceAuth(
       return;
     }
     
-    if (error.name === 'NotBeforeError') {
+    if (errorName === 'NotBeforeError') {
       res.status(401).json({
         error: 'INVALID_TOKEN',
         message: 'Token not yet valid',
@@ -180,10 +148,8 @@ export function requireUserOrDeviceAuth(
   // If it looks like a device token (contains device_id in payload), use device auth
   try {
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-    const decoded = jwt.decode(token) as any;
-    
-    if (decoded && decoded.device_id) {
-      // This is a device token
+    const decoded = token ? jwt.decode(token) as { device_id?: string } | null : null;
+    if (decoded?.device_id) {
       return requireDeviceAuth(req, res, next);
     }
   } catch {
@@ -191,6 +157,7 @@ export function requireUserOrDeviceAuth(
   }
   
   // Otherwise, use user auth
-  const { requireAuth } = require('./auth.js');
-  return requireAuth(req, res, next);
+  return requireAuth[0](req as AuthenticatedRequest, res, () => {
+    requireAuth[1](req as AuthenticatedRequest, res, next);
+  });
 }

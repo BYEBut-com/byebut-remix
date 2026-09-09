@@ -9,7 +9,7 @@
  * that receive `req.params.id` compile without needing `as string` casts.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+ 
 import 'express';
 
 declare module 'express-serve-static-core' {

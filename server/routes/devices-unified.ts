@@ -25,7 +25,7 @@ import {
   getDeviceById,
   DeviceRegistrationError,
 } from '../services/deviceRegistration.js';
-import { setHeartbeat, getHeartbeat } from '../services/redisCache.js';
+import { setHeartbeat } from '../services/redisCache.js';
 
 const router = Router();
 
@@ -134,6 +134,29 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
     const { device_id, user_id, device_uuid } = req.device!;
     const { status, battery_level, metadata } = req.body;
 
+    const { supabaseAdmin } = await import('../services/supabaseClient.js');
+    const { data: registeredDevice, error: deviceLookupError } = await supabaseAdmin
+      .from('devices_unified')
+      .select('id, owner_id')
+      .eq('device_id', device_id)
+      .single();
+
+    if (deviceLookupError || !registeredDevice) {
+      res.status(404).json({
+        error: 'DEVICE_NOT_FOUND',
+        message: 'Device is not registered in devices_unified',
+      });
+      return;
+    }
+
+    if (registeredDevice.id !== device_uuid || registeredDevice.owner_id !== user_id) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Device token does not match the registered device owner',
+      });
+      return;
+    }
+
     // Validate optional fields
     if (status && !['online', 'offline', 'locked', 'suspended'].includes(status)) {
       res.status(400).json({
@@ -163,9 +186,11 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
     // For now, we'll update Postgres synchronously as fallback
     // TODO: Move to background job that syncs Redis → Postgres every minute
     
-    const { supabaseAdmin } = await import('../services/supabaseClient.js');
-    
-    const updatePayload: any = {
+    const updatePayload: {
+      last_heartbeat: string;
+      status: string;
+      metadata?: Record<string, unknown>;
+    } = {
       last_heartbeat: new Date().toISOString(),
       status: status || 'online',
     };
@@ -188,7 +213,7 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
     }
 
     // Update Postgres (non-blocking error handling)
-    const { data: updated, error: updateError } = await supabaseAdmin
+    const { error: updateError } = await supabaseAdmin
       .from('devices_unified')
       .update(updatePayload)
       .eq('device_id', device_id)

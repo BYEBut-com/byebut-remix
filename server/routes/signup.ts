@@ -140,7 +140,7 @@ router.post(
 
     // ─── Create Trial Subscription in Supabase ──────────────────────────────
 
-    let subscriptionStatus = 'trial';
+    const subscriptionStatus = 'trial';
     let subscriptionData = null;
 
     try {

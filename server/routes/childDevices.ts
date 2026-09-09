@@ -20,19 +20,17 @@
  */
 
 import express, { Request, Response } from 'express';
-import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { requireDeviceAuth } from '../middleware/deviceAuth.js';
 import { asyncHandler, ConflictError, UnauthorizedError, NotFoundError } from '../middleware/errorHandler.js';
 import { validateBody, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import { logger } from '../services/logger.js';
-import jwt from 'jsonwebtoken';
 import { invalidateOrganizationCache } from '../services/dashboardAnalytics.js';
 import crypto from 'crypto';
 import {
   processHeartbeat,
-  issueUnlockToken,
   invalidateToken,
 } from '../services/unlockTokenService.js';
 import { hasActiveLockDeviceDecision } from '../services/swarmDecisionStore.js';
@@ -55,16 +53,7 @@ const router = express.Router();
 // ============================================================================
 
 const VALID_PLATFORMS = ['windows', 'mac', 'android', 'ios'];
-type Platform = (typeof VALID_PLATFORMS)[number];
 
-const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET || process.env.JWT_SECRET;
-if (!DEVICE_JWT_SECRET) {
-  throw new Error('DEVICE_JWT_SECRET environment variable is required');
-}
-
-const JWT_SECRET = DEVICE_JWT_SECRET;
-
-const DEVICE_TOKEN_EXPIRY = '30d'; // 30 days
 
 // ============================================================================
 // RATE LIMITING
@@ -94,7 +83,7 @@ const heartbeatRateLimiter = rateLimit({
     const deviceId = req.params?.['device_id'];
     return typeof deviceId === 'string' && deviceId.length > 0
       ? `hb:${deviceId}`
-      : `hb:ip:${ipKeyGenerator(req as any)}`;
+      : `hb:ip:${ipKeyGenerator(req.ip ?? '')}`;
   },
   handler: (req: Request, res: Response): void => {
     const deviceId = (req.params?.['device_id'] as string) ?? 'unknown';
@@ -127,24 +116,6 @@ const pairingRateLimiter = rateLimit({
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-interface DeviceTokenPayload {
-  device_id: string;
-  parent_user_id: string;
-  platform: string;
-  iat: number;
-  exp: number;
-}
-
-function generateDeviceToken(deviceId: string, parentUserId: string, platform: string): string {
-  const payload: Omit<DeviceTokenPayload, 'iat' | 'exp'> = {
-    device_id: deviceId,
-    parent_user_id: parentUserId,
-    platform
-  };
-  
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: DEVICE_TOKEN_EXPIRY });
-}
 
 function hashDeviceToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -292,12 +263,22 @@ function verifyAckSignature(
 router.post(
   '/register',
   asyncHandler(async (req: Request, res: Response) => {
-    const { device_name, platform, parent_user_id, public_key } = req.body || {};
-
     logger.warn('[DEPRECATED] POST /api/child-devices/register - Use /api/v1/devices/register instead', {
       deprecation_notice: 'This endpoint will be removed in a future version',
       migration_path: '/api/v1/devices/register',
     });
+
+    return res.status(410).json({
+      error: 'ENDPOINT_DEPRECATED',
+      message: 'Use authenticated POST /api/v1/devices/register followed by POST /api/v1/auth/device-token',
+    });
+
+    /*
+     * Legacy registration is intentionally disabled. The canonical flow is
+     * authenticated registration in devices_unified followed by the shared
+     * device JWT issuer.
+     */
+    const { device_name, platform, parent_user_id, public_key } = req.body || {};
 
     logger.info('[ChildDevices] Register request received', {
       device_name,
@@ -328,7 +309,7 @@ router.post(
     const device_id = crypto.randomUUID();
 
     // Generate device token
-    const deviceToken = generateDeviceToken(device_id, parent_user_id || 'pending', platform);
+    const deviceToken = '';
     const deviceTokenHash = hashDeviceToken(deviceToken);
 
     // Clean hex public key if provided
@@ -420,7 +401,7 @@ router.get(
   '/enforcement/rules',
   requireDeviceAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const device = req.device as any; // req.device set by requireDeviceAuth middleware with { device_id, user_id, device_uuid }
+    const device = req.device!;
 
     // Fetch child device with enforcement rules
     const { data: childDevice, error: deviceError } = await supabaseAdmin
@@ -480,8 +461,8 @@ router.post(
   heartbeatRateLimiter,
   requireDeviceAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const { device_id } = req.params;
-    const device = req.device as unknown as DeviceTokenPayload;
+    const device_id = String(req.params.device_id);
+    const device = req.device!;
     const body = req.body as SignedHeartbeatRequest;
 
     // ── 1. device_id matches JWT claim ──────────────────────────────────
@@ -705,7 +686,7 @@ router.post(
   requireDeviceAuth,
   asyncHandler(async (req: Request, res: Response) => {
     const { device_id, command_id } = req.params as { device_id: string; command_id: string };
-    const device = req.device as unknown as DeviceTokenPayload;
+    const device = req.device!;
     const body = req.body as SignedAckRequest;
 
     // ── 1. device_id matches JWT claim ──────────────────────────────────
@@ -1200,7 +1181,7 @@ router.post(
     // Invalidar unlock token para enforcement inmediato en el próximo heartbeat
     try {
       await invalidateToken(existingDevice.device_id, userId);
-    } catch (tokenError) {
+    } catch {
       logger.warn('[ChildDevices] Token invalidation failed on pause (non-fatal)', { userId, id });
     }
 

@@ -96,6 +96,7 @@ import dataConsentRoutes from './dataConsent.js';
 import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
 import adminRevenueRoutes from './admin/revenue.js';
+import landingRoutes from './landing.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -218,6 +219,9 @@ export function loadRoutes(app: Express) {
   // Public API routes (with API key auth)
   apiV1Router.use('/public', publicApiRoutes);
   apiV1Router.use('/public/data-packages', b2bMarketplaceRoutes);
+  
+  // Landing page public routes (no auth required)
+  apiV1Router.use('/landing', landingRoutes);
 
   // Internal broadcast endpoint (no /api/v1 prefix — internal only)
   // POST /broadcast  →  forward WebSocket event to Rust sidecar

@@ -61,7 +61,6 @@ describe('dataEconomyService', () => {
         min: 1,
         max: 1000000,
         noNaN: true,
-        noInfinity: true,
       });
 
       const genContributors = fc.integer({ min: 1, max: 100000 });
@@ -80,7 +79,6 @@ describe('dataEconomyService', () => {
         min: 1,
         max: 1000000,
         noNaN: true,
-        noInfinity: true,
       });
 
       const genContributors = fc.integer({ min: 1, max: 100000 });
@@ -99,7 +97,6 @@ describe('dataEconomyService', () => {
         min: 1,
         max: 1000000,
         noNaN: true,
-        noInfinity: true,
       });
 
       const genContributors = fc.integer({ min: 1, max: 100000 });

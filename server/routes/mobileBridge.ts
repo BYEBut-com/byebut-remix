@@ -84,11 +84,12 @@ router.post(
     }
 
     // Get or initialize carbon credentials
-    let { data: creds, error: credError } = await supabaseAdmin
+    const { data: initialCreds, error: credError } = await supabaseAdmin
       .from('carbon_credentials')
       .select('*')
       .eq('organization_id', org.id)
       .single();
+    let creds = initialCreds;
 
     if (credError && credError.code === 'PGRST116') {
       const { data: newCreds, error: createError } = await supabaseAdmin

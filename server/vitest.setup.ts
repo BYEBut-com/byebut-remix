@@ -20,7 +20,7 @@ if (!process.env.DATABASE_URL) {
 // Mock Supabase client with comprehensive method support
 vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(() => {
-    let mockData: Record<string, any[]> = {};
+    const mockData: Record<string, any[]> = {};
     
     return {
       from: vi.fn((table: string) => {

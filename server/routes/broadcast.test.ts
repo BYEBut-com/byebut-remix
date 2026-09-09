@@ -152,7 +152,7 @@ describe('POST /broadcast', () => {
             payload: { test: true },
           });
 
-        expect(response.status).toBe(200, `Failed for event_type: ${eventType}`);
+        expect(response.status, `Failed for event_type: ${eventType}`).toBe(200);
         expect(response.body.success).toBe(true);
       }
     });

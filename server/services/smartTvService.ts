@@ -252,8 +252,8 @@ export class SmartTvService {
       if (tv.cloud_adapter_type === 'smartthings') {
         // Samsung SmartThings API
         const endpoint = `https://api.smartthings.com/v1/devices/${tv.cloud_device_id}/commands`;
-        let stCapability = 'switch';
-        let stCommand = command === 'power_off' || command === 'lock' ? 'off' : 'on';
+        const stCapability = 'switch';
+        const stCommand = command === 'power_off' || command === 'lock' ? 'off' : 'on';
 
         await fetch(endpoint, {
           method: 'POST',

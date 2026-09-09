@@ -148,7 +148,7 @@ export function analyzeCarbonPatterns(logs: Array<{
   const activityCounts: Record<string, number> = {};
   const deviceCounts: Record<string, number> = {};
   let totalCO2 = 0;
-  let totalDays = 30; // assume 30-day window
+  const totalDays = 30; // assume 30-day window
 
   logs.forEach((log) => {
     activityCounts[log.activity_type] = (activityCounts[log.activity_type] || 0) + 1;

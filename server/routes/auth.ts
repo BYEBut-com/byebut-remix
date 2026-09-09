@@ -11,14 +11,15 @@
  */
 
 import express, { Request, Response } from 'express';
-import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
+import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler, ConflictError, UnauthorizedError } from '../middleware/errorHandler.js';
-import { validateBody, schemas, rules } from '../middleware/validation.js';
+import { validateBody, rules } from '../middleware/validation.js';
 import { auditLog, extractIp } from '../services/auditLogger.js';
 import type { AuditLogEntry } from '../services/auditLogger.js';
 import { sendOtp, verifyOtp, resendOtp } from '../services/otpService.js';
-import { generateOAuthUrl } from '../services/ssoProvider.js';
+import { generateDeviceJWT } from '../lib/device-jwt.js';
+import { logger } from '../services/logger.js';
 
 const router = express.Router();
 
@@ -117,7 +118,7 @@ router.post(
           ...data.user.app_metadata,
         },
       });
-      console.log(`[Auth] Auto-provisioned admin role for: ${email.trim().toLowerCase()}`);
+      logger.info(`[Auth] Auto-provisioned admin role for: ${email.trim().toLowerCase()}`);
     }
 
     // Audit log: registro exitoso
@@ -240,7 +241,7 @@ router.get(
     const user = req.user!;
 
     // Fetch full profile from Supabase if needed (using 'profiles' table per migration 012+)
-    const { data: profile, error } = await supabaseAdmin
+    const { data: profile } = await supabaseAdmin
       .from('profiles')
       .select('*')
       .eq('id', user.id)
@@ -363,7 +364,7 @@ router.post(
       throw new Error('Phone number is required');
     }
 
-    const result = await sendOtp(phoneNumber, purpose as any, userId, deviceId);
+    const result = await sendOtp(phoneNumber, purpose, userId, deviceId);
 
     if (!result.success) {
       const auditEntry: AuditLogEntry = {
@@ -405,7 +406,7 @@ router.post(
       throw new Error('Phone number and code are required');
     }
 
-    const result = await verifyOtp(phoneNumber, code, purpose as any);
+    const result = await verifyOtp(phoneNumber, code, purpose);
 
     if (!result.success) {
       const auditEntry: AuditLogEntry = {
@@ -447,7 +448,7 @@ router.post(
       throw new Error('Phone number is required');
     }
 
-    const result = await resendOtp(phoneNumber, purpose as any, userId, deviceId);
+    const result = await resendOtp(phoneNumber, purpose, userId, deviceId);
 
     if (!result.success) {
       const auditEntry: AuditLogEntry = {
@@ -519,11 +520,12 @@ router.get(
       const finalUrl = `${oauthUrl}&state=${encodeURIComponent(state)}`;
 
       res.redirect(finalUrl);
-    } catch (error: any) {
-      console.error('[Auth] OAuth error:', error);
+    } catch (error: unknown) {
+      logger.error('[Auth] OAuth error:', error);
+      const message = error instanceof Error ? error.message : 'Failed to generate OAuth URL';
       res.status(500).json({
         success: false,
-        error: error.message || 'Failed to generate OAuth URL',
+        error: message,
       });
     }
   })
@@ -571,7 +573,7 @@ router.get(
           const parsedState = JSON.parse(state);
           mode = parsedState.mode || 'login';
         }
-      } catch (e) {
+      } catch {
         // State parsing failed, default to login
       }
 
@@ -589,11 +591,12 @@ router.get(
       const redirectUrl = `${process.env.FRONTEND_URL || 'http://localhost:3000'}/auth/callback?token=${data.session.access_token}&refresh_token=${data.session.refresh_token}&mode=${mode}`;
       
       res.redirect(redirectUrl);
-    } catch (error: any) {
-      console.error('[Auth] OAuth callback error:', error);
+    } catch (error: unknown) {
+      logger.error('[Auth] OAuth callback error:', error);
+      const message = error instanceof Error ? error.message : 'OAuth callback failed';
       res.status(500).json({
         success: false,
-        error: error.message || 'OAuth callback failed',
+        error: message,
       });
     }
   })
@@ -658,34 +661,16 @@ router.post(
       });
     }
     
-    // Generate JWT token
-    const jwt = await import('jsonwebtoken');
-    const DEVICE_JWT_SECRET = process.env.DEVICE_JWT_SECRET;
-    
-    if (!DEVICE_JWT_SECRET) {
-      console.error('[Auth] DEVICE_JWT_SECRET not configured');
-      return res.status(500).json({
-        error: 'CONFIGURATION_ERROR',
-        message: 'Device authentication is not configured on the server',
-      });
-    }
-    
-    // JWT payload
     const payload = {
       device_id: device.device_id,
       user_id: userId,
       device_uuid: device.id,
-      iat: Math.floor(Date.now() / 1000),
     };
     
     // Expiration: 30 days (devices are long-lived)
     const expiresIn = 30 * 24 * 60 * 60; // seconds
-    
-    const token = jwt.default.sign(payload, DEVICE_JWT_SECRET, {
-      expiresIn,
-      issuer: 'byebut-api',
-      audience: 'device-agent',
-    });
+    const token = generateDeviceJWT(payload, expiresIn);
+    const issuedAt = Math.floor(Date.now() / 1000);
     
     // Audit log: device token generated
     await auditLog(supabaseAdmin, {
@@ -700,8 +685,8 @@ router.post(
     res.status(200).json({
       device_token: token,
       expires_in: expiresIn,
-      issued_at: payload.iat,
-      expires_at: payload.iat + expiresIn,
+      issued_at: issuedAt,
+      expires_at: issuedAt + expiresIn,
       device: {
         id: device.id,
         device_id: device.device_id,

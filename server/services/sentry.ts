@@ -161,3 +161,151 @@ export function flush(): Promise<boolean> {
   }
   return Promise.resolve(true);
 }
+
+/**
+ * Security Alert Functions
+ * Specific alerts for security incidents including exfiltration
+ */
+
+export interface SecurityAlert {
+  alertType: 'exfiltration_attempt' | 'dlp_violation' | 'egress_blocked' | 'unauthorized_access';
+  severity: 'low' | 'medium' | 'high' | 'critical';
+  userId?: string;
+  deviceId?: string;
+  details: Record<string, unknown>;
+  timestamp: Date;
+}
+
+export function captureSecurityAlert(alert: SecurityAlert) {
+  if (SENTRY_DSN) {
+    const level = alert.severity === 'critical' ? 'error' :
+                  alert.severity === 'high' ? 'error' :
+                  alert.severity === 'medium' ? 'warning' : 'info';
+
+    Sentry.captureMessage(`Security Alert: ${alert.alertType}`, {
+      level,
+      extra: {
+        ...alert.details,
+        alertType: alert.alertType,
+        severity: alert.severity,
+        userId: alert.userId,
+        deviceId: alert.deviceId,
+        timestamp: alert.timestamp.toISOString(),
+      },
+      tags: {
+        security: 'true',
+        alert_type: alert.alertType,
+        severity: alert.severity,
+        service: 'backend',
+      },
+    });
+
+    // For critical alerts, also create a separate event
+    if (alert.severity === 'critical') {
+      const error = new Error(`CRITICAL SECURITY ALERT: ${alert.alertType}`);
+      Sentry.captureException(error, {
+        extra: alert.details,
+        tags: {
+          security: 'true',
+          alert_type: alert.alertType,
+          severity: alert.severity,
+          userId: alert.userId || 'unknown',
+          deviceId: alert.deviceId || 'unknown',
+        },
+      });
+    }
+  }
+
+  // Always log security alerts locally
+  logger.warn('Security Alert', {
+    alertType: alert.alertType,
+    severity: alert.severity,
+    userId: alert.userId,
+    deviceId: alert.deviceId,
+    details: alert.details,
+  });
+}
+
+/**
+ * Specific alert for exfiltration attempts
+ */
+export function captureExfiltrationAlert(params: {
+  userId?: string;
+  deviceId?: string;
+  destination: string;
+  dataSize?: number;
+  contentType?: string;
+  riskScore: number;
+  blocked: boolean;
+}) {
+  const alert: SecurityAlert = {
+    alertType: 'exfiltration_attempt',
+    severity: params.riskScore > 0.7 ? 'critical' :
+               params.riskScore > 0.5 ? 'high' :
+               params.riskScore > 0.3 ? 'medium' : 'low',
+    userId: params.userId,
+    deviceId: params.deviceId,
+    details: {
+      destination: params.destination,
+      dataSize: params.dataSize,
+      contentType: params.contentType,
+      riskScore: params.riskScore,
+      blocked: params.blocked,
+    },
+    timestamp: new Date(),
+  };
+
+  captureSecurityAlert(alert);
+}
+
+/**
+ * Specific alert for DLP violations
+ */
+export function captureDlpViolationAlert(params: {
+  userId?: string;
+  deviceId?: string;
+  violationType: string;
+  details: string;
+  blocked: boolean;
+}) {
+  const alert: SecurityAlert = {
+    alertType: 'dlp_violation',
+    severity: params.blocked ? 'high' : 'medium',
+    userId: params.userId,
+    deviceId: params.deviceId,
+    details: {
+      violationType: params.violationType,
+      details: params.details,
+      blocked: params.blocked,
+    },
+    timestamp: new Date(),
+  };
+
+  captureSecurityAlert(alert);
+}
+
+/**
+ * Specific alert for egress blocking
+ */
+export function captureEgressBlockedAlert(params: {
+  userId?: string;
+  deviceId?: string;
+  port: number;
+  domain?: string;
+  reason: string;
+}) {
+  const alert: SecurityAlert = {
+    alertType: 'egress_blocked',
+    severity: 'medium',
+    userId: params.userId,
+    deviceId: params.deviceId,
+    details: {
+      port: params.port,
+      domain: params.domain,
+      reason: params.reason,
+    },
+    timestamp: new Date(),
+  };
+
+  captureSecurityAlert(alert);
+}

@@ -1,4 +1,4 @@
-1/**
+/**
  * GDPR & Security Integration
  * 
  * Este archivo conecta todos los componentes de seguridad y compliance:

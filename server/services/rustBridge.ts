@@ -1191,6 +1191,140 @@ export class RustSidecarBridge {
     }
   }
 
+  // ==========================================================================
+  // DLP & EGRESS MONITORING
+  // ==========================================================================
+
+  /**
+   * Check egress monitoring status and allowed ports/domains
+   */
+  async getEgressStatus(): Promise<{
+    is_blocked: boolean;
+    allowed_ports: number[];
+    allowed_domains: string[];
+    egress_log_count: number;
+  }> {
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const response = await this.client.get('/api/security/egress/status');
+      this.trackSuccess(Date.now() - startTime);
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      throw this.handleError(error, 'getEgressStatus');
+    }
+  }
+
+  /**
+   * Validate S3 export using DLP engine
+   */
+  async validateS3Export(params: {
+    bucket: string;
+    content?: string;
+    userId?: string;
+    deviceId?: string;
+  }): Promise<{
+    allowed: boolean;
+    violation_type?: string;
+    details?: string;
+  }> {
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/security/dlp/validate-s3', params);
+      this.trackSuccess(Date.now() - startTime);
+
+      // If blocked, log to Sentry
+      if (!response.data.allowed && response.data.violation_type) {
+        const { captureDlpViolationAlert } = await import('./sentry.js');
+        captureDlpViolationAlert({
+          userId: params.userId,
+          deviceId: params.deviceId,
+          violationType: response.data.violation_type,
+          details: response.data.details || 'S3 export blocked by DLP',
+          blocked: true,
+        });
+      }
+
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      throw this.handleError(error, 'validateS3Export');
+    }
+  }
+
+  /**
+   * Validate content for any export using DPI
+   */
+  async validateContentExport(params: {
+    content: string;
+    destination?: string;
+    userId?: string;
+    deviceId?: string;
+  }): Promise<{
+    allowed: boolean;
+    risk_score: number;
+    detected_patterns?: string[];
+  }> {
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/security/dpi/validate-content', params);
+      this.trackSuccess(Date.now() - startTime);
+
+      // If high risk, log to Sentry
+      if (response.data.risk_score > 0.5) {
+        const { captureExfiltrationAlert } = await import('./sentry.js');
+        captureExfiltrationAlert({
+          userId: params.userId,
+          deviceId: params.deviceId,
+          destination: params.destination || 'unknown',
+          riskScore: response.data.risk_score,
+          blocked: !response.data.allowed,
+        });
+      }
+
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      throw this.handleError(error, 'validateContentExport');
+    }
+  }
+
+  /**
+   * Report egress blocking event
+   */
+  async reportEgressBlocked(params: {
+    port: number;
+    domain?: string;
+    reason: string;
+    userId?: string;
+    deviceId?: string;
+  }): Promise<{ logged: boolean }> {
+    const startTime = Date.now();
+    try {
+      this.trackRequest();
+      const response = await this.client.post('/api/security/egress/log-blocked', params);
+      this.trackSuccess(Date.now() - startTime);
+
+      // Log to Sentry
+      const { captureEgressBlockedAlert } = await import('./sentry.js');
+      captureEgressBlockedAlert({
+        userId: params.userId,
+        deviceId: params.deviceId,
+        port: params.port,
+        domain: params.domain,
+        reason: params.reason,
+      });
+
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      throw this.handleError(error, 'reportEgressBlocked');
+    }
+  }
+
   /**
    * Validates with Rust Security Sentry if a file path is permitted to be modified.
    */

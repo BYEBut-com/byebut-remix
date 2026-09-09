@@ -23,7 +23,7 @@ export function createSupabaseMock() {
   }
 
   function createTableBuilder(tableName: string) {
-    let filters: Array<(item: any) => boolean> = [];
+    const filters: Array<(item: any) => boolean> = [];
     let sortFn: ((a: any, b: any) => number) | null = null;
     let limitCount: number | null = null;
     let isSingle = false;

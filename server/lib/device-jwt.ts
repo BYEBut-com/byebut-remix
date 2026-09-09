@@ -9,6 +9,13 @@
  */
 
 import jwt from 'jsonwebtoken';
+import { Request, Response, NextFunction } from 'express';
+
+declare module 'express-serve-static-core' {
+  interface Request {
+    deviceAuth?: DeviceJWTPayload;
+  }
+}
 import { logger } from '../services/logger';
 
 // ============================================
@@ -17,12 +24,12 @@ import { logger } from '../services/logger';
 
 export interface DeviceJWTPayload {
   device_id: string; // Unique device identifier
-  account_id: string; // Account UUID
   user_id: string; // Owner user UUID
   device_uuid: string; // Hardware UUID
-  device_type: string; // Device type (phone, tablet, computer, smart_tv, console)
-  issued_at: number; // Issue timestamp
-  expires_at: number; // Expiry timestamp
+  account_id?: string; // Optional organization/account UUID
+  device_type?: string; // Device type
+  iat: number;
+  exp: number;
 }
 
 export interface DeviceJWTVerifyOptions {
@@ -36,6 +43,8 @@ export interface DeviceJWTVerifyOptions {
 
 const JWT_SECRET = process.env.DEVICE_JWT_SECRET;
 const JWT_ALGORITHM = 'HS256';
+export const DEVICE_JWT_ISSUER = 'byebut-api';
+export const DEVICE_JWT_AUDIENCE = 'device-agent';
 const JWT_EXPIRY = 86400 * 30; // 30 days in seconds
 
 if (!JWT_SECRET) {
@@ -69,20 +78,15 @@ if (!JWT_SECRET) {
  * });
  */
 export function generateDeviceJWT(
-  payload: Omit<DeviceJWTPayload, 'issued_at' | 'expires_at'>,
+  payload: Omit<DeviceJWTPayload, 'iat' | 'exp'>,
   expiresIn: number = JWT_EXPIRY
 ): string {
   try {
-    const now = Math.floor(Date.now() / 1000);
-    const jwtPayload: DeviceJWTPayload = {
-      ...payload,
-      issued_at: now,
-      expires_at: now + expiresIn,
-    };
-
-    const token = jwt.sign(jwtPayload, JWT_SECRET!, {
+    const token = jwt.sign(payload, JWT_SECRET!, {
       algorithm: JWT_ALGORITHM,
       expiresIn,
+      issuer: DEVICE_JWT_ISSUER,
+      audience: DEVICE_JWT_AUDIENCE,
     });
 
     logger.debug(`✓ Device JWT generated for device: ${payload.device_id}`);
@@ -112,7 +116,14 @@ export function verifyDeviceJWT(
   try {
     const payload = jwt.verify(token, JWT_SECRET!, {
       algorithms: [JWT_ALGORITHM],
+      issuer: DEVICE_JWT_ISSUER,
+      audience: DEVICE_JWT_AUDIENCE,
     }) as DeviceJWTPayload;
+
+    if (!payload.device_id || !payload.user_id || !payload.device_uuid ||
+        typeof payload.iat !== 'number' || typeof payload.exp !== 'number') {
+      throw new Error('Device JWT payload is missing required claims');
+    }
 
     // Verify optional constraints
     if (options?.device_id && payload.device_id !== options.device_id) {
@@ -176,7 +187,7 @@ export function decodeDeviceJWT(token: string): DeviceJWTPayload | null {
  * });
  */
 export function verifyDeviceJWTMiddleware(options?: DeviceJWTVerifyOptions) {
-  return (req: any, res: any, next: any) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     const authHeader = req.headers.authorization;
 
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -232,7 +243,6 @@ export function refreshDeviceJWT(
     const newToken = generateDeviceJWT(
       {
         device_id: payload.device_id,
-        account_id: payload.account_id,
         user_id: payload.user_id,
         device_uuid: payload.device_uuid,
         device_type: payload.device_type,
@@ -270,7 +280,7 @@ export function isDeviceJWTExpiringSoon(
   if (!payload) return true; // Invalid token is "expiring"
 
   const now = Math.floor(Date.now() / 1000);
-  const secondsUntilExpiry = payload.expires_at - now;
+  const secondsUntilExpiry = payload.exp - now;
 
   return secondsUntilExpiry < thresholdSeconds;
 }
@@ -287,7 +297,7 @@ export function getDeviceJWTRemainingTime(token: string): number {
   if (!payload) return 0;
 
   const now = Math.floor(Date.now() / 1000);
-  const remaining = payload.expires_at - now;
+  const remaining = payload.exp - now;
 
   return Math.max(0, remaining);
 }
