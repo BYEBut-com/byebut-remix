@@ -168,6 +168,19 @@ impl AgentCommandProcessor {
                 "evidence_tracking",
                 "approval_gated_lifecycle",
                 "adaptive_decision_assessment"
+            ],
+            "operating_modes": [
+                "chat",
+                "operator",
+                "code",
+                "silence_data",
+                "analytical",
+                "environmental",
+                "financial",
+                "operational",
+                "conversational",
+                "agentic",
+                "validation"
             ]
         })
     }
@@ -457,6 +470,19 @@ impl AgentCommandProcessor {
                 "evidence_tracking",
                 "approval_gated_lifecycle",
                 "adaptive_decision_assessment"
+            ],
+            "operating_modes": [
+                "chat",
+                "operator",
+                "code",
+                "silence_data",
+                "analytical",
+                "environmental",
+                "financial",
+                "operational",
+                "conversational",
+                "agentic",
+                "validation"
             ]
         });
         
@@ -720,12 +746,53 @@ impl AgentCommandProcessor {
                 .map_err(|error| SidecarError::internal(format!("Failed to canonicalize workspace root: {error}")))?;
             let canonical_workspace = fs::canonicalize(workspace).await
                 .map_err(|error| SidecarError::internal(format!("Failed to canonicalize staging workspace: {error}")))?;
-            let staging_plan = crate::autonomous::StagingPlan::for_run(
+            let backend = crate::autonomous::staging::StagingBackend::from_environment()
+                .map_err(SidecarError::validation)?;
+            let staging_plan = crate::autonomous::StagingPlan::for_backend(
                 &run.run_id,
                 canonical_workspace.clone(),
+                backend,
             ).map_err(SidecarError::validation)?;
             if !staging_plan.workspace_is_under(&canonical_root) {
                 return Err(SidecarError::validation("Staging workspace escaped the configured root"));
+            }
+
+            if backend == crate::autonomous::staging::StagingBackend::Native {
+                let native_args = staging_plan.native_build_args(&artifact_path);
+                let output = Command::new("rustc")
+                    .args(&native_args)
+                    .output()
+                    .await
+                    .map_err(|error| SidecarError::internal(format!("Failed to start native staging compiler: {error}")))?;
+                let stdout = String::from_utf8_lossy(&output.stdout);
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                let details = format!("backend: native\nstdout: {stdout}\nstderr: {stderr}");
+                let evidence_hash = format!("sha256:{}", hex::encode(Sha256::digest(details.as_bytes())));
+                let evidence_id = run.record_evidence(
+                    crate::autonomous::EvidenceKind::Runtime,
+                    "native.rustc.staging",
+                    details,
+                    output.status.success(),
+                    Some(evidence_hash),
+                );
+                if !output.status.success() {
+                    run.mark_step_failed(&step_id, vec![evidence_id])
+                        .map_err(SidecarError::validation)?;
+                    return Err(SidecarError::validation("Native staging compilation failed"));
+                }
+                run.mark_step_succeeded(&step_id, vec![evidence_id])
+                    .map_err(SidecarError::validation)?;
+                return Ok((
+                    true,
+                    "Native staging compilation succeeded".to_string(),
+                    Some(serde_json::json!({
+                        "backend": "native",
+                        "isolation": staging_plan.isolation_level(),
+                        "staged_artifact": canonical_workspace.join("staged.rlib"),
+                        "run": run,
+                    })),
+                    1.0,
+                ));
             }
 
             let dockerfile = canonical_workspace.join("Dockerfile");

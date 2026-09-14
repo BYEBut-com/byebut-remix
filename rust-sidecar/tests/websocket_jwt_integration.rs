@@ -291,9 +291,10 @@ mod websocket_jwt_tests {
         }
 
         let mut state = ConnectionState::Disconnected;
+        assert_eq!(state, ConnectionState::Disconnected);
 
         // Connect
-        let _state = ConnectionState::Connecting;
+        state = ConnectionState::Connecting;
         assert_eq!(state, ConnectionState::Connecting);
 
         // Authenticate with JWT

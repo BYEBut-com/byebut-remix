@@ -246,13 +246,13 @@ pub async fn ws_handler(
 /// idle timeout), the frontend **MUST** implement exponential backoff before
 /// reconnecting:
 ///
-/// ```
-/// attempt 1  → wait  1 s
-/// attempt 2  → wait  2 s
-/// attempt 3  → wait  4 s
-/// attempt 4  → wait  8 s
-/// attempt 5  → wait 16 s
-/// attempt 6+ → wait 30 s  (cap)
+/// ```ignore
+/// Reconnection schedule omitted for brevity.
+/// attempt 2  -> wait  2 s
+/// attempt 3  -> wait  4 s
+/// attempt 4  -> wait  8 s
+/// attempt 5  -> wait 16 s
+/// attempt 6+ -> wait 30 s  (cap)
 /// ```
 ///
 /// After reconnecting, the client must re-send the auth JSON (`{"token":…,

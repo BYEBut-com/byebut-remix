@@ -23,6 +23,7 @@ pub mod tool_composition;
 pub mod adaptive_decision;
 pub mod run_orchestrator;
 pub mod staging;
+pub mod capability_runtime;
 
 pub use self_questioning::SelfQuestioningSystem;
 pub use decision_engine::DecisionEngine;
@@ -40,3 +41,8 @@ pub use tool_composition::{ToolCompositionEngine, ToolCompositionConfig, Tool, T
 pub use adaptive_decision::{assess as assess_adaptive_decision, review_interpretation, ActionClass, AdaptiveDecisionAssessment, AdaptiveDecisionInput, EvidenceItem, EvidenceLevel, InterpretationReview};
 pub use run_orchestrator::{ApplicationRun, EvidenceKind, RunArtifact, RunEvidence, RunStatus, RunStep, StepStatus};
 pub use staging::StagingPlan;
+pub use capability_runtime::{
+	canonical_action_hash, debt_priority, evaluate_policy, innovation_score, validate_budget,
+	ActionContext, ApprovalGrant, ApprovalLedger, EvidenceLedger, EvidenceRecord,
+	InnovationProposal, PolicyDecision, ResourceBudget, TechnicalDebtItem,
+};

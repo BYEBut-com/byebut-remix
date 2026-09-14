@@ -172,9 +172,9 @@ name = "ws-server"
 path = "src/bin/ws-server.rs"
 
 # Knowledge Extractor - Extract knowledge from external APIs for local autonomous operation
-[[bin]]
-name = "knowledge-extractor"
-path = "src/bin/knowledge-extractor.rs"
+# [[bin]]
+# name = "knowledge-extractor"
+# path = "src/bin/knowledge-extractor.rs"
 
 # [[bin]]
 # name = "byebut-agent"

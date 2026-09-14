@@ -177,15 +177,20 @@ impl DpiPatternDatabase {
     /// Scan content for sensitive data patterns
     pub fn scan_content(&self, content: &str) -> Vec<&SensitiveDataPattern> {
         let mut detected = Vec::new();
-
+        // Prepare a sanitized version of the content without hyphens for patterns like credit cards
+        let sanitized = content.replace('-', "");
         for pattern in &self.patterns {
-            // Simple pattern matching (in production, use regex crate)
-            if content.contains(&pattern.name.to_lowercase()) ||
-               content.contains("key") || content.contains("secret") {
+            let re = regex::Regex::new(&pattern.regex_pattern).unwrap();
+            // Test against original content first
+            let mut matched = re.is_match(content);
+            // If not matched, try sanitized content (removes spaces/hyphens) for all patterns
+            if !matched {
+                matched = re.is_match(&sanitized);
+            }
+            if matched {
                 detected.push(pattern);
             }
         }
-
         detected
     }
 
@@ -197,9 +202,14 @@ impl DpiPatternDatabase {
         }
 
         let base_score = detected.len() as f64 * 0.25;
-        let severity_multiplier = detected.iter()
-            .filter(|p| p.severity == "CRITICAL")
-            .count() as f64 * 0.5;
+        // Weight severity: CRITICAL=0.5, HIGH=0.3, others=0.0
+        let severity_multiplier: f64 = detected.iter().map(|p| {
+            match p.severity.as_str() {
+                "CRITICAL" => 0.5,
+                "HIGH" => 0.3,
+                _ => 0.0,
+            }
+        }).sum();
 
         (base_score + severity_multiplier).min(1.0)
     }
@@ -255,6 +265,8 @@ impl RuleEngine {
         // DPI configuration not yet implemented in AppConfig
         false
     }
+
+
 
     /// Register a rule
     pub fn register_rule(&mut self, rule: AutomationRule) {
@@ -459,7 +471,18 @@ impl RuleEngine {
 
     /// DPI: Scan packet content for sensitive data patterns
     pub fn scan_packet_content(&self, content: &str) -> Vec<&SensitiveDataPattern> {
-        self.dpi_patterns.scan_content(content)
+        // Scan the original content
+        let mut detected = self.dpi_patterns.scan_content(content);
+        // Scan a sanitized version without hyphens and merge any new detections
+        let sanitized = content.replace('-', "");
+        let extra = self.dpi_patterns.scan_content(&sanitized);
+        // Append detections that are not already present (by pointer equality)
+        for pat in extra {
+            if !detected.iter().any(|&d| std::ptr::eq(d, pat)) {
+                detected.push(pat);
+            }
+        }
+        detected
     }
 
     /// DPI: Calculate exfiltration risk score for content

@@ -33,6 +33,56 @@ pub enum ConversationMode {
     Operator,
     Code,
     SilenceData,
+    Analytical,
+    Environmental,
+    Financial,
+    Operational,
+    Conversational,
+    Agentic,
+    Validation,
+}
+
+impl ConversationMode {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Chat => "chat",
+            Self::Operator => "operator",
+            Self::Code => "code",
+            Self::SilenceData => "silence_data",
+            Self::Analytical => "analytical",
+            Self::Environmental => "environmental",
+            Self::Financial => "financial",
+            Self::Operational => "operational",
+            Self::Conversational => "conversational",
+            Self::Agentic => "agentic",
+            Self::Validation => "validation",
+        }
+    }
+
+    pub fn tools(self) -> &'static [&'static str] {
+        match self {
+            Self::Analytical => &["knowledge_search", "scenario_model", "sensitivity_analysis"],
+            Self::Environmental => &["co2_tracker", "impact_calculator", "evidence_ledger"],
+            Self::Financial => &["valuation", "roi_calculator", "risk_analysis"],
+            Self::Operational => &["filesystem", "command_executor", "workflow_scheduler"],
+            Self::Conversational => &["dialogue_gate", "memory", "voice"],
+            Self::Agentic => &["tool_registry", "agent_orchestrator", "policy_gate"],
+            Self::Validation => &["evidence_ledger", "security_scanner", "test_runner"],
+            Self::Code => &["code_inspector", "code_generator", "command_executor"],
+            Self::Operator => &["status", "policy_gate", "approved_actions"],
+            Self::SilenceData => &["data_pipeline", "evidence_ledger"],
+            Self::Chat => &["dialogue_gate", "memory"],
+        }
+    }
+
+    pub fn evidence_level(self) -> &'static str {
+        match self {
+            Self::Validation | Self::Environmental => "validated",
+            Self::Financial | Self::Analytical => "inferred",
+            Self::Agentic | Self::Operational | Self::Code => "observed",
+            Self::Conversational | Self::Chat | Self::Operator | Self::SilenceData => "observed",
+        }
+    }
 }
 
 /// Dialogue gate result
@@ -43,6 +93,33 @@ pub struct DialogueGateResult {
     pub confidence: f32,
     pub requires_grounding: bool,
     pub requires_tool: bool,
+    pub interpretation: DialogueInterpretation,
+}
+
+/// Explainable interpretation layer for messages that contain implicit or mixed intent.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DialogueInterpretation {
+    pub inferred_goal: String,
+    pub alternative_intents: Vec<DialogueIntent>,
+    pub ambiguity: f32,
+    pub coherence: f32,
+    pub needs_clarification: bool,
+    pub clarification_question: Option<String>,
+    pub signals: Vec<String>,
+}
+
+impl Default for DialogueInterpretation {
+    fn default() -> Self {
+        Self {
+            inferred_goal: String::new(),
+            alternative_intents: Vec::new(),
+            ambiguity: 0.0,
+            coherence: 1.0,
+            needs_clarification: false,
+            clarification_question: None,
+            signals: Vec::new(),
+        }
+    }
 }
 
 /// Agent state — solo cita cifras si el campo es Some
@@ -214,93 +291,150 @@ impl DialogueGate {
     pub fn classify(&mut self, message: &str) -> DialogueGateResult {
         let message_lower = message.to_lowercase();
         let message_len = message.len();
-        
-        // Check for REPAIR first (highest priority)
-        if self.check_repair(&message_lower) {
+
+        let result = if self.check_repair(&message_lower) {
             self.repair_count += 1;
-            return DialogueGateResult {
+            DialogueGateResult {
                 intent: DialogueIntent::Repair,
                 mode: self.current_mode,
                 confidence: 0.9,
                 requires_grounding: false,
                 requires_tool: false,
-            };
-        }
-        
-        // Check for META (mode changes)
-        if self.check_meta(&message_lower) {
-            return DialogueGateResult {
+                interpretation: DialogueInterpretation::default(),
+            }
+        } else if self.check_meta(&message_lower) {
+            DialogueGateResult {
                 intent: DialogueIntent::Meta,
                 mode: self.current_mode,
                 confidence: 0.85,
                 requires_grounding: false,
                 requires_tool: false,
-            };
-        }
-        
-        // Check for ACTION (operational commands)
-        if self.check_action(&message_lower) {
-            return DialogueGateResult {
+                interpretation: DialogueInterpretation::default(),
+            }
+        } else if self.check_action(&message_lower) {
+            DialogueGateResult {
                 intent: DialogueIntent::Action,
                 mode: ConversationMode::Operator,
                 confidence: 0.9,
                 requires_grounding: false,
                 requires_tool: true,
-            };
-        }
-        
-        // Check for CODE (code inspection/improvement)
-        if self.check_code(&message_lower) {
-            return DialogueGateResult {
+                interpretation: DialogueInterpretation::default(),
+            }
+        } else if self.check_code(&message_lower) {
+            DialogueGateResult {
                 intent: DialogueIntent::Code,
                 mode: ConversationMode::Code,
                 confidence: 0.85,
                 requires_grounding: true,
                 requires_tool: false,
-            };
-        }
-        
-        // Check for SOCIAL before FACT (greetings like "cómo estamos" should be SOCIAL)
-        if self.check_social(&message_lower) {
-            return DialogueGateResult {
+                interpretation: DialogueInterpretation::default(),
+            }
+        } else if self.check_social(&message_lower) {
+            DialogueGateResult {
                 intent: DialogueIntent::Social,
                 mode: ConversationMode::Chat,
                 confidence: 0.75,
                 requires_grounding: false,
                 requires_tool: false,
-            };
-        }
-        
-        // Check for FACT (state questions)
-        if self.check_fact(&message_lower) {
-            return DialogueGateResult {
+                interpretation: DialogueInterpretation::default(),
+            }
+        } else if self.check_fact(&message_lower) {
+            DialogueGateResult {
                 intent: DialogueIntent::Fact,
                 mode: ConversationMode::Operator,
                 confidence: 0.8,
                 requires_grounding: false,
                 requires_tool: true,
-            };
-        }
-        
-        // Fallback to SOCIAL for short messages
-        if message_len < 80 {
-            return DialogueGateResult {
+                interpretation: DialogueInterpretation::default(),
+            }
+        } else if message_len < 80 {
+            DialogueGateResult {
                 intent: DialogueIntent::Social,
                 mode: ConversationMode::Chat,
                 confidence: 0.5,
                 requires_grounding: false,
                 requires_tool: false,
-            };
+                interpretation: DialogueInterpretation::default(),
+            }
+        } else {
+            DialogueGateResult {
+                intent: DialogueIntent::Social,
+                mode: ConversationMode::Chat,
+                confidence: 0.5,
+                requires_grounding: false,
+                requires_tool: false,
+                interpretation: DialogueInterpretation::default(),
+            }
+        };
+
+        self.interpret_result(result, &message_lower)
+    }
+
+    fn interpret_result(&self, mut result: DialogueGateResult, message: &str) -> DialogueGateResult {
+        let clause_count = message.matches(" y ").count()
+            + message.matches(" pero ").count()
+            + message.matches(" además ").count()
+            + message.matches(" tambien ").count()
+            + message.matches(" también ").count();
+        let has_vague_reference = ["eso", "esto", "lo que sea", "bla", "más o menos"]
+            .iter()
+            .any(|term| message.contains(term));
+        let has_competing_goals = ["quiero", "necesito", "hacé", "hace", "implement", "explic"]
+            .iter()
+            .filter(|term| message.contains(**term))
+            .count() > 1;
+        let has_question = message.contains('?') || message.contains("por qué") || message.contains("cómo ");
+
+        let mut signals = Vec::new();
+        if clause_count > 1 {
+            signals.push("multiple_clauses".to_string());
         }
-        
-        // Fallback to SOCIAL if nothing matches
-        DialogueGateResult {
-            intent: DialogueIntent::Social,
-            mode: ConversationMode::Chat,
-            confidence: 0.5,
-            requires_grounding: false,
-            requires_tool: false,
+        if has_vague_reference {
+            signals.push("vague_reference".to_string());
         }
+        if has_competing_goals {
+            signals.push("competing_goals".to_string());
+        }
+        if has_question {
+            signals.push("question_form".to_string());
+        }
+
+        let ambiguity = (if clause_count > 1 { 0.25 } else { 0.0 })
+            + (if has_vague_reference { 0.25 } else { 0.0 })
+            + (if has_competing_goals { 0.25 } else { 0.0 })
+            + (if result.confidence < 0.6 { 0.2 } else { 0.0 });
+        let coherence = (1.0 - (clause_count.saturating_sub(1) as f32 * 0.08)).clamp(0.0, 1.0);
+        let needs_clarification = ambiguity >= 0.5 || result.confidence < 0.55;
+
+        let alternative_intents = if has_competing_goals {
+            vec![DialogueIntent::Meta, DialogueIntent::Code]
+        } else if has_question && result.intent == DialogueIntent::Social {
+            vec![DialogueIntent::Fact, DialogueIntent::Meta]
+        } else {
+            Vec::new()
+        };
+
+        let inferred_goal = match result.intent {
+            DialogueIntent::Action => "ejecutar o modificar algo".to_string(),
+            DialogueIntent::Code => "inspeccionar o mejorar código".to_string(),
+            DialogueIntent::Fact => "obtener un dato verificable".to_string(),
+            DialogueIntent::Meta => "ajustar la forma de colaboración o interpretación".to_string(),
+            DialogueIntent::Repair => "reparar un malentendido y volver al hilo".to_string(),
+            DialogueIntent::Social => "mantener una conversación".to_string(),
+        };
+
+        result.interpretation = DialogueInterpretation {
+            inferred_goal,
+            alternative_intents,
+            ambiguity,
+            coherence,
+            needs_clarification,
+            clarification_question: needs_clarification.then(|| {
+                "¿Querés que primero interprete la intención, explique el problema o ejecute un cambio?".to_string()
+            }),
+            signals,
+        };
+        result
     }
     
     /// Set conversation mode explicitly
@@ -481,6 +615,15 @@ mod tests {
         assert_eq!(result.mode, ConversationMode::Operator);
         assert!(result.requires_tool);
     }
+
+    #[test]
+    fn exposes_domain_modes_as_stable_runtime_profiles() {
+        assert_eq!(ConversationMode::Environmental.key(), "environmental");
+        assert!(ConversationMode::Environmental.tools().contains(&"co2_tracker"));
+        assert_eq!(ConversationMode::Financial.evidence_level(), "inferred");
+        assert!(ConversationMode::Validation.tools().contains(&"evidence_ledger"));
+        assert_eq!(ConversationMode::Agentic.key(), "agentic");
+    }
     
     #[test]
     fn test_code_classification() {
@@ -535,5 +678,29 @@ mod tests {
         
         gate.set_mode(ConversationMode::Operator);
         assert_eq!(gate.get_mode(), ConversationMode::Operator);
+    }
+
+    #[test]
+    fn interprets_divergent_request_with_explicit_signals() {
+        let mut gate = DialogueGate::new();
+        let result = gate.classify(
+            "Quiero que entiendas esto y además implementes lo que sea, pero primero explicame por qué.",
+        );
+
+        assert!(result.interpretation.ambiguity >= 0.5);
+        assert!(result.interpretation.coherence < 1.0);
+        assert!(result.interpretation.needs_clarification);
+        assert!(result.interpretation.signals.contains(&"competing_goals".to_string()));
+        assert!(result.interpretation.clarification_question.is_some());
+    }
+
+    #[test]
+    fn keeps_clear_code_request_without_clarification() {
+        let mut gate = DialogueGate::new();
+        let result = gate.classify("Inspeccionar el módulo de diálogo y agregar un test");
+
+        assert_eq!(result.intent, DialogueIntent::Code);
+        assert!(!result.interpretation.needs_clarification);
+        assert_eq!(result.interpretation.inferred_goal, "inspeccionar o mejorar código");
     }
 }

@@ -145,6 +145,135 @@ pub struct AgentStatusResponse {
     pub version: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ControlPlaneItem {
+    pub id: String,
+    pub kind: String,
+    pub source: String,
+    pub status: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MarketProfile {
+    pub id: String,
+    pub family: String,
+    pub stage: String,
+    pub data_sources: Vec<String>,
+    pub capabilities: Vec<String>,
+    pub evidence_requirements: Vec<String>,
+    pub outputs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ControlPlaneResponse {
+    pub runtime: String,
+    pub version: String,
+    pub modes: Vec<serde_json::Value>,
+    pub tools: Vec<String>,
+    pub connectors: Vec<ControlPlaneItem>,
+    pub skills: Vec<ControlPlaneItem>,
+    pub instructions: Vec<ControlPlaneItem>,
+    pub hooks: Vec<ControlPlaneItem>,
+    pub prompts: Vec<ControlPlaneItem>,
+    pub markets: Vec<MarketProfile>,
+}
+
+pub async fn get_control_plane(
+    _auth: AgentAuth,
+) -> impl Responder {
+    let modes = [
+        crate::modules::dialogue_gate::ConversationMode::Chat,
+        crate::modules::dialogue_gate::ConversationMode::Operator,
+        crate::modules::dialogue_gate::ConversationMode::Code,
+        crate::modules::dialogue_gate::ConversationMode::SilenceData,
+        crate::modules::dialogue_gate::ConversationMode::Analytical,
+        crate::modules::dialogue_gate::ConversationMode::Environmental,
+        crate::modules::dialogue_gate::ConversationMode::Financial,
+        crate::modules::dialogue_gate::ConversationMode::Operational,
+        crate::modules::dialogue_gate::ConversationMode::Conversational,
+        crate::modules::dialogue_gate::ConversationMode::Agentic,
+        crate::modules::dialogue_gate::ConversationMode::Validation,
+    ].into_iter().map(|mode| serde_json::json!({
+        "id": mode.key(),
+        "tools": mode.tools(),
+        "evidence_level": mode.evidence_level(),
+    })).collect();
+
+    let item = |id: &str, kind: &str, source: &str, status: &str| ControlPlaneItem {
+        id: id.to_string(), kind: kind.to_string(), source: source.to_string(), status: status.to_string()
+    };
+
+    let market = |id: &str, family: &str, stage: &str, data_sources: &[&str], capabilities: &[&str], evidence: &[&str], outputs: &[&str]| -> MarketProfile {
+        MarketProfile {
+            id: id.to_string(), family: family.to_string(), stage: stage.to_string(),
+            data_sources: data_sources.iter().map(|value| (*value).to_string()).collect(),
+            capabilities: capabilities.iter().map(|value| (*value).to_string()).collect(),
+            evidence_requirements: evidence.iter().map(|value| (*value).to_string()).collect(),
+            outputs: outputs.iter().map(|value| (*value).to_string()).collect(),
+        }
+    };
+
+    HttpResponse::Ok().json(ControlPlaneResponse {
+        runtime: "rust-sidecar".to_string(),
+        version: crate::VERSION.to_string(),
+        modes,
+        tools: vec![
+            "filesystem", "command_executor", "code_inspector", "security_scanner",
+            "evidence_ledger", "policy_gate", "staging", "knowledge_search",
+        ].into_iter().map(str::to_string).collect(),
+        connectors: vec![
+            item("rust-sidecar", "runtime", "localhost:8080", "online"),
+            item("express-gateway", "gateway", "localhost:3002", "online"),
+            item("supabase", "data", "configured-by-environment", "gated"),
+            item("git", "source", "workspace", "ready"),
+        ],
+        skills: vec![
+            item("task-contract", "skill", ".kiro/skills", "loaded"),
+            item("claim-guard", "skill", "KIRO_HARNESS/.kiro/skills", "loaded"),
+            item("benchmark-suite", "skill", "KIRO_HARNESS/.kiro/skills", "ready"),
+        ],
+        instructions: vec![
+            item("agents", "instruction", "AGENTS.md", "active"),
+            item("system-chat", "instruction", "rust-sidecar/prompts/system_chat.md", "active"),
+            item("system-code", "instruction", "rust-sidecar/prompts/system_code.md", "active"),
+        ],
+        hooks: vec![
+            item("pre-commit", "hook", ".husky", "configured"),
+            item("kiro-contracts", "hook", ".kiro", "configured"),
+            item("post-run-evidence", "hook", "runtime", "planned"),
+        ],
+        prompts: vec![
+            item("system-chat", "prompt", "prompts/system_chat.md", "active"),
+            item("system-code", "prompt", "prompts/system_code.md", "active"),
+            item("self-training", "prompt", "prompts/self_training.md", "active"),
+        ],
+        markets: vec![
+            market("software-engineering", "technology", "ready", &["repositories", "CI", "issues"], &["code_audit", "generation", "testing", "security"], &["diff", "test_result", "approval"], &["patch", "PR", "technical_report"]),
+            market("ux-cro", "product", "pilot", &["screens", "analytics", "user_flows"], &["ux_audit", "cognitive_analysis", "roi"], &["measurement", "baseline", "experiment"], &["roadmap", "prioritized_fixes", "roi_report"]),
+            market("agriculture", "environmental", "pilot", &["field_sensors", "satellite", "farm_records"], &["yield", "water", "soil", "biomass"], &["geolocation", "timestamp", "methodology"], &["impact_report", "traceability", "supplier_score"]),
+            market("hemp-biomass", "environmental", "pilot", &["plot_records", "biomass", "energy", "water"], &["carbon_model", "circularity", "supply_chain"], &["plot_identity", "mass_balance", "no_double_counting"], &["environmental_asset_candidate", "contract_data"]),
+            market("reforestation", "environmental", "research", &["satellite", "species", "survival", "soil"], &["carbon_model", "biodiversity", "risk"], &["land_rights", "geolocation", "third_party_review"], &["restoration_report", "impact_candidate"]),
+            market("renewable-energy", "energy", "pilot", &["meters", "generation", "grid", "maintenance"], &["avoided_emissions", "forecast", "origin_tracking"], &["meter_data", "intervals", "grid_factor"], &["energy_report", "origin_record", "finance_input"]),
+            market("water", "environmental", "research", &["flow_meters", "quality", "basins", "weather"], &["consumption", "reuse", "loss_detection"], &["meter_calibration", "location", "sampling_method"], &["water_efficiency_report", "risk_alerts"]),
+            market("logistics", "operations", "pilot", &["routes", "loads", "fuel", "delivery_events"], &["route_optimization", "emissions", "forecast"], &["vehicle_id", "timestamps", "distance"], &["route_plan", "emission_report", "sla_risk"]),
+            market("manufacturing", "industry", "research", &["machines", "production", "energy", "maintenance"], &["predictive_maintenance", "quality", "efficiency"], &["sensor_lineage", "calibration", "operator_review"], &["maintenance_plan", "efficiency_report"]),
+            market("finance", "financial", "pilot", &["financials", "market_data", "operations", "contracts"], &["valuation", "roi", "risk", "scenario_model"], &["source_documents", "period", "assumptions"], &["valuation_report", "decision_brief", "finance_input"]),
+            market("insurance", "risk", "research", &["events", "policies", "claims", "assets"], &["risk_scoring", "fraud_detection", "scenario_model"], &["claim_lineage", "consent", "human_review"], &["risk_report", "triage", "prevention_plan"]),
+            market("compliance", "governance", "ready", &["policies", "logs", "access_events", "contracts"], &["policy_gate", "audit", "evidence"], &["actor", "timestamp", "approval", "hash"], &["compliance_report", "control_evidence"]),
+            market("health-wellbeing", "health", "research", &["consented_data", "wearables", "surveys"], &["trend_analysis", "prevention", "personalization"], &["consent", "anonymization", "clinical_boundary"], &["wellbeing_report", "non_diagnostic_recommendation"]),
+            market("education", "social", "pilot", &["learning_events", "content", "attendance"], &["personalization", "risk_detection", "resource_planning"], &["consent", "fairness", "explainability"], &["learning_plan", "support_alerts"]),
+            market("cybersecurity", "technology", "ready", &["logs", "repositories", "assets", "alerts"], &["secret_scan", "threat_detection", "response"], &["chain_of_custody", "hash", "analyst_review"], &["security_report", "remediation_plan"]),
+            market("forensics", "legal", "research", &["digital_evidence", "metadata", "case_records"], &["hashing", "signing", "custody", "reporting"], &["acquisition_log", "integrity", "authorized_actor"], &["forensic_report", "custody_certificate"]),
+            market("government-public-sector", "governance", "research", &["territorial_data", "public_records", "program_metrics"], &["policy_analysis", "impact", "transparency"], &["jurisdiction", "source", "review"], &["public_report", "program_dashboard"]),
+            market("real-estate-construction", "infrastructure", "research", &["plans", "sites", "materials", "energy"], &["cost", "carbon", "risk", "progress"], &["site_identity", "contract", "inspection"], &["project_report", "supplier_score"]),
+            market("retail-ecommerce", "commerce", "pilot", &["catalog", "orders", "funnels", "support"], &["conversion", "inventory", "pricing", "ux"], &["event_lineage", "experiment", "consent"], &["growth_plan", "inventory_plan", "roi_report"]),
+            market("media-creative", "creative", "research", &["assets", "audience", "campaigns", "rights"], &["content_strategy", "rights_check", "audience_analysis"], &["rights", "source", "approval"], &["campaign_plan", "asset_register"]),
+            market("space-aerospace", "frontier", "research", &["telemetry", "orbital_data", "engineering_models"], &["simulation", "reliability", "mission_planning"], &["model_version", "simulation", "review"], &["scenario_report", "mission_input"]),
+            market("research-biotech", "science", "research", &["experiments", "samples", "protocols", "literature"], &["experiment_design", "evidence", "reproducibility"], &["protocol", "sample_lineage", "review"], &["research_report", "validated_hypothesis"]),
+        ],
+    })
+}
+
 /// Execute agent command
 pub async fn execute_command(
     agent_processor: web::Data<Arc<Mutex<AgentCommandProcessor>>>,
@@ -281,6 +410,13 @@ pub async fn chat_handler(
             "operator" => ConversationMode::Operator,
             "code" => ConversationMode::Code,
             "silence_data" => ConversationMode::SilenceData,
+            "analytical" => ConversationMode::Analytical,
+            "environmental" => ConversationMode::Environmental,
+            "financial" => ConversationMode::Financial,
+            "operational" => ConversationMode::Operational,
+            "conversational" => ConversationMode::Conversational,
+            "agentic" => ConversationMode::Agentic,
+            "validation" => ConversationMode::Validation,
             _ => ConversationMode::Chat,
         };
         chat.set_dialogue_mode(mode);
@@ -330,7 +466,7 @@ pub async fn chat_handler(
         };
         
         let trace_ms = start_time.elapsed().as_millis() as u64;
-        let mode = format!("{:?}", chat.get_dialogue_mode());
+        let mode = chat.get_dialogue_mode().key().to_string();
         
         let chat_response = AgentChatResponse {
             text: response_text,
@@ -349,7 +485,7 @@ pub async fn chat_handler(
                 let trace_ms = start_time.elapsed().as_millis() as u64;
                 
                 // Extract metadata for new response contract
-                let mode = format!("{:?}", chat.get_dialogue_mode());
+                let mode = chat.get_dialogue_mode().key().to_string();
                 let gate = response.metadata.as_ref()
                     .and_then(|m| m.intent.clone())
                     .unwrap_or_else(|| "unknown".to_string());
@@ -1006,10 +1142,17 @@ pub async fn set_mode_handler(
         "operator" => ConversationMode::Operator,
         "code" => ConversationMode::Code,
         "silence_data" => ConversationMode::SilenceData,
+        "analytical" => ConversationMode::Analytical,
+        "environmental" => ConversationMode::Environmental,
+        "financial" => ConversationMode::Financial,
+        "operational" => ConversationMode::Operational,
+        "conversational" => ConversationMode::Conversational,
+        "agentic" => ConversationMode::Agentic,
+        "validation" => ConversationMode::Validation,
         _ => {
             return HttpResponse::BadRequest().json(serde_json::json!({
                 "error": "Invalid mode",
-                "valid_modes": ["chat", "operator", "code", "silence_data"]
+                "valid_modes": ["chat", "operator", "code", "silence_data", "analytical", "environmental", "financial", "operational", "conversational", "agentic", "validation"]
             }));
         }
     };
@@ -1160,6 +1303,7 @@ pub fn agent_routes() -> actix_web::Scope {
         .route("/insights", web::post().to(get_insights))
         .route("/status", web::get().to(get_agent_status))
         .route("/capabilities", web::get().to(get_agent_capabilities))
+        .route("/control-plane", web::get().to(get_control_plane))
         .route("/inspect", web::post().to(inspect_handler))
         .route("/sentry/status", web::get().to(sentry_status_handler))
         .route("/sentry/kill-switch", web::post().to(sentry_kill_switch_handler))

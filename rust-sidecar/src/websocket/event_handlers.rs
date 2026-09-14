@@ -23,19 +23,19 @@
 //!
 //! These handlers are invoked indirectly by the Express API:
 //!
-//! ```
+//! ```ignore
 //! Express API
-//!   ↓
+//!   v
 //! POST /broadcast
-//!   ↓
+//!   v
 //! Axum broadcast_handler (axum_server.rs)
-//!   ↓
+//!   v
 //! AppState.broadcast_event() [task 3.23]
-//!   ↓
+//!   v
 //! tokio::sync::broadcast channel for account_id
-//!   ↓
+//!   v
 //! All WebSocket clients subscribed to that account
-//!   ↓
+//!   v
 //! Frontend real-time hook (task 3.24) triggers widget refresh
 //! ```
 //!

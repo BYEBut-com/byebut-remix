@@ -1,17 +1,14 @@
 {
   "observations": [
     "Booted agent runtime",
-    "User said: ¿Cómo es el cobro por tokens y la monetización para usuarios?",
-    "User said: Información de suscripción para empresas y API B2B"
+    "Observed new auth flow and verified runtime evidence"
   ],
   "decisions": [
     "Start with reasoning, planning, and execution",
-    "Responded with autonomous reasoning",
-    "Responded with autonomous reasoning"
+    "Connect learning memory to execution path"
   ],
   "lessons": [
     "Learning requires real tools and runtime evidence",
-    "Response: No lo vi en estado. ¿Lo consulto o lo hablamos?",
-    "Response: Entendido. ¿Qué más?"
+    "Learning needs verifiable steps, not only docs"
   ]
 }

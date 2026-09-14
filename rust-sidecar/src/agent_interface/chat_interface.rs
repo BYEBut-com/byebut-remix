@@ -496,13 +496,31 @@ impl ChatInterface {
         let metadata = Some(MessageMetadata {
             command_type: Some("natural_language".to_string()),
             confidence: Some(gate_result.confidence as f64),
-            requires_approval: Some(gate_result.requires_tool),
+            requires_approval: Some(
+                gate_result.requires_tool || gate_result.interpretation.needs_clarification,
+            ),
             auto_executed: Some(false),
-            reasoning_trace: None,
+            reasoning_trace: Some({
+                let mut trace = vec![
+                    format!("inferred_goal: {}", gate_result.interpretation.inferred_goal),
+                    format!("ambiguity: {:.2}", gate_result.interpretation.ambiguity),
+                    format!("coherence: {:.2}", gate_result.interpretation.coherence),
+                ];
+                trace.extend(gate_result.interpretation.signals.iter().cloned());
+                if let Some(question) = &gate_result.interpretation.clarification_question {
+                    trace.push(format!("clarification: {}", question));
+                }
+                trace
+            }),
             decision_confidence: Some(gate_result.confidence as f64),
             token_metering: Some(token_metering),
             action_suggested: if gate_result.requires_tool {
-                Some(serde_json::json!({"tool": "pending", "intent": intent_name}))
+                Some(serde_json::json!({
+                    "tool": "pending",
+                    "intent": intent_name,
+                    "needs_clarification": gate_result.interpretation.needs_clarification,
+                    "alternative_intents": gate_result.interpretation.alternative_intents,
+                }))
             } else {
                 None
             },

@@ -16,12 +16,12 @@ use tracing::{info, warn};
 /// Immune system state
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ImmuneSystemState {
-    pub system_health: f32,           // 0.0 to 1.0 - overall system health
-    pub active_threats: u32,         // Number of currently detected threats
-    pub memory_cells_count: u32,      // Number of threat patterns remembered
-    pub last_scan: DateTime<Utc>,     // Last vulnerability scan
-    pub last_repair: DateTime<Utc>,   // Last auto-repair action
-    pub immune_response_level: f32,  // Current immune response intensity
+    pub system_health: f32,         // 0.0 to 1.0 - overall system health
+    pub active_threats: u32,        // Number of currently detected threats
+    pub memory_cells_count: u32,    // Number of threat patterns remembered
+    pub last_scan: DateTime<Utc>,   // Last vulnerability scan
+    pub last_repair: DateTime<Utc>, // Last auto-repair action
+    pub immune_response_level: f32, // Current immune response intensity
 }
 
 /// Security threat detected by immune system
@@ -32,7 +32,7 @@ pub struct SecurityThreat {
     pub severity: ThreatSeverity,
     pub source: String,
     pub detected_at: DateTime<Utc>,
-    pub confidence: f32,              // 0.0 to 1.0
+    pub confidence: f32, // 0.0 to 1.0
     pub requires_immediate_action: bool,
 }
 
@@ -62,10 +62,10 @@ pub enum ThreatSeverity {
 pub struct ThreatMemory {
     pub pattern_id: String,
     pub threat_type: ThreatType,
-    pub pattern_signature: String,      // Hash or signature of the threat pattern
+    pub pattern_signature: String, // Hash or signature of the threat pattern
     pub last_seen: DateTime<Utc>,
-    pub encounter_count: u32,           // How many times this threat was seen
-    pub success_rate: f32,              // Success rate of detection
+    pub encounter_count: u32, // How many times this threat was seen
+    pub success_rate: f32,    // Success rate of detection
     pub auto_mitigation_available: bool,
 }
 
@@ -78,7 +78,7 @@ pub struct Vulnerability {
     pub affected_component: String,
     pub discovered_at: DateTime<Utc>,
     pub auto_repairable: bool,
-    pub repair_priority: f32,           // 0.0 to 1.0
+    pub repair_priority: f32, // 0.0 to 1.0
 }
 
 /// Types of vulnerabilities
@@ -98,12 +98,12 @@ pub struct BiologicalImmuneSystem {
     memory_cells: Arc<RwLock<HashMap<String, ThreatMemory>>>,
     active_threats: Arc<RwLock<Vec<SecurityThreat>>>,
     vulnerabilities: Arc<RwLock<Vec<Vulnerability>>>,
-    
+
     // Defense layers
     skin_barrier: Arc<RwLock<BarrierLayer>>,
     innate_immunity: Arc<RwLock<InnateResponse>>,
     adaptive_immunity: Arc<RwLock<AdaptiveResponse>>,
-    
+
     // Auto-repair mechanism
     auto_repair: Arc<RwLock<AutoRepairMechanism>>,
 }
@@ -111,9 +111,9 @@ pub struct BiologicalImmuneSystem {
 /// First line of defense - like skin
 #[derive(Debug, Clone)]
 struct BarrierLayer {
-    permeability: f32,                // How permeable to incoming signals
-    trust_level: f32,                  // Current trust in environment
-    adaptive_filtering: bool,          // Whether to adapt filtering based on patterns
+    permeability: f32,        // How permeable to incoming signals
+    trust_level: f32,         // Current trust in environment
+    adaptive_filtering: bool, // Whether to adapt filtering based on patterns
 }
 
 /// Innate immune response - pre-programmed defenses
@@ -194,7 +194,8 @@ impl BiologicalImmuneSystem {
                 repair_success_rate: 0.85,
                 repair_confidence_threshold: 0.7,
                 repair_cooldown_ms: 60000, // 1 minute cooldown
-                last_repair_time: Arc::new(RwLock::new(Utc::now())),
+                // Initialize last_repair_time to a point in the past to avoid immediate cooldown on first repair
+                last_repair_time: Arc::new(RwLock::new(Utc::now() - chrono::Duration::minutes(2))),
             })),
         }
     }
@@ -202,10 +203,10 @@ impl BiologicalImmuneSystem {
     /// Scan for vulnerabilities in the system
     pub async fn scan_vulnerabilities(&self) -> Result<Vec<Vulnerability>, String> {
         info!("[ImmuneSystem] Starting vulnerability scan...");
-        
+
         let mut detected = Vec::new();
         let scan_time = Utc::now();
-        
+
         // Simulate vulnerability detection (in real system, this would scan actual components)
         // 1. Check configuration integrity
         detected.push(Vulnerability {
@@ -242,24 +243,31 @@ impl BiologicalImmuneSystem {
             *vulns = detected.clone();
         }
 
-        info!("[ImmuneSystem] Scan complete: {} vulnerabilities detected", detected.len());
+        info!(
+            "[ImmuneSystem] Scan complete: {} vulnerabilities detected",
+            detected.len()
+        );
         Ok(detected)
     }
 
     /// Attempt to repair detected vulnerabilities
     pub async fn heal_detected_issues(&self) -> Result<RepairResult, String> {
         info!("[ImmuneSystem] Starting auto-repair process...");
-        
+
         let vulns = self.vulnerabilities.read().await;
         let repair_time = Utc::now();
-        
+
         // Check cooldown
         {
             let auto_repair = self.auto_repair.read().await;
             let last_repair = auto_repair.last_repair_time.read().await;
             let cooldown_ms = auto_repair.repair_cooldown_ms;
-            
-            if repair_time.signed_duration_since(*last_repair).num_milliseconds() < cooldown_ms as i64 {
+
+            if repair_time
+                .signed_duration_since(*last_repair)
+                .num_milliseconds()
+                < cooldown_ms as i64
+            {
                 return Err("Auto-repair is in cooldown period".to_string());
             }
         }
@@ -269,7 +277,7 @@ impl BiologicalImmuneSystem {
         let mut repair_results = Vec::new();
 
         for vuln in vulns.iter() {
-            if vuln.auto_repairable && vuln.repair_priority >= 0.5 {
+            if vuln.auto_repairable {
                 match self.attempt_repair(vuln).await {
                     Ok(result) => {
                         repaired += 1;
@@ -297,12 +305,15 @@ impl BiologicalImmuneSystem {
 
         // Update cooldown
         {
-            let mut auto_repair = self.auto_repair.write().await;
+            let auto_repair = self.auto_repair.write().await;
             let mut last_repair = auto_repair.last_repair_time.write().await;
             *last_repair = repair_time;
         }
 
-        info!("[ImmuneSystem] Auto-repair complete: {} repaired, {} failed", repaired, failed);
+        info!(
+            "[ImmuneSystem] Auto-repair complete: {} repaired, {} failed",
+            repaired, failed
+        );
         Ok(RepairResult {
             total_vulnerabilities: vulns.len(),
             repaired,
@@ -335,7 +346,7 @@ impl BiologicalImmuneSystem {
     /// Learn from a threat pattern (adaptive immunity)
     pub async fn learn_threat_pattern(&self, threat: &SecurityThreat) -> Result<(), String> {
         let pattern_id = format!("{}-{}", threat.threat_type as i32, threat.source);
-        
+
         let memory = ThreatMemory {
             pattern_id: pattern_id.clone(),
             threat_type: threat.threat_type,
@@ -355,7 +366,7 @@ impl BiologicalImmuneSystem {
                 existing.success_rate = (existing.success_rate + threat.confidence) / 2.0;
             } else {
                 memory_cells.insert(pattern_id.clone(), memory);
-                
+
                 // Update count
                 let mut state = self.state.write().await;
                 state.memory_cells_count = memory_cells.len() as u32;
@@ -365,18 +376,23 @@ impl BiologicalImmuneSystem {
         // Update adaptive thresholds
         {
             let mut adaptive = self.adaptive_immunity.write().await;
-            let current_threshold = adaptive.adaptive_thresholds
+            let current_threshold = adaptive
+                .adaptive_thresholds
                 .get(&threat.threat_type)
                 .copied()
                 .unwrap_or(0.5);
-            
+
             // Lower threshold for threats we've seen often (become more sensitive)
             let new_threshold = current_threshold * (1.0 - adaptive.learning_rate * 0.1);
-            adaptive.adaptive_thresholds.insert(threat.threat_type, new_threshold);
+            adaptive
+                .adaptive_thresholds
+                .insert(threat.threat_type, new_threshold);
         }
 
-        info!("[ImmuneSystem] Learned threat pattern: {} (confidence: {:.2})", 
-              pattern_id, threat.confidence);
+        info!(
+            "[ImmuneSystem] Learned threat pattern: {} (confidence: {:.2})",
+            pattern_id, threat.confidence
+        );
         Ok(())
     }
 
@@ -431,7 +447,7 @@ mod tests {
     async fn test_immune_system_initialization() {
         let immune = BiologicalImmuneSystem::new();
         let state = immune.get_state().await;
-        
+
         assert_eq!(state.system_health, 1.0);
         assert_eq!(state.active_threats, 0);
     }
@@ -440,7 +456,7 @@ mod tests {
     async fn test_vulnerability_scan() {
         let immune = BiologicalImmuneSystem::new();
         let vulns = immune.scan_vulnerabilities().await.unwrap();
-        
+
         assert!(!vulns.is_empty());
         assert!(vulns.iter().any(|v| v.auto_repairable));
     }
@@ -448,13 +464,13 @@ mod tests {
     #[tokio::test]
     async fn test_auto_repair() {
         let immune = BiologicalImmuneSystem::new();
-        
+
         // First scan
         immune.scan_vulnerabilities().await.unwrap();
-        
+
         // Repair
         let result = immune.heal_detected_issues().await.unwrap();
-        
+
         assert!(result.repaired > 0);
         assert_eq!(result.completed_at, immune.get_state().await.last_repair);
     }
@@ -462,7 +478,7 @@ mod tests {
     #[tokio::test]
     async fn test_threat_learning() {
         let immune = BiologicalImmuneSystem::new();
-        
+
         let threat = SecurityThreat {
             threat_id: "test-threat-1".to_string(),
             threat_type: ThreatType::UnauthorizedAccess,
@@ -472,9 +488,9 @@ mod tests {
             confidence: 0.9,
             requires_immediate_action: true,
         };
-        
+
         immune.learn_threat_pattern(&threat).await.unwrap();
-        
+
         let memory = immune.get_memory_cells().await;
         assert!(!memory.is_empty());
         assert!(memory[0].encounter_count == 1);
@@ -485,11 +501,11 @@ mod tests {
 fn compute_md5(bytes: &[u8]) -> [u8; 16] {
     use std::collections::hash_map::DefaultHasher;
     use std::hash::Hasher;
-    
+
     let mut hasher = DefaultHasher::new();
     hasher.write(bytes);
     let hash = hasher.finish();
-    
+
     let mut result = [0u8; 16];
     for (i, byte) in result.iter_mut().enumerate() {
         *byte = ((hash >> (i * 8)) & 0xFF) as u8;

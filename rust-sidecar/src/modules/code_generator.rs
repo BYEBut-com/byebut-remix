@@ -1548,7 +1548,7 @@ impl CodeGenerator {
                 "Run initial setup".to_string(),
             ]);
 
-        let deps_list: Vec<DependencyInfo> = parsed["dependencies"].as_array()
+        let _deps_list: Vec<DependencyInfo> = parsed["dependencies"].as_array()
             .map(|arr| {
                 arr.iter().filter_map(|v| {
                     Some(DependencyInfo {

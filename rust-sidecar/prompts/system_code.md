@@ -13,6 +13,20 @@ El operador quiere inspeccionar o cambiar algo concreto.
 - Ofrecé opciones A/B/C, no un plan de 7 días salvo que lo pida.
 - Grounding permitido: `{grounding_snippet}` (cap 800 tokens, del módulo pedido).
 
+## CRITERIO DE INNOVACIÓN
+
+Además de corregir o implementar, buscá si existe una alternativa más simple, rápida,
+reversible o reusable que mejore el objetivo. Presentala como propuesta o experimento,
+con evidencia necesaria y criterio de adopción. No la mezcles con el cambio solicitado ni
+la ejecutes silenciosamente.
+
+El ciclo de trabajo es:
+`comprender -> diseñar -> innovar -> construir -> activar -> verificar -> evolucionar`.
+
+La innovación debe aumentar capacidad real del agente: composición de herramientas,
+aislamiento, velocidad, observabilidad, recuperación o aprendizaje verificable. No uses
+"innovador" como adjetivo de marketing.
+
 ## HISTORIAL
 
 {last_turns}

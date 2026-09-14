@@ -191,6 +191,27 @@ impl SecurityScanner {
             description: "Potential command injection".to_string(),
             fix_suggestion: "Validate and sanitize all inputs".to_string(),
         });
+
+        // Adapted from the IAgentAI secret-protection rules. These markers are
+        // intentionally conservative indicators; a match requires review and
+        // is not proof that the value is a valid credential.
+        for (id, marker, description) in [
+            ("aws-access-key", "AKIA", "Potential AWS access key"),
+            ("github-token", "ghp_", "Potential GitHub personal access token"),
+            ("stripe-secret", "sk_live_", "Potential Stripe secret key"),
+            ("slack-token", "xox", "Potential Slack API token"),
+            ("jwt-token", "eyJ", "Potential JWT bearer token"),
+            ("private-key", "-----BEGIN", "Potential PEM private key"),
+        ] {
+            self.vulnerability_patterns.insert(id.to_string(), VulnerabilityPattern {
+                pattern: marker.to_string(),
+                vulnerability_type: VulnerabilityType::HardcodedCredentials,
+                severity: VulnerabilitySeverity::Critical,
+                cwe_id: Some("CWE-798".to_string()),
+                description: description.to_string(),
+                fix_suggestion: "Remove the credential, rotate it, and load it from a secure secret store".to_string(),
+            });
+        }
     }
 
     fn initialize_standards(&mut self) {
@@ -423,5 +444,17 @@ mod tests {
         let code = "let x = some_value.unwrap();";
         let result = scanner.comprehensive_scan(code).await.unwrap();
         assert!(result.overall_security_score >= 0.0);
+    }
+
+    #[tokio::test]
+    async fn detects_external_secret_markers_without_logging_values() {
+        let scanner = SecurityScanner::new();
+        let code = "const token = ghp_123456789012345678901234567890123456;";
+        let vulnerabilities = scanner.scan_code(code).await.unwrap();
+
+        assert!(vulnerabilities.iter().any(|v| {
+            v.description.contains("GitHub")
+                && v.suggested_fix.as_deref().is_some_and(|fix| !fix.contains("ghp_"))
+        }));
     }
 }

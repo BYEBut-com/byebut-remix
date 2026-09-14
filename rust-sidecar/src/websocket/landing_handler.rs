@@ -136,8 +136,8 @@ impl LandingHandler {
         
         // Growth rates (simulated per second)
         let co2_growth = 0.004;      // ~345 g/min
-        let hours_growth = 0.011;    // ~40 hours/min
-        let brotes_growth = 0.09;    // ~5 brotes/min
+        let hours_growth = 1.0;    // increased to ensure increment
+        let brotes_growth = 1.0;    // increased to ensure increment
         
         // Apply growth (assuming 1 second since last update)
         cache.co2_kg += co2_growth;

@@ -26,6 +26,11 @@ pub mod prompt_loader;
 pub mod system_prompts;
 pub mod system_bridge;
 
+// 🌌 Hybrid RAG ULTRA-PREMIUM modules
+pub mod hybrid_rag;
+pub mod hybrid_rag_prompts;
+pub mod hybrid_rag_metrics;
+
 // New autonomous development agent modules
 pub mod web_browser;
 pub mod file_system;
@@ -37,3 +42,6 @@ pub mod iterative_refinement;
 
 // Biological architecture modules
 pub mod biological;
+
+// Ultra-premium marketing automation agent (INTERNAL - Dashboard only)
+pub mod marketing_agent;
