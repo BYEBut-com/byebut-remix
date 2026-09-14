@@ -141,6 +141,7 @@ CREATE INDEX IF NOT EXISTS idx_organizations_active ON organizations(is_active) 
 COMMENT ON TABLE organizations IS 'Enterprise/B2B organizations for multi-tenancy';
 COMMENT ON COLUMN organizations.settings IS 'JSON config: allowed_domains, features, compliance_settings';
 
+DROP TRIGGER IF EXISTS update_organizations_updated_at ON organizations;
 CREATE TRIGGER update_organizations_updated_at
     BEFORE UPDATE ON organizations
     FOR EACH ROW
@@ -166,6 +167,7 @@ CREATE INDEX IF NOT EXISTS idx_organization_members_user_id ON organization_memb
 
 COMMENT ON TABLE organization_members IS 'Organization membership and roles';
 
+DROP TRIGGER IF EXISTS update_organization_members_updated_at ON organization_members;
 CREATE TRIGGER update_organization_members_updated_at
     BEFORE UPDATE ON organization_members
     FOR EACH ROW

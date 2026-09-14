@@ -87,6 +87,27 @@ CREATE TABLE IF NOT EXISTS organizations (
   subscription_renews_at TIMESTAMPTZ
 );
 
+-- The base organizations table is created by the consolidated schema migration.
+-- Add enterprise fields here because CREATE TABLE IF NOT EXISTS does not alter it.
+ALTER TABLE organizations
+  ADD COLUMN IF NOT EXISTS organization_type VARCHAR(50),
+  ADD COLUMN IF NOT EXISTS email VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS phone VARCHAR(50),
+  ADD COLUMN IF NOT EXISTS website TEXT,
+  ADD COLUMN IF NOT EXISTS address TEXT,
+  ADD COLUMN IF NOT EXISTS city VARCHAR(100),
+  ADD COLUMN IF NOT EXISTS state VARCHAR(100),
+  ADD COLUMN IF NOT EXISTS postal_code VARCHAR(20),
+  ADD COLUMN IF NOT EXISTS branding_config JSONB DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS enterprise_config JSONB DEFAULT '{}'::jsonb,
+  ADD COLUMN IF NOT EXISTS plan_type VARCHAR(50) DEFAULT 'free',
+  ADD COLUMN IF NOT EXISTS billing_email VARCHAR(255),
+  ADD COLUMN IF NOT EXISTS billing_cycle VARCHAR(20) DEFAULT 'monthly',
+  ADD COLUMN IF NOT EXISTS is_verified BOOLEAN DEFAULT FALSE,
+  ADD COLUMN IF NOT EXISTS subscription_status VARCHAR(20) DEFAULT 'active',
+  ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS subscription_renews_at TIMESTAMPTZ;
+
 COMMENT ON TABLE organizations IS 'Organizaciones enterprise con configuración white-label';
 COMMENT ON COLUMN organizations.slug IS 'Slug único para subdominio white-label';
 COMMENT ON COLUMN organizations.branding_config IS 'Configuración de branding personalizado';
@@ -98,6 +119,7 @@ CREATE INDEX IF NOT EXISTS idx_organizations_plan_type ON organizations(plan_typ
 CREATE INDEX IF NOT EXISTS idx_organizations_subscription_status ON organizations(subscription_status);
 
 -- Trigger para updated_at
+DROP TRIGGER IF EXISTS update_organizations_updated_at ON organizations;
 CREATE TRIGGER update_organizations_updated_at
   BEFORE UPDATE ON organizations
   FOR EACH ROW
@@ -141,6 +163,15 @@ CREATE TABLE IF NOT EXISTS organization_members (
   CONSTRAINT unique_user_org UNIQUE (organization_id, user_id)
 );
 
+ALTER TABLE organization_members
+  ADD COLUMN IF NOT EXISTS permissions JSONB DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS department VARCHAR(100),
+  ADD COLUMN IF NOT EXISTS team VARCHAR(100),
+  ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE,
+  ADD COLUMN IF NOT EXISTS invited_by UUID REFERENCES auth.users(id),
+  ADD COLUMN IF NOT EXISTS invited_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS joined_at TIMESTAMPTZ;
+
 COMMENT ON TABLE organization_members IS 'Miembros de organizaciones enterprise con roles y permisos';
 
 -- Índices
@@ -149,6 +180,7 @@ CREATE INDEX IF NOT EXISTS idx_organization_members_user_id ON organization_memb
 CREATE INDEX IF NOT EXISTS idx_organization_members_role ON organization_members(role);
 
 -- Trigger para updated_at
+DROP TRIGGER IF EXISTS update_organization_members_updated_at ON organization_members;
 CREATE TRIGGER update_organization_members_updated_at
   BEFORE UPDATE ON organization_members
   FOR EACH ROW

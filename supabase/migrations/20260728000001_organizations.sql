@@ -2,6 +2,16 @@
 -- Tabla de organizaciones para multi-tenancy enterprise
 -- Datos 100% reales – sin mocks – multi-tenant
 
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$;
+
 CREATE TABLE IF NOT EXISTS organizations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
@@ -23,6 +33,7 @@ CREATE INDEX IF NOT EXISTS idx_organizations_plan_tier ON organizations(plan_tie
 CREATE INDEX IF NOT EXISTS idx_organizations_is_active ON organizations(is_active);
 
 -- Trigger para updated_at
+DROP TRIGGER IF EXISTS update_organizations_updated_at ON organizations;
 CREATE TRIGGER update_organizations_updated_at
   BEFORE UPDATE ON organizations
   FOR EACH ROW
