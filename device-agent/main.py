@@ -11,7 +11,7 @@ Features:
 - Fail-closed auto-blocking on heartbeat failure
 
 Usage:
-    python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3001
+    python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3002
 """
 
 import argparse
@@ -28,6 +28,13 @@ import requests
 import logging
 from pathlib import Path
 
+# Configure logging before optional imports report unavailable dependencies.
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
 # Storage manager (local/cloud/hybrid modes)
 from storage_manager import StorageManager
 
@@ -39,13 +46,6 @@ try:
 except ImportError:
     ED25519_AVAILABLE = False
     logger.error("PyNaCl not available - Ed25519 signing will fail")
-
-# Configure logging first
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
 
 # Platform-specific enforcement modules
 try:
@@ -1539,7 +1539,7 @@ def main():
         '--backend-url',
         type=str,
         default=os.getenv('BYEBUT_BACKEND_URL', 'http://localhost:3002'),
-        help='Backend API URL (default: http://localhost:3001 or BYEBUT_BACKEND_URL env var)'
+        help='Backend API URL (default: http://localhost:3002 or BYEBUT_BACKEND_URL env var)'
     )
     parser.add_argument(
         '--parent-user-id',

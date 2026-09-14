@@ -225,7 +225,7 @@ Antes de escribir, respondés:
 2. ¿Qué **data flow** cruza este cambio? (user → API → DB → agent)
 3. ¿Qué archivos son **dependencias** (leídos) vs **targets** (modificados)?
 4. ¿Este cambio tiene **side effects**? (network, FS, DB, billing, PII)
-5. ¿Qué **ownership** tiene el módulo? (quién más lo usa, qué contrato expone)
+5. ¿Qué **ownership** tiene el módulo? (quién más lo usa, qué contrato expone) 
 
 Si no podés responder 1–3 con paths reales, **investigás** (grep, read, trace imports). No adivinás.
 
