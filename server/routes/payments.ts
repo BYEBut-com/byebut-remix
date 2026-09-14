@@ -306,7 +306,12 @@ router.get('/order/:orderId', optionalAuth, async (req: Request, res: Response) 
       return;
     }
 
-    const order = await getOrder(Array.isArray(orderId) ? orderId[0] : orderId);
+    const normalizedOrderId = Array.isArray(orderId) ? orderId[0] : orderId;
+    if (!normalizedOrderId) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'orderId is required' });
+      return;
+    }
+    const order = await getOrder(normalizedOrderId);
 
     res.status(200).json({
       success: true,
@@ -433,7 +438,11 @@ router.get('/payment/:paymentId', optionalAuth, async (req: Request, res: Respon
       });
     }
 
-    const payment = await getPaymentById(Array.isArray(paymentId) ? paymentId[0] : paymentId);
+    const normalizedPaymentId = Array.isArray(paymentId) ? paymentId[0] : paymentId;
+    if (!normalizedPaymentId) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'paymentId is required' });
+    }
+    const payment = await getPaymentById(normalizedPaymentId);
     
     res.status(200).json({
       success: true,
@@ -528,7 +537,11 @@ router.get('/subscription/:externalReference', optionalAuth, async (req: Request
       });
     }
 
-    const payments = await getPaymentsBySubscription(Array.isArray(externalReference) ? externalReference[0] : externalReference);
+    const normalizedExternalReference = Array.isArray(externalReference) ? externalReference[0] : externalReference;
+    if (!normalizedExternalReference) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'externalReference is required' });
+    }
+    const payments = await getPaymentsBySubscription(normalizedExternalReference);
     
     res.status(200).json({
       success: true,
@@ -583,7 +596,11 @@ router.get('/email/:payerEmail', optionalAuth, async (req: Request, res: Respons
       });
     }
 
-    const payments = await searchPaymentsByEmail(Array.isArray(payerEmail) ? payerEmail[0] : payerEmail);
+    const normalizedPayerEmail = Array.isArray(payerEmail) ? payerEmail[0] : payerEmail;
+    if (!normalizedPayerEmail) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'payerEmail is required' });
+    }
+    const payments = await searchPaymentsByEmail(normalizedPayerEmail);
     
     res.status(200).json({
       success: true,
@@ -758,7 +775,7 @@ router.post('/refund-payment', optionalAuth, async (req: Request, res: Response)
 
     // Verificar límite de 180 días
     const daysSinceApproval = Math.floor(
-      (Date.now() - new Date(payment.date_created).getTime()) / (1000 * 60 * 60 * 24)
+      (Date.now() - new Date(payment.date_created ?? 0).getTime()) / (1000 * 60 * 60 * 24)
     );
 
     if (daysSinceApproval > 180) {
@@ -775,8 +792,8 @@ router.post('/refund-payment', optionalAuth, async (req: Request, res: Response)
       await supabaseAdmin.from('refund_log').insert({
         user_id: userId,
         payment_id: paymentId,
-        refund_amount: payment.transaction_amount,
-        original_amount: payment.transaction_amount,
+        refund_amount: payment.transaction_amount ?? 0,
+        original_amount: payment.transaction_amount ?? 0,
         reason: reason || 'Reembolso total',
         refund_type: 'total',
         refunded_at: new Date().toISOString(),
@@ -824,7 +841,7 @@ router.post('/partial-refund', optionalAuth, async (req: Request, res: Response)
 
     // Verificar límite de 180 días
     const daysSinceApproval = Math.floor(
-      (Date.now() - new Date(payment.date_created).getTime()) / (1000 * 60 * 60 * 24)
+      (Date.now() - new Date(payment.date_created ?? 0).getTime()) / (1000 * 60 * 60 * 24)
     );
 
     if (daysSinceApproval > 180) {
@@ -835,7 +852,7 @@ router.post('/partial-refund', optionalAuth, async (req: Request, res: Response)
     }
 
     // Verificar que el monto no exceda el original
-    if (amount > payment.transaction_amount) {
+    if (amount > (payment.transaction_amount ?? 0)) {
       return res.status(400).json({
         error: 'REFUND_EXCEEDS_AMOUNT',
         message: 'El monto a reembolsar excede el monto original',
@@ -930,7 +947,11 @@ router.get('/refund-details/:paymentId', optionalAuth, async (req: Request, res:
       });
     }
 
-    const details = await getRefundDetails(Array.isArray(paymentId) ? paymentId[0] : paymentId);
+    const normalizedPaymentId = Array.isArray(paymentId) ? paymentId[0] : paymentId;
+    if (!normalizedPaymentId) {
+      return res.status(400).json({ error: 'VALIDATION_ERROR', message: 'paymentId is required' });
+    }
+    const details = await getRefundDetails(normalizedPaymentId);
     
     res.status(200).json({
       success: true,
@@ -962,8 +983,8 @@ router.post('/cancel-expired', optionalAuth, async (req: Request, res: Response)
     const result = await cancelExpiredPayments();
     
     res.status(200).json({
-      success: true,
       ...result,
+      success: true,
     });
   } catch (error) {
     console.error('[Payments] Error cancelling expired payments:', error);
@@ -1166,8 +1187,8 @@ router.post('/change-family-plan', optionalAuth, async (req: Request, res: Respo
     });
 
     res.status(200).json({
-      success: true,
       ...result,
+      success: true,
     });
   } catch (error) {
     console.error('[Payments] Error changing family plan:', error);
@@ -1203,8 +1224,8 @@ router.post('/change-enterprise-plan', optionalAuth, async (req: Request, res: R
     });
 
     res.status(200).json({
-      success: true,
       ...result,
+      success: true,
     });
   } catch (error) {
     console.error('[Payments] Error changing enterprise plan:', error);

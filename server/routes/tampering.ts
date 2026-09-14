@@ -111,6 +111,9 @@ router.post(
       // Verify device token hash matches (additional security check)
       // The database stores device_token_hash, not the plaintext token
       const providedToken = req.headers.authorization?.replace('Bearer ', '');
+      if (!providedToken) {
+        return res.status(401).json({ error: 'UNAUTHORIZED', message: 'Authorization token is required' });
+      }
       const providedTokenHash = hashToken(providedToken);
       
       if (providedTokenHash !== device.device_token_hash) {

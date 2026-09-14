@@ -334,7 +334,7 @@ export async function createSubscriptionWithCardToken(params: {
       preapprovalPlanId: params.preapprovalPlanId,
       initPoint: result.init_point || '',
       status: result.status || 'authorized',
-      reason: result.reason || params.reason,
+      reason: result.reason || params.reason || 'Subscription created',
       externalReference: (result as any).external_reference || params.externalReference,
       createdAt: new Date().toISOString(),
     };

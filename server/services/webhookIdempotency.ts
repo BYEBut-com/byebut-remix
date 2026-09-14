@@ -19,7 +19,7 @@ import { logger } from './logger.js';
 
 // ─── Configuration ──────────────────────────────────────────────────────────
 
-const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
+const REDIS_URL = process.env.REDIS_URL;
 const IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 const MEMORY_CACHE_MAX_SIZE = 10000;
 const MEMORY_CLEANUP_INTERVAL = 60 * 60 * 1000; // 1 hour
@@ -52,6 +52,10 @@ async function initRedis(): Promise<void> {
   if (redisInitialized) return;
   
   redisInitialized = true;
+
+  if (!REDIS_URL) {
+    return;
+  }
   
   try {
     redisClient = createClient({
@@ -137,7 +141,9 @@ function cleanupMemoryCache(): void {
     
     const toRemove = memoryCache.size - MEMORY_CACHE_MAX_SIZE;
     for (let i = 0; i < toRemove; i++) {
-      memoryCache.delete(entries[i][0]);
+      const entry = entries[i];
+      if (!entry) continue;
+      memoryCache.delete(entry[0]);
       cleaned++;
     }
   }
@@ -154,6 +160,7 @@ setInterval(cleanupMemoryCache, MEMORY_CLEANUP_INTERVAL);
 
 export class WebhookIdempotencyService {
   private keyPrefix: string;
+  private inFlight = new Map<string, Promise<WebhookProcessingResult>>();
   
   constructor(keyPrefix: string = 'webhook:idempotency:') {
     this.keyPrefix = keyPrefix;
@@ -270,6 +277,8 @@ export class WebhookIdempotencyService {
     resource: string,
     processor: () => Promise<T>
   ): Promise<T & { idempotent: boolean }> {
+    const key = this.generateKey(eventId, topic, resource);
+
     // Check if already processed
     const cached = await this.checkProcessed(eventId, topic, resource);
     if (cached) {
@@ -278,17 +287,33 @@ export class WebhookIdempotencyService {
         idempotent: true,
       };
     }
+
+    const pending = this.inFlight.get(key);
+    if (pending) {
+      const result = await pending;
+      return {
+        ...result as T,
+        idempotent: true,
+      };
+    }
     
-    // Process webhook
-    const result = await processor();
+    const processing = (async () => {
+      const result = await processor();
+      await this.markProcessed(eventId, topic, resource, result);
+      return result;
+    })();
+    this.inFlight.set(key, processing);
     
-    // Cache result
-    await this.markProcessed(eventId, topic, resource, result);
+    try {
+      const result = await processing;
     
-    return {
-      ...result,
-      idempotent: false,
-    };
+      return {
+        ...result,
+        idempotent: false,
+      };
+    } finally {
+      this.inFlight.delete(key);
+    }
   }
   
   /**
@@ -312,6 +337,7 @@ export class WebhookIdempotencyService {
   async clearAll(): Promise<void> {
     // Clear memory cache
     memoryCache.clear();
+    this.inFlight.clear();
     logger.info('[Idempotency] Memory cache cleared');
     
     // Clear Redis cache (pattern-based deletion)

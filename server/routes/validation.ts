@@ -113,8 +113,13 @@ router.get('/identification-types/:countryCode', async (req: Request, res: Respo
       });
     }
 
+    const normalizedCountryCode = Array.isArray(countryCode) ? countryCode[0] : countryCode;
+    if (!normalizedCountryCode) {
+      return res.status(400).json({ error: 'INVALID_COUNTRY_CODE', message: 'Country code is required' });
+    }
+
     // Intentar obtener desde caché primero
-    const cachedTypes = await getCachedIdentificationTypes(Array.isArray(countryCode) ? countryCode[0] : countryCode);
+    const cachedTypes = await getCachedIdentificationTypes(normalizedCountryCode);
     
     if (cachedTypes) {
       console.log(`[Validation] Using cached types for country ${countryCode}`);
@@ -127,7 +132,6 @@ router.get('/identification-types/:countryCode', async (req: Request, res: Respo
     }
 
     // Si no está en caché, obtener desde Mercado Pago
-    const normalizedCountryCode = Array.isArray(countryCode) ? countryCode[0] : countryCode;
     const types = await getIdentificationTypesByCountry(normalizedCountryCode);
     
     // Guardar en caché

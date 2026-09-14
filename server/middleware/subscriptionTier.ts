@@ -79,7 +79,7 @@ export const TIER_LIMITS: Record<SubscriptionTier, TierConfig> = {
 function getUpgradeTier(tier: SubscriptionTier): string | null {
   const order: SubscriptionTier[] = ['free', 'basic', 'premium', 'enterprise'];
   const idx = order.indexOf(tier);
-  return idx < order.length - 1 ? order[idx + 1] : null;
+  return idx < order.length - 1 ? order[idx + 1] ?? null : null;
 }
 
 /**

@@ -80,16 +80,16 @@ async function main() {
     `);
     console.log(`✅ ${indexesResult.rows.length} índices creados:`);
 
-    const indexesByTable = {};
-    indexesResult.rows.forEach(index => {
+    const indexesByTable: Record<string, string[]> = {};
+    indexesResult.rows.forEach((index: { tablename: string; indexname: string }) => {
       if (!indexesByTable[index.tablename]) {
         indexesByTable[index.tablename] = [];
       }
-      indexesByTable[index.tablename].push(index.indexname);
+      indexesByTable[index.tablename]!.push(index.indexname);
     });
 
     Object.keys(indexesByTable).forEach(table => {
-      console.log(`   - ${table}: ${indexesByTable[table].length} índice(s)`);
+      console.log(`   - ${table}: ${indexesByTable[table]?.length ?? 0} índice(s)`);
     });
 
     console.log('\n' + '='.repeat(60));

@@ -243,7 +243,7 @@ export async function validateB2BAccess(
       });
       return {
         isValid: false,
-        reason: `Validation error: ${err.issues[0].message}`,
+        reason: `Validation error: ${err.issues[0]?.message ?? 'Invalid request'}`,
       };
     }
 
@@ -366,7 +366,7 @@ export async function recordDataAccess(
         partnerId,
         errors: err.issues,
       });
-      throw new Error(`Validation error: ${err.issues[0].message}`);
+      throw new Error(`Validation error: ${err.issues[0]?.message ?? 'Invalid request'}`);
     }
 
     if (err instanceof Error) {
@@ -446,7 +446,7 @@ export function calculatePackagePrice(
         packageType: dataPackageType,
         errors: err.issues,
       });
-      throw new Error(`Validation error: ${err.issues[0].message}`);
+      throw new Error(`Validation error: ${err.issues[0]?.message ?? 'Invalid request'}`);
     }
 
     if (err instanceof Error) {

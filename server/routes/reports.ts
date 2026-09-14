@@ -921,8 +921,8 @@ router.post(
       const result = await generateDailyReports();
 
       res.status(200).json({
-        success: true,
         ...result,
+        success: true,
       });
     } catch (error) {
       console.error('[Reports] Error generating daily reports:', error);

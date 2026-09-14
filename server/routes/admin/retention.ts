@@ -36,6 +36,10 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { userId } = req.params;
     const userIdStr = Array.isArray(userId) ? userId[0] : userId;
+    if (!userIdStr) {
+      res.status(400).json({ success: false, error: 'userId is required' });
+      return;
+    }
 
     const riskProfile = await calculateChurnRisk(userIdStr);
     
@@ -280,10 +284,12 @@ router.get(
             converted: 0,
           };
         }
-        acc[event.sequence_id].sent++;
-        if (event.opened_at) acc[event.sequence_id].opened++;
-        if (event.clicked_at) acc[event.sequence_id].clicked++;
-        if (event.converted_at) acc[event.sequence_id].converted++;
+        const stats = acc[event.sequence_id];
+        if (!stats) return acc;
+        stats.sent++;
+        if (event.opened_at) stats.opened++;
+        if (event.clicked_at) stats.clicked++;
+        if (event.converted_at) stats.converted++;
         return acc;
       }, {} as Record<string, { sent: number; opened: number; clicked: number; converted: number }>) || {};
       

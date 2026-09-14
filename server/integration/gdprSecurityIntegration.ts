@@ -180,6 +180,9 @@ gdprExportRouter.get('/download/:exportId', async (req: Request, res: Response) 
   try {
     const exportId = Array.isArray(req.params.exportId) ? req.params.exportId[0] : req.params.exportId;
     const { userId, format = 'json' } = req.query;
+    if (!exportId) {
+      return res.status(400).json({ error: 'exportId is required' });
+    }
 
     const downloadUrl = await generateExportDownloadUrl(
       String(userId),

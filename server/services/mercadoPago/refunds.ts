@@ -195,7 +195,7 @@ export async function getRefundDetails(paymentId: string) {
       refundDetails: payment.refunds || [],
       totalRefunded: payment.transaction_amount_refunded || 0,
       originalAmount: payment.transaction_amount,
-      remainingAmount: payment.transaction_amount - (payment.transaction_amount_refunded || 0),
+      remainingAmount: (payment.transaction_amount ?? 0) - (payment.transaction_amount_refunded || 0),
       currency: payment.currency_id,
     };
   } catch (error) {
@@ -251,11 +251,11 @@ export async function cancelExpiredPayments() {
     let cancelledCount = 0;
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-    for (const payment of payments.results) {
+    for (const payment of payments.results ?? []) {
       try {
         // Check if payment is older than 30 days and pending
-        const paymentDate = new Date(payment.date_created);
-        if (paymentDate < thirtyDaysAgo && payment.status === 'pending') {
+        const paymentDate = new Date(payment.date_created ?? 0);
+        if (payment.id && paymentDate < thirtyDaysAgo && payment.status === 'pending') {
           await cancelPayment(payment.id);
           cancelledCount++;
         }

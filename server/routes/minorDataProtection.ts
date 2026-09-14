@@ -106,8 +106,8 @@ router.post(
         legalReference,
         immediate,
       },
-      extractIp(req),
-      req.headers['user-agent'] as string
+      extractIp(req) ?? undefined,
+      req.headers['user-agent'] ?? undefined
     );
 
     if (!result.success) {
@@ -115,9 +115,9 @@ router.post(
     }
 
     res.status(201).json({
-      success: true,
       message: 'Minor data deletion request created',
       ...result,
+      success: true,
     });
   })
 );
@@ -160,8 +160,8 @@ router.post(
         reason,
         reasonDetails,
       },
-      extractIp(req),
-      req.headers['user-agent'] as string
+      extractIp(req) ?? undefined,
+      req.headers['user-agent'] ?? undefined
     );
 
     if (!result.success) {
@@ -172,7 +172,7 @@ router.post(
     await auditLog(supabaseAdmin, {
       eventType: 'parent_requested_minor_deletion',
       ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] ?? null,
+      userAgent: req.headers['user-agent'] ?? undefined,
       success: true,
       additionalMetadata: {
         targetUserId: userId,
@@ -184,9 +184,9 @@ router.post(
     } satisfies AuditLogEntry);
 
     res.status(201).json({
-      success: true,
       message: 'Parent deletion request created',
       ...result,
+      success: true,
     });
   })
 );

@@ -23,7 +23,7 @@ import {
   isConfigured as isMercadoPagoConfigured,
   getTierPricing,
 } from '../services/mercadoPago.js';
-import { FAMILY_PRICING, getCorporateTier } from '../config/pricing.js';
+import { FAMILY_PRICING, TRIAL_DAYS, TRIAL_PLAN_ID, getCorporateTier } from '../config/pricing.js';
 
 const router = express.Router();
 
@@ -34,7 +34,7 @@ interface SignupRequest {
   password: string;
   displayName?: string;
   country?: string;
-  plan?: 'trial-30' | 'family-9.99' | 'family-14.99';
+  plan?: typeof TRIAL_PLAN_ID | 'trial-30' | 'family-9.99' | 'family-14.99';
   deviceCount?: number;
 }
 
@@ -64,7 +64,7 @@ interface SignupResponse {
  *     password: string,
  *     displayName?: string,
  *     country?: string,
- *     plan?: 'trial-30' | 'family-9.99' | 'family-14.99',
+ *     plan?: 'trial-7' | 'family-9.99' | 'family-14.99',
  *     deviceCount?: number
  *   }
  * 
@@ -81,7 +81,7 @@ interface SignupResponse {
 router.post(
   '/',
   asyncHandler(async (req: Request, res: Response) => {
-    const { email, password, displayName, country, plan = 'trial-30', deviceCount = 2 } = req.body as SignupRequest;
+    const { email, password, displayName, country, plan = TRIAL_PLAN_ID, deviceCount = 2 } = req.body as SignupRequest;
 
     // ─── Validation ─────────────────────────────────────────────────────────
 
@@ -97,7 +97,7 @@ router.post(
       throw new ValidationError('Password must be at least 8 characters');
     }
 
-    if (!['trial-30', 'family-9.99', 'family-14.99'].includes(plan)) {
+    if (![TRIAL_PLAN_ID, 'trial-30', 'family-9.99', 'family-14.99'].includes(plan)) {
       throw new ValidationError('Invalid plan selected');
     }
 
@@ -152,7 +152,7 @@ router.post(
           plan_type: plan,
           status: 'trial',
           trial_start_date: new Date().toISOString(),
-          trial_end_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), // 30 days
+          trial_end_date: new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
           auto_renew: false,
           payment_method: 'trial',
           device_count: deviceCount,
@@ -199,9 +199,14 @@ router.post(
     // ─── Response ────────────────────────────────────────────────────────────
 
     const planInfo = {
+      [TRIAL_PLAN_ID]: {
+        type: 'trial',
+        trialDays: TRIAL_DAYS,
+        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
+      },
       'trial-30': {
         type: 'trial',
-        trialDays: 30,
+        trialDays: TRIAL_DAYS,
         monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
       },
       'family-9.99': {
@@ -226,7 +231,7 @@ router.post(
         ...planInfo[plan as keyof typeof planInfo],
         status: 'trial',
       },
-      message: `Welcome! Your ${plan === 'trial-30' ? '30-day trial' : 'subscription'} is now active.`,
+      message: `Welcome! Your ${plan === TRIAL_PLAN_ID || plan === 'trial-30' ? `${TRIAL_DAYS}-day trial` : 'subscription'} is now active.`,
     };
 
     // Session token goes in an httpOnly cookie (XSS-safe); the response body
@@ -408,10 +413,10 @@ router.get(
   asyncHandler(async (_req: Request, res: Response) => {
     res.json({
       trial: {
-        id: 'trial-30',
+        id: TRIAL_PLAN_ID,
         name: 'Premium Trial',
-        description: '30-day free trial of all premium features',
-        durationDays: 30,
+        description: `${TRIAL_DAYS}-day free trial of all premium features`,
+        durationDays: TRIAL_DAYS,
         monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
         features: [
           'Hasta 2 dispositivos',
@@ -420,7 +425,7 @@ router.get(
           'Reportes semanales',
           'App de control',
         ],
-        autoChargeAfter: 30,
+        autoChargeAfter: TRIAL_DAYS,
       },
       familyBasic: {
         id: 'family-9.99',

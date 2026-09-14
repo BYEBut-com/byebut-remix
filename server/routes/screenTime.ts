@@ -230,7 +230,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const deviceId = req.params.device_id as string;
     const user = req.user as any;
-    const date = (req.query.date as string) || new Date().toISOString().split('T')[0];
+    const date = (req.query.date as string) || new Date().toISOString().split('T')[0] || new Date().toISOString();
 
     const childDevice = await requireChildDeviceOwnership(user.id, deviceId);
 

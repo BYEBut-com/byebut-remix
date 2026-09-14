@@ -164,8 +164,11 @@ router.get(
           category = 'non_productive';
         }
 
-        categoryBreakdown[category].minutes += duration;
-        categoryBreakdown[category].sessions += 1;
+        const categoryStats = categoryBreakdown[category];
+        if (categoryStats) {
+          categoryStats.minutes += duration;
+          categoryStats.sessions += 1;
+        }
 
         if (!appBreakdown[appName]) {
           appBreakdown[appName] = { minutes: 0, sessions: 0, category };

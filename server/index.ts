@@ -25,11 +25,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { secretManager } from './services/secretManager.js';
 import { startOAuthTokenRefreshCron } from './cron/oauthTokenRefresh.js';
 import { loadAccessTokenFromDatabase } from './services/mercadoPago.js';
-import { startBackupCron } from './scripts/backupCronJob.js';
-import { startRetentionCron } from './scripts/retentionCronJob.js';
 import { startDunningCron } from './scripts/dunningCronJob.js';
-import { startNFTYieldDistributionCron } from './cron/nftYieldDistributionCron.js';
-import { startChallengeProgressJob } from './services/challengeProgressService.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck } from './routes/health.js';
@@ -460,22 +456,6 @@ async function startServer() {
       logger.warn('⚠️  OAuth token refresh initialization failed - continuing without automatic refresh');
     }
     
-    // Initialize backup cron job
-    try {
-      startBackupCron();
-      logger.info('💾 Backup cron job initialized');
-    } catch (backupError) {
-      logger.warn('⚠️  Backup cron job initialization failed - continuing without automated backups');
-    }
-    
-    // Initialize retention cron job
-    try {
-      startRetentionCron();
-      logger.info('📊 Retention cron job initialized');
-    } catch (retentionError) {
-      logger.warn('⚠️  Retention cron job initialization failed - continuing without automated retention');
-    }
-    
     // Initialize dunning cron job
     try {
       startDunningCron();
@@ -484,20 +464,22 @@ async function startServer() {
       logger.warn('⚠️  Dunning cron job initialization failed - continuing without automated payment retries');
     }
     
-    // Initialize Carbon NFT yield distribution cron job
-    try {
-      startNFTYieldDistributionCron();
-      logger.info('🌿 Carbon NFT yield distribution cron job initialized');
-    } catch (nftError) {
-      logger.warn('⚠️  Carbon NFT yield cron initialization failed');
-    }
+    if (process.env.ENABLE_AUXILIARY_JOBS === 'true') {
+      try {
+        const { startBackupCron } = await import('./scripts/backupCronJob.js');
+        startBackupCron();
+        logger.info('Backup cron job initialized');
+      } catch (error) {
+        logger.error('Backup cron initialization failed', error, { event: 'job.init_failed', path: 'backup' });
+      }
 
-    // Initialize challenge progress background job
-    try {
-      startChallengeProgressJob(60_000);
-      logger.info('🏆 Challenge progress background job initialized (interval=60s)');
-    } catch (challengeError) {
-      logger.warn('⚠️  Challenge progress job initialization failed - continuing without automated progress updates');
+      try {
+        const { startRetentionCron } = await import('./scripts/retentionCronJob.js');
+        startRetentionCron();
+        logger.info('Retention cron job initialized');
+      } catch (error) {
+        logger.error('Retention cron initialization failed', error, { event: 'job.init_failed', path: 'retention' });
+      }
     }
     
     const server = app.listen(Number(PORT), '0.0.0.0', () => {

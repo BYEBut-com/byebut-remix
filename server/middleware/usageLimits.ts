@@ -98,7 +98,7 @@ async function checkUsageLimits(userId: string): Promise<UsageCheckResult> {
     }
 
     const planType = userData.subscriptions?.[0]?.plan_type || 'free';
-    const limits = PLAN_LIMITS[planType] || PLAN_LIMITS.free;
+    const limits: UsageLimitConfig = PLAN_LIMITS[planType] ?? PLAN_LIMITS.free!;
 
     // Get current usage metrics
     const deviceCount = await getDeviceCount(userId);

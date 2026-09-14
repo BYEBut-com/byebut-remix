@@ -320,7 +320,7 @@ function assignVariant(userId: string, variants: ExperimentVariant[]): string {
   }
 
   // Fallback to control if allocation doesn't sum to 100
-  return variants.find(v => v.isControl)?.id || variants[0].id;
+  return variants.find(v => v.isControl)?.id || variants[0]?.id || '';
 }
 
 /**

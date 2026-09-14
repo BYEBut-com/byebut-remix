@@ -37,7 +37,7 @@ export interface RateLimitKeyGenerator {
 export function keyGeneratorIP(): RateLimitKeyGenerator {
   return (req: Request) => {
     const ip =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0].trim() ||
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
       req.socket.remoteAddress ||
       'unknown';
     return `byebut:ratelimit:ip:${ip}`;

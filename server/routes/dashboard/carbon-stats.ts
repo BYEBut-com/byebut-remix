@@ -689,7 +689,7 @@ router.get('/leaderboard', async (req: AuthenticatedRequest, res: Response) => {
       userMemberId = userMemberInAccount?.id || null;
     } else {
       // Global scope: use first member (primary account)
-      userMemberId = (userMembers && userMembers.length > 0) ? userMembers[0].id : null;
+      userMemberId = userMembers?.[0]?.id ?? null;
     }
 
     // Find user's rank and CO₂

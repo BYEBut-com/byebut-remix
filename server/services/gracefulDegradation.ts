@@ -120,7 +120,7 @@ export class GracefulDegradationManager {
       
       return result;
     } catch (error) {
-      logger.warn(`Operation failed for key ${key}, attempting fallback`, error);
+      logger.error(`Operation failed for key ${key}, attempting fallback`, error);
       
       // Enter degraded mode if fallback is needed
       if (this.config.enableFallback) {
@@ -207,7 +207,10 @@ export class GracefulDegradationManager {
     // Remove oldest 10% of entries
     const toRemove = Math.ceil(entries.length * 0.1);
     for (let i = 0; i < toRemove; i++) {
-      this.cache.delete(entries[i][0]);
+      const entry = entries[i];
+      if (entry) {
+        this.cache.delete(entry[0]);
+      }
     }
     
     logger.debug(`Evicted ${toRemove} oldest cache entries`);

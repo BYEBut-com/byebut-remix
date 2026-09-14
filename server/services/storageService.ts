@@ -211,7 +211,7 @@ export class StorageService {
       const key = `telemetry:local:${deviceId}`;
       const rawData = await this.config.redisClient.lrange(key, 0, limit - results.length - 1);
       
-      const cachedData = rawData.map((item) => JSON.parse(item));
+      const cachedData = rawData.map((item: string) => JSON.parse(item));
       const combined = [...results, ...cachedData];
       
       // Dedup by timestamp
@@ -327,7 +327,7 @@ export class StorageService {
 
     if (batch.length === 0) return;
 
-    const records = batch.map((item) => {
+    const records = batch.map((item: string) => {
       const data: TelemetryData = JSON.parse(item);
       return {
         device_id: data.device_id,

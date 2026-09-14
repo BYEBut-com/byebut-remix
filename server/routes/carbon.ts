@@ -34,7 +34,7 @@ router.get('/credentials', async (req: Request, res: Response) => {
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('*')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -106,7 +106,7 @@ router.post('/credits', async (req: Request, res: Response) => {
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('*')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -192,7 +192,7 @@ router.get('/transactions', async (req: Request, res: Response) => {
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('id')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -239,7 +239,7 @@ router.get('/report', async (req: Request, res: Response) => {
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('id')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -323,7 +323,7 @@ router.post('/nft/:tokenId/retire', async (req: Request, res: Response) => {
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('*')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -421,7 +421,7 @@ router.post('/verify', async (req: Request, res: Response) => {
       .from('organizations')
       .select('*')
       .eq('id', organization_id)
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {

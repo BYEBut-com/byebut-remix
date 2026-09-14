@@ -275,8 +275,8 @@ export async function getFinancialMetrics(
 ): Promise<FinancialMetrics> {
   try {
     const accountReport = await getAccountMoneyReport({
-      beginDate: startDate.toISOString().split('T')[0],
-      endDate: endDate.toISOString().split('T')[0],
+      beginDate: startDate.toISOString().split('T')[0] ?? '',
+      endDate: endDate.toISOString().split('T')[0] ?? '',
     });
 
     const movements = accountReport.results || [];
@@ -336,7 +336,10 @@ export async function getPaymentPerformanceMetrics(
       }),
     ]);
 
-    const total = approvedPayments.paging?.total + rejectedPayments.paging?.total + pendingPayments.paging?.total;
+    const approvedTotal = approvedPayments.paging?.total ?? 0;
+    const rejectedTotal = rejectedPayments.paging?.total ?? 0;
+    const pendingTotal = pendingPayments.paging?.total ?? 0;
+    const total = approvedTotal + rejectedTotal + pendingTotal;
     const approvalRate = total > 0 ? (approvedPayments.paging?.total || 0) / total : 0;
     const rejectionRate = total > 0 ? (rejectedPayments.paging?.total || 0) / total : 0;
 
@@ -523,7 +526,7 @@ export async function generateDailyReports() {
     console.log(`[Reports] Generating daily reports for ${beginDate} to ${endDate}`);
 
     // Generar reporte de dinero en cuenta
-    const accountReport = await getAccountMoneyReport({ beginDate, endDate });
+    const accountReport = await getAccountMoneyReport({ beginDate: beginDate ?? '', endDate: endDate ?? '' });
 
     // Guardar en base de datos
     await supabaseAdmin.from('daily_reports').insert({
@@ -535,7 +538,7 @@ export async function generateDailyReports() {
     });
 
     // Generar reporte de liberaciones
-    const releasedMoneyReport = await getReleasedMoneyReport({ beginDate, endDate });
+    const releasedMoneyReport = await getReleasedMoneyReport({ beginDate: beginDate ?? '', endDate: endDate ?? '' });
 
     await supabaseAdmin.from('daily_reports').insert({
       report_type: 'released_money',

@@ -115,6 +115,10 @@ export async function storeWebhookNonce(
   nonce: string,
   ttlSeconds: number = 900 // 15 minutes
 ): Promise<boolean> {
+  if (!process.env.REDIS_URL) {
+    return true;
+  }
+
   const client = await getRedisClient();
   const key = `webhook:nonce:${provider}:${nonce}`;
   
@@ -139,6 +143,10 @@ export async function checkWebhookNonce(
   provider: string,
   nonce: string
 ): Promise<boolean> {
+  if (!process.env.REDIS_URL) {
+    return false;
+  }
+
   const client = await getRedisClient();
   const key = `webhook:nonce:${provider}:${nonce}`;
   const exists = await client.exists(key);

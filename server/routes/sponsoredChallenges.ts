@@ -70,8 +70,8 @@ router.get(
     // Get user's organization/family to find enrolled challenges in metadata
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .select('id, metadata')
-      .eq('owner_id', userId)
+      .select('id, settings')
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -79,7 +79,7 @@ router.get(
       return;
     }
 
-    const enrolledList = org.metadata?.enrolled_sponsored_challenges || [];
+    const enrolledList = org.settings?.enrolled_sponsored_challenges || [];
 
     const challengesWithStatus = SPONSORED_CHALLENGES.map((challenge) => {
       const enrollment = enrolledList.find((e: any) => e.challenge_id === challenge.id);
@@ -113,8 +113,8 @@ router.post(
 
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .select('id, metadata')
-      .eq('owner_id', userId)
+      .select('id, settings')
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -122,7 +122,7 @@ router.post(
       return;
     }
 
-    const metadata = org.metadata || {};
+    const metadata = org.settings || {};
     const enrolledList = metadata.enrolled_sponsored_challenges || [];
 
     if (enrolledList.some((e: any) => e.challenge_id === challengeId)) {
@@ -141,7 +141,7 @@ router.post(
 
     const { error: updateError } = await supabaseAdmin
       .from('organizations')
-      .update({ metadata })
+      .update({ settings: metadata })
       .eq('id', org.id);
 
     if (updateError) {
@@ -171,8 +171,8 @@ router.post(
 
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
-      .select('id, metadata')
-      .eq('owner_id', userId)
+      .select('id, settings')
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -180,7 +180,7 @@ router.post(
       return;
     }
 
-    const metadata = org.metadata || {};
+    const metadata = org.settings || {};
     const enrolledList = metadata.enrolled_sponsored_challenges || [];
     const index = enrolledList.findIndex((e: any) => e.challenge_id === challengeId);
 
@@ -212,7 +212,7 @@ router.post(
 
     const { error: updateError } = await supabaseAdmin
       .from('organizations')
-      .update({ metadata })
+      .update({ settings: metadata })
       .eq('id', org.id);
 
     if (updateError) {

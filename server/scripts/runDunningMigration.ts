@@ -34,6 +34,7 @@ async function runMigration() {
     // Execute each statement
     for (let i = 0; i < statements.length; i++) {
       const statement = statements[i];
+      if (!statement) continue;
       
       try {
         const { error } = await supabaseAdmin.rpc('exec_sql', { sql: statement });

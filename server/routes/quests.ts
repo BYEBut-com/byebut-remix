@@ -39,6 +39,7 @@ router.put(
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const updates = req.body;
     const quest = await simulatorService.updateQuest(req.user!.id, id, updates);
     res.json({ quest });
@@ -58,6 +59,7 @@ router.post(
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const { xp_reward, coins_reward } = req.body;
     const quest = await simulatorService.completeQuest(
       req.user!.id,

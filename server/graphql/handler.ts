@@ -85,6 +85,9 @@ async function executeGraphQL(
     }
     
     // Execute the resolver
+    if (!fieldName) {
+      throw new Error('GraphQL field name is required');
+    }
     const result = await resolver(null, variables || {}, { user, req });
     
     return {

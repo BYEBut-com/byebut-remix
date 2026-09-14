@@ -157,7 +157,7 @@ export async function checkR2Health() {
       bucket,
       accountId,
       endpoint: r2Config.endpoint,
-      sample: files.length > 0 ? files[0].key : '(empty bucket)',
+      sample: files[0]?.key ?? '(empty bucket)',
     };
   } catch (error) {
     logger.warn('r2_health_check_failed', {
@@ -274,12 +274,15 @@ export async function getLatestBinary(
     );
     
     const latestFile = sortedFiles[0];
+    if (!latestFile?.key || !latestFile.lastModified || !latestFile.etag || latestFile.size === undefined) {
+      return null;
+    }
     const publicUrl = process.env.R2_PUBLIC_BASE_URL || 
                       `${process.env.R2_ENDPOINT}/${bucket}/${latestFile.key}`;
     
     // Extract version from filename
     const versionMatch = latestFile.key.match(/byebut-agent-([0-9.]+)/);
-    const version = versionMatch ? versionMatch[1] : 'unknown';
+    const version = versionMatch?.[1] ?? 'unknown';
     
     return {
       version,

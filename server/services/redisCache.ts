@@ -182,7 +182,7 @@ class RedisCache {
         await this.client.quit();
         logger.info('[RedisCache] Conexión Redis cerrada.');
       } catch (err) {
-        logger.warn('[RedisCache] Error al cerrar conexión Redis:', err);
+        logger.error('[RedisCache] Error al cerrar conexión Redis:', err);
       }
     }
   }

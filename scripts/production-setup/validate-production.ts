@@ -141,7 +141,7 @@ async function validateExternalServices() {
   try {
     const mpToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
     if (mpToken) {
-      const response = await fetch('https://api.mercadopago.com/v1/users/me', {
+      const response = await fetch('https://api.mercadopago.com/users/me', {
         headers: {
           Authorization: `Bearer ${mpToken}`,
         },

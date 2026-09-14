@@ -351,7 +351,7 @@ router.post(
       .single();
 
     if (error) {
-      logger.error('[ChildDevices] Registration failed', error, { device_id, platform, error_code: error.code });
+      logger.error('[ChildDevices] Registration failed', error, { device_id, platform, error_code: error?.code });
       throw new ConflictError('Failed to register device');
     }
 

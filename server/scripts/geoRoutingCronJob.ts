@@ -76,6 +76,9 @@ async function geoRoutingCronJob() {
 
       if (alternatives.length > 0) {
         const failoverTarget = alternatives[0];
+        if (!failoverTarget) {
+          throw new Error('Failover alternatives list became empty');
+        }
         console.log(`🚨 Initiating failover to ${failoverTarget.id}...`);
         
         // Log failover event

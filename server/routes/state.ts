@@ -78,6 +78,7 @@ router.get('/members', async (req: Request, res: Response) => {
 router.put('/members/:id', async (req: Request, res: Response) => {
   try {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const updates = req.body || {};
     const member = await simulatorService.updateFamilyMember(req.user!.id, id, updates);
     res.json({ member });

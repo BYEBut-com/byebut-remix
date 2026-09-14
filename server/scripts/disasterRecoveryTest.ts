@@ -125,6 +125,9 @@ class DisasterRecoveryTest {
       }
 
       const latestBackup = backups[0];
+      if (!latestBackup) {
+        throw new Error('Backup list became empty before verification');
+      }
       const isValid = await this.backup.verifyBackup(
         `${process.env.BACKUP_DIR || './backups'}/${latestBackup.name}`
       );
@@ -236,6 +239,9 @@ class DisasterRecoveryTest {
 
       // Simulate restore by checking backup file structure
       const latestBackup = backups[0];
+      if (!latestBackup) {
+        throw new Error('Backup list became empty before restore simulation');
+      }
       const backupPath = `${process.env.BACKUP_DIR || './backups'}/${latestBackup.name}`;
 
       // Check if backup file can be read

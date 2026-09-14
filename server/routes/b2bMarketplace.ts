@@ -84,6 +84,10 @@ router.get(
     const apiKey = Array.isArray(req.headers['x-api-key']) ? req.headers['x-api-key'][0] : req.headers['x-api-key'];
     const orgId = Array.isArray(req.headers['x-tenant-id']) ? req.headers['x-tenant-id'][0] : req.headers['x-tenant-id'];
 
+    if (!packageId || !orgId) {
+      throw new BadRequestError('packageId and X-Tenant-ID are required', 'MISSING_PACKAGE_CONTEXT');
+    }
+
     // Validar API key (TODO: implementar validateApiKey de apiKeys.js)
     if (!apiKey) {
       throw new BadRequestError('API key required', 'MISSING_API_KEY');

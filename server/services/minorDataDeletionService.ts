@@ -156,8 +156,9 @@ export async function requestMinorDataDeletion(
       success: true,
       deletionId: request.userId,
       softDeletedAt: result.soft_deleted_at,
-      scheduledPermanentDeletion: gracePeriodEndsAt,
-      gracePeriodEndsAt,
+      scheduledPermanentDeletion: gracePeriodEndsAt ?? undefined,
+      // Preserve null explicitly: null = no grace period (immediate), undefined = not applicable
+      gracePeriodEndsAt: gracePeriodEndsAt,
       complianceNotes: `Minor data marked for deletion. ${gracePeriodDays > 0 ? `Grace period: ${gracePeriodDays} days.` : 'Immediate deletion processed.'}`,
     };
   } catch (error: any) {
@@ -357,7 +358,7 @@ export async function setMinorRetentionPolicy(
           break;
         case 'legal_hold':
           // No expiration
-          retentionUntil = null;
+          retentionUntil = undefined;
           break;
         default:
           // Standard: 18th birthday

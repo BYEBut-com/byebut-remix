@@ -33,7 +33,7 @@ function prompt(question: string): Promise<string> {
 
 async function validateAccessToken(token: string): Promise<boolean> {
   try {
-    const response = await fetch('https://api.mercadopago.com/v1/users/me', {
+    const response = await fetch('https://api.mercadopago.com/users/me', {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -289,7 +289,7 @@ Después de agregar variables:
 curl https://byebut-backend-production.railway.app/health
 
 # 2. Verificar que Mercado Pago credentials son válidas
-curl https://api.mercadopago.com/v1/users/me \\
+curl https://api.mercadopago.com/users/me \\
   -H "Authorization: Bearer ${config.accessToken}"
 
 # 3. Intentar crear un plan de pago (testing)

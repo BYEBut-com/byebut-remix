@@ -17,7 +17,7 @@
  * (not mock '123456' - fixed 2026-09-04)
  */
 
-import { generateSecret, verify } from 'otplib';
+import { generateSecret } from 'otplib';
 import * as crypto from 'crypto';
 import base32 from 'thirty-two';
 import { supabaseAdmin } from './supabaseClient.js';
@@ -36,13 +36,13 @@ function generateTOTPCode(secret: string): string {
   const hmacResult = hmac.digest();
   
   // Dynamic truncation
-  const offset = hmacResult[hmacResult.length - 1] & 0x0f;
-  const code = ((hmacResult[offset] & 0x7f) << 24 |
-                (hmacResult[offset + 1] & 0xff) << 16 |
-                (hmacResult[offset + 2] & 0xff) << 8 |
-                (hmacResult[offset + 3] & 0xff)) % 1000000;
+  const offset = (hmacResult[hmacResult.length - 1] ?? 0) & 0x0f;
+  const code = ((hmacResult[offset] ?? 0) & 0x7f) << 24 |
+                ((hmacResult[offset + 1] ?? 0) & 0xff) << 16 |
+                ((hmacResult[offset + 2] ?? 0) & 0xff) << 8 |
+                ((hmacResult[offset + 3] ?? 0) & 0xff);
   
-  return code.toString().padStart(6, '0');
+  return (code % 1000000).toString().padStart(6, '0');
 }
 
 function verifyTOTPCode(token: string, secret: string): boolean {
@@ -56,11 +56,11 @@ function verifyTOTPCode(token: string, secret: string): boolean {
     hmac.update(Buffer.from(counter, 'hex'));
     const hmacResult = hmac.digest();
     
-    const offset = hmacResult[hmacResult.length - 1] & 0x0f;
-    const code = ((hmacResult[offset] & 0x7f) << 24 |
-                  (hmacResult[offset + 1] & 0xff) << 16 |
-                  (hmacResult[offset + 2] & 0xff) << 8 |
-                  (hmacResult[offset + 3] & 0xff)) % 1000000;
+    const offset = (hmacResult[hmacResult.length - 1] ?? 0) & 0x0f;
+    const code = (((hmacResult[offset] ?? 0) & 0x7f) << 24 |
+            ((hmacResult[offset + 1] ?? 0) & 0xff) << 16 |
+            ((hmacResult[offset + 2] ?? 0) & 0xff) << 8 |
+            ((hmacResult[offset + 3] ?? 0) & 0xff)) % 1000000;
     
     if (token === code.toString().padStart(6, '0')) {
       return true;
@@ -466,6 +466,7 @@ const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY;
 if (!ENCRYPTION_KEY || ENCRYPTION_KEY.length < 32) {
   throw new Error('ENCRYPTION_KEY environment variable is required and must be at least 32 characters (set in Railway secrets)');
 }
+const encryptionKey = ENCRYPTION_KEY;
 const ALGORITHM = 'aes-256-gcm';
 
 /**
@@ -473,7 +474,7 @@ const ALGORITHM = 'aes-256-gcm';
  */
 function encryptSecret(secret: string): string {
   const iv = crypto.randomBytes(16);
-  const key = crypto.scryptSync(ENCRYPTION_KEY, 'salt', 32);
+  const key = crypto.scryptSync(encryptionKey, 'salt', 32);
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
   
   let encrypted = cipher.update(secret, 'utf8', 'hex');
@@ -489,17 +490,18 @@ function encryptSecret(secret: string): string {
  */
 function decryptSecret(encrypted: string): string {
   const [ivHex, authTagHex, encryptedData] = encrypted.split(':');
+  if (!ivHex || !authTagHex || !encryptedData) {
+    throw new Error('Invalid encrypted MFA secret format');
+  }
+
   const iv = Buffer.from(ivHex, 'hex');
   const authTag = Buffer.from(authTagHex, 'hex');
-  const key = crypto.scryptSync(ENCRYPTION_KEY, 'salt', 32);
+  const key = crypto.scryptSync(encryptionKey, 'salt', 32);
   
   const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
   decipher.setAuthTag(authTag);
   
-  let decrypted = decipher.update(encryptedData, 'hex', 'utf8');
-  decrypted += decipher.final('utf8');
-  
-  return decrypted;
+  return decipher.update(encryptedData, 'hex', 'utf8') + decipher.final('utf8');
 }
 
 /**

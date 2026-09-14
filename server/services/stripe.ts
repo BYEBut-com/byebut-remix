@@ -10,6 +10,7 @@
  */
 
 import Stripe from 'stripe';
+import { TRIAL_DAYS } from '../config/pricing.js';
 import { supabaseAdmin } from './supabaseClient.js';
 import { webhookIdempotency } from './webhookIdempotency.js';
 
@@ -187,7 +188,7 @@ export async function createStripeCheckoutSession(
         },
       ],
       subscription_data: {
-        trial_period_days: 14,
+        trial_period_days: TRIAL_DAYS,
         metadata: {
           byebut_reference: req.externalReference,
           seats: String(req.seats),

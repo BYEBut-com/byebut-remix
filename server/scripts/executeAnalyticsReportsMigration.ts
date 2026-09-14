@@ -52,6 +52,7 @@ async function executeMigration() {
       
       for (let i = 0; i < statements.length; i++) {
         const statement = statements[i];
+        if (!statement) continue;
         if (!statement.trim()) continue;
         
         console.log(`🔄 Ejecutando comando ${i + 1}/${statements.length}...`);

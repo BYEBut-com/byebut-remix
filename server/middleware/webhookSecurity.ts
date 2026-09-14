@@ -36,7 +36,7 @@ interface WebhookRequest extends Request {
 /**
  * Middleware: Verify webhook signature (timing-safe)
  */
-export async function verifyWebhookSignature(provider: string) {
+export function verifyWebhookSignature(provider: string) {
   return async (req: WebhookRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
       const secret = WEBHOOK_SECRETS[provider] || process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
@@ -355,34 +355,29 @@ export function validateWebhookSecurity(options: {
   clockSkewToleranceSeconds?: number;
   redis?: any;
 } = {}) {
-  return async (req: Request, res: Response, next: NextFunction) => {
-    // Run all three validations in sequence
-    const middlewares = [
+  return (req: Request, res: Response, next: NextFunction) => {
+    const middlewares: Array<(req: Request, res: Response, next: NextFunction) => void> = [
       verifyWebhookSignature('mercadopago'),
       validateWebhookTimestamp,
       preventReplayAttack,
     ];
 
     let index = 0;
-    const runMiddleware = async (): Promise<void> => {
-      if (index >= middlewares.length) {
+    const runMiddleware = (error?: unknown): void => {
+      if (error) {
+        next(error);
         return;
       }
 
       const middleware = middlewares[index++];
-      const nextHandler = () => runMiddleware();
-
-      try {
-        await (middleware as any)(req, res, nextHandler);
-      } catch (error) {
-        console.error('[Webhook] Error in validation middleware:', error);
-        res.status(500).json({
-          success: false,
-          error: 'Webhook validation error',
-        });
+      if (!middleware) {
+        next();
+        return;
       }
+
+      middleware(req, res, runMiddleware);
     };
 
-    await runMiddleware();
+    runMiddleware();
   };
 }

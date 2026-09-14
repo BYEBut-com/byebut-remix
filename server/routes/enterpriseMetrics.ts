@@ -231,10 +231,10 @@ router.get(
 
     const responsePayload = {
       organization_id: organizationId,
-      eScore: latestReport?.e_score || 75,
-      sScore: latestReport?.s_score || 80,
-      gScore: latestReport?.g_score || 70,
-      overallScore: latestReport?.overall_score || 75,
+      eScore: latestReport?.e_score ?? null,
+      sScore: latestReport?.s_score ?? null,
+      gScore: latestReport?.g_score ?? null,
+      overallScore: latestReport?.overall_score ?? null,
       carbonCredits: totalCarbonCredits,
       co2Avoided: latestReport?.co2_avoided_tons || 0,
       lastReportDate: latestReport?.report_date || null,

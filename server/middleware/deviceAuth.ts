@@ -129,11 +129,11 @@ export function requireDeviceAuth(
  * Optional: Middleware to allow both user JWT and device JWT
  * Tries user auth first, falls back to device auth
  */
-export function requireUserOrDeviceAuth(
+export async function requireUserOrDeviceAuth(
   req: Request,
   res: Response,
   next: NextFunction
-): void {
+): Promise<void> {
   // Try user auth first (checks for Supabase JWT)
   const authHeader = req.headers.authorization;
   
@@ -150,14 +150,13 @@ export function requireUserOrDeviceAuth(
     const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
     const decoded = token ? jwt.decode(token) as { device_id?: string } | null : null;
     if (decoded?.device_id) {
-      return requireDeviceAuth(req, res, next);
+      requireDeviceAuth(req, res, next);
+      return;
     }
   } catch {
     // Decode failed, try user auth
   }
   
   // Otherwise, use user auth
-  return requireAuth[0](req as AuthenticatedRequest, res, () => {
-    requireAuth[1](req as AuthenticatedRequest, res, next);
-  });
+  await requireAuth(req as AuthenticatedRequest, res, next);
 }

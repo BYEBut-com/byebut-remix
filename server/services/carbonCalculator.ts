@@ -52,9 +52,9 @@ export interface CarbonResult {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function getTimeMultiplier(hour?: number): number {
-  if (hour === undefined) return TIME_MULTIPLIERS.standard;
-  if (hour >= 7 && hour < 22) return TIME_MULTIPLIERS.peak;
-  return TIME_MULTIPLIERS.off_peak;
+  if (hour === undefined) return TIME_MULTIPLIERS.standard ?? 1;
+  if (hour >= 7 && hour < 22) return TIME_MULTIPLIERS.peak ?? 1;
+  return TIME_MULTIPLIERS.off_peak ?? 1;
 }
 
 // ── Main calculator ───────────────────────────────────────────────────────────
@@ -157,7 +157,7 @@ export function analyzeCarbonPatterns(logs: Array<{
   });
 
   return {
-    has_high_brightness: (activityCounts['low_brightness'] || 0) < (logs.length * 0.3),
+    has_high_brightness: (activityCounts['high_brightness'] || 0) > 0,
     has_extended_sleep_time: (activityCounts['sleep_mode'] || 0) < (logs.length * 0.2),
     has_weak_off_peak_usage: (activityCounts['charging_off_peak'] || 0) < (logs.length * 0.1),
     has_desktop_usage: (deviceCounts['computer'] || 0) > 0,

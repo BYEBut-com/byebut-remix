@@ -84,6 +84,22 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { subscriptionId } = req.params;
     const subscriptionIdStr = Array.isArray(subscriptionId) ? subscriptionId[0] : subscriptionId;
+    if (!subscriptionIdStr) {
+      res.status(400).json({ success: false, error: 'subscriptionId is required' });
+      return;
+    }
+    if (!subscriptionIdStr) {
+      res.status(400).json({ success: false, error: 'subscriptionId is required' });
+      return;
+    }
+    if (!subscriptionIdStr) {
+      res.status(400).json({ success: false, error: 'subscriptionId is required' });
+      return;
+    }
+    if (!subscriptionIdStr) {
+      res.status(400).json({ success: false, error: 'subscriptionId is required' });
+      return;
+    }
 
     const dunningState = await getDunningState(subscriptionIdStr);
     
@@ -132,6 +148,10 @@ router.post(
   asyncHandler(async (req: Request, res: Response) => {
     const { subscriptionId } = req.params;
     const subscriptionIdStr = Array.isArray(subscriptionId) ? subscriptionId[0] : subscriptionId;
+    if (!subscriptionIdStr) {
+      res.status(400).json({ success: false, error: 'subscriptionId is required' });
+      return;
+    }
     const adminId = req.user?.id || 'system';
 
     const result = await manualRetrySubscription(subscriptionIdStr, adminId);
@@ -164,6 +184,10 @@ router.post(
     const { subscriptionId } = req.params;
     const { reason } = req.body;
     const subscriptionIdStr = Array.isArray(subscriptionId) ? subscriptionId[0] : subscriptionId;
+    if (!subscriptionIdStr) {
+      res.status(400).json({ success: false, error: 'subscriptionId is required' });
+      return;
+    }
     const adminId = req.user?.id || 'system';
 
     const result = await cancelDunningProcess(subscriptionIdStr, reason, adminId);

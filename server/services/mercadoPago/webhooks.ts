@@ -69,8 +69,8 @@ export function verifyWebhookSignature(params: {
   const parts = signatureHeader.split(',');
   for (const part of parts) {
     const [key, val] = part.split('=').map(s => s.trim());
-    if (key === 'ts') ts = val;
-    if (key === 'v1') v1 = val;
+    if (key === 'ts' && val) ts = val;
+    if (key === 'v1' && val) v1 = val;
   }
 
   if (!ts || !v1) {
@@ -87,7 +87,8 @@ export function verifyWebhookSignature(params: {
     return { isValid: false, reason: 'INVALID_TIMESTAMP_FORMAT' };
   }
 
-  const timestampAge = Math.abs(now - timestamp);
+  const timestampMs = timestamp < 100_000_000_000 ? timestamp * 1000 : timestamp;
+  const timestampAge = Math.abs(now - timestampMs);
   if (timestampAge > TIMESTAMP_MAX_AGE_MS) {
     console.error(`[MercadoPago] ❌ SECURITY: Timestamp too old (${timestampAge}ms > ${TIMESTAMP_MAX_AGE_MS}ms). Possible replay attack.`);
     return { isValid: false, reason: 'TIMESTAMP_TOO_OLD' };
@@ -679,8 +680,8 @@ async function handleCardExpiring(event: WebhookEvent): Promise<WebhookProcessin
     subscription_id: subscription.id,
     user_id: subscription.user_id,
     customer_id,
-    old_card_id: null,
-    new_card_id: null,
+    old_card_id: undefined,
+    new_card_id: undefined,
     update_type: 'expiring_warning',
     update_reason: 'Card expiring soon - Card Updater warning',
   });
@@ -743,8 +744,8 @@ async function handleCardExpired(event: WebhookEvent): Promise<WebhookProcessing
     subscription_id: subscription.id,
     user_id: subscription.user_id,
     customer_id,
-    old_card_id: null,
-    new_card_id: null,
+    old_card_id: undefined,
+    new_card_id: undefined,
     update_type: 'expired',
     update_reason: 'Card expired - payment may fail',
   });

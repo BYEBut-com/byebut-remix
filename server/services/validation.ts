@@ -272,8 +272,8 @@ function validateCICheckDigit(ci: string): boolean {
   const multipliers = [2, 9, 8, 7, 6, 3, 4];
   
   for (let i = 0; i < ciNumber.length; i++) {
-    const digit = parseInt(ciNumber[i]);
-    const multiplier = multipliers[i % multipliers.length];
+    const digit = parseInt(ciNumber[i] ?? '0', 10);
+    const multiplier = multipliers[i % multipliers.length] ?? 0;
     sum += digit * multiplier;
   }
   
@@ -322,7 +322,7 @@ function validateRUT(rut: string): ValidationResult {
   let multiplier = 2;
   
   for (let i = body.length - 1; i >= 0; i--) {
-    sum += parseInt(body[i]) * multiplier;
+    sum += parseInt(body[i] ?? '0', 10) * multiplier;
     multiplier = multiplier === 7 ? 2 : multiplier + 1;
   }
   
@@ -404,13 +404,13 @@ function validateCNPJ(cnpj: string): ValidationResult {
   const weights1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
   
   for (let i = 0; i < 12; i++) {
-    sum += parseInt(cnpj[i]) * weights1[i];
+    sum += parseInt(cnpj[i] ?? '0', 10) * (weights1[i] ?? 0);
   }
   
   let remainder = sum % 11;
   const verifier1 = remainder < 2 ? 0 : 11 - remainder;
   
-  if (verifier1 !== parseInt(cnpj[12])) {
+  if (verifier1 !== parseInt(cnpj[12] ?? '0', 10)) {
     return { valid: false, error: 'Primer dígito verificador inválido' };
   }
 
@@ -419,13 +419,13 @@ function validateCNPJ(cnpj: string): ValidationResult {
   const weights2 = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
   
   for (let i = 0; i < 13; i++) {
-    sum += parseInt(cnpj[i]) * weights2[i];
+    sum += parseInt(cnpj[i] ?? '0', 10) * (weights2[i] ?? 0);
   }
   
   remainder = sum % 11;
   const verifier2 = remainder < 2 ? 0 : 11 - remainder;
   
-  if (verifier2 !== parseInt(cnpj[13])) {
+  if (verifier2 !== parseInt(cnpj[13] ?? '0', 10)) {
     return { valid: false, error: 'Segundo dígito verificador inválido' };
   }
 

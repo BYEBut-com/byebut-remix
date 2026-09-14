@@ -95,6 +95,9 @@ router.get(
     const { userId, experimentId } = req.params;
     const userIdStr = Array.isArray(userId) ? userId[0] : userId;
     const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
+    if (!experimentIdStr) {
+      return res.status(400).json({ success: false, error: 'experimentId is required' });
+    }
     
     if (!userIdStr) {
       return res.status(401).json({

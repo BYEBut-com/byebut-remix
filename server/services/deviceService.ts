@@ -79,7 +79,7 @@ export class DeviceService {
 
       // Update existing device
       const device = await deviceRepository.update(existing.id, {
-        device_name: input.device_name || existing.device_name,
+        device_name: input.device_name ?? existing.device_name ?? undefined,
         device_type: input.device_type || existing.device_type,
         is_active: true,
         last_seen_at: new Date(),
@@ -289,8 +289,8 @@ export class DeviceService {
         device.id,  // Use UUID (PK), not device_id (TEXT) — fixes FK constraint
         60, // 60 seconds TTL
         userId,
-        null, // IP address not available in this context
-        null  // User agent not available in this context
+        undefined, // IP address not available in this context
+        undefined  // User agent not available in this context
       );
       console.log(`[DeviceService] New unlock token issued for device ${device.device_id} on resume`);
     } catch (tokenErr) {
@@ -448,7 +448,7 @@ export class DeviceService {
     return {
       device_id: device.id,
       device_name: device.device_name || 'Dispositivo',
-      is_active: device.is_active,
+      is_active: device.is_active ?? false,
       is_paused: isPaused,
       curfew_active: effectiveCurfewActive,
       curfew_start: '21:00',
@@ -456,7 +456,7 @@ export class DeviceService {
       current_time: `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`,
       next_curfew_at: nextCurfewDate.toISOString(),
       until: null,
-      last_seen_at: device.last_seen_at,
+      last_seen_at: device.last_seen_at ?? null,
       enforcement_type: 'signal_only',
     };
   }

@@ -95,8 +95,8 @@ router.post('/:id/sso/config', async (req: Request, res: Response) => {
       enabled: enabled !== false,
       config,
     }, {
-      ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] ?? null,
+      ipAddress: extractIp(req) ?? undefined,
+      userAgent: req.headers['user-agent'] ?? undefined,
       userId,
     });
 
@@ -166,8 +166,8 @@ router.delete('/:id/sso/config', async (req: Request, res: Response) => {
     }
 
     const result = await disableSSO(id, {
-      ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] ?? null,
+      ipAddress: extractIp(req) ?? undefined,
+      userAgent: req.headers['user-agent'] ?? undefined,
       userId,
     });
 

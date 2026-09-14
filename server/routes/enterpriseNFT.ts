@@ -140,7 +140,7 @@ enterpriseNFTRouter.get('/team-stats', async (req: Request, res: Response) => {
     // Obtener métricas agregadas de los miners del equipo
     const { data: org, error } = await supabaseAdmin
       .from('organizations')
-      .select('metadata')
+      .select('settings')
       .eq('id', orgId)
       .single();
 
@@ -148,7 +148,7 @@ enterpriseNFTRouter.get('/team-stats', async (req: Request, res: Response) => {
       return res.status(404).json({ error: 'Organización no encontrada' });
     }
 
-    const metadata = org.metadata || {};
+    const metadata = org.settings || {};
     const miners = (metadata.carbon_miners || []) as any[];
 
     const activeMiners = miners.filter(m => m.status === 'active' && !m.isRetired);

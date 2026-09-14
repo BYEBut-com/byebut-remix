@@ -126,12 +126,15 @@ class Logger {
         };
       } else {
         // Supabase/Postgres error objects, plain strings, etc.
+        const errorRecord = typeof payload.error === 'object' && payload.error !== null
+          ? payload.error as Record<string, unknown>
+          : undefined;
         serializedError = {
-          message: String((payload.error as { message?: string }).message ?? payload.error),
-          code: (payload.error as { code?: string }).code,
-          details: this.isProduction
-            ? undefined
-            : (payload.error as { details?: string }).details,
+          message: errorRecord?.message instanceof String || typeof errorRecord?.message === 'string'
+            ? errorRecord.message
+            : typeof payload.error === 'string' ? payload.error : 'Unknown error',
+          code: typeof errorRecord?.code === 'string' ? errorRecord.code : 'UNKNOWN_ERROR',
+          details: this.isProduction ? undefined : errorRecord ?? payload.error,
         };
       }
     }

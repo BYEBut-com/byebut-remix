@@ -209,7 +209,6 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/notifications', notificationRoutes);
 
   // Monetization routes
-  apiV1Router.use('/subscriptions', subscriptionsRoutes);
   apiV1Router.use('/tokens', tokensRoutes);
   apiV1Router.use('/data-consent', dataConsentRoutes);
   apiV1Router.use('/insurance', insuranceRoutes);

@@ -59,10 +59,11 @@ export function parseCSV(csvContent: string): CSVUserRow[] {
   const users: CSVUserRow[] = [];
 
   // Skip header row if present
-  const startIndex = lines[0].toLowerCase().includes('email') ? 1 : 0;
+  const firstLine = lines[0] ?? '';
+  const startIndex = firstLine.toLowerCase().includes('email') ? 1 : 0;
 
   for (let i = startIndex; i < lines.length; i++) {
-    const line = lines[i].trim();
+    const line = lines[i]?.trim() ?? '';
     if (!line) continue;
 
     // Parse CSV (handle quoted values)
@@ -158,6 +159,9 @@ export async function bulkImportUsers(
   // Process each user
   for (let i = 0; i < users.length; i++) {
     const row = users[i];
+    if (!row) {
+      continue;
+    }
     const rowIndex = i + 1;
 
     // Validate row

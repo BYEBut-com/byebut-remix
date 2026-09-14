@@ -8,8 +8,8 @@
  */
 
 import { Request, Response, NextFunction } from 'express';
-import { createClient } from '@supabase/supabase-js';
 import { logger } from '../services/logger';
+import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
 
 // ============================================
 // TYPES
@@ -19,40 +19,17 @@ export interface AuthenticatedRequest extends Request {
   user?: {
     id: string;
     email: string;
+    aud?: string;
     role?: string;
     metadata?: Record<string, any>;
+    app_metadata?: Record<string, any>;
+    user_metadata?: Record<string, any>;
   };
   jwt?: string;
   accountId?: string;
 }
 
 
-
-// ============================================
-// SUPABASE ADMIN CLIENT (Server-side)
-// ============================================
-
-const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseServiceRole = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-if (!supabaseUrl || !supabaseServiceRole) {
-  throw new Error(
-    'Missing Supabase configuration. ' +
-    'Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY'
-  );
-}
-
-const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRole, {
-  auth: {
-    autoRefreshToken: false,
-    persistSession: false,
-  },
-  global: {
-    headers: {
-      'X-Client-Info': 'byebut-api/1.0.0',
-    },
-  },
-});
 
 // ============================================
 // MIDDLEWARE: EXTRACT JWT
@@ -72,8 +49,8 @@ export function extractJWT() {
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       logger.debug('Missing or malformed Authorization header');
       res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Missing or invalid JWT',
+        error: 'UNAUTHORIZED',
+        message: 'Missing credentials',
       });
       return;
     }
@@ -114,16 +91,13 @@ export function authenticateUser() {
     }
 
     try {
-      const {
-        data: { user },
-        error,
-      } = await supabaseAdmin.auth.getUser(req.jwt);
+      const user = await verifySupabaseToken(req.jwt);
 
-      if (error || !user) {
-        logger.warn('Invalid JWT token:', { message: error?.message });
+      if (!user) {
+        logger.warn('Invalid JWT token');
         res.status(401).json({
-          error: 'Unauthorized',
-          message: 'Invalid or expired JWT',
+          error: 'UNAUTHORIZED',
+          message: 'Invalid or expired token',
         });
         return;
       }
@@ -131,16 +105,23 @@ export function authenticateUser() {
       req.user = {
         id: user.id,
         email: user.email || '',
-        metadata: user.user_metadata,
+        aud: user.aud,
+        role: user.role,
+        app_metadata: user.app_metadata,
+        user_metadata: user.user_metadata,
       };
+      Object.defineProperty(req.user, 'metadata', {
+        value: user.user_metadata,
+        enumerable: false,
+      });
 
       logger.debug(`✓ User authenticated: ${user.id}`);
       next();
     } catch (error) {
       logger.error('JWT verification failed:', { error: String(error) });
-      res.status(401).json({
-        error: 'Unauthorized',
-        message: 'Authentication failed',
+      res.status(500).json({
+        error: 'INTERNAL_ERROR',
+        message: 'Authentication service unavailable',
       });
       return;
     }
@@ -383,30 +364,64 @@ export async function hasAnyAccountRole(
 // ============================================
 
 // Combined middleware for most common case
-export const requireAuth = [extractJWT(), authenticateUser()];
+export const requireAuth = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  let authenticated = false;
+
+  extractJWT()(req, res, () => {
+    authenticated = true;
+  });
+  if (!authenticated) return;
+
+  await authenticateUser()(req, res, next);
+};
 
 // Auth with admin requirement (checks user_metadata.role === 'admin')
-export const requireAdmin = [
-  extractJWT(),
-  authenticateUser(),
-  (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    if (!req.user) {
-      return res.status(401).json({ error: 'Unauthorized' });
+export const requireAdmin = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  if (req.user) {
+    const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role;
+    if (role === 'admin') {
+      next();
+      return;
     }
-    const role = req.user.metadata?.role || req.user.role;
+    res.status(403).json({ error: 'FORBIDDEN', message: 'Admin role required' });
+    return;
+  }
+
+  let authenticated = false;
+
+  extractJWT()(req, res, () => {
+    authenticated = true;
+  });
+  if (!authenticated) return;
+
+  await authenticateUser()(req, res, () => {
+    if (!req.user) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+    const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role;
     if (role !== 'admin') {
       logger.warn(`User ${req.user.id} attempted admin-only route`);
-      return res.status(403).json({ 
-        error: 'Forbidden', 
-        message: 'Admin access required' 
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'Admin role required',
       });
+      return;
     }
     next();
-  }
-];
+  });
+};
 
 // Optional auth (doesn't fail if no JWT)
-export const optionalAuth = (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+export const optionalAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   const authHeader = req.headers.authorization;
   
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -418,19 +433,47 @@ export const optionalAuth = (req: AuthenticatedRequest, res: Response, next: Nex
   req.jwt = token;
 
   // Try to authenticate, but don't fail if invalid
-  supabaseAdmin.auth.getUser(token)
-    .then(({ data: { user }, error }) => {
-      if (user && !error) {
-        req.user = {
-          id: user.id,
-          email: user.email || '',
-          metadata: user.user_metadata,
-        };
-      }
-      next();
-    })
-    .catch(() => next()); // Silently continue on error
+  try {
+    const user = await verifySupabaseToken(token);
+    if (user) {
+      req.user = {
+        id: user.id,
+        email: user.email || '',
+        aud: user.aud,
+        role: user.role,
+        app_metadata: user.app_metadata,
+        user_metadata: user.user_metadata,
+      };
+      Object.defineProperty(req.user, 'metadata', {
+        value: user.user_metadata,
+        enumerable: false,
+      });
+    }
+  } catch {
+    // Optional auth never blocks the request.
+  }
+  next();
 };
+
+export function requireRole(...roles: string[]) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
+    if (!req.user) {
+      res.status(401).json({ error: 'UNAUTHORIZED', message: 'User not authenticated' });
+      return;
+    }
+
+    const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role || 'user';
+    if (!roles.includes(role)) {
+      res.status(403).json({
+        error: 'FORBIDDEN',
+        message: `Requires one of roles: ${roles.join(', ')}`,
+      });
+      return;
+    }
+
+    next();
+  };
+}
 
 // ============================================
 // EXPORT

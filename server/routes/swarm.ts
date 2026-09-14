@@ -209,6 +209,7 @@ router.post('/decisions/:id/approve', asyncHandler(async (req: Request, res: Res
   const tenantId = getTenantId(req);
   const userId = req.user!.id;
   const { id } = req.params as Record<string, string>;
+  if (!id) return res.status(400).json({ error: 'BAD_REQUEST', message: 'decision id is required' });
 
   try {
     const rustResult = await rustBridge.approveSwarmDecision(tenantId, id);
@@ -220,7 +221,7 @@ router.post('/decisions/:id/approve', asyncHandler(async (req: Request, res: Res
         userId,
         eventType: 'swarm_decision_approved',
         ipAddress: extractIp(req),
-        userAgent: req.headers['user-agent'] ?? null,
+        userAgent: req.headers['user-agent'] ?? undefined,
         success: true,
         additionalMetadata: { tenantId, decisionId: id },
       });
@@ -249,6 +250,7 @@ router.post('/decisions/:id/reject', asyncHandler(async (req: Request, res: Resp
   const tenantId = getTenantId(req);
   const userId = req.user!.id;
   const { id } = req.params as Record<string, string>;
+  if (!id) return res.status(400).json({ error: 'BAD_REQUEST', message: 'decision id is required' });
   const { reason } = req.body || {};
 
   try {
@@ -276,7 +278,7 @@ router.post('/decisions/:id/reject', asyncHandler(async (req: Request, res: Resp
       userId,
       eventType: 'swarm_decision_rejected',
       ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] ?? null,
+      userAgent: req.headers['user-agent'] ?? undefined,
       success: true,
       additionalMetadata: { tenantId, decisionId: id, reason },
     });
@@ -298,6 +300,7 @@ router.post('/decisions/:id/feedback', asyncHandler(async (req: Request, res: Re
   const tenantId = getTenantId(req);
   const userId = req.user!.id;
   const { id } = req.params as Record<string, string>;
+  if (!id) return res.status(400).json({ error: 'BAD_REQUEST', message: 'decision id is required' });
   const { rating, comment } = req.body || {};
 
   if (typeof rating !== 'number' || rating < 1 || rating > 5) {
@@ -312,7 +315,7 @@ router.post('/decisions/:id/feedback', asyncHandler(async (req: Request, res: Re
       userId,
       eventType: 'swarm_decision_feedback',
       ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] ?? null,
+      userAgent: req.headers['user-agent'] ?? undefined,
       success: true,
       additionalMetadata: { tenantId, decisionId: id, rating },
     });

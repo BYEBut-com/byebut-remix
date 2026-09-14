@@ -267,7 +267,7 @@ export class SmartTvService {
         }).catch((e) => logger.warn('[SmartThings] Cloud call error:', e));
       }
     } catch (err) {
-      logger.warn('[SmartTV] Cloud command execution failed:', err);
+      logger.error('[SmartTV] Cloud command execution failed:', err);
     }
   }
 

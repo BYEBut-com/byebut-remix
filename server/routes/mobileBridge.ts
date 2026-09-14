@@ -42,7 +42,7 @@ router.post(
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('id')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -149,7 +149,7 @@ router.get(
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('id')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -199,7 +199,7 @@ router.post(
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('id')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
@@ -267,7 +267,7 @@ router.get(
     const { data: org, error: orgError } = await supabaseAdmin
       .from('organizations')
       .select('id')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {

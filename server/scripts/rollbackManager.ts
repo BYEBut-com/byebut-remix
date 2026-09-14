@@ -119,7 +119,7 @@ export async function listRecentDeployments(): Promise<Array<{ sha: string; mess
     return output.split('\n').map(line => {
       const [sha, ...messageParts] = line.split(' ');
       return {
-        sha,
+        sha: sha ?? '',
         message: messageParts.join(' '),
         date: new Date().toISOString(),
       };

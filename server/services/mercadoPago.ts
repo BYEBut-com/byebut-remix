@@ -25,6 +25,7 @@ let tokenExpirationTime: Date | null = null;
 const TOKEN_REFRESH_THRESHOLD_HOURS = 5; // Refresh 1 hour before expiration
 
 const mpPublicKey = process.env.MERCADOPAGO_PUBLIC_KEY || '';
+const TIMESTAMP_MAX_AGE_MS = 5 * 60 * 1000;
 
 // PRODUCTION MODE CONTROL
 // MERCADOPAGO_ACCESS_TOKEN required for production
@@ -387,9 +388,10 @@ export async function searchPaymentsPaginated(params: {
     limit: pageSize,
     offset,
   });
+  const results = payments.results ?? [];
 
   return {
-    results: payments.results,
+    results,
     pagination: {
       currentPage: params.page || 0,
       pageSize,
@@ -410,17 +412,18 @@ export async function getRevenueMetrics(startDate: Date, endDate: Date) {
     limit: 10000,
   });
 
-  const totalRevenue = payments.results.reduce((sum: number, payment: any) => {
+  const results = payments.results ?? [];
+  const totalRevenue = results.reduce((sum: number, payment: any) => {
     return sum + (payment.transaction_amount || 0);
   }, 0);
 
-  const byMethod = payments.results.reduce((acc: Record<string, number>, payment: any) => {
+  const byMethod = results.reduce((acc: Record<string, number>, payment: any) => {
     const method = payment.payment_method_id || 'unknown';
     acc[method] = (acc[method] || 0) + (payment.transaction_amount || 0);
     return acc;
   }, {} as Record<string, number>);
 
-  const totalPayments = payments.paging?.total || payments.results.length;
+  const totalPayments = payments.paging?.total || results.length;
   const averageTicket = totalPayments > 0 ? totalRevenue / totalPayments : 0;
 
   return {
@@ -428,7 +431,7 @@ export async function getRevenueMetrics(startDate: Date, endDate: Date) {
     totalPayments,
     averageTicket,
     byMethod,
-    currency: payments.results[0]?.currency_id || 'ARS',
+    currency: results[0]?.currency_id || 'ARS',
   };
 }
 
@@ -452,8 +455,10 @@ export async function getApprovalRateByMethod(startDate: Date, endDate: Date) {
   ]);
 
   const byMethod: Record<string, { approved: number; rejected: number }> = {};
+  const approvedResults = approvedPayments.results ?? [];
+  const rejectedResults = rejectedPayments.results ?? [];
 
-  approvedPayments.results.forEach((payment: any) => {
+  approvedResults.forEach((payment: any) => {
     const method = payment.payment_method_id || 'unknown';
     if (!byMethod[method]) {
       byMethod[method] = { approved: 0, rejected: 0 };
@@ -461,7 +466,7 @@ export async function getApprovalRateByMethod(startDate: Date, endDate: Date) {
     byMethod[method].approved++;
   });
 
-  rejectedPayments.results.forEach((payment: any) => {
+  rejectedResults.forEach((payment: any) => {
     const method = payment.payment_method_id || 'unknown';
     if (!byMethod[method]) {
       byMethod[method] = { approved: 0, rejected: 0 };
@@ -508,10 +513,11 @@ export async function getPaymentsBySubscription(externalReference: string) {
     status: 'approved',
     limit: 100,
   });
+  const results = payments.results ?? [];
 
   // Ordenar por fecha de creación
-  const sorted = payments.results.sort((a: any, b: any) => 
-    new Date(b.date_created).getTime() - new Date(a.date_created).getTime()
+  const sorted = results.sort((a: any, b: any) =>
+    new Date(b.date_created ?? 0).getTime() - new Date(a.date_created ?? 0).getTime()
   );
 
   return sorted;
@@ -536,9 +542,10 @@ export async function searchPaymentsByEmail(payerEmail: string) {
   const payments = await searchPayments({
     limit: 100,
   });
+  const results = payments.results ?? [];
 
   // Filtrar por email en resultados
-  const filtered = payments.results.filter((payment: any) => 
+  const filtered = results.filter((payment: any) =>
     payment.payer?.email === payerEmail
   );
 
@@ -644,7 +651,7 @@ export async function getRefundDetails(paymentId: string) {
       refundDetails: payment.refunds || [],
       totalRefunded: payment.transaction_amount_refunded || 0,
       originalAmount: payment.transaction_amount,
-      remainingAmount: payment.transaction_amount - (payment.transaction_amount_refunded || 0),
+      remainingAmount: (payment.transaction_amount ?? 0) - (payment.transaction_amount_refunded || 0),
       currency: payment.currency_id,
     };
   } catch (error) {
@@ -700,11 +707,11 @@ export async function cancelExpiredPayments() {
     let cancelledCount = 0;
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
 
-    for (const payment of payments.results) {
+    for (const payment of payments.results ?? []) {
       try {
         // Check if payment is older than 30 days and pending
-        const paymentDate = new Date(payment.date_created);
-        if (paymentDate < thirtyDaysAgo && payment.status === 'pending') {
+        const paymentDate = new Date(payment.date_created ?? 0);
+        if (payment.id && paymentDate < thirtyDaysAgo && payment.status === 'pending') {
           await cancelPayment(payment.id);
           cancelledCount++;
         }
@@ -1151,7 +1158,7 @@ export async function createSubscriptionWithCardToken(params: {
       preapprovalPlanId: params.preapprovalPlanId,
       initPoint: result.init_point || '',
       status: result.status || 'authorized',
-      reason: result.reason || params.reason,
+      reason: result.reason || params.reason || 'Subscription created',
       externalReference: (result as any).external_reference || params.externalReference,
       createdAt: new Date().toISOString(),
     };
@@ -2069,8 +2076,6 @@ async function handleCardExpiring(event: WebhookEvent): Promise<WebhookProcessin
     subscription_id: subscription.id,
     user_id: subscription.user_id,
     customer_id,
-    old_card_id: null,
-    new_card_id: null,
     update_type: 'expiring_warning',
     update_reason: 'Card expiring soon - Card Updater warning',
   });
@@ -2133,8 +2138,6 @@ async function handleCardExpired(event: WebhookEvent): Promise<WebhookProcessing
     subscription_id: subscription.id,
     user_id: subscription.user_id,
     customer_id,
-    old_card_id: null,
-    new_card_id: null,
     update_type: 'expired',
     update_reason: 'Card expired - payment may fail',
   });
@@ -2549,7 +2552,13 @@ export function verifyWebhookSignature(params: {
   secret?: string;
 }): { isValid: boolean; reason?: string } {
   const secret = params.secret || process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
+  const isProductionEnvironment = process.env.NODE_ENV === 'production';
+
   if (!secret) {
+    if (isProductionEnvironment) {
+      return { isValid: false, reason: 'PRODUCTION_REQUIRES_SECRET' };
+    }
+
     console.warn('[MercadoPago] MERCADOPAGO_WEBHOOK_SECRET is not configured. Webhook signature validation bypassed for dev.');
     return { isValid: true, reason: 'DEV_NO_SECRET_CONFIGURED' };
   }
@@ -2565,12 +2574,22 @@ export function verifyWebhookSignature(params: {
   const parts = signatureHeader.split(',');
   for (const part of parts) {
     const [key, val] = part.split('=').map(s => s.trim());
-    if (key === 'ts') ts = val;
-    if (key === 'v1') v1 = val;
+    if (key === 'ts') ts = val ?? '';
+    if (key === 'v1') v1 = val ?? '';
   }
 
   if (!ts || !v1) {
     return { isValid: false, reason: 'INVALID_SIGNATURE_HEADER_FORMAT' };
+  }
+
+  const timestamp = Number(ts);
+  if (!Number.isFinite(timestamp)) {
+    return { isValid: false, reason: 'INVALID_TIMESTAMP_FORMAT' };
+  }
+
+  const timestampMs = timestamp < 100_000_000_000 ? timestamp * 1000 : timestamp;
+  if (Math.abs(Date.now() - timestampMs) > TIMESTAMP_MAX_AGE_MS) {
+    return { isValid: false, reason: 'TIMESTAMP_TOO_OLD' };
   }
 
   const requestId = params.xRequestIdHeader || '';

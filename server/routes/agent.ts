@@ -33,6 +33,19 @@ router.get('/capabilities', async (req: Request, res: Response) => {
   }
 });
 
+router.get('/control-plane', async (req: Request, res: Response) => {
+  try {
+    const result = await rustBridge.proxyAgentRequest(
+      'GET',
+      '/api/agent/control-plane',
+      (req as AuthenticatedRequest).jwt!,
+    );
+    return res.json(result);
+  } catch {
+    return res.status(502).json({ error: 'Agent sidecar unavailable' });
+  }
+});
+
 router.post('/shell/execute', async (req: Request, res: Response) => {
   try {
     const result = await rustBridge.proxyAgentRequest(

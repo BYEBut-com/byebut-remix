@@ -21,7 +21,7 @@ export async function processDailyNFTYieldDistribution(): Promise<{
     // 1. Fetch all active organizations with miners
     const { data: orgs, error } = await supabaseAdmin
       .from('organizations')
-      .select('id, owner_id, metadata');
+      .select('id, owner_user_id, settings');
 
     if (error || !orgs) {
       logger.error('[NFTYieldCron] Failed to fetch organizations', error);
@@ -33,7 +33,7 @@ export async function processDailyNFTYieldDistribution(): Promise<{
     let totalCO2DistributedKg = 0;
 
     for (const org of orgs) {
-      const metadata = org.metadata || {};
+      const metadata = org.settings || {};
       const miners = metadata.carbon_miners || [];
 
       for (const miner of miners) {
@@ -52,7 +52,7 @@ export async function processDailyNFTYieldDistribution(): Promise<{
           const { error: logError } = await supabaseAdmin
             .from('carbon_nft_yield_logs')
             .insert({
-              user_id: org.owner_id,
+              user_id: org.owner_user_id,
               token_id: miner.tokenId,
               yield_co2_kg: dailyKg,
               yield_usd: dailyUSD,

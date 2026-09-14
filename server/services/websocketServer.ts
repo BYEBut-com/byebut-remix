@@ -106,7 +106,7 @@ class FamilyChatWebSocket {
 
   private handleNewMessage(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
-    if (!client || !message.conversation_id) return;
+    if (!client || !message.conversation_id || !message.user_id) return;
 
     // Store client info
     this.clients.set(clientId, {
@@ -149,7 +149,7 @@ class FamilyChatWebSocket {
 
   private handlePresence(clientId: string, message: WebSocketMessage) {
     const client = this.clients.get(clientId);
-    if (!client) return;
+    if (!client || !message.user_id) return;
 
     this.clients.set(clientId, {
       userId: message.user_id,

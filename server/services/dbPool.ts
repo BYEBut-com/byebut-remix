@@ -88,7 +88,7 @@ export async function initializePool(): Promise<void> {
       },
     });
   } catch (error) {
-    logger.warn('Failed to initialize PostgreSQL connection pool - continuing without direct pool', error);
+    logger.error('Failed to initialize PostgreSQL connection pool - continuing without direct pool', error);
     // Don't throw error - allow server to start without direct PostgreSQL connection
     // It can use Supabase client instead
   }

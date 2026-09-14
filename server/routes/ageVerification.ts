@@ -205,7 +205,7 @@ router.post(
       });
     }
 
-    const result = await verifyConsentToken(token, extractIp(req), req.headers['user-agent'] as string);
+    const result = await verifyConsentToken(token, extractIp(req) ?? undefined, req.headers['user-agent'] ?? undefined);
 
     if (!result.success) {
       return res.status(400).json({

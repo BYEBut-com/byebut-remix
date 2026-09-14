@@ -62,6 +62,7 @@ router.post(
   validateParams([rules.uuid('id')]),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const message = await simulatorService.claimMessageCoins(req.user!.id, id);
     res.json({ message });
   })
@@ -79,6 +80,7 @@ router.post(
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const { reply } = req.body;
     const message = await simulatorService.replyToMessage(req.user!.id, id, reply.trim());
     res.json({ message });

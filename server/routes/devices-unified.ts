@@ -331,6 +331,10 @@ router.get('/:device_id', requireAuth, async (req: Request, res: Response) => {
     const device_id = Array.isArray(req.params.device_id) 
       ? req.params.device_id[0] 
       : req.params.device_id;
+    if (!device_id) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'device_id is required' });
+      return;
+    }
     const userId = req.user!.id;
 
     // Get device by ID (service checks ownership)
@@ -371,6 +375,10 @@ router.get('/:device_id', requireAuth, async (req: Request, res: Response) => {
 router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Response) => {
   try {
     const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    if (!id) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'id is required' });
+      return;
+    }
     const { storage_mode } = req.body;
     const userId = req.user!.id;
 

@@ -3,8 +3,8 @@
  * 
  * Se ejecuta 1x por día y envía:
  * - Welcome email (inmediatamente después de signup)
- * - Trial expiring soon (día 25 del trial)
- * - Trial expired (día 30 del trial)
+ * - Trial expiring soon (3 días antes del fin)
+ * - Trial expired (al finalizar el trial)
  * - Payment confirmation (después de pago procesado)
  */
 
@@ -82,10 +82,10 @@ export async function runEmailCron(): Promise<void> {
       }
     }
 
-    // ─── 2. Trial expiring soon (día 25 - 5 días antes del fin) ───
+    // ─── 2. Trial expiring soon (3 días antes del fin) ───
 
     const expiringDate = new Date();
-    expiringDate.setDate(expiringDate.getDate() + 5); // En 5 días
+    expiringDate.setDate(expiringDate.getDate() + 3); // En 3 días
 
     const { data: expiringUsers, error: expiringError } = await supabaseAdmin
       .from('subscriptions')
@@ -139,7 +139,7 @@ export async function runEmailCron(): Promise<void> {
       }
     }
 
-    // ─── 3. Trial expired (día 30 - cambiar a free plan) ───
+    // ─── 3. Trial expired (cambiar a free plan) ───
 
     const { data: expiredUsers, error: expiredError } = await supabaseAdmin
       .from('subscriptions')

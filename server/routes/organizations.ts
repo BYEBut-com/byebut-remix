@@ -599,8 +599,8 @@ router.post('/:id/bulk-import', validateBody(schemas.bulkImport), async (req: Re
       sendInvitations: sendInvitations !== false,
       skipExisting: skipExisting !== false,
     }, {
-      ipAddress: extractIp(req),
-      userAgent: req.headers['user-agent'] ?? null,
+      ipAddress: extractIp(req) ?? undefined,
+      userAgent: req.headers['user-agent'] ?? undefined,
       userId,
     });
 

@@ -65,6 +65,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId } = req.params;
     const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
+    if (!experimentIdStr) return res.status(400).json({ success: false, error: 'experimentId is required' });
 
     const experiment = getExperimentById(experimentIdStr);
     
@@ -212,6 +213,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { userId } = req.params;
     const userIdStr = Array.isArray(userId) ? userId[0] : userId;
+    if (!userIdStr) return res.status(400).json({ success: false, error: 'userId is required' });
     
     const assignments = await getUserAssignments(userIdStr);
     
@@ -286,6 +288,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { experimentId } = req.params;
     const experimentIdStr = Array.isArray(experimentId) ? experimentId[0] : experimentId;
+    if (!experimentIdStr) return res.status(400).json({ success: false, error: 'experimentId is required' });
     
     const results = await calculateExperimentResults(experimentIdStr);
     

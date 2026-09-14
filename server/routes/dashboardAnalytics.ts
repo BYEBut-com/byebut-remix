@@ -34,6 +34,10 @@ router.get('/:organizationId/productivity', async (req: Request, res: Response) 
     const userId = req.user!.id;
 
     const orgId = Array.isArray(organizationId) ? organizationId[0] : organizationId;
+    if (!orgId) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'organizationId is required' });
+      return;
+    }
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {
@@ -64,6 +68,10 @@ router.get('/:organizationId/burnout', async (req: Request, res: Response) => {
     const currentUser = req.user!.id;
 
     const orgId = Array.isArray(organizationId) ? organizationId[0] : organizationId;
+    if (!orgId) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'organizationId is required' });
+      return;
+    }
 
     const member = await requireOrganizationMembership(currentUser, orgId);
     if (!member) {
@@ -101,6 +109,10 @@ router.get('/:organizationId/esg', async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
     const orgId = Array.isArray(organizationId) ? organizationId[0] : organizationId;
+    if (!orgId) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'organizationId is required' });
+      return;
+    }
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {
@@ -130,6 +142,10 @@ router.get('/:organizationId/realtime', async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
     const orgId = Array.isArray(organizationId) ? organizationId[0] : organizationId;
+    if (!orgId) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'organizationId is required' });
+      return;
+    }
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {
@@ -156,6 +172,10 @@ router.get('/:organizationId/summary', async (req: Request, res: Response) => {
     const userId = req.user!.id;
 
     const orgId = Array.isArray(organizationId) ? organizationId[0] : organizationId;
+    if (!orgId) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'organizationId is required' });
+      return;
+    }
 
     const member = await requireOrganizationMembership(userId, orgId);
     if (!member) {

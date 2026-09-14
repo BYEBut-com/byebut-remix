@@ -51,6 +51,7 @@ router.get(
   validateParams(schemas.relaySessionParams),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const userId = req.user!.id;
 
     const stats = await relayService.getSessionStats(userId, id);
@@ -68,6 +69,7 @@ router.post(
   validateParams(schemas.relaySessionParams),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const userId = req.user!.id;
 
     const result = await relayService.closeSession(userId, id);

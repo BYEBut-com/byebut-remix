@@ -68,14 +68,31 @@ export interface CDNCacheRule {
 
 // ─── Region Configuration ───────────────────────────────────────────────────
 
+function configuredEndpoint(name: string): string {
+  return process.env[name]?.trim().replace(/\/+$/, '') || '';
+}
+
+const GEO_ROUTING_ENDPOINTS = {
+  usEast: configuredEndpoint('GEO_ROUTING_US_EAST_ENDPOINT'),
+  usEastCdn: configuredEndpoint('GEO_ROUTING_US_EAST_CDN_ENDPOINT'),
+  usWest: configuredEndpoint('GEO_ROUTING_US_WEST_ENDPOINT'),
+  usWestCdn: configuredEndpoint('GEO_ROUTING_US_WEST_CDN_ENDPOINT'),
+  euWest: configuredEndpoint('GEO_ROUTING_EU_WEST_ENDPOINT'),
+  euWestCdn: configuredEndpoint('GEO_ROUTING_EU_WEST_CDN_ENDPOINT'),
+  apSoutheast: configuredEndpoint('GEO_ROUTING_AP_SOUTHEAST_ENDPOINT'),
+  apSoutheastCdn: configuredEndpoint('GEO_ROUTING_AP_SOUTHEAST_CDN_ENDPOINT'),
+  saEast: configuredEndpoint('GEO_ROUTING_SA_EAST_ENDPOINT'),
+  saEastCdn: configuredEndpoint('GEO_ROUTING_SA_EAST_CDN_ENDPOINT'),
+};
+
 const DEFAULT_REGIONS: RegionConfig[] = [
   {
     id: 'us-east-1',
     name: 'US East (N. Virginia)',
-    endpoint: 'https://api-us-east.byebut.com',
-    cdnEndpoint: 'https://cdn-us-east.byebut.com',
+    endpoint: GEO_ROUTING_ENDPOINTS.usEast,
+    cdnEndpoint: GEO_ROUTING_ENDPOINTS.usEastCdn,
     priority: 1,
-    enabled: true,
+    enabled: Boolean(GEO_ROUTING_ENDPOINTS.usEast),
     location: {
       country: 'US',
       city: 'Ashburn',
@@ -92,10 +109,10 @@ const DEFAULT_REGIONS: RegionConfig[] = [
   {
     id: 'us-west-2',
     name: 'US West (Oregon)',
-    endpoint: 'https://api-us-west.byebut.com',
-    cdnEndpoint: 'https://cdn-us-west.byebut.com',
+    endpoint: GEO_ROUTING_ENDPOINTS.usWest,
+    cdnEndpoint: GEO_ROUTING_ENDPOINTS.usWestCdn,
     priority: 2,
-    enabled: true,
+    enabled: Boolean(GEO_ROUTING_ENDPOINTS.usWest),
     location: {
       country: 'US',
       city: 'Portland',
@@ -112,10 +129,10 @@ const DEFAULT_REGIONS: RegionConfig[] = [
   {
     id: 'eu-west-1',
     name: 'EU West (Ireland)',
-    endpoint: 'https://api-eu-west.byebut.com',
-    cdnEndpoint: 'https://cdn-eu-west.byebut.com',
+    endpoint: GEO_ROUTING_ENDPOINTS.euWest,
+    cdnEndpoint: GEO_ROUTING_ENDPOINTS.euWestCdn,
     priority: 3,
-    enabled: true,
+    enabled: Boolean(GEO_ROUTING_ENDPOINTS.euWest),
     location: {
       country: 'IE',
       city: 'Dublin',
@@ -132,10 +149,10 @@ const DEFAULT_REGIONS: RegionConfig[] = [
   {
     id: 'ap-southeast-1',
     name: 'Asia Pacific (Singapore)',
-    endpoint: 'https://api-ap-southeast.byebut.com',
-    cdnEndpoint: 'https://cdn-ap-southeast.byebut.com',
+    endpoint: GEO_ROUTING_ENDPOINTS.apSoutheast,
+    cdnEndpoint: GEO_ROUTING_ENDPOINTS.apSoutheastCdn,
     priority: 4,
-    enabled: true,
+    enabled: Boolean(GEO_ROUTING_ENDPOINTS.apSoutheast),
     location: {
       country: 'SG',
       city: 'Singapore',
@@ -152,10 +169,10 @@ const DEFAULT_REGIONS: RegionConfig[] = [
   {
     id: 'sa-east-1',
     name: 'South America (São Paulo)',
-    endpoint: 'https://api-sa-east.byebut.com',
-    cdnEndpoint: 'https://cdn-sa-east.byebut.com',
+    endpoint: GEO_ROUTING_ENDPOINTS.saEast,
+    cdnEndpoint: GEO_ROUTING_ENDPOINTS.saEastCdn,
     priority: 5,
-    enabled: true,
+    enabled: Boolean(GEO_ROUTING_ENDPOINTS.saEast),
     location: {
       country: 'BR',
       city: 'São Paulo',
@@ -186,6 +203,9 @@ export class GeoRoutingService {
   ) {
     this.regions = new Map();
     DEFAULT_REGIONS.forEach(region => {
+      if (!region.enabled) {
+        region.health.status = 'down';
+      }
       this.regions.set(region.id, region);
     });
 
@@ -229,6 +249,9 @@ export class GeoRoutingService {
     regionsWithDistance.sort((a, b) => a.distance - b.distance);
 
     const optimal = regionsWithDistance[0];
+    if (!optimal) {
+      throw new Error('No healthy regions available');
+    }
     const fallbackAvailable = regionsWithDistance.length > 1;
 
     return {
@@ -347,6 +370,10 @@ export class GeoRoutingService {
   async performHealthChecks(): Promise<Map<string, RegionConfig>> {
     const healthPromises = Array.from(this.regions.entries()).map(
       async ([id, region]) => {
+        if (!region.enabled || !region.endpoint) {
+          return [id, region] as const;
+        }
+
         try {
           const startTime = Date.now();
           const response = await this.httpClient.get(

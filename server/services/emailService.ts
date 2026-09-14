@@ -10,6 +10,9 @@
 
 import { supabaseAdmin } from './supabaseClient.js';
 import { logger } from './logger.js';
+import { FAMILY_PRICING } from '../config/pricing.js';
+
+const FAMILY_TRIAL_DAYS = FAMILY_PRICING.premium.trialDays;
 
 const ALERT_EMAIL_TO = process.env.ALERT_EMAIL_TO?.split(',') || [];
 
@@ -59,7 +62,7 @@ export function getWelcomeEmailTemplate(userName: string, trialEndDate: Date): E
 
   return {
     to: '', // Set by caller
-    subject: '¡Bienvenido a ByeBut! Tu trial de 30 días comienza ahora',
+    subject: `¡Bienvenido a ByeBut! Tu trial de ${FAMILY_TRIAL_DAYS} días comienza ahora`,
     htmlContent: `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
         <h1 style="color: #059669; font-size: 24px; margin-bottom: 20px;">
@@ -67,7 +70,7 @@ export function getWelcomeEmailTemplate(userName: string, trialEndDate: Date): E
         </h1>
         
         <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
-          Tu trial premium de <strong>30 días</strong> está activo. Acceso completo a todas las funciones.
+          Tu trial premium de <strong>${FAMILY_TRIAL_DAYS} días</strong> está activo. Acceso completo a todas las funciones.
         </p>
 
         <div style="background: #f0fdf4; border-left: 4px solid #059669; padding: 15px; margin: 20px 0; border-radius: 4px;">
@@ -105,7 +108,7 @@ export function getWelcomeEmailTemplate(userName: string, trialEndDate: Date): E
     textContent: `
 ¡Hola ${userName}!
 
-Tu trial premium de 30 días está activo.
+Tu trial premium de ${FAMILY_TRIAL_DAYS} días está activo.
 
 Tu trial expira el: ${formattedDate}
 
@@ -120,7 +123,7 @@ Email: support@byebut.com
 }
 
 /**
- * Template: Trial expiring soon (día 25)
+ * Template: Trial expiring soon
  */
 export function getTrialExpiringEmailTemplate(userName: string, daysLeft: number): EmailData {
   return {
@@ -179,7 +182,7 @@ Si no haces nada, tu cuenta pasará a Plan Gratis (1 dispositivo).
 }
 
 /**
- * Template: Trial expired (día 30)
+ * Template: Trial expired
  */
 export function getTrialExpiredEmailTemplate(userName: string): EmailData {
   return {
@@ -196,7 +199,7 @@ export function getTrialExpiredEmailTemplate(userName: string): EmailData {
         </p>
 
         <p style="color: #333; font-size: 16px; line-height: 1.6; margin-bottom: 15px;">
-          Tu trial premium de 30 días ya expiró. Tu cuenta está ahora en <strong>Plan Gratis</strong> 
+          Tu trial premium de ${FAMILY_TRIAL_DAYS} días ya expiró. Tu cuenta está ahora en <strong>Plan Gratis</strong> 
           (1 dispositivo, funciones básicas).
         </p>
 
@@ -228,7 +231,7 @@ Tu trial ha expirado
 
 Hola ${userName},
 
-Tu trial de 30 días expiró. Tu cuenta está en Plan Gratis (1 dispositivo).
+Tu trial de ${FAMILY_TRIAL_DAYS} días expiró. Tu cuenta está en Plan Gratis (1 dispositivo).
 
 Volver a Premium: https://www.byebut.com/dashboard
 
@@ -468,7 +471,7 @@ export async function sendDeletionNotification(
   gracePeriodEndsAt: Date
 ): Promise<boolean> {
   const template = getDeletionNotificationEmailTemplate(
-    email.split('@')[0], // Use email prefix as name
+    email.split('@')[0] ?? email, // Use email prefix as name
     gracePeriodEndsAt,
     requestedBy
   );
@@ -484,7 +487,7 @@ export async function sendDeletionCancellationEmail(
   reason?: string
 ): Promise<boolean> {
   const template = getDeletionCancellationEmailTemplate(
-    email.split('@')[0], // Use email prefix as name
+    email.split('@')[0] ?? email, // Use email prefix as name
     reason
   );
   template.to = email;

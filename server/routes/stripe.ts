@@ -22,6 +22,7 @@ import {
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
 import { webhookRateLimiter } from '../middleware/rateLimiter.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { CORPORATE_PRICING } from '../config/pricing.js';
 
 const router = express.Router();
 
@@ -44,7 +45,7 @@ router.get('/config', (_req: Request, res: Response) => {
       { minSeats: 1001, maxSeats: null, usdMonthlyPerSeat: 2.5, discountPct: 58, name: 'Custom Scale (>1000)' },
     ],
     annualDiscount: '20%',
-    trialDays: 14,
+    trialDays: CORPORATE_PRICING.trialDays,
     supportedCurrencies: ['USD'],
     supportedRegions: ['US', 'EU', 'CA', 'AU', 'GB', 'MX', 'BR', 'CO', 'CL', 'PE'],
   });

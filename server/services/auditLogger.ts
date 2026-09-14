@@ -128,20 +128,31 @@ export async function auditLog(
   supabase: SupabaseClient,
   entry: AuditLogEntry
 ): Promise<void> {
+  const auditRow = {
+    user_id: entry.userId ?? null,
+    device_id: entry.deviceId ?? null,
+    event_type: entry.eventType,
+    ip_address: entry.ipAddress ?? null,
+    user_agent: entry.userAgent ?? null,
+    success: entry.success,
+    failure_reason: entry.failureReason ?? null,
+    additional_metadata: entry.additionalMetadata ?? null,
+    event_timestamp: new Date().toISOString(),
+  };
+
   try {
-    const { error } = await supabase.from('audit_log').insert({
-      user_id: entry.userId ?? null,
-      device_id: entry.deviceId ?? null,
-      event_type: entry.eventType,
-      ip_address: entry.ipAddress ?? null,
-      user_agent: entry.userAgent ?? null,
-      success: entry.success,
-      failure_reason: entry.failureReason ?? null,
-      additional_metadata: entry.additionalMetadata ?? null,
-      event_timestamp: new Date().toISOString(),
-    });
+    const { error } = await supabase.from('audit_log').insert(auditRow);
 
     if (error) {
+      if (error.message.includes("additional_metadata") && error.message.includes('schema cache')) {
+        const { additional_metadata: _metadata, ...legacyAuditRow } = auditRow;
+        const legacyResult = await supabase.from('audit_log').insert(legacyAuditRow);
+        if (!legacyResult.error) {
+          console.warn('[AuditLog] Stored event without additional_metadata because the remote schema is outdated.');
+          return;
+        }
+      }
+
       // No relanzamos: el audit log nunca debe interrumpir el flujo de auth
       console.error('[AuditLog] Failed to write audit event:', error.message, {
         eventType: entry.eventType,

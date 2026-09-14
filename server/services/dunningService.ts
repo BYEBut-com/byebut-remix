@@ -103,7 +103,7 @@ export async function initializeDunningState(
         status: 'dunning_in_progress',
         failed_payment_count: 1,
         last_failure_date: now.toISOString(),
-        next_retry_date: retrySchedule[0].scheduledDate,
+        next_retry_date: retrySchedule[0]?.scheduledDate ?? now.toISOString(),
         retry_schedule: retrySchedule,
         metadata: {
           first_failure_reason: event.failureReason,

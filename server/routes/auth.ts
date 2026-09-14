@@ -496,6 +496,9 @@ router.get(
     }
 
     const providerStr = Array.isArray(provider) ? provider[0] : provider;
+    if (!providerStr) {
+      return res.status(400).json({ success: false, error: 'provider is required' });
+    }
 
     const validProviders = ['google', 'github', 'gitlab', 'bitbucket'];
     if (!validProviders.includes(providerStr)) {

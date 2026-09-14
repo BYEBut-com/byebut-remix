@@ -281,6 +281,7 @@ export async function getExportDownloadUrl(exportId: string): Promise<string | n
   if (data.expires_at && new Date(data.expires_at) < new Date()) {
     // Regenerate URL
     const userId = exportId.split('_')[1]; // Extract from exportId
+    if (!userId) return null;
     const format = exportId.endsWith('json') ? 'json' : 'csv';
     return await generateExportDownloadUrl(userId, exportId, format as 'json' | 'csv', 300);
   }

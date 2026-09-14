@@ -97,7 +97,7 @@ router.post(
     const { data: org } = await supabaseAdmin
       .from('organizations')
       .select('id')
-      .eq('owner_id', userId)
+      .eq('owner_user_id', userId)
       .single();
 
     const orgId = org?.id || `org-${userId}`;

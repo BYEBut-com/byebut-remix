@@ -106,6 +106,9 @@ export async function configureRedisCloud(config: RedisCloudConfig) {
       config.subscriptionId = newSubscription.id;
     } else {
       const subscription = subscriptions[0];
+      if (!subscription) {
+        throw new Error('Redis Cloud returned an empty subscription list');
+      }
       logger.success(`Using existing subscription: ${subscription.name} (ID: ${subscription.id})`);
       config.subscriptionId = subscription.id;
     }
@@ -168,6 +171,9 @@ export async function configureRedisCloud(config: RedisCloudConfig) {
       config.databaseId = newDatabase.id;
     } else {
       const database = databases[0];
+      if (!database) {
+        throw new Error('Redis Cloud returned an empty database list');
+      }
       logger.success(`Using existing database: ${database.name} (ID: ${database.id})`);
       config.databaseId = database.id;
     }

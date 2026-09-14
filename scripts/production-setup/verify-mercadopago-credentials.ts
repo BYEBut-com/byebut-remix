@@ -155,8 +155,8 @@ async function validateAPIConnectivity(env: Record<string, string>): Promise<Val
   
   try {
     // Test 1: Obtener información de la cuenta
-    console.log('   Probando endpoint: GET /v1/users/me');
-    const userResponse = await fetch('https://api.mercadopago.com/v1/users/me', {
+    console.log('   Probando endpoint: GET /users/me');
+    const userResponse = await fetch('https://api.mercadopago.com/users/me', {
       headers: {
         'Authorization': `Bearer ${accessToken}`,
         'Content-Type': 'application/json'
@@ -164,7 +164,7 @@ async function validateAPIConnectivity(env: Record<string, string>): Promise<Val
     });
     
     if (!userResponse.ok) {
-      result.errors.push(`Error en /v1/users/me: HTTP ${userResponse.status}`);
+      result.errors.push(`Error en /users/me: HTTP ${userResponse.status}`);
       result.isValid = false;
       
       if (userResponse.status === 401) {

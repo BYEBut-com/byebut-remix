@@ -93,7 +93,7 @@ async function executeStatementByStatement(sql: string) {
       }
     } catch (error) {
       errorCount++;
-      console.log(`❌ Statement ${i + 1}/${statements.length}: Error - ${error.message}`);
+      console.log(`❌ Statement ${i + 1}/${statements.length}: Error - ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   

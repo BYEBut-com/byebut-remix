@@ -256,7 +256,7 @@ async function generateReport() {
         details: report,
       });
   } catch (error) {
-    logger.warn('[Supabase Cron] Could not save report to DB', error);
+    logger.error('[Supabase Cron] Could not save report to DB', error);
   }
 
   return report;

@@ -18,10 +18,16 @@ export const FAMILY_PRICING = {
     monthlyUSD: 5.99,
     annualUSD: 49.99,
     annualMonthlyEquivUSD: 4.16,
-    trialDays: 14,
+    trialDays: 7,
     maxDevices: 10,
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
   },
+} as const;
+
+export const TRIAL_PLAN_ID = 'trial-7' as const;
+export const TRIAL_DAYS = FAMILY_PRICING.premium.trialDays;
+export const CORPORATE_PRICING = {
+  trialDays: TRIAL_DAYS,
 } as const;
 
 export const CORPORATE_TIERS = [
@@ -39,10 +45,12 @@ export const SCHOOL_PRICING = {
 } as const;
 
 export function getCorporateTier(seats: number) {
-  return (
-    CORPORATE_TIERS.find((t) => seats >= t.minSeats && seats <= t.maxSeats) ??
-    CORPORATE_TIERS[CORPORATE_TIERS.length - 1]
-  );
+  const tier = CORPORATE_TIERS.find((item) => seats >= item.minSeats && seats <= item.maxSeats);
+  if (tier) return tier;
+
+  const fallback = CORPORATE_TIERS[CORPORATE_TIERS.length - 1];
+  if (!fallback) throw new Error('Corporate pricing tiers are not configured');
+  return fallback;
 }
 
 export function calculateCorporateTotal(seats: number, cycle: 'monthly' | 'annual') {

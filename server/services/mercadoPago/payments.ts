@@ -186,18 +186,19 @@ export async function getRevenueMetrics(startDate: Date, endDate: Date) {
     endDate: endDate.toISOString(),
     limit: 10000,
   });
+  const results = payments.results ?? [];
 
-  const totalRevenue = payments.results.reduce((sum: number, payment: any) => {
+  const totalRevenue = results.reduce((sum: number, payment: any) => {
     return sum + (payment.transaction_amount || 0);
   }, 0);
 
-  const byMethod = payments.results.reduce((acc: Record<string, number>, payment: any) => {
+  const byMethod = results.reduce((acc: Record<string, number>, payment: any) => {
     const method = payment.payment_method_id || 'unknown';
     acc[method] = (acc[method] || 0) + (payment.transaction_amount || 0);
     return acc;
   }, {} as Record<string, number>);
 
-  const totalPayments = payments.paging?.total || payments.results.length;
+  const totalPayments = payments.paging?.total || results.length;
   const averageTicket = totalPayments > 0 ? totalRevenue / totalPayments : 0;
 
   return {
@@ -205,7 +206,7 @@ export async function getRevenueMetrics(startDate: Date, endDate: Date) {
     totalPayments,
     averageTicket,
     byMethod,
-    currency: payments.results[0]?.currency_id || 'ARS',
+    currency: results[0]?.currency_id || 'ARS',
   };
 }
 
@@ -229,8 +230,10 @@ export async function getApprovalRateByMethod(startDate: Date, endDate: Date) {
   ]);
 
   const byMethod: Record<string, { approved: number; rejected: number }> = {};
+  const approvedResults = approvedPayments.results ?? [];
+  const rejectedResults = rejectedPayments.results ?? [];
 
-  approvedPayments.results.forEach((payment: any) => {
+  approvedResults.forEach((payment: any) => {
     const method = payment.payment_method_id || 'unknown';
     if (!byMethod[method]) {
       byMethod[method] = { approved: 0, rejected: 0 };
@@ -238,7 +241,7 @@ export async function getApprovalRateByMethod(startDate: Date, endDate: Date) {
     byMethod[method].approved++;
   });
 
-  rejectedPayments.results.forEach((payment: any) => {
+  rejectedResults.forEach((payment: any) => {
     const method = payment.payment_method_id || 'unknown';
     if (!byMethod[method]) {
       byMethod[method] = { approved: 0, rejected: 0 };
@@ -285,9 +288,10 @@ export async function getPaymentsBySubscription(externalReference: string) {
     status: 'approved',
     limit: 100,
   });
+  const results = payments.results ?? [];
 
   // Ordenar por fecha de creación
-  const sorted = payments.results.sort((a: any, b: any) => 
+  const sorted = results.sort((a: any, b: any) =>
     new Date(b.date_created).getTime() - new Date(a.date_created).getTime()
   );
 
@@ -313,9 +317,10 @@ export async function searchPaymentsByEmail(payerEmail: string) {
   const payments = await searchPayments({
     limit: 100,
   });
+  const results = payments.results ?? [];
 
   // Filtrar por email en resultados
-  const filtered = payments.results.filter((payment: any) => 
+  const filtered = results.filter((payment: any) =>
     payment.payer?.email === payerEmail
   );
 

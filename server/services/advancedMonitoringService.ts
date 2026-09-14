@@ -102,7 +102,7 @@ export interface AlertRule {
 // ─── OpenTelemetry Setup ─────────────────────────────────────────────────────
 
 class OpenTelemetryService {
-  private tracerProvider: NodeTracerProvider;
+  private tracerProvider!: NodeTracerProvider;
   private meterProvider: MeterProvider;
   private meter: Meter;
   private metrics: Map<string, any> = new Map();

@@ -89,6 +89,7 @@ router.get(
 
       // Check if user should see this campaign
       const campaignIdStr = Array.isArray(campaignId) ? campaignId[0] : campaignId;
+      if (!campaignIdStr) return res.status(400).json({ success: false, error: 'campaignId is required' });
       const shouldShow = await shouldShowUpsell(userId, campaignIdStr);
       
       if (!shouldShow.show) {
@@ -220,6 +221,7 @@ router.get(
 
     try {
       const campaignIdStr = Array.isArray(campaignId) ? campaignId[0] : campaignId;
+      if (!campaignIdStr) return res.status(400).json({ success: false, error: 'campaignId is required' });
       const metrics = await getCampaignMetrics(campaignIdStr);
       
       res.json({

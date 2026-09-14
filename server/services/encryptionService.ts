@@ -124,10 +124,13 @@ export class EncryptionService {
         throw new Error('Invalid encrypted format');
       }
 
-      const salt = Buffer.from(parts[0], 'base64');
-      const iv = Buffer.from(parts[1], 'base64');
-      const authTag = Buffer.from(parts[2], 'base64');
-      const ciphertext = parts[3];
+      const [saltPart, ivPart, authTagPart, ciphertext] = parts;
+      if (!saltPart || !ivPart || !authTagPart || !ciphertext) {
+        throw new Error('Invalid encrypted format');
+      }
+      const salt = Buffer.from(saltPart, 'base64');
+      const iv = Buffer.from(ivPart, 'base64');
+      const authTag = Buffer.from(authTagPart, 'base64');
 
       // Derive key
       const key = this.deriveKey(userSecret, salt);
@@ -137,10 +140,7 @@ export class EncryptionService {
       (decipher as any).setAuthTag(authTag);
 
       // Decrypt
-      let plaintext = decipher.update(ciphertext, 'base64', 'utf8');
-      plaintext += decipher.final('utf8');
-
-      return plaintext;
+      return decipher.update(ciphertext, 'base64', 'utf8') + decipher.final('utf8');
     } catch (error) {
       logger.error('Decryption error', { error });
       throw new Error('Decryption failed');

@@ -308,11 +308,11 @@ export class NFTMarketplaceService {
     try {
       const { data: org } = await supabaseAdmin
         .from('organizations')
-        .select('id, metadata')
-        .eq('owner_id', userId)
+        .select('id, settings')
+        .eq('owner_user_id', userId)
         .single();
 
-      const metadata = org?.metadata || {};
+      const metadata = org?.settings || {};
       const myMiners: CarbonNFTItem[] = metadata.carbon_miners || [];
 
       const totalCO2Kg = myMiners.reduce((acc, m) => acc + (m.co2Kg || 0), 0);
@@ -385,19 +385,19 @@ export class NFTMarketplaceService {
       if (organizationId) {
         const { data: org } = await supabaseAdmin
           .from('organizations')
-          .select('metadata')
+          .select('settings')
           .eq('id', organizationId)
           .single();
 
         if (org) {
-          const orgMetadata = org.metadata || {};
+          const orgMetadata = org.settings || {};
           const miners = orgMetadata.carbon_miners || [];
           miners.push(nft);
           orgMetadata.carbon_miners = miners;
 
           await supabaseAdmin
             .from('organizations')
-            .update({ metadata: orgMetadata })
+            .update({ settings: orgMetadata })
             .eq('id', organizationId);
         }
       }

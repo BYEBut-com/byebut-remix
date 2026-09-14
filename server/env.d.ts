@@ -35,6 +35,7 @@ declare namespace NodeJS {
     DOWNLOAD_WIN_MSI_SHA256?: string;
     DOWNLOAD_WIN_MSI_URL?: string;
     ENCRYPTION_KEY?: string;
+    ENABLE_AUXILIARY_JOBS?: string;
     FORCE_SIMULATION_MODE?: string;
     FRONTEND_URL?: string;
     GOLD_STANDARD_API_KEY?: string;

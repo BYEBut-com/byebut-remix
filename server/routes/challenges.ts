@@ -69,6 +69,7 @@ router.put(
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     const updates = req.body;
     const challenge = await simulatorService.updateChallenge(req.user!.id, id, updates);
     res.json({ challenge });
@@ -84,6 +85,7 @@ router.delete(
   validateParams([rules.uuid('id')]),
   asyncHandler(async (req: Request, res: Response) => {
     const { id } = req.params as Record<string, string>;
+    if (!id) return res.status(400).json({ error: 'id is required' });
     await simulatorService.deleteChallenge(req.user!.id, id);
     res.json({ message: 'Challenge deleted successfully' });
   })
