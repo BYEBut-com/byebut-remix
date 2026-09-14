@@ -6,6 +6,7 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import crypto from 'crypto';
 import {
   verifyWebhookSignature,
   processWebhook,
@@ -101,6 +102,25 @@ describe('MercadoPago Webhooks - Signature Verification', () => {
 
     expect(result.isValid).toBe(false);
     expect(result.reason).toBe('INVALID_TIMESTAMP_FORMAT');
+  });
+
+  it('should validate a current Mercado Pago timestamp in seconds', () => {
+    process.env.MERCADOPAGO_WEBHOOK_SECRET = 'test-secret';
+
+    const timestamp = Math.floor(Date.now() / 1000).toString();
+    const manifest = `id:data-123;request-id:req-123;ts:${timestamp};`;
+    const validSignature = `ts=${timestamp},v1=${crypto
+      .createHmac('sha256', 'test-secret')
+      .update(manifest)
+      .digest('hex')}`;
+
+    const result = verifyWebhookSignature({
+      xSignatureHeader: validSignature,
+      xRequestIdHeader: 'req-123',
+      dataId: 'data-123',
+    });
+
+    expect(result).toEqual({ isValid: true, reason: 'VALID' });
   });
 
   it('should bypass signature validation in development without secret', () => {

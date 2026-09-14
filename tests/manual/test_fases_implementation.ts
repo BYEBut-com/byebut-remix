@@ -28,7 +28,8 @@ const colors = {
 };
 
 function log(message: string, color = 'reset') {
-  console.log(`${colors[color]}${message}${colors.reset}`);
+  const colorCode = colors[color as keyof typeof colors] ?? colors.reset;
+  console.log(`${colorCode}${message}${colors.reset}`);
 }
 
 function logPhase(phase: string) {

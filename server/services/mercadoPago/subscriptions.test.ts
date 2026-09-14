@@ -38,7 +38,7 @@ vi.mock('../../config/pricing.js', () => ({
     premium: {
       monthlyUSD: 5.99,
       annualUSD: 49.99,
-      trialDays: 14,
+      trialDays: 7,
       mpPlanReason: 'Suscripción ByeBut Premium Familiar',
     },
   },
@@ -225,7 +225,7 @@ describe('MercadoPago Subscriptions Module', () => {
             frequency: 1,
             transaction_amount: 5.99,
             free_trial: expect.objectContaining({
-              frequency: 14,
+              frequency: 7,
             }),
           }),
         }),

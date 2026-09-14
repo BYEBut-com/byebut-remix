@@ -86,6 +86,23 @@ vi.mock('../../services/redisCheck.js', () => ({
 export const supabaseTestStore: Map<string, Record<string, any>[]> = new Map();
 
 vi.mock('../../services/supabaseClient.js', () => {
+  const tokenSecret = process.env.JWT_SECRET || 'RPcgTFwG6flq6x2I6U7R6EkOP5HbPveaPcYzWJ1Sx0vqXaCM5L9tbZBAUzrZ-QaW';
+  const tokenVerifier = (token: string) => {
+    try {
+      const decoded = jwt.verify(token, tokenSecret) as jwt.JwtPayload;
+      return Promise.resolve({
+        id: decoded.sub,
+        email: decoded.email,
+        aud: decoded.aud,
+        role: decoded.role,
+        app_metadata: {},
+        user_metadata: {},
+      });
+    } catch {
+      return Promise.resolve(null);
+    }
+  };
+
   const makeChain = (table: string, filters: Array<{ field: string; value: any }> = []) => {
     const applyFilters = () => {
       const rows: Record<string, any>[] = supabaseTestStore.get(table) ?? [];
@@ -190,7 +207,7 @@ vi.mock('../../services/supabaseClient.js', () => {
 
   return {
     supabaseAdmin: mockAdmin,
-    verifySupabaseToken: vi.fn(() => Promise.resolve(null)),
+    verifySupabaseToken: vi.fn(tokenVerifier),
     createClient: vi.fn(() => mockAdmin),
   };
 });
@@ -418,7 +435,7 @@ describe('P0: Core Backend Foundation', () => {
         {
           device_id: deviceA_id,
           user_id: userA_id,
-          device_uuid: 'test-uuid-device-a',
+          device_uuid: supabaseTestStore.get('devices_unified')?.find((device) => device.device_id === deviceA_id)?.id,
           iss: 'byebut-api',
           aud: 'device-agent',
         },
@@ -467,7 +484,7 @@ describe('P0: Core Backend Foundation', () => {
         {
           device_id: deviceA_id,
           user_id: userA_id,
-          device_uuid: 'test-uuid-device-a',
+          device_uuid: supabaseTestStore.get('devices_unified')?.find((device) => device.device_id === deviceA_id)?.id,
           iss: 'byebut-api',
           aud: 'device-agent',
         },

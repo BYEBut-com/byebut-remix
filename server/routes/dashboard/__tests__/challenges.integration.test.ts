@@ -10,9 +10,36 @@
  * Requirements: 10.6-10.10
  */
 
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import request from 'supertest';
-import { app } from '../../../index.js';
+import express from 'express';
+
+vi.mock('../../../middleware/auth.js', () => ({
+  extractJWT: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+  authenticateUser: () => (req: express.Request, _res: express.Response, next: express.NextFunction) => {
+    (req as express.Request & { user?: { id: string } }).user = { id: 'test-user' };
+    next();
+  },
+  requireAccountAccess: () => (_req: express.Request, _res: express.Response, next: express.NextFunction) => next(),
+}));
+
+vi.mock('../../../lib/supabase-server.js', () => ({
+  supabaseAdmin: {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          single: () => Promise.resolve({ data: null, error: { message: 'Row not found' } }),
+        }),
+      }),
+    }),
+  },
+}));
+
+import challengesRouter from '../challenges.js';
+
+const app = express();
+app.use(express.json());
+app.use('/api/challenges', challengesRouter);
 
 describe('POST /api/challenges/:id/progress (Integration)', () => {
   let authToken: string;

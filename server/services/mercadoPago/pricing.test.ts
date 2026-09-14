@@ -36,7 +36,7 @@ vi.mock('../../config/pricing.js', () => ({
     premium: {
       monthlyUSD: 5.99,
       annualUSD: 49.99,
-      trialDays: 14,
+      trialDays: 7,
       mpPlanReason: 'Suscripción ByeBut Premium Familiar',
     },
   },

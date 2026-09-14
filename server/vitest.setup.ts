@@ -71,26 +71,26 @@ vi.mock('@supabase/supabase-js', () => ({
             select: vi.fn(() => ({
               single: vi.fn(() => {
                 const inserted = Array.isArray(data) ? data[0] : data;
-                mockData[table].push(inserted);
+                mockData[table]!.push(inserted);
                 return Promise.resolve({ data: inserted, error: null });
               }),
               maybeSingle: vi.fn(() => {
                 const inserted = Array.isArray(data) ? data[0] : data;
-                mockData[table].push(inserted);
+                mockData[table]!.push(inserted);
                 return Promise.resolve({ data: inserted, error: null });
               }),
             })),
             then: (onfulfilled: any) => {
               const inserted = Array.isArray(data) ? data : [data];
-              mockData[table].push(...inserted);
+              mockData[table]!.push(...inserted);
               return Promise.resolve({ data: inserted, error: null }).then(onfulfilled);
             },
           })),
           upsert: vi.fn((data: any) => {
             if (Array.isArray(data)) {
-              mockData[table].push(...data);
+              mockData[table]!.push(...data);
             } else {
-              mockData[table].push(data);
+              mockData[table]!.push(data);
             }
             return {
               select: vi.fn(() => ({

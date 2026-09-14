@@ -50,7 +50,10 @@ describe('Webhook Idempotency Service', () => {
       expect(second.handled).toBe(true);
       expect(second.idempotent).toBe(true); // Duplicate detected (cached result)
       expect(second.action).toBe('payment_processed');
-      expect(second).toEqual(first); // Should return exact same result
+      expect(second).toEqual({
+        ...first,
+        idempotent: true,
+      }); // Same processing result, with duplicate status updated
     });
 
     it('should handle concurrent duplicate webhooks safely', async () => {

@@ -14,7 +14,6 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import fetch from 'node-fetch';
 import { createClient } from '@supabase/supabase-js';
 import crypto from 'crypto';
 

@@ -8,6 +8,76 @@ import express from 'express';
 import nftMarketplaceRoutes from './nftMarketplace.js';
 import { nftMintingService } from '../services/nftMinting.js';
 
+vi.mock('../services/nftMarketplaceService.js', () => {
+  const sampleListings = [
+    {
+      id: 'nft-1',
+      tokenId: '1',
+      name: 'Genesis Tree Miner',
+      rarity: 'Genesis',
+      certificationLevel: 'Gold',
+      co2Kg: 100,
+      priceUSD: 250,
+      seller: 'user-1',
+      dailyYieldKg: 0.5,
+      dailyYieldUSD: 1.25,
+      estimatedROI: 18.2,
+      hoursDisconnected: 120,
+    },
+    {
+      id: 'nft-2',
+      tokenId: '2',
+      name: 'Solar Eco Miner',
+      rarity: 'Premium',
+      certificationLevel: 'Silver',
+      co2Kg: 60,
+      priceUSD: 150,
+      seller: 'user-2',
+      dailyYieldKg: 0.3,
+      dailyYieldUSD: 0.75,
+      estimatedROI: 15.0,
+      hoursDisconnected: 80,
+    },
+  ];
+
+  return {
+    nftMarketplaceService: {
+      getMarketplaceStats: vi.fn().mockResolvedValue({
+        totalCO2AvoidedKg: 12500,
+        totalMinersMinted: 450,
+        totalVolumeUSD: 65000,
+        dailyAvgYieldUSD: 145,
+        equivalentTreesPlanted: 625,
+        hoursDisconnectedTotal: 15000,
+      }),
+      getListings: vi.fn(async (filters: any = {}) => {
+        if (filters.rarity) {
+          return sampleListings.filter(item => item.rarity === filters.rarity);
+        }
+        return sampleListings;
+      }),
+      getUserNFTs: vi.fn().mockResolvedValue({
+        nfts: [],
+        totalActiveMiners: 0,
+        dailyYieldKg: 0,
+        dailyYieldUSD: 0,
+      }),
+      mintNFT: vi.fn(async (_userId: string, _orgId: string, co2Grams: number, _hours: number, customName?: string) => {
+        const co2Kg = co2Grams / 1000;
+        const rarity = nftMintingService.determineRarity(co2Kg);
+        return {
+          id: 'mock-nft-id',
+          tokenId: 'mock-token-id',
+          name: customName || 'Eco Miner',
+          rarity,
+          co2Kg,
+          metadataUri: 'ipfs://QmTest123/metadata.json',
+        };
+      }),
+    },
+  };
+});
+
 vi.mock('../services/supabaseClient.js', () => ({
   supabaseAdmin: {
     from: vi.fn(() => ({

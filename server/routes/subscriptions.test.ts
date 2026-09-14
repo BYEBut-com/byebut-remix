@@ -13,19 +13,73 @@ import request from 'supertest';
 import express, { Express } from 'express';
 import subscriptionsRouter from './subscriptions.js';
 import * as subscriptionService from '../services/subscriptionService.js';
+import { errorHandler } from '../middleware/errorHandler.js';
 
-/**
- * Mock del middleware de autenticación
- */
-const mockAuthMiddleware = (req: any, res: any, next: any) => {
-  // Simular usuario autenticado para tests
-  req.user = {
-    id: 'test-user-123',
-    email: 'test@example.com',
+vi.mock('../services/supabaseClient.js', () => {
+  const mockSubscription = {
+    id: 'sub_123abc',
+    user_id: 'test-user-123',
+    plan_type: 'family',
+    trial_ends_at: new Date(Date.now() + 7 * 86400000).toISOString(),
+    current_period_start: new Date(Date.now() - 10 * 86400000).toISOString(),
+    current_period_end: new Date(Date.now() + 20 * 86400000).toISOString(),
+    billing_cycle: 'monthly',
+    status: 'active',
   };
-  req.jwt = 'test-jwt-token';
-  next();
-};
+
+  return {
+    verifySupabaseToken: vi.fn(async (token: string) => {
+      if (token === 'test-jwt-token') {
+        return {
+          id: 'test-user-123',
+          email: 'test@example.com',
+          role: 'authenticated',
+          aud: 'authenticated',
+        };
+      }
+      return null;
+    }),
+    supabaseAdmin: {
+      from: vi.fn((table: string) => {
+        if (table === 'subscriptions') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn(() => ({
+                single: vi.fn().mockResolvedValue({
+                  data: { ...mockSubscription },
+                  error: null,
+                }),
+              })),
+            })),
+            update: vi.fn(() => ({
+              eq: vi.fn().mockResolvedValue({ error: null }),
+            })),
+          };
+        }
+        if (table === 'devices_unified') {
+          return {
+            select: vi.fn(() => ({
+              eq: vi.fn().mockResolvedValue({
+                count: 3,
+                error: null,
+              }),
+            })),
+          };
+        }
+        if (table === 'subscription_events') {
+          return {
+            insert: vi.fn().mockResolvedValue({ error: null }),
+          };
+        }
+        return {
+          select: vi.fn(() => ({
+            eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+          })),
+        };
+      }),
+    },
+  };
+});
 
 /**
  * Setup de la aplicación Express para tests
@@ -34,9 +88,9 @@ function setupTestApp(): Express {
   const app = express();
   app.use(express.json());
   
-  // Inyectar middleware mock
-  app.use('/subscriptions', mockAuthMiddleware);
+  // Montar router de subscriptions
   app.use('/subscriptions', subscriptionsRouter);
+  app.use(errorHandler);
   
   return app;
 }

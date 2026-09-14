@@ -27,7 +27,7 @@ const authServiceMock = {
       displayName,
       plan: {
         type: 'trial',
-        trialDays: 30,
+        trialDays: 7,
       },
     };
   },
@@ -42,9 +42,9 @@ const authServiceMock = {
 const planServiceMock = {
   getAllPlans: () => ({
     trial: {
-      id: 'trial-30',
-      name: 'Trial 30 Days',
-      durationDays: 30,
+      id: 'trial-7',
+      name: 'Trial 7 Days',
+      durationDays: 7,
       monthlyUSD: 0,
       features: ['up to 3 devices', 'basic monitoring'],
     },
@@ -68,7 +68,7 @@ const planServiceMock = {
     },
   }),
   validatePlan: (planId: string) => {
-    const validPlans = ['trial-30', 'family-9.99', 'family-19.99'];
+    const validPlans = ['trial-7', 'family-9.99', 'family-19.99'];
     return validPlans.includes(planId);
   },
 };
@@ -103,7 +103,7 @@ describe('Signup API Tests', () => {
     password: 'TestPass123!',
     displayName: 'Test User',
     country: 'AR',
-    plan: 'trial-30',
+    plan: 'trial-7',
     deviceCount: 2,
   };
 
@@ -117,7 +117,7 @@ describe('Signup API Tests', () => {
       expect(result.userId).toBeDefined();
       expect(result.email).toBe(testUser.email);
       expect(result.plan.type).toBe('trial');
-      expect(result.plan.trialDays).toBe(30);
+      expect(result.plan.trialDays).toBe(7);
 
       token = result.token;
       userId = result.userId;
