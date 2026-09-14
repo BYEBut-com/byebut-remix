@@ -9,6 +9,16 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./server/vitest.setup.ts'],
     css: true,
+    // Unit tests only: service logic, middleware, route handlers with mocks.
+    // Tests that require a running backend (localhost:3002/4000) live in
+    // vitest.config.integration.ts and run via `npm run test:integration`.
+    include: [
+      'server/services/**/*.test.ts',
+      'server/middleware/**/*.test.ts',
+      'server/routes/**/*.test.ts',
+      'server/scripts/**/*.test.ts',
+      'server/utils/**/*.test.ts',
+    ],
     exclude: [
       'node_modules/**',
       'dist/**',
@@ -21,22 +31,16 @@ export default defineConfig({
       'out/**',
       'device-agent/**',
       '**/*.config.ts',
-    ],
-    include: [
-      'server/tests/**/*.test.ts',
-      'server/services/**/*.test.ts',
-      'server/middleware/**/*.test.ts',
-      'server/routes/**/*.test.ts',
-      'server/scripts/**/*.test.ts',
-      'server/utils/**/*.test.ts',
-      'tests/**/*.test.{ts,tsx}',
+      // Require backend at localhost:3002/4000 — use test:integration
+      'server/tests/integration.test.ts',
+      'server/tests/devices-http.test.ts',
+      'tests/e2e/**',
+      'tests/integration/**',
     ],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
-      // Reporte HTML en coverage/
       reportsDirectory: './coverage',
-      // Rutas críticas: landing-next components, server services, hooks, API client, crypto
       include: [
         'landing-next/src/hooks/**/*.{ts,tsx}',
         'landing-next/src/lib/**/*.{ts,tsx}',
@@ -45,7 +49,6 @@ export default defineConfig({
         'server/services/**/*.ts',
         'server/middleware/**/*.ts',
         'server/routes/**/*.ts',
-        'tests/**/*.ts',
       ],
       exclude: [
         'node_modules',
