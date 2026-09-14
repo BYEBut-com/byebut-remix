@@ -21,7 +21,13 @@ export function sanitizeInput(input: string): string {
  * Validate email format with additional security checks
  */
 export function validateEmail(email: string): boolean {
-  const sanitized = sanitizeInput(email.toLowerCase().trim());
+  const normalized = email.toLowerCase().trim();
+
+  if (/[<>]|javascript:|data:text\/html|on\w+\s*=/i.test(normalized)) {
+    return false;
+  }
+
+  const sanitized = sanitizeInput(normalized);
 
   // Length limit (RFC allows 254 characters)
   if (sanitized.length > 254) return false;

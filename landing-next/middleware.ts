@@ -1,11 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
-import createMiddleware from 'next-intl/middleware';
-import { i18nConfig } from '@/i18n/config';
-
-// i18n middleware
-const intlMiddleware = createMiddleware(i18nConfig);
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -17,8 +12,14 @@ export async function middleware(request: NextRequest) {
     || pathname === '/agent-test'
     || pathname.startsWith('/agent-test/');
 
-  if (isInternalTool) {
-    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_INTERNAL_IDE !== 'true') {
+  const isAdminTool = pathname === '/admin' || pathname.startsWith('/admin/');
+
+  if (isAdminTool && process.env.NODE_ENV === 'production' && process.env.ENABLE_ADMIN_DASHBOARD !== 'true') {
+    return NextResponse.redirect(new URL('/', request.url));
+  }
+
+  if (isInternalTool || isAdminTool) {
+    if (isInternalTool && process.env.NODE_ENV === 'production' && process.env.ENABLE_INTERNAL_IDE !== 'true') {
       return NextResponse.redirect(new URL('/', request.url));
     }
 
@@ -66,9 +67,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Apply i18n middleware
-  let response = intlMiddleware(request);
-  let newPathname = request.nextUrl.pathname;
+  // The app uses I18nProvider for messages and has no /[locale] route tree.
+  // Keep canonical URLs unprefixed so browsers with another locale do not hit /en or /pt 404s.
+  let response = NextResponse.next();
 
 
   // Bloquear /web3-dev en producción — solo accesible en desarrollo

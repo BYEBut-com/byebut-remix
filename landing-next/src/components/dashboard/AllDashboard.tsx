@@ -187,7 +187,7 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
         setChildren(devices.map(mapDeviceToChildForArray));
       }
     } catch {
-      console.warn('Backend data loaded with default mock state');
+      setError('No se pudieron cargar los dispositivos desde el backend');
     } finally {
       setIsRefreshing(false);
       setLoading(false);
@@ -382,7 +382,7 @@ function AllDashboardInner({ userName = 'Usuario', tenantId, onAddChild }: AllDa
 
             {/* Data Analytics Dashboard - For Enterprise Users */}
             {!contextLoading && context && (context.context_type?.startsWith('Enterprise') || context.context_type === 'School') && (
-              <DataAnalyticsDashboard />
+              <DataAnalyticsDashboard organizationId={tenantId} />
             )}
           </>
         )}

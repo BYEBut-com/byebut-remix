@@ -43,9 +43,8 @@ export default function AdminDashboard() {
 
   const checkAdminAccess = async () => {
     try {
-      // Aquí verificaríamos el rol del usuario via Supabase
-      // Por ahora, simulamos para desarrollo
-      setIsAdmin(true);
+      const response = await fetch('/api/admin/access', { credentials: 'include' });
+      setIsAdmin(response.ok);
       setIsLoading(false);
     } catch (error) {
       console.error('[Admin] Error checking admin access:', error);

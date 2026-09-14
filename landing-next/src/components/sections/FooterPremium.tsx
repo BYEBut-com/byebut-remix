@@ -51,22 +51,22 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-[#D1D5DB]">Qué podés hacer</h3>
             <ul className="space-y-2">
               <li>
-                <Link href="#impacto" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                  <Link href="/#impacto" className="premium-link block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Ver mi impacto
                 </Link>
               </li>
               <li>
-                <Link href="#brotes" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                <Link href="/#brotes" className="premium-link block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Conocer los Brotes
                 </Link>
               </li>
               <li>
-                <Link href="#ecosistema" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                <Link href="/#ecosistema" className="premium-link block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Explorar el ecosistema
                 </Link>
               </li>
               <li>
-                <Link href="#planes" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">
+                <Link href="/#planes" className="premium-link block text-[#9CA3AF] no-underline transition-colors hover:text-white">
                   Ver planes
                 </Link>
               </li>

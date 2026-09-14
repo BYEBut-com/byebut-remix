@@ -3,9 +3,9 @@ import { ArrowRight, Leaf } from 'lucide-react';
 
 const SEGMENTS = [
   {
-    href: '/signup?plan=trial-14',
+    href: '/signup?plan=trial-7',
     label: 'Empezar gratis',
-    description: '14 días para probar el sistema, sin tarjeta.',
+    description: '7 días para probar el sistema, sin tarjeta.',
     primary: true,
   },
   {

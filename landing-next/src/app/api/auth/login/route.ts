@@ -23,57 +23,50 @@ export async function POST(request: Request) {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Autenticar con cliente Supabase
-    if (supabaseUrl && supabaseAnonKey) {
-      const client = createClient(supabaseUrl, supabaseAnonKey);
-      const { data, error } = await client.auth.signInWithPassword({
-        email: cleanEmail,
-        password: password.trim(),
-      });
-
-      if (error) {
-        let userMessage = error.message;
-        if (error.message.toLowerCase().includes('invalid login credentials')) {
-          userMessage = 'Credenciales inválidas. Verifica tu correo y contraseña.';
-        } else if (error.message.toLowerCase().includes('email not confirmed')) {
-          userMessage = 'Por favor confirma tu correo electrónico antes de ingresar.';
-        }
-
-        return NextResponse.json(
-          { success: false, message: userMessage },
-          { status: 401 }
-        );
-      }
-
-      const user = data.user;
-      const session = data.session;
-      const displayName = user.user_metadata?.displayName || user.user_metadata?.full_name || cleanEmail.split('@')[0];
-      const userType = user.user_metadata?.user_type || 'family';
-
-      return NextResponse.json({
-        success: true,
-        message: 'Sesión iniciada correctamente',
-        userId: user.id,
-        email: user.email,
-        displayName,
-        userType,
-        token: session.access_token,
-        refreshToken: session.refresh_token,
-        expiresAt: new Date(session.expires_at! * 1000).toISOString(),
-        user,
-      });
+    if (!supabaseUrl || !supabaseAnonKey) {
+      console.error('[Login Route] Supabase configuration is missing');
+      return NextResponse.json(
+        { success: false, message: 'El servicio de autenticación no está configurado' },
+        { status: 503 }
+      );
     }
 
-    // Fallback de demostración si Supabase no está configurado
+    const client = createClient(supabaseUrl, supabaseAnonKey);
+    const { data, error } = await client.auth.signInWithPassword({
+      email: cleanEmail,
+      password: password.trim(),
+    });
+
+    if (error) {
+      let userMessage = error.message;
+      if (error.message.toLowerCase().includes('invalid login credentials')) {
+        userMessage = 'Credenciales inválidas. Verifica tu correo y contraseña.';
+      } else if (error.message.toLowerCase().includes('email not confirmed')) {
+        userMessage = 'Por favor confirma tu correo electrónico antes de ingresar.';
+      }
+
+      return NextResponse.json(
+        { success: false, message: userMessage },
+        { status: 401 }
+      );
+    }
+
+    const user = data.user;
+    const session = data.session;
+    const displayName = user.user_metadata?.displayName || user.user_metadata?.full_name || cleanEmail.split('@')[0];
+    const userType = user.user_metadata?.user_type || 'family';
+
     return NextResponse.json({
       success: true,
-      message: 'Inicio de sesión exitoso (Modo Demostración Local)',
-      userId: 'demo-user-1',
-      email: cleanEmail,
-      displayName: cleanEmail.split('@')[0] || 'Usuario Demo',
-      userType: 'family',
-      token: `demo-jwt-token-${Date.now()}`,
-      demo: true,
+      message: 'Sesión iniciada correctamente',
+      userId: user.id,
+      email: user.email,
+      displayName,
+      userType,
+      token: session.access_token,
+      refreshToken: session.refresh_token,
+      expiresAt: new Date(session.expires_at! * 1000).toISOString(),
+      user,
     });
 
   } catch (err: any) {

@@ -27,7 +27,7 @@ const b2bBusinessFeatures = [
   "Gamificación completa, medallas y logros",
   "Analytics avanzados de bienestar",
   "Opción Local-First disponible (alta privacidad)",
-  "30 días de prueba gratis sin tarjeta",
+  "7 días de prueba gratis sin tarjeta",
 ];
 
 const b2bEnterpriseFeatures = [
@@ -288,7 +288,7 @@ export function Pricing() {
                       onClick={handleAuthClick}
                       className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-sm hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
                     >
-                      <span>Probar 30 Días Gratis</span>
+                      <span>Probar 7 Días Gratis</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>
@@ -417,7 +417,7 @@ export function Pricing() {
                       onClick={handleAuthClick}
                       className="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold text-sm hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.02]"
                     >
-                      <span>Probar 30 Días Gratis</span>
+                      <span>Probar 7 Días Gratis</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                   </div>

@@ -39,7 +39,7 @@ const FAQS: FAQItem[] = [
   {
     tag: 'Planes',
     q: "¿El plan Free dura para siempre o tiene límite?",
-    a: "El plan Free es permanente. Un dispositivo, funciones básicas de gestión de tiempo, sin fecha de vencimiento. No hace falta tarjeta de crédito para usarlo. Cuando quieras pasar a un plan pago, tenés 30 días de prueba gratuita en cualquier nivel.",
+    a: "El plan Free es permanente. Un dispositivo, funciones básicas de gestión de tiempo, sin fecha de vencimiento. No hace falta tarjeta de crédito para usarlo. Cuando quieras pasar a un plan pago, tenés 7 días de prueba gratuita.",
   },
   {
     tag: 'Planes',

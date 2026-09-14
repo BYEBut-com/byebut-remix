@@ -75,10 +75,10 @@ export function HeroPremium() {
         {/* CTA principal único + secundario discreto */}
         <div className="mb-4 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
           <Link
-            href="/signup?plan=trial-14"
+            href="/signup?plan=trial-7"
             className="group w-full sm:w-auto bg-[#1A5F1A] hover:bg-[#238636] text-white px-8 py-4 rounded-xl font-semibold text-base transition-all duration-150 ease-out hover:-translate-y-0.5 active:translate-y-0 shadow-lg shadow-[#1A5F1A]/30 flex items-center justify-center gap-2"
           >
-            Empezar gratis 14 días
+            Empezar gratis 7 días
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-150" />
           </Link>
           <Link

@@ -25,7 +25,7 @@ export const FAMILY_PRICING = {
     annualUSD: 49.99,
     annualMonthlyEquivUSD: 4.16,           // 49.99 / 12, redondeado
     annualSavingsPct: 30,                  // ~30% vs mensual
-    trialDays: 14,
+    trialDays: 7,
     maxDevices: Infinity,
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
   },
@@ -73,7 +73,7 @@ export const CORPORATE_TIERS = [
 ] as const;
 
 export const CORPORATE_PRICING = {
-  trialDays: 30,
+  trialDays: 7,
   annualDiscountMultiplier: 0.8,  // 20% descuento global anual
   minSeatsStarter: 10,
   minSeatsGrowth: 51,

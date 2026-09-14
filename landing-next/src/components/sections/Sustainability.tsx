@@ -238,7 +238,7 @@ export function Sustainability() {
           {/* CTA desde la calculadora */}
           <div className="text-center">
             <Link
-              href="/signup?plan=trial-14"
+              href="/signup?plan=trial-7"
               className="group inline-flex items-center gap-2 bg-[#1A5F1A] hover:bg-[#238636] text-white px-7 py-4 rounded-xl font-semibold text-sm transition-all duration-150 hover:-translate-y-0.5 shadow-lg shadow-[#1A5F1A]/20"
             >
               Empezar gratis y activar mi miner

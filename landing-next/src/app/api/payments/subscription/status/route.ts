@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const response = await fetch(`${BACKEND_URL}/api/payments/subscription/status`, {
+    const response = await fetch(`${BACKEND_URL}/api/v1/payments/subscription/status`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',

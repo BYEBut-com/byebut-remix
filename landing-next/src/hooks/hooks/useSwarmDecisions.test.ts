@@ -6,9 +6,9 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useSwarmDecisions } from './useSwarmDecisions';
-import * as apiLib from '../lib/api';
+import * as apiLib from '../../lib/api';
 
-vi.mock('../lib/api', () => ({
+vi.mock('../../lib/api', () => ({
   swarmApi: {
     getDecisions: vi.fn(),
     getAutonomy: vi.fn(),

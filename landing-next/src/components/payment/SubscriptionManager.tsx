@@ -323,7 +323,7 @@ function PlansTab({
           </li>
           <li className="flex items-start gap-2">
             <Check className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
-            <span>30 días de prueba sin cargo</span>
+            <span>7 días de prueba sin cargo</span>
           </li>
         </ul>
       </div>

@@ -14,7 +14,7 @@ import {
   Share2, 
   Twitter, 
   Linkedin, 
-  Link as LinkIcon, 
+  Mail,
   BookOpen, 
   ShieldCheck, 
   Sparkles, 
@@ -60,6 +60,9 @@ export default async function BlogPostPage({ params }: PageProps) {
   }
 
   const relatedPosts = getRelatedBlogPosts(post.slug, post.category, 3);
+  const articleUrl = `https://byebut.com/blog/${post.slug}`;
+  const encodedArticleUrl = encodeURIComponent(articleUrl);
+  const encodedTitle = encodeURIComponent(post.title);
 
   // JSON-LD structured data for article
   const articleSchema = {
@@ -102,7 +105,7 @@ export default async function BlogPostPage({ params }: PageProps) {
         />
       </div>
       
-      <main className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans noise-overlay relative py-24">
+      <main className="public-page min-h-screen text-slate-900 dark:text-slate-100 font-sans noise-overlay relative py-24">
         {/* Glow ambient meshes */}
         <div className="absolute top-20 left-1/4 w-96 h-96 bg-blue-400/10 dark:bg-blue-600/5 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute top-1/3 right-1/4 w-96 h-96 bg-violet-400/10 dark:bg-violet-600/5 rounded-full blur-3xl pointer-events-none" />
@@ -260,25 +263,34 @@ export default async function BlogPostPage({ params }: PageProps) {
             </div>
             
             <div className="flex items-center gap-3">
-              <button 
-                className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 hover:text-blue-500 dark:text-slate-400 dark:hover:text-blue-400 transition-colors shadow-sm hover:scale-105"
+              <a
+                href={`https://twitter.com/intent/tweet?url=${encodedArticleUrl}&text=${encodedTitle}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="premium-control flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm transition-colors hover:text-blue-500 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-blue-400"
                 title="Compartir en X"
+                aria-label="Compartir en X"
               >
                 <Twitter className="w-4 h-4 fill-current" />
-              </button>
-              <button 
-                className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 hover:text-blue-700 dark:text-slate-400 dark:hover:text-blue-600 transition-colors shadow-sm hover:scale-105"
+              </a>
+              <a
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodedArticleUrl}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="premium-control flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm transition-colors hover:text-blue-700 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-blue-600"
                 title="Compartir en LinkedIn"
+                aria-label="Compartir en LinkedIn"
               >
                 <Linkedin className="w-4 h-4 fill-current" />
-              </button>
-              <button 
-                className="w-10 h-10 rounded-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 hover:text-emerald-500 dark:text-slate-400 dark:hover:text-emerald-400 transition-colors shadow-sm hover:scale-105"
-                id="copy-link-btn"
-                title="Copiar Enlace"
+              </a>
+              <a
+                href={`mailto:?subject=${encodedTitle}&body=${encodedArticleUrl}`}
+                className="premium-control flex h-10 w-10 items-center justify-center rounded-full bg-white text-slate-600 shadow-sm transition-colors hover:text-emerald-500 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-emerald-400"
+                title="Compartir por correo"
+                aria-label="Compartir por correo"
               >
-                <LinkIcon className="w-4 h-4" />
-              </button>
+                <Mail className="w-4 h-4" />
+              </a>
             </div>
           </div>
 

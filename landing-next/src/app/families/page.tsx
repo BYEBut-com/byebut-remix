@@ -28,7 +28,7 @@ export default function FamiliesPage() {
                 href="/contact"
                 className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Probar Premium 30 Días
+                Probar Premium 7 Días
               </Link>
               <Link
                 href="/contact"
@@ -185,10 +185,10 @@ export default function FamiliesPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Comienza con Premium 14 Días Gratis
+              Comienza con Premium 7 Días Gratis
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Probá todas las funciones premium sin compromiso durante 14 días. Después elegí tu plan o pasá al modo gratuito.
+              Probá todas las funciones premium sin compromiso durante 7 días. Después elegí tu plan o pasá al modo gratuito.
             </p>
           </div>
 
@@ -196,7 +196,7 @@ export default function FamiliesPage() {
             <div className="bg-white rounded-2xl shadow-lg p-8 border-2 border-green-500">
               <div className="text-slate-900 font-semibold mb-2">Trial Premium</div>
               <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Probar Premium 14 Días
+                Probar Premium 7 Días
               </h3>
               <p className="text-gray-600 mb-4">Acceso completo a todas las funciones</p>
               <div className="text-4xl font-bold text-slate-900 mb-4">
@@ -238,7 +238,7 @@ export default function FamiliesPage() {
                 href="/contact"
                 className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Probar Premium 30 Días
+                Probar Premium 7 Días
               </Link>
             </div>
 
@@ -329,7 +329,7 @@ export default function FamiliesPage() {
 
           <div className="mt-8 text-center">
             <p className="text-gray-600 text-sm">
-              Después de 30 días: si no elegís un plan, se degrada automáticamente al modo básico gratuito (1 dispositivo, funciones mínimas).
+              Después de 7 días: si no elegís un plan, se degrada automáticamente al modo básico gratuito (1 dispositivo, funciones mínimas).
             </p>
           </div>
         </div>
@@ -346,7 +346,7 @@ export default function FamiliesPage() {
             ¿Listo para Crear Armonía Familiar?
           </h2>
           <p className="text-xl text-white/90 mb-8">
-            Inicia tu trial Premium de 30 días y descubre la diferencia que ByeBut puede hacer 
+            Inicia tu trial Premium de 7 días y descubre la diferencia que ByeBut puede hacer 
             en los hábitos digitales y el ambiente familiar de tu hogar
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
@@ -354,7 +354,7 @@ export default function FamiliesPage() {
               href="/contact"
               className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
-              Probar Premium 30 Días
+              Probar Premium 7 Días
             </Link>
             <Link
               href="/contact"

@@ -2,6 +2,16 @@
 
 /* ── Sophisticated Wellness Color Palette ─────────────────────────────────── */
 :root {
+  --public-ink: #10251f;
+  --public-ink-soft: #486057;
+  --public-paper: #f4f7f3;
+  --public-paper-strong: #ffffff;
+  --public-line: #dbe6df;
+  --public-accent: #0f766e;
+  --public-accent-bright: #16a085;
+  --public-warm: #d89a45;
+  --public-shadow: 0 24px 70px rgba(16, 37, 31, 0.10);
+  --public-radius: 1.25rem;
   /* Font Variables - Optimizadas con next/font */
   --font-plus-jakarta-sans: var(--font-plus-jakarta-sans);
   --font-inter: var(--font-inter);
@@ -137,9 +147,11 @@
   body {
     font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
       'Helvetica Neue', Arial, sans-serif;
-    color: #111827;
-    /* Off-white cálido — elimina el blanco puro que encandila */
-    background-color: #F7F8F7;
+    color: var(--public-ink);
+    background-color: var(--public-paper);
+    background-image: linear-gradient(rgba(15, 118, 110, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(15, 118, 110, 0.035) 1px, transparent 1px);
+    background-size: 42px 42px;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -163,8 +175,73 @@
   }
 
   ::selection {
-    background: rgba(59, 130, 246, 0.3);
+    background: rgba(216, 154, 69, 0.3);
     color: inherit;
+  }
+
+  a, button {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid rgba(216, 154, 69, 0.7);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .public-page {
+    min-height: 100vh;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(244, 247, 243, 0.94));
+  }
+
+  .public-section {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .public-section::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 85% 12%, rgba(216, 154, 69, 0.10), transparent 28rem),
+      radial-gradient(circle at 8% 80%, rgba(15, 118, 110, 0.08), transparent 24rem);
+    content: '';
+    pointer-events: none;
+  }
+
+  .premium-link {
+    transition: color 180ms ease, transform 180ms ease;
+  }
+
+  .premium-link:hover {
+    transform: translateY(-1px);
+  }
+
+  .premium-control {
+    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+  }
+
+  .premium-control:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(16, 37, 31, 0.12);
+  }
+
+  .premium-control:active {
+    transform: translateY(0) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

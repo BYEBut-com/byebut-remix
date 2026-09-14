@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Reenviar al backend para procesamiento
-    const backendResponse = await fetch(`${BACKEND_URL}/api/payments/webhook`, {
+    const backendResponse = await fetch(`${BACKEND_URL}/api/v1/payments/webhook`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

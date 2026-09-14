@@ -1,50 +1,81 @@
 'use client';
 
-import { useState } from 'react';
-import { BarChart3, TrendingUp, Target, Users, Clock, Shield, AlertTriangle } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BarChart3, TrendingUp, AlertTriangle } from 'lucide-react';
 
 interface AnalyticsData {
   category: string;
-  current: number;
-  previous: number;
-  change: number;
-  benchmark: number;
+  value: number;
+  unit: string;
+  trend: 'improving' | 'declining' | 'stable';
 }
 
-export default function DataAnalyticsDashboard() {
-  const [selectedPeriod, setSelectedPeriod] = useState<'7d' | '30d' | '90d' | '1y'>('30d');
-  const [loading, setLoading] = useState(false);
+interface DataAnalyticsDashboardProps {
+  organizationId?: string;
+}
+
+interface AnalyticsSummary {
+  productivity?: { productivityScore: number; trend: AnalyticsData['trend'] };
+  burnout?: { score: number; riskLevel: string };
+  esg?: { overallScore: number; trend: AnalyticsData['trend'] };
+}
+
+export default function DataAnalyticsDashboard({ organizationId }: DataAnalyticsDashboardProps) {
+  const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadSummary = async () => {
+      if (!organizationId) {
+        setError('No hay una organización seleccionada.');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const token = localStorage.getItem('token');
+        if (!token) throw new Error('Sesión no disponible');
+
+        const response = await fetch(`/api/dashboard-analytics/${organizationId}/summary`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!response.ok) throw new Error('No se pudieron cargar las métricas');
+
+        setSummary(await response.json());
+      } catch (loadError) {
+        console.error('[DataAnalyticsDashboard] Error loading metrics:', loadError);
+        setError('No se pudieron cargar las métricas desde el backend.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadSummary();
+  }, [organizationId]);
+
+  if (loading) {
+    return <div className="rounded-xl border border-gray-200 bg-white p-6">Cargando métricas...</div>;
+  }
+
+  if (error || !summary) {
+    return (
+      <div className="rounded-xl border border-red-200 bg-white p-6">
+        <h3 className="text-lg font-semibold text-red-700">Analytics no disponibles</h3>
+        <p className="mt-2 text-sm text-gray-600">{error || 'No hay datos para mostrar.'}</p>
+      </div>
+    );
+  }
 
   const analyticsData: AnalyticsData[] = [
-    {
-      category: 'Productividad',
-      current: 0.82,
-      previous: 0.75,
-      change: 9.3,
-      benchmark: 0.68,
-    },
-    {
-      category: 'Foco',
-      current: 0.78,
-      previous: 0.70,
-      change: 11.4,
-      benchmark: 0.65,
-    },
-    {
-      category: 'Burnout Risk',
-      current: 0.25,
-      previous: 0.30,
-      change: -16.7,
-      benchmark: 0.35,
-    },
-    {
-      category: 'Distracciones',
-      current: 0.22,
-      previous: 0.28,
-      change: -21.4,
-      benchmark: 0.30,
-    },
+    ...(summary.productivity ? [{ category: 'Productividad', value: summary.productivity.productivityScore, unit: '%', trend: summary.productivity.trend }] : []),
+    ...(summary.burnout ? [{ category: `Riesgo de burnout (${summary.burnout.riskLevel})`, value: summary.burnout.score, unit: '%', trend: summary.burnout.score > 50 ? 'declining' as const : 'stable' as const }] : []),
+    ...(summary.esg ? [{ category: 'ESG', value: summary.esg.overallScore, unit: '%', trend: summary.esg.trend }] : []),
   ];
+
+  if (analyticsData.length === 0) {
+    return <div className="rounded-xl border border-gray-200 bg-white p-6">No hay métricas disponibles para este período.</div>;
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-lg p-6">
@@ -55,23 +86,8 @@ export default function DataAnalyticsDashboard() {
           </div>
           <div>
             <h3 className="text-xl font-bold text-gray-900">Analytics de Bienestar Digital</h3>
-            <p className="text-sm text-gray-600">Métricas comparativas con la industria</p>
+            <p className="text-sm text-gray-600">Métricas calculadas con tus datos disponibles</p>
           </div>
-        </div>
-        <div className="flex gap-2">
-          {(['7d', '30d', '90d', '1y'] as const).map((period) => (
-            <button
-              key={period}
-              onClick={() => setSelectedPeriod(period)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                selectedPeriod === period
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-            >
-              {period === '7d' ? '7 días' : period === '30d' ? '30 días' : period === '90d' ? '90 días' : '1 año'}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -79,92 +95,30 @@ export default function DataAnalyticsDashboard() {
         {analyticsData.map((data) => (
           <div
             key={data.category}
-            className={`p-4 rounded-xl border-2 ${
-              data.current >= data.benchmark
-                ? 'border-emerald-200 bg-emerald-50'
-                : 'border-red-200 bg-red-50'
-            }`}
+            className="rounded-xl border-2 border-gray-200 bg-gray-50 p-4"
           >
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-medium text-gray-700">{data.category}</span>
               <div className={`flex items-center gap-1 text-xs font-bold ${
-                data.change >= 0 ? 'text-emerald-600' : 'text-red-600'
+                data.trend === 'improving' ? 'text-emerald-600' : 'text-gray-500'
               }`}>
-                {data.change >= 0 ? <TrendingUp className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
-                {Math.abs(data.change).toFixed(1)}%
+                {data.trend === 'improving' ? <TrendingUp className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+                {data.trend}
               </div>
             </div>
             <div className="text-3xl font-bold text-gray-900 mb-1">
-              {(data.current * 100).toFixed(0)}%
-            </div>
-            <div className="text-xs text-gray-600 mb-2">
-              vs industria: {(data.benchmark * 100).toFixed(0)}%
+              {data.value.toFixed(0)}{data.unit}
             </div>
             <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all ${
-                  data.current >= data.benchmark ? 'bg-emerald-500' : 'bg-red-500'
-                }`}
-                style={{ width: `${(data.current / 1.0) * 100}%` }}
+                className="h-full rounded-full bg-emerald-500 transition-all"
+                style={{ width: `${Math.min(Math.max(data.value, 0), 100)}%` }}
               />
             </div>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border border-blue-200">
-          <div className="flex items-center gap-2 mb-3">
-            <Target className="w-5 h-5 text-blue-600" />
-            <h4 className="font-semibold text-gray-900">Objetivos vs Industria</h4>
-          </div>
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-700">Productividad</span>
-              <span className="text-sm font-bold text-blue-600">Top 15%</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-700">Foco</span>
-              <span className="text-sm font-bold text-emerald-600">Top 20%</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-700">Burnout Risk</span>
-              <span className="text-sm font-bold text-emerald-600">Top 30%</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-xl border border-purple-200">
-          <div className="flex items-center gap-2 mb-3">
-            <Users className="w-5 h-5 text-purple-600" />
-            <h4 className="font-semibold text-gray-900">Comparación con Peers</h4>
-          </div>
-          <div className="space-y-2">
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-700">Mejor que 75% de empresas similares</span>
-            <span className="text-sm font-bold text-purple-600">🏆</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-700">Data points: 1,500</span>
-              <span className="text-sm font-bold text-purple-600">📊</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-sm text-gray-700">Confianza: 95%</span>
-              <span className="text-sm font-bold text-purple-600">🔒</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-6 p-4 bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl border border-amber-200">
-        <div className="flex items-center gap-2 mb-2">
-          <Clock className="w-5 h-5 text-amber-600" />
-          <h4 className="font-semibold text-gray-900">Última actualización</h4>
-        </div>
-        <p className="text-sm text-gray-700">
-          Datos actualizados hace 2 horas. Próxima actualización: 6 horas.
-        </p>
-      </div>
     </div>
   );
 }

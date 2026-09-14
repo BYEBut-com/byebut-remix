@@ -36,7 +36,7 @@ export const dynamic = 'force-dynamic';
 
 export default function LandingPage() {
   return (
-    <main className="antialiased">
+    <main className="public-page antialiased">
       <Header />
       <HeroPremium />
       <ImpactCounter />

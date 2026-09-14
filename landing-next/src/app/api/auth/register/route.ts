@@ -13,7 +13,7 @@ const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || proc
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { email, password, fullName, displayName, userType = 'family', country, plan = 'trial-14' } = body;
+    const { email, password, fullName, displayName, userType = 'family', country, plan = 'trial-7' } = body;
 
     const name = fullName || displayName || email?.split('@')[0] || 'Usuario';
 
@@ -143,17 +143,10 @@ export async function POST(request: Request) {
       }, { status: 201 });
     }
 
-    // 3. Fallback demo local si Supabase no está configurado
-    return NextResponse.json({
-      success: true,
-      message: 'Cuenta creada (Modo Demostración Local)',
-      userId: `demo-user-${Date.now()}`,
-      email: cleanEmail,
-      displayName: name,
-      userType,
-      token: `demo-jwt-token-${Date.now()}`,
-      demo: true,
-    }, { status: 201 });
+    return NextResponse.json(
+      { success: false, message: 'El servicio de autenticación no está configurado' },
+      { status: 503 }
+    );
 
   } catch (err: any) {
     console.error('[Register Route] Error:', err);

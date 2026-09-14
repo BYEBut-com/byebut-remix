@@ -14,8 +14,8 @@ const segments = [
     borderColor: 'border-[#1A5F1A]/20',
     textColor: 'text-[#1A5F1A]',
     hoverBg: 'hover:bg-[#1A5F1A]/5',
-    stats: '14 días gratis',
-    cta: 'Prueba de 14 días'
+    stats: '7 días gratis',
+    cta: 'Prueba de 7 días'
   },
   {
     name: 'Escuelas',

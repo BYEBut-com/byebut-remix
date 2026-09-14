@@ -487,7 +487,7 @@ export function ByeButAgentConsole() {
           const spanishVoices = voices.filter(v => v.lang.startsWith('es'));
           
           // Priorizar voces premium (Google, Microsoft, Amazon)
-          const premiumVoice = spanishVoices.find(v => 
+          const premiumVoice = (selectedVoice ? spanishVoices.find(v => v.name === selectedVoice) : undefined) || spanishVoices.find(v =>
             v.name.includes('Google') || 
             v.name.includes('Microsoft') ||
             v.name.includes('Amazon') ||
@@ -530,7 +530,7 @@ export function ByeButAgentConsole() {
         setIsLoading(false);
       }
     },
-    [isLoading, isTtsEnabled, userTier, currentMode]
+    [isLoading, isTtsEnabled, selectedVoice, userTier, currentMode]
   );
 
   // Send action from chip (parámetros explícitos)
@@ -602,7 +602,9 @@ export function ByeButAgentConsole() {
           window.speechSynthesis.cancel();
           const plain = agentMsg.content.replace(/[#*`]/g, '').slice(0, 450);
           const utterance = new SpeechSynthesisUtterance(plain);
-          utterance.lang = 'es-AR';
+          const selected = window.speechSynthesis.getVoices().find((voice) => voice.name === selectedVoice);
+          if (selected) utterance.voice = selected;
+          utterance.lang = selected?.lang || 'es-AR';
           utterance.rate = speechRate;
           utterance.onstart = () => setIsSpeaking(true);
           utterance.onend = () => setIsSpeaking(false);
@@ -624,7 +626,7 @@ export function ByeButAgentConsole() {
         setIsLoading(false);
       }
     },
-    [isLoading, isTtsEnabled, userTier]
+    [isLoading, isTtsEnabled, selectedVoice, userTier]
   );
 
   // Voice input
@@ -1294,6 +1296,26 @@ export function ByeButAgentConsole() {
             {darkMode ? '☀️' : '🌙'}
           </button>
           {/* Tier selector */}
+          <select
+            id="agent-mode-select"
+            value={currentMode}
+            onChange={(e) => setCurrentMode(e.target.value)}
+            title="Modo operativo del agente"
+            className="text-[10px] px-2 py-1 rounded-lg font-mono cursor-pointer"
+            style={{ background: '#161B22', border: '1px solid #30363D', color: '#8B5CF6' }}
+          >
+            <option value="chat">Chat</option>
+            <option value="operator">Operador</option>
+            <option value="code">Codigo</option>
+            <option value="silence_data">Silencio datos</option>
+            <option value="analytical">Analitico</option>
+            <option value="environmental">Ambiental</option>
+            <option value="financial">Financiero</option>
+            <option value="operational">Operativo</option>
+            <option value="conversational">Conversacional</option>
+            <option value="agentic">Agentico</option>
+            <option value="validation">Validacion</option>
+          </select>
           <select
             id="agent-tier-select"
             value={userTier}

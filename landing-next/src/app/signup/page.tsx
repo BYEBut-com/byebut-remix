@@ -24,10 +24,28 @@ import {
 import { useAuthStore } from '@/contexts/auth-store';
 import Logo from '@/components/brand/brand/Logo';
 
+const COUNTRY_CODES = `AF AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW`.split(' ');
+
+const COUNTRY_NAMES = new Intl.DisplayNames(['es'], { type: 'region' });
+const PRIORITY_COUNTRIES = ['UY', 'AR', 'BR', 'CL', 'PY', 'BO', 'MX', 'US', 'ES'];
+
+function countryLabel(code: string) {
+  const name = COUNTRY_NAMES.of(code) || code;
+  const flag = String.fromCodePoint(...code.split('').map((letter) => 127397 + letter.charCodeAt(0)));
+  return `${flag} ${name}`;
+}
+
+const COUNTRY_OPTIONS = [
+  ...PRIORITY_COUNTRIES,
+  ...COUNTRY_CODES
+    .filter((code) => !PRIORITY_COUNTRIES.includes(code))
+    .sort((a, b) => (COUNTRY_NAMES.of(a) || a).localeCompare(COUNTRY_NAMES.of(b) || b, 'es')),
+];
+
 function SignupContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const plan = searchParams.get('plan') || 'trial-14';
+  const plan = searchParams.get('plan') || 'trial-7';
   const initialMode = searchParams.get('mode') === 'login' ? 'login' : 'register';
 
   const [authMode, setAuthMode] = useState<'register' | 'login' | 'forgot'>(initialMode);
@@ -114,11 +132,11 @@ function SignupContent() {
   };
 
   const planInfo: Record<string, { name: string; price: string; badge: string }> = {
-    'trial-14': { name: 'Prueba Premium 14 días', price: 'Gratis', badge: 'Recomendado' },
+    'trial-7': { name: 'Prueba Premium 7 días', price: 'Gratis', badge: 'Recomendado' },
     'family-premium': { name: 'Plan Familiar Premium', price: '$5.99/mes', badge: 'Popular' },
   };
 
-  const selectedPlan = planInfo[plan] || planInfo['trial-14'];
+  const selectedPlan = planInfo[plan] || planInfo['trial-7'];
 
   const userTypeCards = [
     { type: 'family', label: 'Familia', icon: Users, desc: 'Hogar & Convivencia digital' },
@@ -362,15 +380,9 @@ function SignupContent() {
                     className="w-full pl-10 pr-4 py-2.5 bg-[#0D1117] border border-slate-800 focus:border-[#10B981] focus:ring-2 focus:ring-[#10B981]/20 rounded-xl text-sm text-white outline-none transition-all appearance-none cursor-pointer"
                     disabled={actionLoading}
                   >
-                    <option value="AR">🇦🇷 Argentina</option>
-                    <option value="MX">🇲🇽 México</option>
-                    <option value="CO">🇨🇴 Colombia</option>
-                    <option value="CL">🇨🇱 Chile</option>
-                    <option value="PE">🇵🇪 Perú</option>
-                    <option value="ES">🇪🇸 España</option>
-                    <option value="BR">🇧🇷 Brasil</option>
-                    <option value="US">🇺🇸 Estados Unidos</option>
-                    <option value="OTHER">🌍 Otro país</option>
+                    {COUNTRY_OPTIONS.map((code) => (
+                      <option key={code} value={code}>{countryLabel(code)}</option>
+                    ))}
                   </select>
                 </div>
               </div>

@@ -5,10 +5,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useDeviceManager } from './DeviceManager';
-import * as apiLib from '../../lib/api';
+import * as apiLib from '../../../lib/api';
 
 // Mock the API
-vi.mock('../../lib/api', () => ({
+vi.mock('../../../lib/api', () => ({
   devicesApi: {
     list: vi.fn(),
     pause: vi.fn(),

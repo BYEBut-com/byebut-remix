@@ -32,7 +32,7 @@ export interface GamificationPreview {
  * - Contadores de impacto (CO₂, familias, horas, brotes)
  * - Vista previa de gamificación (XP, levels, streaks)
  * 
- * Fallback: Si HTTP falla, usa simulación local
+ * Si HTTP falla, conserva el estado vacío para no presentar métricas ficticias.
  */
 export function useLandingMetrics() {
   const [metrics, setMetrics] = useState<LandingMetrics | null>(null);
@@ -40,13 +40,20 @@ export function useLandingMetrics() {
   const [isRealTime, setIsRealTime] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
-  const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
-  const API_URL = `${RUST_SIDECAR_URL}/api/landing`;
+  const configuredSidecarUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL;
+  const API_URL = configuredSidecarUrl ? `${configuredSidecarUrl}/api/landing` : null;
 
   /**
    * Fetch metrics from Rust sidecar
    */
   const fetchMetrics = useCallback(async () => {
+    if (!API_URL) {
+      setMetrics(null);
+      setIsRealTime(false);
+      setConnectionError('Métricas no disponibles');
+      return;
+    }
+
     try {
       const response = await axios.get(`${API_URL}/metrics`, {
         timeout: 3000,
@@ -55,17 +62,10 @@ export function useLandingMetrics() {
       setIsRealTime(true);
       setConnectionError(null);
     } catch (error) {
-      console.error('[useLandingMetrics] Failed to fetch metrics:', error);
-      // Fallback to estimated data
-      const now = Date.now();
-      setMetrics({
-        co2_kg: 18420 + (now % 1000) / 100,
-        families: 2418,
-        hours_off: 341200 + Math.floor((now % 10000) / 10),
-        brotes: 89600 + Math.floor((now % 5000) / 5),
-        timestamp: new Date().toISOString(),
-      });
-      setConnectionError('Usando datos estimados (servidor no disponible)');
+      console.warn('[useLandingMetrics] Sidecar unavailable; metrics unavailable');
+      setMetrics(null);
+      setIsRealTime(false);
+      setConnectionError('Métricas no disponibles');
     }
   }, [API_URL]);
 
@@ -73,6 +73,11 @@ export function useLandingMetrics() {
    * Fetch gamification preview from Rust sidecar
    */
   const fetchGamification = useCallback(async () => {
+    if (!API_URL) {
+      setGamification(null);
+      return;
+    }
+
     try {
       const response = await axios.post(`${API_URL}/gamification`, {
         family_size: 4,
@@ -82,15 +87,8 @@ export function useLandingMetrics() {
       });
       setGamification(response.data);
     } catch (error) {
-      console.error('[useLandingMetrics] Failed to fetch gamification:', error);
-      // Fallback to estimated data
-      setGamification({
-        current_xp: 1250,
-        current_level: 3,
-        streak_days: 7,
-        habits_completed_today: 3,
-        potential_co2_savings: 0.34,
-      });
+      console.warn('[useLandingMetrics] Sidecar unavailable; gamification unavailable');
+      setGamification(null);
     }
   }, [API_URL]);
 

@@ -118,13 +118,6 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
         setChildDevicesScreenTime(screenTimeData);
       }
 
-      // Generate sample activity logs (in real app, these would come from backend)
-      setActivityLogs([
-        { id: 1, text: 'Dispositivo Tablet conectado', time: 'hace 5m', type: 'success' },
-        { id: 2, text: 'Límite de tiempo de Instagram alcanzado', time: 'hace 15m', type: 'alert' },
-        { id: 3, text: 'Horario de descanso activado', time: 'hace 1h', type: 'info' },
-      ]);
-
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error de conexión');
     } finally {

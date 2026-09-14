@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       externalReference,
     });
 
-    const backendResponse = await fetch(`${BACKEND_URL}/api/payments/family-subscription`, {
+    const backendResponse = await fetch(`${BACKEND_URL}/api/v1/payments/family-subscription`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -111,8 +111,8 @@ export async function POST(request: NextRequest) {
     const data = await backendResponse.json();
 
     // 4. Extract checkout URL and preference ID
-    // Backend returns: { success: true, plan: { init_point, id, ... }, pricing: { ... } }
-    if (!data.plan?.init_point) {
+    // Backend returns camelCase fields: { plan: { initPoint, id, ... } }.
+    if (!data.plan?.initPoint) {
       console.error('[Checkout] Invalid backend response:', data);
       return NextResponse.json(
         { error: 'Invalid response from payment service' },
@@ -125,12 +125,12 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       preferenceId: data.plan.id,
       externalReference,
-      checkoutUrl: data.plan.init_point,
+      checkoutUrl: data.plan.initPoint,
     });
 
     // 6. Return checkout URL and preference ID to frontend
     return NextResponse.json({
-      checkout_url: data.plan.init_point,
+      checkout_url: data.plan.initPoint,
       preference_id: data.plan.id,
       external_reference: externalReference,
     });

@@ -22,7 +22,7 @@ export default function RefundPolicyPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Período de Prueba</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              Ofrecemos un período de prueba gratuito de 14 días para todos nuestros planes pagos. Durante este período, puedes cancelar en cualquier momento sin cargo.
+              Ofrecemos un período de prueba gratuito de 7 días para todos nuestros planes pagos. Durante este período, puedes cancelar en cualquier momento sin cargo.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">Reembolsos dentro de los primeros 30 días</h2>
@@ -35,7 +35,7 @@ export default function RefundPolicyPage() {
               Para solicitar un reembolso dentro de los primeros 30 días:
             </p>
             <ul className="list-disc pl-6 text-slate-600 space-y-2 mb-6">
-              <li>El período de prueba de 14 días debe haber expirado</li>
+              <li>El período de prueba de 7 días debe haber expirado</li>
               <li>No debes haber utilizado la aplicación extensivamente más allá del uso razonable de prueba</li>
               <li>La solicitud debe hacerse dentro de los 30 días posteriores a la compra</li>
               <li>No debe haber violaciones de nuestros términos de servicio</li>

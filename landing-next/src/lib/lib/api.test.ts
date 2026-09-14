@@ -11,10 +11,10 @@ import {
   organizationsApi,
   type ApiResponse,
   apiCache,
-} from './api';
-import * as supabaseLib from './supabase';
+} from '../api';
+import * as supabaseLib from '../supabase';
 
-vi.mock('./supabase', () => ({
+vi.mock('../supabase', () => ({
   supabase: {
     auth: {
       getSession: vi.fn(),

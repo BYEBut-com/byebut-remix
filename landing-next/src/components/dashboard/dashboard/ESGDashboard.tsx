@@ -18,12 +18,13 @@ import {
   RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, 
   ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Area, AreaChart 
 } from 'recharts';
+import { getBackendBaseUrl } from '@/lib/backendUrl';
 
 interface ESGScores {
-  e_score: number; // Environmental
-  s_score: number; // Social
-  g_score: number; // Governance
-  overall_score: number;
+  e_score: number | null; // Environmental
+  s_score: number | null; // Social
+  g_score: number | null; // Governance
+  overall_score: number | null;
 }
 
 interface ESGReport {
@@ -53,6 +54,7 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
   const [historicalReports, setHistoricalReports] = useState<ESGReport[]>([]);
   const [carbonCredits, setCarbonCredits] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'overview' | 'environmental' | 'social' | 'governance' | 'reports'>('overview');
   const [timeRange, setTimeRange] = useState<'monthly' | 'quarterly' | 'annual'>('quarterly');
 
@@ -63,9 +65,10 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
   const fetchESGData = async () => {
     try {
       setLoading(true);
+      setError(null);
       
       // Fetch ESG data from backend
-      const response = await fetch(`/api/enterprise-metrics/${organizationId}/esg`, {
+      const response = await fetch(`${getBackendBaseUrl()}/api/v1/enterprise-metrics/${organizationId}/esg`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
@@ -76,45 +79,23 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
       const data = await response.json();
       
       setCurrentScores({
-        e_score: data.eScore || 75,
-        s_score: data.sScore || 80,
-        g_score: data.gScore || 70,
-        overall_score: data.overallScore || 75
+        e_score: data.eScore,
+        s_score: data.sScore,
+        g_score: data.gScore,
+        overall_score: data.overallScore
       });
       
       setCarbonCredits(data.carbonCredits || 0);
       setHistoricalReports(data.historicalData || []);
     } catch (error) {
       console.error('Error fetching ESG data:', error);
-      // Set mock data for demo
-      setMockData();
+      setError('No se pudieron cargar los datos ESG desde el backend.');
+      setHistoricalReports([]);
+      setCurrentScores({ e_score: 0, s_score: 0, g_score: 0, overall_score: 0 });
+      setCarbonCredits(0);
     } finally {
       setLoading(false);
     }
-  };
-
-  const setMockData = () => {
-    const mockReports: ESGReport[] = Array.from({ length: 12 }, (_, i) => ({
-      id: `report-${i}`,
-      report_date: new Date(Date.now() - (11 - i) * 30 * 24 * 60 * 60 * 1000).toISOString(),
-      report_type: 'monthly',
-      e_score: 70 + Math.random() * 20,
-      s_score: 75 + Math.random() * 15,
-      g_score: 65 + Math.random() * 25,
-      overall_score: 70 + Math.random() * 20,
-      co2_avoided_tons: Math.random() * 5,
-      data: {},
-      status: i === 11 ? 'published' : 'archived'
-    }));
-    
-    setHistoricalReports(mockReports);
-    setCurrentScores({
-      e_score: 78,
-      s_score: 82,
-      g_score: 74,
-      overall_score: 78
-    });
-    setCarbonCredits(150);
   };
 
   const getCertificationLevel = (score: number): { level: string; color: string; icon: string } => {
@@ -124,8 +105,6 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
     if (score >= 60) return { level: 'Bronze', color: 'from-orange-500 to-orange-700', icon: '🥉' };
     return { level: 'Developing', color: 'from-blue-400 to-blue-600', icon: '📈' };
   };
-
-  const certification = getCertificationLevel(currentScores.overall_score);
 
   if (loading) {
     return (
@@ -137,6 +116,26 @@ export default function ESGDashboard({ organizationId }: ESGDashboardProps) {
       </div>
     );
   }
+
+  if (error) {
+    return (
+      <div className="bg-white rounded-2xl border border-red-200 p-6">
+        <h3 className="text-lg font-semibold text-red-700">Datos ESG no disponibles</h3>
+        <p className="mt-2 text-sm text-gray-600">{error}</p>
+      </div>
+    );
+  }
+
+  if (currentScores.overall_score === null || historicalReports.length === 0) {
+    return (
+      <div className="bg-white rounded-2xl border border-gray-200 p-6">
+        <h3 className="text-lg font-semibold text-gray-700">Sin datos ESG</h3>
+        <p className="mt-2 text-sm text-gray-500">Todavía no hay reportes ESG para esta organización.</p>
+      </div>
+    );
+  }
+
+  const certification = getCertificationLevel(currentScores.overall_score);
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">

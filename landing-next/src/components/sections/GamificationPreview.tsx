@@ -108,7 +108,7 @@ export function GamificationPreview() {
               {/* XP Breakdown */}
               <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/10">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-white mb-1">{gamification?.current_xp || 1250}</div>
+                  <div className="text-2xl font-bold text-white mb-1">{gamification ? gamification.current_xp : '—'}</div>
                   <div className="text-xs text-white/40">XP base</div>
                 </div>
                 <div className="text-center">
@@ -134,14 +134,14 @@ export function GamificationPreview() {
                   <div>
                     <div className="text-sm text-white/40">Streak actual</div>
                     <div className="text-2xl font-bold text-white">
-                      {(gamification?.streak_days || 7) + simulatedStreak} días
+                      {gamification ? gamification.streak_days + simulatedStreak : '—'} días
                     </div>
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="text-sm text-white/40">Hábitos hoy</div>
                   <div className="text-2xl font-bold text-[#10B981]">
-                    {(gamification?.habits_completed_today || 3) + Math.floor(simulatedXP / 50)}
+                    {gamification ? gamification.habits_completed_today + Math.floor(simulatedXP / 50) : '—'}
                   </div>
                 </div>
               </div>
@@ -197,7 +197,7 @@ export function GamificationPreview() {
               <div className="text-center mb-8">
                 <div className="text-sm text-white/40 mb-2">Tu impacto potencial mensual</div>
                 <div className="text-5xl font-bold text-[#10B981] mb-2">
-                  {gamification?.potential_co2_savings?.toFixed(2) || '0.34'} kg
+                  {gamification ? `${gamification.potential_co2_savings.toFixed(2)} kg` : '—'}
                 </div>
                 <div className="text-sm text-white/60">de CO₂ evitado</div>
               </div>
@@ -207,14 +207,14 @@ export function GamificationPreview() {
                 <div className="bg-white/[0.02] rounded-lg p-6 border border-white/10 text-center">
                   <Leaf className="w-8 h-8 text-[#10B981] mx-auto mb-3" />
                   <div className="text-2xl font-bold text-white mb-1">
-                    {((gamification?.potential_co2_savings || 0.34) / 21).toFixed(1)}
+                    {gamification ? (gamification.potential_co2_savings / 21).toFixed(1) : '—'}
                   </div>
                   <div className="text-xs text-white/40">árboles equivalentes</div>
                 </div>
                 <div className="bg-white/[0.02] rounded-lg p-6 border border-white/10 text-center">
                   <TrendingUp className="w-8 h-8 text-[#C9A227] mx-auto mb-3" />
                   <div className="text-2xl font-bold text-white mb-1">
-                    {((gamification?.potential_co2_savings || 0.34) / 0.12).toFixed(0)}
+                    {gamification ? (gamification.potential_co2_savings / 0.12).toFixed(0) : '—'}
                   </div>
                   <div className="text-xs text-white/40">km en auto equivalentes</div>
                 </div>

@@ -39,12 +39,12 @@ const pricing = {
           'Horarios personalizados',
           'Reportes de uso',
           'Pausa y reanudación remota',
-          'Prueba de 14 días',
+          'Prueba de 7 días',
           'Soporte por email',
         ],
-        cta: 'Probar 14 días gratis',
+        cta: 'Probar 7 días gratis',
         highlighted: true,
-        planId: 'trial-14',
+        planId: 'trial-7',
       },
     ],
   },
@@ -286,7 +286,7 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
                     </span>
                     <span className="flex items-center gap-1">
                       <Check className="w-3 h-3 text-[#10B981]" />
-                      14 días gratis
+                      7 días gratis
                     </span>
                   </div>
                   {plan.planId !== 'free' && (

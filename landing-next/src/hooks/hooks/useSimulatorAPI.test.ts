@@ -6,10 +6,10 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useSimulatorApi } from './useSimulatorAPI';
-import * as apiLib from '../lib/api';
+import * as apiLib from '../../lib/api';
 
 // Mock API
-vi.mock('../lib/api', () => ({
+vi.mock('../../lib/api', () => ({
   simulatorApi: {
     initialize: vi.fn(),
     getState: vi.fn(),

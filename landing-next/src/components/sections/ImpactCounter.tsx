@@ -3,23 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 
-// Baseline de estimaciones (usado solo si WebSocket falla)
-// Estos son datos estimados basados en proyecciones, no datos en tiempo real
-const BASE = {
-  co2Kg: 18_420,      // kg CO₂ evitado total este mes (estimado)
-  families: 2_418,    // familias activas (estimado)
-  hoursOff: 341_200,  // horas desconectadas acumuladas (estimado)
-  brotes: 89_600,     // Brotes generados por menores (estimado)
-};
-
-// Tasas de crecimiento por segundo (estimaciones para proyección)
-const RATE_PER_SECOND = {
-  co2Kg: 0.004,     // ~345 g/min — 4 familias activas en paralelo (estimado)
-  families: 0,       // no cambia en tiempo real
-  hoursOff: 0.011,  // ~40 horas/min (estimado)
-  brotes: 0.09,     // ~5 Brotes/min (estimado)
-};
-
 function useCounter(base: number, ratePerSecond: number, decimals = 0) {
   const [value, setValue] = useState(base);
   const startTime = useRef(Date.now());
@@ -85,14 +68,10 @@ function Counter({
 export function ImpactCounter() {
   const { metrics, isRealTime, connectionError } = useLandingMetrics();
 
-  // Usar datos reales del WebSocket si están disponibles, sino fallback
-  const co2Kg = metrics?.co2_kg ?? BASE.co2Kg;
-  const families = metrics?.families ?? BASE.families;
-  const hoursOff = metrics?.hours_off ?? BASE.hoursOff;
-  const brotes = metrics?.brotes ?? BASE.brotes;
+  const hasMetrics = metrics !== null;
 
   // Calcular progreso hacia meta mensual (20.000 kg CO₂)
-  const progressPercentage = Math.min((co2Kg / 20000) * 100, 100);
+  const progressPercentage = hasMetrics ? Math.min((metrics.co2_kg / 20000) * 100, 100) : 0;
 
   return (
     <section id="impacto" className="bg-[#0D1117] border-t border-white/5 border-b border-white/5">
@@ -101,7 +80,7 @@ export function ImpactCounter() {
         {/* Eyebrow con indicador de estado de datos */}
         <div className="flex flex-col items-center gap-2 mb-8">
           <p className="text-xs text-white/30 uppercase tracking-widest font-medium">
-            {isRealTime ? 'Impacto en tiempo real' : 'Impacto estimado'}
+            {isRealTime ? 'Impacto en tiempo real' : 'Impacto conectado'}
           </p>
           {isRealTime && (
             <div className="flex items-center gap-1.5">
@@ -113,9 +92,9 @@ export function ImpactCounter() {
           )}
           {!isRealTime && (
             <div className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 bg-[#C9A227] rounded-full" />
+                <span className="w-1.5 h-1.5 bg-[#C9A227] rounded-full" />
               <span className="text-[10px] text-[#C9A227] font-medium">
-                Datos estimados — servidor no disponible
+                Datos no disponibles — servidor no conectado
               </span>
             </div>
           )}
@@ -126,37 +105,18 @@ export function ImpactCounter() {
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-6">
-          <Counter
-            base={co2Kg}
-            rate={isRealTime ? 0 : RATE_PER_SECOND.co2Kg}
-            label={isRealTime ? "kg de CO₂ evitados este mes" : "kg de CO₂ estimados este mes"}
-            unit="kg"
-            color="text-[#10B981]"
-            decimals={1}
-          />
-          <Counter
-            base={families}
-            rate={0}
-            label={isRealTime ? "familias conectadas" : "familias estimadas"}
-            unit=""
-            color="text-white"
-          />
-          <Counter
-            base={hoursOff}
-            rate={isRealTime ? 0 : RATE_PER_SECOND.hoursOff}
-            label={isRealTime ? "horas desconectadas" : "horas estimadas"}
-            unit="h"
-            color="text-[#C9A227]"
-          />
-          <Counter
-            base={brotes}
-            rate={isRealTime ? 0 : RATE_PER_SECOND.brotes}
-            label={isRealTime ? "Brotes generados por menores" : "Brotes estimados"}
-            unit=""
-            color="text-[#10B981]"
-          />
-        </div>
+        {hasMetrics ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-8 sm:gap-6">
+            <Counter base={metrics.co2_kg} rate={0} label="kg de CO₂ evitados este mes" unit="kg" color="text-[#10B981]" decimals={1} />
+            <Counter base={metrics.families} rate={0} label="familias conectadas" unit="" color="text-white" />
+            <Counter base={metrics.hours_off} rate={0} label="horas desconectadas" unit="h" color="text-[#C9A227]" />
+            <Counter base={metrics.brotes} rate={0} label="Brotes generados" unit="" color="text-[#10B981]" />
+          </div>
+        ) : (
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-6 py-8 text-center text-sm text-white/60">
+            Conecta el servidor de métricas para ver el impacto real de la comunidad.
+          </div>
+        )}
 
         {/* Barra de progreso hacia meta mensual */}
         <div className="mt-10 max-w-xl mx-auto">

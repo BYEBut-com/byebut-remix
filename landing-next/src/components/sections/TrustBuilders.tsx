@@ -61,7 +61,7 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
         {
           icon: <CheckCircle className="w-6 h-6" />,
           label: 'Garantía de Efectividad',
-          description: 'Piloto gratis 30 días. Si no funciona, cancelación sin cargo',
+          description: 'Prueba gratis 7 días. Si no funciona, cancelación sin cargo',
         },
       ],
     },

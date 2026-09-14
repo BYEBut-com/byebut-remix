@@ -41,7 +41,7 @@ const testimonials = {
     {
       name: "Jorge, 42 años",
       role: "Padre de 3 niños",
-      content: "El trial de 30 días me salvó. Empecé sin creerlo, y hoy ya no uso otra app. Mis niños duermen mejor y yo también.",
+      content: "El trial de 7 días me salvó. Empecé sin creerlo, y hoy ya no uso otra app. Mis niños duermen mejor y yo también.",
       rating: 5,
     },
     {

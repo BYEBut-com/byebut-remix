@@ -6,10 +6,10 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useOrganization } from './useOrganization';
-import * as apiLib from '../lib/api';
+import * as apiLib from '../../lib/api';
 
 // Mock API
-vi.mock('../lib/api', () => ({
+vi.mock('../../lib/api', () => ({
   organizationsApi: {
     list: vi.fn(),
     get: vi.fn(),

@@ -6,10 +6,10 @@
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useAuth } from './useAuth';
-import * as supabaseLib from '../lib/supabase';
+import * as supabaseLib from '../../lib/supabase';
 
 // Mock Supabase
-vi.mock('../lib/supabase', () => ({
+vi.mock('../../lib/supabase', () => ({
   supabase: {
     auth: {
       onAuthStateChange: vi.fn(),

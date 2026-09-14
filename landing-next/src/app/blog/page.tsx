@@ -18,11 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function BlogPage() {
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 font-sans">
+    <main className="public-page min-h-screen text-slate-900 font-sans">
       <Header />
 
       {/* Main hero section */}
-      <div className="pt-32 pb-20">
+      <div className="public-section pt-32 pb-20">
         <div className="max-w-7xl mx-auto px-5">
           <div className="text-center max-w-3xl mx-auto mb-16 space-y-6">
             <h1 className="text-4xl md:text-6xl font-bold text-slate-900 leading-none tracking-tight">

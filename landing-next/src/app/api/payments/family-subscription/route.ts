@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const accessToken = request.headers.get('authorization')?.replace('Bearer ', '');
 
-    const response = await fetch(`${BACKEND_URL}/api/payments/family-subscription`, {
+    const response = await fetch(`${BACKEND_URL}/api/v1/payments/family-subscription`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

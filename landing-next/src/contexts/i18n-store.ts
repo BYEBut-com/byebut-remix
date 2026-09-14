@@ -48,7 +48,7 @@ const translations = {
       ctaDemo: 'Descargar Gratis',
     },
     landing: {
-      launchBadge: '✨ Edición Lanzamiento: 14 Días Gratis Sin Tarjeta de Crédito',
+      launchBadge: '✨ Edición Lanzamiento: 7 Días Gratis Sin Tarjeta de Crédito',
       forFamilies: 'Para Familias',
       forCompanies: 'Para Empresas',
       familyHeroTitle: 'Transforma el tiempo de pantalla en conexión real',
@@ -120,7 +120,7 @@ const translations = {
       ctaDemo: 'Download Free',
     },
     landing: {
-      launchBadge: '✨ Launch Edition: 14 Days Free Without Credit Card',
+      launchBadge: '✨ Launch Edition: 7 Days Free Without Credit Card',
       forFamilies: 'For Families',
       forCompanies: 'For Companies',
       familyHeroTitle: 'Transform screen time into real connection',

@@ -20,6 +20,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState<'login' | 'register'>('register');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -45,6 +46,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
   useEffect(() => {
     const handleScroll = () => {
       setShowBackToTop(window.scrollY > 500);
+      setIsScrolled(window.scrollY > 12);
     };
 
     window.addEventListener("scroll", handleScroll);
@@ -74,7 +76,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
   const [openNav, setOpenNav] = useState<string | null>(null);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white/95 backdrop-blur-xl transition-all duration-300">
+    <header className={`sticky top-0 z-50 border-b transition-all duration-300 ${isScrolled ? 'border-[#D9E5DE] bg-white/90 shadow-[0_12px_34px_rgba(16,37,31,0.08)]' : 'border-[#E5E7EB]/80 bg-white/80'} backdrop-blur-xl`}>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
         {/* Logo */}
         <Link
@@ -94,7 +96,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
                 onClick={() => setOpenNav(openNav === group.label ? null : group.label)}
                 onMouseEnter={() => setOpenNav(group.label)}
                 aria-expanded={openNav === group.label}
-                className="inline-flex items-center gap-1 rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#0D1117] focus-visible:ring-2 focus-visible:ring-[#1A5F1A] focus-visible:ring-offset-2"
+                className="premium-control inline-flex items-center gap-1 rounded-lg border-0 bg-transparent px-3 py-2 text-sm font-medium text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#0D1117]"
               >
                 {group.label}
                 <ChevronDown className={`h-3.5 w-3.5 transition-transform ${openNav === group.label ? 'rotate-180' : ''}`} />
@@ -102,7 +104,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
               {openNav === group.label && (
                 <div onMouseLeave={() => setOpenNav(null)} className="absolute left-1/2 top-full z-50 mt-2 w-[330px] -translate-x-1/2 rounded-2xl border border-[#E5E7EB] bg-white p-2 shadow-2xl">
                   {group.items.map(({ label, href, icon: Icon, description }) => (
-                    <Link key={href} href={href} onClick={() => setOpenNav(null)} className="flex gap-3 rounded-xl p-3 no-underline transition-colors hover:bg-[#F3F4F6]">
+                    <Link key={href} href={href} onClick={() => setOpenNav(null)} className="premium-link flex gap-3 rounded-xl p-3 no-underline transition-colors hover:bg-[#F3F4F6]">
                       {Icon && <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#1A5F1A]" />}
                       <span><span className="block text-sm font-semibold text-[#0D1117]">{label}</span><span className="mt-0.5 block text-xs leading-relaxed text-[#6B7280]">{description}</span></span>
                     </Link>
@@ -111,7 +113,7 @@ export function Header({ segment = 'families' }: HeaderProps) {
               )}
             </div>
           ))}
-          <Link href="/blog" className="rounded-lg px-3 py-2 text-sm font-medium text-[#4B5563] no-underline transition-colors hover:bg-[#F3F4F6] hover:text-[#0D1117]">Blog</Link>
+          <Link href="/blog" className="premium-link rounded-lg px-3 py-2 text-sm font-medium text-[#4B5563] no-underline transition-colors hover:bg-[#F3F4F6] hover:text-[#0D1117]">Blog</Link>
         </nav>
 
         <div className="hidden items-center gap-2 lg:flex">
@@ -234,10 +236,10 @@ export function Header({ segment = 'families' }: HeaderProps) {
                 size="sm"
                 variant="glow"
                 style={{ backgroundColor: colors.button }}
-                className="text-white hover:opacity-90"
+                className="premium-control text-white hover:opacity-90"
                 onClick={() => handleAuthClick('register')}
               >
-                Probar 14 días gratis
+                Probar 7 días gratis
               </Button>
             </>
           )}
@@ -266,13 +268,13 @@ export function Header({ segment = 'families' }: HeaderProps) {
               ))}
             </div>
           ))}
-          <Link href="/blog" onClick={() => setIsOpen(false)} className="rounded-lg px-3 py-3 text-sm font-semibold text-[#0D1117] no-underline hover:bg-[#F3F4F6]">Blog</Link>
+          <Link href="/blog" onClick={() => setIsOpen(false)} className="premium-link rounded-lg px-3 py-3 text-sm font-semibold text-[#0D1117] no-underline hover:bg-[#F3F4F6]">Blog</Link>
           <div className="mt-4 grid gap-2 border-t border-[#E5E7EB] pt-4 sm:grid-cols-2">
             <Button size="default" variant="outline" className="w-full" onClick={() => handleAuthClick('login')}>
               Iniciar sesión
             </Button>
             <Button size="default" variant="glow" className="w-full text-white" style={{ backgroundColor: colors.button }} onClick={() => handleAuthClick('register')}>
-              Probar 14 días gratis
+              Probar 7 días gratis
             </Button>
           </div>
           </div>

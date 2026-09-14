@@ -203,7 +203,7 @@ export default function AuthModal({ isOpen, onClose, defaultMode = 'login' }: Au
             {authMode === 'login' 
               ? 'Accede a tu panel central de bienestar digital' 
               : authMode === 'register' 
-                ? 'Prueba de 30 días sin costo ni compromiso' 
+                ? 'Prueba de 7 días sin costo ni compromiso' 
                 : 'Ingresa tu correo para recibir las instrucciones'}
           </p>
         </div>

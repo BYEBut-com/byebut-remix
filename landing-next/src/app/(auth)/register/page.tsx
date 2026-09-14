@@ -8,6 +8,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import GoogleOAuthButton from '@/components/auth/google-oauth-button';
 import {
   Card,
   CardContent,
@@ -66,6 +67,17 @@ export default function RegisterPage() {
       </CardHeader>
 
       <CardContent>
+        <div className="space-y-3">
+          <GoogleOAuthButton mode="register" />
+          <div className="relative py-1">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-slate-200 dark:border-slate-700" />
+            </div>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-card px-2 text-muted-foreground">o continúa con email</span>
+            </div>
+          </div>
+        </div>
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>

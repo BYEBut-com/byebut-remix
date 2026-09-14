@@ -32,7 +32,7 @@ export const translations = {
       ctaDemo: 'Descargar Gratis',
     },
     landing: {
-      launchBadge: '✨ Edición Lanzamiento: 14 Días Gratis Sin Tarjeta de Crédito',
+      launchBadge: '✨ Edición Lanzamiento: 7 Días Gratis Sin Tarjeta de Crédito',
       forFamilies: 'Para Familias',
       forCompanies: 'Para Empresas',
       familyHeroTitle: 'Transforma el tiempo de pantalla en conexión real',
@@ -272,7 +272,7 @@ export const translations = {
       faq5A: 'Los papás reciben alerta inmediatamente. Pero en 10 meses, solo 2% de familias tiene ese problema. Porque el pacto funcionó.',
       // Pricing
       pricingTitle: 'Elige el plan ideal para tu hogar',
-      pricingSubtitle: '14 días de prueba gratis. Sin compromisos.',
+      pricingSubtitle: '7 días de prueba gratis. Sin compromisos.',
       plan1Name: 'Gratuito',
       plan1Price: '$0',
       plan1Period: 'para siempre',
@@ -328,7 +328,7 @@ export const translations = {
       ctaDemo: 'Download Free',
     },
     landing: {
-      launchBadge: '✨ Launch Edition: 14 Days Free No Credit Card',
+      launchBadge: '✨ Launch Edition: 7 Days Free No Credit Card',
       forFamilies: 'For Families',
       forCompanies: 'For Companies',
       familyHeroTitle: 'Transform screen time into real connection',
@@ -549,7 +549,7 @@ export const translations = {
       faq5Q: 'What if my kid uninstalls it?',
       faq5A: 'Parents get an alert immediately. But in 10 months, only 2% of families has that issue. Because the pact worked.',
       pricingTitle: 'Choose the perfect plan for your home',
-      pricingSubtitle: '14 days free trial. No strings attached.',
+      pricingSubtitle: '7 days free trial. No strings attached.',
       plan1Name: 'Free',
       plan1Price: '$0',
       plan1Period: 'forever',

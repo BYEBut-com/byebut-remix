@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ByeButAgentConsole } from '@/components/agent/ByeButAgentConsole';
+import { AgentWorkspace } from '@/components/agent/AgentWorkspace';
 
 export const metadata: Metadata = {
   title: 'Agente ByeBut · Operator Console',
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 // Consola interna: el middleware exige sesión y habilitación explícita en producción.
 export default function AgentPage() {
   return (
-    <div className="min-h-screen" style={{ background: '#0D1117', padding: '16px' }}>
-      <ByeButAgentConsole />
+    <div className="min-h-screen bg-[#080b0f] p-4">
+      <AgentWorkspace />
     </div>
   );
 }
