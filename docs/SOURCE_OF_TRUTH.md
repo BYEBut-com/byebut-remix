@@ -9,13 +9,13 @@
 ## 🏗️ Arquitectura
 
 ### Frontend
-- **Next.js 14** (`landing-next/`)
+- **Next.js App Router** (`landing-next/`)
 - Puerto: `3000` (dev)
 - Rutas API: `/api/*` (Next API routes + proxy a Express)
 
 ### Backend Principal
 - **Express** (`server/`)
-- Puerto: `4000` (dev)
+- Puerto: `3002` (dev; configurable with `PORT`)
 - Responsable de: auth, devices CRUD, payments (Mercado Pago), storage mode
 
 ### Sidecar de Telemetría
@@ -43,13 +43,13 @@
 CREATE TABLE devices_unified (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   device_id TEXT UNIQUE NOT NULL,
-  device_type TEXT NOT NULL CHECK (device_type IN ('laptop', 'tv', 'tablet', 'phone')),
+  device_type TEXT NOT NULL CHECK (device_type IN ('laptop', 'tv', 'tablet', 'phone', 'other')),
   owner_id UUID NOT NULL REFERENCES auth.users(id),
   child_profile_id UUID REFERENCES profiles(id),
   device_name TEXT,
-  storage_mode TEXT DEFAULT 'local' CHECK (storage_mode IN ('local', 'cloud', 'hybrid')),
+  storage_mode TEXT DEFAULT 'cloud' CHECK (storage_mode IN ('local', 'cloud', 'hybrid')),
   last_heartbeat TIMESTAMPTZ,
-  status TEXT DEFAULT 'offline' CHECK (status IN ('online', 'offline', 'locked')),
+  status TEXT DEFAULT 'offline' CHECK (status IN ('online', 'offline', 'locked', 'suspended')),
   metadata JSONB DEFAULT '{}',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
@@ -84,7 +84,7 @@ CREATE POLICY "Users insert only their devices"
 
 ### Dispositivo (agente Python/Rust)
 - JWT firmado con `DEVICE_JWT_SECRET`
-- Payload: `{ device_id, owner_id, child_profile_id? }`
+- Payload: `{ device_id, user_id, device_uuid }`
 - Validado en Express y Rust WS
 
 **NO usar**: `user-123` hardcodeado, bypass en `handler.rs`
@@ -97,11 +97,12 @@ No son tres bases de datos separadas. Es una **preferencia del usuario**:
 |-----------|---------------|----------------|-----------------------------|
 | `local`   | Solo local    | Solo metadata  | Menores, privacidad máxima  |
 | `cloud`   | Sube todo     | Full sync      | Familias que aceptan cloud  |
-| `hybrid`  | Usuario elige | Sync selectivo | Default para instituciones  |
+| `hybrid`  | Usuario elige | Sync selectivo | Buffer local + sincronización periódica |
 
 **Implementación**:
 - Flag `storage_mode` en `devices_unified`
-- `syncEngine` en el agente decide qué sube
+- `StorageManager` en el agente decide qué sube
+- Default operativo: `cloud`
 - Para instituciones (Ceibal/gob): mismo código, `SUPABASE_URL` apunta a instancia self-host
 
 ## 📊 Telemetría y ESG
@@ -112,7 +113,7 @@ No son tres bases de datos separadas. Es una **preferencia del usuario**:
 - **NO usar**: números hardcodeados (500 kg, 78.5), `Math.random()`
 
 ### Almacenado en
-- `telemetry_events` (Supabase) si `storage_mode != 'local'`
+- `device_telemetry` (Supabase) si `storage_mode != 'local'`
 - `localDatabase` (SQLite en el dispositivo) si `storage_mode == 'local'`
 
 ## 🐳 Docker & Deploy
