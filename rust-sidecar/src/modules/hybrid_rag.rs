@@ -323,6 +323,7 @@ impl Default for CircuitBreaker {
 
 /// 👤 Perfil adaptativo por usuario
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 struct UserAdaptiveProfile {
     user_id: String,
     risk_threshold_adjustment: f32,
@@ -1030,6 +1031,7 @@ impl HybridRAG {
 
 /// 🎛️ Thresholds adaptativos
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 struct AdaptiveThresholds {
     critical: f32,
     high: f32,

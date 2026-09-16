@@ -27,13 +27,16 @@ fn test_disabled_curfew_always_inactive() {
 fn test_enabled_curfew_validation() {
     let engine = CurfewEngine::new();
     let config = create_test_config(true);
-    let result = engine.validate_curfew(&config, Utc::now()).unwrap();
-    
-    // For now, we expect inactive as placeholder
-    // This will change when we implement real timezone logic
+    let current_time = Utc::now()
+        .date_naive()
+        .and_hms_opt(23, 0, 0)
+        .expect("valid test time")
+        .and_utc();
+    let result = engine.validate_curfew(&config, current_time).unwrap();
+
     match result {
-        CurfewStatus::Inactive { .. } => (),
-        _ => panic!("Expected inactive status with placeholder implementation"),
+        CurfewStatus::Active { .. } => (),
+        _ => panic!("Expected active status during the configured curfew window"),
     }
 }
 

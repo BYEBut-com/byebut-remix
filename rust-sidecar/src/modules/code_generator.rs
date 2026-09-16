@@ -1197,6 +1197,7 @@ fn parse_llm_json_response(content: &str, expected_fields: &[&str]) -> Result<se
 /// Ultra-premium code generator with enterprise-grade features
 pub struct CodeGenerator {
     llm_client: Arc<AdvancedLLMClient>,
+    #[allow(dead_code)]
     cache: Arc<RwLock<HashMap<String, CachedResponse>>>,
     security_scanner: SecurityScanner,
     performance_analyzer: PerformanceAnalyzer,
@@ -1204,6 +1205,7 @@ pub struct CodeGenerator {
 }
 
 #[derive(Clone)]
+#[allow(dead_code)]
 struct CachedResponse {
     content: String,
     tokens_used: u32,

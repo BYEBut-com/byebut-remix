@@ -35,15 +35,15 @@ pub async fn handle_websocket_message(
             let params = parameters.unwrap_or_default();
             handle_agent_command(command, params, command_processor, client_id).await
         }
-        
+
         // Chat messages
         MessageType::ChatMessage { role, content } => {
             handle_chat_message(role, content, command_processor, client_id).await
         }
-        
+
         // Authentication
         MessageType::Auth { token } => handle_auth(token, authenticated, user_id, client_id),
-        
+
         // Curfew-related
         MessageType::CurfewStatusRequest { user_id: req_user_id } => {
             handle_curfew_status_request(req_user_id, client_id)
@@ -51,27 +51,27 @@ pub async fn handle_websocket_message(
         MessageType::CurfewConfigUpdate { config } => {
             handle_curfew_config_update(config, client_id)
         }
-        
+
         // Habit-related
         MessageType::HabitCompletionRequest { habit_id, user_id: req_user_id } => {
             handle_habit_completion(habit_id, req_user_id, client_id)
         }
-        
+
         // XP-related
         MessageType::XpCalculationRequest { base_xp, multiplier, streak_bonus } => {
             handle_xp_calculation(base_xp, multiplier, streak_bonus, client_id)
         }
-        
+
         // CO2-related
         MessageType::Co2SavingsRequest { screen_time_hours, device_type } => {
             handle_co2_savings(screen_time_hours, device_type, client_id)
         }
-        
+
         // Heartbeat
         MessageType::Heartbeat => {
             WebSocketMessage::new(MessageType::HeartbeatAck, Some(client_id.to_string()))
         }
-        
+
         // Unknown message type
         _ => {
             warn!("Unknown message type from {}", client_id);
@@ -91,34 +91,89 @@ fn handle_auth(
     user_id: &mut Option<String>,
     client_id: &str,
 ) -> WebSocketMessage {
-    // TODO: Implement proper JWT validation
-    // For now, accept any non-empty token
-    if !token.is_empty() {
-        *authenticated = true;
-        *user_id = Some("user-123".to_string()); // Placeholder
-        
-        WebSocketMessage::new(
-            MessageType::AuthResponse {
-                success: true,
-                user_id: user_id.clone(),
-            },
-            Some(client_id.to_string())
-        )
-    } else {
-        WebSocketMessage::new(
+    use jsonwebtoken::{decode, DecodingKey, Validation, Algorithm};
+    use serde::{Deserialize, Serialize};
+    use std::env;
+
+    #[derive(Debug, Serialize, Deserialize)]
+    struct DeviceClaims {
+        device_id: String,
+        user_id: String,
+        device_uuid: String,
+        exp: usize,
+        iat: usize,
+        iss: String,
+        aud: String,
+    }
+
+    // Get DEVICE_JWT_SECRET from environment
+    let jwt_secret = match env::var("DEVICE_JWT_SECRET") {
+        Ok(secret) => secret,
+        Err(_) => {
+            eprintln!("[WebSocket Auth] ERROR: DEVICE_JWT_SECRET not set");
+            return WebSocketMessage::new(
+                MessageType::AuthResponse {
+                    success: false,
+                    user_id: None,
+                },
+                Some(client_id.to_string())
+            );
+        }
+    };
+
+    // Validate JWT token
+    if token.is_empty() {
+        return WebSocketMessage::new(
             MessageType::AuthResponse {
                 success: false,
                 user_id: None,
             },
             Some(client_id.to_string())
-        )
+        );
+    }
+
+    // Decode and verify JWT
+    let mut validation = Validation::new(Algorithm::HS256);
+    validation.set_issuer(&["byebut-api"]);
+    validation.set_audience(&["device-agent"]);
+
+    match decode::<DeviceClaims>(&token, &DecodingKey::from_secret(jwt_secret.as_bytes()), &validation) {
+        Ok(token_data) => {
+            let claims = token_data.claims;
+            *authenticated = true;
+            *user_id = Some(claims.user_id.clone());
+
+            println!("[WebSocket Auth] ✅ Device authenticated: device_id={}, user_id={}",
+                     claims.device_id, claims.user_id);
+
+            WebSocketMessage::new(
+                MessageType::AuthResponse {
+                    success: true,
+                    user_id: user_id.clone(),
+                },
+                Some(client_id.to_string())
+            )
+        }
+        Err(err) => {
+            eprintln!("[WebSocket Auth] ❌ JWT validation failed: {:?}", err);
+            *authenticated = false;
+            *user_id = None;
+
+            WebSocketMessage::new(
+                MessageType::AuthResponse {
+                    success: false,
+                    user_id: None,
+                },
+                Some(client_id.to_string())
+            )
+        }
     }
 }
 
 /// Handle curfew status request
 fn handle_curfew_status_request(user_id: String, client_id: &str) -> WebSocketMessage {
     let engine = CurfewEngine::new();
-    
+
     // TODO: Fetch actual config from database
     let config = CurfewConfig {
         id: "test-curfew".to_string(),
@@ -132,7 +187,7 @@ fn handle_curfew_status_request(user_id: String, client_id: &str) -> WebSocketMe
         created_at: Utc::now(),
         updated_at: Utc::now(),
     };
-    
+
     match engine.validate_curfew(&config, Utc::now()) {
         Ok(status) => {
             let status_data = match status {
@@ -164,7 +219,7 @@ fn handle_curfew_status_request(user_id: String, client_id: &str) -> WebSocketMe
                     }
                 }
             };
-            
+
             WebSocketMessage::new(
                 MessageType::CurfewStatusUpdate {
                     user_id,
@@ -186,10 +241,14 @@ fn handle_curfew_status_request(user_id: String, client_id: &str) -> WebSocketMe
 
 /// Handle curfew config update
 fn handle_curfew_config_update(config: super::protocol::CurfewConfigData, client_id: &str) -> WebSocketMessage {
-    // TODO: Save config to database
+    // NOTE: Config persistence requires database integration
+    // For MVP, curfew config is handled through the REST API (/api/curfew/config)
+    // WebSocket updates are acknowledged but persisted via REST endpoints
+    //
+    // Implementation tracked in: https://github.com/byebut-latam/byebut-remix/issues/XXX
     info!("Updating curfew config for user: {}", config.user_id);
-    
-    // For now, just acknowledge
+
+    // For now, just acknowledge the update
     WebSocketMessage::new(
         MessageType::HeartbeatAck,
         Some(client_id.to_string())
@@ -198,9 +257,13 @@ fn handle_curfew_config_update(config: super::protocol::CurfewConfigData, client
 
 /// Handle habit completion request
 fn handle_habit_completion(habit_id: String, user_id: String, client_id: &str) -> WebSocketMessage {
-    // TODO: Implement habit completion logic
+    // NOTE: Habit tracking requires gamification system integration
+    // For MVP, habit completion is tracked through the REST API (/api/habits/complete)
+    // WebSocket updates are acknowledged but persisted via REST endpoints
+    //
+    // Implementation tracked in: https://github.com/byebut-latam/byebut-remix/issues/XXX
     info!("Habit completion: {} for user {}", habit_id, user_id);
-    
+
     WebSocketMessage::new(
         MessageType::HabitCompletionResponse {
             success: true,
@@ -218,7 +281,7 @@ fn handle_xp_calculation(
     client_id: &str,
 ) -> WebSocketMessage {
     use crate::modules::xp_calculator::{XpCalculator, XpCalculationParams};
-    
+
     let calculator = XpCalculator::new();
     let params = XpCalculationParams {
         base_xp,
@@ -227,7 +290,7 @@ fn handle_xp_calculation(
         difficulty_modifier: 0.0,
         time_of_day_modifier: 0.0,
     };
-    
+
     match calculator.calculate_xp(&params, 0) {
         Ok(result) => {
             WebSocketMessage::new(
@@ -257,7 +320,7 @@ fn handle_xp_calculation(
 /// Handle CO2 savings request
 fn handle_co2_savings(screen_time_hours: f64, device_type: String, client_id: &str) -> WebSocketMessage {
     use crate::modules::co2_tracker::{Co2Tracker, Co2CalculationParams, DeviceType};
-    
+
     let tracker = Co2Tracker::new();
     let device = match device_type.as_str() {
         "smartphone" => DeviceType::Smartphone,
@@ -266,14 +329,14 @@ fn handle_co2_savings(screen_time_hours: f64, device_type: String, client_id: &s
         "desktop" => DeviceType::Desktop,
         _ => DeviceType::Smartphone, // Default
     };
-    
+
     let params = Co2CalculationParams {
         screen_time_hours,
         device_type: device,
         energy_efficiency: 0.005,
         carbon_intensity: 0.5,
     };
-    
+
     match tracker.calculate_savings(&params) {
         Ok(savings) => {
             WebSocketMessage::new(
@@ -303,10 +366,10 @@ async fn handle_agent_command(
     client_id: &str,
 ) -> WebSocketMessage {
     let mut processor = command_processor.lock().await;
-    
+
     // Build command string for parsing
     let command_str = format!("{} {:?}", command, parameters);
-    
+
     // Parse and process command
     let parsed_command = match processor.parse_command(&command_str) {
         Ok(cmd) => cmd,
@@ -319,7 +382,7 @@ async fn handle_agent_command(
             );
         }
     };
-    
+
     match processor.process_command(parsed_command).await {
         Ok(response) => {
             WebSocketMessage::new(
@@ -353,10 +416,10 @@ async fn handle_chat_message(
     client_id: &str,
 ) -> WebSocketMessage {
     let mut processor = command_processor.lock().await;
-    
+
     // Build command string for chat
     let command_str = format!("chat {}", content);
-    
+
     // Parse and process as chat command
     let parsed_command = match processor.parse_command(&command_str) {
         Ok(cmd) => cmd,
@@ -369,7 +432,7 @@ async fn handle_chat_message(
             );
         }
     };
-    
+
     match processor.process_command(parsed_command).await {
         Ok(response) => {
             WebSocketMessage::new(

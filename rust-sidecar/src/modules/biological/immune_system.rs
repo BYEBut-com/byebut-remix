@@ -100,7 +100,9 @@ pub struct BiologicalImmuneSystem {
     vulnerabilities: Arc<RwLock<Vec<Vulnerability>>>,
 
     // Defense layers
+    #[allow(dead_code)]
     skin_barrier: Arc<RwLock<BarrierLayer>>,
+    #[allow(dead_code)]
     innate_immunity: Arc<RwLock<InnateResponse>>,
     adaptive_immunity: Arc<RwLock<AdaptiveResponse>>,
 
@@ -110,6 +112,7 @@ pub struct BiologicalImmuneSystem {
 
 /// First line of defense - like skin
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 struct BarrierLayer {
     permeability: f32,        // How permeable to incoming signals
     trust_level: f32,         // Current trust in environment
@@ -118,12 +121,14 @@ struct BarrierLayer {
 
 /// Innate immune response - pre-programmed defenses
 #[derive(Debug, Clone)]
+#[allow(dead_code)]
 struct InnateResponse {
     base_defense_level: f32,
     immediate_responses: Vec<ImmediateResponse>,
 }
 
 /// Adaptive immune response - learns from threats
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 struct AdaptiveResponse {
     learning_rate: f32,
@@ -132,6 +137,7 @@ struct AdaptiveResponse {
 }
 
 /// Auto-repair mechanism
+#[allow(dead_code)]
 #[derive(Debug, Clone)]
 struct AutoRepairMechanism {
     repair_success_rate: f32,
@@ -140,6 +146,7 @@ struct AutoRepairMechanism {
     last_repair_time: Arc<RwLock<DateTime<Utc>>>,
 }
 
+#[allow(dead_code)]
 /// Immediate defensive response
 #[derive(Debug, Clone)]
 struct ImmediateResponse {
@@ -496,6 +503,7 @@ mod tests {
         assert!(memory[0].encounter_count == 1);
     }
 }
+#[allow(dead_code)]
 
 // Simple MD5 for pattern signature (in production, use proper crypto)
 fn compute_md5(bytes: &[u8]) -> [u8; 16] {

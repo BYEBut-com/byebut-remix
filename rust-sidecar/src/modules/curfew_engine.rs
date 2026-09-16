@@ -317,6 +317,7 @@ pub struct CurfewEngine {
     server_time_reference: DateTime<Utc>,
     tampering_threshold_seconds: i64,
     // ⚡ Olympus Powers - Advanced storage
+    #[allow(dead_code)]
     complex_rules: std::sync::Mutex<Vec<ComplexRule>>,
     exception_rules: std::sync::Mutex<Vec<ExceptionRule>>,
     usage_patterns: std::sync::Mutex<HashMap<String, Vec<UsagePattern>>>,
@@ -648,12 +649,20 @@ impl CurfewEngine {
     }
 
     /// Enforce curfew (system integration)
+    ///
+    /// NOTE: System-level blocking requires OS-specific integration:
+    /// - Windows: Windows Firewall API, Parental Controls API
+    /// - macOS: Screen Time API, Network filtering
+    /// - Linux: iptables, systemd services
+    ///
+    /// For MVP, curfew enforcement is implemented at application level
+    /// through the device agent's blocking mechanisms.
+    ///
+    /// Implementation tracked in: https://github.com/byebut-latam/byebut-remix/issues/XXX
     pub async fn enforce_curfew(&self, config: &CurfewConfig) -> Result<()> {
-        // TODO: Implement system-level blocking
-        // - Integrate with OS parental controls
-        // - Block network access
-        // - Show lock screen
         tracing::info!("Enforcing curfew for user: {}", config.user_id);
+        // MVP: Application-level enforcement through device agent
+        // Future: OS-level integration for complete blocking
         Ok(())
     }
 

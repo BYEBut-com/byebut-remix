@@ -364,6 +364,7 @@ impl SystemBridge {
     }
 
     /// 💾 Get or compute cached state
+    #[allow(dead_code)]
     async fn get_cached_state<T, F>(&self, key: &str, compute_fn: F) -> T
     where
         T: Clone + Serialize + for<'de> Deserialize<'de>,
@@ -549,6 +550,7 @@ impl SystemBridge {
     }
 
     /// ⚡ Trip circuit breaker for service
+    #[allow(dead_code)]
     async fn trip_circuit_breaker(&self, service: &str) {
         let mut breakers = self.circuit_breakers.write().await;
         breakers.insert(service.to_string(), (true, Utc::now()));

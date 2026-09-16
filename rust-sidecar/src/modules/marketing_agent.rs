@@ -234,6 +234,7 @@ pub struct MarketingAgentConfig {
 }
 
 /// Ultra-Premium Marketing Agent
+#[allow(dead_code)]
 pub struct MarketingAgent {
     config: MarketingAgentConfig,
     content_generator: Arc<RwLock<ContentGenerator>>,
@@ -247,6 +248,7 @@ pub struct MarketingAgent {
 }
 
 /// AI Content Generator
+#[allow(dead_code)]
 struct ContentGenerator {
     templates: HashMap<String, String>,
     viral_patterns: Vec<String>,
@@ -254,6 +256,7 @@ struct ContentGenerator {
     call_to_actions: Vec<String>,
 }
 
+#[allow(dead_code)]
 /// Post Scheduler
 struct PostScheduler {
     scheduled_posts: Vec<MarketingPost>,
@@ -261,12 +264,14 @@ struct PostScheduler {
     platform_limits: HashMap<MarketingPlatform, u32>,
 }
 
+#[allow(dead_code)]
 /// Analytics Engine
 struct AnalyticsEngine {
     metrics: HashMap<String, EngagementMetrics>,
     trends: Vec<String>,
     predictions: HashMap<String, f64>,
 }
+#[allow(dead_code)]
 
 /// Viral Content Optimizer
 struct ViralOptimizer {
@@ -274,6 +279,7 @@ struct ViralOptimizer {
     engagement_factors: HashMap<String, f64>,
     timing_factors: HashMap<String, f64>,
 }
+#[allow(dead_code)]
 
 /// Campaign Manager
 struct CampaignManager {

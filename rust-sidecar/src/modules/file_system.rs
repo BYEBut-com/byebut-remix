@@ -95,6 +95,7 @@ pub struct FileEvent {
 
 /// Watch state for active file watchers
 #[derive(Clone)]
+#[allow(dead_code)]
 struct WatchState {
     path: PathBuf,
     event_sender: mpsc::UnboundedSender<FileEvent>,

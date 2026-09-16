@@ -347,6 +347,7 @@ impl Default for LocalAiConfig {
 }
 
 /// Deterministic, high-throughput Local AI Classifier with Superpoderes Saiyajin
+#[allow(dead_code)]
 pub struct LocalAiClassifier {
     pub config: LocalAiConfig,
     // Basic lexicons
@@ -361,16 +362,27 @@ pub struct LocalAiClassifier {
     positive_lexicon: HashSet<&'static str>,
     negative_lexicon: HashSet<&'static str>,
     // Ultra-premium lexicons
+    #[allow(dead_code)]
     cyberbullying_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     predator_behavior_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     sextortion_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     hate_speech_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     extremism_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     substance_abuse_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     eating_disorder_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     sexual_content_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     violence_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     dangerous_challenges_lexicon: HashSet<&'static str>,
+    #[allow(dead_code)]
     coercive_control_lexicon: HashSet<&'static str>,
     digital_dating_abuse_lexicon: HashSet<&'static str>,
     group_harassment_lexicon: HashSet<&'static str>,

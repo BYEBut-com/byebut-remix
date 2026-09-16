@@ -398,8 +398,10 @@ pub struct Co2Tracker {
     carbon_goals: std::sync::Mutex<std::collections::HashMap<String, CarbonGoal>>,
     user_rewards: std::sync::Mutex<std::collections::HashMap<String, Vec<CarbonReward>>>,
     efficiency_metrics: std::sync::Mutex<std::collections::HashMap<String, EfficiencyMetrics>>,
+    #[allow(dead_code)]
     regional_impact: std::sync::Mutex<std::collections::HashMap<String, RegionalImpactAnalysis>>,
     compliance_alerts: std::sync::Mutex<Vec<EsgComplianceAlert>>,
+    #[allow(dead_code)]
     predictive_models: std::sync::Mutex<std::collections::HashMap<String, f64>>, // Simple ML weights
 }
 
