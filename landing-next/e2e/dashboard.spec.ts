@@ -7,19 +7,19 @@ test.describe('Dashboard Flow', () => {
   });
 
   test('should redirect to auth when not authenticated', async ({ page }) => {
-    // Should be redirected to auth
     await expect(page).toHaveURL('/auth');
-    await expect(page.locator('text=/No autenticado/')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Acceder' })).toBeVisible();
   });
 
-  test('should show auth prompt with link', async ({ page }) => {
-    await expect(page.locator('text=/Debes iniciar sesión/')).toBeVisible();
-    await expect(page.locator('a:has-text("Ir a autenticación")')).toBeVisible();
+  test('should show the auth form after redirect', async ({ page }) => {
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page.locator('input[type="password"]')).toBeVisible();
   });
 
-  test('should have accessible auth link', async ({ page }) => {
-    const authLink = page.locator('a:has-text("Ir a autenticación")');
-    await authLink.click();
-    await expect(page).toHaveURL('/auth');
+  test('should expose a navigation link from the auth page', async ({ page }) => {
+    const homeLink = page.getByRole('link', { name: 'Volver al inicio' });
+    await expect(homeLink).toBeVisible();
+    await homeLink.click();
+    await expect(page).toHaveURL('/');
   });
 });

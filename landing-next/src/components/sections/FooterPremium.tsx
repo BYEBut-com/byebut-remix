@@ -80,7 +80,7 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
               <li><Link href="/blog" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Blog</Link></li>
               <li><Link href="/contact" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Hablar con el equipo</Link></li>
               <li><Link href="/faq" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Preguntas frecuentes</Link></li>
-              <li><Link href="/api/download/agent/windows" className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Descargar agente</Link></li>
+              <li><Link href="/api/download/agent/windows" prefetch={false} className="block text-[#9CA3AF] no-underline transition-colors hover:text-white">Descargar agente</Link></li>
             </ul>
           </div>
 

@@ -83,6 +83,7 @@ export function HeroPremium() {
           </Link>
           <Link
             href="/api/download/agent/windows"
+            prefetch={false}
             className="group w-full rounded-xl border border-white/20 px-6 py-4 text-center text-base font-medium text-white transition-all duration-150 hover:border-white/40 sm:w-auto"
           >
             <Download className="w-4 h-4" />

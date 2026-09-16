@@ -114,7 +114,7 @@ const MODE_INFO: StorageModeInfo = {
 };
 
 export function useStorageModeSelector(userId?: string): StorageModeSelectorResult {
-  const [currentMode, setCurrentMode] = useState<'local' | 'cloud' | 'hybrid'>('cloud');
+  const [currentMode, setCurrentMode] = useState<'local' | 'cloud' | 'hybrid'>('local');
   const [migrationProgress, setMigrationProgress] = useState(0);
   const [isMigrating, setIsMigrating] = useState(false);
 
@@ -125,11 +125,11 @@ export function useStorageModeSelector(userId?: string): StorageModeSelectorResu
         const response = await fetch('/api/storage/mode');
         if (response.ok) {
           const data = await response.json();
-          setCurrentMode(data.mode);
+          setCurrentMode(data.mode === 'cloud' || data.mode === 'hybrid' ? data.mode : 'local');
         }
       } catch (err) {
-        // Fallback a cloud mode
-        setCurrentMode('cloud');
+        // A failed storage lookup must not enable remote transfer.
+        setCurrentMode('local');
       }
     };
     
@@ -148,12 +148,10 @@ export function useStorageModeSelector(userId?: string): StorageModeSelectorResu
       if (response.ok) {
         setCurrentMode(mode);
       } else {
-        // Fallback local
-        setCurrentMode(mode);
+        throw new Error('Storage mode was not accepted by the backend');
       }
     } catch (err) {
-      // Fallback local
-      setCurrentMode(mode);
+      console.error('Storage mode change rejected:', err);
     }
   }, [userId]);
 

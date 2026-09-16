@@ -22,7 +22,12 @@ export default function TermsPage() {
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">2. Descripción del Servicio</h2>
             <p className="text-slate-600 leading-relaxed mb-4">
-              ByeBut es una plataforma de bienestar digital con arquitectura híbrida que permite a familias e instituciones administrar el tiempo de pantalla de manera segura y privada. El servicio opera en dos modos: cloud-first para familias y PYMEs, y on-prem/local-first para instituciones con restricciones de soberanía de datos. El control en el dispositivo se complementa con gestión web o gestión en la infraestructura del cliente.
+              ByeBut es una plataforma de bienestar digital con control local en el dispositivo y tres modalidades de almacenamiento: local, cloud e hybrid. La modalidad local mantiene la telemetría detallada de menores en el dispositivo y no la transmite al backend de ByeBut. Las modalidades cloud e hybrid pueden transmitir datos seleccionados a la infraestructura y a los proveedores configurados, y requieren consentimiento explícito.
+            </p>
+
+            <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">2.1 Modalidad de datos y consentimiento</h2>
+            <p className="text-slate-600 leading-relaxed mb-4">
+              El usuario u organización debe elegir la modalidad aplicable. Cloud e hybrid no se habilitan cuando faltan los consentimientos requeridos. La elección de una modalidad remota implica que determinados datos pueden salir del dispositivo y procesarse en proveedores externos; la aceptación de estos términos no garantiza una región geográfica concreta ni significa que ByeBut carezca de acceso técnico a los datos enviados al backend.
             </p>
 
             <h2 className="text-2xl font-bold text-slate-900 mt-8 mb-4">3. Uso Permitido</h2>

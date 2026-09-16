@@ -111,27 +111,6 @@ export default function manifest(): MetadataRoute.Manifest {
       },
     ],
 
-    /**
-     * Screenshots shown in browser install prompts and app stores.
-     * - narrow: phone form factor (540×720)
-     * - wide:   tablet/desktop form factor (1280×720)
-     */
-    screenshots: [
-      {
-        src: '/screenshots/dashboard-mobile.png',
-        sizes: '540x720',
-        type: 'image/png',
-        form_factor: 'narrow',
-        label: 'ByeBut dashboard on mobile',
-      },
-      {
-        src: '/screenshots/dashboard-desktop.png',
-        sizes: '1280x720',
-        type: 'image/png',
-        form_factor: 'wide',
-        label: 'ByeBut dashboard on desktop',
-      },
-    ],
 
     categories: ['productivity', 'utilities', 'lifestyle', 'education'],
     prefer_related_applications: false,

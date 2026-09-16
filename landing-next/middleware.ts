@@ -13,12 +13,13 @@ export async function middleware(request: NextRequest) {
     || pathname.startsWith('/agent-test/');
 
   const isAdminTool = pathname === '/admin' || pathname.startsWith('/admin/');
+  const isDashboardRoute = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
 
   if (isAdminTool && process.env.NODE_ENV === 'production' && process.env.ENABLE_ADMIN_DASHBOARD !== 'true') {
     return NextResponse.redirect(new URL('/', request.url));
   }
 
-  if (isInternalTool || isAdminTool) {
+  if (isInternalTool || isAdminTool || isDashboardRoute) {
     if (isInternalTool && process.env.NODE_ENV === 'production' && process.env.ENABLE_INTERNAL_IDE !== 'true') {
       return NextResponse.redirect(new URL('/', request.url));
     }

@@ -26,7 +26,6 @@ const WidgetGrid = dynamic(
     import('@/components/dashboard/WidgetGrid').then((m) => ({
       default: m.WidgetGrid,
     })),
-  { ssr: false },
 );
 
 // ---------------------------------------------------------------------------

@@ -57,7 +57,7 @@ function SignupContent() {
     email: '',
     password: '',
     country: 'AR',
-    agreeToTerms: true,
+    agreeToTerms: false,
   });
 
   const { login, register, resetPassword, actionLoading, actionError, actionSuccess, clearActionState } = useAuthStore();
@@ -408,7 +408,7 @@ function SignupContent() {
                   y la{' '}
                   <Link href="/privacy" target="_blank" className="text-[#10B981] hover:underline">
                     política de privacidad (COPPA/GDPR)
-                  </Link>.
+                  </Link>. Entiendo que la modalidad local mantiene la telemetría detallada de menores en el dispositivo y que cloud/hybrid pueden transmitir datos seleccionados a proveedores remotos con consentimiento explícito.
                 </label>
               </div>
             )}

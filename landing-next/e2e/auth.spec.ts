@@ -15,10 +15,10 @@ test.describe('Authentication Flow', () => {
     
     // Toggle a register
     await page.click('text=¿No tienes cuenta? Regístrate');
-    await expect(page.locator('text=/Registrarse/')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Registrarse' })).toBeVisible();
     
     // Toggle de vuelta a login
-    await page.click('text=¿Ya tienes cuenta? Inicia sesión');
+    await page.click('text=¿Ya tienes cuenta? Iniciar Sesión');
     await expect(page.locator('text=/Iniciar Sesión/')).toBeVisible();
   });
 
@@ -31,7 +31,7 @@ test.describe('Authentication Flow', () => {
     await page.click('button:has-text("Iniciar Sesión")');
     
     // Should show validation error
-    await expect(page.locator('text=/Email inválido/')).toBeVisible();
+    await expect(page.locator('form p').filter({ hasText: 'Email inválido' })).toBeVisible();
   });
 
   test('should validate password length', async ({ page }) => {
@@ -43,7 +43,7 @@ test.describe('Authentication Flow', () => {
     await page.click('button:has-text("Iniciar Sesión")');
     
     // Should show validation error
-    await expect(page.locator('text=/Mínimo 8 caracteres/')).toBeVisible();
+    await expect(page.locator('form p').filter({ hasText: 'Mínimo 8 caracteres' })).toBeVisible();
   });
 
   test('should select user type in register mode', async ({ page }) => {

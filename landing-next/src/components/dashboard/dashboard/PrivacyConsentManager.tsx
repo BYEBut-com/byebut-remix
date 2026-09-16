@@ -111,9 +111,10 @@ export default function PrivacyConsentManager() {
           <div className="text-sm text-emerald-800">
             <p className="font-semibold mb-1">Compromiso de Privacidad</p>
             <p>
-              Tus datos personales nunca se venden. Los datos compartidos para benchmarking 
-              están completamente anonimizados y agregados. Puedes revocar tu consentimiento 
-              en cualquier momento desde este panel.
+              Los datos solo se comparten según la modalidad de almacenamiento y los consentimientos
+              activos. La modalidad local mantiene la telemetría detallada en el dispositivo; cloud e
+              hybrid pueden sincronizar datos seleccionados con proveedores remotos. Puedes revocar tu
+              consentimiento desde este panel, sujeto a las obligaciones legales de conservación.
             </p>
           </div>
         </div>
