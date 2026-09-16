@@ -73,7 +73,7 @@ async function main() {
 
   // Test 1: Backend Health Check
   await runTest('Backend Health Check', async () => {
-    const response = await httpGet(`${API_BASE_URL}/api/monitoring/health`);
+    const response = await httpGet(`${API_BASE_URL}/api/health`);
     if (response.status !== 200) {
       throw new Error(`Expected status 200, got ${response.status}`);
     }
@@ -85,7 +85,7 @@ async function main() {
 
   // Test 2: Backend Metrics Endpoint
   await runTest('Backend Metrics Endpoint', async () => {
-    const response = await httpGet(`${API_BASE_URL}/api/monitoring/metrics`);
+    const response = await httpGet(`${API_BASE_URL}/api/metrics`);
     if (response.status !== 200) {
       throw new Error(`Expected status 200, got ${response.status}`);
     }

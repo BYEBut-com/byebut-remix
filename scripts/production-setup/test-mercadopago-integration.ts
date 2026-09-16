@@ -100,13 +100,13 @@ async function testAPIConnectivity(env: Record<string, string>): Promise<TestRes
   } catch (error) {
     const duration = Date.now() - startTime;
     console.log(`❌ ${testName} - ${duration}ms`);
-    console.log(`   Error: ${error.message}`);
+    console.log(`   Error: ${error instanceof Error ? error.message : String(error)}`);
     
     return {
       name: testName,
       status: 'failed',
       duration,
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     };
   }
 }
@@ -154,13 +154,13 @@ async function testPaymentMethods(env: Record<string, string>): Promise<TestResu
   } catch (error) {
     const duration = Date.now() - startTime;
     console.log(`❌ ${testName} - ${duration}ms`);
-    console.log(`   Error: ${error.message}`);
+    console.log(`   Error: ${error instanceof Error ? error.message : String(error)}`);
     
     return {
       name: testName,
       status: 'failed',
       duration,
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     };
   }
 }
@@ -213,13 +213,13 @@ async function testWebhookConfiguration(env: Record<string, string>): Promise<Te
   } catch (error) {
     const duration = Date.now() - startTime;
     console.log(`❌ ${testName} - ${duration}ms`);
-    console.log(`   Error: ${error.message}`);
+    console.log(`   Error: ${error instanceof Error ? error.message : String(error)}`);
     
     return {
       name: testName,
       status: 'failed',
       duration,
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     };
   }
 }
@@ -275,7 +275,7 @@ async function testSimulationMode(env: Record<string, string>): Promise<TestResu
       name: testName,
       status: 'failed',
       duration,
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     };
   }
 }
@@ -330,13 +330,13 @@ async function testCredentialTypes(env: Record<string, string>): Promise<TestRes
   } catch (error) {
     const duration = Date.now() - startTime;
     console.log(`❌ ${testName} - ${duration}ms`);
-    console.log(`   Error: ${error.message}`);
+    console.log(`   Error: ${error instanceof Error ? error.message : String(error)}`);
     
     return {
       name: testName,
       status: 'failed',
       duration,
-      error: error.message
+      error: error instanceof Error ? error.message : String(error)
     };
   }
 }
@@ -420,7 +420,7 @@ async function runIntegrationTests(): Promise<void> {
     }
     
   } catch (error) {
-    console.error('\n❌ Error fatal durante las pruebas:', error.message);
+    console.error('\n❌ Error fatal durante las pruebas:', error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
 }

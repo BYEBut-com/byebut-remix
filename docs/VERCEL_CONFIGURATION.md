@@ -1,4 +1,20 @@
-# Configuración de Vercel para Frontend Staging
+# Configuración de Vercel para Frontend
+
+> **Estado:** esta guía conserva referencias históricas de staging. No usar URLs
+> `*-staging.up.railway.app` ni `byebut-staging.vercel.app`, ni configurar la
+> rama `staging` como producción. El destino vigente es el proyecto Vercel
+> `byebut/byebut-remix`, con raíz del repositorio y frontend en `landing-next/`.
+
+La configuración ejecutable está en [vercel.json](../vercel.json). El deploy
+oficial se ejecuta desde la raíz:
+
+```powershell
+npm run deploy:vercel
+```
+
+Vercel solo sirve el frontend Next.js. Express y Rust deben estar disponibles
+en otro hosting o localmente; no se debe configurar `NEXT_PUBLIC_API_URL` con
+una URL de Railway vencida.
 
 ## Instrucciones para Configurar Vercel
 
@@ -101,6 +117,7 @@ export async function GET() {
 1. **Ir a Vercel Dashboard → Deployments**
 2. Verificar que el deploy está completado
 3. Probar el sitio:
+
    ```bash
    curl https://byebut-staging.vercel.app
    curl https://byebut-staging.vercel.app/api/health
@@ -109,12 +126,14 @@ export async function GET() {
 ### 9. Configurar Preview Deployments
 
 Para cada Pull Request a la branch `staging`:
+
 - Vercel creará un preview deployment automáticamente
 - URL: `{pr-number}-byebut-staging.vercel.app`
 
 ### 10. Configurar Analytics (Opcional)
 
 En Vercel Dashboard → Analytics:
+
 - Habilitar Web Vitals
 - Habilitar Real User Monitoring (RUM)
 
@@ -149,6 +168,7 @@ vercel --prod
 Crear o actualizar archivos de configuración:
 
 ### `landing-next/next.config.js`
+
 ```javascript
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -166,6 +186,7 @@ module.exports = nextConfig;
 ```
 
 ### `landing-next/.env.staging`
+
 ```bash
 # Variables específicas para staging
 NEXT_PUBLIC_API_URL=https://byebut-backend-staging.up.railway.app
@@ -179,20 +200,25 @@ NEXT_PUBLIC_BASE_URL=https://byebut-staging.vercel.app
 ## Troubleshooting
 
 ### Problema: Build falla en Vercel
+
 **Solución:**
+
 1. Verificar Node.js version (18.x+)
 2. Verificar que `npm run build` funciona localmente
 3. Revisar logs de build en Vercel Dashboard
 
 ### Problema: CORS errors con backend
+
 **Solución:**
 Verificar que `NEXT_PUBLIC_API_URL` apunta al backend staging correcto.
 
 ### Problema: Supabase no conecta
+
 **Solución:**
 Verificar que `NEXT_PUBLIC_SUPABASE_ANON_KEY` es correcta para staging.
 
 ### Problema: Images no cargan
+
 **Solución:**
 Configurar `next.config.js` con dominios permitidos.
 
@@ -225,6 +251,7 @@ ALLOWED_ORIGINS=https://byebut-staging.vercel.app
 ## Estado Actual del Día 2
 
 ✅ **Completado:**
+
 1. Variables de entorno staging creadas
 2. Endpoints de health extendidos implementados
 3. Configuración de Railway para backend staging

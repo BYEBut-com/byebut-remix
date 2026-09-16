@@ -1,6 +1,6 @@
 # Estado de Implementación de Cumplimiento Legal
 
-## ✅ IMPLEMENTADO COMPLETAMENTE
+## ✅ IMPLEMENTADO EN EL CÓDIGO Y DOCUMENTACIÓN OPERATIVA
 
 ### 1. Documentos Legales Accesibles
 - **12 documentos** en `public/legal/` y `public/docs/`
@@ -171,7 +171,7 @@ interface SendVerificationRequest {
 | Notificaciones de cambios | ✅ | ⚠️ | 70% |
 | Multi-idioma | ✅ | ⚠️ | 40% |
 
-**Cumplimiento Global: 65%**
+**Estado global:** controles técnicos parciales y documentación operativa alineada. No constituye certificación legal.
 
 ## 🎯 ACCIONES INMEDIATAS
 

@@ -125,7 +125,9 @@ test('P0-3.1: server/middleware/deviceAuth.ts exists', () => {
 
 test('P0-3.2: Uses process.env.DEVICE_JWT_SECRET', () => {
   const content = readFile('server/middleware/deviceAuth.ts');
-  if (!content.includes('process.env') || !content.includes('DEVICE_JWT_SECRET')) {
+  const jwtImplementation = readFile('server/lib/device-jwt.ts');
+  if ((!content.includes('DEVICE_JWT_SECRET') && !jwtImplementation.includes('DEVICE_JWT_SECRET')) ||
+      !jwtImplementation.includes('process.env.DEVICE_JWT_SECRET')) {
     throw new Error('DEVICE_JWT_SECRET environment variable not used');
   }
 });
@@ -139,7 +141,8 @@ test('P0-3.3: No hardcoding of secrets', () => {
 
 test('P0-3.4: Implements JWT verification', () => {
   const content = readFile('server/middleware/deviceAuth.ts');
-  if (!content.includes('jwt.verify')) {
+  const jwtImplementation = readFile('server/lib/device-jwt.ts');
+  if (!content.includes('verifyDeviceJWT') || !jwtImplementation.includes('jwt.verify')) {
     throw new Error('JWT verification not implemented');
   }
 });

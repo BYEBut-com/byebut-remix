@@ -134,7 +134,7 @@ function updateEnvFile(secret: string, envPath: string): void {
     console.log(`   ✅ Archivo guardado: ${envPath}`);
     
   } catch (error) {
-    throw new Error(`Error actualizando archivo: ${error.message}`);
+    throw new Error(`Error actualizando archivo: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -305,7 +305,7 @@ async function main(): Promise<void> {
     process.exit(0);
     
   } catch (error) {
-    console.error('\n❌ Error durante la configuración:', error.message);
+    console.error('\n❌ Error durante la configuración:', error instanceof Error ? error.message : String(error));
     rl.close();
     process.exit(1);
   }

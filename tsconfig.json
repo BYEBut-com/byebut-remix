@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2022",
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
     "experimentalDecorators": true,
     "useDefineForClassFields": false,
     "module": "ESNext",
@@ -28,7 +30,8 @@
     "landing-next",
     "byebut-pwa",
     "device-agent",
-    "byebut.com",
+    "docs/archive/**",
+
     "node_modules",
     "**/*.test.ts",
     "**/*.test.tsx",

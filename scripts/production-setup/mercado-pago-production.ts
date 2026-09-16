@@ -81,7 +81,7 @@ async function validateCredentials(config: MercadoPagoConfig): Promise<boolean> 
     console.log('   País:', accountInfo.country || 'N/A');
     
   } catch (error) {
-    console.log('❌ Error verificando API:', error.message);
+    console.log('❌ Error verificando API:', error instanceof Error ? error.message : String(error));
     return false;
   }
   
@@ -168,7 +168,7 @@ function updateEnvironmentFile(config: MercadoPagoConfig): void {
     console.log('✅ Archivo .env actualizado');
     
   } catch (error) {
-    console.log('❌ Error actualizando .env:', error.message);
+    console.log('❌ Error actualizando .env:', error instanceof Error ? error.message : String(error));
     throw error;
   }
 }
@@ -206,7 +206,7 @@ async function testProductionMode(): Promise<void> {
     console.log('✅ Credenciales de producción detectadas');
     
   } catch (error) {
-    console.log('❌ Error en verificación:', error.message);
+    console.log('❌ Error en verificación:', error instanceof Error ? error.message : String(error));
     throw error;
   }
 }
@@ -283,7 +283,7 @@ async function main(): Promise<void> {
     console.log('⚠️  RECORDATORIO: Mantener estos tokens seguros y rotar cada 90 días');
     
   } catch (error) {
-    console.error('\n❌ Error durante la configuración:', error.message);
+    console.error('\n❌ Error durante la configuración:', error instanceof Error ? error.message : String(error));
     process.exit(1);
   } finally {
     rl.close();

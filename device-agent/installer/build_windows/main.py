@@ -11,7 +11,7 @@ Features:
 - Fail-closed auto-blocking on heartbeat failure
 
 Usage:
-    python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3001
+    python main.py --device-name "iPad de Juan" --platform windows --backend-url http://localhost:3002
 """
 
 import argparse
@@ -1059,8 +1059,8 @@ def main():
     parser.add_argument(
         '--backend-url',
         type=str,
-        default='http://localhost:3001',
-        help='Backend API URL (default: http://localhost:3001)'
+        default='http://localhost:3002',
+        help='Backend API URL (default: http://localhost:3002)'
     )
     parser.add_argument(
         '--polling-interval',

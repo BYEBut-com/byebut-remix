@@ -9,7 +9,7 @@
 ```
 [Frontend]                  [Backend]                     [Infra & External]
 ┌─────────────────┐       ┌──────────────────────┐      ┌──────────────────────┐
-│ React + TypeScript  │  ←→ │ Node.js / TS (Nest? / Express) │  ├─ PostgreSQL (Drizzle) │
+│ React + TypeScript  │  ←→ │ Node.js / TS (Express) │  ├─ PostgreSQL (Supabase) │
 │ Recharts + Tailwind │       │ Rust Sidecar (Tokio/SIMD)   │  ├─ Redis (cache/sessions)│
 │ i18n (ES/EN/PT)     │       │ OpenAPI REST + WebSockets   │  ├─ Cloud (AWS/GCP/Render)│
 │ Dark/Light Theme    │       │ JWT + SSO (Okta/Azure/Google)│  └─ Mercado Pago (Payments)│

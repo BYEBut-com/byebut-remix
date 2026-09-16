@@ -1,7 +1,7 @@
 # Resumen de Cumplimiento Legal - ByeBut
 
 **Fecha:** Agosto 2026  
-**Estado:** Documentación legal completa y actualizada
+**Estado:** Documentación operativa alineada; requiere revisión jurídica profesional antes de producción o licitación
 
 ## 📋 Documentos Legales Creados/Actualizados
 
@@ -129,17 +129,17 @@
 - **TypeScript:** En proceso (comando ejecutándose)
 - **ESLint:** Error de configuración (requiere arreglo)
 
-## 📊 Cumplimiento Legal - Resumen
+## 📊 Estado Operativo de Cumplimiento
 
 | Regulación | Estado | Documento |
 |------------|--------|-----------|
-| GDPR | ✅ Cumple | `/gdpr` |
-| CCPA | ✅ Cumple | `/gdpr` |
-| COPPA | ✅ Cumple | `/coppa` |
-| Cookies EU | ✅ Cumple | `/cookies` |
-| Términos Servicio | ✅ Cumple | `/terms` |
-| Privacidad | ✅ Cumple | `/privacy` |
-| Reembolsos | ✅ Cumple | `/refund-policy` |
+| GDPR | 🟡 Implementación técnica parcial; revisión jurídica pendiente | `/gdpr` |
+| CCPA | 🟡 Implementación técnica parcial; revisión jurídica pendiente | `/gdpr` |
+| COPPA | 🟡 Controles y consentimiento parental en implementación; revisión jurídica pendiente | `/coppa` |
+| Cookies EU | 🟡 Gestión técnica documentada; revisión jurídica pendiente | `/cookies` |
+| Términos Servicio | 🟡 Publicados como versión operativa | `/terms` |
+| Privacidad | 🟡 Publicada con modalidades local/cloud/hybrid | `/privacy` |
+| Reembolsos | 🟡 Publicada; validar proveedor y jurisdicción | `/refund-policy` |
 
 ## 🎯 Próximos Pasos Recomendados
 
@@ -167,4 +167,4 @@ landing-next/src/components/sections/
 
 ---
 
-**Conclusión:** La documentación legal está ahora completa y cubre todas las funcionalidades principales de ByeBut. Los documentos son consistentes entre sí y cubren las jurisdicciones clave. Se recomienda priorizar la política de comunicaciones y el arreglo de la configuración de tests.
+**Conclusión:** La documentación visible describe el comportamiento técnico actual sin prometer zero-knowledge, residencia geográfica ni inaccesibilidad del backend en modalidades remotas. La revisión jurídica profesional y la validación contractual de proveedores siguen siendo necesarias antes de producción o licitación.

@@ -188,7 +188,7 @@ rmdir /s /q "C:\Program Files\ByeBut"
 
 El agente respeta las siguientes variables de entorno:
 
-- `BYEBUT_BACKEND_URL`: URL del backend (default: http://localhost:3001)
+- `BYEBUT_BACKEND_URL`: URL del backend (default: http://localhost:3002)
 - `BYEBUT_DEVICE_NAME`: Nombre del dispositivo (default: hostname)
 - `BYEBUT_LOG_LEVEL`: Nivel de logging (default: INFO)
 

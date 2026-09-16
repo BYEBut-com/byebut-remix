@@ -36,17 +36,17 @@ cp .env.example .env
 
 # 5. Levantar servicios
 docker-compose up
-# O manualmente:
-npm run dev                    # Next.js (puerto 3000)
-cd server && npm run dev       # Express (puerto 4000)
-cd rust-sidecar && cargo run   # WebSocket (puerto 8080)
+# O en Windows, con ciclo de vida administrado:
+npm run local:start:win        # Next.js 3000 + Express 3002 + Rust 8080
+npm run local:stop:win         # Detiene solo los procesos que inició el supervisor
+npm run local:status:win       # Muestra PID y estado de cada proceso administrado
 ```
 
 ### Verificar que funciona
 
 ```bash
 # Test de registro de dispositivo
-curl -X POST http://localhost:4000/api/v1/child-devices/register \
+curl -X POST http://localhost:3002/api/v1/devices/register \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <tu-device-jwt>" \
   -d '{
@@ -69,7 +69,7 @@ landing-next/       → Next.js frontend (puerto 3000)
   ├── src/api/      → API routes
   └── src/components/
 
-server/             → Express backend (puerto 4000)
+server/             → Express backend (puerto 3002)
   ├── routes/       → API routes (devices, auth, payments)
   ├── middleware/   → JWT validation, error handling
   └── lib/          → Supabase client, logger, analytics
@@ -146,11 +146,17 @@ devices_unified (
 
 | Modo      | Telemetría    | Supabase       | Uso                        |
 |-----------|---------------|----------------|----------------------------|
-| `local`   | Solo local    | Solo metadata  | Menores, privacidad máxima |
-| `cloud`   | Sube todo     | Full sync      | Familias que aceptan cloud |
-| `hybrid`  | Usuario elige | Sync selectivo | Default instituciones      |
+| `local`   | SQLite del dispositivo; no envía telemetría | Solo registro/estado mínimo necesario para operar | Máxima privacidad; el dashboard no recibe telemetría detallada |
+| `cloud`   | Envía telemetría al backend configurado | Sincronización completa | Solo con consentimiento y región/proveedor verificados |
+| `hybrid`  | SQLite local + cola de sincronización | Envía lotes cuando la política lo permite | Equilibrio configurable; no implica soberanía geográfica por sí solo |
 
 **No son tres bases de datos separadas**. Es un flag de preferencia del usuario.
+
+### Privacidad y residencia de datos
+
+`local`, `cloud` y `hybrid` describen dónde se procesa y almacena la telemetría del agente; no garantizan por sí mismos que los datos permanezcan dentro de Uruguay. En `cloud` y `hybrid`, la residencia depende de la región y los proveedores configurados para Supabase, Redis, logs, analítica y pagos. Antes de activar esos modos para datos reales hay que verificar contractualmente la región de cada proveedor y documentar el consentimiento correspondiente. Para una prueba local con datos sensibles, usar `local` y no configurar integraciones externas de analítica.
+
+El arranque local no modifica el `storage_mode` de un dispositivo existente ni envía telemetría por su cuenta: solo administra los procesos de desarrollo.
 
 ---
 

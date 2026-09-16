@@ -1,5 +1,6 @@
 {
-  "buildCommand": "npm run build",
+  "installCommand": "cd landing-next && npm ci",
+  "buildCommand": "cd landing-next && npm run build",
   "outputDirectory": "landing-next/.next",
   "framework": "nextjs",
   "git": {

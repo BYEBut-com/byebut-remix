@@ -41,7 +41,7 @@ async function loadProductionEnv(): Promise<Record<string, string>> {
     
     return env;
   } catch (error) {
-    console.error('❌ Error cargando .env.railway.production:', error.message);
+    console.error('❌ Error cargando .env.railway.production:', error instanceof Error ? error.message : String(error));
     throw error;
   }
 }
@@ -198,7 +198,7 @@ async function validateAPIConnectivity(env: Record<string, string>): Promise<Val
     }
     
   } catch (error) {
-    result.errors.push(`Error de conectividad: ${error.message}`);
+    result.errors.push(`Error de conectividad: ${error instanceof Error ? error.message : String(error)}`);
     result.isValid = false;
   }
   
@@ -293,7 +293,7 @@ async function main(): Promise<void> {
     process.exit(isValid ? 0 : 1);
     
   } catch (error) {
-    console.error('\n❌ Error fatal:', error.message);
+    console.error('\n❌ Error fatal:', error instanceof Error ? error.message : String(error));
     process.exit(1);
   }
 }

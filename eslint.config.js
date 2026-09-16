@@ -69,7 +69,7 @@ export default [
         '.scripts/**',
         '.venv/**',
         'byebut-pwa/**',
-        'byebut.com/**',
+
         'blockchain/**',
         'dist-valuation/**',
         'htmlcov/**',

@@ -28,15 +28,15 @@ import requests
 import logging
 from pathlib import Path
 
-# Configure logging before optional imports report unavailable dependencies.
+# Storage manager (local/cloud/hybrid modes)
+from storage_manager import StorageManager
+
+# Configure logging first (MUST be before any logger.* calls)
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
-
-# Storage manager (local/cloud/hybrid modes)
-from storage_manager import StorageManager
 
 # Ed25519 signing (PyNaCl already in requirements.txt)
 try:
@@ -465,7 +465,7 @@ class DeviceAgent:
                 return False
 
             token_response = requests.post(
-                f"{self.backend_url}/api/v1/auth/device-token",
+                f"{self.backend_url}/api/auth/device-token",
                 json={'device_id': self.device_id},
                 headers=headers,
                 timeout=10,

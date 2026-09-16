@@ -29,14 +29,14 @@
 - **Limpieza**: Basura `.bak` y scripts obsoletos eliminados; subcomponentes extraídos de `ProductSimulator.tsx`.
 - Especificación de schema en documentos
 - SQLx declarado en Rust
-- Drizzle mencionado en docs
+- Supabase directo (sin ORM Drizzle)
 
 **Lo que NO EXISTE**:
 - ❌ PostgreSQL configurado
 - ❌ Schema DDL ejecutado
 - ❌ Migraciones
 - ❌ Connection string configurada
-- ❌ ORM setup (ni Drizzle ni SQLx conectado)
+- ❌ ORM setup (usamos Supabase directo sin ORM)
 - ❌ Seed data
 
 **Tablas Requeridas para MVP**:
