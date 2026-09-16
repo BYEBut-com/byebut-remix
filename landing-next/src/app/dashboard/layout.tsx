@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 
 export default async function DashboardRouteLayout({
   children,
@@ -25,7 +26,10 @@ export default async function DashboardRouteLayout({
     },
   });
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const sessionToken = cookieStore.get('byebut_session')?.value;
+  const { data: { user } } = sessionToken
+    ? await createClient(supabaseUrl, supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } }).auth.getUser(sessionToken)
+    : await supabase.auth.getUser();
 
   if (!user) {
     redirect('/auth');

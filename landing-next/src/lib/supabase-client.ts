@@ -8,20 +8,8 @@
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
  */
 
-import { createClient, type Provider } from '@supabase/supabase-js';
-import type { Database } from '@/types/database';
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const supabaseAnonKey =
-  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error(
-    'Missing Supabase environment variables. ' +
-    'Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'
-  );
-}
+import type { Provider } from '@supabase/supabase-js';
+import { supabase as sharedSupabase } from './supabase';
 
 /**
  * Supabase client for browser (uses anon key for client-side operations)
@@ -30,18 +18,16 @@ if (!supabaseUrl || !supabaseAnonKey) {
  * - JWT from browser can be used to access data
  * - All queries respect RLS policies automatically
  */
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: true,
-  },
-  global: {
-    headers: {
-      'X-Client-Info': 'byebut-dashboard/1.0.0',
-    },
-  },
-});
+if (!sharedSupabase) {
+  throw new Error(
+    'Missing Supabase environment variables. ' +
+    'Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY'
+  );
+}
+
+// Reuse the application singleton so AuthContext and OAuth controls share one
+// GoTrueClient instance and one persisted browser session.
+export const supabase = sharedSupabase;
 
 /**
  * Get current authenticated user

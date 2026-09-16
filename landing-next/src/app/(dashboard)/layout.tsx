@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createServerClient } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 import { DashboardShell } from '@/components/dashboard/DashboardShell';
 
 /**
@@ -34,7 +35,10 @@ export default async function DashboardLayout({
     },
   );
 
-  const { data: { user } } = await supabase.auth.getUser();
+  const sessionToken = cookieStore.get('byebut_session')?.value;
+  const { data: { user } } = sessionToken
+    ? await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } }).auth.getUser(sessionToken)
+    : await supabase.auth.getUser();
 
   if (!user) {
     redirect('/auth');

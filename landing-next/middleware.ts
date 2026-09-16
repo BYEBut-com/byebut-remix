@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
+import { createClient } from '@supabase/supabase-js';
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -42,7 +43,14 @@ export async function middleware(request: NextRequest) {
         },
       }
     );
-    const { data: { user } } = await supabase.auth.getUser();
+    const sessionToken = request.cookies.get('byebut_session')?.value;
+    const { data: { user } } = sessionToken
+      ? await createClient(
+          process.env.NEXT_PUBLIC_SUPABASE_URL!,
+          process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+          { auth: { persistSession: false, autoRefreshToken: false } },
+        ).auth.getUser(sessionToken)
+      : await supabase.auth.getUser();
 
     if (!user) {
       const loginUrl = new URL('/auth?mode=login', request.url);

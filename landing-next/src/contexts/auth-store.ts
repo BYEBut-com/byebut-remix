@@ -148,6 +148,7 @@ export const useAuthStore = create<AuthState>()(
           const response = await fetch(`${apiBase}/api/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ email, password }),
           });
 
@@ -189,6 +190,7 @@ export const useAuthStore = create<AuthState>()(
           const response = await fetch(`${apiBase}/api/auth/register`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({ email, password, displayName, userType, ...options }),
           });
 
@@ -260,7 +262,11 @@ export const useAuthStore = create<AuthState>()(
           }
 
           const apiBase = getApiBaseUrl();
-          await fetch(`${apiBase}/api/auth/logout`, { method: 'POST', headers });
+          await fetch(`${apiBase}/api/auth/logout`, {
+            method: 'POST',
+            headers,
+            credentials: 'include',
+          });
 
           // Limpiar datos del simulador en localStorage
           const simulatorKeys = Object.keys(localStorage).filter(k => k.startsWith('byebut_latam_'));

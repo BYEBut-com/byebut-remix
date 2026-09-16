@@ -67,7 +67,7 @@ const Logo: React.FC<LogoProps> = ({
             <stop offset="100%" stopColor="#A78B55" />
           </linearGradient>
           <filter id="arrowShadowComp" x="-20%" y="-20%" width="150%" height="150%" filterUnits="userSpaceOnUse">
-            <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" flood-color="#0a2540" flood-opacity="0.3" />
+            <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" floodColor="#0a2540" floodOpacity="0.3" />
           </filter>
         </defs>
 
@@ -120,7 +120,7 @@ const Logo: React.FC<LogoProps> = ({
               <stop offset="100%" stopColor="#A78B55" />
             </linearGradient>
             <filter id="arrowShadowCompS" x="-20%" y="-20%" width="150%" height="150%" filterUnits="userSpaceOnUse">
-              <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" flood-color="#0a2540" flood-opacity="0.3" />
+              <feDropShadow dx="0.5" dy="1.5" stdDeviation="1.5" floodColor="#0a2540" floodOpacity="0.3" />
             </filter>
           </defs>
 
