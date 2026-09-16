@@ -7,6 +7,7 @@
 
 import { supabaseAdmin } from './supabaseClient.js';
 import type { DeviceRegistrationInput, DeviceRecord } from '../schemas/device.js';
+import { hasRemoteStorageConsent } from './storageConsent.js';
 
 /**
  * Custom error for device registration failures
@@ -34,6 +35,15 @@ export async function registerDevice(
   input: DeviceRegistrationInput,
   authenticatedUserId: string
 ): Promise<DeviceRecord> {
+  const storageMode = input.storage_mode || 'cloud';
+  if (storageMode !== 'local' && !(await hasRemoteStorageConsent(authenticatedUserId))) {
+    throw new DeviceRegistrationError(
+      'CONSENT_REQUIRED',
+      'Active privacy, terms, parental, and data-sharing consent is required for cloud or hybrid storage',
+      409
+    );
+  }
+
   const ownerId = input.owner_user_id || authenticatedUserId;
 
   // Validate ownership: owner_user_id (if provided) must match authenticated user
@@ -68,7 +78,7 @@ export async function registerDevice(
     owner_id: ownerId,
     child_profile_id: input.child_profile_id || null,
     organization_id: input.organization_id || null,
-    storage_mode: input.storage_mode,
+    storage_mode: storageMode,
     metadata: input.metadata || {},
     agent_version: input.agent_version || null,
     os_info: input.os_info || null,

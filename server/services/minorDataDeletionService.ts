@@ -51,7 +51,7 @@ export interface MinorDeletionResult {
   deletionId?: string;
   softDeletedAt?: string;
   scheduledPermanentDeletion?: string;
-  gracePeriodEndsAt?: string;
+  gracePeriodEndsAt?: string | null;
   error?: string;
   complianceNotes?: string;
 }
@@ -158,7 +158,7 @@ export async function requestMinorDataDeletion(
       softDeletedAt: result.soft_deleted_at,
       scheduledPermanentDeletion: gracePeriodEndsAt ?? undefined,
       // Preserve null explicitly: null = no grace period (immediate), undefined = not applicable
-      gracePeriodEndsAt: gracePeriodEndsAt,
+      gracePeriodEndsAt,
       complianceNotes: `Minor data marked for deletion. ${gracePeriodDays > 0 ? `Grace period: ${gracePeriodDays} days.` : 'Immediate deletion processed.'}`,
     };
   } catch (error: any) {

@@ -22,15 +22,11 @@ const parseDatabaseUrl = (): PoolConfig => {
   const databaseUrl = process.env.DATABASE_URL;
   
   if (databaseUrl) {
-    // If DATABASE_URL is provided, skip direct PostgreSQL pool for now
-    // Use Supabase client instead for database operations
-    logger.info('DATABASE_URL found but skipping direct pool - using Supabase client');
+    logger.info('Using DATABASE_URL for direct PostgreSQL pool');
+    const connectionUrl = new URL(databaseUrl);
+    connectionUrl.searchParams.delete('sslmode');
     return {
-      host: 'localhost', // Dummy values - won't be used
-      port: 5432,
-      database: 'dummy',
-      user: 'dummy',
-      password: 'dummy',
+      connectionString: connectionUrl.toString(),
     };
   }
   

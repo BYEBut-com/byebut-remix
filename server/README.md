@@ -23,7 +23,7 @@ This is a production-ready Node.js/Express backend that:
 ```
 Frontend (React, port 3000)
     ↓
-Backend (Express, port 3001) ← YOU ARE HERE
+Backend (Express, port 3002) ← YOU ARE HERE
     ↓
 Rust Sidecar (port 8080) ← Heavy computation
     ↓
@@ -643,7 +643,7 @@ server/
 See `server/.env.example` for all available options.
 
 Key variables:
-- `PORT` - Server port (default: 3001)
+- `PORT` - Server port (default: 3002)
 - `RUST_SIDECAR_URL` - Rust sidecar address (default: http://localhost:8080)
 - `DATABASE_URL` - PostgreSQL connection string
 - `JWT_SECRET` - Secret for JWT signing
@@ -679,7 +679,7 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production
 COPY server/ ./server/
-EXPOSE 3001
+EXPOSE 3002
 CMD ["node", "server/index.js"]
 ```
 
@@ -790,7 +790,7 @@ curl http://localhost:3002/api/payments/config
 
 ### "CORS error from frontend"
 
-**Problem:** Frontend (port 3000) can't call backend (port 3001)
+**Problem:** Frontend (port 3000) can't call backend (port 3002)
 
 **Solution:**
 1. Verify `FRONTEND_URL` in `.env` matches your frontend URL

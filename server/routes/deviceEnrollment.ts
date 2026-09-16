@@ -58,7 +58,7 @@ router.post('/claim', asyncHandler(async (req: Request, res: Response) => {
       device_type: 'laptop',
       device_name: typeof device_name === 'string' && device_name.trim() ? device_name.trim() : `laptop-${device_id.slice(0, 8)}`,
       owner_id: enrollment.owner_id,
-      storage_mode: 'cloud',
+      storage_mode: 'local',
       status: 'offline',
       metadata: {
         ...(metadata && typeof metadata === 'object' ? metadata : {}),

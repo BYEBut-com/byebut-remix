@@ -258,7 +258,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 5.99,
                 billing_cycle: 'monthly',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -294,7 +294,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 49.99,
                 billing_cycle: 'annual',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -329,7 +329,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 5.99,
                 billing_cycle: 'monthly',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -384,7 +384,7 @@ describe('MercadoPago Pricing Module', () => {
                 mp_preapproval_id: 'mp-123',
                 amount: 5.99,
                 billing_cycle: 'monthly',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -420,7 +420,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400, // 50 seats * $8
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -458,7 +458,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400,
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -494,7 +494,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400,
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),
@@ -552,7 +552,7 @@ describe('MercadoPago Pricing Module', () => {
                 amount: 400,
                 seats: 50,
                 billing_cycle: 'monthly',
-                user_id: 'user-123',
+                user_id: 'user-123' // Test fixture, // Test fixture
               },
               error: null,
             }),

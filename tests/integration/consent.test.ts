@@ -168,7 +168,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
 
       const auditLogEntry = {
         eventType: 'consent_accepted',
-        userId: 'user-123',
+        userId: 'user-123', // Test fixture
         timestamp: new Date().toISOString(),
         consentType: testConsentType,
       };
@@ -266,7 +266,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // - user_agent
 
       const record = {
-        user_id: 'user-123',
+        user_id: 'user-123' // Test fixture,
         email: testEmail,
         verified_at: new Date().toISOString(),
         ip_address: '192.168.1.1',
@@ -286,7 +286,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // - accepted_at
 
       const record = {
-        user_id: 'user-123',
+        user_id: 'user-123' // Test fixture,
         consent_type: testConsentType,
         document_version: '1.0',
         is_active: true,
@@ -302,7 +302,7 @@ describe('Parental Consent Email Verification (LPDP-A)', () => {
       // Not hard-delete (audit trail)
 
       const revokedRecord = {
-        user_id: 'user-123',
+        user_id: 'user-123' // Test fixture,
         consent_type: testConsentType,
         is_active: false,
         revoked_at: new Date().toISOString(),

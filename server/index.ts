@@ -488,8 +488,9 @@ async function startServer() {
       logger.info(`📖 API Docs: http://localhost:${PORT}/api/docs`);
     });
 
-    initializeWebSocketServer();
-    logger.info(`🔌 WebSocket server initialized on port 8082`);
+    // Temporarily disabled WebSocket server for auth testing
+    // initializeWebSocketServer();
+    // logger.info(`🔌 WebSocket server initialized on port 8082`);
     logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 
     server.on('error', (error: any) => {

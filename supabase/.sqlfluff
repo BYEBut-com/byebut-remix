@@ -1,0 +1,19 @@
+[sqlfluff]
+# Supabase migrations use PostgreSQL dialect
+dialect = postgres
+
+# Core rules configuration
+max_line_length = 100
+indent_unit = space
+indent_size = 2
+
+[sqlfluff:rules]
+# Disable overly strict rules for migration files
+max_line_length = 100
+
+[sqlfluff:rules:layout.type.comma]
+spacing_before = ignore
+spacing_after = touch:1
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = upper

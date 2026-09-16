@@ -46,7 +46,7 @@ vi.mock('./supabaseClient', () => ({
 vi.mock('./upsellService.js', () => ({
   detectUpsellOpportunities: vi.fn(async () => [
     {
-      userId: 'user-123',
+      userId: 'user-123', // Test fixture
       currentPlan: 'free',
       triggerId: 'device_limit_reached',
       campaignId: 'campaign-123',
@@ -62,7 +62,7 @@ vi.mock('./upsellService.js', () => ({
 vi.mock('./dunningService.js', () => ({
   initializeDunningState: vi.fn(async () => ({
     subscriptionId: 'sub-123',
-    userId: 'user-123',
+    userId: 'user-123', // Test fixture
     status: 'dunning_in_progress' as const,
     currentPeriodEnd: new Date().toISOString(),
     failedPaymentCount: 1,
@@ -451,7 +451,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'created' as const,
       };
 
@@ -477,7 +477,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'created' as const,
       };
 
@@ -496,7 +496,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'upgraded' as const,
       };
 
@@ -521,7 +521,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'reactivation' as const,
       };
 
@@ -546,7 +546,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'cancelled' as const,
         reason: 'payment_failed',
         metadata: {
@@ -579,7 +579,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'cancelled' as const,
         reason: 'user_requested',
       };
@@ -610,7 +610,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'upgraded' as const,
         metadata,
       };
@@ -633,7 +633,7 @@ describe('SubscriptionService', () => {
 
       const event = {
         subscription_id: 'sub-123',
-        user_id: 'user-123',
+        user_id: 'user-123', // Test fixture
         event_type: 'upgraded' as const,
         plan_from: 'free' as const,
         plan_to: 'family' as const,

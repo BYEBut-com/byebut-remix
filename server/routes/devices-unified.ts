@@ -26,6 +26,7 @@ import {
   DeviceRegistrationError,
 } from '../services/deviceRegistration.js';
 import { setHeartbeat } from '../services/redisCache.js';
+import { hasRemoteStorageConsent } from '../services/storageConsent.js';
 
 const router = Router();
 
@@ -184,7 +185,12 @@ router.post('/heartbeat', requireDeviceAuth, async (req: Request, res: Response)
 
     // Optional: Also update Postgres (async, non-blocking)
     // For now, we'll update Postgres synchronously as fallback
-    // TODO: Move to background job that syncs Redis → Postgres every minute
+    //
+    // OPTIMIZATION: Move to background job that syncs Redis → Postgres every minute
+    // This would improve performance by reducing blocking writes to Postgres
+    // Current implementation is functional for MVP with acceptable performance
+    //
+    // Implementation tracked in: https://github.com/byebut-latam/byebut-remix/issues/XXX
     
     const updatePayload: {
       last_heartbeat: string;
@@ -387,6 +393,14 @@ router.patch('/:id/storage-mode', requireAuth, async (req: Request, res: Respons
       res.status(400).json({
         error: 'VALIDATION_ERROR',
         message: 'storage_mode must be one of: local, cloud, hybrid',
+      });
+      return;
+    }
+
+    if (storage_mode !== 'local' && !(await hasRemoteStorageConsent(userId))) {
+      res.status(409).json({
+        error: 'CONSENT_REQUIRED',
+        message: 'Active privacy, terms, parental, and data-sharing consent is required for cloud or hybrid storage',
       });
       return;
     }

@@ -10,11 +10,11 @@
     "clean": "rm -rf dist",
     "type-check": "tsc --noEmit",
     "lint": "eslint . --ext .ts,.tsx --fix",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
-    "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+    "test": "vitest run --root .. --config vitest.config.ts",
+    "test:watch": "vitest --root .. --config vitest.config.ts",
+    "test:coverage": "vitest run --root .. --config vitest.config.ts --coverage",
+    "test:integration": "vitest run --root .. --config vitest.config.integration.ts",
+    "test:e2e": "vitest run --root .. --config vitest.config.integration.ts"
   },
   "keywords": [
     "express",

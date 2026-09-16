@@ -16,6 +16,7 @@ import { asyncHandler, NotFoundError } from '../middleware/errorHandler.js';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { getWebSocketServer } from '../services/websocketServer.js';
+import { hasRemoteStorageConsent } from '../services/storageConsent.js';
 
 const router = express.Router();
 
@@ -40,14 +41,17 @@ router.get(
         .single();
       
       if (error) {
-        // Default to cloud mode
-        return res.json({ mode: 'cloud' });
+        return res.json({ mode: 'local', configured: false, requiresExplicitChoice: true });
       }
       
-      return res.json({ mode: data?.storage_mode || 'cloud' });
+      return res.json({
+        mode: data?.storage_mode || 'cloud',
+        configured: Boolean(data?.storage_mode),
+        requiresExplicitChoice: !data?.storage_mode,
+      });
     } catch (err) {
       logger.error('[Storage] Error getting mode:', err);
-      return res.json({ mode: 'cloud' });
+      return res.json({ mode: 'local', configured: false, requiresExplicitChoice: true });
     }
   })
 );
@@ -64,6 +68,13 @@ router.put(
     
     if (!mode || !['local', 'cloud', 'hybrid'].includes(mode)) {
       throw new NotFoundError('Invalid storage mode');
+    }
+
+    if (mode !== 'local' && !(await hasRemoteStorageConsent(user.id))) {
+      return res.status(409).json({
+        error: 'CONSENT_REQUIRED',
+        message: 'Active privacy, terms, parental, and data-sharing consent is required for cloud or hybrid storage',
+      });
     }
     
     try {

@@ -8,6 +8,8 @@
  */
 
 import mercadoPago from '../mercadoPago.js';
+import { refundPayment } from '../mercadoPago.js';
+import { pathToFileURL } from 'node:url';
 
 // ─── Test Configuration ───────────────────────────────────────────────────────
 
@@ -73,13 +75,17 @@ async function testWebhookProcessing() {
       date_created: new Date().toISOString(),
       type: 'payment',
       api_version: 'v1',
-      topic: 'payment',
-      resource: 'payment',
+      topic: 'preapproval_plan',
+      resource: 'plan',
       receivedAt: new Date(),
     } as any;
     
     const result = await mercadoPago.processWebhook(mockWebhookPayload);
     
+    if (!result.handled) {
+      throw new Error(`Webhook was not handled: ${result.action}`);
+    }
+
     console.log('✅ Webhook processed successfully');
     console.log(`   Result:`, result);
     console.log('');
@@ -98,11 +104,19 @@ async function testRefund() {
   console.log('-------------------------');
   
   try {
-    // Skip refund test as refundPayment method is not available in current implementation
-    console.log('⏭️  Refund test skipped - method not implemented');
+    const mockPaymentId = `payment-${Date.now()}`;
+    const result = await refundPayment(mockPaymentId);
+
+    if (result.status !== 'refunded') {
+      throw new Error(`Unexpected refund status: ${result.status}`);
+    }
+
+    console.log('✅ Refund processed successfully');
+    console.log(`   Payment ID: ${mockPaymentId}`);
+    console.log(`   Status: ${result.status}`);
     console.log('');
-    
-    return { skipped: true };
+
+    return result;
   } catch (error) {
     console.error('❌ Refund test failed:', error);
     throw error;
@@ -135,8 +149,8 @@ async function runSmokeTests() {
     console.log('');
     console.log('Summary:');
     console.log(`✅ Family Subscription: ${results.familySubscription.id}`);
-    console.log(`✅ Webhook Processing: ${results.webhookProcessing.eventId}`);
-    console.log(`✅ Refund: Completed`);
+    console.log(`✅ Webhook Processing: ${results.webhookProcessing.action}`);
+    console.log(`✅ Refund: ${results.refund.status}`);
     console.log('');
     
     process.exit(0);
@@ -156,7 +170,7 @@ async function runSmokeTests() {
 }
 
 // Run tests if executed directly
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runSmokeTests();
 }
 

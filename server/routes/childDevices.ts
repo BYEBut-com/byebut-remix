@@ -338,7 +338,7 @@ router.post(
         device_type,
         device_name: device_name?.trim() || `${device_type}-${device_id.substring(0, 8)}`,
         owner_id: parent_user_id, // Validated above — never null
-        storage_mode: 'local', // Default to local for privacy
+        storage_mode: 'cloud', // Default to cloud for consistency with documentation
         status: 'offline', // Will be online after first heartbeat
         metadata: {
           device_token_hash: deviceTokenHash,
