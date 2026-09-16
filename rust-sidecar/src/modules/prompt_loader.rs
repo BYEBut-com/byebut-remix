@@ -100,7 +100,6 @@ mod tests {
     use super::*;
     
     #[test]
-    #[ignore] // Run only when prompts directory exists
     fn test_load_prompts() {
         let templates = PromptTemplates::load();
         assert!(templates.is_ok());
@@ -112,7 +111,6 @@ mod tests {
     }
     
     #[test]
-    #[ignore]
     fn test_format_system_chat() {
         let templates = PromptTemplates::load().unwrap();
         let formatted = templates.format_system_chat(
@@ -126,7 +124,6 @@ mod tests {
     }
     
     #[test]
-    #[ignore]
     fn test_parse_fewshots() {
         let templates = PromptTemplates::load().unwrap();
         let examples = templates.get_fewshots();

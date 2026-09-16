@@ -23,7 +23,7 @@
 //!
 //! These handlers are invoked indirectly by the Express API:
 //!
-//! ```ignore
+//! ```text
 //! Express API
 //!   v
 //! POST /broadcast

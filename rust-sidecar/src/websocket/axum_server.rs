@@ -246,7 +246,7 @@ pub async fn ws_handler(
 /// idle timeout), the frontend **MUST** implement exponential backoff before
 /// reconnecting:
 ///
-/// ```ignore
+/// ```text
 /// Reconnection schedule omitted for brevity.
 /// attempt 2  -> wait  2 s
 /// attempt 3  -> wait  4 s
@@ -504,7 +504,7 @@ pub async fn broadcast_handler(
 /// Build the Axum router with shared `AppState`.
 ///
 /// Mount this at the root of an Axum application:
-/// ```rust,ignore
+/// ```text
 /// let app = byebut_sidecar::websocket::axum_server::build_router();
 /// axum::serve(listener, app).await.unwrap();
 /// ```
