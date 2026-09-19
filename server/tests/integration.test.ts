@@ -870,6 +870,15 @@ describe('HEALTH CHECKS - Enterprise Tests', () => {
     expect(response.data).toHaveProperty('uptime');
   });
 
+  it('GET /api/health - should remain healthy when the optional Rust sidecar is down', async () => {
+    const response = await api.get('/api/health');
+
+    expect(response.status).toBe(200);
+    expect(response.data.status).toMatch(/healthy|degraded/);
+    expect(response.data.services).toHaveProperty('database');
+    expect(response.data.services).toHaveProperty('rust');
+  });
+
   it('GET /api/health/admin - should require admin token', async () => {
     const response = await api.get('/api/health/admin');
 

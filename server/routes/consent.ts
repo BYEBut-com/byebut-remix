@@ -21,6 +21,7 @@ import sgMail from '@sendgrid/mail';
 import { generateVerificationCode, verifyCode } from '../services/verificationCodeService.js';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import { createClient as createRedisClient } from 'redis';
+import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 
 const router = express.Router();
 
@@ -31,7 +32,7 @@ const router = express.Router();
 const redisUrl = process.env.REDIS_URL;
 
 if (!redisUrl) {
-  logger.warn('[Consent] REDIS_URL not configured - using in-memory fallback');
+  emitServiceWarning('Consent', 'REDIS_URL not configured - using in-memory fallback', { required: false });
 }
 
 // Create Redis client

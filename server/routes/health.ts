@@ -13,7 +13,7 @@ export async function healthCheck(req: Request, res: Response) {
     // Simple health check for Railway - just return 200 status
     // This avoids timeout issues with complex health checks
     res.status(200).json({
-      status: 'healthy',
+      status: 'ok',
       timestamp: new Date().toISOString(),
       uptime: process.uptime(),
     });

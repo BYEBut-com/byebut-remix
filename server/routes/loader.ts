@@ -92,6 +92,7 @@ import settingsRoutes from './settings.js';
 import broadcastRouter from './broadcast.js';
 import subscriptionsRoutes from './subscriptions.js';
 import tokensRoutes from './tokens.js';
+import layer2WalletRoutes from './layer2Wallet.js';
 import dataConsentRoutes from './dataConsent.js';
 import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
@@ -210,6 +211,7 @@ export function loadRoutes(app: Express) {
 
   // Monetization routes
   apiV1Router.use('/tokens', tokensRoutes);
+  apiV1Router.use('/layer2', layer2WalletRoutes);
   apiV1Router.use('/data-consent', dataConsentRoutes);
   apiV1Router.use('/insurance', insuranceRoutes);
   apiV1Router.use('/admin/revenue', adminRevenueRoutes);

@@ -1,6 +1,6 @@
 /**
  * Email Cron Job - Enviar emails automáticamente
- * 
+ *
  * Se ejecuta 1x por día y envía:
  * - Welcome email (inmediatamente después de signup)
  * - Trial expiring soon (3 días antes del fin)
@@ -8,6 +8,7 @@
  * - Payment confirmation (después de pago procesado)
  */
 
+import cron from 'node-cron';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { logger } from '../services/logger.js';
 import {
@@ -199,10 +200,26 @@ export async function runEmailCron(): Promise<void> {
 /**
  * Schedule: Ejecutar 1x por día (midnight UTC)
  * En production, usar: AWS EventBridge, Google Cloud Scheduler, o similar
- * 
+ *
  * Ejemplo con node-cron:
  * import cron from 'node-cron';
  * cron.schedule('0 0 * * *', runEmailCron); // Todos los días a medianoche
  */
 
-export default { runEmailCron };
+/**
+ * Start email cron job with node-cron
+ * Runs daily at midnight UTC
+ */
+export function startEmailCron() {
+  // Schedule to run daily at midnight UTC
+  cron.schedule('0 0 * * *', async () => {
+    logger.info('[EmailCron] Starting scheduled email campaign');
+    await runEmailCron();
+  }, {
+    timezone: 'UTC',
+  });
+
+  logger.info('[EmailCron] Email cron job scheduled to run daily at midnight UTC');
+}
+
+export default { runEmailCron, startEmailCron };

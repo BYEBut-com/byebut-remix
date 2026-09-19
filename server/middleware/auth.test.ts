@@ -96,6 +96,31 @@ describe('Auth Middleware', () => {
       );
     });
 
+    it('should allow request when token is present in session cookie', async () => {
+      mockReq.headers = {
+        cookie: 'byebut_session=valid-token',
+      };
+
+      (verifySupabaseToken as any).mockResolvedValue({
+        id: 'user-123',
+        email: 'cookie@example.com',
+        aud: 'authenticated',
+        role: 'user',
+        app_metadata: {},
+        user_metadata: {},
+      });
+
+      await requireAuth(mockReq as Request, mockRes as Response, mockNext);
+
+      expect(mockNext).toHaveBeenCalled();
+      expect(mockReq.user).toEqual(
+        expect.objectContaining({
+          id: 'user-123',
+          email: 'cookie@example.com',
+        })
+      );
+    });
+
     it('should reject request with invalid token', async () => {
       mockReq.headers = {
         authorization: 'Bearer invalid-token',

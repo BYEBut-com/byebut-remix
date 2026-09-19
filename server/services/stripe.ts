@@ -11,6 +11,7 @@
 
 import Stripe from 'stripe';
 import { TRIAL_DAYS } from '../config/pricing.js';
+import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 import { supabaseAdmin } from './supabaseClient.js';
 import { webhookIdempotency } from './webhookIdempotency.js';
 
@@ -21,9 +22,11 @@ const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET || '';
 const STRIPE_SIMULATION_MODE = process.env.FORCE_SIMULATION_MODE === 'true' || !stripeSecretKey;
 
 if (STRIPE_SIMULATION_MODE) {
-  console.warn(
-    '[Stripe] ⚠️  SIMULATION MODE — no real Stripe payments.' +
-      (!stripeSecretKey ? ' Reason: STRIPE_SECRET_KEY not set.' : ' Reason: FORCE_SIMULATION_MODE=true.')
+  emitServiceWarning(
+    'Stripe',
+    'SIMULATION MODE — no real Stripe payments.' +
+      (!stripeSecretKey ? ' Reason: STRIPE_SECRET_KEY not set.' : ' Reason: FORCE_SIMULATION_MODE=true.'),
+    { required: true, force: true }
   );
 } else {
   console.info('[Stripe] ✅ PRODUCTION MODE — real Stripe payments enabled.');

@@ -20,6 +20,10 @@ const isProduction = process.env.NODE_ENV === 'production';
 const FORCE_SIMULATION = process.env.FORCE_SIMULATION_MODE === 'true';
 const PAYMENT_SIMULATION_MODE = FORCE_SIMULATION;
 
+if (isProduction && FORCE_SIMULATION) {
+  throw new Error('MercadoPago: FORCE_SIMULATION_MODE must be disabled in production');
+}
+
 // Check if we need to use dynamic token from database
 const USE_DYNAMIC_TOKEN = process.env.USE_DYNAMIC_MERCADOPAGO_TOKEN === 'true';
 

@@ -7,6 +7,7 @@
  */
 
 import { getRedisClient } from '../utils/redis.js';
+import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 import { logger } from './logger.js';
 
 export interface RedisHealthResult {
@@ -21,7 +22,11 @@ export async function checkRedisHealth(): Promise<RedisHealthResult> {
 
   // Check if REDIS_URL is configured
   if (!process.env.REDIS_URL) {
-    logger.info('[RedisHealth] REDIS_URL not configured - Redis is optional, system will work without caching');
+    emitServiceWarning(
+      'RedisHealth',
+      'REDIS_URL not configured - Redis is optional, system will work without caching',
+      { required: false }
+    );
     return {
       status: 'not_configured',
       message: 'REDIS_URL not configured. Redis is optional - system works without caching.',

@@ -13,13 +13,22 @@ export const FAMILY_PRICING = {
     trialDays: 0,
     maxDevices: 2,
   },
-  premium: {
-    id: 'family-premium',
-    monthlyUSD: 5.99,
-    annualUSD: 49.99,
-    annualMonthlyEquivUSD: 4.16,
+  basic: {
+    id: 'family-basic',
+    monthlyUSD: 6.99,
+    annualUSD: 69.99,
+    annualMonthlyEquivUSD: 5.83,
     trialDays: 7,
     maxDevices: 10,
+    mpPlanReason: 'Suscripción ByeBut Basic Familiar',
+  },
+  premium: {
+    id: 'family-premium',
+    monthlyUSD: 9.99,
+    annualUSD: 99.99,
+    annualMonthlyEquivUSD: 8.33,
+    trialDays: 7,
+    maxDevices: 20,
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
   },
 } as const;
@@ -31,16 +40,16 @@ export const CORPORATE_PRICING = {
 } as const;
 
 export const CORPORATE_TIERS = [
-  { label: 'Starter', minSeats: 10,   maxSeats: 50,       monthlyPerSeatUSD: 8.00, annualPerSeatUSD: 6.50, discountPct: 0  },
-  { label: 'Growth',  minSeats: 51,   maxSeats: 250,      monthlyPerSeatUSD: 6.50, annualPerSeatUSD: 5.20, discountPct: 19 },
-  { label: 'Scale',   minSeats: 251,  maxSeats: 1000,     monthlyPerSeatUSD: 5.00, annualPerSeatUSD: 4.00, discountPct: 38 },
-  { label: 'Custom',  minSeats: 1001, maxSeats: Infinity,  monthlyPerSeatUSD: 0,    annualPerSeatUSD: 0,    discountPct: 0  },
+  { label: 'Starter', minSeats: 10,   maxSeats: 50,       monthlyPerSeatUSD: 10.00, annualPerSeatUSD: 8.00, discountPct: 20 },
+  { label: 'Growth',  minSeats: 51,   maxSeats: 250,      monthlyPerSeatUSD: 8.00,  annualPerSeatUSD: 6.40, discountPct: 20 },
+  { label: 'Scale',   minSeats: 251,  maxSeats: 1000,     monthlyPerSeatUSD: 6.00,  annualPerSeatUSD: 4.80, discountPct: 20 },
+  { label: 'Custom',  minSeats: 1001, maxSeats: Infinity,  monthlyPerSeatUSD: 0,     annualPerSeatUSD: 0,     discountPct: 0  },
 ] as const;
 
 export const SCHOOL_PRICING = {
-  pilot:         { priceUSD: 0,    durationDays: 60, maxStudents: 50  },
-  basic:         { pricePerStudentYearUSD: 1.50, minStudents: 50  },
-  institutional: { pricePerStudentYearUSD: 2.50, minStudents: 100, checkoutEnabled: false },
+  pilot:         { priceUSD: 1000, durationDays: 60, maxStudents: 100 },
+  basic:         { pricePerStudentYearUSD: 25.00, minStudents: 50  },
+  institutional: { pricePerStudentYearUSD: 35.00, minStudents: 100, checkoutEnabled: false },
   onPremise:     { priceUSD: null, checkoutEnabled: false },
 } as const;
 

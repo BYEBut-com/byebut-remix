@@ -10,7 +10,7 @@
  *   - Sliding window algorithm for precise rate limiting
  *
  * Limits:
- *   - /api/auth/*: 5 attempts / 15 minutes per IP
+ *   - /api/auth/*: 10 attempts / 5 minutes per IP
  *   - /api/* general: 100 req / minute per IP
  *   - /api/payments/webhook: 60 req / minute per IP
  *   - /api/organizations/*: 1000 req / minute per organization_id
@@ -26,6 +26,7 @@ import rateLimit, { Options, ipKeyGenerator } from 'express-rate-limit';
 import { createClient } from 'redis';
 import RedisStore from 'rate-limit-redis';
 import { Request } from 'express';
+import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 
 // Create Redis client if REDIS_URL is configured
 let redisClient: any = null;
@@ -78,27 +79,27 @@ if (redisUrl) {
     store = undefined;
   }
 } else {
-  console.log('[RateLimit] REDIS_URL not configured. Using in-memory store for rate limiting.');
+  emitServiceWarning('RateLimit', 'REDIS_URL not configured. Using in-memory store for rate limiting.', { required: false });
 }
 
 /**
  * Strict Rate Limiter for Authentication endpoints (/api/auth/*)
- * 5 attempts per IP per 15 minutes. Returns HTTP 429 with Retry-After header.
- * 
- * Rate limiting is ALWAYS enabled in production. Set DISABLE_RATE_LIMITING=true to 
+ * 10 attempts per IP per 5 minutes. Returns HTTP 429 with Retry-After header.
+ *
+ * Rate limiting is ALWAYS enabled in production. Set DISABLE_RATE_LIMITING=true to
  * disable only in development (not recommended for any non-local environment).
  */
 const disableRateLimiting = process.env.DISABLE_RATE_LIMITING === 'true';
 
 export const authRateLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: disableRateLimiting ? 10000 : 5, // Production default: 5. Disable via env var for dev only.
+  windowMs: 5 * 60 * 1000, // 5 minutes
+  max: disableRateLimiting ? 10000 : 10, // Production default: 10. Disable via env var for dev only.
   store: store || undefined,
   skip: () => disableRateLimiting, // Skip entirely only if explicitly disabled
   message: {
     error: 'TOO_MANY_REQUESTS',
-    message: 'Too many authentication attempts. Please try again in 15 minutes.',
-    retryAfter: '15 minutes',
+    message: 'Too many authentication attempts. Please try again in 5 minutes.',
+    retryAfter: '5 minutes',
   },
   standardHeaders: true,
   legacyHeaders: false,
@@ -111,8 +112,8 @@ export const authRateLimiter = rateLimit({
     });
     res.status(429).json({
       error: 'TOO_MANY_REQUESTS',
-      message: 'Too many authentication attempts. Please try again in 15 minutes.',
-      retryAfter: Math.ceil(15 * 60),
+      message: 'Too many authentication attempts. Please try again in 5 minutes.',
+      retryAfter: Math.ceil(5 * 60),
     });
   },
 });

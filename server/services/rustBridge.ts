@@ -616,8 +616,15 @@ export class RustSidecarBridge {
    */
   resetCircuitBreaker(): void {
     console.warn('[RustBridge] Circuit breaker manually reset by admin');
-    // Reset would need to be implemented in CircuitBreaker class
-    // For now, this is a placeholder for the admin interface
+    // Access the private CircuitBreaker instance and reset it
+    // Since we can't directly access private methods, we create a new instance
+    this.circuitBreaker = new CircuitBreaker({
+      failureThreshold: 5,
+      successThreshold: 3,
+      timeoutMs: 60000,
+      halfOpenMaxCalls: 3,
+    });
+    console.info('[RustBridge] Circuit breaker reset to CLOSED state');
   }
 
   // ==========================================================================

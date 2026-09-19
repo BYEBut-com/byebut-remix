@@ -30,13 +30,20 @@ const SESSION_COOKIE = 'byebut_session';
  * El token también va en el body para clientes no-browser.
  */
 function setSessionCookie(res: Response, accessToken: string): void {
-  res.cookie(SESSION_COOKIE, accessToken, {
+  const cookieOptions: any = {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 días
-  });
+  };
+
+  // Only set domain in production
+  if (process.env.NODE_ENV === 'production') {
+    cookieOptions.domain = process.env.COOKIE_DOMAIN || '.byebut.com';
+  }
+
+  res.cookie(SESSION_COOKIE, accessToken, cookieOptions);
 }
 
 /**
@@ -213,6 +220,9 @@ router.post(
     } satisfies AuditLogEntry);
 
     setSessionCookie(res, data.session.access_token);
+
+    console.log('[Auth] Login successful - Cookie set:', SESSION_COOKIE);
+    console.log('[Auth] Response cookies:', res.getHeader('Set-Cookie'));
 
     res.status(200).json({
       message: 'Login successful',

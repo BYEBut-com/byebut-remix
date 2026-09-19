@@ -45,9 +45,16 @@ export interface AuthenticatedRequest extends Request {
 export function extractJWT() {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
     const authHeader = req.headers.authorization;
+    const cookieHeader = req.headers.cookie || '';
+    const sessionCookieMatch = cookieHeader.match(/(?:^|;\s*)byebut_session=([^;]+)/);
+    const tokenFromCookie = sessionCookieMatch ? decodeURIComponent(sessionCookieMatch[1]) : null;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      logger.debug('Missing or malformed Authorization header');
+    const token = authHeader?.startsWith('Bearer ')
+      ? authHeader.substring(7)
+      : tokenFromCookie;
+
+    if (!token) {
+      logger.debug('Missing or malformed Authorization header or byebut_session cookie');
       res.status(401).json({
         error: 'UNAUTHORIZED',
         message: 'Missing credentials',
@@ -55,7 +62,6 @@ export function extractJWT() {
       return;
     }
 
-    const token = authHeader.substring(7); // Remove "Bearer " prefix
     req.jwt = token;
     next();
   };
@@ -423,13 +429,19 @@ export const requireAdmin = async (
 // Optional auth (doesn't fail if no JWT)
 export const optionalAuth = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
   const authHeader = req.headers.authorization;
-  
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    // No auth header, continue without user
+  const cookieHeader = req.headers.cookie || '';
+  const sessionCookieMatch = cookieHeader.match(/(?:^|;\s*)byebut_session=([^;]+)/);
+  const tokenFromCookie = sessionCookieMatch ? decodeURIComponent(sessionCookieMatch[1]) : null;
+
+  const token = authHeader?.startsWith('Bearer ')
+    ? authHeader.substring(7)
+    : tokenFromCookie;
+
+  if (!token) {
+    // No auth header or cookie, continue without user
     return next();
   }
 
-  const token = authHeader.substring(7);
   req.jwt = token;
 
   // Try to authenticate, but don't fail if invalid

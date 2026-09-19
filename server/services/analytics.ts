@@ -13,6 +13,7 @@
  */
 
 import { PostHog } from 'posthog-node';
+import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 
 // ─── Config ──────────────────────────────────────────────────────────────────
 
@@ -30,7 +31,7 @@ if (ANALYTICS_ENABLED) {
   });
   console.info('[Analytics] ✅ PostHog connected:', posthogHost);
 } else {
-  console.info('[Analytics] PostHog disabled (POSTHOG_API_KEY not set or test mode)');
+  emitServiceWarning('Analytics', 'PostHog disabled (POSTHOG_API_KEY not set or test mode)', { required: false });
 }
 
 export function isAnalyticsEnabled(): boolean {
