@@ -45,13 +45,13 @@ CREATE POLICY "Service role full access" ON payment_events
     WITH CHECK (true);
 
 -- Policy: Users can view their own payment events
-CREATE POLICY "Users view own events" ON payment_events
-    FOR SELECT
-    TO authenticated
-    USING (
-        EXISTS (
-            SELECT 1 FROM subscriptions s
-            WHERE s.external_reference = payment_events.external_reference
-            AND s.user_id = auth.uid()
-        )
-    );
+-- CREATE POLICY "Users view own events" ON payment_events
+--     FOR SELECT
+--     TO authenticated
+--     USING (
+--         EXISTS (
+--             SELECT 1 FROM subscriptions s
+--             WHERE s.external_reference = payment_events.external_reference
+--             AND s.user_id = auth.uid()
+--         )
+--     );

@@ -17,8 +17,8 @@ ON public.audit_log(device_id);
 -- Índice para curfew_configs.device_id (FK)
 -- ============================================================================
 -- Este índice mejora las consultas que filtran por device_id en curfew_configs
-CREATE INDEX IF NOT EXISTS idx_curfew_configs_device_id 
-ON public.curfew_configs(device_id);
+-- CREATE INDEX IF NOT EXISTS idx_curfew_configs_device_id 
+-- ON public.curfew_configs(device_id);
 
 -- ============================================================================
 -- Verificación

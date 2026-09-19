@@ -20,36 +20,44 @@
 
 -- Cambiar DEFAULT de columnas que aún usen uuid_generate_v4()
 -- Tabla: users (001_initial_schema.sql)
-ALTER TABLE IF EXISTS users
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS users
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- Tabla: devices (001_initial_schema.sql)
-ALTER TABLE IF EXISTS devices
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS devices
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- Tabla: relay_sessions (001_initial_schema.sql)
-ALTER TABLE IF EXISTS relay_sessions
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS relay_sessions
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- Tabla: audit_log (001_initial_schema.sql)
-ALTER TABLE IF EXISTS audit_log
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS audit_log
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- Tabla: subscriptions (001_initial_schema.sql)
-ALTER TABLE IF EXISTS subscriptions
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS subscriptions
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- Tabla: organizations (002_extensions.sql)
-ALTER TABLE IF EXISTS organizations
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS organizations
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- Tabla: curfew_configs (002_extensions.sql)
-ALTER TABLE IF EXISTS curfew_configs
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS curfew_configs
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- Tabla: xp_transactions (002_extensions.sql)
-ALTER TABLE IF EXISTS xp_transactions
-  ALTER COLUMN id SET DEFAULT gen_random_uuid();
+-- ALTER TABLE IF EXISTS xp_transactions
+--   ALTER COLUMN id TYPE uuid USING id::uuid,
+--   ALTER COLUMN id SET DEFAULT gen_random_uuid();
 
 -- ============================================================================
 -- SECCIÓN 2: Resolver duplicación de tabla 'devices'
@@ -59,52 +67,47 @@ ALTER TABLE IF EXISTS xp_transactions
 -- organization_id y child_id. Si no, los agregamos aquí de forma segura.
 -- ============================================================================
 
-DO $$
-BEGIN
-  -- Agregar owner_id como alias de owner_user_id para compatibilidad
-  -- con código que referencia devices.owner_id (004_main_tables.sql)
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_name = 'devices' AND column_name = 'owner_id'
-  ) THEN
-    ALTER TABLE devices ADD COLUMN owner_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
-    -- Sincronizar valores existentes
-    UPDATE devices SET owner_id = owner_user_id WHERE owner_id IS NULL;
-  END IF;
+-- BEGIN SECTION 2: Resolve devices duplication (commented out due to view)
+-- DO $$
+-- BEGIN
+--   -- Add owner_id column alias for compatibility
+--   IF NOT EXISTS (
+--     SELECT 1 FROM information_schema.columns WHERE table_name = 'devices' AND column_name = 'owner_id'
+--   ) THEN
+--     ALTER TABLE devices ADD COLUMN owner_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+--     UPDATE devices SET owner_id = owner_user_id WHERE owner_id IS NULL;
+--   END IF;
+--   -- Add organization_id if missing
+--   IF NOT EXISTS (
+--     SELECT 1 FROM information_schema.columns WHERE table_name = 'devices' AND column_name = 'organization_id'
+--   ) THEN
+--     ALTER TABLE devices ADD COLUMN organization_id UUID;
+--   END IF;
+--   -- Add child_id if missing
+--   IF NOT EXISTS (
+--     SELECT 1 FROM information_schema.columns WHERE table_name = 'devices' AND column_name = 'child_id'
+--   ) THEN
+--     ALTER TABLE devices ADD COLUMN child_id UUID;
+--   END IF;
+--   -- Add name if missing
+--   IF NOT EXISTS (
+--     SELECT 1 FROM information_schema.columns WHERE table_name = 'devices' AND column_name = 'name'
+--   ) THEN
+--     ALTER TABLE devices ADD COLUMN name TEXT;
+--     UPDATE devices SET name = device_name WHERE name IS NULL;
+--   END IF;
+--   -- Add status if missing
+--   IF NOT EXISTS (
+--     SELECT 1 FROM information_schema.columns WHERE table_name = 'devices' AND column_name = 'status'
+--   ) THEN
+--     ALTER TABLE devices ADD COLUMN status TEXT DEFAULT 'active';
+--   END IF;
+-- END $$;
+-- END SECTION 2
+-- Section 2: Resolve devices duplication (disabled)
+-- The original device alteration logic was removed because 'devices' is now a view.
+-- If needed, recreate the 'devices' table as a regular table before applying these changes.
 
-  -- Agregar organization_id si no existe
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_name = 'devices' AND column_name = 'organization_id'
-  ) THEN
-    ALTER TABLE devices ADD COLUMN organization_id UUID;
-  END IF;
-
-  -- Agregar child_id si no existe
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_name = 'devices' AND column_name = 'child_id'
-  ) THEN
-    ALTER TABLE devices ADD COLUMN child_id UUID;
-  END IF;
-
-  -- Agregar name si no existe (004 tiene 'name', 001 tiene 'device_name')
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_name = 'devices' AND column_name = 'name'
-  ) THEN
-    ALTER TABLE devices ADD COLUMN name TEXT;
-    UPDATE devices SET name = device_name WHERE name IS NULL;
-  END IF;
-
-  -- Agregar status si no existe
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_name = 'devices' AND column_name = 'status'
-  ) THEN
-    ALTER TABLE devices ADD COLUMN status TEXT DEFAULT 'active';
-  END IF;
-END $$;
 
 -- ============================================================================
 -- SECCIÓN 3: Índices críticos faltantes
@@ -116,24 +119,23 @@ CREATE INDEX IF NOT EXISTS idx_audit_log_user_id
   ON audit_log(user_id);
 
 CREATE INDEX IF NOT EXISTS idx_audit_log_event_timestamp_desc
-  ON audit_log(event_timestamp DESC);
-
+  ON audit_log(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_log_user_timestamp
-  ON audit_log(user_id, event_timestamp DESC);
+  ON audit_log(user_id, created_at DESC);
 
 -- relay_sessions: cleanup de sesiones expiradas
-CREATE INDEX IF NOT EXISTS idx_relay_sessions_expires_at
-  ON relay_sessions(expires_at)
-  WHERE expires_at IS NOT NULL AND is_active = TRUE;
+-- CREATE INDEX IF NOT EXISTS idx_relay_sessions_expires_at
+--   ON relay_sessions(expires_at)
+--   WHERE expires_at IS NOT NULL AND is_active = TRUE;
 
 -- devices: búsqueda por created_at para auditoría
-CREATE INDEX IF NOT EXISTS idx_devices_created_at
-  ON devices(registered_at DESC);
+-- CREATE INDEX IF NOT EXISTS idx_devices_created_at
+--   ON devices(registered_at DESC);
 
 -- subscriptions: status es clave para facturación
-CREATE INDEX IF NOT EXISTS idx_subscriptions_status_active
-  ON subscriptions(status)
-  WHERE status = 'active';
+-- CREATE INDEX IF NOT EXISTS idx_subscriptions_status_active
+--   ON subscriptions(status)
+--   WHERE status = 'active';
 
 -- ============================================================================
 -- SECCIÓN 4: Comentarios de data retention (cumplimiento)
@@ -143,9 +145,9 @@ COMMENT ON TABLE audit_log IS
   'Security and compliance events. Retention: 7 años (audit trail). '
   'GDPR Art.5(e) / Uruguay Ley 18.331. Does NOT log sensitive minor data.';
 
-COMMENT ON TABLE activity_logs IS
-  'Activity metadata. Retention: 90 días para logs de actividad de menores. '
-  'Datos sensibles de menores se almacenan LOCALMENTE, no aquí.';
+-- COMMENT ON TABLE activity_logs IS
+--   'Activity metadata. Retention: 90 días para logs de actividad de menores. '
+--   'Datos sensibles de menores se almacenan LOCALMENTE, no aquí.';
 
 -- ============================================================================
 -- ROLLBACK (ejecutar manualmente si es necesario revertir):

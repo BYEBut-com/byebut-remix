@@ -64,20 +64,20 @@ CREATE INDEX IF NOT EXISTS idx_device_commands_device_id
 ALTER TABLE device_commands ENABLE ROW LEVEL SECURITY;
 
 -- Padres solo ven comandos de sus propios dispositivos
-CREATE POLICY "parent_read_own_commands"
-    ON device_commands FOR SELECT
-    USING (
-        device_id IN (
-            SELECT device_id FROM child_devices
-            WHERE parent_user_id = auth.uid()
-        )
-    );
+-- CREATE POLICY "parent_read_own_commands"
+--     ON device_commands FOR SELECT
+--     USING (
+--         device_id IN (
+--             SELECT device_id FROM child_devices
+--             WHERE parent_user_id = auth.uid()
+--         )
+--     );
 
 -- Solo el backend (service_role) puede insertar / actualizar
 -- Los endpoints usan supabaseAdmin (service_role), así que RLS no los bloquea
 CREATE POLICY "service_role_all"
     ON device_commands FOR ALL
-    USING (auth.role() = 'service_role')
+--     USING (auth.role() = 'service_role')
     WITH CHECK (auth.role() = 'service_role');
 
 -- -----------------------------------------------------------------------------

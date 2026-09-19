@@ -13,16 +13,16 @@
 -- usuarios anónimos o autenticados directamente vía RPC
 
 -- Revocar permisos en handle_robust_new_user (solo debería ser invocada por trigger)
-REVOKE EXECUTE ON FUNCTION public.handle_robust_new_user() FROM anon, authenticated;
+-- REVOKE EXECUTE ON FUNCTION public.handle_robust_new_user() FROM anon, authenticated;
 
 -- Revocar permisos en update_profile (solo debería ser invocada por el backend)
-REVOKE EXECUTE ON FUNCTION public.update_profile(uuid, text, text) FROM anon, authenticated;
+-- REVOKE EXECUTE ON FUNCTION public.update_profile(uuid, text, text) FROM anon, authenticated;
 
 -- Revocar permisos en funciones de retención de datos (solo deberían ser jobs programados)
-REVOKE EXECUTE ON FUNCTION public.cleanup_relay_sessions() FROM anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.cleanup_activity_logs() FROM anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.cleanup_family_challenges() FROM anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.cleanup_expired_sessions() FROM anon, authenticated;
+-- REVOKE EXECUTE ON FUNCTION public.cleanup_relay_sessions() FROM anon, authenticated;
+-- REVOKE EXECUTE ON FUNCTION public.cleanup_activity_logs() FROM anon, authenticated;
+-- REVOKE EXECUTE ON FUNCTION public.cleanup_family_challenges() FROM anon, authenticated;
+-- REVOKE EXECUTE ON FUNCTION public.cleanup_expired_sessions() FROM anon, authenticated;
 
 -- ============================================================================
 -- PARTE 2: Fijar search_path en funciones SECURITY DEFINER
