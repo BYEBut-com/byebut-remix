@@ -29,8 +29,12 @@ export async function POST(request: NextRequest) {
       action: body.action,
     });
 
-    // Reenviar al backend para procesamiento
-    const backendResponse = await fetch(`${BACKEND_URL}/api/v1/payments/webhook`, {
+    // Extraer searchParams para que el backend reciba data.id o type si vienen en la URL
+    const searchParams = request.nextUrl.searchParams.toString();
+    const querySuffix = searchParams ? `?${searchParams}` : '';
+
+    // Reenviar al backend para procesamiento (manteniendo firma, timestamp, request-id y query params)
+    const backendResponse = await fetch(`${BACKEND_URL}/api/payments/webhook${querySuffix}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

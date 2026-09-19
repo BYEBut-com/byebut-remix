@@ -22,94 +22,109 @@ const BACKEND_URL = getBackendBaseUrl();
  */
 export async function GET(request: NextRequest) {
   try {
-    // 1. Verify user authentication
+    // 1. Obtener usuario o sesión si existe (opcional - no bloquea la descarga desde la landing)
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-    if (!supabaseUrl || !supabaseAnonKey) {
-      console.error('[Download] Missing Supabase configuration');
-      return NextResponse.json(
-        { error: 'Service configuration error' },
-        { status: 500 }
-      );
-    }
+    let userId: string | null = null;
+    let userEmail: string | null = null;
 
-    // Get authorization token from cookie or header
+    // Intentar extraer token desde Authorization header o cookies (byebut_session o sb-*-auth-token)
     const authHeader = request.headers.get('authorization');
     const cookieHeader = request.headers.get('cookie');
-    
-    // Extract token from cookie (Supabase stores as sb-<project-ref>-auth-token)
     let accessToken = authHeader?.replace('Bearer ', '');
-    
+
     if (!accessToken && cookieHeader) {
       const cookies = cookieHeader.split(';').map(c => c.trim());
-      const authCookie = cookies.find(c => c.startsWith('sb-') && c.includes('-auth-token'));
-      
-      if (authCookie) {
-        try {
-          const cookieValue = authCookie.split('=')[1];
-          const decoded = JSON.parse(decodeURIComponent(cookieValue));
-          accessToken = decoded.access_token || decoded;
-        } catch (e) {
-          console.error('[Download] Failed to parse auth cookie:', e);
+      // Revisar cookie byebut_session estándar o sb-*-auth-token de Supabase
+      const byebutCookie = cookies.find(c => c.startsWith('byebut_session='));
+      if (byebutCookie) {
+        accessToken = byebutCookie.split('=')[1];
+      } else {
+        const authCookie = cookies.find(c => c.startsWith('sb-') && c.includes('-auth-token'));
+        if (authCookie) {
+          try {
+            const cookieValue = authCookie.split('=')[1];
+            const decoded = JSON.parse(decodeURIComponent(cookieValue));
+            accessToken = decoded.access_token || decoded;
+          } catch (e) {
+            console.warn('[Download] Failed to parse auth cookie:', e);
+          }
         }
       }
     }
 
-    if (!accessToken) {
-      console.log('[Download] No authentication token found');
-      return NextResponse.json(
-        { error: 'Unauthorized - Authentication required to download agent' },
-        { status: 401 }
-      );
+    if (accessToken && supabaseUrl && supabaseAnonKey) {
+      try {
+        const supabase = createClient(supabaseUrl, supabaseAnonKey);
+        const { data: { user } } = await supabase.auth.getUser(accessToken);
+        if (user) {
+          userId = user.id;
+          userEmail = user.email || null;
+        }
+      } catch (err) {
+        console.warn('[Download] Non-blocking auth check failed:', err);
+      }
     }
 
-    // Verify user session with Supabase
-    const supabase = createClient(supabaseUrl, supabaseAnonKey);
-    const { data: { user }, error: authError } = await supabase.auth.getUser(accessToken);
-
-    if (authError || !user) {
-      console.error('[Download] Authentication failed:', authError?.message);
-      return NextResponse.json(
-        { error: 'Unauthorized - Invalid or expired session' },
-        { status: 401 }
-      );
-    }
-
-    // 2. Get latest version and construct URL
+    // 2. Get latest version and construct filename
     const cdnUrl = process.env.CDN_URL;
     const latestVersion = process.env.AGENT_VERSION || '1.0.0';
     const installerFilename = `ByeButAgent-v${latestVersion}.exe`;
 
-    let installerUrl: string;
+    // 3. Log download event for analytics (fire and forget - don't block download)
+    logDownloadEvent(userId || 'anonymous', 'windows', latestVersion).catch(error => {
+      console.warn('[Download] Failed to log analytics:', error);
+    });
 
-    // Use CDN if configured (production)
+    // 4. Si hay CDN configurado, redirigir al CDN
     if (cdnUrl) {
-      installerUrl = `${cdnUrl}/installers/${installerFilename}`;
-      console.log('[Download] Using CDN URL:', installerUrl);
-    } else {
-      // Fallback to local public folder (dev mode)
-      const origin = request.nextUrl.origin;
-      installerUrl = `${origin}/installers/${installerFilename}`;
-      console.log('[Download] Using local public folder (dev mode):', installerUrl);
+      const cdnTarget = `${cdnUrl.replace(/\/$/, '')}/installers/${installerFilename}`;
+      console.log('[Download] Using CDN redirect:', cdnTarget);
+      return NextResponse.redirect(cdnTarget, 302);
     }
 
-    // 3. Log download event for analytics (fire and forget - don't block download)
-    logDownloadEvent(user.id, 'windows', latestVersion).catch(error => {
-      console.error('[Download] Failed to log analytics:', error);
-      // Don't fail download if analytics fails
+    // 5. Direct Streaming desde disco local: garantiza Content-Length exacto (21.2MB), octet-stream y zero 0KB files
+    const fs = await import('fs');
+    const path = await import('path');
+    const localInstallerPath = path.join(process.cwd(), 'public', 'installers', installerFilename);
+
+    if (!fs.existsSync(localInstallerPath)) {
+      console.error('[Download] Installer binary not found on disk:', localInstallerPath);
+      return NextResponse.json(
+        { error: 'Installer binary not found', filename: installerFilename },
+        { status: 404 }
+      );
+    }
+
+    const stat = fs.statSync(localInstallerPath);
+    const nodeStream = fs.createReadStream(localInstallerPath);
+    
+    // Transform Node Readable to Web ReadableStream for Next.js 14 App Router
+    const webStream = new ReadableStream({
+      start(controller) {
+        nodeStream.on('data', chunk => controller.enqueue(chunk));
+        nodeStream.on('end', () => controller.close());
+        nodeStream.on('error', err => controller.error(err));
+      }
     });
 
-    // 4. Return redirect to installer URL (NOT proxied through Next.js)
-    console.log('[Download] Redirecting user to installer:', {
-      userId: user.id,
-      email: user.email,
-      platform: 'windows',
-      version: latestVersion,
-      url: installerUrl,
+    console.log('[Download] Streaming binary to user directly:', {
+      file: installerFilename,
+      bytes: stat.size,
+      user: userId || 'anonymous'
     });
 
-    return NextResponse.redirect(installerUrl, 302);
+    return new NextResponse(webStream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${installerFilename}"`,
+        'Content-Length': stat.size.toString(),
+        'Cache-Control': 'public, max-age=3600, immutable',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    });
 
   } catch (error) {
     console.error('[Download] Unexpected error:', error);

@@ -1,0 +1,39 @@
+<svg width="512" height="512" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Bio-Kinetic B — deep forest gradient background -->
+    <linearGradient id="bk-bg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#052e16"/>
+      <stop offset="100%" stop-color="#14532d"/>
+    </linearGradient>
+    <!-- Emerald body gradient -->
+    <linearGradient id="bk-main" x1="30" y1="20" x2="70" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="60%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <!-- Lime leaf accent -->
+    <linearGradient id="bk-accent" x1="55" y1="20" x2="75" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a3e635"/>
+      <stop offset="100%" stop-color="#65a30d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle card -->
+  <rect width="100" height="100" rx="22" fill="url(#bk-bg)"/>
+
+  <!-- Vertical stem of B -->
+  <rect x="28" y="22" width="10" height="56" rx="5" fill="url(#bk-main)"/>
+
+  <!-- Upper bowl of B -->
+  <path d="M 38 22 L 57 22 C 66 22 71 27 71 34.5 C 71 42 66 47 57 47 L 38 47 Z" fill="url(#bk-main)"/>
+  <!-- Upper inner cutout -->
+  <path d="M 39 28 L 55 28 C 61 28 64 31 64 34.5 C 64 38 61 41 55 41 L 39 41 Z" fill="url(#bk-bg)"/>
+
+  <!-- Lower bowl of B — wider, organic -->
+  <path d="M 38 47 L 59 47 C 70 47 76 52.5 76 60 C 76 68 69 73.5 58 74 C 52 74.3 44 72 38 68 Z" fill="url(#bk-main)"/>
+  <!-- Lower inner cutout -->
+  <path d="M 39 53 L 57 53 C 65 53 69 56 69 60 C 69 64 65 67.5 57 68 L 39 67 Z" fill="url(#bk-bg)"/>
+
+  <!-- Sprouting leaf — DNA of ByeBut -->
+  <path d="M 65 22 C 72 14 84 12 84 12 C 84 12 82 24 75 30 C 70 34 64 33 64 33 C 64 33 62 27 65 22 Z" fill="url(#bk-accent)" opacity="0.95"/>
+</svg>

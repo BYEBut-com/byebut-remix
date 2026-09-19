@@ -3,23 +3,26 @@
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
+import { getColors, CTA_STYLES } from '@/lib/design-constants';
 
 // Pricing simple y transparente para cada segmento
 const pricing = {
   families: {
-    title: 'Planes para empezar',
-    subtitle: 'Sin sorpresas. Empezá gratis y elegí las herramientas que necesitás para sostener tus hábitos.',
+    title: 'Elegí cómo proteger a tu familia',
+    subtitle: 'Control de dispositivos + huella de carbono + bienestar. Pricing value-based.',
     plans: [
       {
-        name: 'Free',
+        name: 'Gratis',
         price: '$0',
         period: '',
-        description: 'Para empezar sin compromisos',
+        description: 'Lo esencial para empezar ahora',
         badge: null,
         miner: null,
         features: [
-          '1 dispositivo',
-          'Límites básicos de tiempo',
+          `${FREE_LIMITS.maxDevices} dispositivo`,
+          `${FREE_LIMITS.historyDays} días de historial`,
+          `${FREE_LIMITS.maxSchedules} regla de horario`,
           'Reportes semanales',
           'Filtrado básico de contenido',
         ],
@@ -28,23 +31,44 @@ const pricing = {
         planId: 'free',
       },
       {
-        name: 'Premium',
-        price: '$5.99',
+        name: 'Básico',
+        price: `$${FAMILY_PRICING.basic.monthlyUSD}`,
         period: '/mes',
-        description: 'Control familiar completo, sin sorpresas',
-        badge: 'Más popular',
+        description: `$${FAMILY_PRICING.basic.annualUSD}/año · Ahorrás ${FAMILY_PRICING.basic.annualSavingsPct}% vs mensual`,
+        badge: 'Mejor valor',
         miner: null,
         features: [
-          'Dispositivos ilimitados',
-          'Horarios personalizados',
-          'Reportes de uso',
+          '10 dispositivos',
+          'Historial completo',
+          'Horarios personalizados sin límite',
+          'Reportes diarios + semanales',
+          'Filtrado avanzado de contenido',
           'Pausa y reanudación remota',
-          'Prueba de 7 días',
-          'Soporte por email',
+          'Huella de carbono tracking',
+          'Prueba de 7 días sin cargo',
         ],
         cta: 'Probar 7 días gratis',
         highlighted: true,
-        planId: 'trial-7',
+        planId: 'family-basic',
+      },
+      {
+        name: 'Premium',
+        price: `$${FAMILY_PRICING.premium.monthlyUSD}`,
+        period: '/mes',
+        description: `$${FAMILY_PRICING.premium.annualUSD}/año · 20 dispositivos + reportes de sostenibilidad`,
+        badge: null,
+        miner: null,
+        features: [
+          '20 dispositivos',
+          'Todo lo del plan Básico',
+          'Reportes de sostenibilidad automáticos',
+          'Certificados de carbono',
+          'Datos de marca sostenible',
+          'Prueba de 7 días sin cargo',
+        ],
+        cta: 'Probar 7 días gratis',
+        highlighted: false,
+        planId: 'family-premium',
       },
     ],
   },
@@ -112,7 +136,7 @@ const pricing = {
   },
   enterprise: {
     title: 'Planes para Empresas',
-    subtitle: 'Resultados medibles en 30 días o no pagas. Miners incluidos para el equipo.',
+    subtitle: 'Resultados medibles en 30 días o no pagas. Bienestar para tu equipo.',
     plans: [
       {
         name: 'Startup',
@@ -120,12 +144,12 @@ const pricing = {
         period: '/mes',
         description: 'Para equipos de 50 a 200 personas',
         badge: null,
-        miner: { name: 'Starter Miners x equipo', hashrate: '1 TH/s por cada 50 emp.', yieldDaily: 'CO₂ corporativo verificado' },
+        miner: null,
         features: [
           '50-200 empleados',
           'Dashboard de bienestar',
-          'Reportes ESG básicos',
-          'Miners por departamento',
+          'Reportes de sostenibilidad básicos',
+          'Seguimiento de hábitos por departamento',
           'Soporte dedicado',
           'Listo en 24-48h',
         ],
@@ -139,11 +163,11 @@ const pricing = {
         period: '/mes',
         description: 'Para empresas medianas con foco en ESG',
         badge: 'Más elegido',
-        miner: { name: 'Premium Miners x equipo', hashrate: '10 TH/s por cada 50 emp.', yieldDaily: 'Buy-back $BYE incluido' },
+        miner: null,
         features: [
           '201-500 empleados',
           'Reportes ESG avanzados + certificación',
-          'Miners premium + buy-back $BYE automático',
+          'Programa de bienestar integral',
           'SSO + integraciones (Slack, Teams)',
           'Account manager dedicado',
           'Consultoría de bienestar digital',
@@ -158,11 +182,11 @@ const pricing = {
         period: '',
         description: 'Para grandes empresas y grupos corporativos',
         badge: null,
-        miner: { name: 'Genesis Miners corporativos', hashrate: 'Ilimitado', yieldDaily: 'Portfolio NFT Carbon propio' },
+        miner: null,
         features: [
           '500+ empleados',
           'SLA 99.9% garantizado',
-          'Portfolio de Carbon NFTs propio',
+          'Reportes de impacto corporativo',
           'White-label disponible',
           'Certificación ESG Platinum',
           'Desarrollo a medida + API',
@@ -175,10 +199,11 @@ const pricing = {
   },
 };
 
-export function PricingReal({ segment = 'families' }: { segment?: keyof typeof pricing }) {
+export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof pricing }) {
   const data = pricing[segment];
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
+  const colors = getColors(segment as 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office');
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -198,109 +223,72 @@ export function PricingReal({ segment = 'families' }: { segment?: keyof typeof p
   }, []);
 
   return (
-    <section id="planes" ref={sectionRef} className="border-t border-[#E5E7EB] bg-[#F7F8F7] py-12 sm:py-16">
-      <div className="max-w-6xl mx-auto px-5">
-        <div className="mb-9 text-center">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-[.18em] text-[#1A5F1A]">Elegí tu punto de partida</p>
-          <h2 className="mb-3 text-3xl font-bold text-[#0D1117] md:text-4xl">
+    <section id="planes" ref={sectionRef} className="border-t border-[#E5E7EB] bg-[#F7F8F7] py-16 sm:py-20 md:py-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+        <div className="mb-12 text-center">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[.18em]" style={{ color: colors.primary }}>Elegí tu punto de partida</p>
+          <h2 className="mb-4 text-3xl sm:text-4xl md:text-5xl font-bold text-[#0D1117]" style={{ letterSpacing: '-0.02em' }}>
             {data.title}
           </h2>
-          <p className="mx-auto max-w-2xl text-base text-[#4B5563]">
+          <p className="mx-auto max-w-2xl text-base sm:text-lg text-[#4B5563]" style={{ lineHeight: '1.6' }}>
             {data.subtitle}
           </p>
         </div>
 
-        <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${segment === 'families' ? 'lg:grid-cols-4' : 'md:grid-cols-3'} transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+        <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
           {data.plans.map((plan, idx) => {
             const planAny = plan as typeof plan & { badge?: string | null; miner?: { name: string; hashrate: string; yieldDaily: string } | null };
             return (
             <div
               key={idx}
-              className={`group relative flex flex-col rounded-2xl p-5 transition-all duration-300 ease-out ${
+              className={`group relative flex flex-col rounded-2xl p-6 sm:p-8 transition-all duration-300 ease-out ${
                 plan.highlighted
-                  ? 'bg-white shadow-2xl ring-2 ring-[#1A5F1A] z-10 hover:shadow-3xl hover:-translate-y-1'
+                  ? 'bg-white shadow-2xl ring-2 ring-[#10B981] z-10 hover:shadow-3xl hover:-translate-y-1'
                   : 'bg-white shadow-md hover:shadow-xl hover:-translate-y-1'
               }`}
             >
               {/* Badge personalizado o "Más popular" */}
               {(planAny.badge || plan.highlighted) && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-[#1A5F1A] text-white px-4 py-1 rounded-full text-xs font-semibold whitespace-nowrap">
+                <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#10B981] text-white px-5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap" style={{ boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}>
                   {planAny.badge ?? 'Más popular'}
                 </div>
               )}
 
-              <h3 className="mb-1 text-lg font-bold text-[#0D1117] transition-colors group-hover:text-[#1A5F1A]">{plan.name}</h3>
-              <div className="mb-1 flex items-baseline">
-                <span className="text-2xl font-bold text-[#0D1117]">{plan.price}</span>
-                <span className="text-[#6B7280] ml-1.5 text-sm">{plan.period}</span>
+              <h3 className="mb-2 text-xl font-bold text-[#0D1117] transition-colors group-hover:text-[#10B981]">{plan.name}</h3>
+              <div className="mb-2 flex items-baseline">
+                <span className="text-3xl font-bold text-[#0D1117]">{plan.price}</span>
+                <span className="text-[#6B7280] ml-2 text-sm">{plan.period}</span>
               </div>
-              <p className="mb-3 text-xs leading-relaxed text-[#6B7280]">{plan.description}</p>
+              <p className="mb-4 text-sm leading-relaxed text-[#6B7280]">{plan.description}</p>
 
-              {/* Miner incluido (solo para planes de familias que lo tienen) */}
-              {planAny.miner && (
-                <div className="mb-3 rounded-xl border border-[#238636]/30 bg-[#111820] px-3 py-2">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-[#10B981] text-xs font-bold uppercase tracking-wide">Carbon Miner incluido</span>
-                  </div>
-                  <div className="text-white text-sm font-semibold">{planAny.miner.name}</div>
-                  <div className="flex gap-3 mt-1">
-                    <span className="text-[#6B7280] text-xs">{planAny.miner.hashrate}</span>
-                    <span className="text-[#C9A227] text-xs font-medium">{planAny.miner.yieldDaily}</span>
-                  </div>
-                </div>
-              )}
-
-              <ul className="mb-5 flex-1 space-y-2">
+              <ul className="mb-6 flex-1 space-y-3">
                 {plan.features.map((feature, fIdx) => (
-                  <li key={fIdx} className="flex items-start gap-2.5">
-                    <Check className="w-4 h-4 text-[#10B981] flex-shrink-0 mt-0.5" />
-                    <span className="text-xs leading-snug text-[#4B5563]">{feature}</span>
+                  <li key={fIdx} className="flex items-start gap-3">
+                    <Check className="w-5 h-5 text-[#10B981] flex-shrink-0 mt-0.5" />
+                    <span className="text-sm leading-snug text-[#4B5563]">{feature}</span>
                   </li>
                 ))}
               </ul>
 
               <Link
                 href={
-                  segment === 'families' && plan.planId?.includes('trial')
-                    ? `/signup?plan=${plan.planId}`
-                    : segment === 'families' && plan.planId === 'free'
-                    ? `/${segment}`
+                  segment === 'families'
+                    ? `/checkout?plan=${plan.planId}&segment=family&cycle=annual`
+                    : segment === 'enterprise'
+                    ? `/checkout?plan=${plan.planId}&segment=enterprise&cycle=annual&seats=10`
+                    : segment === 'schools'
+                    ? `/checkout?plan=${plan.planId}&segment=school&cycle=annual&seats=50`
                     : `/contact?type=${segment}&plan=${plan.planId}`
                 }
-                className={`block w-full rounded-xl py-3 text-center text-sm font-semibold transition-all duration-300 ease-out ${
+                className={`block w-full rounded-xl py-4 sm:py-5 text-center text-base sm:text-lg font-semibold transition-all duration-300 ease-out ${
                   plan.highlighted
-                    ? 'bg-[#1A5F1A] text-white hover:bg-[#238636]'
+                    ? 'bg-orange-500 text-white hover:bg-orange-600'
                     : 'bg-[#F3F4F6] text-[#0D1117] hover:bg-[#E5E7EB]'
                 }`}
+                style={plan.highlighted ? { boxShadow: '0 4px 20px rgba(249, 115, 22, 0.3)' } : {}}
               >
                 {plan.cta}
               </Link>
-
-              {/* Trust signals y métodos de pago */}
-              {segment === 'families' && (plan.planId?.includes('trial') || plan.planId === 'free') && (
-                <div className="mt-4 border-t border-[#F3F4F6] pt-4">
-                  <div className="flex flex-wrap justify-center gap-2 mb-3 text-xs text-[#6B7280]">
-                    <span className="flex items-center gap-1">
-                      <Check className="w-3 h-3 text-[#10B981]" />
-                      Cancela cuando quieras
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Check className="w-3 h-3 text-[#10B981]" />
-                      7 días gratis
-                    </span>
-                  </div>
-                  {plan.planId !== 'free' && (
-                    <>
-                      <p className="mb-2 text-center text-[11px] text-[#6B7280]">Pago seguro con:</p>
-                      <div className="flex justify-center gap-3 items-center flex-wrap mb-2">
-                        <img src="/logos/mercadopago-logo.svg" alt="Mercado Pago" className="h-5 opacity-80 hover:opacity-100 transition" width={20} height={20} />
-                        <img src="/logos/visa.svg" alt="Visa" className="h-4 opacity-60" width={16} height={16} />
-                        <img src="/logos/mastercard.svg" alt="Mastercard" className="h-4 opacity-60" width={16} height={16} />
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
             </div>
             );
           })}

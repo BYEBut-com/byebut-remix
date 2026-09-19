@@ -5,6 +5,8 @@
  * Tracks lead quality and conversion metrics.
  */
 
+import { getLeadAttribution } from '@/lib/leadAttribution';
+
 interface LeadData {
   email: string;
   name: string;
@@ -15,6 +17,23 @@ interface LeadData {
   interests: string[];
   demoFeaturesViewed: string[];
   timestamp: string;
+  attribution?: {
+    source: string;
+    medium: string;
+    campaign: string;
+    content: string;
+    referral: string;
+    landingPage: string;
+    referrer: string;
+    sessionId: string;
+    generatedAt: string;
+  };
+}
+
+interface NewsletterLeadCaptureResult {
+  success: boolean;
+  storedLocally?: boolean;
+  error?: string;
 }
 
 interface CRMConfig {
@@ -195,9 +214,127 @@ export function clearCorporateLeadData(): void {
   localStorage.removeItem('byebut_demo_features_viewed');
 }
 
+/**
+ * Capture newsletter signups in a way that works both with and without CRM config.
+ * In production, CRM integration can be enabled via environment variables.
+ * When disabled, the lead is still retained locally so the UX remains truthful.
+ */
+export async function captureNewsletterLead(email: string, source: string = 'blog_newsletter'): Promise<NewsletterLeadCaptureResult> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return { success: false, error: 'Email inválido' };
+  }
+
+  const stored = JSON.parse(typeof window !== 'undefined' ? (localStorage.getItem('byebut_newsletter_leads') || '[]') : '[]');
+  const nextEntries = Array.isArray(stored) ? stored : [];
+
+  const isDuplicate = nextEntries.some((entry: { email?: string }) => entry.email === normalizedEmail);
+  if (!isDuplicate) {
+    nextEntries.push({
+      email: normalizedEmail,
+      source,
+      timestamp: new Date().toISOString(),
+    });
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('byebut_newsletter_leads', JSON.stringify(nextEntries));
+    }
+  }
+
+  const crmEnabled = process.env.NEXT_PUBLIC_CRM_ENABLED === 'true';
+  const attribution = getLeadAttribution();
+
+  if (!crmEnabled) {
+    return { success: true, storedLocally: true };
+  }
+
+  const leadPayload: LeadData = {
+    email: normalizedEmail,
+    name: 'Newsletter Signup',
+    segment: 'corporate',
+    source,
+    interests: ['newsletter'],
+    demoFeaturesViewed: [],
+    timestamp: new Date().toISOString(),
+    attribution: {
+      ...attribution,
+      source: source || attribution.source,
+      campaign: attribution.campaign,
+    },
+  };
+
+  return sendLeadToCRM(leadPayload).then((result) => ({
+    success: result.success || !result.error,
+    storedLocally: true,
+    error: result.success ? undefined : result.error,
+  })).catch((error) => ({
+    success: false,
+    storedLocally: true,
+    error: error instanceof Error ? error.message : 'No se pudo enviar el lead',
+  }));
+}
+
+export type { LeadData };
+
+/**
+ * Submits a corporate/school lead to CRM with exponential backoff retries.
+ * In case all attempts fail or CRM is unreachable, safely retains the lead
+ * in localStorage and fallback cache to ensure 0% lead loss.
+ */
+export async function retrySubmitLead(
+  leadData: LeadData,
+  maxRetries: number = 3,
+  initialDelayMs: number = 300
+): Promise<{ success: boolean; attempts: number; error?: string; storedLocally: boolean }> {
+  let attempt = 0;
+  let lastError = '';
+
+  // Local safety persistence before attempting network transit
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = JSON.parse(localStorage.getItem('byebut_corporate_leads') || '[]');
+      const updated = Array.isArray(stored) ? stored : [];
+      updated.push({ ...leadData, persistedAt: new Date().toISOString() });
+      localStorage.setItem('byebut_corporate_leads', JSON.stringify(updated));
+    } catch {
+      // ignore storage quota error
+    }
+  }
+
+  while (attempt < maxRetries) {
+    attempt++;
+    try {
+      const result = await sendLeadToCRM(leadData);
+      if (result.success) {
+        console.log(`[CRM] Lead submitted successfully on attempt ${attempt}/${maxRetries} for ${leadData.email}`);
+        return { success: true, attempts: attempt, storedLocally: true };
+      }
+      lastError = result.error || 'CRM submission rejected';
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : 'Unknown network error';
+    }
+
+    if (attempt < maxRetries) {
+      const delay = initialDelayMs * Math.pow(2, attempt - 1);
+      console.warn(`[CRM] Submission failed on attempt ${attempt}/${maxRetries} (${lastError}). Retrying in ${delay}ms...`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+    }
+  }
+
+  console.error(`[CRM] All ${maxRetries} submission attempts failed for ${leadData.email}. Lead retained locally. Error: ${lastError}`);
+  return {
+    success: false,
+    attempts: attempt,
+    error: lastError,
+    storedLocally: true,
+  };
+}
+
 export default {
   sendLeadToCRM,
+  retrySubmitLead,
   trackCorporateInterest,
   getCorporateLeadData,
-  clearCorporateLeadData
+  clearCorporateLeadData,
+  captureNewsletterLead,
 };
+

@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { BlogPost } from "@/data/blogPosts";
+import { captureNewsletterLead } from "@/lib/lib/crmIntegration";
 import { Search, Calendar, Clock, ArrowRight } from "lucide-react";
 
 interface BlogListContainerProps {
@@ -12,6 +13,8 @@ interface BlogListContainerProps {
 export function BlogListContainer({ posts }: BlogListContainerProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("Todos");
   const [searchQuery, setSearchQuery] = useState<string>("");
+  const [newsletterEmail, setNewsletterEmail] = useState<string>("");
+  const [newsletterState, setNewsletterState] = useState<{ type: "idle" | "success" | "error"; message: string }>({ type: "idle", message: "" });
 
   // Extract all categories
   const categories = useMemo(() => {
@@ -41,6 +44,32 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
       return matchesCategory && matchesSearch;
     });
   }, [posts, selectedCategory, searchQuery]);
+
+  const handleNewsletterSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const trimmedEmail = newsletterEmail.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setNewsletterState({ type: "error", message: "Ingresá un email válido para recibir el boletín." });
+      return;
+    }
+
+    const result = await Promise.resolve(captureNewsletterLead(trimmedEmail, "blog_newsletter"));
+
+    if (result.success) {
+      setNewsletterState({
+        type: "success",
+        message: "¡Gracias! Ya te sumamos al boletín de familias y seguridad digital.",
+      });
+      setNewsletterEmail("");
+      return;
+    }
+
+    setNewsletterState({
+      type: "error",
+      message: result.error || "No pudimos completar el registro. Intentá nuevamente.",
+    });
+  };
 
   return (
     <div className="space-y-12">
@@ -233,22 +262,32 @@ export function BlogListContainer({ posts }: BlogListContainerProps) {
             Recibí un resumen mensual con los mejores consejos de psicólogos infantiles, análisis de nuevas apps populares y guías de privacidad. Sin spam.
           </p>
           
-          <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onSubmit={(e) => e.preventDefault()}>
+          <form className="flex flex-col sm:flex-row gap-3 max-w-md mx-auto" onSubmit={handleNewsletterSubmit}>
             <input
               type="email"
               autoComplete="email"
               placeholder="Tu correo electrónico..."
               required
+              value={newsletterEmail}
+              onChange={(event) => setNewsletterEmail(event.target.value)}
               className="flex-grow bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm font-medium rounded-full px-6 py-4 border border-transparent focus:border-blue-500/50 outline-none transition-all shadow-inner"
             />
             <button
-              type="button"
+              type="submit"
               className="bg-slate-950 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 font-bold px-8 py-4 rounded-full transition-all shadow-lg hover:shadow-xl hover:scale-105 text-sm whitespace-nowrap"
-              onClick={() => alert('¡Gracias por suscribirte a nuestro newsletter!')}
             >
               Suscribirme Gratis
             </button>
           </form>
+
+          {newsletterState.message && (
+            <p
+              aria-live="polite"
+              className={`text-sm ${newsletterState.type === "success" ? "text-emerald-600" : "text-red-600"}`}
+            >
+              {newsletterState.message}
+            </p>
+          )}
         </div>
       </div>
     </div>

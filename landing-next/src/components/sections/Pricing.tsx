@@ -8,7 +8,7 @@ import AuthModal from "@/components/auth/auth-modal";
 import { Check, Sparkles, Shield, ArrowRight, Zap, Building2, Users, GraduationCap } from "lucide-react";
 import { contextApi } from "@/lib/api";
 
-type Segment = "enterprise" | "family" | "school";
+type Segment = "enterprise" | "family" | "school" | "government" | "healthcare" | "casino" | "retail" | "office";
 
 // B2B Features
 const b2bStarterFeatures = [
@@ -198,7 +198,7 @@ export function Pricing() {
               </button>
               <span className={`text-sm font-bold flex items-center gap-2 ${isAnnual ? "text-slate-800" : "text-slate-400"} transition-colors`}>
                 Pago Anual
-                <span className="px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 bg-emerald-100 rounded-full uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 text-xs font-extrabold text-orange-700 bg-orange-100 rounded-full uppercase tracking-wider">
                   Ahorrá 25%
                 </span>
               </span>
@@ -233,7 +233,7 @@ export function Pricing() {
                     <div className="space-y-3 pt-6 border-t border-slate-100">
                       {b2bStarterFeatures.map((feature) => (
                         <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
-                          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <Check className="w-4 h-4 text-orange-500 shrink-0" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -301,8 +301,8 @@ export function Pricing() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <h3 className="text-xl font-bold text-slate-900">Enterprise</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 flex items-center gap-1 border border-emerald-200">
-                        <Shield className="w-3 h-3 text-emerald-600" /> Data Sovereignty
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 flex items-center gap-1 border border-orange-200">
+                        <Shield className="w-3 h-3 text-orange-600" /> Data Sovereignty
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mb-6">Corporaciones y empresas reguladas</p>
@@ -316,7 +316,7 @@ export function Pricing() {
                     <div className="space-y-3 pt-6 border-t border-slate-100">
                       {b2bEnterpriseFeatures.map((feature) => (
                         <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
-                          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <Check className="w-4 h-4 text-orange-500 shrink-0" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -363,7 +363,7 @@ export function Pricing() {
                     <div className="space-y-3 pt-6 border-t border-slate-100">
                       {familyBasicFeatures.map((feature) => (
                         <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
-                          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <Check className="w-4 h-4 text-orange-500 shrink-0" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -430,8 +430,8 @@ export function Pricing() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <h3 className="text-xl font-bold text-slate-900">Ultimate</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 flex items-center gap-1 border border-emerald-200">
-                        <Shield className="w-3 h-3 text-emerald-600" /> Máxima Protección
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 flex items-center gap-1 border border-orange-200">
+                        <Shield className="w-3 h-3 text-orange-600" /> Máxima Protección
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mb-6">Familias grandes y completas</p>
@@ -446,7 +446,7 @@ export function Pricing() {
                     <div className="space-y-3 pt-6 border-t border-slate-100">
                       {familyUltimateFeatures.map((feature) => (
                         <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
-                          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <Check className="w-4 h-4 text-orange-500 shrink-0" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -477,8 +477,8 @@ export function Pricing() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <h3 className="text-xl font-bold text-slate-900">Pilot</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 flex items-center gap-1 border border-emerald-200">
-                        <Zap className="w-3 h-3 text-emerald-600" /> Gratis
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 flex items-center gap-1 border border-orange-200">
+                        <Zap className="w-3 h-3 text-orange-600" /> Gratis
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mb-6">Para probar el impacto</p>
@@ -492,7 +492,7 @@ export function Pricing() {
                     <div className="space-y-3 pt-6 border-t border-slate-100">
                       {schoolPilotFeatures.map((feature) => (
                         <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
-                          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <Check className="w-4 h-4 text-orange-500 shrink-0" />
                           <span>{feature}</span>
                         </div>
                       ))}
@@ -558,8 +558,8 @@ export function Pricing() {
                   <div>
                     <div className="flex items-center justify-between mb-1">
                       <h3 className="text-xl font-bold text-slate-900">Red</h3>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 flex items-center gap-1 border border-emerald-200">
-                        <Shield className="w-3 h-3 text-emerald-600" /> Multi-sede
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 flex items-center gap-1 border border-orange-200">
+                        <Shield className="w-3 h-3 text-orange-600" /> Multi-sede
                       </span>
                     </div>
                     <p className="text-xs text-slate-500 mb-6">Redes de colegios y distritos</p>
@@ -573,7 +573,7 @@ export function Pricing() {
                     <div className="space-y-3 pt-6 border-t border-slate-100">
                       {schoolNetworkFeatures.map((feature) => (
                         <div key={feature} className="flex items-center gap-2.5 text-xs text-slate-600">
-                          <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+                          <Check className="w-4 h-4 text-orange-500 shrink-0" />
                           <span>{feature}</span>
                         </div>
                       ))}

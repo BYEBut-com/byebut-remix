@@ -26,7 +26,7 @@ export function CTAButton({
   const baseStyles = 'rounded-lg font-semibold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 inline-flex items-center justify-center gap-2 hover:scale-105';
   
   const variants = {
-    primary: 'bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500',
+    primary: 'bg-orange-500 text-white hover:bg-orange-600 focus-visible:ring-orange-500',
     secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200 focus-visible:ring-slate-400',
     tertiary: 'border-2 border-white text-white hover:bg-white/10 focus-visible:ring-white',
   };

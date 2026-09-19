@@ -1,0 +1,203 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check } from 'lucide-react';
+
+type Step = 'welcome' | 'office' | 'staffPolicies' | 'energyTracking' | 'features' | 'complete';
+
+export default function OfficeOnboardingWizard() {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState<Step>('welcome');
+  const [onboardingData, setOnboardingData] = useState({
+    priority: 'productivity',
+    office: { name: '', employees: 100, officeSize: 20000, hybridWorkPolicy: 'flexible' },
+    staffPolicies: { devicePolicies: true, breakScreenTime: 15, wellnessProgram: true },
+    energyTracking: { deviceEnrollment: true, meterIntegration: true, baselineCalibration: true },
+    features: { staffProductivity: true, burnoutDetection: true, energyTracking: true, esgReporting: true },
+  });
+
+  const steps: Step[] = ['welcome', 'office', 'staffPolicies', 'energyTracking', 'features', 'complete'];
+  const currentStepIndex = steps.indexOf(currentStep);
+
+  const handleNext = () => { if (currentStepIndex < steps.length - 1) setCurrentStep(steps[currentStepIndex + 1]); };
+  const handleBack = () => { if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]); };
+  const handleComplete = () => router.push('/dashboard/office');
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100 py-12 px-4">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            {steps.map((step, index) => (
+              <div key={step} className="flex items-center">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'}`}>
+                  {index < currentStepIndex ? <Check className="w-5 h-5" /> : <span className="text-sm font-semibold">{index + 1}</span>}
+                </div>
+                {index < steps.length - 1 && <div className={`w-8 h-1 mx-1 ${index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'}`} />}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl shadow-lg p-8">
+          {currentStep === 'welcome' && <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />}
+          {currentStep === 'office' && <OfficeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'staffPolicies' && <StaffPoliciesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'energyTracking' && <EnergyTrackingStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'features' && <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'complete' && <CompleteStep data={onboardingData} onComplete={handleComplete} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNext: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Mejora Productividad y Wellbeing en el Office</h1>
+      <p className="text-lg text-gray-600 mb-8">Configura ByeBut Office para mejorar focus staff y reducir burnout.</p>
+
+      <div className="mb-8">
+        <label className="block text-sm font-medium text-gray-700 mb-4">¿Cuál es tu prioridad principal?</label>
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            { value: 'productivity', label: 'Productivity', desc: 'Mejora focus + wellbeing' },
+            { value: 'burnout', label: 'Burnout Reduction', desc: '20-30% reduction' },
+            { value: 'energy', label: 'Energy Efficiency', desc: '30-40% reduction' },
+            { value: 'esg', label: 'ESG Compliance', desc: 'Automatización' },
+          ].map((option) => (
+            <button key={option.value} onClick={() => setData({ ...data, priority: option.value })} className={`p-4 rounded-lg border-2 text-left transition-colors ${data.priority === option.value ? 'border-indigo-600 bg-indigo-50' : 'border-gray-200 hover:border-gray-300'}`}>
+              <div className="font-semibold text-gray-900">{option.label}</div>
+              <div className="text-sm text-gray-600">{option.desc}</div>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button onClick={onNext} className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Continuar</button>
+    </div>
+  );
+}
+
+function OfficeStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Office</h1>
+      <p className="text-lg text-gray-600 mb-8">Ingresa los datos básicos de tu office.</p>
+
+      <div className="space-y-6">
+        <div><label className="block text-sm font-medium text-gray-700 mb-2">Nombre del office</label><input type="text" value={data.office.name} onChange={(e) => setData({ ...data, office: { ...data.office, name: e.target.value } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" /></div>
+        <div><label className="block text-sm font-medium text-gray-700 mb-2">Cantidad de employees</label><input type="number" value={data.office.employees} onChange={(e) => setData({ ...data, office: { ...data.office, employees: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" /></div>
+        <div><label className="block text-sm font-medium text-gray-700 mb-2">Office size (sq ft)</label><input type="number" value={data.office.officeSize} onChange={(e) => setData({ ...data, office: { ...data.office, officeSize: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" /></div>
+        <div><label className="block text-sm font-medium text-gray-700 mb-2">Hybrid Work Policy</label><select value={data.office.hybridWorkPolicy} onChange={(e) => setData({ ...data, office: { ...data.office, hybridWorkPolicy: e.target.value } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"><option value="flexible">Flexible</option><option value="hybrid">Hybrid</option><option value="office">Office-only</option></select></div>
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
+        <button onClick={onNext} className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Continuar</button>
+      </div>
+    </div>
+  );
+}
+
+function StaffPoliciesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Staff Policies</h1>
+      <p className="text-lg text-gray-600 mb-8">Configura políticas de dispositivos para staff.</p>
+
+      <div className="space-y-6">
+        <div><label className="block text-sm font-medium text-gray-700 mb-2">Screen time durante trabajo (horas/día)</label><input type="number" value={data.staffPolicies.breakScreenTime} onChange={(e) => setData({ ...data, staffPolicies: { ...data.staffPolicies, breakScreenTime: parseInt(e.target.value) } })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" /></div>
+        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg"><div><div className="font-semibold text-gray-900">Wellness Program Integration</div><div className="text-sm text-gray-600">Integración con programa wellbeing</div></div><button onClick={() => setData({ ...data, staffPolicies: { ...data.staffPolicies, wellnessProgram: !data.staffPolicies.wellnessProgram } })} className={`w-12 h-6 rounded-full transition-colors ${data.staffPolicies.wellnessProgram ? 'bg-indigo-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.staffPolicies.wellnessProgram ? 'translate-x-6' : 'translate-x-1'}`} /></button></div>
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
+        <button onClick={onNext} className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Continuar</button>
+      </div>
+    </div>
+  );
+}
+
+function EnergyTrackingStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Energy Tracking</h1>
+      <p className="text-lg text-gray-600 mb-8">Configura enrollment de devices y meters.</p>
+
+      <div className="space-y-4">
+        {[
+          { key: 'deviceEnrollment', label: 'Device Enrollment (workstations, displays)' },
+          { key: 'meterIntegration', label: 'Meter Integration' },
+          { key: 'baselineCalibration', label: 'Baseline Calibration' },
+        ].map((feature) => (
+          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <button onClick={() => setData({ ...data, energyTracking: { ...data.energyTracking, [feature.key]: !data.energyTracking[feature.key] } })} className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
+        <button onClick={onNext} className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Continuar</button>
+      </div>
+    </div>
+  );
+}
+
+function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
+      <p className="text-lg text-gray-600 mb-8">Activa tracking y reporting.</p>
+
+      <div className="space-y-4">
+        {[
+          { key: 'staffProductivity', label: 'Staff Productivity Tracking' },
+          { key: 'burnoutDetection', label: 'Burnout Detection' },
+          { key: 'energyTracking', label: 'Energy Tracking' },
+          { key: 'esgReporting', label: 'ESG Reporting' },
+        ].map((feature) => (
+          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div className="font-semibold text-gray-900">{feature.label}</div>
+            <button onClick={() => setData({ ...data, features: { ...data.features, [feature.key]: !data.features[feature.key] } })} className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button onClick={onBack} className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300">Atrás</button>
+        <button onClick={onNext} className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Continuar</button>
+      </div>
+    </div>
+  );
+}
+
+function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void }) {
+  return (
+    <div>
+      <div className="text-center mb-8">
+        <div className="w-20 h-20 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4"><Check className="w-10 h-10 text-indigo-600" /></div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-4">¡Configuración Office Completada!</h1>
+        <p className="text-lg text-gray-600">Tu office está listo para mejorar productividad y wellbeing.</p>
+      </div>
+
+      <div className="bg-gray-50 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen</h2>
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between"><span className="text-gray-600">Office:</span><span className="text-gray-900 font-medium">{data.office.name}</span></div>
+          <div className="flex justify-between"><span className="text-gray-600">Employees:</span><span className="text-gray-900 font-medium">{data.office.employees}</span></div>
+        </div>
+      </div>
+
+      <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-4 mb-8">
+        <div className="text-sm text-indigo-800"><strong>Pilot activado:</strong> 60 días gratis.</div>
+      </div>
+
+      <button onClick={onComplete} className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700">Ir al Dashboard Office</button>
+    </div>
+  );
+}

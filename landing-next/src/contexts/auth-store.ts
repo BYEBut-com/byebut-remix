@@ -134,11 +134,6 @@ export const useAuthStore = create<AuthState>()(
           session,
           isAuthenticated: data.isAuthenticated,
         });
-        
-        if (data.token) {
-          localStorage.setItem('auth_token', data.token);
-          localStorage.setItem('token', data.token);
-        }
       },
 
       login: async (email: string, password: string) => {
@@ -169,10 +164,7 @@ export const useAuthStore = create<AuthState>()(
             actionSuccess: true,
           });
 
-          if (data.token) {
-            localStorage.setItem('auth_token', data.token);
-            localStorage.setItem('token', data.token);
-          }
+          // No longer storing in localStorage - rely on httpOnly cookie only
         } catch (error) {
           set({
             actionLoading: false,
@@ -211,10 +203,7 @@ export const useAuthStore = create<AuthState>()(
             actionSuccess: true,
           });
 
-          if (data.token) {
-            localStorage.setItem('auth_token', data.token);
-            localStorage.setItem('token', data.token);
-          }
+          // No longer storing in localStorage - rely on httpOnly cookie only
         } catch (error) {
           set({
             actionLoading: false,
@@ -254,24 +243,29 @@ export const useAuthStore = create<AuthState>()(
       logout: async () => {
         set({ actionLoading: true, actionError: null, actionSuccess: false });
         try {
-          const state = useAuthStore.getState();
-          const token = state.session?.access_token || localStorage.getItem('auth_token');
-          const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-          if (token) {
-            headers.Authorization = `Bearer ${token}`;
+          const apiBase = getApiBaseUrl();
+          const session = useAuthStore.getState().session;
+          const headers: HeadersInit = { 'Content-Type': 'application/json' };
+
+          if (session?.access_token) {
+            headers.Authorization = `Bearer ${session.access_token}`;
           }
 
-          const apiBase = getApiBaseUrl();
-          await fetch(`${apiBase}/api/auth/logout`, {
+          const response = await fetch(`${apiBase}/api/auth/logout`, {
             method: 'POST',
             headers,
             credentials: 'include',
           });
 
+          if (response && !response.ok && response.status !== 401) {
+            throw new Error('Logout failed');
+          }
+
           // Limpiar datos del simulador en localStorage
           const simulatorKeys = Object.keys(localStorage).filter(k => k.startsWith('byebut_latam_'));
           simulatorKeys.forEach(key => localStorage.removeItem(key));
-          localStorage.removeItem('auth_token');
+          // Note: httpOnly cookies cannot be cleared from client-side JS
+          // Backend handles cookie invalidation
 
           set({
             user: null,
@@ -293,17 +287,11 @@ export const useAuthStore = create<AuthState>()(
       updateUserProfile: async (profileData: Record<string, any>) => {
         set({ actionLoading: true, actionError: null, actionSuccess: false });
         try {
-          const state = useAuthStore.getState();
-          const token = state.session?.access_token || localStorage.getItem('auth_token');
-          const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-          if (token) {
-            headers.Authorization = `Bearer ${token}`;
-          }
-
           const apiBase = getApiBaseUrl();
           const response = await fetch(`${apiBase}/api/user/profile`, {
             method: 'PUT',
-            headers,
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify(profileData),
           });
 
@@ -313,6 +301,7 @@ export const useAuthStore = create<AuthState>()(
           }
 
           // Update user metadata in store
+          const state = useAuthStore.getState();
           if (state.user) {
             const updatedUser = {
               ...state.user,

@@ -204,7 +204,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 flex items-center justify-center">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 animate-spin text-emerald-600 mx-auto mb-4" />
+          <Loader2 className="w-12 h-12 animate-spin text-orange-500 mx-auto mb-4" />
           <p className="text-slate-600 dark:text-slate-400">Cargando dashboard...</p>
         </div>
       </div>
@@ -309,7 +309,7 @@ export default function AllDashboardSimplified({ userName = 'María', tenantId, 
               onClick={() => setActivePanel(panel.id as any)}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${
                 activePanel === panel.id
-                  ? 'bg-emerald-600 text-white'
+                  ? 'bg-orange-500 text-white'
                   : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
               }`}
             >

@@ -3,8 +3,81 @@ import type { NextRequest } from 'next/server';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
 
+// Subdomain mapping for multi-product architecture
+const SUBDOMAIN_TO_PRODUCT: Record<string, string> = {
+  'familydigital': 'family_digital',
+  'school': 'school_education',
+  'enterprise': 'enterprise_corporate',
+  'government': 'government_public',
+  'healthcare': 'healthcare_hospital',
+  'casino': 'casino_eco_dimming',
+  'retail': 'retail_commerce',
+  'office': 'office_productivity',
+};
+
+// Subdomain to landing route mapping
+const SUBDOMAIN_TO_ROUTE: Record<string, string> = {
+  'familydigital': '/families',
+  'school': '/schools',
+  'enterprise': '/enterprise',
+  'government': '/government',
+  'healthcare': '/healthcare',
+  'casino': '/casino',
+  'retail': '/retail',
+  'office': '/office',
+};
+
+// Rust Sidecar URL for tenant resolution
+const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+
+// Tenant cache to avoid repeated calls to Rust Sidecar
+const tenantCache = new Map<string, { data: any; expiresAt: number }>();
+const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
+  const hostname = request.headers.get('host') || 'localhost';
+
+  // ============================================
+  // MULTI-PRODUCT SUBDOMAIN ROUTING
+  // ============================================
+  
+  // Extract subdomain from hostname
+  const subdomain = extractSubdomain(hostname);
+  
+  if (subdomain && SUBDOMAIN_TO_PRODUCT[subdomain]) {
+    const productType = SUBDOMAIN_TO_PRODUCT[subdomain];
+    const targetRoute = SUBDOMAIN_TO_ROUTE[subdomain];
+    
+    // Redirect subdomain to specific landing if user is on root path
+    if (pathname === '/' || pathname === '') {
+      const url = request.nextUrl.clone();
+      url.pathname = targetRoute;
+      return NextResponse.redirect(url);
+    }
+    
+    // Resolve tenant info from Rust Sidecar (with caching)
+    const tenantInfo = await resolveTenantInfo(hostname, subdomain);
+    
+    if (tenantInfo) {
+      const response = NextResponse.next();
+      
+      // Add tenant context headers for pages
+      response.headers.set('x-tenant-id', tenantInfo.tenant_id);
+      response.headers.set('x-product-type', productType);
+      response.headers.set('x-organization-id', tenantInfo.organization_id);
+      
+      // Add branding headers (optional, for CSS customization)
+      response.headers.set('x-brand-color', tenantInfo.branding.primary_color);
+      response.headers.set('x-brand-secondary-color', tenantInfo.branding.secondary_color);
+      
+      return response;
+    }
+  }
+
+  // ============================================
+  // EXISTING MIDDLEWARE LOGIC
+  // ============================================
 
   const isInternalTool = pathname === '/ide'
     || pathname.startsWith('/ide/')
@@ -26,41 +99,52 @@ export async function middleware(request: NextRequest) {
     }
 
     const response = NextResponse.next();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          get(name: string) {
-            return request.cookies.get(name)?.value;
-          },
-          set(name: string, value: string, options: CookieOptions) {
-            response.cookies.set({ name, value, ...options });
-          },
-          remove(name: string, options: CookieOptions) {
-            response.cookies.set({ name, value: '', ...options });
-          },
-        },
+    
+    // Check for auth token in cookies or header (from auth store)
+    let authToken = request.cookies.get('byebut_session')?.value ||
+                    request.headers.get('authorization')?.replace('Bearer ', '');
+    
+    if (!authToken) {
+      const allCookies = request.cookies.getAll();
+      const sbCookie = allCookies.find(c => c.name.startsWith('sb-') && c.name.includes('-auth-token'));
+      if (sbCookie) {
+        try {
+          const parsed = JSON.parse(decodeURIComponent(sbCookie.value));
+          authToken = parsed.access_token || (Array.isArray(parsed) ? parsed[0] : parsed);
+        } catch {
+          authToken = sbCookie.value;
+        }
       }
-    );
-    const sessionToken = request.cookies.get('byebut_session')?.value;
-    const { data: { user } } = sessionToken
-      ? await createClient(
+    }
+    
+    if (authToken) {
+      try {
+        // If we have a token, validate it with Supabase
+        const supabase = createClient(
           process.env.NEXT_PUBLIC_SUPABASE_URL!,
           process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
           { auth: { persistSession: false, autoRefreshToken: false } },
-        ).auth.getUser(sessionToken)
-      : await supabase.auth.getUser();
-
-    if (!user) {
-      const loginUrl = new URL('/auth?mode=login', request.url);
-      loginUrl.searchParams.set('next', pathname);
-      return NextResponse.redirect(loginUrl);
+        );
+        
+        const { data: { user }, error } = await supabase.auth.getUser(authToken);
+        
+        if (user && !error) {
+          response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+          response.headers.set('Cache-Control', 'no-store');
+          return response;
+        }
+      } catch (error) {
+        console.log('Auth validation failed:', error);
+      }
     }
-
-    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
-    response.headers.set('Cache-Control', 'no-store');
-    return response;
+    
+    // Removed lenient development mode - always validate auth
+    // This ensures consistency between middleware and dashboard layouts
+    
+    // No valid token found, redirect to login
+    const loginUrl = new URL('/auth?mode=login', request.url);
+    loginUrl.searchParams.set('next', pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   // Skip i18n middleware for API routes and static files
@@ -198,6 +282,76 @@ export async function middleware(request: NextRequest) {
   }
 
   return response;
+}
+
+/**
+ * Extract subdomain from hostname
+ * Examples:
+ * - familydigital.byebut.com -> familydigital
+ * - school.byebut.com -> school
+ * - localhost -> null (fallback)
+ */
+function extractSubdomain(hostname: string): string | null {
+  // Handle localhost for development
+  if (hostname === 'localhost' || hostname.startsWith('127.0.0.1') || hostname.startsWith('[::1]')) {
+    return null; // Default to family for local dev
+  }
+
+  const parts = hostname.split('.');
+  
+  if (parts.length < 2) {
+    return null;
+  }
+
+  const subdomain = parts[0].toLowerCase();
+  
+  // Validate subdomain
+  if (subdomain === 'www' || subdomain === '') {
+    return null;
+  }
+
+  return subdomain;
+}
+
+/**
+ * Resolve tenant info from Rust Sidecar with caching
+ */
+async function resolveTenantInfo(hostname: string, subdomain: string): Promise<any | null> {
+  const cacheKey = `${hostname}-${subdomain}`;
+  const now = Date.now();
+  
+  // Check cache first
+  const cached = tenantCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+  
+  try {
+    // Call Rust Sidecar to resolve tenant
+    const response = await fetch(`${RUST_SIDECAR_URL}/api/multi-product/resolve-tenant`, {
+      headers: {
+        'host': hostname,
+      },
+    });
+    
+    if (!response.ok) {
+      console.error('Failed to resolve tenant from Rust Sidecar:', response.statusText);
+      return null;
+    }
+    
+    const tenantInfo = await response.json();
+    
+    // Cache the result
+    tenantCache.set(cacheKey, {
+      data: tenantInfo,
+      expiresAt: now + CACHE_TTL,
+    });
+    
+    return tenantInfo;
+  } catch (error) {
+    console.error('Error resolving tenant:', error);
+    return null;
+  }
 }
 
 export const config = {

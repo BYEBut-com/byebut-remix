@@ -259,11 +259,11 @@ export function GamificationPreview() {
         {/* CTA */}
         <div className="text-center mt-12">
           <p className="text-sm text-white/40 mb-4">
-            Estos datos son simulaciones basadas en promedios reales del sistema
+            Estos datos son proyecciones basadas en promedios reales del sistema
           </p>
           <div className="inline-flex items-center gap-2 text-[#10B981] text-sm">
             <Leaf className="w-4 h-4" />
-            <span>Powered by Rust Sidecar — Cálculos matemáticos precisos en tiempo real</span>
+            <span>ByeBut Engine — Medición de impacto ambiental y bienestar en tiempo real</span>
           </div>
         </div>
 

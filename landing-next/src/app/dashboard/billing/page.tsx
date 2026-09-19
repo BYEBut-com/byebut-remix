@@ -1,40 +1,77 @@
 'use client';
-
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/contexts/auth-store';
-import { CreditCard, Check, AlertCircle, ArrowRight } from 'lucide-react';
+import { CreditCard, Check, AlertCircle, ArrowRight, FileText, Calendar, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 
+import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
+
+interface SubscriptionStatus {
+  plan: string;
+  deviceCount: number;
+  trialStatus: {
+    isActive: boolean;
+    daysRemaining?: number;
+  };
+  subscriptionId: string;
+}
+
 export default function BillingPage() {
   const { isAuthenticated, session } = useAuthStore();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
 
-  const handleUpgrade = async () => {
+  const autoCheckout = searchParams?.get('autoCheckout') === 'true';
+
+  // Fetch subscription status from backend
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchSubscriptionStatus();
+    }
+  }, [isAuthenticated]);
+
+  const fetchSubscriptionStatus = async () => {
+    setSubscriptionLoading(true);
+    try {
+      const response = await fetch('/api/v1/subscriptions/status', {
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setSubscriptionStatus(data);
+      }
+    } catch (error) {
+      console.error('Error fetching subscription status:', error);
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  };
+
+  const handleUpgrade = async (billingCycle: 'annual' | 'monthly' = 'annual') => {
     setLoading(true);
     try {
-      // Get authentication token from Supabase session
+      // Get authentication token from Supabase session if present (otherwise uses httpOnly cookie)
       const accessToken = session?.access_token;
-
-      if (!accessToken) {
-        toast({
-          title: 'Error de autenticación',
-          description: 'Sesión expirada, ingresá nuevamente',
-          variant: 'destructive',
-        });
-        setLoading(false);
-        return;
-      }
 
       // Call checkout API route
       const response = await fetch('/api/checkout', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${accessToken}`,
+          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
         },
+        credentials: 'include',
+        body: JSON.stringify({
+          billingCycle,
+          currency: 'USD',
+        }),
       });
 
       const data = await response.json();
@@ -68,7 +105,7 @@ export default function BillingPage() {
       if (data.checkout_url) {
         window.location.href = data.checkout_url;
       } else {
-        throw new Error('No se recibió URL de checkout');
+        throw new Error('No se recibió URL de checkout de Mercado Pago');
       }
     } catch (error) {
       console.error('Checkout error:', error);
@@ -80,6 +117,12 @@ export default function BillingPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (autoCheckout && isAuthenticated) {
+      handleUpgrade('annual');
+    }
+  }, [autoCheckout, isAuthenticated]);
 
   if (!isAuthenticated) {
     return (
@@ -95,47 +138,62 @@ export default function BillingPage() {
 
   const plans = [
     {
-      name: 'Gratis',
+      id: 'free',
+      name: 'Plan Free',
       price: '$0',
-      period: 'siempre',
+      period: 'para siempre',
       features: [
-        '1 dispositivo',
-        'Control básico de tiempo de pantalla',
-        'Bloqueo de dominios',
-        'Soporte por email',
+        `${FREE_LIMITS.maxDevices} dispositivo protegido`,
+        `${FREE_LIMITS.historyDays} días de historial`,
+        `${FREE_LIMITS.maxSchedules} horario o curfew activo`,
+        'Reportes semanales automáticos',
+        'Filtrado básico de contenidos',
       ],
-      current: true,
+      current: subscriptionStatus?.plan === 'free' || !subscriptionStatus,
+      popular: false,
+      cta: 'Plan actual',
     },
     {
-      name: 'Premium',
-      price: '$9.99',
+      id: 'annual',
+      name: 'Premium Anual',
+      price: `$${FAMILY_PRICING.premium.annualMonthlyEquivUSD}`,
       period: '/mes',
+      billingDesc: `$${FAMILY_PRICING.premium.annualUSD}/año · Ahorrás ${FAMILY_PRICING.premium.annualSavingsPct}%`,
       features: [
         'Dispositivos ilimitados',
-        'Control avanzado de tiempo de pantalla',
-        'Bloqueo de aplicaciones',
-        'Reportes detallados',
+        'Historial de actividad completo',
+        'Reglas y horarios ilimitados',
+        'Reportes diarios detallados',
+        '7 días de prueba gratis con Mercado Pago',
+        'Filtrado inteligente en tiempo real',
         'Soporte prioritario',
-        'API access',
       ],
-      current: false,
+      current: subscriptionStatus?.plan === 'premium-annual',
       popular: true,
+      badge: 'RECOMENDADO · MEJOR VALOR',
+      cta: 'Probar 7 días gratis con Mercado Pago',
     },
     {
-      name: 'Familia',
-      price: '$19.99',
+      id: 'monthly',
+      name: 'Premium Mensual',
+      price: `$${FAMILY_PRICING.premium.monthlyUSD}`,
       period: '/mes',
+      billingDesc: 'Sin compromiso anual, cancelá cuando quieras',
       features: [
-        'Todo lo de Premium',
-        'Hasta 5 miembros de familia',
-        'Control parental compartido',
-        'Gamificación y recompensas',
-        'Chat familiar',
-        'Soporte 24/7',
+        'Dispositivos ilimitados',
+        'Historial completo',
+        'Horarios y reglas sin límite',
+        'Reportes diarios automáticos',
+        '7 días de prueba gratis',
+        'Cancelación en 1 clic',
       ],
-      current: false,
+      current: subscriptionStatus?.plan === 'premium-monthly',
+      popular: false,
+      cta: 'Elegir plan mensual',
     },
   ];
+
+  const currentPlan = plans.find(p => p.current);
 
   return (
     <div className="min-h-screen bg-slate-50 py-8">
@@ -146,13 +204,21 @@ export default function BillingPage() {
         </div>
 
         {/* Current Plan Alert */}
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-8 flex items-center gap-3">
-          <AlertCircle className="w-5 h-5 text-blue-600" />
-          <div>
-            <p className="font-medium text-blue-900">Plan actual: Gratis</p>
-            <p className="text-sm text-blue-700">Actualmente estás usando el plan gratuito. Actualiza para desbloquear todas las funciones.</p>
+        {!subscriptionLoading && subscriptionStatus && (
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-8 flex items-center gap-3">
+            <AlertCircle className="w-5 h-5 text-blue-600" />
+            <div>
+              <p className="font-medium text-blue-900">
+                Plan actual: {currentPlan?.name || 'Free'}
+                {subscriptionStatus.trialStatus.isActive && ` · Trial (${subscriptionStatus.trialStatus.daysRemaining} días restantes)`}
+              </p>
+              <p className="text-sm text-blue-700">
+                {subscriptionStatus.deviceCount} dispositivo{subscriptionStatus.deviceCount !== 1 ? 's' : ''} registrado{subscriptionStatus.deviceCount !== 1 ? 's' : ''}
+                {currentPlan?.id === 'free' && ' · Actualiza para desbloquear todas las funciones.'}
+              </p>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Plans Grid */}
         <div className="grid md:grid-cols-3 gap-6 mb-8">
@@ -194,18 +260,16 @@ export default function BillingPage() {
                 <Button 
                   className="w-full" 
                   variant={plan.popular ? 'glow' : 'default'}
-                  onClick={plan.popular ? handleUpgrade : undefined}
+                  onClick={() => handleUpgrade(plan.id === 'annual' ? 'annual' : 'monthly')}
                   disabled={loading}
                 >
-                  {loading && plan.popular ? (
-                    'Procesando...'
-                  ) : plan.popular ? (
+                  {loading ? (
+                    'Conectando con Mercado Pago...'
+                  ) : (
                     <>
-                      Actualizar a Premium
+                      {plan.cta}
                       <ArrowRight className="w-4 h-4 ml-2" />
                     </>
-                  ) : (
-                    'Seleccionar plan'
                   )}
                 </Button>
               )}

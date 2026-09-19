@@ -7,8 +7,11 @@ import { Button } from '@/components/ui/Button';
 import { useAuthStore } from '@/contexts/auth-store';
 import { parentalConsentApi } from '@/lib/api';
 
+import OnboardingPaywall from '@/components/onboarding/OnboardingPaywall';
+import GlobalUniversalCheckoutModal from '@/components/payment/GlobalUniversalCheckoutModal';
+
 // Pasos del onboarding
-type OnboardingStep = 'welcome' | 'device-setup' | 'rules-setup' | 'child-setup' | 'tutorial' | 'complete';
+type OnboardingStep = 'welcome' | 'device-setup' | 'rules-setup' | 'child-setup' | 'tutorial' | 'upgrade' | 'complete';
 
 interface OnboardingData {
   step: OnboardingStep;
@@ -32,6 +35,8 @@ export default function FamilyOnboardingWizard() {
   const router = useRouter();
   const { user, updateUserProfile } = useAuthStore();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>('welcome');
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState<'monthly' | 'annual' | 'lifetime'>('annual');
   const [onboardingData, setOnboardingData] = useState<OnboardingData>({
     step: 'welcome',
     familyName: '',
@@ -56,6 +61,7 @@ export default function FamilyOnboardingWizard() {
     { id: 'rules-setup', title: 'Reglas', description: 'Establece límites básicos' },
     { id: 'child-setup', title: 'Perfil', description: 'Añade el primer hijo' },
     { id: 'tutorial', title: 'Tutorial', description: 'Aprende a usar el dashboard' },
+    { id: 'upgrade', title: 'Plan', description: 'Protección sin límites' },
   ];
 
   const currentStepIndex = steps.findIndex(s => s.id === currentStep);
@@ -275,12 +281,31 @@ export default function FamilyOnboardingWizard() {
           )}
           {currentStep === 'tutorial' && (
             <TutorialStep 
-              onNext={handleComplete}
+              onNext={handleNext}
               onBack={handleBack}
+            />
+          )}
+          {currentStep === 'upgrade' && (
+            <OnboardingPaywall
+              onUpgrade={(plan) => {
+                setCheckoutPlan(plan);
+                setIsCheckoutOpen(true);
+              }}
+              onSkip={handleComplete}
             />
           )}
         </div>
       </div>
+
+      <GlobalUniversalCheckoutModal
+        isOpen={isCheckoutOpen}
+        onClose={() => {
+          setIsCheckoutOpen(false);
+          handleComplete();
+        }}
+        userEmail={user?.email || undefined}
+        defaultPlan={checkoutPlan}
+      />
     </div>
   );
 }

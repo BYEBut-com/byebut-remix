@@ -1,0 +1,494 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { Loader2, Wallet, Send, ArrowUpRight, ArrowDownLeft, Shield, Lock, Copy, CheckCircle, AlertCircle } from 'lucide-react';
+
+interface WalletData {
+  address: string;
+  balance: number;
+  staked: number;
+  available: number;
+  created_at: string;
+}
+
+interface Transaction {
+  id: string;
+  type: 'transfer' | 'stake' | 'unstake' | 'reward';
+  amount: number;
+  from?: string;
+  to?: string;
+  timestamp: string;
+  status: 'pending' | 'confirmed' | 'failed';
+}
+
+export default function WalletPage() {
+  const { user } = useAuth();
+  const [wallet, setWallet] = useState<WalletData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  
+  // Transfer form state
+  const [transferAmount, setTransferAmount] = useState('');
+  const [transferTo, setTransferTo] = useState('');
+  const [transferring, setTransferring] = useState(false);
+  
+  // Stake form state
+  const [stakeAmount, setStakeAmount] = useState('');
+  const [staking, setStaking] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      loadWallet();
+    }
+  }, [user]);
+
+  const loadWallet = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await fetch('/api/v1/layer2/wallet/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to load wallet');
+      }
+
+      const data = await response.json();
+      setWallet(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load wallet');
+      console.error('Wallet load error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCopyAddress = () => {
+    if (wallet?.address) {
+      navigator.clipboard.writeText(wallet.address);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleTransfer = async () => {
+    if (!wallet || !transferAmount || !transferTo) return;
+
+    try {
+      setTransferring(true);
+      
+      const response = await fetch('/api/v1/layer2/transfer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          to_address: transferTo,
+          amount: parseFloat(transferAmount),
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Transfer failed');
+      }
+
+      const data = await response.json();
+      console.log('Transfer successful:', data);
+      
+      // Reload wallet to get updated balance
+      await loadWallet();
+      
+      // Reset form
+      setTransferAmount('');
+      setTransferTo('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Transfer failed');
+    } finally {
+      setTransferring(false);
+    }
+  };
+
+  const handleStake = async () => {
+    if (!wallet || !stakeAmount) return;
+
+    try {
+      setStaking(true);
+      
+      const response = await fetch('/api/v1/layer2/stake', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          amount: parseFloat(stakeAmount),
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Staking failed');
+      }
+
+      const data = await response.json();
+      console.log('Stake successful:', data);
+      
+      // Reload wallet to get updated balance
+      await loadWallet();
+      
+      // Reset form
+      setStakeAmount('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Staking failed');
+    } finally {
+      setStaking(false);
+    }
+  };
+
+  const handleBridge = async () => {
+    if (!user) return;
+
+    try {
+      const response = await fetch(`/api/v1/layer2/bridge/${user.id}`, {
+        method: 'POST',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Bridge failed');
+      }
+
+      const data = await response.json();
+      console.log('Bridge successful:', data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Bridge failed');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error && !wallet) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Card className="max-w-md">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertCircle className="w-5 h-5 text-destructive" />
+              Wallet Error
+            </CardTitle>
+            <CardDescription>{error}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={loadWallet} className="w-full">
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2">
+            <Wallet className="w-8 h-8" />
+            $BYE Wallet
+          </h1>
+          <p className="text-muted-foreground mt-1">
+            Layer 2 custodial wallet with Merkle tree verification
+          </p>
+        </div>
+        <Button onClick={handleBridge} variant="outline" className="gap-2">
+          <Shield className="w-4 h-4" />
+          Bridge to Off-chain
+        </Button>
+      </div>
+
+      {error && (
+        <Card className="border-destructive">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="w-4 h-4" />
+              <span>{error}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {wallet && (
+        <>
+          {/* Balance Overview */}
+          <div className="grid gap-6 md:grid-cols-3">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-medium">Total Balance</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold">{wallet.balance.toFixed(2)} $BYE</div>
+                <p className="text-xs text-muted-foreground mt-1">Available + Staked</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-medium">Available</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-green-600">{wallet.available.toFixed(2)} $BYE</div>
+                <p className="text-xs text-muted-foreground mt-1">Ready to transfer</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-medium">Staked</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="text-3xl font-bold text-blue-600">{wallet.staked.toFixed(2)} $BYE</div>
+                <p className="text-xs text-muted-foreground mt-1">Earning 10% APY</p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Wallet Address */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Lock className="w-4 h-4" />
+                Wallet Address
+              </CardTitle>
+              <CardDescription>
+                Your custodial wallet address on Layer 2
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center gap-2">
+                <Input
+                  value={wallet.address}
+                  readOnly
+                  className="font-mono text-sm"
+                />
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={handleCopyAddress}
+                >
+                  {copied ? (
+                    <CheckCircle className="w-4 h-4 text-green-600" />
+                  ) : (
+                    <Copy className="w-4 h-4" />
+                  )}
+                </Button>
+              </div>
+              <div className="flex items-center gap-2 mt-2">
+                <Badge variant="secondary" className="gap-1">
+                  <Shield className="w-3 h-3" />
+                  Custodial
+                </Badge>
+                <Badge variant="secondary" className="gap-1">
+                  <Lock className="w-3 h-3" />
+                  Encrypted
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Operations */}
+          <Tabs defaultValue="transfer" className="w-full">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="transfer" className="gap-2">
+                <Send className="w-4 h-4" />
+                Transfer
+              </TabsTrigger>
+              <TabsTrigger value="stake" className="gap-2">
+                <ArrowUpRight className="w-4 h-4" />
+                Stake
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="transfer">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Transfer $BYE</CardTitle>
+                  <CardDescription>
+                    Send $BYE tokens to another wallet address
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="to-address">Recipient Address</Label>
+                    <Input
+                      id="to-address"
+                      placeholder="0x..."
+                      value={transferTo}
+                      onChange={(e) => setTransferTo(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="amount">Amount ($BYE)</Label>
+                    <Input
+                      id="amount"
+                      type="number"
+                      placeholder="0.00"
+                      value={transferAmount}
+                      onChange={(e) => setTransferAmount(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Available: {wallet.available.toFixed(2)} $BYE
+                    </p>
+                  </div>
+                  <Button
+                    onClick={handleTransfer}
+                    disabled={transferring || !transferAmount || !transferTo}
+                    className="w-full"
+                  >
+                    {transferring ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Transferring...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="w-4 h-4 mr-2" />
+                        Transfer
+                      </>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="stake">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Stake $BYE</CardTitle>
+                  <CardDescription>
+                    Lock your tokens to earn 10% APY (minimum 30 days)
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="stake-amount">Amount to Stake ($BYE)</Label>
+                    <Input
+                      id="stake-amount"
+                      type="number"
+                      placeholder="0.00"
+                      value={stakeAmount}
+                      onChange={(e) => setStakeAmount(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Available: {wallet.available.toFixed(2)} $BYE
+                    </p>
+                  </div>
+                  <div className="bg-muted p-4 rounded-lg">
+                    <div className="flex justify-between text-sm">
+                      <span>APY</span>
+                      <span className="font-semibold">10%</span>
+                    </div>
+                    <div className="flex justify-between text-sm mt-1">
+                      <span>Minimum Period</span>
+                      <span className="font-semibold">30 days</span>
+                    </div>
+                    <div className="flex justify-between text-sm mt-1">
+                      <span>Estimated Rewards</span>
+                      <span className="font-semibold">
+                        {stakeAmount ? (parseFloat(stakeAmount) * 0.10).toFixed(2) : '0.00'} $BYE/year
+                      </span>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={handleStake}
+                    disabled={staking || !stakeAmount}
+                    className="w-full"
+                  >
+                    {staking ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Staking...
+                      </>
+                    ) : (
+                      <>
+                        <ArrowUpRight className="w-4 h-4 mr-2" />
+                        Stake Now
+                      </>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+
+          {/* Security Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="w-4 h-4" />
+                Security Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                <div>
+                  <p className="font-medium">Layer 2 Protection</p>
+                  <p className="text-sm text-muted-foreground">
+                    Your tokens are protected by Merkle tree state verification
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                <div>
+                  <p className="font-medium">Custodial Security</p>
+                  <p className="text-sm text-muted-foreground">
+                    Private keys encrypted with AES-256-GCM and managed by ByeBut
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                <div>
+                  <p className="font-medium">Fraud Proofs</p>
+                  <p className="text-sm text-muted-foreground">
+                    Invalid state transitions can be challenged with cryptographic proofs
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                <div>
+                  <p className="font-medium">Bridge Verification</p>
+                  <p className="text-sm text-muted-foreground">
+                    All bridge operations generate cryptographic receipts
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+    </div>
+  );
+}

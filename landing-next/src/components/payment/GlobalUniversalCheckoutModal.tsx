@@ -17,15 +17,18 @@ import {
   Coins
 } from 'lucide-react';
 import Logo from '@/components/brand/brand/Logo';
+import { FAMILY_PRICING } from '@/lib/lib/pricing';
+
+export type CheckoutPlanId = 'annual' | 'monthly' | 'lifetime' | 'enterprise';
 
 interface GlobalCheckoutProps {
   isOpen: boolean;
   onClose: () => void;
   userEmail?: string;
-  defaultPlan?: 'monthly' | 'annual' | 'enterprise';
+  defaultPlan?: CheckoutPlanId;
 }
 
-type PaymentTab = 'stripe' | 'pix' | 'solana';
+type PaymentTab = 'mercadopago' | 'stripe' | 'pix' | 'solana';
 
 export default function GlobalUniversalCheckoutModal({
   isOpen,
@@ -33,19 +36,56 @@ export default function GlobalUniversalCheckoutModal({
   userEmail = 'usuario@byebut.com',
   defaultPlan = 'annual',
 }: GlobalCheckoutProps) {
-  const [selectedPlan, setSelectedPlan] = useState<'monthly' | 'annual' | 'enterprise'>(defaultPlan);
-  const [activeTab, setActiveTab] = useState<PaymentTab>('stripe');
+  const [selectedPlan, setSelectedPlan] = useState<CheckoutPlanId>(defaultPlan);
+  const [activeTab, setActiveTab] = useState<PaymentTab>('mercadopago');
   const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  // Sync selected plan when opened or defaultPlan prop changes
+  useEffect(() => {
+    if (defaultPlan && isOpen) {
+      setSelectedPlan(defaultPlan);
+    }
+  }, [defaultPlan, isOpen]);
 
   // Data states
   const [solanaData, setSolanaData] = useState<any>(null);
   const [pixData, setPixData] = useState<any>(null);
 
-  const plans = {
-    monthly: { id: 'monthly', name: 'Plan Mensual', priceUSD: 9.99, priceBRL: 49.90, period: '/mes', badge: 'Flexible' },
-    annual: { id: 'annual', name: 'Plan Anual Pro', priceUSD: 99.99, priceBRL: 499.00, period: '/año', badge: 'Ahorra 20%' },
-    enterprise: { id: 'enterprise', name: 'Plan Enterprise & Flotas', priceUSD: 299.99, priceBRL: 1499.00, period: '/año', badge: 'ESG Scope 2' },
+  const plans: Record<CheckoutPlanId, { id: CheckoutPlanId; name: string; priceUSD: number; priceBRL: number; period: string; badge: string }> = {
+    annual: {
+      id: 'annual',
+      name: 'Plan Anual',
+      priceUSD: FAMILY_PRICING.premium.annualUSD,
+      priceBRL: 249.00,
+      period: '/año',
+      badge: 'Ahorrá 30% · Default',
+    },
+    monthly: {
+      id: 'monthly',
+      name: 'Plan Mensual',
+      priceUSD: FAMILY_PRICING.premium.monthlyUSD,
+      priceBRL: 29.90,
+      period: '/mes',
+      badge: 'Flexible',
+    },
+    lifetime: {
+      id: 'lifetime',
+      name: 'Para Siempre',
+      priceUSD: FAMILY_PRICING.lifetime.oneTimeUSD,
+      priceBRL: 499.00,
+      period: 'único',
+      badge: 'Pago único',
+    },
+    enterprise: {
+      id: 'enterprise',
+      name: 'Enterprise',
+      priceUSD: 299.99,
+      priceBRL: 1499.00,
+      period: '/año',
+      badge: 'Flotas & ESG',
+    },
   };
 
   const currentPlan = plans[selectedPlan];
@@ -106,8 +146,51 @@ export default function GlobalUniversalCheckoutModal({
     }
   };
 
+  const handleMercadoPagoCheckout = async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      // 1. If it's a family subscription plan (annual or monthly), use family-subscription endpoint
+      const isSubscription = selectedPlan === 'annual' || selectedPlan === 'monthly';
+      const endpoint = isSubscription ? '/api/payments/family-subscription' : '/api/checkout';
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          payerEmail: userEmail,
+          billingCycle: selectedPlan === 'annual' ? 'annual' : 'monthly',
+          currency: 'USD',
+          planId: currentPlan.id,
+          planName: currentPlan.name,
+          amountUSD: currentPlan.priceUSD,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || errData.error || 'Error al conectar con Mercado Pago');
+      }
+
+      const data = await res.json();
+      const redirectUrl = data.order?.init_point || data.order?.initPoint || data.plan?.initPoint || data.checkout_url || data.initPoint || data.init_point;
+
+      if (redirectUrl) {
+        window.location.href = redirectUrl;
+      } else {
+        throw new Error('No se recibió la URL de checkout de Mercado Pago');
+      }
+    } catch (e: any) {
+      console.error('[MercadoPago] Error:', e);
+      setErrorMessage(e.message || 'Error al iniciar checkout con Mercado Pago');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleStripeCheckout = async () => {
     setIsLoading(true);
+    setErrorMessage(null);
     try {
       const res = await fetch('/api/payments/stripe-checkout', {
         method: 'POST',
@@ -171,7 +254,7 @@ export default function GlobalUniversalCheckoutModal({
             </div>
 
             {/* Plan Selector Buttons */}
-            <div className="grid grid-cols-3 gap-2.5 mb-6">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6">
               {(Object.keys(plans) as Array<keyof typeof plans>).map((key) => {
                 const plan = plans[key];
                 const isSelected = selectedPlan === key;
@@ -205,6 +288,19 @@ export default function GlobalUniversalCheckoutModal({
             <div className="flex items-center gap-1.5 p-1 bg-[#0D1117] rounded-2xl border border-slate-800 mb-6">
               <button
                 type="button"
+                onClick={() => setActiveTab('mercadopago')}
+                className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
+                  activeTab === 'mercadopago'
+                    ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <CreditCard className="w-4 h-4 text-sky-300" />
+                <span>Mercado Pago</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveTab('stripe')}
                 className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer ${
                   activeTab === 'stripe'
@@ -212,8 +308,8 @@ export default function GlobalUniversalCheckoutModal({
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <CreditCard className="w-4 h-4" />
-                <span>Tarjeta & Apple Pay</span>
+                <Globe className="w-4 h-4" />
+                <span>Tarjeta / Apple Pay</span>
               </button>
 
               <button
@@ -226,7 +322,7 @@ export default function GlobalUniversalCheckoutModal({
                 }`}
               >
                 <Zap className="w-4 h-4" />
-                <span>Pix & LATAM</span>
+                <span>Pix</span>
               </button>
 
               <button
@@ -239,13 +335,65 @@ export default function GlobalUniversalCheckoutModal({
                 }`}
               >
                 <Coins className="w-4 h-4 text-amber-300" />
-                <span>Solana Pay (300ms)</span>
+                <span>Solana Pay</span>
               </button>
             </div>
+
+            {/* Error banner if payment attempt failed */}
+            {errorMessage && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
+                <span>{errorMessage}</span>
+              </div>
+            )}
 
             {/* TAB CONTENT */}
             <div className="p-5 rounded-2xl bg-[#0D1117] border border-slate-800">
               
+              {/* 0. MERCADO PAGO LATAM */}
+              {activeTab === 'mercadopago' && (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span className="flex items-center gap-1.5 font-medium">
+                      <span className="inline-block w-2 h-2 rounded-full bg-sky-400 animate-pulse" />
+                      Mercado Pago Checkout Oficial:
+                    </span>
+                    <span className="text-base font-black text-white font-mono">${currentPlan.priceUSD} USD</span>
+                  </div>
+
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Pagá en tu moneda local (ARS, BRL, MXN, CLP, COP, UYU) con tarjeta de crédito, débito, dinero en cuenta o cuotas. Incluye 7 días de prueba sin cargo en suscripciones.
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-300 py-2 border-y border-slate-800">
+                    <div className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>Tarjetas de débito y crédito</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>Saldo Mercado Pago</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>Hasta 12 cuotas</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <Check className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                      <span>Activación automática 300ms</span>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={handleMercadoPagoCheckout}
+                    disabled={isLoading}
+                    className="w-full py-3.5 bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white text-sm font-bold rounded-xl shadow-lg shadow-sky-950/50 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {isLoading ? 'Conectando con Mercado Pago...' : `Continuar a Mercado Pago ($${currentPlan.priceUSD} USD)`}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+
               {/* 1. STRIPE GLOBAL */}
               {activeTab === 'stripe' && (
                 <div className="space-y-4">
@@ -294,7 +442,7 @@ export default function GlobalUniversalCheckoutModal({
                           />
                           <button
                             onClick={() => handleCopy(pixData.pixCopiaECola)}
-                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                            className="px-3 py-1.5 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold flex items-center gap-1 shrink-0 cursor-pointer"
                           >
                             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                             <span>{copied ? 'Copiado' : 'Copiar'}</span>

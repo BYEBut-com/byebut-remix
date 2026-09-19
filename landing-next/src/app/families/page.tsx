@@ -5,9 +5,15 @@ import { TrustBuilders } from '@/components/sections/TrustBuilders';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
 import { GRADIENTS, SPACING } from '@/lib/design-constants';
 
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 
 export default function FamiliesPage() {
+  // Tenant context will be available via middleware headers
+  // For now, use defaults until middleware integration is fully tested
+  const productType = 'family_digital';
+  const tenantId = 'family_default';
+  const organizationId = 'org_family_default';
+  const brandColor = '#10B981';
   return (
     <main>
       <HeaderSegmentedTheme segment="families" />
@@ -17,21 +23,21 @@ export default function FamiliesPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
-              Hábitos Digitales Saludables para Familias Felices
+              Control de Dispositivos + Bienestar Familiar + Ahorro Energético
             </h1>
             <p className="text-xl text-green-100 max-w-3xl mx-auto mb-8">
-              Termina las batallas por el tiempo de pantalla y crea armonía familiar con 
-              bienestar digital inteligente diseñado para familias modernas.
+              ByeBut controla las pantallas de tu hogar, reduce el consumo energético y mide el bienestar digital de tu familia.
+              Impacto medible en salud mental y armonía familiar.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
-                href="/contact"
+                href="/signup?plan=trial-7"
                 className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Probar Premium 7 Días
+                Calcular Ahorro Energético
               </Link>
               <Link
-                href="/contact"
+                href="/blog"
                 className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
                 Leer Historias de Familias
@@ -46,42 +52,42 @@ export default function FamiliesPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Cada Padre Enfrenta el Mismo Desafío Diario
+              Las Pantallas de Tu Hogar Consumen Energía Innecesaria y Afectan la Salud
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Batallas por el tiempo de pantalla, regaños constantes, culpa por monitorear - 
-              el desafío de la crianza digital es real y agotador.
+              Televisores, tablets y computadoras permanecen encendidas 24/7 consumiendo energía.
+              Tu familia pierde dinero en electricidad y no mide el impacto en salud mental.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Batallas por el Tiempo de Pantalla
+                Pantallas Activas 24/7
               </h3>
               <p className="text-gray-700">
-                Peleas diarias por la tarea y la hora de dormir, regaños constantes para que se 
-                desconecten de los dispositivos, y frustración por el tiempo excesivo de pantalla.
+                Smart TVs, tablets y laptops de niños permanecen encendidos cuando no se usan,
+                desperdiciando energía continua y afectando el sueño por luz azul.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Impacto Académico
+                Costos Energéticos del Hogar
               </h3>
               <p className="text-gray-700">
-                El tiempo de pantalla afecta la completitud de tareas, las calificaciones y la concentración - 
-                creando estrés tanto para padres como para hijos.
+                Cada smart TV consume 80-150W por hora. 4 dispositivos = $100-150/mes desperdiciados.
+                ByeBut reduce el consumo energético en 30-40% con control inteligente.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Preocupaciones de Salud
+                Salud Mental No Medida
               </h3>
               <p className="text-gray-700">
-                Interrupción del sueño por la luz azul, fatiga visual, comportamiento sedentario, 
-                e impactos en la salud mental por el uso excesivo de redes sociales.
+                Sin análisis de patrones de comportamiento, no puedes detectar fatiga digital temprana
+                ni su impacto en salud mental de los niños y adolescentes.
               </p>
             </div>
           </div>
@@ -93,52 +99,52 @@ export default function FamiliesPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              ByeBut: Bienestar Digital Enfocado en Familias
+              ByeBut: Control de Dispositivos + Bienestar Familiar + Sostenibilidad
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Crea hábitos digitales saludables mientras terminas los conflictos por el tiempo de pantalla - 
-              automatizado, inteligente y centrado en la familia.
+              Controlamos las pantallas de cada dispositivo, medimos el bienestar digital de la familia
+              y certificamos la huella de carbono del hogar con datos precisos.
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-white rounded-lg p-6 shadow-md">
-              <div className="text-3xl mb-3">📚</div>
+              <div className="text-3xl mb-3">�️</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Modo Académico
+                Control de Pantallas por Dispositivo
               </h3>
               <p className="text-gray-600 text-sm">
-                Bloquea distracciones durante el tiempo de tarea/estudio
+                Apagado automático de TVs, tablets y laptops por horario y actividad
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
-              <div className="text-3xl mb-3">👨‍👩‍👧‍👦</div>
+              <div className="text-3xl mb-3">⚡</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Tiempo en Familia
+                Ahorro Energético 30-40%
               </h3>
               <p className="text-gray-600 text-sm">
-                Designa cenas y actividades familiares sin dispositivos
+                Reducción de consumo eléctrico del hogar medible y certificada
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
-              <div className="text-3xl mb-3">😴</div>
+              <div className="text-3xl mb-3">🌱</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Optimización del Sueño
+                Huella de Carbono del Hogar
               </h3>
               <p className="text-gray-600 text-sm">
-                "Atardecer digital" gradual para mejor higiene del sueño
+                Medición de CO₂ por dispositivo en tiempo real con certificación
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
-              <div className="text-3xl mb-3">🛡️</div>
+              <div className="text-3xl mb-3">�</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Filtrado de Contenido
+                Detección de Fatiga Digital
               </h3>
               <p className="text-gray-600 text-sm">
-                Bloqueo de contenido apropiado por edad y monitoreo de seguridad
+                Análisis de patrones de comportamiento para prevenir salud mental
               </p>
             </div>
           </div>
@@ -180,161 +186,6 @@ export default function FamiliesPage() {
         </div>
       </section>
 
-      {/* Pricing Section */}
-      <section className={`${SPACING.section} bg-gray-50`}>
-        <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Comienza con Premium 7 Días Gratis
-            </h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Probá todas las funciones premium sin compromiso durante 7 días. Después elegí tu plan o pasá al modo gratuito.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white rounded-2xl shadow-lg p-8 border-2 border-green-500">
-              <div className="text-slate-900 font-semibold mb-2">Trial Premium</div>
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Probar Premium 7 Días
-              </h3>
-              <p className="text-gray-600 mb-4">Acceso completo a todas las funciones</p>
-              <div className="text-4xl font-bold text-slate-900 mb-4">
-                Gratis
-              </div>
-              <ul className="space-y-3 mb-6">
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Hasta 2 dispositivos de niños
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Límites de tiempo de pantalla
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Filtrado de contenido
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Reportes semanales
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  App de control en el dispositivo
-                </li>
-              </ul>
-              <Link
-                href="/contact"
-                className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
-              >
-                Probar Premium 7 Días
-              </Link>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Plan Familiar
-              </h3>
-              <p className="text-gray-600 mb-4">Hasta 4 dispositivos de niños</p>
-              <div className="text-4xl font-bold text-slate-900 mb-4">
-                $9.99<span className="text-lg text-gray-500">/mes</span>
-              </div>
-              <ul className="space-y-3 mb-6">
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Todo en Premium Trial
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Programación avanzada
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Reportes diarios + alertas
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Soporte prioritario
-                </li>
-              </ul>
-              <Link
-                href="/contact"
-                className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
-              >
-                Elegir Plan Familiar
-              </Link>
-            </div>
-
-            <div className="bg-white rounded-2xl shadow-lg p-8">
-              <h3 className="text-2xl font-bold text-gray-900 mb-2">
-                Plan Familiar Extendido
-              </h3>
-              <p className="text-gray-600 mb-4">Hasta 6 dispositivos de niños</p>
-              <div className="text-4xl font-bold text-slate-900 mb-4">
-                $14.99<span className="text-lg text-gray-500">/mes</span>
-              </div>
-              <ul className="space-y-3 mb-6">
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Todo en Familiar
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Gestión multi-hogar
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Análisis avanzados
-                </li>
-                <li className="flex items-center">
-                  <svg className="w-5 h-5 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  Coaching de bienestar familiar
-                </li>
-              </ul>
-              <Link
-                href="/contact"
-                className="block text-center bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors"
-              >
-                Elegir Plan Extendido
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-8 text-center">
-            <p className="text-gray-600 text-sm">
-              Después de 7 días: si no elegís un plan, se degrada automáticamente al modo básico gratuito (1 dispositivo, funciones mínimas).
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* Trust + Social Proof Section */}
       <TrustBuilders segment="families" />
       <SocialProofReal segment="families" />
@@ -351,16 +202,16 @@ export default function FamiliesPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
-              href="/contact"
+              href="/signup?plan=trial-7"
               className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
               Probar Premium 7 Días
             </Link>
             <Link
-              href="/contact"
+              href="/contact?plan=families-premium&type=families"
               className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
-              Más Información
+              Hablar con ventas
             </Link>
           </div>
         </div>

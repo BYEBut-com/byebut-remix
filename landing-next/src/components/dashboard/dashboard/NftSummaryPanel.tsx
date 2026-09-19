@@ -70,9 +70,9 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
           <p className="text-xs text-slate-400 font-semibold mb-1">MINERS ACTIVOS</p>
           <p className="text-3xl font-black text-white">{miners.length || stats?.activeMiners || 0}</p>
         </div>
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-emerald-500/30">
-          <p className="text-xs text-emerald-300 font-semibold mb-1">CO₂ TOTAL AUDITADO</p>
-          <p className="text-3xl font-black text-emerald-400">{(totalCo2 || stats?.totalCo2Avoided || 0).toFixed(1)} kg</p>
+        <div className="p-4 rounded-2xl bg-slate-900/80 border border-orange-500/30">
+          <p className="text-xs text-orange-300 font-semibold mb-1">CO₂ TOTAL AUDITADO</p>
+          <p className="text-3xl font-black text-orange-400">{(totalCo2 || stats?.totalCo2Avoided || 0).toFixed(1)} kg</p>
         </div>
         <div className="p-4 rounded-2xl bg-slate-900/80 border border-amber-500/30">
           <p className="text-xs text-amber-300 font-semibold mb-1">YIELD DIARIO</p>
@@ -87,14 +87,14 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
       {/* Miners Mini-List */}
       {loading ? (
         <div className="flex items-center justify-center py-10">
-          <RefreshCw className="w-6 h-6 animate-spin text-emerald-400" />
+          <RefreshCw className="w-6 h-6 animate-spin text-orange-400" />
         </div>
       ) : miners.length > 0 ? (
         <div className="space-y-2">
           {miners.slice(0, 4).map((miner) => (
             <div key={miner.id} className="flex items-center justify-between p-4 rounded-2xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition-all">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center text-lg">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-lg">
                   {miner.rarity === 'Genesis' ? '💎' : miner.rarity === 'Premium' ? '🥇' : miner.rarity === 'Standard' ? '🥈' : '🌱'}
                 </div>
                 <div>
@@ -103,7 +103,7 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-sm font-black text-emerald-400">+${(miner.dailyYieldUSD || 0).toFixed(4)}/día</p>
+                <p className="text-sm font-black text-orange-400">+${(miner.dailyYieldUSD || 0).toFixed(4)}/día</p>
                 <p className="text-xs text-amber-400">Acumulado: ${(miner.accruedYieldUSD || 0).toFixed(2)}</p>
               </div>
             </div>
@@ -111,11 +111,11 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
         </div>
       ) : (
         <div className="p-8 text-center rounded-2xl bg-slate-900/60 border border-slate-800">
-          <Gem className="w-12 h-12 mx-auto mb-3 text-emerald-500/60" />
+          <Gem className="w-12 h-12 mx-auto mb-3 text-orange-500/60" />
           <p className="text-slate-400 text-sm mb-4">No tenés Carbon NFT Miners aún. Minteá uno con tus sesiones de desconexión real.</p>
           <a
             href="/dashboard/nft"
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm rounded-xl transition-all"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm rounded-xl transition-all"
           >
             <Gem className="w-4 h-4" /> Ir al Panel de Miners
           </a>
@@ -126,7 +126,7 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
       <div className="flex gap-3">
         <a
           href="/dashboard/nft"
-          className="flex-1 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-black rounded-2xl text-center transition-all flex items-center justify-center gap-2"
+          className="flex-1 py-3 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-400 hover:to-orange-500 text-white text-sm font-black rounded-2xl text-center transition-all flex items-center justify-center gap-2"
         >
           <Gem className="w-4 h-4" /> Panel Completo NFT + Marketplace
         </a>
@@ -134,7 +134,7 @@ export default function NftSummaryPanel({ tenantId }: NftSummaryPanelProps) {
           href="/dashboard/enterprise"
           className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-bold rounded-2xl text-center transition-all flex items-center justify-center gap-2"
         >
-          <ShieldCheck className="w-4 h-4 text-emerald-400" /> Reporte ESG Empresarial
+          <ShieldCheck className="w-4 h-4 text-orange-400" /> Reporte ESG Empresarial
         </a>
       </div>
     </div>

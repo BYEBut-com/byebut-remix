@@ -8,6 +8,26 @@
  * @module pricing
  */
 
+// ─── Límites del plan Free (techo que empuja upgrade) ─────────────────────────
+// Doctrina: free = núcleo + límite de cantidad, no de features.
+// El upgrade tiene que ser inevitable por uso, no por discurso.
+
+export const FREE_LIMITS = {
+  maxDevices: 1,
+  historyDays: 7,
+  maxSchedules: 1,           // 1 regla de curfew
+  reportFrequency: 'weekly' as const,
+  contentFilter: 'basic' as const,
+} as const;
+
+export const PREMIUM_UNLOCKS = {
+  maxDevices: Infinity,
+  historyDays: Infinity,
+  maxSchedules: Infinity,
+  reportFrequency: 'daily' as const,
+  contentFilter: 'advanced' as const,
+} as const;
+
 // ─── Familia ─────────────────────────────────────────────────────────────────
 
 export const FAMILY_PRICING = {
@@ -17,17 +37,34 @@ export const FAMILY_PRICING = {
     annualUSD: 0,
     annualMonthlyEquivUSD: 0,
     trialDays: 0,
-    maxDevices: 2,
+    maxDevices: FREE_LIMITS.maxDevices,
+  },
+  basic: {
+    id: 'family-basic',
+    monthlyUSD: 6.99,
+    annualUSD: 69.99,
+    annualMonthlyEquivUSD: 5.83,           // 69.99 / 12, redondeado
+    annualSavingsPct: 17,                  // ~17% vs mensual
+    trialDays: 7,
+    maxDevices: 10,
+    mpPlanReason: 'Suscripción ByeBut Basic Familiar',
   },
   premium: {
     id: 'family-premium',
-    monthlyUSD: 5.99,
-    annualUSD: 49.99,
-    annualMonthlyEquivUSD: 4.16,           // 49.99 / 12, redondeado
-    annualSavingsPct: 30,                  // ~30% vs mensual
+    monthlyUSD: 9.99,
+    annualUSD: 99.99,
+    annualMonthlyEquivUSD: 8.33,           // 99.99 / 12, redondeado
+    annualSavingsPct: 17,                  // ~17% vs mensual
     trialDays: 7,
-    maxDevices: Infinity,
+    maxDevices: 20,
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
+  },
+  lifetime: {
+    id: 'family-lifetime',
+    oneTimeUSD: 149.99,                    // ~1.5x annual premium, premium pricing
+    trialDays: 0,                          // pago inmediato, sin trial
+    maxDevices: PREMIUM_UNLOCKS.maxDevices,
+    mpPlanReason: 'ByeBut Premium Familiar — Lifetime',
   },
 } as const;
 
@@ -38,28 +75,28 @@ export const CORPORATE_TIERS = [
     label: 'Starter',
     minSeats: 10,
     maxSeats: 50,
-    monthlyPerSeatUSD: 8.00,
-    annualPerSeatUSD: 6.50,
-    annualSavingsPct: 19,
-    discountPct: 0,
+    monthlyPerSeatUSD: 10.00,
+    annualPerSeatUSD: 8.00,
+    annualSavingsPct: 20,
+    discountPct: 20,
   },
   {
     label: 'Growth',
     minSeats: 51,
     maxSeats: 250,
-    monthlyPerSeatUSD: 6.50,
-    annualPerSeatUSD: 5.20,
+    monthlyPerSeatUSD: 8.00,
+    annualPerSeatUSD: 6.40,
     annualSavingsPct: 20,
-    discountPct: 19,
+    discountPct: 20,
   },
   {
     label: 'Scale',
     minSeats: 251,
     maxSeats: 1000,
-    monthlyPerSeatUSD: 5.00,
-    annualPerSeatUSD: 4.00,
+    monthlyPerSeatUSD: 6.00,
+    annualPerSeatUSD: 4.80,
     annualSavingsPct: 20,
-    discountPct: 38,
+    discountPct: 20,
   },
   {
     label: 'Custom',
@@ -86,21 +123,21 @@ export const CORPORATE_PRICING = {
 export const SCHOOL_PRICING = {
   pilot: {
     id: 'school-pilot',
-    priceUSD: 0,
+    priceUSD: 1000,
     durationDays: 60,
-    maxStudents: 50,
+    maxStudents: 100,
   },
   basic: {
     id: 'school-basic',
-    pricePerStudentYearUSD: 1.50,
+    pricePerStudentYearUSD: 25.00,
     minStudents: 50,
-    annualMinUSD: 75,     // 50 * 1.50
+    annualMinUSD: 1250,    // 50 * 25.00
   },
   institutional: {
     id: 'school-institutional',
-    pricePerStudentYearUSD: 2.50,
+    pricePerStudentYearUSD: 35.00,
     minStudents: 100,
-    annualMinUSD: 250,    // 100 * 2.50
+    annualMinUSD: 3500,    // 100 * 35.00
     // Sin checkout activo — formulario de contacto
     checkoutEnabled: false,
   },

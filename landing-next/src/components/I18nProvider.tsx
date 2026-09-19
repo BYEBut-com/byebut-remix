@@ -21,11 +21,19 @@ export function I18nProvider({ children }: I18nProviderProps) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const pathLocale = window.location.pathname.split('/')[1];
     const validLocales: Locale[] = ['en', 'es', 'pt'];
+    const pathLocale = window.location.pathname.split('/')[1];
+    const fallbackLocale = navigator.language?.startsWith('en')
+      ? 'en'
+      : navigator.language?.startsWith('pt')
+        ? 'pt'
+        : defaultLocale;
     const detectedLocale: Locale = validLocales.includes(pathLocale as Locale)
       ? (pathLocale as Locale)
-      : defaultLocale;
+      : (validLocales.includes(fallbackLocale as Locale) ? fallbackLocale : defaultLocale);
+
+    document.documentElement.lang = detectedLocale;
+    document.documentElement.dir = 'ltr';
 
     setMessages(allMessages[detectedLocale] || allMessages[defaultLocale] || {});
     setLocale(detectedLocale);

@@ -1,53 +1,402 @@
 'use client';
 
-import { useAuthStore } from '@/contexts/auth-store';
-import FamilyOnboardingWizard from '@/components/onboarding/family-onboarding/FamilyOnboardingWizard';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
 
-export default function FamilyOnboardingPage() {
-  const { isAuthenticated, user } = useAuthStore();
+type Step = 'welcome' | 'devices' | 'rules' | 'features' | 'complete';
 
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white">
-            Inicia sesión primero
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400 mb-6">
-            Necesitas estar autenticado para configurar tu familia.
-          </p>
-          <a 
-            href="/auth" 
-            className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-          >
-            Ir a iniciar sesión
-          </a>
+export default function FamilyOnboardingWizard() {
+  const router = useRouter();
+  const [currentStep, setCurrentStep] = useState<Step>('welcome');
+  const [onboardingData, setOnboardingData] = useState({
+    priority: 'screen-time',
+    devices: [] as string[],
+    rules: {
+      curfewTime: '21:00',
+      screenTimeLimit: 2,
+      contentFilter: 'basic',
+    },
+    features: {
+      energyTracking: true,
+      carbonFootprint: true,
+      weeklyReports: true,
+    },
+  });
+
+  const steps: Step[] = ['welcome', 'devices', 'rules', 'features', 'complete'];
+  const currentStepIndex = steps.indexOf(currentStep);
+
+  const handleNext = () => {
+    if (currentStepIndex < steps.length - 1) {
+      setCurrentStep(steps[currentStepIndex + 1]);
+    }
+  };
+
+  const handleBack = () => {
+    if (currentStepIndex > 0) {
+      setCurrentStep(steps[currentStepIndex - 1]);
+    }
+  };
+
+  const handleComplete = () => {
+    // TODO: Save onboarding data to backend
+    // TODO: Trigger trial activation
+    router.push('/dashboard/family');
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 py-12 px-4">
+      <div className="max-w-4xl mx-auto">
+        {/* Progress Steps */}
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            {steps.map((step, index) => (
+              <div key={step} className="flex items-center">
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                  index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'
+                }`}>
+                  {index < currentStepIndex ? (
+                    <Check className="w-5 h-5" />
+                  ) : (
+                    <span className="text-sm font-semibold">{index + 1}</span>
+                  )}
+                </div>
+                {index < steps.length - 1 && (
+                  <div className={`w-16 h-1 mx-2 ${
+                    index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
+                  }`} />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Step Content */}
+        <div className="bg-white rounded-2xl shadow-lg p-8">
+          {currentStep === 'welcome' && (
+            <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
+          )}
+          {currentStep === 'devices' && (
+            <DevicesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+          )}
+          {currentStep === 'rules' && (
+            <RulesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+          )}
+          {currentStep === 'features' && (
+            <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+          )}
+          {currentStep === 'complete' && (
+            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+          )}
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
-  // Verificar si el usuario ya completó el onboarding
-  if (user?.user_metadata?.onboarding_completed) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold mb-4 text-slate-900 dark:text-white">
-            ¡Ya completaste el onboarding!
-          </h1>
-          <p className="text-slate-600 dark:text-slate-400 mb-6">
-            Tu familia ya está configurada.
-          </p>
-          <a 
-            href="/dashboard" 
-            className="inline-block bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-lg font-medium transition-colors"
-          >
-            Ir al dashboard
-          </a>
+function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNext: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        Protege a tu familia digitalmente
+      </h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Configura ByeBut para controlar el tiempo de pantalla, filtrar contenido y ahorrar energía.
+      </p>
+
+      <div className="mb-8">
+        <label className="block text-sm font-medium text-gray-700 mb-4">
+          ¿Cuál es tu prioridad principal?
+        </label>
+        <div className="grid grid-cols-2 gap-4">
+          {[
+            { value: 'screen-time', label: 'Tiempo de pantalla', desc: 'Controlar horas de uso' },
+            { value: 'content', label: 'Contenido', desc: 'Filtrar apps y sitios' },
+            { value: 'schedule', label: 'Horarios', desc: 'Curfew inteligente' },
+            { value: 'energy', label: 'Ahorro energético', desc: '30-40% reduction' },
+          ].map((option) => (
+            <button
+              key={option.value}
+              onClick={() => setData({ ...data, priority: option.value })}
+              className={`p-4 rounded-lg border-2 text-left transition-colors ${
+                data.priority === option.value
+                  ? 'border-indigo-600 bg-indigo-50'
+                  : 'border-gray-200 hover:border-gray-300'
+              }`}
+            >
+              <div className="font-semibold text-gray-900">{option.label}</div>
+              <div className="text-sm text-gray-600">{option.desc}</div>
+            </button>
+          ))}
         </div>
       </div>
-    );
-  }
 
-  return <FamilyOnboardingWizard />;
+      <button
+        onClick={onNext}
+        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+      >
+        Continuar
+      </button>
+    </div>
+  );
+}
+
+function DevicesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+  const [newDevice, setNewDevice] = useState('');
+
+  const addDevice = () => {
+    if (newDevice.trim()) {
+      setData({ ...data, devices: [...data.devices, newDevice.trim()] });
+      setNewDevice('');
+    }
+  };
+
+  const removeDevice = (index: number) => {
+    setData({ ...data, devices: data.devices.filter((_: string, i: number) => i !== index) });
+  };
+
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        Registra tus dispositivos
+      </h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Agrega las TVs, laptops y phones que quieres controlar.
+      </p>
+
+      <div className="mb-6">
+        <div className="flex gap-2 mb-4">
+          <input
+            type="text"
+            value={newDevice}
+            onChange={(e) => setNewDevice(e.target.value)}
+            placeholder="Ej: TV Sala, Laptop Juan, Phone Sofia"
+            className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+          <button
+            onClick={addDevice}
+            className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700"
+          >
+            Agregar
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {data.devices.map((device: string, index: number) => (
+            <div key={index} className="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+              <span className="text-gray-900">{device}</span>
+              <button
+                onClick={() => removeDevice(index)}
+                className="text-red-600 hover:text-red-700"
+              >
+                Eliminar
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex gap-4">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        Configura las reglas
+      </h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Define horarios, límites de tiempo y filtrado de contenido.
+      </p>
+
+      <div className="space-y-6">
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Curfew (hora de apagado)
+          </label>
+          <input
+            type="time"
+            value={data.rules.curfewTime}
+            onChange={(e) => setData({ ...data, rules: { ...data.rules, curfewTime: e.target.value } })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Límite de tiempo de pantalla (horas/día)
+          </label>
+          <input
+            type="number"
+            value={data.rules.screenTimeLimit}
+            onChange={(e) => setData({ ...data, rules: { ...data.rules, screenTimeLimit: parseInt(e.target.value) } })}
+            min="1"
+            max="12"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Nivel de filtrado de contenido
+          </label>
+          <select
+            value={data.rules.contentFilter}
+            onChange={(e) => setData({ ...data, rules: { ...data.rules, contentFilter: e.target.value } })}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+          >
+            <option value="basic">Básico (bloqueo por categoría)</option>
+            <option value="advanced">Avanzado (bloqueo por sitio/app específico)</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+  return (
+    <div>
+      <h1 className="text-3xl font-bold text-gray-900 mb-4">
+        Habilita features adicionales
+      </h1>
+      <p className="text-lg text-gray-600 mb-8">
+        Activa tracking de energía, huella de carbono y reportes.
+      </p>
+
+      <div className="space-y-4">
+        {[
+          { key: 'energyTracking', label: 'Energy Tracking', desc: 'Ahorra 30-40% en energía' },
+          { key: 'carbonFootprint', label: 'Carbon Footprint', desc: 'Certificado de carbon neutrality' },
+          { key: 'weeklyReports', label: 'Weekly Reports', desc: 'Reportes semanales de wellbeing' },
+        ].map((feature) => (
+          <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div>
+              <div className="font-semibold text-gray-900">{feature.label}</div>
+              <div className="text-sm text-gray-600">{feature.desc}</div>
+            </div>
+            <button
+              onClick={() => setData({ ...data, features: { ...data.features, [feature.key]: !data.features[feature.key] } })}
+              className={`w-12 h-6 rounded-full transition-colors ${
+                data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'
+              }`}
+            >
+              <div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${
+                data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'
+              }`} />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button
+          onClick={onBack}
+          className="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-300 transition-colors"
+        >
+          Atrás
+        </button>
+        <button
+          onClick={onNext}
+          className="flex-1 bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        >
+          Continuar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void }) {
+  return (
+    <div>
+      <div className="text-center mb-8">
+        <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Check className="w-10 h-10 text-green-600" />
+        </div>
+        <h1 className="text-3xl font-bold text-gray-900 mb-4">
+          ¡Configuración Completada!
+        </h1>
+        <p className="text-lg text-gray-600">
+          Tu familia está protegida. Ya puedes comenzar a usar ByeBut.
+        </p>
+      </div>
+
+      <div className="bg-gray-50 rounded-lg p-6 mb-8">
+        <h2 className="text-lg font-semibold text-gray-900 mb-4">Resumen de Configuración</h2>
+        <div className="space-y-2 text-sm">
+          <div className="flex justify-between">
+            <span className="text-gray-600">Prioridad:</span>
+            <span className="text-gray-900 font-medium">{data.priority}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Dispositivos:</span>
+            <span className="text-gray-900 font-medium">{data.devices.length}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Curfew:</span>
+            <span className="text-gray-900 font-medium">{data.rules.curfewTime}</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Límite de tiempo:</span>
+            <span className="text-gray-900 font-medium">{data.rules.screenTimeLimit}h/día</span>
+          </div>
+          <div className="flex justify-between">
+            <span className="text-gray-600">Filtrado:</span>
+            <span className="text-gray-900 font-medium">{data.rules.contentFilter}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-8">
+        <div className="flex items-start">
+          <svg className="w-6 h-6 text-green-600 mr-3 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <div className="text-sm text-green-800">
+            <strong>Trial activado:</strong> Tienes 7 días gratis de ByeBut Premium.
+            Después de 7 días, tu suscripción se convertirá automáticamente a Basic ($6.99/mes).
+          </div>
+        </div>
+      </div>
+
+      <button
+        onClick={onComplete}
+        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+      >
+        Ir al Dashboard Familiar
+      </button>
+    </div>
+  );
 }

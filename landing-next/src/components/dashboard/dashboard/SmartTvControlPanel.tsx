@@ -151,7 +151,7 @@ export default function SmartTvControlPanel({ tenantId }: SmartTvControlPanelPro
     <div className="space-y-4">
       {/* Toast */}
       {toastMsg && (
-        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-2xl text-sm font-bold shadow-2xl transition-all ${toastMsg.ok ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>
+        <div className={`fixed top-6 right-6 z-50 px-5 py-3 rounded-2xl text-sm font-bold shadow-2xl transition-all ${toastMsg.ok ? 'bg-orange-500 text-white' : 'bg-rose-600 text-white'}`}>
           {toastMsg.text}
         </div>
       )}

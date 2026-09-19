@@ -25,7 +25,8 @@ export type NavIconName =
   | 'Trophy'
   | 'Settings'
   | 'Building2'
-  | 'BookOpen';
+  | 'BookOpen'
+  | 'CreditCard';
 
 export interface NavItem {
   href: string;
@@ -127,6 +128,13 @@ export const NAV_ITEMS: NavItem[] = [
   },
 
   // ── Settings (admin/owner on all types) ───────────────────────────────────
+  {
+    href: '/dashboard/billing',
+    label: 'navigation.billing',
+    icon: 'CreditCard',
+    accountTypes: ['family', 'enterprise', 'school', 'government'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher'],
+  },
   {
     href: '/dashboard/settings',
     label: 'header.settings',

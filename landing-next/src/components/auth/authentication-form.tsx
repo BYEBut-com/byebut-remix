@@ -1,10 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { 
   Mail, 
@@ -20,10 +20,14 @@ import {
   Building2,
   GraduationCap,
   Users,
-  Tv
+  Tv,
+  Gift,
+  Leaf,
+  Coins
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
 import { validateEmail, validatePassword, sanitizeInput } from '@/lib/security';
+import { useReferralCapture } from '@/hooks/useReferralCapture';
 import GoogleOAuthButton from './google-oauth-button';
 import FacebookOAuthButton from './facebook-oauth-button';
 import Logo from '@/components/brand/brand/Logo';
@@ -75,9 +79,22 @@ type ForgotFormData = z.infer<typeof forgotSchema>;
 
 export default function AuthenticationForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [authMode, setAuthMode] = useState<AuthMode>('login');
   const [userType, setUserType] = useState<UserType>('family');
   const [showPassword, setShowPassword] = useState(false);
+
+  // Referral Capture: reads ?ref= from URL → localStorage → cookie
+  const { referralCode, clearReferral } = useReferralCapture();
+  const [referralBannerDismissed, setReferralBannerDismissed] = useState(false);
+
+  // Switch to register mode if arriving via referral link
+  useEffect(() => {
+    const urlMode = searchParams?.get('mode');
+    const urlRef = searchParams?.get('ref');
+    if (urlRef && !urlMode) setAuthMode('register');
+    if (urlMode === 'register') setAuthMode('register');
+  }, [searchParams]);
   
   const { 
     login, 
@@ -128,7 +145,10 @@ export default function AuthenticationForm() {
     clearActionState();
     try {
       await login(data.email, data.password);
-      router.push('/dashboard');
+      // Redirección confiable al dashboard: asegura que las cookies httpOnly se lean frescas
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 150);
     } catch {}
   };
 
@@ -140,8 +160,15 @@ export default function AuthenticationForm() {
   const onRegisterSubmit = async (data: RegisterFormData) => {
     clearActionState();
     try {
-      await register(data.email, data.password, data.fullName, userType);
-      router.push('/dashboard?newUser=true');
+      // Pass referralCode as option so the backend applies Win-Win rewards
+      await register(data.email, data.password, data.fullName, userType, {
+        referralCode: referralCode || undefined,
+      });
+      // Clear stored code after successful registration
+      if (referralCode) clearReferral();
+      setTimeout(() => {
+        window.location.href = '/dashboard?newUser=true';
+      }, 150);
     } catch {}
   };
 
@@ -182,7 +209,46 @@ export default function AuthenticationForm() {
       {/* Center Form Card */}
       <main className="relative z-10 w-full max-w-md mx-auto my-auto py-6">
         <div className="bg-[#161B22]/95 backdrop-blur-2xl rounded-3xl border border-[#1A5F1A]/40 shadow-2xl p-6 sm:p-8">
-          
+
+          {/* Win-Win Referral VIP Banner */}
+          {referralCode && authMode === 'register' && !referralBannerDismissed && (
+            <div className="mb-5 relative overflow-hidden rounded-2xl border border-[#C9A227]/50 bg-gradient-to-br from-[#C9A227]/15 via-[#1A5F1A]/10 to-[#0D1117] p-4">
+              {/* Ambient glow */}
+              <div className="absolute -top-4 -right-4 w-24 h-24 bg-[#C9A227]/20 rounded-full blur-2xl pointer-events-none" />
+              <div className="flex items-start gap-3">
+                <div className="shrink-0 w-9 h-9 rounded-xl bg-gradient-to-br from-[#C9A227] to-[#A78B55] flex items-center justify-center">
+                  <Gift className="w-4.5 h-4.5 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-[#C9A227] text-xs font-black tracking-wider uppercase mb-0.5">🎉 Invitación Especial Aplicada</p>
+                  <p className="text-white text-sm font-bold leading-tight">
+                    Al registrarte con el código <span className="font-mono text-[#10B981] bg-[#10B981]/10 px-1.5 py-0.5 rounded-md">{referralCode}</span> obtienes:
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <span className="flex items-center gap-1 bg-[#1A5F1A]/30 text-emerald-300 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-[#10B981]/30">
+                      <ShieldCheck className="w-3 h-3" />
+                      30 días VIP gratis
+                    </span>
+                    <span className="flex items-center gap-1 bg-[#C9A227]/15 text-amber-300 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-[#C9A227]/30">
+                      <Coins className="w-3 h-3" />
+                      50 tokens $BYE
+                    </span>
+                    <span className="flex items-center gap-1 bg-emerald-950/40 text-emerald-400 text-[11px] font-semibold px-2.5 py-1 rounded-full border border-emerald-700/30">
+                      <Leaf className="w-3 h-3" />
+                      25 Brotes ECO
+                    </span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReferralBannerDismissed(true)}
+                  className="shrink-0 text-slate-500 hover:text-slate-300 transition-colors text-lg leading-none"
+                  aria-label="Cerrar banner"
+                >×</button>
+              </div>
+            </div>
+          )}
+
           {/* Card Header */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1A5F1A]/30 border border-[#10B981]/30 text-[#10B981] text-xs font-semibold mb-3">

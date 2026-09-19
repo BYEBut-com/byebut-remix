@@ -58,6 +58,8 @@ import ConnectivityAlerts from '@/components/dashboard/dashboard/ConnectivityAle
 import QuickActions from '@/components/dashboard/dashboard/QuickActions';
 import ToastNotification from '@/components/dashboard/dashboard/ToastNotification';
 import GlobalUniversalCheckoutModal from '@/components/payment/GlobalUniversalCheckoutModal';
+import PaywallContextual from '@/components/dashboard/PaywallContextual';
+import { usePaywall } from '@/hooks/usePaywall';
 
 interface SimplifiedDashboardProps {
   userName?: string;
@@ -106,6 +108,15 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
   });
   const dashboardRef = useRef<HTMLDivElement>(null);
 
+  // Monetization Paywall Hook (enforces free ceiling)
+  const {
+    isOpen: isPaywallOpen,
+    activeTrigger: paywallTrigger,
+    openPaywall,
+    closePaywall,
+    checkLimit,
+  } = usePaywall();
+
   // Custom hooks for state management
   const {
     children,
@@ -135,6 +146,18 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
     setLinkRegistrationCode,
     setLinkingDeviceId,
   } = useChildDevices({ tenantId });
+
+  // Gate device addition with contextual paywall
+  const handleRequestAddDevice = () => {
+    const currentDeviceCount = Math.max(childDevices.length, children.length);
+    if (checkLimit('device_limit', currentDeviceCount)) {
+      if (onAddChild) {
+        onAddChild();
+      } else {
+        setShowLinkModal(true);
+      }
+    }
+  };
 
   const {
     connectivityAlerts,
@@ -298,11 +321,11 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
         enforcementLevel={enforcementLevel}
         onEnforcementLevelChange={setEnforcementLevel}
         onRefresh={loadBackendData}
-        onAddChild={onAddChild || (() => setShowLinkModal(true))}
+        onAddChild={handleRequestAddDevice}
         onShowGDPRHub={() => {}}
         onShowNotificationSettings={() => setShowNotificationSettings(true)}
         onShowNativeSetup={() => setShowNativeSetup(true)}
-        onShowSubscription={() => setShowGlobalCheckout(true)}
+        onShowSubscription={() => openPaywall('device_limit')}
         onOpenContextSelector={() => setShowContextSelector(true)}
         activePanel={activePanel}
         onPanelChange={(panel: PanelType) => setActivePanel(panel)}
@@ -387,7 +410,7 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
                 formatTimeAgo={formatTimeAgo}
                 toggleChildStatus={toggleChildStatus}
                 setHoveredCard={setHoveredCard}
-                onAddChild={() => setShowLinkModal(true)}
+                onAddChild={handleRequestAddDevice}
                 onRetry={loadBackendData}
               />
 
@@ -415,7 +438,7 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
                   await handleResumeChildDevice(deviceId);
                 }}
                 onForceReactivation={handleForceReactivation}
-                onShowLinkModal={() => setShowLinkModal(true)}
+                onShowLinkModal={handleRequestAddDevice}
                 onToggleDevice={async (deviceId: string) => {
                   const device = children.find((c: FamilyChild) => c.deviceId === deviceId || c.id.toString() === deviceId);
                   if (device) {
@@ -578,6 +601,13 @@ function SimplifiedDashboardInner({ userName = 'Usuario', tenantId, onAddChild }
         isOpen={showGlobalCheckout}
         onClose={() => setShowGlobalCheckout(false)}
         userEmail="usuario@byebut.com"
+      />
+
+      {/* Contextual Paywall Modal (when free limit is reached) */}
+      <PaywallContextual
+        isOpen={isPaywallOpen}
+        onClose={closePaywall}
+        trigger={paywallTrigger}
       />
     </div>
   );

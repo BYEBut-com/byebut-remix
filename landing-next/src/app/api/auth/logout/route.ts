@@ -18,12 +18,25 @@ export async function POST(request: Request) {
       await client.auth.signOut();
     }
 
-    return NextResponse.json({
+    const logoutResponse = NextResponse.json({
       success: true,
       message: 'Sesión cerrada correctamente',
     });
+
+    // Eliminar la cookie de sesión del browser
+    logoutResponse.cookies.set('byebut_session', '', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 0,
+    });
+
+    return logoutResponse;
   } catch (err: any) {
     console.error('[Logout Route] Error:', err);
-    return NextResponse.json({ success: true, message: 'Sesión finalizada localmente' });
+    const errResponse = NextResponse.json({ success: true, message: 'Sesión finalizada localmente' });
+    errResponse.cookies.set('byebut_session', '', { path: '/', maxAge: 0 });
+    return errResponse;
   }
 }

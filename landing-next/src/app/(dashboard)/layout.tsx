@@ -36,12 +36,21 @@ export default async function DashboardLayout({
   );
 
   const sessionToken = cookieStore.get('byebut_session')?.value;
-  const { data: { user } } = sessionToken
-    ? await createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, { auth: { persistSession: false, autoRefreshToken: false } }).auth.getUser(sessionToken)
-    : await supabase.auth.getUser();
+  
+  // Only check for Supabase httpOnly cookie
+  if (!sessionToken) {
+    redirect('/auth?mode=login');
+  }
+  
+  // Validate the Supabase token
+  const { data: { user }, error } = await createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!, 
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, 
+    { auth: { persistSession: false, autoRefreshToken: false } }
+  ).auth.getUser(sessionToken);
 
-  if (!user) {
-    redirect('/auth');
+  if (error || !user) {
+    redirect('/auth?mode=login');
   }
 
   return (

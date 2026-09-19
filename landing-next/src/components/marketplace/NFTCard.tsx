@@ -91,7 +91,6 @@ export function NFTCard({ nft, action, onBuy, disabled = false, className }: NFT
       {/* Image area */}
       <div className="aspect-square w-full overflow-hidden bg-muted">
         {nft.image_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={nft.image_url}
             alt={nft.name}

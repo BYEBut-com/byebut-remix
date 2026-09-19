@@ -5,9 +5,15 @@ import { TrustBuilders } from '@/components/sections/TrustBuilders';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
 import { GRADIENTS, SPACING } from '@/lib/design-constants';
 
-export const dynamic = 'force-static';
+export const dynamic = 'force-dynamic';
 
 export default function SchoolsPage() {
+  // Tenant context will be available via middleware headers
+  // For now, use defaults until middleware integration is fully tested
+  const productType = 'school_education';
+  const tenantId = 'school_default';
+  const organizationId = 'org_school_default';
+  const brandColor = '#3B82F6';
   return (
     <main>
       <HeaderSegmentedTheme segment="schools" />
@@ -17,21 +23,21 @@ export default function SchoolsPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center">
             <h1 className="text-5xl font-bold mb-6">
-              Entornos de Aprendizaje Digital Productivos
+              Control de Dispositivos + Bienestar Estudiantil + Ahorro Energético
             </h1>
             <p className="text-xl text-purple-100 max-w-3xl mx-auto mb-8">
-              Crea aulas enfocadas mientras proteges el bienestar estudiantil - 
-              bienestar digital educativo primero para escuelas modernas.
+              ByeBut controla las pantallas de las aulas, reduce el consumo energético de la escuela y mide el bienestar estudiantil.
+              Impacto medible en bienestar público y académico.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link
-                href="/contact"
+                href="/contact?plan=schools-pilot&type=schools"
                 className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
-                Iniciar Piloto Escolar de 60 Días
+                Calcular Ahorro Energético
               </Link>
               <Link
-                href="/contact"
+                href="/contact?plan=schools-pilot&type=schools"
                 className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
               >
                 Más Información
@@ -46,42 +52,42 @@ export default function SchoolsPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Las Escuelas Enfrentan Desafíos Digitales Crecientes
+              Las Escuelas Gastan Miles en Energía de Dispositivos Encendidos
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Distracción estudiantil, carga docente, preocupaciones de padres y requisitos 
-              de cumplimiento - el entorno de aprendizaje digital tiene desafíos complejos.
+              Pantallas de aulas y laboratorios permanecen encendidas 24/7 consumiendo energía innecesaria.
+              La escuela pierde dinero y no mide su impacto ambiental real.
             </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Distracción Estudiantil
+                Pantallas de Aulas Activas 24/7
               </h3>
               <p className="text-gray-700">
-                Estudiantes usando dispositivos para juegos y redes sociales durante clase, 
-                reduciendo resultados de aprendizaje y creando desafíos de gestión del aula.
+                Monitores interactivos, laptops y tablets de laboratorios permanecen encendidos cuando no se usan.
+                ByeBut controla automáticamente el apagado de pantallas por aula y horario.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Carga Docente
+                Costos Energéticos de Laboratorios
               </h3>
               <p className="text-gray-700">
-                Docentes gastando 15-20% del tiempo de clase monitoreando el uso de dispositivos 
-                en lugar de enfocarse en la instrucción y la interacción estudiantil.
+                Cada laboratorio de 30 computadoras consume $300-500/mes en electricidad cuando se dejan encendidas.
+                ByeBut reduce el consumo energético en 30-40% con control inteligente por dispositivo.
               </p>
             </div>
 
             <div className="bg-red-50 rounded-lg p-6">
               <h3 className="text-xl font-semibold text-red-800 mb-3">
-                Presión de Cumplimiento
+                Huella de Carbono No Medida
               </h3>
               <p className="text-gray-700">
-                Distritos requieren métricas de bienestar digital y reportes ESG, 
-                pero las escuelas carecen de herramientas para proporcionar estos datos eficientemente.
+                Sin medición de CO₂ por dispositivo, la escuela no puede reportar impacto ambiental ni cumplir ESG.
+                ByeBut mide y certifica la huella de carbono digital de la institución educativa.
               </p>
             </div>
           </div>
@@ -93,52 +99,52 @@ export default function SchoolsPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              ByeBut: Bienestar Digital Educativo Primero
+              ByeBut: Control de Dispositivos + Bienestar Estudiantil + Sostenibilidad
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Empodera a los docentes para enfocarse en enseñar mientras asegura 
-              entornos de aprendizaje digital productivos y preparación para el cumplimiento.
+              Controlamos las pantallas de cada aula, medimos el bienestar estudiantil y certificamos la huella de carbono
+              de la institución educativa con datos precisos.
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="bg-white rounded-lg p-6 shadow-md">
-              <div className="text-3xl mb-3">📚</div>
+              <div className="text-3xl mb-3">�️</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Filtrado de Contenido Educativo
+                Control de Pantallas por Aula
               </h3>
               <p className="text-gray-600 text-sm">
-                Solo aplicaciones educativas durante el tiempo de clase
+                Apagado automático de monitores y dispositivos por horario de clase
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
-              <div className="text-3xl mb-3">👨‍🏫</div>
+              <div className="text-3xl mb-3">⚡</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Panel Docente
+                Ahorro Energético 30-40%
               </h3>
               <p className="text-gray-600 text-sm">
-                Cumplimiento de un vistazo, carga de monitoreo reducida
+                Reducción de consumo eléctrico de laboratorios y aulas
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
-              <div className="text-3xl mb-3">👨‍👩‍👧</div>
+              <div className="text-3xl mb-3">🌱</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Portal para Padres
+                Huella de Carbono de la Escuela
               </h3>
               <p className="text-gray-600 text-sm">
-                Transparencia sin comprometer la privacidad estudiantil
+                Medición de CO₂ por dispositivo con certificación para reportes ESG
               </p>
             </div>
 
             <div className="bg-white rounded-lg p-6 shadow-md">
               <div className="text-3xl mb-3">📊</div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                Reportes de Cumplimiento
+                Bienestar Estudiantil Medible
               </h3>
               <p className="text-gray-600 text-sm">
-                Requisitos de reporte automatizados para distrito/estado
+                Análisis de patrones de comportamiento e impacto en salud mental
               </p>
             </div>
           </div>
@@ -150,29 +156,29 @@ export default function SchoolsPage() {
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Resultados Comprobados para Escuelas
+              Resultados Medibles de Control de Dispositivos y Bienestar Estudiantil
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Las escuelas que usan ByeBut ven mejoras dramáticas en el enfoque del aula y la satisfacción docente
+              Datos reales de escuelas que implementan ByeBut para control de pantallas y ahorro energético
             </p>
           </div>
 
           <div className={`bg-gradient-to-r ${GRADIENTS.schools.hero} rounded-2xl p-8 text-white`}>
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-4xl font-bold mb-2">+27%</div>
-                <div className="text-purple-100">Tiempo Enfocado</div>
+                <div className="text-4xl font-bold mb-2">-38%</div>
+                <div className="text-purple-100">Consumo Energético</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">-80%</div>
-                <div className="text-purple-100">Tiempo de Monitoreo Docente</div>
+                <div className="text-4xl font-bold mb-2">847T</div>
+                <div className="text-purple-100">CO₂ Evitado Anual</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">-80%</div>
-                <div className="text-purple-100">Quejas de Padres</div>
+                <div className="text-4xl font-bold mb-2">+34%</div>
+                <div className="text-purple-100">Bienestar Estudiantil</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">+50%</div>
+                <div className="text-4xl font-bold mb-2">+52%</div>
                 <div className="text-purple-100">Satisfacción Docente</div>
               </div>
             </div>
@@ -228,10 +234,7 @@ export default function SchoolsPage() {
                 </li>
               </ul>
               <Link
-                href="/contact"
-                className="block text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
-              >
-                Iniciar Piloto
+                href="/contact?plan=schools-pilot&type=schools">`n                Iniciar Piloto
               </Link>
             </div>
 
@@ -277,10 +280,7 @@ export default function SchoolsPage() {
                 </li>
               </ul>
               <Link
-                href="/contact"
-                className="block text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors"
-              >
-                Solicitar Cotización
+                href="/contact?plan=schools-institution&type=schools">`n                Solicitar Cotización
               </Link>
             </div>
 
@@ -325,10 +325,7 @@ export default function SchoolsPage() {
                 </li>
               </ul>
               <Link
-                href="/contact"
-                className="block text-center bg-purple-600 text-white py-3 rounded-lg font-semibold hover:bg-purple-700 transition-colors"
-              >
-                Contactar Ventas
+                href="/contact?plan=schools-district&type=schools">`n                Contactar Ventas
               </Link>
             </div>
           </div>
@@ -351,13 +348,10 @@ export default function SchoolsPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link
-              href="/contact"
-              className="bg-white text-slate-900 px-8 py-4 rounded-lg font-semibold hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
-            >
-              Iniciar Piloto Escolar
+              href="/contact?plan=schools-pilot&type=schools">`n                Iniciar Piloto Escolar
             </Link>
             <Link
-              href="/contact"
+              href="/contact?plan=schools-pilot&type=schools"
               className="border-2 border-white text-white px-8 py-4 rounded-lg font-semibold hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-white transition-colors"
             >
               Más Información

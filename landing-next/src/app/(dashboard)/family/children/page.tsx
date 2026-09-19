@@ -36,7 +36,6 @@ function Avatar({ initials, src, alt }: { initials: string; src?: string; alt: s
       className="inline-flex h-8 w-8 shrink-0 select-none items-center justify-center rounded-full bg-secondary text-xs font-semibold text-secondary-foreground overflow-hidden"
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt={alt} className="h-full w-full object-cover" />
       ) : (
         initials

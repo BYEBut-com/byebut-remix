@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const displayName = user.user_metadata?.displayName || user.user_metadata?.full_name || cleanEmail.split('@')[0];
     const userType = user.user_metadata?.user_type || 'family';
 
-    return NextResponse.json({
+    const loginResponse = NextResponse.json({
       success: true,
       message: 'Sesión iniciada correctamente',
       userId: user.id,
@@ -68,6 +68,17 @@ export async function POST(request: Request) {
       expiresAt: new Date(session.expires_at! * 1000).toISOString(),
       user,
     });
+
+    // Fijar cookie HTTP para que el middleware y los layouts del dashboard la lean server-side
+    loginResponse.cookies.set('byebut_session', session.access_token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 7 días
+    });
+
+    return loginResponse;
 
   } catch (err: any) {
     console.error('[Login Route] Error:', err);

@@ -19,6 +19,7 @@ import {
   X,
   ChevronRight,
   LogOut,
+  CreditCard,
   type LucideProps,
 } from 'lucide-react';
 import {
@@ -40,6 +41,7 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   Settings: (p) => <Settings {...p} />,
   Building2: (p) => <Building2 {...p} />,
   BookOpen: (p) => <BookOpen {...p} />,
+  CreditCard: (p) => <CreditCard {...p} />,
 };
 
 /**
@@ -69,6 +71,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'dashboard.students': 'Students',
       'dashboard.classrooms': 'Classrooms',
       'dashboard.institutions': 'Institutions',
+      'navigation.billing': 'Suscripción',
       'header.settings': 'Settings',
     };
     return map[key] ?? key;
@@ -103,7 +106,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container flex h-16 items-center">
           {/* Logo */}
-          <Link href="/" className="mr-6 flex items-center space-x-2">
+          <Link href="/dashboard" className="mr-6 flex items-center space-x-2">
             <span className="font-bold text-xl">ByeBut</span>
           </Link>
 

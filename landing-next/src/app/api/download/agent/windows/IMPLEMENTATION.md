@@ -151,7 +151,7 @@ This route depends on Task 15 (Build Script) to generate the installer:
 - [ ] Linux `.AppImage` route (`/api/download/agent/linux`)
 - [ ] Auto-detect OS and redirect to appropriate installer
 - [ ] Rate limiting per user (prevent download abuse)
-- [ ] Checksum verification endpoint (`/api/download/agent/windows/checksum`)
+- [x] Checksum & manifest verification endpoint (`/api/download/agent/windows/version`)
 - [ ] Version history endpoint (`/api/download/agent/versions`)
 
 ## Related Files

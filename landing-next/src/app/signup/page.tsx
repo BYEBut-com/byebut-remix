@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, Suspense } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { 
@@ -19,9 +19,12 @@ import {
   Users, 
   Tv, 
   AlertCircle,
-  HelpCircle
+  HelpCircle,
+  Loader2
 } from 'lucide-react';
 import { useAuthStore } from '@/contexts/auth-store';
+import { useRustAuth } from '@/hooks/useRustAuth';
+import { LoadingState, SuccessState, ErrorState } from '@/components/ui/LoadingStates';
 import Logo from '@/components/brand/brand/Logo';
 
 const COUNTRY_CODES = `AF AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW`.split(' ');
@@ -60,7 +63,16 @@ function SignupContent() {
     agreeToTerms: false,
   });
 
+  const [passwordValidation, setPasswordValidation] = useState<{
+    isValid: boolean;
+    strength: number;
+    security_level?: string;
+    errors: string[];
+    suggestions: string[];
+  } | null>(null);
+
   const { login, register, resetPassword, actionLoading, actionError, actionSuccess, clearActionState } = useAuthStore();
+  const { validatePassword, validateEmail, isLoading: rustLoading, error: rustError } = useRustAuth();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -87,6 +99,25 @@ function SignupContent() {
 
   const strength = getPasswordStrength(formData.password);
 
+  // Validación de contraseña en tiempo real con Rust Sidecar
+  useEffect(() => {
+    if (formData.password.length > 0) {
+      validatePassword(formData.password).then(validation => {
+        setPasswordValidation(validation);
+      }).catch(() => {
+        // Fallback a validación client-side
+        setPasswordValidation({
+          isValid: strength.score >= 75,
+          strength: strength.score,
+          errors: strength.score < 75 ? ['Password needs improvement'] : [],
+          suggestions: [],
+        });
+      });
+    } else {
+      setPasswordValidation(null);
+    }
+  }, [formData.password, validatePassword]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     clearActionState();
@@ -103,7 +134,9 @@ function SignupContent() {
           throw new Error('Por favor completa tu email y contraseña');
         }
         await login(formData.email, formData.password);
-        router.push('/dashboard');
+        setTimeout(() => {
+          window.location.href = '/dashboard';
+        }, 150);
         return;
       }
 
@@ -124,8 +157,14 @@ function SignupContent() {
         { country: formData.country, plan }
       );
 
-      // Redirigir inmediatamente al dashboard con flag de bienvenida
-      router.push('/dashboard?newUser=true');
+      // Si el plan seleccionado es premium o trial, redirigir a /dashboard/billing para activar pasarela
+      const targetUrl = plan && plan !== 'free'
+        ? '/dashboard/billing?newUser=true&autoCheckout=true'
+        : '/dashboard?newUser=true';
+
+      setTimeout(() => {
+        window.location.href = targetUrl;
+      }, 150);
     } catch {
       // Error manejado en auth-store
     }
@@ -351,15 +390,30 @@ function SignupContent() {
                 {authMode === 'register' && formData.password.length > 0 && (
                   <div className="mt-2 space-y-1">
                     <div className="flex items-center justify-between text-[10px] text-slate-400">
-                      <span>Seguridad:</span>
-                      <span className="font-bold text-slate-200">{strength.label}</span>
+                      <span className="flex items-center gap-1">
+                        {rustLoading && <Loader2 className="w-3 h-3 animate-spin" />}
+                        Seguridad:
+                      </span>
+                      <span className="font-bold text-slate-200">
+                        {passwordValidation?.security_level || strength.label}
+                      </span>
                     </div>
                     <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
                       <div
-                        className={`h-full ${strength.color} transition-all duration-300`}
-                        style={{ width: `${strength.score}%` }}
+                        className={`h-full ${passwordValidation?.strength ? (passwordValidation.strength >= 75 ? 'bg-[#10B981]' : passwordValidation.strength >= 50 ? 'bg-amber-500' : 'bg-rose-500') : strength.color} transition-all duration-300`}
+                        style={{ width: `${passwordValidation?.strength || strength.score}%` }}
                       />
                     </div>
+                    {passwordValidation?.suggestions && passwordValidation.suggestions.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {passwordValidation.suggestions.map((suggestion, idx) => (
+                          <div key={idx} className="text-[10px] text-[#10B981]/70 flex items-center gap-1">
+                            <span className="w-1 h-1 bg-[#10B981]/50 rounded-full" />
+                            {suggestion}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -416,12 +470,12 @@ function SignupContent() {
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={actionLoading}
+              disabled={actionLoading || rustLoading}
               className="w-full mt-2 py-3 bg-gradient-to-r from-[#1A5F1A] via-[#238636] to-[#10B981] hover:opacity-95 text-white text-sm font-bold rounded-xl shadow-lg shadow-emerald-950/60 transition-all flex items-center justify-center gap-2 cursor-pointer hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
             >
-              {actionLoading ? (
+              {actionLoading || rustLoading ? (
                 <>
-                  <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Procesando...</span>
                 </>
               ) : authMode === 'register' ? (

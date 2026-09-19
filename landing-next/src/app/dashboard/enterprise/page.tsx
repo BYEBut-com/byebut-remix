@@ -1,223 +1,248 @@
 'use client';
 
-import React, { useState } from 'react';
-import { 
-  Building2, 
-  GraduationCap, 
-  Leaf, 
-  ShieldCheck, 
-  TrendingUp, 
-  Download, 
-  Users, 
-  Award, 
-  FileSpreadsheet, 
-  Calendar,
-  CheckCircle2,
-  Sparkles
-} from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Heart, Leaf, Zap, TrendingUp, Users, Award, CreditCard } from 'lucide-react';
 
-export default function EnterpriseDashboardPage() {
-  const [orgType, setOrgType] = useState<'school' | 'corporate'>('school');
-  const [selectedCohort, setSelectedCohort] = useState('all');
-  const [downloadSuccess, setDownloadSuccess] = useState(false);
+export default function EnterpriseDashboard() {
+  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState({
+    burnout: {
+      wellbeingScore: 72,
+      turnoverRate: 8.5,
+      burnoutRiskAlerts: 3,
+    },
+    esg: {
+      score: 78,
+      carbonFootprint: 45.2,
+      complianceStatus: 'compliant',
+    },
+    energy: {
+      kwhSaved: 234.5,
+      co2Avoided: 54.7,
+      costSavings: 35.18,
+    },
+    productivity: {
+      focusTime: 65,
+      distractedTime: 35,
+      productivityScore: 82,
+    },
+    team: {
+      departments: ['Engineering', 'Sales', 'Marketing', 'HR'],
+      engagement: 76,
+      nps: 42,
+    },
+    carbonCertificate: {
+      eligible: true,
+      certificateId: 'BB-ENT-2024-001',
+    },
+    billing: {
+      plan: 'Growth',
+      seatsUsed: 100,
+      seatsAllocated: 250,
+      nextBillingDate: '2024-10-01',
+    },
+  });
 
-  const schoolMetrics = {
-    name: 'Colegio San Martín de Tours (Piloto 300 Alumnos)',
-    totalStudents: 312,
-    activeFamilies: 284,
-    hoursScreenReduced: 3420,
-    totalCO2AvoidedKg: 855.0,
-    treesPlantedEquivalent: 39,
-    topClassroom: '4to Grado B (+120h de Foco)',
-    overallWellnessScore: 94,
-  };
+  useEffect(() => {
+    // TODO: Fetch real data from Rust sidecar API
+    // fetch('http://localhost:8080/api/dashboard/enterprise/organization-id')
+    //   .then(res => res.json())
+    //   .then(setData)
+    //   .finally(() => setLoading(false));
+    setLoading(false);
+  }, []);
 
-  const corporateMetrics = {
-    name: 'TechFlow Solutions (100 Empleados B2B)',
-    totalStudents: 104,
-    activeFamilies: 98,
-    hoursScreenReduced: 1980,
-    totalCO2AvoidedKg: 495.0,
-    treesPlantedEquivalent: 23,
-    topClassroom: 'Equipo de Ingeniería (+85h Sin Notificaciones)',
-    overallWellnessScore: 91,
-  };
-
-  const current = orgType === 'school' ? schoolMetrics : corporateMetrics;
-
-  const handleDownloadReport = () => {
-    setDownloadSuccess(true);
-    setTimeout(() => setDownloadSuccess(false), 4000);
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-gray-600">Cargando dashboard...</div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-50 p-4 md:p-8">
+    <div className="min-h-screen bg-gray-50">
       {/* Header */}
-      <div className="max-w-7xl mx-auto mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-800 pb-6">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-              {orgType === 'school' ? <GraduationCap className="w-7 h-7" /> : <Building2 className="w-7 h-7" />}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <h1 className="text-2xl font-bold text-gray-900">Dashboard Enterprise</h1>
+          <p className="text-gray-600">Burnout reduction + ESG automation + energy savings</p>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Burnout Reduction Panel */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <Heart className="w-5 h-5 mr-2" />
+            Burnout Reduction
+          </h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="bg-purple-50 rounded-lg p-4">
+              <div className="text-sm text-purple-700 mb-1">Employee Wellbeing Score</div>
+              <div className="text-2xl font-bold text-purple-900">{data.burnout.wellbeingScore}/100</div>
             </div>
-            <div>
-              <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-                Portal Enterprise & Colegios
-              </h1>
-              <p className="text-sm text-slate-400">
-                Auditoría ESG Scope 2/3 y telemetría grupal de bienestar digital.
-              </p>
+            <div className="bg-red-50 rounded-lg p-4">
+              <div className="text-sm text-red-700 mb-1">Turnover Rate</div>
+              <div className="text-2xl font-bold text-red-900">{data.burnout.turnoverRate}%</div>
+            </div>
+            <div className="bg-orange-50 rounded-lg p-4">
+              <div className="text-sm text-orange-700 mb-1">Burnout Risk Alerts</div>
+              <div className="text-2xl font-bold text-orange-900">{data.burnout.burnoutRiskAlerts}</div>
             </div>
           </div>
         </div>
 
-        {/* Toggle Mode & Action */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="bg-slate-900 border border-slate-800 p-1 rounded-xl flex gap-1">
-            <button
-              onClick={() => setOrgType('school')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                orgType === 'school'
-                  ? 'bg-emerald-500 text-slate-950 shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <GraduationCap className="w-4 h-4" /> Colegios
-            </button>
-            <button
-              onClick={() => setOrgType('corporate')}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                orgType === 'corporate'
-                  ? 'bg-emerald-500 text-slate-950 shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <Building2 className="w-4 h-4" /> Empresas B2B
-            </button>
+        {/* ESG Reporting */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <Leaf className="w-5 h-5 mr-2" />
+            ESG Reporting
+          </h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="text-sm text-green-700 mb-1">ESG Score</div>
+              <div className="text-2xl font-bold text-green-900">{data.esg.score}/100</div>
+            </div>
+            <div className="bg-blue-50 rounded-lg p-4">
+              <div className="text-sm text-blue-700 mb-1">Carbon Footprint</div>
+              <div className="text-2xl font-bold text-blue-900">{data.esg.carbonFootprint} tons CO₂</div>
+            </div>
+            <div className="bg-yellow-50 rounded-lg p-4">
+              <div className="text-sm text-yellow-700 mb-1">Compliance Status</div>
+              <div className="text-2xl font-bold text-yellow-900 capitalize">{data.esg.complianceStatus}</div>
+            </div>
           </div>
-
-          <button
-            onClick={handleDownloadReport}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-xs transition border border-slate-700 cursor-pointer shadow-lg"
-          >
-            <Download className="w-4 h-4 text-emerald-400" />
-            {downloadSuccess ? 'Certificado ESG Generado' : 'Descargar Reporte ESG (PDF)'}
+          <button className="mt-4 bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+            Download ESG Report (PDF)
           </button>
         </div>
-      </div>
 
-      {/* Organization Banner */}
-      <div className="max-w-7xl mx-auto mb-8 p-6 rounded-3xl bg-gradient-to-r from-slate-900 via-slate-900/90 to-slate-950 border border-slate-800 shadow-xl flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-          <span className="text-xs uppercase font-mono tracking-widest text-emerald-400 block mb-1">
-            {orgType === 'school' ? 'PROGRAMA DE BIENESTAR ESCOLAR' : 'RETO ESG CORPORATIVO 30 DÍAS'}
-          </span>
-          <h2 className="text-2xl font-black text-slate-100">{current.name}</h2>
-          <p className="text-xs text-slate-400 mt-1 flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Telemetría agregada certificada bajo estándar ISO 14064-1
-          </p>
-        </div>
-        <div className="text-right">
-          <span className="text-xs text-slate-400 block mb-0.5">Índice de Salud Digital</span>
-          <span className="text-3xl font-black text-emerald-400">{current.overallWellnessScore}/100</span>
-        </div>
-      </div>
-
-      {/* Metric Cards */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-            <span>USUARIOS ACTIVOS</span>
-            <Users className="w-4 h-4 text-cyan-400" />
-          </div>
-          <div className="text-3xl font-black text-slate-100 font-mono">
-            {current.totalStudents} <span className="text-sm font-normal text-cyan-400">{orgType === 'school' ? 'alumnos' : 'empleados'}</span>
-          </div>
-          <div className="text-xs text-slate-400 mt-2">
-            {current.activeFamilies} familias participando activamente
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-            <span>HORAS DE DESCONEXIÓN</span>
-            <TrendingUp className="w-4 h-4 text-amber-400" />
-          </div>
-          <div className="text-3xl font-black text-slate-100 font-mono">
-            {current.hoursScreenReduced} <span className="text-sm font-normal text-amber-400">horas</span>
-          </div>
-          <div className="text-xs text-emerald-400 mt-2 flex items-center gap-1 font-medium">
-            <CheckCircle2 className="w-3.5 h-3.5" /> +28% de foco en el aula/trabajo
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 backdrop-blur-xl shadow-xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
-            <span>CO₂ EVITADO (SCOPE 2/3)</span>
-            <Leaf className="w-4 h-4 text-emerald-400" />
-          </div>
-          <div className="text-3xl font-black text-emerald-400 font-mono">
-            {current.totalCO2AvoidedKg} <span className="text-sm font-normal text-emerald-300">kg CO₂</span>
-          </div>
-          <div className="text-xs text-slate-400 mt-2">
-            Equivalente a {current.treesPlantedEquivalent} árboles plantados
-          </div>
-        </div>
-
-        <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-slate-900 border border-emerald-500/30 backdrop-blur-xl shadow-xl">
-          <div className="text-xs text-emerald-300 font-semibold mb-1">GRUPO DESTACADO</div>
-          <div className="text-base font-bold text-slate-100 mb-2">{current.topClassroom}</div>
-          <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-mono">
-            <Award className="w-3.5 h-3.5" /> Genesis Badge Ganado
-          </div>
-        </div>
-      </div>
-
-      {/* Reports and Compliance Section */}
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl">
-          <h3 className="text-lg font-bold text-slate-100 mb-4 flex items-center gap-2">
-            <FileSpreadsheet className="w-5 h-5 text-emerald-400" />
-            Certificados de Impacto Emitidos
-          </h3>
-          <div className="space-y-3 text-xs">
-            <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-slate-200 block text-sm">Certificado Scope 2 Q3-2026</span>
-                <span className="text-slate-400 font-mono">ID: BYEBUT-ESG-SANMARTIN-2026-Q3</span>
-              </div>
-              <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-mono font-bold">
-                Auditado On-Chain
-              </span>
+        {/* Energy Savings */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <Zap className="w-5 h-5 mr-2" />
+            Energy Savings
+          </h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="text-sm text-green-700 mb-1">KWh Saved (mes)</div>
+              <div className="text-2xl font-bold text-green-900">{data.energy.kwhSaved} kWh</div>
             </div>
-
-            <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between">
-              <div>
-                <span className="font-bold text-slate-200 block text-sm">Certificado de Bienestar Escolar</span>
-                <span className="text-slate-400 font-mono">300 Alumnos • Torneo de Desconexión Digital</span>
-              </div>
-              <span className="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-400 font-mono font-bold">
-                Completado
-              </span>
+            <div className="bg-blue-50 rounded-lg p-4">
+              <div className="text-sm text-blue-700 mb-1">CO₂ Avoided (mes)</div>
+              <div className="text-2xl font-bold text-blue-900">{data.energy.co2Avoided} kg</div>
+            </div>
+            <div className="bg-yellow-50 rounded-lg p-4">
+              <div className="text-sm text-yellow-700 mb-1">Cost Savings ($)</div>
+              <div className="text-2xl font-bold text-yellow-900">${data.energy.costSavings}</div>
             </div>
           </div>
         </div>
 
-        <div className="p-6 rounded-3xl bg-slate-900/80 border border-slate-800 shadow-xl flex flex-col justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-slate-100 mb-2 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-amber-400" />
-              Lanzar Nuevo Desafío Grupal
-            </h3>
-            <p className="text-xs text-slate-400 mb-4">
-              Crea torneos de desconexión entre aulas o departamentos corporativos para incentivar hábitos de descanso y foco.
-            </p>
+        {/* Productivity */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <TrendingUp className="w-5 h-5 mr-2" />
+            Productivity
+          </h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="bg-indigo-50 rounded-lg p-4">
+              <div className="text-sm text-indigo-700 mb-1">Focus Time</div>
+              <div className="text-2xl font-bold text-indigo-900">{data.productivity.focusTime}%</div>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-4">
+              <div className="text-sm text-gray-700 mb-1">Distracted Time</div>
+              <div className="text-2xl font-bold text-gray-900">{data.productivity.distractedTime}%</div>
+            </div>
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="text-sm text-green-700 mb-1">Productivity Score</div>
+              <div className="text-2xl font-bold text-green-900">{data.productivity.productivityScore}/100</div>
+            </div>
           </div>
-          <button
-            onClick={() => alert('Modal de configuración de nuevo torneo institucional iniciado.')}
-            className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer shadow-lg shadow-emerald-500/20"
-          >
-            Configurar Torneo de 30 Días
-          </button>
+        </div>
+
+        {/* Team Analytics */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <Users className="w-5 h-5 mr-2" />
+            Team Analytics
+          </h2>
+          <div className="grid md:grid-cols-3 gap-4">
+            <div className="bg-purple-50 rounded-lg p-4">
+              <div className="text-sm text-purple-700 mb-1">Departments</div>
+              <div className="text-2xl font-bold text-purple-900">{data.team.departments.length}</div>
+            </div>
+            <div className="bg-pink-50 rounded-lg p-4">
+              <div className="text-sm text-pink-700 mb-1">Employee Engagement</div>
+              <div className="text-2xl font-bold text-pink-900">{data.team.engagement}%</div>
+            </div>
+            <div className="bg-blue-50 rounded-lg p-4">
+              <div className="text-sm text-blue-700 mb-1">NPS Score</div>
+              <div className="text-2xl font-bold text-blue-900">{data.team.nps}</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Carbon Certificates */}
+        <div className="bg-white rounded-lg shadow p-6 mb-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <Award className="w-5 h-5 mr-2" />
+            Carbon Certificates
+          </h2>
+          {data.carbonCertificate.eligible ? (
+            <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="text-sm text-green-700 mb-1">Certificate ID</div>
+                  <div className="text-lg font-semibold text-green-900">{data.carbonCertificate.certificateId}</div>
+                </div>
+                <div className="flex gap-2">
+                  <button className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                    Download PDF
+                  </button>
+                  <button className="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+                    Share to Stakeholders
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+              <div className="text-sm text-gray-600">
+                Aún no eres elegible para certificado. Necesitas 30 días de tracking continuo.
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Billing Management */}
+        <div className="bg-white rounded-lg shadow p-6">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+            <CreditCard className="w-5 h-5 mr-2" />
+            Billing Management
+          </h2>
+          <div className="grid md:grid-cols-4 gap-4">
+            <div className="bg-indigo-50 rounded-lg p-4">
+              <div className="text-sm text-indigo-700 mb-1">Current Plan</div>
+              <div className="text-lg font-semibold text-indigo-900">{data.billing.plan}</div>
+            </div>
+            <div className="bg-blue-50 rounded-lg p-4">
+              <div className="text-sm text-blue-700 mb-1">Seats Used</div>
+              <div className="text-lg font-semibold text-blue-900">{data.billing.seatsUsed} / {data.billing.seatsAllocated}</div>
+            </div>
+            <div className="bg-green-50 rounded-lg p-4">
+              <div className="text-sm text-green-700 mb-1">Next Billing</div>
+              <div className="text-lg font-semibold text-green-900">{data.billing.nextBillingDate}</div>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-4">
+              <div className="text-sm text-gray-700 mb-1">Actions</div>
+              <div className="flex gap-2">
+                <button className="text-indigo-600 hover:text-indigo-700 text-sm">Upgrade</button>
+                <button className="text-gray-600 hover:text-gray-700 text-sm">Downgrade</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

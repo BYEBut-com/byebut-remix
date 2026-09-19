@@ -38,16 +38,16 @@ export interface PricingCardProps {
 
 const gradientMap = {
   blue: 'ring-blue-500 bg-gradient-to-br from-blue-50 to-blue-100',
-  emerald: 'ring-emerald-500 bg-gradient-to-br from-emerald-50 to-emerald-100',
+  emerald: 'ring-orange-500 bg-gradient-to-br from-orange-50 to-orange-100',
   violet: 'ring-violet-500 bg-gradient-to-br from-violet-50 to-violet-100',
   slate: 'ring-slate-500 bg-gradient-to-br from-slate-50 to-slate-100',
 };
 
 const ctaColorMap = {
-  blue: 'bg-blue-600 text-white hover:bg-blue-700',
-  emerald: 'bg-emerald-600 text-white hover:bg-emerald-700',
-  violet: 'bg-violet-600 text-white hover:bg-violet-700',
-  slate: 'bg-slate-600 text-white hover:bg-slate-700',
+  blue: 'bg-orange-500 text-white hover:bg-orange-600',
+  emerald: 'bg-orange-500 text-white hover:bg-orange-600',
+  violet: 'bg-orange-500 text-white hover:bg-orange-600',
+  slate: 'bg-orange-500 text-white hover:bg-orange-600',
 };
 
 export function PricingCard({
@@ -83,7 +83,7 @@ export function PricingCard({
       {isHighlighted && badge && (
         <div className={`absolute -top-4 left-1/2 -translate-x-1/2 text-white px-4 py-1 rounded-full text-sm font-semibold ${
           gradientColor === 'blue' ? 'bg-blue-600' :
-          gradientColor === 'emerald' ? 'bg-emerald-600' :
+          gradientColor === 'emerald' ? 'bg-orange-500' :
           gradientColor === 'violet' ? 'bg-violet-600' :
           'bg-slate-600'
         }`}>

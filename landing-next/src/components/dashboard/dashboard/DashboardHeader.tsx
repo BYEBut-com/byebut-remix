@@ -153,7 +153,7 @@ export default function DashboardHeader({
                 title={t('navigation.carbon')}
                 className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'co2' 
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' 
+                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >
@@ -164,7 +164,7 @@ export default function DashboardHeader({
                 title="ESG Score"
                 className={`p-1.5 rounded-lg transition-all ${
                   activePanel === 'esg' 
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20' 
+                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/20' 
                     : 'text-slate-400 hover:text-white hover:bg-slate-700/60'
                 }`}
               >

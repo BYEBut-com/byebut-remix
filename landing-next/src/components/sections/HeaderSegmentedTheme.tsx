@@ -3,7 +3,7 @@
 import { Header } from "./Header";
 import { COLORS } from "@/lib/design-constants";
 
-type Segment = 'families' | 'schools' | 'enterprise';
+type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
 
 interface HeaderSegmentedThemeProps {
   segment?: Segment;

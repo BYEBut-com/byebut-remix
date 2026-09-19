@@ -5,7 +5,7 @@ const BACKEND_URL = getBackendBaseUrl();
 
 export async function GET() {
   try {
-    const response = await fetch(`${BACKEND_URL}/api/v1/payments/config`, {
+    const response = await fetch(`${BACKEND_URL}/api/payments/config`, {
       method: 'GET',
       headers: {
         'Content-Type': 'application/json',

@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
       hasCardToken: !!body.cardTokenId,
     });
 
-    const response = await fetch(`${BACKEND_URL}/api/v1/payments/family-subscription-with-card`, {
+    const response = await fetch(`${BACKEND_URL}/api/payments/family-subscription-with-card`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

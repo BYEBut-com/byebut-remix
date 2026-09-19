@@ -52,7 +52,7 @@ export { default as QuickActions } from './dashboard/QuickActions';
 export { default as RewardNotificationSystem } from './dashboard/RewardNotificationSystem';
 export { default as SISIntegration } from './dashboard/SISIntegration';
 export { default as SpecialModesManager } from './dashboard/SpecialModesManager';
-export { StorageModeSelector } from './dashboard/StorageModeSelector';
+export { default as StorageModeSelector } from './dashboard/StorageModeSelector';
 export { SwarmAIDashboard } from './dashboard/SwarmAIDashboard';
 export { default as SwarmSection } from './dashboard/SwarmSection';
 export { default as ToastNotification } from './dashboard/ToastNotification';

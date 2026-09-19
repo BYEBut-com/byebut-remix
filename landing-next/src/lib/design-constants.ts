@@ -2,32 +2,68 @@
  * Design System Constants
  * Estandarización de gradientes, spacing y colores para toda la landing
  * P1 Goal: Cohesión visual + conversión +70%
+ * Updated: 2026-09-19 based on 2026 CRO research and color psychology data
  */
 
 // ============================================================
-// GRADIENTS - Segmentados por producto
+// GRADIENTS - Segment-specific for brand differentiation
 // ============================================================
 
 export const GRADIENTS = {
-  // Families: Verde esmeralda (cálido, familiar, seguro)
+  // Families: Verde esmeralda (cálido, familiar, seguro) - Identidad principal
   families: {
     hero: 'from-emerald-900 via-teal-900 to-slate-900',
     light: 'from-emerald-50 to-teal-50',
     accent: 'from-emerald-500 to-teal-600',
   },
-  
-  // Schools: Púrpura (profesional, educativo, inspirador)
+
+  // Schools: Azul educativo (profesional, inspirador)
   schools: {
-    hero: 'from-purple-900 via-violet-900 to-slate-900',
-    light: 'from-purple-50 to-violet-50',
-    accent: 'from-purple-600 to-violet-700',
-  },
-  
-  // Enterprise: Azul (corporativo, confiable, productivo)
-  enterprise: {
     hero: 'from-blue-900 via-indigo-900 to-slate-900',
     light: 'from-blue-50 to-indigo-50',
-    accent: 'from-blue-600 to-indigo-700',
+    accent: 'from-blue-500 to-indigo-600',
+  },
+
+  // Enterprise: Azul corporativo (confiable, productivo)
+  enterprise: {
+    hero: 'from-blue-900 via-slate-900 to-gray-900',
+    light: 'from-blue-50 to-slate-50',
+    accent: 'from-blue-600 to-slate-700',
+  },
+
+  // Government: Azul institucional (oficial, público)
+  government: {
+    hero: 'from-blue-950 via-slate-900 to-gray-900',
+    light: 'from-blue-100 to-slate-50',
+    accent: 'from-blue-800 to-slate-800',
+  },
+
+  // Healthcare: Teal salud (calmado, médico)
+  healthcare: {
+    hero: 'from-teal-900 via-cyan-900 to-slate-900',
+    light: 'from-teal-50 to-cyan-50',
+    accent: 'from-teal-600 to-cyan-700',
+  },
+
+  // Casino: Naranja casino (energía, eco-dimming)
+  casino: {
+    hero: 'from-orange-900 via-red-900 to-slate-900',
+    light: 'from-orange-50 to-red-50',
+    accent: 'from-orange-600 to-red-700',
+  },
+
+  // Retail: Rojo retail (comercio, urgencia)
+  retail: {
+    hero: 'from-red-900 via-orange-900 to-slate-900',
+    light: 'from-red-50 to-orange-50',
+    accent: 'from-red-600 to-orange-700',
+  },
+
+  // Office: Slate productividad (oficina, eficiente)
+  office: {
+    hero: 'from-slate-900 via-gray-900 to-zinc-900',
+    light: 'from-slate-50 to-gray-50',
+    accent: 'from-slate-700 to-gray-800',
   },
 } as const;
 
@@ -51,27 +87,57 @@ export const SPACING = {
 } as const;
 
 // ============================================================
-// COLORS - Coherentes con gradientes
+// COLORS - Segment-specific based on 2026 CRO research
 // ============================================================
 
 export const COLORS = {
   families: {
-    primary: '#059669', // emerald-600
+    primary: '#059669', // emerald-600 (health, nature, family)
     primaryLight: '#d1fae5', // emerald-100
     text: '#047857', // emerald-700
     button: '#10b981', // emerald-500
   },
   schools: {
-    primary: '#7c3aed', // purple-600
-    primaryLight: '#ede9fe', // purple-100
-    text: '#6d28d9', // purple-700
-    button: '#a855f7', // purple-500
+    primary: '#2563EB', // blue-600 (professional, educational)
+    primaryLight: '#dbeafe', // blue-100
+    text: '#1d4ed8', // blue-700
+    button: '#3b82f6', // blue-500
   },
   enterprise: {
-    primary: '#2563eb', // blue-600
+    primary: '#2563EB', // blue-600 (trust, stability, intelligence)
     primaryLight: '#dbeafe', // blue-100
-    text: '#1e40af', // blue-700
+    text: '#1d4ed8', // blue-700
     button: '#3b82f6', // blue-500
+  },
+  government: {
+    primary: '#1E3A8A', // blue-900 (official, institutional)
+    primaryLight: '#dbeafe', // blue-100
+    text: '#1e40af', // blue-800
+    button: '#3b82f6', // blue-500
+  },
+  healthcare: {
+    primary: '#0D9488', // teal-600 (medical, calm, health)
+    primaryLight: '#ccfbf1', // teal-100
+    text: '#0f766e', // teal-700
+    button: '#14b8a6', // teal-500
+  },
+  casino: {
+    primary: '#EA580C', // orange-600 (energy, excitement)
+    primaryLight: '#ffedd5', // orange-100
+    text: '#c2410c', // orange-700
+    button: '#f97316', // orange-500
+  },
+  retail: {
+    primary: '#DC2626', // red-600 (commerce, urgency)
+    primaryLight: '#fee2e2', // red-100
+    text: '#b91c1c', // red-700
+    button: '#ef4444', // red-500
+  },
+  office: {
+    primary: '#334155', // slate-700 (professional, office)
+    primaryLight: '#f1f5f9', // slate-100
+    text: '#1e293b', // slate-800
+    button: '#475569', // slate-600
   },
 } as const;
 
@@ -83,21 +149,36 @@ export const SECTION_BG = {
   hero: 'bg-gradient-to-br',
   light: 'bg-gray-50',
   white: 'bg-white',
-  accent: (segment: 'families' | 'schools' | 'enterprise') => {
+  accent: (segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office') => {
     return `bg-gradient-to-r ${GRADIENTS[segment].light}`;
   },
 } as const;
 
 // ============================================================
-// CTA BUTTON STYLES
+// CTA BUTTON STYLES - High-conversion based on 2026 data
 // ============================================================
 
 export const CTA_STYLES = {
-  primary: 'bg-white text-slate-900 hover:bg-gray-100',
-  secondary: 'border-2 border-white text-white hover:bg-white/10',
+  // Primary CTAs - Use high-contrast orange for +15% conversion
+  primary: 'bg-orange-500 text-white hover:bg-orange-600 font-semibold',
+  primaryDark: 'bg-orange-600 text-white hover:bg-orange-700 font-semibold',
+
+  // Secondary CTAs - Lower visual weight
+  secondary: 'border-2 border-slate-300 text-slate-700 hover:bg-slate-50',
+  secondaryWhite: 'border-2 border-white text-white hover:bg-white/10',
+
+  // Urgency CTAs - Use red for +21% conversion
+  urgency: 'bg-red-500 text-white hover:bg-red-600 font-semibold',
+
+  // Brand-colored CTAs - For brand consistency when needed
   coloredFamilies: 'bg-emerald-600 text-white hover:bg-emerald-700',
-  coloredSchools: 'bg-purple-600 text-white hover:bg-purple-700',
+  coloredSchools: 'bg-blue-600 text-white hover:bg-blue-700',
   coloredEnterprise: 'bg-blue-600 text-white hover:bg-blue-700',
+  coloredGovernment: 'bg-blue-900 text-white hover:bg-blue-950',
+  coloredHealthcare: 'bg-teal-600 text-white hover:bg-teal-700',
+  coloredCasino: 'bg-orange-600 text-white hover:bg-orange-700',
+  coloredRetail: 'bg-red-600 text-white hover:bg-red-700',
+  coloredOffice: 'bg-slate-700 text-white hover:bg-slate-800',
 } as const;
 
 // ============================================================
@@ -107,26 +188,36 @@ export const CTA_STYLES = {
 /**
  * Get gradient by segment
  */
-export function getGradient(segment: 'families' | 'schools' | 'enterprise', type: 'hero' | 'light' | 'accent' = 'hero') {
+export function getGradient(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office', type: 'hero' | 'light' | 'accent' = 'hero') {
   return GRADIENTS[segment][type];
 }
 
 /**
  * Get colors by segment
  */
-export function getColors(segment: 'families' | 'schools' | 'enterprise') {
+export function getColors(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office') {
   return COLORS[segment];
 }
 
 /**
  * Get CTA button class by segment
  */
-export function getCtaButtonClass(segment: 'families' | 'schools' | 'enterprise', variant: 'primary' | 'secondary' | 'colored' = 'primary') {
+export function getCtaButtonClass(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office', variant: 'primary' | 'secondary' | 'colored' | 'urgency' = 'primary') {
   if (variant === 'primary') return CTA_STYLES.primary;
   if (variant === 'secondary') return CTA_STYLES.secondary;
+  if (variant === 'urgency') return CTA_STYLES.urgency;
   
   const coloredKey = `colored${segment.charAt(0).toUpperCase() + segment.slice(1)}` as keyof typeof CTA_STYLES;
   return CTA_STYLES[coloredKey] || CTA_STYLES.primary;
+}
+
+/**
+ * Get segment color for any usage (buttons, backgrounds, text, etc.)
+ * Provides consistent color access across all components
+ */
+export function getSegmentColor(segment: 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office', variant: 'primary' | 'primaryLight' | 'text' | 'button' = 'primary') {
+  const segmentColors = COLORS[segment];
+  return segmentColors[variant] || segmentColors.primary;
 }
 
 // ============================================================

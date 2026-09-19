@@ -42,10 +42,8 @@ interface PrivacyCenterProps {
 }
 
 export default function PrivacyCenter({ currentLang = 'es' }: PrivacyCenterProps) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const t = (translations[currentLang] as any).privacy || {};
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const common = (translations[currentLang] as any).common || {};
+  const t = (translations[currentLang] as Record<string, any>).privacy || {};
+  const common = (translations[currentLang] as Record<string, any>).common || {};
   const [activeTab, setActiveTab] = useState<PrivacyTab>('overview');
   const [deletionRequest, setDeletionRequest] = useState<DeletionRequest | null>(null);
   const [loading, setLoading] = useState(false);
