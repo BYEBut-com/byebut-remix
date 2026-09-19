@@ -265,3 +265,42 @@ supabase/migrations.DEPRECATED/
 device-agent/agent_state.json*
 *.backup
 *.enc
+
+# ============================================================================
+# INTERNAL AGENT SYSTEM TECHNOLOGY - Never commit
+# ============================================================================
+
+# Nervio agent system (internal development tools)
+.nervio/
+.nervio-backup/
+rust-sidecar/.nervio/
+rust-sidecar/.nervio-ignore-hint
+rust-sidecar/crates/nervio/
+rust-sidecar/src/nervio_*.rs
+docs/nervio/
+
+# Code evolution system (internal autonomous development)
+rust-sidecar/src/code_evolution/
+rust-sidecar/src/api/evolution.rs
+
+# Kiro harness internal state (except contracts which are versionable)
+.kiro/specs/byebut-technical-financial-valuation/
+.kiro/trace/STATUS.md
+.kiro/trace/contracts/ACTIVE.md
+.kiro/trace/contracts/ACTIVE_AGENT_FACTORY.md
+.kiro/trace/contracts/PRIORITY_CLEANUP_2026_08_31.md
+.kiro/trace/contracts/WEEK1_DEMO_READINESS_28AUG_04SEP.md
+
+# Temporary test files and scripts
+tmp-*.cjs
+tmp-*.js
+.eslint-report.json
+scripts/limpiar-caches.bat
+
+# CI/CD workflows (if internal)
+.github/prompts/
+.github/workflows/ci-cd.yml
+
+# Testing frameworks (internal)
+cypress/
+tests/unit/
