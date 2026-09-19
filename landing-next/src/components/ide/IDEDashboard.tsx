@@ -446,8 +446,8 @@ export function IDEDashboard() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className={`flex items-center gap-2 rounded border px-2 py-1 text-[10px] ${rustAgent.status === 'offline' ? 'border-red-900/70 text-red-300' : rustAgent.status === 'warning' ? 'border-amber-900/70 text-amber-300' : 'border-emerald-900/70 text-emerald-300'}`} title={`Rust sidecar${rustAgent.version ? ` ${rustAgent.version}` : ''}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : rustAgent.status === 'warning' ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+          <div className={`flex items-center gap-2 rounded border px-2 py-1 text-[10px] ${rustAgent.status === 'offline' ? 'border-red-900/70 text-red-300' : rustAgent.status === 'warning' ? 'border-amber-900/70 text-amber-300' : 'border-orange-900/70 text-orange-300'}`} title={`Rust sidecar${rustAgent.version ? ` ${rustAgent.version}` : ''}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : rustAgent.status === 'warning' ? 'bg-amber-400' : 'bg-orange-400'}`} />
             Rust {rustAgent.status} {rustAgent.capabilities.length > 0 && `· ${rustAgent.capabilities.length}`}
           </div>
           <button
@@ -764,7 +764,7 @@ export function IDEDashboard() {
               <button type="button" onClick={() => setShowSaveReview(false)} className="rounded border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800">
                 Seguir editando
               </button>
-              <button type="button" onClick={applySave} className="rounded bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500">
+              <button type="button" onClick={applySave} className="rounded bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600">
                 Aplicar cambios
               </button>
             </div>
