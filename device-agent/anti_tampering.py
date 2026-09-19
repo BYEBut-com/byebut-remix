@@ -163,6 +163,10 @@ class AntiTampering:
                 if not self._check_agent_process():
                     checks_passed = False
                 
+                # 1.1 Check if agent process or its threads are suspended (Task Manager / Resource Monitor)
+                if not self._check_process_suspension():
+                    checks_passed = False
+
                 # 2. Check file integrity
                 if not self._check_file_integrity():
                     checks_passed = False
@@ -206,6 +210,91 @@ class AntiTampering:
         except Exception as e:
             logger.error(f"Error checking agent process: {e}")
             return False
+
+    def _check_process_suspension(self) -> bool:
+        """
+        Detect if the agent process or its threads have been suspended in Windows
+        (e.g., via Task Manager, Resource Monitor, or NtSuspendProcess).
+        If suspended, automatically resume it and report critical tampering.
+        """
+        if sys.platform != 'win32':
+            return True
+
+        try:
+            if not psutil.pid_exists(self.agent_pid):
+                return True
+
+            proc = psutil.Process(self.agent_pid)
+            # 1. Check psutil status
+            proc_status = proc.status()
+            if proc_status == getattr(psutil, 'STATUS_STOPPED', 'stopped'):
+                logger.critical(f"🚨 SENTINEL ALERT: Agent PID {self.agent_pid} is in SUSPENDED / STOPPED state!")
+                self._report_tampering(
+                    "process_suspended",
+                    "critical",
+                    f"Agent process (PID {self.agent_pid}) was suspended by user/Task Manager"
+                )
+                self._resume_process(self.agent_pid)
+                return False
+
+            # 2. Check individual thread suspend counts via Windows API
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            THREAD_SUSPEND_RESUME = 0x0002
+            THREAD_QUERY_INFORMATION = 0x0040
+
+            threads_suspended = False
+            for thread in proc.threads():
+                h_thread = kernel32.OpenThread(THREAD_SUSPEND_RESUME | THREAD_QUERY_INFORMATION, False, thread.id)
+                if h_thread:
+                    try:
+                        # ResumeThread returns previous suspend count.
+                        # If count > 0, the thread was suspended!
+                        prev_count = kernel32.ResumeThread(h_thread)
+                        if prev_count > 0:
+                            threads_suspended = True
+                            while prev_count > 1:
+                                prev_count = kernel32.ResumeThread(h_thread)
+                    finally:
+                        kernel32.CloseHandle(h_thread)
+
+            if threads_suspended:
+                logger.critical(f"🚨 SENTINEL ALERT: Threads of PID {self.agent_pid} were suspended! Auto-resumed.")
+                self._report_tampering(
+                    "process_suspended",
+                    "critical",
+                    f"Agent process (PID {self.agent_pid}) threads were suspended via Task Manager/Resource Monitor. Sentinel auto-resumed execution."
+                )
+                return False
+
+            return True
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            return False
+        except Exception as e:
+            logger.error(f"Error checking process suspension: {e}")
+            return True
+
+    def _resume_process(self, pid: int) -> bool:
+        """Forcefully resume a suspended process using Windows Native API (NtResumeProcess)"""
+        if sys.platform != 'win32':
+            return False
+        try:
+            import ctypes
+            kernel32 = ctypes.windll.kernel32
+            ntdll = ctypes.windll.ntdll
+
+            PROCESS_SUSPEND_RESUME = 0x0800
+            h_process = kernel32.OpenProcess(PROCESS_SUSPEND_RESUME, False, pid)
+            if h_process:
+                try:
+                    status = ntdll.NtResumeProcess(h_process)
+                    logger.info(f"[Sentinel] NtResumeProcess called on PID {pid}, status: {status}")
+                    return status == 0
+                finally:
+                    kernel32.CloseHandle(h_process)
+        except Exception as e:
+            logger.error(f"[Sentinel] Failed to resume process {pid}: {e}")
+        return False
     
     def _check_file_integrity(self) -> bool:
         """Check if critical files have been modified"""
@@ -366,16 +455,23 @@ class AntiTampering:
     
     def _handle_critical_tampering(self) -> None:
         """Handle critical tampering by taking protective action"""
-        logger.error("Critical tampering detected - taking protective action")
+        logger.error("🚨 Critical tampering detected - taking protective action")
         
-        # Possible actions:
-        # 1. Lock down the device completely
-        # 2. Alert parents immediately
-        # 3. Prevent further tampering by making files read-only
-        # 4. Restart the agent in safe mode
-        
-        # For now, just log and attempt to make files read-only
+        # 1. Attempt process unfreeze if suspended
+        if sys.platform == 'win32':
+            self._resume_process(self.agent_pid)
+
+        # 2. Make critical files read-only
         self._make_critical_files_readonly()
+
+        # 3. Trigger fail-closed network block so parental controls cannot be bypassed
+        try:
+            from windows_enforcement import WindowsEnforcement
+            enforcer = WindowsEnforcement()
+            enforcer.block_network("Critical anti-tampering violation: process suspension detected")
+            logger.warning("[Sentinel] Fail-closed network block activated due to critical tampering.")
+        except Exception as err:
+            logger.debug(f"[Sentinel] Could not trigger fail-closed network block: {err}")
     
     def _make_critical_files_readonly(self) -> None:
         """Make critical files read-only to prevent further modification"""

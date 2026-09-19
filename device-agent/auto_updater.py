@@ -75,7 +75,9 @@ class AutoUpdater:
         state_dir: str = None
     ):
         self.current_version = current_version
-        self.update_server = update_server.rstrip('/')
+        # Prioritize environment variable if set
+        resolved_server = os.getenv('BYEBUT_UPDATE_SERVER', os.getenv('UPDATE_SERVER_URL', update_server))
+        self.update_server = resolved_server.rstrip('/')
         self.check_interval = timedelta(hours=check_interval_hours)
         self.state_dir = state_dir or os.path.dirname(os.path.abspath(__file__))
         
@@ -106,8 +108,17 @@ class AutoUpdater:
             
             logger.info("Checking for updates...")
             
-            # Fetch version info from server
-            version_url = f"{self.update_server}/version.json"
+            # Fetch version info from server - support /version, .json or /api/download/agent/windows/version
+            if self.update_server.endswith('/version') or self.update_server.endswith('.json'):
+                version_url = self.update_server
+            elif '/api/download/agent' in self.update_server:
+                version_url = f"{self.update_server}/version"
+            elif "localhost" in self.update_server or ":3000" in self.update_server or ":3002" in self.update_server:
+                version_url = f"{self.update_server}/api/download/agent/windows/version"
+            else:
+                version_url = f"{self.update_server}/version.json"
+                
+            logger.info(f"Querying update manifest from {version_url}")
             response = requests.get(version_url, timeout=30)
             response.raise_for_status()
             
@@ -254,8 +265,8 @@ echo Stopping current agent...
 taskkill /F /IM python.exe /FI "WINDOWTITLE eq ByeBut*" 2>nul
 timeout /t 2 /nobreak >nul
 echo.
-echo Installing update...
-"{update_file}" /S /D="{current_dir}"
+echo Installing update silently in background...
+"{update_file}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /S /D="{current_dir}"
 echo.
 echo Restarting agent...
 start "" "{current_exe}" --auto-update-complete
@@ -311,7 +322,7 @@ del "{startup_script}"
             
             # Run the installer with silent mode
             result = subprocess.run(
-                [update_file, '/S', '/D=' + os.path.dirname(sys.executable)],
+                [update_file, '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/S', '/D=' + os.path.dirname(sys.executable)],
                 capture_output=True,
                 timeout=300
             )

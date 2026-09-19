@@ -216,12 +216,16 @@ class DeviceAgent:
         self.auto_updater = None
         if AUTO_UPDATER_AVAILABLE:
             try:
+                # Resolve update server: BYEBUT_UPDATE_SERVER or default landing-next version endpoint
+                landing_url = self.backend_url.replace(':3002', ':3000') if ':3002' in self.backend_url else 'http://localhost:3000'
+                default_update_server = f"{landing_url}/api/download/agent/windows/version"
+                update_server = os.getenv('BYEBUT_UPDATE_SERVER', default_update_server)
                 self.auto_updater = AutoUpdater(
                     current_version=self.current_version,
-                    update_server="https://updates.byebut.com",
+                    update_server=update_server,
                     check_interval_hours=24
                 )
-                logger.info("Auto-updater initialized")
+                logger.info(f"Auto-updater initialized pointing to {update_server}")
             except Exception as e:
                 logger.error(f"Failed to initialize auto-updater: {e}")
         
