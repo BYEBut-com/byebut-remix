@@ -18,6 +18,8 @@ pub fn auth_routes() -> actix_web::Scope {
         .route("/mfa/verify", web::post().to(verify_mfa))
         .route("/sso", web::post().to(sso_authenticate))
         .route("/me", web::get().to(get_current_user))
+        .route("/validate-password", web::post().to(validate_password))
+        .route("/validate-email", web::post().to(validate_email))
 }
 
 // Request/Response DTOs for API
@@ -246,4 +248,44 @@ pub async fn get_current_user(
     HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
         "message": "User profile endpoint"
     })))
+}
+
+// Validate password with Rust security engine
+pub async fn validate_password(
+    auth_engine: web::Data<AuthEngine>,
+    req: web::Json<PasswordValidationRequest>,
+) -> impl Responder {
+    let validation = auth_engine.validate_password_strength_detailed(&req.password);
+    
+    HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
+        "valid": validation.is_valid,
+        "strength_score": validation.strength_score,
+        "security_level": validation.security_level,
+        "errors": validation.errors,
+        "suggestions": validation.suggestions
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PasswordValidationRequest {
+    password: String,
+}
+
+// Validate email with Rust security engine
+pub async fn validate_email(
+    auth_engine: web::Data<AuthEngine>,
+    req: web::Json<EmailValidationRequest>,
+) -> impl Responder {
+    let validation = auth_engine.validate_email_format(&req.email);
+    
+    HttpResponse::Ok().json(ApiResponse::success(serde_json::json!({
+        "valid": validation.is_valid,
+        "errors": validation.errors,
+        "normalized": validation.normalized
+    })))
+}
+
+#[derive(Debug, Deserialize)]
+pub struct EmailValidationRequest {
+    email: String,
 }

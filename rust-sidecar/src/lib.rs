@@ -20,14 +20,24 @@ pub mod api;
 pub mod data_aggregation;
 pub mod websocket;
 pub mod config;
+pub mod nervio_bridge;
+pub mod nervio_conflict_predictor;
+pub mod nervio_audit;
+pub mod nervio_swarm_interceptor;
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
-pub use modules::curfew_engine;
-pub use modules::habit_tracker;
+pub use modules::wellness_engine; // Consolidated curfew_engine + habit_tracker
+pub use modules::intelligence_engine; // Consolidated local_ai + rule_engine
 pub use modules::xp_calculator;
 pub use modules::co2_tracker;
 pub use modules::policy_validator;
+
+// Legacy re-exports for backward compatibility (deprecated)
+#[deprecated(note = "Use wellness_engine instead")]
+pub use modules::curfew_engine;
+#[deprecated(note = "Use wellness_engine instead")]
+pub use modules::habit_tracker;
 pub use modules::sentiment_analyzer;
 pub use modules::context_detection;
 pub use modules::local_ai;

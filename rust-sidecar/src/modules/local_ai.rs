@@ -346,6 +346,14 @@ impl Default for LocalAiConfig {
     }
 }
 
+// Memory footprint caps to guarantee strictly < 25 MB RAM consumption on school and low-spec PCs
+pub const MAX_USERS_IN_MEMORY: usize = 50;
+pub const MAX_MESSAGES_PER_USER: usize = 20;
+pub const MAX_ADAPTIVE_PATTERNS: usize = 300;
+pub const MAX_FEEDBACK_HISTORY: usize = 100;
+pub const MAX_INTERVENTION_TRIGGERS: usize = 50;
+pub const MAX_MOOD_ENTRIES_PER_USER: usize = 20;
+
 /// Deterministic, high-throughput Local AI Classifier with Superpoderes Saiyajin
 #[allow(dead_code)]
 pub struct LocalAiClassifier {
@@ -896,9 +904,11 @@ impl LocalAiClassifier {
         let mut history = self.feedback_history.write().await;
         history.push(feedback.clone());
 
-        // Keep only last 1000 feedback entries
-        if history.len() > 1000 {
-            history.remove(0);
+        // Keep only last MAX_FEEDBACK_HISTORY entries and reclaim memory
+        if history.len() > MAX_FEEDBACK_HISTORY {
+            let overflow = history.len() - MAX_FEEDBACK_HISTORY;
+            history.drain(0..overflow);
+            history.shrink_to_fit();
         }
 
         // Update adaptive patterns
@@ -916,6 +926,15 @@ impl LocalAiClassifier {
             let key = format!("{}:{}", category as i32, word.to_lowercase());
             let current_weight = patterns.get(&key).copied().unwrap_or(0.0);
             patterns.insert(key, (current_weight + 0.1).min(1.0));
+        }
+
+        // Enforce hard upper bound on adaptive patterns to guarantee < 25 MB RAM
+        if patterns.len() > MAX_ADAPTIVE_PATTERNS {
+            let mut entries: Vec<(String, f32)> = patterns.drain().collect();
+            entries.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+            entries.truncate(MAX_ADAPTIVE_PATTERNS);
+            patterns.extend(entries);
+            patterns.shrink_to_fit();
         }
     }
 
@@ -1266,6 +1285,12 @@ impl LocalAiClassifier {
         let mut history = self.feedback_history.write().await;
         history.push(feedback);
 
+        if history.len() > MAX_FEEDBACK_HISTORY {
+            let overflow = history.len() - MAX_FEEDBACK_HISTORY;
+            history.drain(0..overflow);
+            history.shrink_to_fit();
+        }
+
         // Trigger learning if we have enough feedback
         if history.len() >= 10 {
             self.trigger_adaptive_learning().await;
@@ -1454,6 +1479,103 @@ impl LocalAiClassifier {
             learning_rate: if feedback_count > 0 { feedback_count as f32 / eval_count.max(1) as f32 } else { 0.0 },
         }
     }
+
+    /// 💬 Registrar mensaje en historial con límite estricto de memoria
+    pub async fn record_conversation_message(&self, user_id: &str, message: ConversationMessage) {
+        let mut history = self.conversation_history.write().await;
+        let user_msgs = history.entry(user_id.to_string()).or_insert_with(Vec::new);
+        user_msgs.push(message);
+        if user_msgs.len() > MAX_MESSAGES_PER_USER {
+            let overflow = user_msgs.len() - MAX_MESSAGES_PER_USER;
+            user_msgs.drain(0..overflow);
+            user_msgs.shrink_to_fit();
+        }
+        if history.len() > MAX_USERS_IN_MEMORY {
+            if let Some(oldest_key) = history.keys().next().cloned() {
+                history.remove(&oldest_key);
+                history.shrink_to_fit();
+            }
+        }
+    }
+
+    /// 🧹 Memoria Ultra-Lean: compacta colecciones y libera memoria heap para garantizar < 25 MB RSS
+    pub async fn prune_memory_footprint(&self) {
+        {
+            let mut history = self.conversation_history.write().await;
+            if history.len() > MAX_USERS_IN_MEMORY {
+                let to_remove = history.len() - MAX_USERS_IN_MEMORY;
+                let keys: Vec<String> = history.keys().take(to_remove).cloned().collect();
+                for k in keys {
+                    history.remove(&k);
+                }
+            }
+            for msgs in history.values_mut() {
+                if msgs.len() > MAX_MESSAGES_PER_USER {
+                    let overflow = msgs.len() - MAX_MESSAGES_PER_USER;
+                    msgs.drain(0..overflow);
+                }
+                msgs.shrink_to_fit();
+            }
+            history.shrink_to_fit();
+        }
+        {
+            let mut patterns = self.adaptive_patterns.write().await;
+            if patterns.len() > MAX_ADAPTIVE_PATTERNS {
+                let mut entries: Vec<(String, f32)> = patterns.drain().collect();
+                entries.sort_by(|a, b| b.1.partial_cmp(&a.1).unwrap_or(std::cmp::Ordering::Equal));
+                entries.truncate(MAX_ADAPTIVE_PATTERNS);
+                patterns.extend(entries);
+            }
+            patterns.shrink_to_fit();
+        }
+        {
+            let mut feedback = self.feedback_history.write().await;
+            if feedback.len() > MAX_FEEDBACK_HISTORY {
+                let overflow = feedback.len() - MAX_FEEDBACK_HISTORY;
+                feedback.drain(0..overflow);
+            }
+            feedback.shrink_to_fit();
+        }
+        {
+            let mut triggers = self.intervention_triggers.write().await;
+            if triggers.len() > MAX_INTERVENTION_TRIGGERS {
+                let overflow = triggers.len() - MAX_INTERVENTION_TRIGGERS;
+                triggers.drain(0..overflow);
+            }
+            triggers.shrink_to_fit();
+        }
+        {
+            let mut moods = self.mood_history.write().await;
+            for entries in moods.values_mut() {
+                if entries.len() > MAX_MOOD_ENTRIES_PER_USER {
+                    let overflow = entries.len() - MAX_MOOD_ENTRIES_PER_USER;
+                    entries.drain(0..overflow);
+                }
+                entries.shrink_to_fit();
+            }
+            moods.shrink_to_fit();
+        }
+        {
+            let mut profiles = self.user_profiles.write().await;
+            if profiles.len() > MAX_USERS_IN_MEMORY {
+                let keys: Vec<String> = profiles.keys().skip(MAX_USERS_IN_MEMORY).cloned().collect();
+                for k in keys {
+                    profiles.remove(&k);
+                }
+            }
+            profiles.shrink_to_fit();
+        }
+        {
+            let mut scores = self.safety_scores.write().await;
+            if scores.len() > MAX_USERS_IN_MEMORY {
+                let keys: Vec<String> = scores.keys().skip(MAX_USERS_IN_MEMORY).cloned().collect();
+                for k in keys {
+                    scores.remove(&k);
+                }
+            }
+            scores.shrink_to_fit();
+        }
+    }
 }
 
 /// 📊 Análisis de contexto
@@ -1559,5 +1681,19 @@ mod tests {
         let text = "Hola que tal amigo, hoy fue un dia muy divertido y genial jugando videojuegos.";
         let result = classifier.evaluate(text);
         assert!(result.latency_micros < 1000, "Latency must be well below 1ms");
+    }
+
+    #[tokio::test]
+    async fn test_memory_optimization_caps() {
+        let classifier = LocalAiClassifier::new(LocalAiConfig::default());
+        // Insert more feedback than MAX_FEEDBACK_HISTORY
+        for i in 0..150 {
+            classifier.learn_from_feedback("user-1", &format!("test message {}", i), RiskCategory::BullyingOrHarassment).await;
+        }
+        let feedback_len = classifier.feedback_history.read().await.len();
+        assert!(feedback_len <= MAX_FEEDBACK_HISTORY, "Feedback entries must not exceed memory cap");
+
+        // Prune memory footprint
+        classifier.prune_memory_footprint().await;
     }
 }

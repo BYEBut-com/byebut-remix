@@ -20,6 +20,7 @@ use crate::swarm::{
     AgentDecision, AgentRole, AutonomyLevel, MessagePriority, SwarmMessage, SwarmMessagePayload,
     SwarmOrchestrator,
 };
+use crate::nervio_swarm_interceptor::NervioSwarmInterceptor;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Request / Response types
@@ -163,6 +164,7 @@ pub async fn get_swarm_decisions(
 pub async fn dispatch_swarm_event(
     http_req: HttpRequest,
     orchestrator: web::Data<Arc<SwarmOrchestrator>>,
+    interceptor: Option<web::Data<Arc<NervioSwarmInterceptor>>>,
     req: web::Json<DispatchEventRequest>,
 ) -> impl Responder {
     let tenant_id = req
@@ -206,7 +208,11 @@ pub async fn dispatch_swarm_event(
 
     let correlation_id = msg.correlation_id.0.clone();
     let level = orchestrator.get_autonomy_level().await;
-    let decisions = orchestrator.dispatch(msg).await;
+    let decisions = if let Some(ref inter) = interceptor {
+        inter.dispatch(msg).await
+    } else {
+        orchestrator.dispatch(msg).await
+    };
 
     HttpResponse::Ok().json(DispatchEventResponse {
         status: "dispatched".to_string(),
@@ -440,4 +446,121 @@ pub fn swarm_routes() -> Scope {
         .route("/learning", web::get().to(get_learning_state))
         .route("/decisions/{id}/approve", web::post().to(approve_decision))
         .route("/decisions/{id}/feedback", web::post().to(submit_decision_feedback))
+        // ── Nervio meta-coordinator endpoints ────────────────────────────────
+        .route("/nervio/audit", web::get().to(get_nervio_audit))
+        .route("/nervio/handoff", web::get().to(get_nervio_handoff))
+        .route("/nervio/replay", web::post().to(replay_nervio_events))
+        .route("/nervio/conflicts", web::get().to(get_nervio_conflict_stats))
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Nervio meta-coordinator handlers
+// ─────────────────────────────────────────────────────────────────────────────
+
+use crate::nervio_bridge::NervioBridge;
+
+#[derive(Debug, Deserialize)]
+pub struct NervioAuditQuery {
+    pub limit: Option<usize>,
+    pub kind_filter: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct NervioReplayRequest {
+    pub from_ts: Option<String>,
+    pub to_ts: Option<String>,
+    pub agent_filter: Option<String>,
+}
+
+/// GET /api/swarm/nervio/audit
+///
+/// Devuelve los últimos N eventos Nervio-Swarm del events.jsonl.
+/// Incluye eventos de dispatch_start y decisiones auditadas.
+pub async fn get_nervio_audit(
+    nervio: web::Data<Arc<NervioBridge>>,
+    query: web::Query<NervioAuditQuery>,
+) -> impl Responder {
+    let limit = query.limit.unwrap_or(50).min(500);
+    let kind_filter = query.kind_filter.as_deref();
+
+    let events = nervio.get_recent_events(limit, kind_filter).await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "total": events.len(),
+        "limit": limit,
+        "events": events,
+    }))
+}
+
+/// GET /api/swarm/nervio/handoff
+///
+/// Devuelve el estado actual del handoff Nervio-Swarm:
+/// número de eventos, tareas abiertas, último evento procesado.
+pub async fn get_nervio_handoff(
+    nervio: web::Data<Arc<NervioBridge>>,
+) -> impl Responder {
+    let handoff = nervio.get_handoff().await;
+    let detail = nervio.get_handoff_detail().await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "handoff": handoff,
+        "detail": detail,
+    }))
+}
+
+/// POST /api/swarm/nervio/replay
+///
+/// Devuelve eventos Nervio del rango de tiempo especificado para replay.
+/// Los eventos son el registro nativo Nervio — mismos datos que se persisten.
+pub async fn replay_nervio_events(
+    nervio: web::Data<Arc<NervioBridge>>,
+    body: web::Json<NervioReplayRequest>,
+) -> impl Responder {
+    let events = nervio.get_events_for_replay(
+        body.from_ts.as_deref(),
+        body.to_ts.as_deref(),
+        body.agent_filter.as_deref(),
+    ).await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "replay_count": events.len(),
+        "from_ts": body.from_ts,
+        "to_ts": body.to_ts,
+        "agent_filter": body.agent_filter,
+        "events": events,
+    }))
+}
+
+/// GET /api/swarm/nervio/conflicts
+///
+/// Devuelve estadísticas de predicciones de conflictos del interceptor.
+/// Los conflictos se detectan en tiempo real — este endpoint muestra
+/// los eventos de tipo "swarm:decision" con conflict=true.
+pub async fn get_nervio_conflict_stats(
+    nervio: web::Data<Arc<NervioBridge>>,
+) -> impl Responder {
+    // Filtramos eventos de decisión con conflictos del log
+    let conflict_events = nervio.get_recent_events(200, Some("swarm:decision")).await;
+
+    let conflict_count = conflict_events
+        .iter()
+        .filter(|ev| {
+            ev.get("note")
+                .and_then(|n| n.as_str())
+                .map(|note| note.contains("\"conflict\":true"))
+                .unwrap_or(false)
+        })
+        .count();
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "ok",
+        "total_decisions_audited": conflict_events.len(),
+        "decisions_with_conflicts": conflict_count,
+        "conflict_rate": if conflict_events.is_empty() { 0.0 } else {
+            conflict_count as f64 / conflict_events.len() as f64
+        },
+    }))
 }

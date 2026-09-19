@@ -110,6 +110,22 @@ pub struct SsoRequest {
     pub id_token: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PasswordValidation {
+    pub is_valid: bool,
+    pub strength_score: u8,
+    pub security_level: String,
+    pub errors: Vec<String>,
+    pub suggestions: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EmailValidation {
+    pub is_valid: bool,
+    pub errors: Vec<String>,
+    pub normalized: String,
+}
+
 #[derive(Clone)]
 pub struct AuthEngine {
     // Database connection would be here
@@ -366,6 +382,81 @@ impl AuthEngine {
         Ok(())
     }
 
+    /// Enhanced password validation with detailed feedback
+    pub fn validate_password_strength_detailed(&self, password: &str) -> PasswordValidation {
+        let mut errors = Vec::new();
+        let mut suggestions = Vec::new();
+        let mut strength_score: u8 = 0;
+
+        // Length check
+        if password.len() < 8 {
+            errors.push("Password must be at least 8 characters".to_string());
+            suggestions.push("Add more characters to reach minimum length".to_string());
+        } else {
+            strength_score += 25;
+        }
+
+        // Uppercase check
+        if !password.chars().any(|c| c.is_uppercase()) {
+            errors.push("Password must contain uppercase letters".to_string());
+            suggestions.push("Add uppercase letters (A-Z)".to_string());
+        } else {
+            strength_score += 25;
+        }
+
+        // Lowercase check
+        if !password.chars().any(|c| c.is_lowercase()) {
+            errors.push("Password must contain lowercase letters".to_string());
+            suggestions.push("Add lowercase letters (a-z)".to_string());
+        } else {
+            strength_score += 10;
+        }
+
+        // Number check
+        if !password.chars().any(|c| c.is_numeric()) {
+            errors.push("Password must contain numbers".to_string());
+            suggestions.push("Add numbers (0-9)".to_string());
+        } else {
+            strength_score += 25;
+        }
+
+        // Special character check
+        if !password.chars().any(|c| !c.is_alphanumeric()) {
+            errors.push("Password must contain special characters".to_string());
+            suggestions.push("Add special characters (!@#$%^&*)".to_string());
+        } else {
+            strength_score += 15;
+        }
+
+        // Additional security checks
+        if password.len() < 12 {
+            suggestions.push("Consider using 12+ characters for better security".to_string());
+        } else {
+            strength_score += 10;
+        }
+
+        if password.contains("password") || password.contains("123456") {
+            errors.push("Password contains common patterns".to_string());
+            suggestions.push("Avoid common password patterns".to_string());
+            strength_score = strength_score.saturating_sub(20);
+        }
+
+        let security_level = match strength_score {
+            0..=50 => "weak".to_string(),
+            51..=75 => "medium".to_string(),
+            76..=90 => "strong".to_string(),
+            _ => "excellent".to_string(),
+        };
+
+        PasswordValidation {
+            is_valid: errors.is_empty(),
+            strength_score,
+            security_level,
+            errors,
+            suggestions,
+        }
+    }
+
     fn hash_password(&self, password: &str) -> String {
         // In real implementation, use bcrypt or argon2
         format!("hashed_{}", password)
@@ -384,6 +475,33 @@ impl AuthEngine {
     fn validate_mfa(&self, code: &str) -> bool {
         // In real implementation, validate TOTP code
         code == "123456"
+    }
+
+    /// Validate email format
+    pub fn validate_email_format(&self, email: &str) -> EmailValidation {
+        let mut validation = EmailValidation {
+            is_valid: true,
+            errors: Vec::new(),
+            normalized: email.to_string(),
+        };
+
+        // Basic email validation
+        if !email.contains('@') {
+            validation.is_valid = false;
+            validation.errors.push("Email must contain @ symbol".to_string());
+        }
+
+        if !email.contains('.') {
+            validation.is_valid = false;
+            validation.errors.push("Email must contain domain".to_string());
+        }
+
+        if email.len() < 5 {
+            validation.is_valid = false;
+            validation.errors.push("Email is too short".to_string());
+        }
+
+        validation
     }
 
     /// Validate JWT token and return claims

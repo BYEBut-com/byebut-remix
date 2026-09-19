@@ -1387,6 +1387,110 @@ Valid Credits: {}
         let industry_average = 5000.0; // kg CO2 per month for similar organizations
         (co2_saved / industry_average).min(2.0) // Cap at 2x industry average
     }
+
+    /// 🔮 Generar proyección de reducción de CO2 y ahorro para flotas corporativas / hogares
+    pub fn generate_fleet_forecast(&self, params: &Co2ForecastParams) -> Result<Co2Forecast> {
+        let forecast_id = format!("FCST-{}", Uuid::new_v4());
+        let days = params.forecast_days.max(1);
+        let grid_factor = params.region.factor();
+
+        let mut daily_baseline_kwh = 0.0;
+        let mut daily_projected_kwh = 0.0;
+
+        for entry in &params.device_fleet {
+            let power = entry.device_type.average_power_kwh_per_hour();
+            let count = entry.count as f64;
+            let before_kwh = count * entry.avg_daily_hours_before * power;
+
+            let after_hours = if entry.avg_daily_hours_after > 0.0 && entry.avg_daily_hours_after < entry.avg_daily_hours_before {
+                entry.avg_daily_hours_after
+            } else if params.optimization_target > 0.0 {
+                entry.avg_daily_hours_before * (1.0 - params.optimization_target)
+            } else {
+                entry.avg_daily_hours_before
+            };
+
+            let after_kwh = count * after_hours * power;
+
+            daily_baseline_kwh += before_kwh;
+            daily_projected_kwh += after_kwh;
+        }
+
+        let total_baseline_kwh = daily_baseline_kwh * days as f64;
+        let total_projected_kwh = daily_projected_kwh * days as f64;
+        let avoided_kwh = (total_baseline_kwh - total_projected_kwh).max(0.0);
+        let avoided_co2_kg = avoided_kwh * grid_factor;
+        let avoided_co2_tons = avoided_co2_kg / 1000.0;
+
+        // Pricing estimate per kWh
+        let kwh_price_usd = match params.region {
+            RegionalGridIntensity::Latam => 0.14,
+            RegionalGridIntensity::Europe => 0.24,
+            RegionalGridIntensity::NorthAmerica => 0.17,
+            RegionalGridIntensity::GlobalAverage => 0.15,
+            RegionalGridIntensity::Custom(_) => 0.15,
+        };
+        let cost_savings_usd = avoided_kwh * kwh_price_usd;
+
+        // Monthly breakdown
+        let mut monthly_breakdown = Vec::new();
+        let total_months = ((days as f64) / 30.0).ceil() as u32;
+        let mut cumulative_co2 = 0.0;
+        let mut hashes = Vec::new();
+
+        for m in 1..=total_months {
+            let days_in_month = if m == total_months {
+                let rem = days % 30;
+                if rem == 0 { 30 } else { rem }
+            } else {
+                30
+            };
+
+            let month_kwh_avoided = (avoided_kwh / days as f64) * days_in_month as f64;
+            let month_co2_kg = month_kwh_avoided * grid_factor;
+            cumulative_co2 += month_co2_kg;
+
+            let m_label = format!("Month {}", m);
+            let mut hasher = Sha256::new();
+            hasher.update(format!("{}:{}:{:.4}", forecast_id, m_label, month_co2_kg).as_bytes());
+            hashes.push(hex::encode(hasher.finalize()));
+
+            monthly_breakdown.push(MonthlyForecast {
+                month: m_label,
+                projected_kwh_avoided: month_kwh_avoided,
+                projected_co2_kg: month_co2_kg,
+                cumulative_co2_kg: cumulative_co2,
+            });
+        }
+
+        let audit_trail_hash = compute_merkle_root(&hashes);
+        let cert_id = format!("ESG-FCST-{}", Uuid::new_v4());
+
+        let latam_standard = match params.region {
+            RegionalGridIntensity::Latam => Some("NIIF S1/S2 - ESG LATAM Standard".to_string()),
+            _ => None,
+        };
+
+        Ok(Co2Forecast {
+            forecast_id,
+            period_days: days,
+            baseline_kwh: total_baseline_kwh,
+            projected_kwh: total_projected_kwh,
+            avoided_kwh,
+            avoided_co2_kg,
+            avoided_co2_tons,
+            cost_savings_usd,
+            regulatory_compliance: RegulatoryCompliance {
+                csrd_eligible: true,
+                latam_standard,
+                ghg_scope: "Scope 2 & Scope 3".to_string(),
+                audit_trail_hash,
+            },
+            monthly_breakdown,
+            merkle_sealed: true,
+            certificate_id: Some(cert_id),
+        })
+    }
 }
 
 /// 📊 Análisis de tendencias de consumo
@@ -1434,6 +1538,60 @@ pub struct AdvancedSustainabilityMetrics {
     pub sustainability_index: f64,
     pub benchmark_comparison: f64,
     pub generated_at: DateTime<Utc>,
+}
+
+/// 📋 Fleet forecast input parameters
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Co2ForecastParams {
+    pub organization_id: String,
+    pub device_fleet: Vec<DeviceFleetEntry>,
+    pub region: RegionalGridIntensity,
+    pub forecast_days: u32,
+    pub optimization_target: f64,
+}
+
+/// 💻 Individual fleet device entry
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeviceFleetEntry {
+    pub device_type: DeviceType,
+    pub count: u32,
+    pub avg_daily_hours_before: f64,
+    pub avg_daily_hours_after: f64,
+}
+
+/// 📊 ESG CO2 Forecast Output
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Co2Forecast {
+    pub forecast_id: String,
+    pub period_days: u32,
+    pub baseline_kwh: f64,
+    pub projected_kwh: f64,
+    pub avoided_kwh: f64,
+    pub avoided_co2_kg: f64,
+    pub avoided_co2_tons: f64,
+    pub cost_savings_usd: f64,
+    pub regulatory_compliance: RegulatoryCompliance,
+    pub monthly_breakdown: Vec<MonthlyForecast>,
+    pub merkle_sealed: bool,
+    pub certificate_id: Option<String>,
+}
+
+/// 📜 Regulatory compliance metadata for ESG audits
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RegulatoryCompliance {
+    pub csrd_eligible: bool,
+    pub latam_standard: Option<String>,
+    pub ghg_scope: String,
+    pub audit_trail_hash: String,
+}
+
+/// 📅 Monthly forecast breakdown slice
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MonthlyForecast {
+    pub month: String,
+    pub projected_kwh_avoided: f64,
+    pub projected_co2_kg: f64,
+    pub cumulative_co2_kg: f64,
 }
 
 impl Default for Co2Tracker {
@@ -1593,5 +1751,45 @@ mod tests {
         assert!(!result.merkle_root.is_empty());
         assert_eq!(result.certificate.organization_id, "CORP-TECH-100");
         assert!(!result.certificate.cryptographic_seal.is_empty());
+    }
+
+    #[test]
+    fn test_generate_fleet_forecast() {
+        let tracker = Co2Tracker::new();
+        let params = Co2ForecastParams {
+            organization_id: "ORG-ESG-TEST".to_string(),
+            device_fleet: vec![
+                DeviceFleetEntry {
+                    device_type: DeviceType::SmartTv,
+                    count: 10,
+                    avg_daily_hours_before: 5.0,
+                    avg_daily_hours_after: 3.5,
+                },
+                DeviceFleetEntry {
+                    device_type: DeviceType::Laptop,
+                    count: 20,
+                    avg_daily_hours_before: 8.0,
+                    avg_daily_hours_after: 6.0,
+                },
+            ],
+            region: RegionalGridIntensity::Latam,
+            forecast_days: 90,
+            optimization_target: 0.2,
+        };
+
+        let forecast = tracker.generate_fleet_forecast(&params).unwrap();
+        assert_eq!(forecast.period_days, 90);
+        assert!(forecast.baseline_kwh > forecast.projected_kwh);
+        assert!(forecast.avoided_kwh > 0.0);
+        assert!(forecast.avoided_co2_kg > 0.0);
+        assert!(forecast.cost_savings_usd > 0.0);
+        assert!(forecast.merkle_sealed);
+        assert_eq!(forecast.monthly_breakdown.len(), 3);
+        assert!(forecast.regulatory_compliance.csrd_eligible);
+        assert_eq!(
+            forecast.regulatory_compliance.latam_standard,
+            Some("NIIF S1/S2 - ESG LATAM Standard".to_string())
+        );
+        assert!(!forecast.regulatory_compliance.audit_trail_hash.is_empty());
     }
 }

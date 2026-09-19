@@ -99,6 +99,9 @@ pub enum SidecarError {
     #[error("Habit tracker error: {message}")]
     HabitTracker { message: String, context: Option<ErrorContext> },
 
+    #[error("Lock error: {0}")]
+    LockError(String),
+
     #[error("XP calculator error: {message}")]
     XpCalculator { message: String, context: Option<ErrorContext> },
 
@@ -157,6 +160,7 @@ impl SidecarError {
             SidecarError::Network { .. } => ErrorCode::Network,
             SidecarError::Configuration { .. } => ErrorCode::Configuration,
             SidecarError::Dependency { .. } => ErrorCode::Dependency,
+            SidecarError::LockError(_) => ErrorCode::Internal,
         }
     }
 
@@ -180,6 +184,7 @@ impl SidecarError {
             SidecarError::Network { context, .. } => context.as_ref(),
             SidecarError::Configuration { context, .. } => context.as_ref(),
             SidecarError::Dependency { context, .. } => context.as_ref(),
+            SidecarError::LockError(_) => None,
         }
     }
 
@@ -304,6 +309,7 @@ impl SidecarError {
             SidecarError::Network { context, .. } => context.as_mut(),
             SidecarError::Configuration { context, .. } => context.as_mut(),
             SidecarError::Dependency { context, .. } => context.as_mut(),
+            SidecarError::LockError(_) => None,
         }
     }
 }

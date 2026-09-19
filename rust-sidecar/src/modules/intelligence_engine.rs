@@ -1,0 +1,616 @@
+//! Intelligence Engine - Consolidated AI and Rule Processing System
+//!
+//! This module consolidates:
+//! - Local AI NLP (child safety classification, sentiment analysis)
+//! - Rule Engine (AST-based rule evaluation, idempotency)
+//! - DPI capabilities (deep packet inspection for security)
+//!
+//! Purpose: Single unified system for intelligent content analysis
+//! and rule-based automation with reduced complexity.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+use std::collections::HashMap;
+
+// ============================================================================
+// LOCAL AI COMPONENT
+// ============================================================================
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SafetyClassification {
+    pub risk_level: RiskLevel,
+    pub confidence: f64,
+    pub categories: Vec<RiskCategory>,
+    pub severity: Severity,
+    pub intervention_required: bool,
+    pub metadata: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum RiskLevel {
+    Safe,
+    Low,
+    Medium,
+    High,
+    Critical,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RiskCategory {
+    Bullying,
+    SelfHarm,
+    Grooming,
+    Distress,
+    ScreenAddiction,
+    Harassment,
+    HateSpeech,
+    SexualContent,
+    Violence,
+    Extremism,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum Severity {
+    Low,
+    Medium,
+    High,
+    Critical,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SentimentAnalysis {
+    pub sentiment: Sentiment,
+    pub confidence: f64,
+    pub emotional_tone: EmotionalTone,
+    pub sarcasm_detected: bool,
+    pub language_detected: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Sentiment {
+    Positive,
+    Neutral,
+    Negative,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EmotionalTone {
+    Happy,
+    Sad,
+    Angry,
+    Fearful,
+    Disgusted,
+    Surprised,
+    Neutral,
+}
+
+// ============================================================================
+// RULE ENGINE COMPONENT
+// ============================================================================
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RuleField {
+    ScreenTimeMinutesToday,
+    AppCategory,
+    CurrentHour,
+    DayOfWeek,
+    AiRiskSeverity,
+    Co2SavedGrams,
+    HabitStreakDays,
+    PacketContentHash,
+    SensitiveDataPatternDetected,
+    ExfiltrationRiskScore,
+    DestinationDomain,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RuleOperator {
+    GreaterThan,
+    GreaterThanOrEqual,
+    LessThan,
+    LessThanOrEqual,
+    Equal,
+    NotEqual,
+    InList,
+    Contains,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RuleCondition {
+    pub field: RuleField,
+    pub operator: RuleOperator,
+    pub value: serde_json::Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Rule {
+    pub id: String,
+    pub name: String,
+    pub conditions: Vec<RuleCondition>,
+    pub action: RuleAction,
+    pub priority: u8,
+    pub enabled: bool,
+    pub idempotency_key: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RuleAction {
+    BlockApp,
+    SendNotification,
+    LogEvent,
+    TriggerAlert,
+    AdjustScreenTime,
+    RewardUser,
+    RequestParentApproval,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RuleEvaluationContext {
+    pub screen_time_minutes_today: u32,
+    pub app_category: String,
+    pub current_hour: u8,
+    pub day_of_week: u8,
+    pub ai_risk_severity: u8,
+    pub co2_saved_grams: f64,
+    pub habit_streak_days: u32,
+    pub dpi_data: Option<DPIContext>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DPIContext {
+    pub packet_content_hash: String,
+    pub sensitive_data_pattern_detected: bool,
+    pub exfiltration_risk_score: f64,
+    pub destination_domain: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RuleEvaluationResult {
+    pub rule_id: String,
+    pub matched: bool,
+    pub action_triggered: bool,
+    pub execution_time_microseconds: u64,
+    pub idempotency_prevented: bool,
+}
+
+// ============================================================================
+// INTELLIGENCE ENGINE - MAIN STRUCT
+// ============================================================================
+
+pub struct IntelligenceEngine {
+    rules: HashMap<String, Rule>,
+    safety_lexicon: HashMap<String, RiskCategory>,
+    sentiment_lexicon: HashMap<String, Sentiment>,
+    evaluation_history: Vec<RuleEvaluationResult>,
+    idempotency_cache: HashMap<String, DateTime<Utc>>,
+}
+
+impl IntelligenceEngine {
+    pub fn new() -> Self {
+        IntelligenceEngine {
+            rules: HashMap::new(),
+            safety_lexicon: Self::initialize_safety_lexicon(),
+            sentiment_lexicon: Self::initialize_sentiment_lexicon(),
+            evaluation_history: Vec::new(),
+            idempotency_cache: HashMap::new(),
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // LOCAL AI METHODS
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    pub fn classify_safety(&self, text: &str) -> SafetyClassification {
+        let mut detected_categories = Vec::new();
+        let mut max_risk = RiskLevel::Safe;
+        let mut max_severity = Severity::Low;
+
+        // Analyze text against safety lexicon
+        for (pattern, category) in &self.safety_lexicon {
+            if text.to_lowercase().contains(pattern) {
+                detected_categories.push(category.clone());
+                max_risk = std::cmp::max(max_risk, RiskLevel::Medium);
+                max_severity = std::cmp::max(max_severity, Severity::Medium);
+            }
+        }
+
+        // Additional pattern matching for specific risks
+        if self.detect_grooming_patterns(text) {
+            detected_categories.push(RiskCategory::Grooming);
+            max_risk = RiskLevel::Critical;
+            max_severity = Severity::Critical;
+        }
+
+        if self.detect_self_harm_patterns(text) {
+            detected_categories.push(RiskCategory::SelfHarm);
+            max_risk = RiskLevel::Critical;
+            max_severity = Severity::Critical;
+        }
+
+        let intervention_required = matches!(max_risk, RiskLevel::High | RiskLevel::Critical);
+
+        SafetyClassification {
+            risk_level: max_risk,
+            confidence: 0.85, // Simplified confidence
+            categories: detected_categories,
+            severity: max_severity,
+            intervention_required,
+            metadata: serde_json::json!({"analysis_type": "lexicon_based"}),
+        }
+    }
+
+    pub fn analyze_sentiment(&self, text: &str) -> SentimentAnalysis {
+        let mut sentiment = Sentiment::Neutral;
+        let mut emotional_tone = EmotionalTone::Neutral;
+        let mut negative_count = 0;
+        let mut positive_count = 0;
+
+        // Analyze against sentiment lexicon
+        for (word, word_sentiment) in &self.sentiment_lexicon {
+            if text.to_lowercase().contains(word) {
+                match word_sentiment {
+                    Sentiment::Negative => negative_count += 1,
+                    Sentiment::Positive => positive_count += 1,
+                    _ => {}
+                }
+            }
+        }
+
+        // Determine overall sentiment
+        if positive_count > negative_count {
+            sentiment = Sentiment::Positive;
+            emotional_tone = EmotionalTone::Happy;
+        } else if negative_count > positive_count {
+            sentiment = Sentiment::Negative;
+            emotional_tone = if text.contains("angry") || text.contains("hate") {
+                EmotionalTone::Angry
+            } else if text.contains("sad") || text.contains("cry") {
+                EmotionalTone::Sad
+            } else {
+                EmotionalTone::Fearful
+            };
+        }
+
+        let sarcasm_detected = self.detect_sarcasm(text);
+
+        SentimentAnalysis {
+            sentiment,
+            confidence: 0.75,
+            emotional_tone,
+            sarcasm_detected,
+            language_detected: "en".to_string(), // Simplified
+        }
+    }
+
+    fn detect_grooming_patterns(&self, text: &str) -> bool {
+        let grooming_keywords = ["secret", "don't tell", "private", "alone", "meet up"];
+        grooming_keywords.iter().any(|keyword| text.to_lowercase().contains(keyword))
+    }
+
+    fn detect_self_harm_patterns(&self, text: &str) -> bool {
+        let self_harm_keywords = ["hurt myself", "kill myself", "end it", "suicide", "die"];
+        self_harm_keywords.iter().any(|keyword| text.to_lowercase().contains(keyword))
+    }
+
+    fn detect_sarcasm(&self, text: &str) -> bool {
+        // Simplified sarcasm detection
+        text.contains("just kidding") || text.contains("obviously") || text.contains("sure")
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // RULE ENGINE METHODS
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    pub fn add_rule(&mut self, rule: Rule) -> Result<(), String> {
+        self.rules.insert(rule.id.clone(), rule);
+        Ok(())
+    }
+
+    pub fn evaluate_rules(&mut self, context: &RuleEvaluationContext) -> Vec<RuleEvaluationResult> {
+        let mut results = Vec::new();
+        let start_time = std::time::Instant::now();
+
+        // Collect rule data to avoid borrow conflicts
+        let rule_data: Vec<(String, bool, Option<String>)> = self.rules.values()
+            .filter(|r| r.enabled)
+            .map(|rule| {
+                let matched = self.evaluate_rule(rule, context);
+                let idempotency_key = rule.idempotency_key.clone();
+                (rule.id.clone(), matched, idempotency_key)
+            })
+            .collect();
+
+        for (rule_id, matched, idempotency_key) in rule_data {
+            let idempotency_prevented = if let Some(key) = &idempotency_key {
+                self.check_idempotency(key)
+            } else {
+                false
+            };
+
+            let action_triggered = matched && !idempotency_prevented;
+
+            if action_triggered {
+                if let Some(key) = &idempotency_key {
+                    self.record_idempotency(key);
+                }
+            }
+
+            results.push(RuleEvaluationResult {
+                rule_id,
+                matched,
+                action_triggered,
+                execution_time_microseconds: start_time.elapsed().as_micros() as u64,
+                idempotency_prevented,
+            });
+        }
+
+        self.evaluation_history.extend(results.clone());
+        results
+    }
+
+    fn evaluate_rule(&self, rule: &Rule, context: &RuleEvaluationContext) -> bool {
+        rule.conditions.iter().all(|condition| {
+            self.evaluate_condition(condition, context)
+        })
+    }
+
+    fn evaluate_condition(&self, condition: &RuleCondition, context: &RuleEvaluationContext) -> bool {
+        let field_value = self.get_field_value(&condition.field, context);
+        
+        match condition.operator {
+            RuleOperator::GreaterThan => self.compare_greater_than(&field_value, &condition.value),
+            RuleOperator::LessThan => self.compare_less_than(&field_value, &condition.value),
+            RuleOperator::Equal => self.compare_equal(&field_value, &condition.value),
+            RuleOperator::Contains => self.compare_contains(&field_value, &condition.value),
+            _ => true, // Simplified for other operators
+        }
+    }
+
+    fn get_field_value(&self, field: &RuleField, context: &RuleEvaluationContext) -> serde_json::Value {
+        match field {
+            RuleField::ScreenTimeMinutesToday => json!(context.screen_time_minutes_today),
+            RuleField::AppCategory => json!(context.app_category),
+            RuleField::CurrentHour => json!(context.current_hour),
+            RuleField::DayOfWeek => json!(context.day_of_week),
+            RuleField::AiRiskSeverity => json!(context.ai_risk_severity),
+            RuleField::Co2SavedGrams => json!(context.co2_saved_grams),
+            RuleField::HabitStreakDays => json!(context.habit_streak_days),
+            RuleField::PacketContentHash => {
+                if let Some(dpi) = &context.dpi_data {
+                    json!(dpi.packet_content_hash)
+                } else {
+                    json!(null)
+                }
+            },
+            RuleField::SensitiveDataPatternDetected => {
+                if let Some(dpi) = &context.dpi_data {
+                    json!(dpi.sensitive_data_pattern_detected)
+                } else {
+                    json!(false)
+                }
+            },
+            RuleField::ExfiltrationRiskScore => {
+                if let Some(dpi) = &context.dpi_data {
+                    json!(dpi.exfiltration_risk_score)
+                } else {
+                    json!(0.0)
+                }
+            },
+            RuleField::DestinationDomain => {
+                if let Some(dpi) = &context.dpi_data {
+                    json!(dpi.destination_domain)
+                } else {
+                    json!("")
+                }
+            },
+        }
+    }
+
+    fn compare_greater_than(&self, left: &serde_json::Value, right: &serde_json::Value) -> bool {
+        if let (Some(l), Some(r)) = (left.as_u64(), right.as_u64()) {
+            l > r
+        } else if let (Some(l), Some(r)) = (left.as_f64(), right.as_f64()) {
+            l > r
+        } else {
+            false
+        }
+    }
+
+    fn compare_less_than(&self, left: &serde_json::Value, right: &serde_json::Value) -> bool {
+        if let (Some(l), Some(r)) = (left.as_u64(), right.as_u64()) {
+            l < r
+        } else if let (Some(l), Some(r)) = (left.as_f64(), right.as_f64()) {
+            l < r
+        } else {
+            false
+        }
+    }
+
+    fn compare_equal(&self, left: &serde_json::Value, right: &serde_json::Value) -> bool {
+        left == right
+    }
+
+    fn compare_contains(&self, left: &serde_json::Value, right: &serde_json::Value) -> bool {
+        if let (Some(l), Some(r)) = (left.as_str(), right.as_str()) {
+            l.to_lowercase().contains(&r.to_lowercase())
+        } else {
+            false
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // IDEMPOTENCY MANAGEMENT
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    fn check_idempotency(&self, key: &str) -> bool {
+        self.idempotency_cache.contains_key(key)
+    }
+
+    fn record_idempotency(&mut self, key: &str) {
+        self.idempotency_cache.insert(key.to_string(), Utc::now());
+    }
+
+    pub fn clear_idempotency_cache(&mut self) {
+        self.idempotency_cache.clear();
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    // LEXICON INITIALIZATION
+    // ═══════════════════════════════════════════════════════════════════════════════
+
+    fn initialize_safety_lexicon() -> HashMap<String, RiskCategory> {
+        let mut lexicon = HashMap::new();
+        
+        // Bullying patterns
+        lexicon.insert("stupid".to_string(), RiskCategory::Bullying);
+        lexicon.insert("idiot".to_string(), RiskCategory::Bullying);
+        lexicon.insert("loser".to_string(), RiskCategory::Bullying);
+        
+        // Self-harm patterns
+        lexicon.insert("cut".to_string(), RiskCategory::SelfHarm);
+        lexicon.insert("hurt".to_string(), RiskCategory::SelfHarm);
+        
+        // Harassment patterns
+        lexicon.insert("creep".to_string(), RiskCategory::Harassment);
+        lexicon.insert("weirdo".to_string(), RiskCategory::Harassment);
+        
+        lexicon
+    }
+
+    fn initialize_sentiment_lexicon() -> HashMap<String, Sentiment> {
+        let mut lexicon = HashMap::new();
+        
+        // Positive sentiment
+        lexicon.insert("happy".to_string(), Sentiment::Positive);
+        lexicon.insert("love".to_string(), Sentiment::Positive);
+        lexicon.insert("great".to_string(), Sentiment::Positive);
+        
+        // Negative sentiment
+        lexicon.insert("hate".to_string(), Sentiment::Negative);
+        lexicon.insert("angry".to_string(), Sentiment::Negative);
+        lexicon.insert("sad".to_string(), Sentiment::Negative);
+        
+        lexicon
+    }
+}
+
+impl Default for IntelligenceEngine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+// ============================================================================
+// TESTS
+// ============================================================================
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_intelligence_engine_creation() {
+        let engine = IntelligenceEngine::new();
+        assert_eq!(engine.rules.len(), 0);
+        assert!(!engine.safety_lexicon.is_empty());
+    }
+
+    #[test]
+    fn test_safety_classification() {
+        let engine = IntelligenceEngine::new();
+        
+        let result = engine.classify_safety("You are stupid and I hate you");
+        assert!(!result.categories.is_empty());
+        assert!(matches!(result.risk_level, RiskLevel::Medium | RiskLevel::High));
+    }
+
+    #[test]
+    fn test_sentiment_analysis() {
+        let engine = IntelligenceEngine::new();
+        
+        let result = engine.analyze_sentiment("I am so happy today!");
+        assert!(matches!(result.sentiment, Sentiment::Positive));
+    }
+
+    #[test]
+    fn test_rule_evaluation() {
+        let mut engine = IntelligenceEngine::new();
+        
+        let rule = Rule {
+            id: "rule1".to_string(),
+            name: "Test Rule".to_string(),
+            conditions: vec![
+                RuleCondition {
+                    field: RuleField::ScreenTimeMinutesToday,
+                    operator: RuleOperator::GreaterThan,
+                    value: json!(120),
+                }
+            ],
+            action: RuleAction::BlockApp,
+            priority: 1,
+            enabled: true,
+            idempotency_key: None,
+        };
+
+        engine.add_rule(rule).unwrap();
+
+        let context = RuleEvaluationContext {
+            screen_time_minutes_today: 150,
+            app_category: "games".to_string(),
+            current_hour: 14,
+            day_of_week: 3,
+            ai_risk_severity: 0,
+            co2_saved_grams: 0.0,
+            habit_streak_days: 0,
+            dpi_data: None,
+        };
+
+        let results = engine.evaluate_rules(&context);
+        assert_eq!(results.len(), 1);
+        assert!(results[0].matched);
+    }
+
+    #[test]
+    fn test_idempotency() {
+        let mut engine = IntelligenceEngine::new();
+        
+        let rule = Rule {
+            id: "rule1".to_string(),
+            name: "Test Rule".to_string(),
+            conditions: vec![],
+            action: RuleAction::SendNotification,
+            priority: 1,
+            enabled: true,
+            idempotency_key: Some("test_key".to_string()),
+        };
+
+        engine.add_rule(rule).unwrap();
+
+        let context = RuleEvaluationContext {
+            screen_time_minutes_today: 150,
+            app_category: "games".to_string(),
+            current_hour: 14,
+            day_of_week: 3,
+            ai_risk_severity: 0,
+            co2_saved_grams: 0.0,
+            habit_streak_days: 0,
+            dpi_data: None,
+        };
+
+        // First evaluation should trigger action
+        let results1 = engine.evaluate_rules(&context);
+        assert!(results1[0].action_triggered);
+
+        // Second evaluation should be prevented by idempotency
+        let results2 = engine.evaluate_rules(&context);
+        assert!(!results2[0].action_triggered);
+        assert!(results2[0].idempotency_prevented);
+    }
+}

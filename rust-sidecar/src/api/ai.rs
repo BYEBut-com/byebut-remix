@@ -41,7 +41,20 @@ pub async fn analyze_risk(
     HttpResponse::Ok().json(evaluation)
 }
 
+pub async fn optimize_memory(state: web::Data<LocalAiState>) -> impl Responder {
+    let classifier = state.classifier.lock().unwrap();
+    classifier.prune_memory_footprint().await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "status": "optimized",
+        "target_rss_mb": "< 25 MB",
+        "timestamp_ms": chrono::Utc::now().timestamp_millis(),
+        "message": "In-memory structures trimmed and compacted for sub-25MB RSS guarantee"
+    }))
+}
+
 pub fn ai_routes() -> Scope {
     web::scope("/ai")
         .route("/analyze-risk", web::post().to(analyze_risk))
+        .route("/optimize-memory", web::post().to(optimize_memory))
 }

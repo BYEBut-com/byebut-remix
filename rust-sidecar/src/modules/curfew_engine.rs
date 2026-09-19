@@ -26,6 +26,7 @@
 //! - Sistema de historial de actividades y compliance
 
 use crate::error::{Result, SidecarError};
+use crate::modules::fatigue_predictor::{FatiguePredictor, FatiguePrediction, UsageSample};
 use chrono::{DateTime, Datelike, Duration, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -327,6 +328,8 @@ pub struct CurfewEngine {
     temporary_overrides: std::sync::Mutex<HashMap<String, TemporaryOverride>>,
     adaptive_profiles: std::sync::Mutex<HashMap<String, AdaptiveProfile>>,
     violation_predictions: std::sync::Mutex<HashMap<String, f64>>, // ML weights
+    // 🔮 Predictive fatigue engine — anticipates curfew threshold via usage acceleration curve
+    fatigue_predictors: std::sync::Mutex<HashMap<String, FatiguePredictor>>,
 }
 
 /// ⚡ Complex rule with multiple conditions
@@ -377,6 +380,7 @@ impl CurfewEngine {
             temporary_overrides: std::sync::Mutex::new(HashMap::new()),
             adaptive_profiles: std::sync::Mutex::new(HashMap::new()),
             violation_predictions: std::sync::Mutex::new(HashMap::new()),
+            fatigue_predictors: std::sync::Mutex::new(HashMap::new()),
         }
     }
 
@@ -422,6 +426,7 @@ impl CurfewEngine {
             temporary_overrides: std::sync::Mutex::new(HashMap::new()),
             adaptive_profiles: std::sync::Mutex::new(HashMap::new()),
             violation_predictions: std::sync::Mutex::new(HashMap::new()),
+            fatigue_predictors: std::sync::Mutex::new(HashMap::new()),
         }
     }
 
@@ -1132,6 +1137,55 @@ Exception Denied: {}
             nudge_message: Some("Time to rest!".to_string()),
             created_at: Utc::now(),
             updated_at: Utc::now(),
+        }
+    }
+
+    // ── 🔮 FATIGUE PREDICTION — Anticipatory Curfew ──────────────────
+
+    /// Ingest a usage sample for the fatigue predictor of a given user.
+    /// Call this from the device agent heartbeat path.
+    pub fn ingest_usage_sample(&self, user_id: &str, sample: UsageSample) {
+        let mut predictors = self.fatigue_predictors.lock().unwrap();
+        let predictor = predictors
+            .entry(user_id.to_string())
+            .or_insert_with(FatiguePredictor::new);
+        predictor.ingest_sample(sample);
+    }
+
+    /// Predict when the user will hit their daily screen-time limit.
+    /// Returns None if insufficient data (<3 samples for the user).
+    pub fn predict_fatigue_curfew(
+        &self,
+        user_id: &str,
+        daily_limit_minutes: u32,
+    ) -> Option<FatiguePrediction> {
+        let predictors = self.fatigue_predictors.lock().unwrap();
+        predictors
+            .get(user_id)
+            .and_then(|p| p.predict_threshold(daily_limit_minutes))
+    }
+
+    /// Generate a full intervention schedule for a user based on their
+    /// current usage curve. Returns empty vec if prediction unavailable.
+    pub fn generate_fatigue_schedule(
+        &self,
+        user_id: &str,
+        daily_limit_minutes: u32,
+    ) -> Vec<crate::modules::fatigue_predictor::ScheduledIntervention> {
+        let predictors = self.fatigue_predictors.lock().unwrap();
+        if let Some(predictor) = predictors.get(user_id) {
+            if let Some(prediction) = predictor.predict_threshold(daily_limit_minutes) {
+                return predictor.generate_intervention_schedule(&prediction);
+            }
+        }
+        Vec::new()
+    }
+
+    /// Reset the fatigue predictor for a user (e.g., at midnight rollover).
+    pub fn reset_fatigue_predictor(&self, user_id: &str) {
+        let predictors = self.fatigue_predictors.lock().unwrap();
+        if let Some(predictor) = predictors.get(user_id) {
+            predictor.reset();
         }
     }
 }
