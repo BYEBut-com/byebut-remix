@@ -35,7 +35,9 @@ const parseDatabaseUrl = () => {
   const databaseUrl = process.env.DATABASE_URL;
   
   if (databaseUrl) {
-    return databaseUrl.replace('postgres://', 'postgresql://');
+    // Remove any query parameters (e.g., sslmode) to let pg config handle SSL
+    const urlWithoutParams = databaseUrl.split('?')[0];
+    return urlWithoutParams.replace('postgres://', 'postgresql://');
   }
   
   const host = process.env.DB_HOST || 'localhost';
@@ -49,7 +51,7 @@ const parseDatabaseUrl = () => {
 
 const pool = new Pool({
   connectionString: parseDatabaseUrl(),
-  ssl: false, // Disable SSL for testing
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false' } : false,
 });
 
 // Migration tracking table
