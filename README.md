@@ -283,7 +283,15 @@ supabase db push
 
 - **Para agentes AI**: lee `AGENTS.md` antes de tocar código
 - **Stack y arquitectura**: `docs/SOURCE_OF_TRUTH.md`
+- **Embudo Enterprise & Ventas**: [`docs/enterprise_funnel.md`](docs/enterprise_funnel.md) (captura de leads, autocompletado de planes, checkout autoservicio y métricas Prometheus en `/api/metrics`)
 - **Archive**: `docs/_archive/2026-08/` (reportes históricos)
+
+### 🏢 Embudo de Ventas Enterprise
+- **Landing B2B**: `/enterprise`
+- **Formulario con autocompletado**: `/contact?type=enterprise&plan=enterprise-scaleup`
+- **Métricas Prometheus**: `GET /api/metrics`
+- **Checkout Intents**: `POST /api/checkout/intents`
+
 
 ---
 

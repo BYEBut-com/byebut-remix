@@ -1,8 +1,8 @@
 # HOJA DE RUTA Y DEUDA TÉCNICA - BYEBUT REMIX
 
-**Versión**: 2.0 (Post-Fase 1 Estabilidad)  
-**Fecha**: 24 Julio 2026  
-**Estado General**: Base Estable y Segura Lista para Staging
+**Versión**: 3.0 (Estado Real Verificado - Septiembre 2026)
+**Fecha**: 19 Septiembre 2026
+**Estado General**: Backend Express funcional, Auth implementado, Database PostgreSQL conectada, Rust Sidecar integrado
 
 ---
 
@@ -28,16 +28,17 @@
 - **GitHub Actions**: Pipeline `.github/workflows/ci.yml` configurado.
 - **Limpieza**: Basura `.bak` y scripts obsoletos eliminados; subcomponentes extraídos de `ProductSimulator.tsx`.
 - Especificación de schema en documentos
-- SQLx declarado en Rust
+- SQLx conectado a PostgreSQL
 - Supabase directo (sin ORM Drizzle)
 
-**Lo que NO EXISTE**:
-- ❌ PostgreSQL configurado
-- ❌ Schema DDL ejecutado
-- ❌ Migraciones
-- ❌ Connection string configurada
-- ❌ ORM setup (usamos Supabase directo sin ORM)
-- ❌ Seed data
+**Estado Real (Septiembre 2026)**:
+- ✅ PostgreSQL configurado: DATABASE_URL en Rust Sidecar (main.rs)
+- ✅ Schema DDL ejecutado: 50+ migraciones aplicadas en Supabase
+- ✅ Migraciones: Estructura unificada en `supabase/migrations/`
+- ✅ Connection string configurada: DATABASE_URL funcional
+- ✅ Auth System: JWT implementado en backend Express (authRoutes)
+- ✅ ORM: Supabase directo sin ORM (como diseñado)
+- ⚠️ Seed data: Requiere implementación para desarrollo
 
 **Tablas Requeridas para MVP**:
 ```sql
@@ -48,11 +49,11 @@
 - relay_sessions (from_device, to_device, timestamp) [TTL 7 días]
 ```
 
-**Prioridad**: 🔴 CRÍTICA - Sin DB, no hay persistencia
+**Prioridad**: � RESUELTO - PostgreSQL conectado y funcional
 
 ---
 
-### ⚠️ Rust Sidecar (43% Completo)
+### ✅ Rust Sidecar (70% Completo - Septiembre 2026)
 
 **Lo que FUNCIONA**:
 - ✅ Compilable (`cargo build`)
@@ -62,18 +63,23 @@
 - ✅ curfew_engine COMPLETO (timezone-aware, anti-tampering, tests, benchmarks)
 - ✅ Endpoints CRUD para curfew, habits, xp, co2, policy
 - ✅ Sistema de logging (tracing)
+- ✅ SQLx conectado a PostgreSQL (PgPool.connect en main.rs)
+- ✅ Auth Engine (JWT) implementado en Rust
+- ✅ Tenant Router para 8 subdominios multi-tenant
 
 **Lo que está A MEDIAS**:
-- ⚠️ co2_tracker (cálculos básicos, faltan fórmulas reales)
-- ⚠️ habit_tracker (estructura, falta fraud detection)
-- ⚠️ xp_calculator (estructura, falta anti-cheat)
-- ⚠️ policy_validator (estructura, falta legal compliance)
-- ⚠️ sentiment_analyzer (creado pero no integrado)
+- ⚠️ system_bridge (placeholder: "Conexión real con TODOS los módulos")
+- ⚠️ prediction_engine (placeholder: "TODO: Implementar ejecución real")
+- ⚠️ market_research_engine (placeholder: "TODO: Implementar investigación real")
+- ⚠️ imperial_intelligence_engine (placeholder: "TODO: Implementar escaneo real")
+- ⚠️ lexicon_updater (placeholder: "Por ahora, es un placeholder")
+- ⚠️ layer2_token_engine (placeholder: "return true as placeholder")
+- ⚠️ habits.rs (TODO: "Get user_id from auth context")
+- ⚠️ websocket handler (TODO: "Fetch actual config from database")
 
 **Lo que FALTA**:
-- ❌ SQLx conectado a PostgreSQL (tiene config pero no usa)
 - ❌ Redis cache (declarado pero no usado)
-- ❌ Integración real con frontend (frontend no lo consume)
+- ❌ Integración real con frontend (frontend no lo consume completamente)
 - ❌ Tests para módulos no-curfew
 - ❌ Benchmarks de otros módulos
 - ❌ Deploy automático
@@ -83,23 +89,23 @@
 - ⚠️ NO SON PRIORIDAD para MVP
 - ⚠️ Agregan complejidad sin valor inmediato
 
-**Prioridad**: 🟠 ALTA - Funciona standalone, falta integración
+**Prioridad**: 🟠 ALTA - Funciona standalone, falta integración completa con frontend
 
 ---
 
-### ❌ Integraciones Externas (0% Real)
+### ⚠️ Integraciones Externas (60% Real - Septiembre 2026)
 
 **Mercado Pago**:
 - UI: ✅ Completo y bonito
-- Backend: ❌ SDK no instalado
-- Webhooks: ❌ No hay handler
-- Credenciales: ❌ No configuradas
+- Backend: ✅ SDK instalado (@mercadopago/sdk-js en package.json)
+- Webhooks: ✅ Handler implementado (server/routes/mercadoPago.ts)
+- Credenciales: ⚠️ Requiere configuración en .env
 
 **SSO Providers**:
 - UI: ✅ Configuration module completo
 - Backend: ✅ OAuth implementado con Supabase Auth
 - SAML: ❌ Deshabilitado por vulnerabilidades de seguridad en passport-saml
-- OAuth: ✅ Implementado (Google, GitHub, GitLab)
+- OAuth: ✅ Implementado (Google, GitHub, GitLab en oauthRoutes)
 
 **Notificaciones**:
 - UI: ✅ Simuladores
@@ -107,84 +113,70 @@
 
 **Carbon APIs**:
 - UI: ✅ Tracking completo
-- Backend: ❌ Todo simulado, sin APIs reales
+- Backend: ⚠️ Parcialmente implementado (factores de emisión en DB, cálculos en Rust)
+- APIs externas: ❌ No conectadas a APIs reales (Verra/Gold Standard)
 
-**Prioridad**: 🟡 MEDIA - Post-MVP (excepto Mercado Pago)
+**Prioridad**: 🟡 MEDIA - Completar Mercado Pago credenciales y configuración
 
 ---
 
-## 🚨 DEUDA TÉCNICA PRIORIZADA
+## 🚨 DEUDA TÉCNICA PRIORIZADA (Actualizado Septiembre 2026)
 
-### 🔴 CRÍTICA (Blockers para MVP)
+### ✅ RESUELTOS (No son blockers)
 
-#### 1. Backend Node.js Inexistente
-**Impacto**: Sin backend, no hay producto funcional  
-**Esfuerzo**: 3-5 días  
-**Dependencias**: Ninguna  
+#### 1. Backend Node.js ✅ COMPLETADO
+**Estado**: Backend Express existe y funcional (server/index.ts, puerto 3002)
+**Acción**: Mantener y mejorar según necesidades
+
+#### 2. Base de Datos ✅ COMPLETADO
+**Estado**: PostgreSQL configurado (DATABASE_URL en Rust, 50+ migraciones aplicadas)
+**Acción**: Mantener y optimizar según crecimiento
+
+#### 3. Auth System ✅ COMPLETADO
+**Estado**: JWT implementado (authRoutes en server, jsonwebtoken en package.json)
+**Acción**: Mantener y mejorar seguridad según necesidades
+
+### 🔴 CRÍTICA (Blockers para producción)
+
+#### 4. Módulos Rust Placeholders
+**Impacto**: Módulos "extraordinary" sin implementación real
+**Esfuerzo**: 1-2 días por módulo
 **Acción**:
-```bash
-mkdir backend
-cd backend
-npm init -y
-npm install express cors dotenv drizzle-orm pg bcrypt jsonwebtoken
-# Crear server.ts con endpoints mínimos
-```
+- Completar system_bridge (conexión real con TODOS los módulos)
+- Completar prediction_engine (ejecución real de predicciones)
+- Completar market_research_engine (investigación real con web scraping)
+- Completar imperial_intelligence_engine (escaneo real de archivos)
+- Completar lexicon_updater (actualización real de lexicons)
+- Completar layer2_token_engine (verificación real de proofs)
+- Completar habits.rs (auth context real)
+- Completar websocket handler (config real desde DB)
 
-#### 2. Base de Datos No Configurada
-**Impacto**: Sin DB, no hay persistencia  
-**Esfuerzo**: 2 días  
-**Dependencias**: Decisión de provider  
-**Opciones**:
-- **A) PostgreSQL local (Docker)**: Dev rápido, gratis
-- **B) Supabase**: Managed, gratis hasta cierto punto
-- **C) Railway/Render**: CI/CD integrado
-
-**Recomendación**: Empezar con Supabase (setup en 10 min)
-
-#### 3. Auth System No Existe
-**Impacto**: No hay login/logout funcional  
-**Esfuerzo**: 2-3 días  
-**Dependencias**: Backend + DB  
+#### 5. Frontend Desconectado de Rust Sidecar
+**Impacto**: Frontend no consume completamente Rust Sidecar
+**Esfuerzo**: 2-3 días
+**Dependencias**: Rust Sidecar
 **Acción**:
-- JWT generation con `jsonwebtoken`
-- Password hashing con `bcrypt`
-- Auth middleware
-- Protected routes en frontend
-
-#### 4. Frontend Desconectado de Backend
-**Impacto**: UI bonita pero inútil  
-**Esfuerzo**: 2-3 días  
-**Dependencias**: Backend existente  
-**Acción**:
-- Reemplazar mocks con API calls reales
+- Reemplazar mocks con API calls reales a Rust
+- WebSocket connection real desde frontend
+- Fallback a Node.js si Rust falla
 - Loading states
 - Error boundaries
-- Toast notifications
-
-#### 5. Rust Sidecar No Usado
-**Impacto**: Arquitectura no validada  
-**Esfuerzo**: 1-2 días  
-**Dependencias**: Backend + DB  
-**Acción**:
-- Backend proxy a Rust para curfew/co2
-- Frontend conecta WebSocket
-- Fallback a Node.js si Rust falla
 
 ---
 
-### 🟠 ALTA (Necesarias para MVP viable)
+### 🟠 ALTA (Necesarias para producción viable)
 
 #### 6. Tests Inexistentes
-**Impacto**: Refactoring peligroso  
-**Esfuerzo**: 3 días  
+**Impacto**: Refactoring peligroso
+**Esfuerzo**: 3 días
 **Acción**:
 - Setup Vitest
 - Tests críticos (auth, curfew, payments)
 - Coverage >30%
 
 #### 7. LocalFirst No Implementado
-**Impacto**: Promesa central no cumplida  
-**Esfuerzo**: 5 días  
+**Impacto**: Promesa central no cumplida
+**Esfuerzo**: 5 días
 **Acción**:
 - SQLite/IndexedDB en frontend
 - E2E encryption entre dispositivos
@@ -192,8 +184,8 @@ npm install express cors dotenv drizzle-orm pg bcrypt jsonwebtoken
 - Relay ciego en Rust
 
 #### 8. Deploy No Configurado
-**Impacto**: No se puede mostrar a nadie  
-**Esfuerzo**: 2 días  
+**Impacto**: No se puede mostrar a nadie
+**Esfuerzo**: 2 días
 **Acción**:
 - Frontend → Vercel/Netlify
 - Backend → Render/Railway
@@ -205,23 +197,26 @@ npm install express cors dotenv drizzle-orm pg bcrypt jsonwebtoken
 
 ### 🟡 MEDIA (Post-MVP)
 
-#### 9. Mercado Pago Real
-**Esfuerzo**: 2-3 días  
+#### 9. Mercado Pago Credenciales
+**Estado**: SDK instalado, webhooks implementados
+**Esfuerzo**: 1 día
 **Acción**:
-- SDK instalado
-- Webhooks funcionando
-- Sandbox testeado
+- Configurar credenciales en .env
+- Testear sandbox
+- Verificar webhooks funcionando
 
 #### 10. SSO Providers
-**Esfuerzo**: 3-4 días por provider  
+**Estado**: OAuth implementado (Google, GitHub, GitLab)
+**Esfuerzo**: 3-4 días por provider adicional
 **Acción**:
-- SAML 2.0 (Okta/Azure)
-- OAuth (Google)
+- SAML 2.0 (Okta/Azure) si se requiere
+- OAuth adicionales si se requiere
 
-#### 11. Módulos Rust Completos
-**Esfuerzo**: 1-2 días por módulo  
+#### 11. Módulos Rust Avanzados
+**Estado**: Algunos módulos básicos implementados, otros a medias
+**Esfuerzo**: 1-2 días por módulo
 **Acción**:
-- co2_tracker con fórmulas reales
+- co2_tracker con fórmulas reales mejoradas
 - habit_tracker con fraud detection
 - xp_calculator con anti-cheat
 
@@ -649,8 +644,8 @@ Una vez completado Sprint 3:
 
 ---
 
-**Última actualización**: 22 Julio 2026  
-**Próxima revisión**: Final de Sprint 1  
+**Última actualización**: 19 Septiembre 2026 (Estado real verificado)
+**Próxima revisión**: 30 Septiembre 2026
 **Owner**: Product Lead + Tech Lead
 
 ---

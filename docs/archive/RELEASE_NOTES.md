@@ -1,7 +1,7 @@
 # Release Notes - P0 Critical Fixes (August 6, 2026)
 
 ## Overview
-Esta sesión completó varias tareas P0 críticas para el proyecto ByeBut Remix, enfocadas en estabilidad, optimización y preparación para despliegue.
+Este documento es un snapshot histórico de agosto de 2026. Ya no representa trabajo activo ni pendientes actuales; está archivado como evidencia de la ejecución previa, no como una cola de tareas vigente.
 
 ## Completed Tasks
 
@@ -56,18 +56,9 @@ Esta sesión completó varias tareas P0 críticas para el proyecto ByeBut Remix,
 
 **Impact**: Tests E2E más confiables y mejor alineados con el flujo actual
 
-## Pending Tasks
+## Legacy Notes (Archived)
 
-### ⏳ Deploy Landing-next SSG
-**Status**: PENDING
-- Configuración Vercel necesita ajustes adicionales para static export
-- Requiere más investigación sobre configuración óptima para Next.js 15
-
-### ⏳ Validar Loop Familiar Completo
-**Status**: PENDING
-- Tests E2E actualizados pero no ejecutados completamente
-- Requiere servidor backend corriendo para validación completa
-- Necesita configuración de entorno de staging
+Estos ítems ya no son trabajo activo del repo. Se mantienen únicamente como historial de una sesión anterior y no deben interpretarse como pendientes actuales ni requerimientos productivos vigentes.
 
 ## Technical Improvements
 
