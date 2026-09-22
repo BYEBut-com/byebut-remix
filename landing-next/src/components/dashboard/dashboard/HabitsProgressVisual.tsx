@@ -2,12 +2,15 @@
 
 /**
  * HabitsProgressVisual — Visualización de Hábitos Premium
- * 
+ *
  * Panel de progreso con:
  * - Mapa de calor tipo GitHub (últimos 35 días)
  * - Barras de racha por hábito con animación fill
  * - Celebración al completar milestones (7/14/30 días)
  * - Progreso semanal en gráfico de área suave
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
  */
 
 import { useState } from 'react';
@@ -16,18 +19,28 @@ import { CheckCircle2, Flame, Trophy, TrendingUp, Calendar } from 'lucide-react'
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useContextTheme } from '@/contexts/context-theme';
 
+// Constants
+const HEATMAP_DAYS = 35;
+const MILESTONES = [7, 14, 30] as const;
+
 interface HabitEntry {
   id: string;
   name: string;
   icon: string;
   streak: number;
-  completedDays: boolean[]; // últimos 35 días
+  completedDays: boolean[];
   color: string;
+}
+
+interface WeeklyData {
+  day: string;
+  progreso: number;
+  objetivo: number;
 }
 
 interface HabitsProgressVisualProps {
   habits?: HabitEntry[];
-  weeklyData?: { day: string; progreso: number; objetivo: number }[];
+  weeklyData?: WeeklyData[];
 }
 
 // ── Demo data generator ────────────────────────────────────────────────────────

@@ -1,22 +1,43 @@
 "use client";
 
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\EcosystemShowcase.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import Link from 'next/link';
-import { useState, useEffect, useRef } from 'react';
-import { 
-  ArrowRight, Building2, GraduationCap, Building, 
-  Shield, Sparkles, Store, Briefcase, Leaf, Factory,
+import { useState, useEffect, useRef, memo } from 'react';
+import {
+  ArrowRight, Building2, GraduationCap, Building,
+  Shield, Sparkles, Store, Briefcase, Leaf,
   ChevronRight, Globe, Users, Zap
 } from 'lucide-react';
 import { GRADIENTS, SPACING, CTA_STYLES, A11Y } from '@/lib/design-constants';
 
+// Type definitions
+type ProductCategory = 'Bienestar Digital' | 'Sostenibilidad' | 'Impacto Medible';
+
+interface Product {
+  id: string;
+  name: string;
+  description: string;
+  icon: any;
+  gradient: string;
+  subdomain: string;
+  route: string;
+  featured: boolean;
+  category: ProductCategory;
+}
+
+// Constants
+const PRODUCT_CATEGORIES: ProductCategory[] = ['Bienestar Digital', 'Sostenibilidad', 'Impacto Medible'] as const;
+
 /**
  * EcosystemShowcase - Muestra los 8 productos del ecosistema ByeBut
- * 
+ *
  * Flujo narrativo: Bienestar Digital → Sostenibilidad → Impacto Medible
  * Cada producto diseñado para resolver necesidades específicas del usuario
  * Navegación clara a soluciones personalizadas
  */
-const PRODUCTS = [
+const PRODUCTS: Product[] = [
   {
     id: 'familydigital',
     name: 'Familias',
@@ -119,6 +140,43 @@ const CARBON_ESG_HIGHLIGHT = {
   route: '/enterprise',
   subdomain: 'enterprise.byebut.com'
 };
+
+// Memoized component for individual product cards to prevent unnecessary re-renders
+const ProductCard = memo(({ product, index }: { product: typeof PRODUCTS[0]; index: number }) => (
+  <Link
+    key={product.id}
+    href={product.route}
+    className={`group relative bg-[#161B22] border border-white/5 hover:border-white/10 rounded-xl p-6 transition-all duration-300 hover:-translate-y-1 ${
+      product.featured ? 'ring-2 ring-[#10B981]/30' : ''
+    }`}
+  >
+    {product.featured && (
+      <div className="absolute top-3 right-3">
+        <div className="bg-[#10B981]/20 text-[#10B981] text-xs font-semibold px-2 py-1 rounded-full">
+          Destacado
+        </div>
+      </div>
+    )}
+    
+    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${product.gradient} p-3 mb-4`}>
+      <product.icon className="w-6 h-6 text-white" />
+    </div>
+    
+    <h3 className="text-lg font-bold text-white mb-2">{product.name}</h3>
+    <p className="text-white/60 text-sm mb-4 leading-relaxed">{product.description}</p>
+    
+    <div className="flex items-center gap-2 text-[#10B981] text-sm font-medium">
+      <span className="text-white/40 text-xs">{product.subdomain}</span>
+      <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+    </div>
+    
+    <div className="mt-4 pt-4 border-t border-white/5">
+      <span className="text-white/30 text-xs">{product.category}</span>
+    </div>
+  </Link>
+));
+
+ProductCard.displayName = 'ProductCard';
 
 export function EcosystemShowcase() {
   const [visible, setVisible] = useState(false);
@@ -259,37 +317,7 @@ export function EcosystemShowcase() {
         {/* Products Grid */}
         <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 transition-all duration-700 delay-300 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
           {filteredProducts.map((product, index) => (
-            <Link
-              key={product.id}
-              href={product.route}
-              className={`group relative bg-[#161B22] border border-white/5 hover:border-white/10 rounded-xl p-6 transition-all duration-300 hover:-translate-y-1 ${
-                product.featured ? 'ring-2 ring-[#10B981]/30' : ''
-              }`}
-            >
-              {product.featured && (
-                <div className="absolute top-3 right-3">
-                  <div className="bg-[#10B981]/20 text-[#10B981] text-xs font-semibold px-2 py-1 rounded-full">
-                    Destacado
-                  </div>
-                </div>
-              )}
-              
-              <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${product.gradient} p-3 mb-4`}>
-                <product.icon className="w-6 h-6 text-white" />
-              </div>
-              
-              <h3 className="text-lg font-bold text-white mb-2">{product.name}</h3>
-              <p className="text-white/60 text-sm mb-4 leading-relaxed">{product.description}</p>
-              
-              <div className="flex items-center gap-2 text-[#10B981] text-sm font-medium">
-                <span className="text-white/40 text-xs">{product.subdomain}</span>
-                <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-              
-              <div className="mt-4 pt-4 border-t border-white/5">
-                <span className="text-white/30 text-xs">{product.category}</span>
-              </div>
-            </Link>
+            <ProductCard key={product.id} product={product} index={index} />
           ))}
         </div>
 

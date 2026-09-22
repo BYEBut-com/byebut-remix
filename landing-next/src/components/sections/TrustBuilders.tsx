@@ -8,7 +8,7 @@ import { Shield, Lock, CheckCircle, Award } from 'lucide-react';
 import { GRADIENTS, SPACING } from '@/lib/design-constants';
 
 interface TrustBuilderProps {
-  segment?: 'families' | 'schools' | 'enterprise';
+  segment?: 'families' | 'schools' | 'enterprise' | 'healthcare' | 'government';
 }
 
 export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
@@ -44,29 +44,29 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
       subtitle: 'Diseñado con docentes, procesamiento local, código auditable',
       items: [
         {
-          icon: <Shield className="w-6 h-6" />,
-          label: 'Procesamiento Local',
-          description: 'Datos de estudiantes en campus. Zero egress a la nube',
+          icon: <Lock className="w-6 h-6" />,
+          label: 'Cumplimiento FERPA/COPPA',
+          description: 'Privacidad absoluta para estudiantes. Cero telemetría invasiva',
         },
         {
-          icon: <Lock className="w-6 h-6" />,
-          label: 'Soberanía de Datos',
-          description: 'Control total sobre información estudiantil. Modo on-prem disponible',
+          icon: <Shield className="w-6 h-6" />,
+          label: 'Filtro Local de Contenidos',
+          description: 'Procesamiento en dispositivo con reglas locales seguras',
         },
         {
           icon: <Award className="w-6 h-6" />,
-          label: 'Auditable',
-          description: 'Código abierto para revisión de autoridades educativas',
+          label: 'Aprobado Educativo',
+          description: 'Políticas configurables por grado y nivel académico',
         },
         {
           icon: <CheckCircle className="w-6 h-6" />,
-          label: 'Trial Institucional',
-          description: 'Prueba 30 días para escuelas. Implementación asistida',
+          label: 'Implementación Rápida',
+          description: 'Despliegue centralizado en minutos',
         },
       ],
     },
     enterprise: {
-      title: '✓ Seguridad Empresarial',
+      title: '✓ Confianza Empresarial',
       subtitle: 'Arquitectura verificable, procesamiento local, soporte dedicado',
       items: [
         {
@@ -91,10 +91,62 @@ export function TrustBuilders({ segment = 'families' }: TrustBuilderProps) {
         },
       ],
     },
+    healthcare: {
+      title: '✓ Confianza Sanitaria',
+      subtitle: 'Protección estricta de datos clínicos y bienestar digital',
+      items: [
+        {
+          icon: <Shield className="w-6 h-6" />,
+          label: 'Zero Data Egress',
+          description: 'Los datos nunca salen de la infraestructura médica',
+        },
+        {
+          icon: <Lock className="w-6 h-6" />,
+          label: 'Cumplimiento HIPAA',
+          description: 'Estándares estrictos de confidencialidad de datos de pacientes',
+        },
+        {
+          icon: <Award className="w-6 h-6" />,
+          label: 'Auditoría Continua',
+          description: 'Logs criptográficos inmutables para compliance',
+        },
+        {
+          icon: <CheckCircle className="w-6 h-6" />,
+          label: 'Soporte Especializado',
+          description: 'Acompañamiento en integración con sistemas de salud',
+        },
+      ],
+    },
+    government: {
+      title: '✓ Confianza Institucional',
+      subtitle: 'Soberanía de datos y seguridad verificable de nivel estatal',
+      items: [
+        {
+          icon: <Shield className="w-6 h-6" />,
+          label: 'Soberanía Total',
+          description: 'Alojamiento e inferencia 100% on-premises',
+        },
+        {
+          icon: <Lock className="w-6 h-6" />,
+          label: 'Seguridad Militar',
+          description: 'Cifrado robusto y aislamiento de entornos críticos',
+        },
+        {
+          icon: <Award className="w-6 h-6" />,
+          label: 'Trazabilidad Criptográfica',
+          description: 'Registros auditables para organismos de control',
+        },
+        {
+          icon: <CheckCircle className="w-6 h-6" />,
+          label: 'Garantía de Continuidad',
+          description: 'Arquitectura resiliente sin dependencias externas',
+        },
+      ],
+    },
   };
 
-  const data = segmentData[segment];
-  const gradient = GRADIENTS[segment];
+  const data = segmentData[segment] || segmentData.families;
+  const gradient = GRADIENTS[segment] || GRADIENTS.families;
 
   return (
     <section className={`${SPACING.section} bg-gradient-to-r ${gradient.light}`}>

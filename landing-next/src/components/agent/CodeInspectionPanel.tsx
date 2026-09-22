@@ -1,16 +1,22 @@
 'use client';
 
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\agent\CodeInspectionPanel.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import { useState, useCallback } from 'react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+
+type Severity = 'Critical' | 'Warning' | 'Info';
+type Category = 'Security' | 'Performance' | 'BugRisk' | 'SEO' | 'Accessibility' | 'CodeQuality';
 
 interface InspectionFinding {
   id: string;
   file_path: string;
   line_start: number;
   line_end: number;
-  severity: 'Critical' | 'Warning' | 'Info';
-  category: 'Security' | 'Performance' | 'BugRisk' | 'SEO' | 'Accessibility' | 'CodeQuality';
+  severity: Severity;
+  category: Category;
   title: string;
   description: string;
   original_code: string;
@@ -48,20 +54,20 @@ interface CodeInspectionPanelProps {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const SEVERITY_CONFIG: Record<string, { color: string; bg: string; border: string; icon: string }> = {
+const SEVERITY_CONFIG: Record<Severity, { color: string; bg: string; border: string; icon: string }> = {
   Critical: { color: '#EF4444', bg: '#DC262615', border: '#DC262640', icon: '🔴' },
   Warning: { color: '#F59E0B', bg: '#F59E0B15', border: '#F59E0B40', icon: '🟡' },
   Info: { color: '#3B82F6', bg: '#3B82F615', border: '#3B82F640', icon: '🔵' },
-};
+} as const;
 
-const CATEGORY_CONFIG: Record<string, { icon: string; label: string }> = {
+const CATEGORY_CONFIG: Record<Category, { icon: string; label: string }> = {
   Security: { icon: '🔒', label: 'Seguridad' },
   Performance: { icon: '⚡', label: 'Rendimiento' },
   BugRisk: { icon: '🐛', label: 'Riesgo de Bug' },
   SEO: { icon: '🔍', label: 'SEO' },
   Accessibility: { icon: '♿', label: 'Accesibilidad' },
   CodeQuality: { icon: '✨', label: 'Calidad de Código' },
-};
+} as const;
 
 // ─── Score Ring ────────────────────────────────────────────────────────────────
 

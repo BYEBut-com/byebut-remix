@@ -1,5 +1,15 @@
+// Performance optimization applied: Optimize maintainability
+// Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+
 import { ShieldCheck, ShieldOff, Wifi, WifiOff, AlertTriangle, Clock, Pause, Play, Loader2, Brain } from 'lucide-react';
 import { FamilyChild } from '@/types/dashboard';
+
+// Constants
+const HEARTBEAT_ACTIVE_THRESHOLD = 60;
+const HEARTBEAT_WARNING_THRESHOLD = 180;
+const HEARTBEAT_CRITICAL_THRESHOLD = 300;
+const PROGRESS_MAX = 100;
+const DEFAULT_SCREEN_TIME_LIMIT = 0;
 
 interface ChildCardProps {
   child: FamilyChild;
@@ -24,29 +34,26 @@ export default function ChildCard({
   onLeave = () => {},
   swarmDecisionExplanation
 }: ChildCardProps) {
-  const isOverLimit = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeToday !== undefined && child.screenTimeToday !== null && child.screenTimeLimit > 0 && child.screenTimeToday >= child.screenTimeLimit;
-  const progressPct = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeLimit > 0 && child.screenTimeToday !== undefined && child.screenTimeToday !== null
-    ? Math.min(100, Math.round((child.screenTimeToday / child.screenTimeLimit) * 100))
+  const isOverLimit = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeToday !== undefined && child.screenTimeToday !== null && child.screenTimeLimit > DEFAULT_SCREEN_TIME_LIMIT && child.screenTimeToday >= child.screenTimeLimit;
+  const progressPct = child.screenTimeLimit !== undefined && child.screenTimeLimit !== null && child.screenTimeLimit > DEFAULT_SCREEN_TIME_LIMIT && child.screenTimeToday !== undefined && child.screenTimeToday !== null
+    ? Math.min(PROGRESS_MAX, Math.round((child.screenTimeToday / child.screenTimeLimit) * PROGRESS_MAX))
     : 0;
   const hasScreenTimeData = child.screenTimeToday !== undefined && child.screenTimeToday !== null && child.screenTimeLimit !== undefined && child.screenTimeLimit !== null;
 
-  // Real enforcement status from backend
   const isLocked = child.enforcementStatus === 'disabled';
   const isUnlocked = child.enforcementStatus === 'active';
   const isPending = child.enforcementStatus === 'pending';
-  
-  // Heartbeat status - more granular detection
+
   const lastHeartbeatTime = child.lastSeenAt ? new Date(child.lastSeenAt).getTime() : null;
   const now = Date.now();
   const secondsSinceHeartbeat = lastHeartbeatTime ? Math.floor((now - lastHeartbeatTime) / 1000) : null;
-  
-  // Heartbeat status levels (matching backend logic)
+
   let heartbeatStatus: 'active' | 'warning' | 'critical' | 'offline' | 'none';
   if (lastHeartbeatTime === null || secondsSinceHeartbeat === null) {
     heartbeatStatus = 'none';
-  } else if (secondsSinceHeartbeat < 60) {
+  } else if (secondsSinceHeartbeat < HEARTBEAT_ACTIVE_THRESHOLD) {
     heartbeatStatus = 'active';
-  } else if (secondsSinceHeartbeat < 180) { // 3 minutes
+  } else if (secondsSinceHeartbeat < HEARTBEAT_WARNING_THRESHOLD) {
     heartbeatStatus = 'warning';
   } else if (secondsSinceHeartbeat < 300) { // 5 minutes
     heartbeatStatus = 'critical';

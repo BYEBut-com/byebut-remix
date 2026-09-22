@@ -1,12 +1,20 @@
 "use client";
 
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\SmartQuiz.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import { useState, useEffect, useRef } from 'react';
 import { ArrowRight, ChevronRight, Check, Users, Building2, GraduationCap, Shield, Sparkles, Store, Briefcase, Leaf } from 'lucide-react';
 import Link from 'next/link';
+import { sanitizeInput } from '@/lib/security';
+
+// Constants
+const QUIZ_MAX_TIME_SECONDS = 60;
+const MAX_QUESTIONS = 5;
 
 /**
  * SmartQuiz - Cuestionario breve que orienta al usuario a su mejor opción
- * 
+ *
  * Objetivo: 3-5 preguntas que entienden tu situación y te guían a la solución perfecta
  * Lógica: Respuestas condicionales → Recomendación personalizada → Beneficios específicos para ti
  * Tiempo: <60 segundos para completar
@@ -19,6 +27,7 @@ interface QuizOption {
   icon?: any;
   next?: string;
   color?: string;
+  sanitizedLabel?: string;
 }
 
 interface QuizQuestion {
@@ -27,7 +36,19 @@ interface QuizQuestion {
   options: QuizOption[];
 }
 
-const QUESTIONS: QuizQuestion[] = [
+const sanitizeQuizOptions = (questions: QuizQuestion[]): QuizQuestion[] => {
+  return questions.map(question => ({
+    ...question,
+    question: sanitizeInput(question.question),
+    options: question.options.map(option => ({
+      ...option,
+      label: sanitizeInput(option.label),
+      sanitizedLabel: sanitizeInput(option.label)
+    }))
+  }));
+};
+
+const QUESTIONS: QuizQuestion[] = sanitizeQuizOptions([
   {
     id: 'user_type',
     question: '¿Qué describe mejor tu situación actual?',
@@ -123,7 +144,7 @@ const QUESTIONS: QuizQuestion[] = [
       { id: 'office', label: 'Oficina / Productividad corporativa', icon: Briefcase, next: 'result' }
     ]
   }
-];
+]);
 
 const RECOMMENDATIONS = {
   parent: {
@@ -335,6 +356,19 @@ export function SmartQuiz() {
 
       <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
 
+        {/* Live region for screen readers */}
+        <div 
+          aria-live="polite" 
+          aria-atomic="true" 
+          className="sr-only"
+          role="status"
+        >
+          {showResult 
+            ? `Cuestionario completado. Recomendación: ${recommendation.title}. ${recommendation.description}`
+            : `Pregunta ${currentQuestionIndex + 1} de ${QUESTIONS.length}: ${currentQuestion.question}`
+          }
+        </div>
+
         {!showResult ? (
           <div className={`transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
             {/* Progress bar */}
@@ -352,18 +386,29 @@ export function SmartQuiz() {
             </div>
 
             {/* Question */}
-            <div className="bg-[#161B22] border border-white/10 rounded-2xl p-8 sm:p-10">
-              <h3 className="text-2xl sm:text-3xl font-bold text-white mb-8 leading-tight">
+            <div className="bg-[#161B22] border border-white/10 rounded-2xl p-8 sm:p-10" role="group" aria-labelledby="quiz-question">
+              <h3 id="quiz-question" className="text-2xl sm:text-3xl font-bold text-white mb-8 leading-tight">
                 {currentQuestion.question}
               </h3>
 
               {/* Options */}
-              <div className="space-y-4">
+              <div className="space-y-4" role="radiogroup" aria-label="Opciones de respuesta">
                 {currentQuestion.options.map((option, index) => (
                   <button
                     key={option.id}
                     onClick={() => handleAnswer(option.id)}
-                    className={`w-full text-left p-6 rounded-xl border transition-all duration-200 hover:scale-[1.02] ${
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleAnswer(option.id);
+                      }
+                    }}
+                    role="radio"
+                    aria-checked={answers[currentQuestion.id] === option.id}
+                    aria-label={`Opción: ${option.label}`}
+                    tabIndex={0}
+                    className={`w-full text-left p-6 rounded-xl border transition-all duration-200 hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-[#10B981]/50 ${
+                      answers[currentQuestion.id] === option.id ? 'ring-2 ring-[#10B981]/50 scale-[1.02]' :
                       index === 0 ? 'bg-[#10B981]/10 border-[#10B981]/30 hover:bg-[#10B981]/20' :
                       index === 1 ? 'bg-[#C9A227]/10 border-[#C9A227]/30 hover:bg-[#C9A227]/20' :
                       index === 2 ? 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30 hover:bg-[#8B5CF6]/20' :
@@ -372,14 +417,14 @@ export function SmartQuiz() {
                   >
                     <div className="flex items-start gap-4">
                       {option.icon && (
-                        <div className={`p-2 rounded-lg bg-gradient-to-br ${option.color}`}>
+                        <div className={`p-2 rounded-lg bg-gradient-to-br ${option.color}`} aria-hidden="true">
                           <option.icon className="w-5 h-5 text-white" />
                         </div>
                       )}
                       <div className="flex-1">
-                        <span className="text-white font-medium text-lg">{option.label}</span>
+                        <span className="text-white font-medium text-lg">{option.sanitizedLabel || option.label}</span>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-white/30 mt-1" />
+                      <ChevronRight className="w-5 h-5 text-white/30 mt-1" aria-hidden="true" />
                     </div>
                   </button>
                 ))}
@@ -389,6 +434,7 @@ export function SmartQuiz() {
               <button
                 onClick={resetQuiz}
                 className="mt-6 text-white/40 text-sm hover:text-white/60 transition-colors"
+                aria-label="Reiniciar cuestionario"
               >
                 Reiniciar cuestionario
               </button>

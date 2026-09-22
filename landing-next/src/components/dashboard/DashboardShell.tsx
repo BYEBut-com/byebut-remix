@@ -20,6 +20,16 @@ import {
   ChevronRight,
   LogOut,
   CreditCard,
+  Activity,
+  Shield,
+  LineChart,
+  BarChart3,
+  Database,
+  Server,
+  Lock,
+  AlertTriangle,
+  CheckCircle,
+  Heart,
   type LucideProps,
 } from 'lucide-react';
 import {
@@ -32,16 +42,26 @@ import { useAuth } from '@/contexts/AuthContext';
 
 // Map icon name strings → Lucide components (avoids JSX in the config file)
 const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> = {
-  LayoutDashboard: (p) => <LayoutDashboard {...p} />,
-  Smartphone: (p) => <Smartphone {...p} />,
-  Leaf: (p) => <Leaf {...p} />,
-  ShoppingBag: (p) => <ShoppingBag {...p} />,
-  Users: (p) => <Users {...p} />,
-  Trophy: (p) => <Trophy {...p} />,
-  Settings: (p) => <Settings {...p} />,
-  Building2: (p) => <Building2 {...p} />,
-  BookOpen: (p) => <BookOpen {...p} />,
-  CreditCard: (p) => <CreditCard {...p} />,
+  LayoutDashboard: (p: LucideProps) => <LayoutDashboard {...p} />,
+  Smartphone: (p: LucideProps) => <Smartphone {...p} />,
+  Leaf: (p: LucideProps) => <Leaf {...p} />,
+  ShoppingBag: (p: LucideProps) => <ShoppingBag {...p} />,
+  Users: (p: LucideProps) => <Users {...p} />,
+  Trophy: (p: LucideProps) => <Trophy {...p} />,
+  Settings: (p: LucideProps) => <Settings {...p} />,
+  Building2: (p: LucideProps) => <Building2 {...p} />,
+  BookOpen: (p: LucideProps) => <BookOpen {...p} />,
+  CreditCard: (p: LucideProps) => <CreditCard {...p} />,
+  Activity: (p: LucideProps) => <Activity {...p} />,
+  Shield: (p: LucideProps) => <Shield {...p} />,
+  LineChart: (p: LucideProps) => <LineChart {...p} />,
+  BarChart3: (p: LucideProps) => <BarChart3 {...p} />,
+  Database: (p: LucideProps) => <Database {...p} />,
+  Server: (p: LucideProps) => <Server {...p} />,
+  Lock: (p: LucideProps) => <Lock {...p} />,
+  AlertTriangle: (p: LucideProps) => <AlertTriangle {...p} />,
+  CheckCircle: (p: LucideProps) => <CheckCircle {...p} />,
+  Heart: (p: LucideProps) => <Heart {...p} />,
 };
 
 /**

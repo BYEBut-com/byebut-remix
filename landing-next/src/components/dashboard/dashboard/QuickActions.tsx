@@ -2,17 +2,24 @@
 
 /**
  * QuickActions — Acciones Rápidas con Adaptabilidad Contextual
- * 
+ *
  * Acciones rápidas motivadoras y contextualizadas para cualquier entorno:
  * - Corporativo: Pausa de notificaciones, tiempo de enfoque, reportes de equipo
  * - Escolar: Bloque de estudio, tiempo de investigación, progreso del grupo
  * - Familiar: Tiempo en familia, tiempo libre guiado, resumen familiar
  * - Otro/Personal: Desconexión consciente, tiempo extra, progreso
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { Pause, Clock, Zap, BarChart3, ShieldCheck, Heart } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useContextTheme } from '@/contexts/context-theme';
+
+// Constants
+const DEFAULT_CONTEXT = 'families';
+const LOADING_ANIMATION_DURATION = 0.2;
 
 interface QuickAction {
   icon: any;
@@ -45,7 +52,6 @@ export default function QuickActions({
   const { config } = useContextTheme();
   const contextType = config.type;
 
-  // Context-tailored copy for the actions
   const getContextualCopy = () => {
     switch (contextType) {
       case 'corporate':

@@ -1,14 +1,33 @@
 "use client";
 
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\FAQ.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import { useState } from "react";
 import Link from "next/link";
 import { Plus, Minus } from "lucide-react";
 
-type FAQItem = {
+// Type definitions
+type FAQAnswer = string | string[];
+type FAQTag = 'General' | 'Brotes' | 'Mineros y $BYE' | 'Planes' | 'Escuelas' | 'Empresas' | 'Privacidad' | 'Tecnología';
+
+interface FAQItem {
   q: string;
-  a: string | string[];
-  tag?: string;
-};
+  a: FAQAnswer;
+  tag?: FAQTag;
+}
+
+// Constants
+const FAQ_TAGS: Record<FAQTag, string> = {
+  'General': 'General',
+  'Brotes': 'Brotes',
+  'Mineros y $BYE': 'Mineros y $BYE',
+  'Planes': 'Planes',
+  'Escuelas': 'Escuelas',
+  'Empresas': 'Empresas',
+  'Privacidad': 'Privacidad',
+  'Tecnología': 'Tecnología',
+} as const;
 
 const FAQS: FAQItem[] = [
   {

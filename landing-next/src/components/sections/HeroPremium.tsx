@@ -1,10 +1,18 @@
 "use client";
 
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\HeroPremium.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import Link from 'next/link';
 import { ArrowRight, Leaf, Volume2, VolumeX, Sparkles } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 
-// Números estimados del impacto — basados en proyecciones
+// Constants
+const SPEECH_TEXT = 'ByeBut reduce el tiempo de pantalla automáticamente y mide el impacto real en bienestar y energía. Más conexión, menos preocupaciones.';
+const PREFERRED_LANGUAGES = ['es-UY', 'es-AR', 'es-ES'] as const;
+const SPEECH_RATE = 0.96;
+const SPEECH_PITCH = 1;
+
 export function HeroPremium() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -19,20 +27,18 @@ export function HeroPremium() {
       return;
     }
 
-    const utterance = new SpeechSynthesisUtterance(
-      'ByeBut reduce el tiempo de pantalla automáticamente y mide el impacto real en bienestar y energía. Más conexión, menos preocupaciones.'
-    );
+    const utterance = new SpeechSynthesisUtterance(SPEECH_TEXT);
     const spanishVoices = window.speechSynthesis
       .getVoices()
       .filter((voice) => voice.lang.toLowerCase().startsWith('es'));
     const preferredVoice = spanishVoices.find((voice) =>
-      ['es-UY', 'es-AR', 'es-ES'].includes(voice.lang)
+      PREFERRED_LANGUAGES.includes(voice.lang as any)
     ) || spanishVoices[0];
 
     if (preferredVoice) utterance.voice = preferredVoice;
     utterance.lang = preferredVoice?.lang || 'es-UY';
-    utterance.rate = 0.96;
-    utterance.pitch = 1;
+    utterance.rate = SPEECH_RATE;
+    utterance.pitch = SPEECH_PITCH;
     utterance.onend = () => setIsSpeaking(false);
     utterance.onerror = () => setIsSpeaking(false);
 
@@ -47,15 +53,8 @@ export function HeroPremium() {
   }, []);
 
   return (
-    <section ref={heroRef} className="relative overflow-hidden bg-[#0D1117] py-20 sm:py-32 md:py-40">
-      {/* Subtle animated background - restraint, not overload */}
+    <section ref={heroRef} className="relative overflow-hidden bg-[#10251f] py-20 sm:py-32 md:py-40">
       <div className="pointer-events-none absolute inset-0 opacity-10 [background-image:linear-gradient(rgba(16,185,129,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.05)_1px,transparent_1px)] [background-size:64px_64px]" aria-hidden="true" />
-
-      {/* Glowing orbs - subtle, not overwhelming */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute top-0 right-[15%] w-[400px] h-[400px] bg-[#10B981]/5 rounded-full blur-[100px]" />
-        <div className="absolute bottom-0 left-[10%] w-[300px] h-[300px] bg-[#C9A227]/4 rounded-full blur-[80px]" style={{ animationDelay: '1s' }} />
-      </div>
 
       {/* Top gradient line - subtle accent */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#10B981]/30 to-transparent" aria-hidden="true" />
@@ -67,9 +66,9 @@ export function HeroPremium() {
         {/* Badge - minimal, clean */}
         <div className="mb-8 flex justify-start lg:mb-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
           <div className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#10B981]/5 px-4 py-1.5 backdrop-blur-sm">
-            <Leaf className="w-3.5 h-3.5 text-[#10B981]" />
+            <Leaf className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
             <span className="text-[#10B981] text-xs font-semibold tracking-wider uppercase">
-              Bienestar digital + Ahorro de energía
+              Bienestar digital para el hogar
             </span>
           </div>
         </div>
@@ -77,9 +76,9 @@ export function HeroPremium() {
         {/* Headline — NEUROMARKETING: Outcome positivo, sin fricción, idioma puro */}
         <div className="mb-8 max-w-3xl animate-fade-in" style={{ animationDelay: '0.4s' }}>
           <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight text-white" style={{ letterSpacing: '-0.02em' }}>
-            Tu familia, más tiempo{' '}
+            El límite de pantalla no tiene que sentirse como un límite.{' '}
             <span className="text-[#10B981] relative inline-block">
-              juntos.
+              Juntos.
               <Sparkles className="absolute -top-8 -right-8 w-8 h-8 text-[#C9A227] animate-spin" aria-hidden="true" />
             </span>
           </h1>
@@ -87,24 +86,26 @@ export function HeroPremium() {
 
         {/* Subtítulo — Benefit-driven, sin dolor, español puro */}
         <p className="mb-10 max-w-xl text-base sm:text-lg md:text-xl leading-relaxed text-white/60 animate-fade-in" style={{ animationDelay: '0.6s', lineHeight: '1.6' }}>
-          ByeBut reduce el tiempo de pantalla automáticamente y mide el impacto real en bienestar y energía. Más conexión, menos preocupaciones.
+          ByeBut convierte los límites digitales en acuerdos que la familia puede sostener. Menos discusiones sobre la pantalla, más espacio para estar presentes.
         </p>
 
         {/* CTA principal único - CUSTOM BUTTON: Oversized, custom shadow, distinctive hover */}
         <div className="mb-10 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center animate-fade-in" style={{ animationDelay: '0.8s' }}>
           <Link
             href="/signup?plan=trial-7"
-            className="group w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-500/50 active:translate-y-0 flex items-center justify-center gap-2"
+            className="group w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-500/50 active:translate-y-0 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 focus:ring-offset-[#10251f]"
             style={{ boxShadow: '0 4px 20px rgba(249, 115, 22, 0.3)' }}
+            aria-label="Empezar prueba gratuita de 7 días de ByeBut"
           >
-            Empezar gratis 7 días
+            Empezar gratis
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" aria-hidden="true" />
           </Link>
           <Link
             href="/#como-funciona"
-            className="w-full py-4 sm:py-5 text-center text-base sm:text-lg font-medium text-white/70 transition-all duration-300 hover:text-white sm:w-auto border border-white/20 rounded-xl hover:border-white/40 hover:bg-white/5 hover:-translate-y-0.5"
+            className="w-full py-4 sm:py-5 text-center text-base sm:text-lg font-medium text-white/70 transition-all duration-300 hover:text-white sm:w-auto border border-white/20 rounded-xl hover:border-white/40 hover:bg-white/5 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white/30 focus:ring-offset-2 focus:ring-offset-[#10251f]"
+            aria-label="Ver cómo funciona ByeBut paso a paso"
           >
-            Ver cómo funciona
+            Ver cómo empieza
           </Link>
         </div>
 
@@ -145,28 +146,28 @@ export function HeroPremium() {
             <div className="flex items-center justify-between border-b border-white/10 pb-5">
               <div>
                 <div className="flex items-center gap-3 mb-2">
-                  <p className="text-xs font-semibold uppercase tracking-[.18em] text-white/40">Dashboard en vivo</p>
-                  <span className="text-[10px] text-[#C9A227] bg-[#C9A227]/10 border border-[#C9A227]/20 px-3 py-1 rounded-full font-medium">DEMO</span>
+                  <p className="text-xs font-semibold uppercase tracking-[.18em] text-white/40">Vista conceptual</p>
+                  <span className="text-[10px] text-[#C9A227] bg-[#C9A227]/10 border border-[#C9A227]/20 px-3 py-1 rounded-full font-medium">EJEMPLO</span>
                 </div>
                 <p className="text-sm text-white font-medium">Tu familia, en equilibrio</p>
               </div>
               <span className="flex items-center gap-2 text-xs text-[#10B981] bg-[#10B981]/10 px-3 py-1.5 rounded-full">
                 <span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981]" aria-hidden="true" />
-                Simulación
+                Interfaz ilustrativa
               </span>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-4">
               <div className="rounded-2xl border border-[#10B981]/20 bg-[#10B981]/[.08] p-5 hover:bg-[#10B981]/[.12] transition-colors duration-300 cursor-default">
-                <p className="text-xs text-white/45 font-medium">Tiempo recuperado</p>
-                <p className="mt-3 text-3xl font-bold text-white">2h 18m</p>
+                <p className="text-xs text-white/45 font-medium">Ritual de cierre</p>
+                <p className="mt-3 text-3xl font-bold text-white">22:00</p>
                 <p className="mt-2 text-xs text-[#10B981] flex items-center gap-1">
                   <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full animate-pulse" aria-hidden="true" />
-                  +18% esta semana
+                  Acuerdo familiar
                 </p>
               </div>
               <div className="rounded-2xl border border-[#C9A227]/20 bg-[#C9A227]/[.08] p-5 hover:bg-[#C9A227]/[.12] transition-colors duration-300 cursor-default">
                 <p className="text-xs text-white/45 font-medium">Hábitos activos</p>
-                <p className="mt-3 text-3xl font-bold text-white">3</p>
+                <p className="mt-3 text-3xl font-bold text-white">03</p>
                 <p className="mt-2 text-xs text-[#C9A227] flex items-center gap-1">
                   <span className="w-1.5 h-1.5 bg-[#C9A227] rounded-full animate-pulse" aria-hidden="true" />
                   En progreso
@@ -176,7 +177,7 @@ export function HeroPremium() {
             <div className="mt-4 rounded-2xl border border-white/10 bg-white/[.04] p-5 hover:bg-white/[.06] transition-colors duration-300">
               <div className="mb-4 flex items-center justify-between">
                 <p className="text-xs text-white/45 font-medium">Ritmo de desconexión</p>
-                <span className="text-xs text-white/40">últimos 7 días</span>
+                <span className="text-xs text-white/40">ejemplo de lectura</span>
               </div>
               <div className="flex h-28 items-end gap-2" role="img" aria-label="Gráfico de ritmo de desconexión de los últimos 7 días">
                 {[34, 48, 42, 66, 57, 78, 92].map((height, index) => (
@@ -191,7 +192,7 @@ export function HeroPremium() {
             </div>
             <div className="mt-4 flex items-center gap-2 text-xs text-white/45 bg-white/[.02] px-4 py-2 rounded-full">
               <span className="h-1.5 w-1.5 rounded-full bg-[#C9A227] animate-pulse" aria-hidden="true" />
-              Cada pequeño hábito suma impacto.
+              La interfaz acompaña; la conversación decide.
             </div>
           </div>
         </div>

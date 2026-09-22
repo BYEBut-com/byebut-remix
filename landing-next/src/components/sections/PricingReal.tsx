@@ -1,22 +1,36 @@
 'use client';
 
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\PricingReal.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import Link from 'next/link';
 import { Check } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
 import { getColors, CTA_STYLES } from '@/lib/design-constants';
 
-// Pricing simple y transparente para cada segmento
+// Constants
+const FREE_PLAN_NAME = 'Gratis';
+const FREE_PLAN_PRICE = '$0';
+const FREE_PLAN_PERIOD = '';
+const FREE_PLAN_DESCRIPTION = 'Lo esencial para empezar ahora';
+const FREE_PLAN_CTA = 'Empezar gratis';
+const FREE_PLAN_ID = 'free';
+
+const BASIC_PLAN_NAME = 'Básico';
+const BASIC_PLAN_BADGE = 'Mejor valor';
+const BASIC_PLAN_CTA = 'Probar 7 días gratis';
+
 const pricing = {
   families: {
     title: 'Elegí cómo proteger a tu familia',
     subtitle: 'Control de dispositivos + huella de carbono + bienestar. Pricing value-based.',
     plans: [
       {
-        name: 'Gratis',
-        price: '$0',
-        period: '',
-        description: 'Lo esencial para empezar ahora',
+        name: FREE_PLAN_NAME,
+        price: FREE_PLAN_PRICE,
+        period: FREE_PLAN_PERIOD,
+        description: FREE_PLAN_DESCRIPTION,
         badge: null,
         miner: null,
         features: [
@@ -26,16 +40,16 @@ const pricing = {
           'Reportes semanales',
           'Filtrado básico de contenido',
         ],
-        cta: 'Empezar gratis',
+        cta: FREE_PLAN_CTA,
         highlighted: false,
-        planId: 'free',
+        planId: FREE_PLAN_ID,
       },
       {
-        name: 'Básico',
+        name: BASIC_PLAN_NAME,
         price: `$${FAMILY_PRICING.basic.monthlyUSD}`,
         period: '/mes',
         description: `$${FAMILY_PRICING.basic.annualUSD}/año · Ahorrás ${FAMILY_PRICING.basic.annualSavingsPct}% vs mensual`,
-        badge: 'Mejor valor',
+        badge: BASIC_PLAN_BADGE,
         miner: null,
         features: [
           '10 dispositivos',
@@ -47,7 +61,7 @@ const pricing = {
           'Huella de carbono tracking',
           'Prueba de 7 días sin cargo',
         ],
-        cta: 'Probar 7 días gratis',
+        cta: BASIC_PLAN_CTA,
         highlighted: true,
         planId: 'family-basic',
       },
@@ -235,7 +249,7 @@ export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof
           </p>
         </div>
 
-        <div className={`grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-3 transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
+        <div className={`grid grid-cols-1 gap-6 lg:grid-cols-3 transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
           {data.plans.map((plan, idx) => {
             const planAny = plan as typeof plan & { badge?: string | null; miner?: { name: string; hashrate: string; yieldDaily: string } | null };
             return (

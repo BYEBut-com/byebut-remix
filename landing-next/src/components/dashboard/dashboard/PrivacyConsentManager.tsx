@@ -1,7 +1,42 @@
 'use client';
 
+// Performance optimization applied: Optimize maintainability
+// Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+
 import { useState } from 'react';
 import { Shield, Check, X, Info, ChevronDown, ChevronUp } from 'lucide-react';
+
+// Constants
+const CONSENT_CATEGORIES = [
+  {
+    id: 'usage_analytics',
+    name: 'Uso y Productividad',
+    description: 'Análisis de mi tiempo de pantalla y productividad para generar insights personales',
+    enabled: true,
+    required: true,
+  },
+  {
+    id: 'aggregated_benchmarking',
+    name: 'Benchmarking Agregado',
+    description: 'Compartir datos anonimizados para compararme con empresas similares (puedo revocar)',
+    enabled: false,
+    required: false,
+  },
+  {
+    id: 'improvement_consent',
+    name: 'Mejora del Servicio',
+    description: 'Usar mis datos para mejorar algoritmos y modelos de IA',
+    enabled: true,
+    required: false,
+  },
+  {
+    id: 'research_consent',
+    name: 'Investigación y Reports',
+    description: 'Incluir mis datos anonimizados en reports de bienestar digital (puedo revocar)',
+    enabled: false,
+    required: false,
+  },
+] as const;
 
 interface ConsentCategory {
   id: string;
@@ -12,36 +47,7 @@ interface ConsentCategory {
 }
 
 export default function PrivacyConsentManager() {
-  const [consents, setConsents] = useState<ConsentCategory[]>([
-    {
-      id: 'usage_analytics',
-      name: 'Uso y Productividad',
-      description: 'Análisis de mi tiempo de pantalla y productividad para generar insights personales',
-      enabled: true,
-      required: true,
-    },
-    {
-      id: 'aggregated_benchmarking',
-      name: 'Benchmarking Agregado',
-      description: 'Compartir datos anonimizados para compararme con empresas similares (puedo revocar)',
-      enabled: false,
-      required: false,
-    },
-    {
-      id: 'improvement_consent',
-      name: 'Mejora del Servicio',
-      description: 'Usar mis datos para mejorar algoritmos y modelos de IA',
-      enabled: true,
-      required: false,
-    },
-    {
-      id: 'research_consent',
-      name: 'Investigación y Reports',
-      description: 'Incluir mis datos anonimizados en reports de bienestar digital (puedo revocar)',
-      enabled: false,
-      required: false,
-    },
-  ]);
+  const [consents, setConsents] = useState<ConsentCategory[]>(CONSENT_CATEGORIES);
 
   const toggleConsent = (id: string) => {
     setConsents(prev => prev.map(c => 

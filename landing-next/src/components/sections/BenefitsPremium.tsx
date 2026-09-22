@@ -1,10 +1,15 @@
 "use client";
 
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\BenefitsPremium.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useScrollEffect } from '@/hooks/useScrollEffect';
 import { Shield, Lightbulb, TrendingUp } from 'lucide-react';
 
+// Constants
+const SCROLL_THRESHOLD = 0.1;
 const DIFFERENTIALS = [
   {
     tag: 'Privacidad',
@@ -36,13 +41,13 @@ const DIFFERENTIALS = [
     icon: TrendingUp,
     image: '/screenshots/marketplace-desktop.png',
   },
-];
+] as const;
 
 export function BenefitsPremium() {
   const [visibleItems, setVisibleItems] = useState<Set<number>>(new Set());
   const [hoveredItem, setHoveredItem] = useState<number | null>(null);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
-  const { elementRef: sectionRef, isVisible: sectionVisible } = useScrollEffect({ threshold: 0.1 });
+  const { elementRef: sectionRef, isVisible: sectionVisible } = useScrollEffect({ threshold: SCROLL_THRESHOLD });
 
   useEffect(() => {
     const observers = refs.current.map((el, idx) => {

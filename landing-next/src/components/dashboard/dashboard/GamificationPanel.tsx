@@ -2,19 +2,22 @@
 
 /**
  * GamificationPanel — Logros y Gamificación de Bienestar Universal
- * 
+ *
  * Experiencia motivadora y positiva sin tecnicismos ni competencia agresiva:
  * - Progreso de energía y puntos de bienestar
  * - Racha de constancia
  * - Desafíos colaborativos adaptados al contexto
  * - Medallero visual con efecto de brillo
  * - Celebración de hitos
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { useState, useEffect } from 'react';
-import { 
-  Sparkles, Award, Coins, Flame, MessageSquare, Gift, CheckCircle, 
-  Clock, TrendingUp, Target, Zap, Trophy, ShieldCheck 
+import {
+  Sparkles, Award, Coins, Flame, MessageSquare, Gift, CheckCircle,
+  Clock, TrendingUp, Target, Zap, Trophy, ShieldCheck
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGamification } from '../../../hooks/hooks/useGamification';
@@ -22,6 +25,13 @@ import type { GamificationState } from '../../../lib/lib/gamification/types';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { VirtualList } from '../../ui/VirtualList';
 import { useContextTheme } from '@/contexts/context-theme';
+
+// Constants
+const DEFAULT_TAB = 'overview';
+const LEVEL_UP_ANIMATION_DURATION = 3000;
+const XP_HISTORY_DAYS = 30;
+const DEFAULT_XP = 0;
+const XP_PER_DAY = 50;
 
 interface GamificationPanelProps {
   deviceId?: string;
@@ -33,21 +43,21 @@ export default function GamificationPanel({ deviceId }: GamificationPanelProps) 
   const term = config.terminology;
   const { palette } = config.option;
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'challenges' | 'rewards' | 'messages' | 'achievements'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'challenges' | 'rewards' | 'messages' | 'achievements'>(DEFAULT_TAB);
   const [showLevelUpAnimation, setShowLevelUpAnimation] = useState(false);
-  const [xpHistory, setXpHistory] = useState<any[]>([]);
+  const [xpHistory, setXpHistory] = useState<unknown[]>([]);
 
   useEffect(() => {
     if (state.level > 1) {
       setShowLevelUpAnimation(true);
-      const timer = setTimeout(() => setShowLevelUpAnimation(false), 3000);
+      const timer = setTimeout(() => setShowLevelUpAnimation(false), LEVEL_UP_ANIMATION_DURATION);
       return () => clearTimeout(timer);
     }
     setXpHistory(generateXPHistory(state.totalXP));
   }, [state.level, state.totalXP]);
 
   const generateXPHistory = (currentXP: number) => {
-    const days = 30;
+    const days = XP_HISTORY_DAYS;
     return Array.from({ length: days }, (_, i) => ({
       date: new Date(Date.now() - (days - i - 1) * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
       xp: Math.max(0, currentXP - (days - i - 1) * Math.random() * 50),

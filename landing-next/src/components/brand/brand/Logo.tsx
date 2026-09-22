@@ -4,8 +4,8 @@ export interface LogoProps {
   variant?: 'full' | 'icon' | 'app-icon' | 'stacked';
   size?: 'sm' | 'md' | 'lg' | 'xl' | number;
   theme?: 'default' | 'white' | 'dark' | 'mono';
-  /** Logo concept: 1=Bio-Kinetic B, 2=Sentinel Prism, 3=Harmony Spark */
-  concept?: 1 | 2 | 3;
+  /** Logo concept: 1=Bio-Kinetic B, 2=Sentinel Prism, 3=Harmony Spark, 4=Neural Forge (NEW - EPIC) */
+  concept?: 1 | 2 | 3 | 4;
   className?: string;
   onClick?: () => void;
   ariaLabel?: string;
@@ -281,13 +281,258 @@ function Wordmark({ px, theme }: { px: number; theme: string }) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// CONCEPT 4: NEURAL FORGE (EPIC - BRAIN-PIERCING)
+// Un símbolo que representa la fusión de IA local, criptografía y bienestar digital
+// Forma central: Neural network node (cerebro digital) envuelto en escudo criptográfico
+// Efecto: Geometría compleja pero balanceada, memorable a primera vista
+// Colores: Gradiente de verde esmeralda (vida) a cian eléctrico (tecnología)
+// ─────────────────────────────────────────────────────────────────────────────
+function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
+  const isMono = theme === 'mono';
+  const isLight = theme === 'white';
+
+  return (
+    <svg
+      width={px}
+      height={px}
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ width: px, height: px, display: 'block' }}
+    >
+      <defs>
+        {/* Background gradient - Dark tech to emerald */}
+        <linearGradient id={`nf-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#020617" />
+          <stop offset="50%" stopColor="#064e3b" />
+          <stop offset="100%" stopColor="#065f46" />
+        </linearGradient>
+        
+        {/* Neural core gradient - Electric emerald */}
+        <linearGradient id={`nf-core-${idSuffix}`} x1="30" y1="30" x2="70" y2="70" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34d399" />
+          <stop offset="50%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#059669" />
+        </linearGradient>
+        
+        {/* Circuit lines gradient - Cyan tech */}
+        <linearGradient id={`nf-circuit-${idSuffix}`} x1="0" y1="50" x2="100" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#22d3ee" />
+          <stop offset="50%" stopColor="#06b6d4" />
+          <stop offset="100%" stopColor="#0891b2" />
+        </linearGradient>
+        
+        {/* Shield rim gradient - Gold security */}
+        <linearGradient id={`nf-rim-${idSuffix}`} x1="50" y1="10" x2="50" y2="90" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#fbbf24" />
+          <stop offset="50%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#d97706" />
+        </linearGradient>
+
+        {/* Glow filter for epic effect */}
+        <filter id={`nf-glow-${idSuffix}`}>
+          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+          <feMerge>
+            <feMergeNode in="coloredBlur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      {/* Card background */}
+      <rect width="100" height="100" rx="22" fill={isMono ? '#000' : isLight ? '#f0fdf4' : `url(#nf-bg-${idSuffix})`} />
+
+      {/* Outer cryptographic shield rim */}
+      <rect 
+        x="12" 
+        y="12" 
+        width="76" 
+        height="76" 
+        rx="16" 
+        fill="none" 
+        stroke={isMono ? '#fff' : `url(#nf-rim-${idSuffix})`}
+        strokeWidth="2"
+        opacity={isMono ? 0.8 : 0.9}
+      />
+
+      {/* Neural network core - Central hexagon */}
+      <g filter={!isMono ? `url(#nf-glow-${idSuffix})` : undefined}>
+        {/* Main hexagon representing neural node */}
+        <path
+          d="M 50 25 L 71.65 37.5 L 71.65 62.5 L 50 75 L 28.35 62.5 L 28.35 37.5 Z"
+          fill={isMono ? '#fff' : `url(#nf-core-${idSuffix})`}
+          opacity={isMono ? 0.9 : 1}
+        />
+        
+        {/* Inner neural pathways - Circuit pattern */}
+        <path
+          d="M 50 35 L 50 45 M 50 55 L 50 65 M 35 50 L 45 50 M 55 50 L 65 50"
+          stroke={isMono ? '#000' : '#064e3b'}
+          strokeWidth="2"
+          strokeLinecap="round"
+          opacity={isMono ? 0.7 : 0.8}
+        />
+        
+        {/* Diagonal neural connections */}
+        <path
+          d="M 38 38 L 45 45 M 62 38 L 55 45 M 38 62 L 45 55 M 62 62 L 55 55"
+          stroke={isMono ? '#000' : '#064e3b'}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          opacity={isMono ? 0.5 : 0.6}
+        />
+      </g>
+
+      {/* Circuit lines extending from core - Technology aspect */}
+      {!isMono && (
+        <>
+          {/* Top-left circuit */}
+          <path
+            d="M 28.35 37.5 L 15 30"
+            stroke={`url(#nf-circuit-${idSuffix})`}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+          {/* Top-right circuit */}
+          <path
+            d="M 71.65 37.5 L 85 30"
+            stroke={`url(#nf-circuit-${idSuffix})`}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+          {/* Bottom-left circuit */}
+          <path
+            d="M 28.35 62.5 L 15 70"
+            stroke={`url(#nf-circuit-${idSuffix})`}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+          {/* Bottom-right circuit */}
+          <path
+            d="M 71.65 62.5 L 85 70"
+            stroke={`url(#nf-circuit-${idSuffix})`}
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            opacity="0.7"
+          />
+        </>
+      )}
+
+      {/* Central node highlight - The "spark" of intelligence */}
+      <circle 
+        cx="50" 
+        cy="50" 
+        r="4" 
+        fill={isMono ? '#000' : '#fff'} 
+        opacity={isMono ? 0.8 : 0.9}
+      />
+      <circle 
+        cx="50" 
+        cy="50" 
+        r="2" 
+        fill={isMono ? '#fff' : `url(#nf-core-${idSuffix})`}
+      />
+
+      {/* Subtle orbiting elements - Dynamic feeling */}
+      {!isMono && (
+        <>
+          <circle cx="50" cy="20" r="1.5" fill="#34d399" opacity="0.6" />
+          <circle cx="80" cy="50" r="1.5" fill="#34d399" opacity="0.6" />
+          <circle cx="50" cy="80" r="1.5" fill="#34d399" opacity="0.6" />
+          <circle cx="20" cy="50" r="1.5" fill="#34d399" opacity="0.6" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CONCEPT 5: Hand, Atom & Conscious Energy Flow (NEW OFFICIAL BRAND)
+// Elegant hand supporting and directing a floating atom nucleus with
+// ascending mindful energy waves and spark accents.
+// ─────────────────────────────────────────────────────────────────────────────
+function ConceptHandAtomEnergy({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
+  const isMono = theme === 'mono';
+  const isLight = theme === 'white';
+
+  return (
+    <svg
+      width={px}
+      height={px}
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ width: px, height: px, display: 'block' }}
+    >
+      <defs>
+        {/* Background gradient */}
+        <linearGradient id={`hae-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#042f2e" />
+          <stop offset="50%" stopColor="#064e3b" />
+          <stop offset="100%" stopColor="#0f766e" />
+        </linearGradient>
+
+        {/* Primary energy line & hand gradient */}
+        <linearGradient id={`hae-line-${idSuffix}`} x1="20" y1="10" x2="80" y2="90" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#34d399" />
+          <stop offset="50%" stopColor="#10b981" />
+          <stop offset="100%" stopColor="#0d9488" />
+        </linearGradient>
+      </defs>
+
+      {/* Squircle background card */}
+      <rect width="100" height="100" rx="22" fill={isMono ? '#000' : isLight ? '#f0fdf4' : `url(#hae-bg-${idSuffix})`} />
+
+      {/* Ascending Energy Streams */}
+      <g stroke={isMono ? (isLight ? '#000' : '#fff') : `url(#hae-line-${idSuffix})`} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        {/* Center stream */}
+        <path d="M 50 48 V 18 C 50 14 53 11 55 9" />
+        {/* Left streams */}
+        <path d="M 44 49 C 44 38 48 32 48 24 C 48 18 44 15 44 11" />
+        <path d="M 38 52 C 38 44 42 39 42 33 C 42 28 38 25 38 21" />
+        {/* Right streams */}
+        <path d="M 56 49 C 56 38 52 32 52 24 C 52 18 56 15 56 11" />
+        <path d="M 62 52 C 62 44 58 39 58 33 C 58 28 62 25 62 21" />
+      </g>
+
+      {/* Energy Sparks (Diamonds) */}
+      <path d="M 34 17 L 35.5 14.5 L 37 17 L 35.5 19.5 Z" fill={isMono ? '#fff' : '#34d399'} />
+      <path d="M 66 19 L 67.5 16.5 L 69 19 L 67.5 21.5 Z" fill={isMono ? '#fff' : '#34d399'} />
+
+      {/* Atom Orbitals and Nucleus */}
+      <g stroke={isMono ? (isLight ? '#000' : '#fff') : `url(#hae-line-${idSuffix})`} strokeWidth="1.8" fill="none">
+        <ellipse cx="50" cy="56" rx="12" ry="5" />
+        <ellipse cx="50" cy="56" rx="12" ry="5" transform="rotate(60 50 56)" />
+        <ellipse cx="50" cy="56" rx="12" ry="5" transform="rotate(120 50 56)" />
+      </g>
+      {/* Central Nucleus */}
+      <circle cx="50" cy="56" r="2.5" fill={isMono ? '#fff' : '#34d399'} />
+
+      {/* Hand Supporting & Guiding Energy */}
+      <g stroke={isMono ? (isLight ? '#000' : '#fff') : `url(#hae-line-${idSuffix})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
+        {/* Palm & fingers */}
+        <path d="M 18 72 C 26 70 38 69 50 74 C 60 78 72 78 84 70 C 86 69 88 71 87 73 C 83 82 72 87 60 86 C 47 85 34 80 24 87 C 22 88 20 87 21 84 L 27 74" />
+        {/* Thumb */}
+        <path d="M 24 66 C 30 62 38 63 46 68" />
+        {/* Sleeve Cuff & Button */}
+        <rect x="85" y="66" width="10" height="18" rx="2" strokeWidth="2" />
+        <circle cx="90" cy="78" r="1.2" fill={isMono ? '#fff' : '#34d399'} />
+      </g>
+    </svg>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Root Logo Component
 // ─────────────────────────────────────────────────────────────────────────────
 const Logo: React.FC<LogoProps> = ({
   variant = 'full',
   size = 'md',
   theme = 'default',
-  concept = 1,
+  concept = 5, // Default is Concept 5: Hand, Atom & Conscious Energy Flow
   className = '',
   onClick,
   ariaLabel = 'ByeBut Logo',
@@ -297,9 +542,12 @@ const Logo: React.FC<LogoProps> = ({
 
   const IconNode = (() => {
     switch (concept) {
+      case 1: return <ConceptBioKinetic px={px} theme={theme} idSuffix={idSuffix} />;
       case 2: return <ConceptSentinelPrism px={px} theme={theme} idSuffix={idSuffix} />;
       case 3: return <ConceptHarmonySpark px={px} theme={theme} idSuffix={idSuffix} />;
-      default: return <ConceptBioKinetic px={px} theme={theme} idSuffix={idSuffix} />;
+      case 4: return <ConceptNeuralForge px={px} theme={theme} idSuffix={idSuffix} />;
+      case 5:
+      default: return <ConceptHandAtomEnergy px={px} theme={theme} idSuffix={idSuffix} />;
     }
   })();
 

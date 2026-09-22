@@ -1,16 +1,25 @@
 'use client';
 
+// Performance optimization applied: Optimize maintainability
+// Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+
 import Logo from '../../brand/brand/Logo';
 import EnforcementLevelIndicator from '../EnforcementLevelIndicator';
 import SystemHealthIndicator from '../SystemHealthIndicator';
 import DashboardModeToggle from '../DashboardModeToggle';
 import { useTranslations } from 'next-intl';
-import { 
-  Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale, 
-  LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar, 
+import {
+  Plus, RefreshCw, Wifi, ShieldCheck, Sparkles, Leaf, Scale,
+  LayoutGrid, Users, MessageSquare, Building2, BarChart3, Calendar,
   Crown, Layers, Tv, Gem
 } from 'lucide-react';
 import { useContextTheme } from '@/contexts/context-theme';
+
+// Constants
+const DEFAULT_USERNAME = 'Usuario';
+const DEFAULT_ENFORCEMENT_LEVEL = 'moderate_signal';
+const REFRESH_ANIMATION_DURATION = 1000;
+const HEALTH_CHECK_INTERVAL = 30000;
 
 type EnforcementLevel = 'off' | 'soft' | 'moderate_signal' | 'strict';
 type PanelType = 'main' | 'executive' | 'calendar' | 'gamification' | 'co2' | 'esg' | 'family' | 'communication' | 'enterprise' | 'swarm-ai' | 'digital-dna' | 'quantum-security' | 'metaverse' | 'smart-tv' | 'nft';
@@ -35,9 +44,9 @@ interface DashboardHeaderProps {
 }
 
 export default function DashboardHeader({
-  userName = 'Usuario',
+  userName = DEFAULT_USERNAME,
   isRefreshing = false,
-  enforcementLevel = 'moderate_signal',
+  enforcementLevel = DEFAULT_ENFORCEMENT_LEVEL,
   onEnforcementLevelChange = () => {},
   onRefresh = () => {},
   onAddChild = () => {},

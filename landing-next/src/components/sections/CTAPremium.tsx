@@ -1,7 +1,11 @@
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\CTAPremium.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import Link from 'next/link';
 import { ArrowRight, Leaf, Sparkles, Shield, Zap } from 'lucide-react';
 
-const SEGMENTS = [
+// Constants
+const CTA_SEGMENTS = [
   {
     href: '/signup?plan=trial-7',
     label: 'Empezar gratis',
@@ -23,12 +27,15 @@ const SEGMENTS = [
     primary: false,
     icon: Zap,
   },
-];
+] as const;
+
+const GLOW_SIZES = [800, 400, 300] as const;
+const GLOW_COLORS = ['#1A5F1A', '#10B981', '#C9A227'] as const;
+const ANIMATION_DELAYS = ['0s', '1s', '2s'] as const;
 
 export function CTAPremium() {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-[#0D1117] via-[#111820] to-[#18231F] py-20 sm:py-24">
-      {/* Enhanced glows */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#1A5F1A]/15 rounded-full blur-[200px] animate-pulse" />
         <div className="absolute top-0 right-[10%] w-[400px] h-[400px] bg-[#10B981]/10 rounded-full blur-[150px] animate-pulse" style={{ animationDelay: '1s' }} />
@@ -37,13 +44,11 @@ export function CTAPremium() {
 
       <div className="relative max-w-4xl mx-auto px-5 sm:px-8 text-center">
 
-        {/* Eyebrow */}
         <div className="inline-flex items-center gap-2 bg-[#1A5F1A]/20 border border-[#238636]/40 rounded-full px-5 py-2 mb-10 animate-fade-in backdrop-blur-sm">
           <Leaf className="w-4 h-4 text-[#10B981] animate-pulse" />
           <span className="text-[#10B981] text-xs font-semibold tracking-wide">Empezá hoy</span>
         </div>
 
-        {/* Headline */}
         <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight animate-fade-in" style={{ animationDelay: '0.2s' }}>
           Recuperá atención.<br />
           <span className="text-[#10B981] relative inline-block">

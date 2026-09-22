@@ -17,6 +17,12 @@ export function ServiceWorkerRegistration() {
       return;
     }
 
+    // NO registrar service worker en desarrollo para evitar conflictos con HMR
+    if (process.env.NODE_ENV === 'development') {
+      console.log('[SW] Service Worker disabled in development mode');
+      return;
+    }
+
     if (!('serviceWorker' in navigator)) {
       console.log('[SW] Service Worker not supported');
       return;

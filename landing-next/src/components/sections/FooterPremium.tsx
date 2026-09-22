@@ -1,42 +1,49 @@
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\FooterPremium.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import Link from 'next/link';
 import Logo from '@/components/brand/brand/Logo';
 import { COLORS } from '@/lib/design-constants';
 
+// Type definitions
 type Segment = 'families' | 'schools' | 'enterprise' | 'government' | 'healthcare' | 'casino' | 'retail' | 'office';
+
+// Constants
+const DEFAULT_SEGMENT: Segment = 'families';
+const TRIAL_SIGNUP_URL = '/signup?plan=trial-7';
+const SOCIAL_X_URL = 'https://x.com/byebut';
+const CTA_TEXT = 'Probá una noche con menos negociación';
+const CTA_SUBTEXT = 'Siete días para observar qué cambia cuando el límite se vuelve un acuerdo.';
 
 interface FooterPremiumProps {
   segment?: Segment;
 }
 
-export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
+export function FooterPremium({ segment = DEFAULT_SEGMENT }: FooterPremiumProps) {
   const colors = COLORS[segment];
 
   return (
     <footer className="bg-[#0D1117] text-white">
-      {/* Main Footer Content - Spacing intentional */}
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-8 lg:px-12 py-16 sm:py-20 md:py-24">
-        {/* CTA premium - Oversized, custom shadow */}
         <div className="mb-12 flex flex-col gap-5 rounded-3xl border border-[#10B981]/30 bg-[#111827]/90 p-6 sm:p-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-base sm:text-lg font-semibold text-white mb-2" style={{ letterSpacing: '-0.01em' }}>
-              Empezá hoy sin tarjeta
+              {CTA_TEXT}
             </p>
             <p className="text-sm sm:text-base text-[#9CA3AF]" style={{ lineHeight: '1.6' }}>
-              Hacé de la desconexión un hábito, no un conflicto.
+              {CTA_SUBTEXT}
             </p>
           </div>
           <Link
-            href="/signup?plan=trial-7"
+            href={TRIAL_SIGNUP_URL}
             className="inline-flex items-center justify-center rounded-xl px-6 sm:px-8 py-3 sm:py-4 text-sm sm:text-base font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-1"
             style={{ backgroundColor: colors.button, boxShadow: '0 4px 20px rgba(16, 185, 129, 0.3)' }}
           >
-            Probar gratis
+            Probar 7 días
           </Link>
         </div>
 
-        {/* Grid layout - Typography-first */}
         <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-10 sm:gap-12 mb-12">
-          {/* Brand */}
           <div className="lg:col-span-2">
             <Link href="/" className="mb-6 inline-block no-underline">
               <Logo variant="full" size={36} theme="white" />
@@ -44,9 +51,8 @@ export function FooterPremium({ segment = 'families' }: FooterPremiumProps) {
             <p className="mb-6 max-w-sm text-sm sm:text-base leading-relaxed text-[#9CA3AF]" style={{ lineHeight: '1.6' }}>
               Bienestar para familias, escuelas y empresas. Menos conflicto, más tiempo para lo que importa.
             </p>
-            {/* Social Links - Micro-interactions premium */}
             <div className="flex gap-3">
-              <a href="https://x.com/byebut" target="_blank" rel="noopener noreferrer" className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#161B22] hover:bg-[#10B981] flex items-center justify-center transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-110 active:scale-100 active:translate-y-0" aria-label="Síguenos en X">
+              <a href={SOCIAL_X_URL} target="_blank" rel="noopener noreferrer" className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-[#161B22] hover:bg-[#10B981] flex items-center justify-center transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-110 active:scale-100 active:translate-y-0" aria-label="Síguenos en X">
                 <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                 </svg>

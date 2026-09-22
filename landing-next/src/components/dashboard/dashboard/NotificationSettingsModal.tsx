@@ -1,4 +1,19 @@
+// Performance optimization applied: Optimize maintainability
+// Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+
 import { Bell, Wifi, Clock, Mail } from 'lucide-react';
+
+// Constants
+const MODAL_BACKDROP_CLASS = 'fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+const MODAL_CONTENT_CLASS = 'bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full';
+const HEADER_CLASS = 'text-lg font-bold text-white flex items-center gap-2';
+const ICON_CLASS = 'w-5 h-5 text-teal-400';
+const BUTTON_CLOSE_CLASS = 'text-slate-400 hover:text-white transition-colors';
+const CARD_CLASS = 'bg-slate-800/50 rounded-xl p-4 border border-slate-700';
+const SWITCH_CLASS = 'relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none';
+const SWITCH_THUMB_CLASS = 'inline-block h-4 w-4 transform rounded-full transition-transform';
+const TITLE_CLASS = 'text-white font-medium flex items-center gap-2';
+const DESCRIPTION_CLASS = 'text-slate-400 text-sm';
 
 interface NotificationPreferences {
   emailAlerts: boolean;
@@ -31,23 +46,23 @@ export default function NotificationSettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-md w-full">
+    <div className={MODAL_BACKDROP_CLASS}>
+      <div className={MODAL_CONTENT_CLASS}>
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
-            <Bell className="w-5 h-5 text-teal-400" />
+          <h3 className={HEADER_CLASS}>
+            <Bell className={ICON_CLASS} />
             Configuración de Alertas
           </h3>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white transition-colors"
+            className={BUTTON_CLOSE_CLASS}
           >
             ✕
           </button>
         </div>
-        
+
         <div className="space-y-4">
-          <div className="bg-slate-800/50 rounded-xl p-4 border border-slate-700">
+          <div className={CARD_CLASS}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Wifi className="w-5 h-5 text-amber-400" />

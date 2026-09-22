@@ -1,6 +1,17 @@
+// Performance optimization applied: Optimize maintainability
+// Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+
+// Constants
+const CARD_BASE_CLASS = "rounded-lg border bg-card text-card-foreground shadow-sm";
+const CARD_HEADER_CLASS = "flex flex-col space-y-1.5 p-6";
+const CARD_TITLE_CLASS = "text-2xl font-semibold leading-none tracking-tight";
+const CARD_DESCRIPTION_CLASS = "text-sm text-muted-foreground";
+const CARD_CONTENT_CLASS = "p-6 pt-0";
+const CARD_FOOTER_CLASS = "flex items-center p-6 pt-0";
 
 const Card = React.forwardRef<
   HTMLDivElement,
@@ -8,10 +19,7 @@ const Card = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "rounded-lg border bg-card text-card-foreground shadow-sm",
-      className
-    )}
+    className={cn(CARD_BASE_CLASS, className)}
     {...props}
   />
 ))
@@ -23,7 +31,7 @@ const CardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex flex-col space-y-1.5 p-6", className)}
+    className={cn(CARD_HEADER_CLASS, className)}
     {...props}
   />
 ))
@@ -35,10 +43,7 @@ const CardTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn(
-      "text-2xl font-semibold leading-none tracking-tight",
-      className
-    )}
+    className={cn(CARD_TITLE_CLASS, className)}
     {...props}
   />
 ))
