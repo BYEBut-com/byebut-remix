@@ -1,13 +1,16 @@
 /**
  * ByeBut Backend - Node.js/Express Server
- * 
+ *
  * Responsibilities:
  * - Authentication (JWT)
  * - User/device management
  * - Proxy to Rust sidecar for heavy computations
  * - Database operations (PostgreSQL)
  * - Mercado Pago payments & billing
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Port: 3002 (frontend on 3000, Rust on 8080, Go on 8081)
  */
 
@@ -30,7 +33,6 @@ import { startEmailCron } from './cron/emailCron.js';
 import { graphqlHandler } from './graphql/handler.js';
 import { openApiSpec } from './openapi.js';
 import { healthCheck } from './routes/health.js';
-// @ts-ignore — swagger-ui-express has no default export type in ESM
 import swaggerUi from 'swagger-ui-express';
 import { generalRateLimiter, closeRedisConnection } from './middleware/rateLimiter.js';
 import { initializeWebSocketServer } from './services/websocketServer.js';
@@ -39,6 +41,16 @@ import { errorTracker } from './middleware/errorTracker.js';
 import { metricsCollector } from './middleware/metrics.js';
 import { checkR2Health, r2Config } from './services/storageR2.js';
 import { loadRoutes } from './routes/loader.js';
+
+// Constants
+const DEFAULT_PORT = 3002;
+const FRONTEND_PORT = 3000;
+const RUST_SIDECAR_PORT = 8080;
+const GO_BACKEND_PORT = 8081;
+const SWAGGER_PATH = '/api-docs';
+const HEALTH_CHECK_PATH = '/health';
+const SWAGGER_TITLE = 'ByeBut API';
+const SWAGGER_DESCRIPTION = 'ByeBut Backend API Documentation';
 
 dotenv.config();
 

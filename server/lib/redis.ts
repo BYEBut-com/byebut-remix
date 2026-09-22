@@ -1,11 +1,14 @@
 /**
  * Redis Cache Infrastructure
- * 
+ *
  * Provides connection pooling, caching utilities, and error handling for Redis.
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Key naming convention: byebut:{feature}:{resource_id}
  * Example: byebut:dashboard:{accountId}
- * 
+ *
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §13 Performance Strategy
  * Task: 1.7 Set up Redis cache infrastructure
  */
@@ -13,31 +16,30 @@
 import Redis from 'ioredis';
 import { logger } from '../services/logger';
 
-// ============================================
-// TYPES
-// ============================================
+// Constants
+const REDIS_URL_ENV = 'REDIS_URL';
+const DEFAULT_REDIS_HOST = 'localhost';
+const DEFAULT_REDIS_PORT = 6379;
+const DEFAULT_TTL = 3600;
+const KEY_PREFIX = 'byebut';
 
 export interface CacheOptions {
-  ttl?: number; // Time to live in seconds
-  prefix?: string; // Key prefix (auto-prepended)
+  ttl?: number;
+  prefix?: string;
 }
 
-export interface CacheValue<T = any> {
+export interface CacheValue<T = unknown> {
   value: T;
   timestamp: number;
   ttl?: number;
 }
-
-// ============================================
-// REDIS CLIENT SINGLETON
-// ============================================
 
 let redisClient: Redis | null = null;
 let redisConnected = false;
 
 /**
  * Get or create Redis connection
- * 
+ *
  * - Attempts to connect to REDIS_URL if provided
  * - Falls back to localhost:6379 for development
  * - If Redis unavailable, operations return falsy values (graceful degradation)

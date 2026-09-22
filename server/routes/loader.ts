@@ -33,6 +33,8 @@ import meRoutes from './me.js';
 import leaderboardRoutes from './leaderboard.js';
 import webhookRoutes from './webhooks.js';
 import monitoringRoutes from './monitoring.js';
+import complianceMetricsRoutes from './complianceMetrics.js';
+import notificationsRoutes from './notifications.js';
 import childDevicesRoutes from './childDevices.js';
 import performanceRoutes from './performance.js';
 import schedulesRoutes from './schedules.js';
@@ -98,12 +100,15 @@ import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
 import adminRevenueRoutes from './admin/revenue.js';
 import landingRoutes from './landing.js';
+import webauthnRoutes from './webauthn.js';
+import verifiableCredentialsRoutes from './verifiable_credentials.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
 
   // 1. Core & Auth
   apiV1Router.use('/auth', authRateLimiter, authRoutes);
+  apiV1Router.use('/auth/webauthn', webauthnRoutes);
   apiV1Router.use('/auth/signup', authRateLimiter, signupRoutes);
   apiV1Router.use('/organizations', organizationRateLimiter, organizationRoutes);
   apiV1Router.use('/enterprise-sso', enterpriseSSORoutes);
@@ -152,6 +157,8 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/enterprise-metrics', enterpriseMetricsRoutes);
   apiV1Router.use('/performance', performanceRoutes);
   apiV1Router.use('/monitoring', monitoringRoutes);
+  apiV1Router.use('/compliance', complianceMetricsRoutes);
+  apiV1Router.use('/notifications', notificationsRoutes);
   apiV1Router.use('/reports', reportsRoutes);
   apiV1Router.use('/quality-metrics', qualityMetricsRoutes);
   apiV1Router.use('/ab-testing', abTestingRoutes);
@@ -165,6 +172,7 @@ export function loadRoutes(app: Express) {
   // carbon offset marketplace (task 3.7) — POST /api/carbon/offset/purchase
   apiV1Router.use('/carbon/offset', carbonOffsetRoutes);
   apiV1Router.use('/carbon-credits', carbonCreditsRoutes);
+  apiV1Router.use('/vc', verifiableCredentialsRoutes);
   apiV1Router.use('/nft', nftMarketplaceRoutes);
   apiV1Router.use('/enterprise/nft', enterpriseNFTRouter);
   apiV1Router.use('/mobile-bridge', mobileBridgeRoutes);

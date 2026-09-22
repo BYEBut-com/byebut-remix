@@ -7,6 +7,9 @@
  * - Provide graceful degradation instead of hard blocks
  * - Track usage patterns for upsell targeting
  *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Requirements: FASE 3 - Soft limits with upsell triggers
  */
 
@@ -14,13 +17,19 @@ import { Request, Response, NextFunction } from 'express';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { detectUpsellOpportunities } from '../services/upsellService.js';
 
+// Constants
+const SOFT_LIMIT_FREE = 0.8;
+const SOFT_LIMIT_FAMILY = 0.9;
+const SOFT_LIMIT_ENTERPRISE = 0.95;
+const UNLIMITED = Number.MAX_SAFE_INTEGER;
+
 interface UsageLimitConfig {
   planType: string;
   maxDevices: number;
   maxFamilyMembers: number;
   maxScreenTimeHours: number;
   maxPremiumFeatures: number;
-  softLimitThreshold: number; // Percentage before triggering upsell (e.g., 0.8 = 80%)
+  softLimitThreshold: number;
 }
 
 const PLAN_LIMITS: Record<string, UsageLimitConfig> = {
@@ -30,7 +39,7 @@ const PLAN_LIMITS: Record<string, UsageLimitConfig> = {
     maxFamilyMembers: 3,
     maxScreenTimeHours: 4,
     maxPremiumFeatures: 0,
-    softLimitThreshold: 0.8,
+    softLimitThreshold: SOFT_LIMIT_FREE,
   },
   family: {
     planType: 'family',
@@ -38,15 +47,15 @@ const PLAN_LIMITS: Record<string, UsageLimitConfig> = {
     maxFamilyMembers: 6,
     maxScreenTimeHours: 8,
     maxPremiumFeatures: 5,
-    softLimitThreshold: 0.9,
+    softLimitThreshold: SOFT_LIMIT_FAMILY,
   },
   enterprise: {
     planType: 'enterprise',
     maxDevices: 50,
     maxFamilyMembers: 100,
     maxScreenTimeHours: 24,
-    maxPremiumFeatures: Infinity,
-    softLimitThreshold: 0.95,
+    maxPremiumFeatures: UNLIMITED,
+    softLimitThreshold: SOFT_LIMIT_ENTERPRISE,
   },
   government: {
     planType: 'government',

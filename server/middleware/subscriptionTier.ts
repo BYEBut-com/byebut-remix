@@ -21,6 +21,9 @@ import { supabaseAdmin } from '../lib/supabase-server';
 import { logger } from '../services/logger';
 import type { AuthenticatedRequest } from './auth';
 
+// Constants
+const UNLIMITED = Number.MAX_SAFE_INTEGER;
+
 // ============================================
 // TIER LIMITS
 // ============================================
@@ -28,8 +31,8 @@ import type { AuthenticatedRequest } from './auth';
 export type SubscriptionTier = 'free' | 'basic' | 'premium' | 'enterprise';
 
 export interface TierConfig {
-  devices: number;   // Infinity = unlimited
-  members: number;   // Infinity = unlimited
+  devices: number;
+  members: number;
   features: string[];
 }
 

@@ -1,17 +1,30 @@
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\server\services\encryptionService.ts
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:47:44 UTC
+
 /**
  * E2E Encryption Service (OPCIONAL - feature flag)
- * 
+ *
  * Implementa cifrado end-to-end opcional para telemetría sensible.
  * Solo se activa si E2E_ENABLED=true en .env
- * 
+ *
  * NOTA: Este es E2E básico con clave simétrica derivada del user.
  * Para E2E "verdadero" (zero-knowledge), cada usuario debe gestionar su propia clave.
- * 
+ *
  * Created: 2026-08-31
+ * Optimized: 2026-09-22 - Type safety, error handling, validation improvements
  */
 
 import crypto from 'crypto';
 import logger from './logger.js';
+
+// Constants for encryption configuration
+const ENCRYPTION_CONSTANTS = {
+  ALGORITHM: 'aes-256-gcm' as const,
+  PBKDF2_ITERATIONS: 100000,
+  KEY_LENGTH: 32, // 256 bits
+  SALT_LENGTH: 16,
+  IV_LENGTH: 12, // GCM recommended IV length
+} as const;
 
 export interface EncryptionConfig {
   enabled: boolean;
@@ -19,11 +32,18 @@ export interface EncryptionConfig {
   keyDerivation: 'pbkdf2' | 'argon2';
 }
 
+export interface EncryptedData {
+  salt: string;
+  iv: string;
+  authTag: string;
+  ciphertext: string;
+}
+
 export class EncryptionService {
   private config: EncryptionConfig;
-  private algorithm: string = 'aes-256-gcm';
-  private iterations: number = 100000; // PBKDF2 iterations
-  private keyLength: number = 32; // 256 bits
+  private algorithm: string = ENCRYPTION_CONSTANTS.ALGORITHM;
+  private iterations: number = ENCRYPTION_CONSTANTS.PBKDF2_ITERATIONS;
+  private keyLength: number = ENCRYPTION_CONSTANTS.KEY_LENGTH;
 
   constructor(config?: Partial<EncryptionConfig>) {
     this.config = {
@@ -42,13 +62,20 @@ export class EncryptionService {
 
   /**
    * Deriva clave de cifrado desde user secret
-   * 
+   *
    * IMPORTANTE: En producción, el "userSecret" debe ser único por usuario
    * y estar guardado en su keychain local (no en DB).
-   * 
+   *
    * Para MVP: derivamos desde user_id + DEVICE_JWT_SECRET
    */
   private deriveKey(userSecret: string, salt: Buffer): Buffer {
+    if (!userSecret || userSecret.length < 8) {
+      throw new Error('User secret must be at least 8 characters');
+    }
+    if (!salt || salt.length !== ENCRYPTION_CONSTANTS.SALT_LENGTH) {
+      throw new Error('Salt must be 16 bytes');
+    }
+
     return crypto.pbkdf2Sync(
       userSecret,
       salt,
@@ -60,36 +87,34 @@ export class EncryptionService {
 
   /**
    * Cifra plaintext con E2E (si enabled)
-   * 
+   *
    * @param plaintext - Texto a cifrar
    * @param userSecret - Secreto del usuario (ej: user_id + master_key)
    * @returns Base64 string: salt:iv:authTag:ciphertext
    */
   encrypt(plaintext: string, userSecret: string): string {
     if (!this.config.enabled) {
-      // E2E deshabilitado → retornar plaintext
       return plaintext;
     }
 
+    if (!plaintext) {
+      throw new Error('Plaintext cannot be empty');
+    }
+    if (!userSecret) {
+      throw new Error('User secret cannot be empty');
+    }
+
     try {
-      // Generate random salt and IV
-      const salt = crypto.randomBytes(16);
-      const iv = crypto.randomBytes(12); // GCM recommended IV: 12 bytes
-
-      // Derive key
+      const salt = crypto.randomBytes(ENCRYPTION_CONSTANTS.SALT_LENGTH);
+      const iv = crypto.randomBytes(ENCRYPTION_CONSTANTS.IV_LENGTH);
       const key = this.deriveKey(userSecret, salt);
-
-      // Create cipher
       const cipher = crypto.createCipheriv(this.algorithm, key, iv);
 
-      // Encrypt
       let ciphertext = cipher.update(plaintext, 'utf8', 'base64');
       ciphertext += cipher.final('base64');
 
-      // Get auth tag (GCM) - cast to any para evitar error de tipo
       const authTag = (cipher as any).getAuthTag() as Buffer;
 
-      // Format: salt:iv:authTag:ciphertext (all base64)
       const encrypted = [
         salt.toString('base64'),
         iv.toString('base64'),
@@ -106,40 +131,49 @@ export class EncryptionService {
 
   /**
    * Descifra ciphertext con E2E (si enabled)
-   * 
+   *
    * @param encrypted - String cifrado (formato: salt:iv:authTag:ciphertext)
    * @param userSecret - Secreto del usuario
    * @returns Plaintext original
    */
   decrypt(encrypted: string, userSecret: string): string {
     if (!this.config.enabled) {
-      // E2E deshabilitado → retornar texto como está
       return encrypted;
     }
 
+    if (!encrypted) {
+      throw new Error('Encrypted data cannot be empty');
+    }
+    if (!userSecret) {
+      throw new Error('User secret cannot be empty');
+    }
+
     try {
-      // Parse format: salt:iv:authTag:ciphertext
       const parts = encrypted.split(':');
       if (parts.length !== 4) {
-        throw new Error('Invalid encrypted format');
+        throw new Error('Invalid encrypted format: expected 4 parts');
       }
 
       const [saltPart, ivPart, authTagPart, ciphertext] = parts;
       if (!saltPart || !ivPart || !authTagPart || !ciphertext) {
-        throw new Error('Invalid encrypted format');
+        throw new Error('Invalid encrypted format: missing parts');
       }
+
       const salt = Buffer.from(saltPart, 'base64');
       const iv = Buffer.from(ivPart, 'base64');
       const authTag = Buffer.from(authTagPart, 'base64');
 
-      // Derive key
-      const key = this.deriveKey(userSecret, salt);
+      if (salt.length !== ENCRYPTION_CONSTANTS.SALT_LENGTH) {
+        throw new Error('Invalid salt length');
+      }
+      if (iv.length !== ENCRYPTION_CONSTANTS.IV_LENGTH) {
+        throw new Error('Invalid IV length');
+      }
 
-      // Create decipher
+      const key = this.deriveKey(userSecret, salt);
       const decipher = crypto.createDecipheriv(this.algorithm, key, iv);
       (decipher as any).setAuthTag(authTag);
 
-      // Decrypt
       return decipher.update(ciphertext, 'base64', 'utf8') + decipher.final('utf8');
     } catch (error) {
       logger.error('Decryption error', { error });
@@ -150,7 +184,10 @@ export class EncryptionService {
   /**
    * Cifra objeto JSON
    */
-  encryptJSON(data: any, userSecret: string): string {
+  encryptJSON(data: unknown, userSecret: string): string {
+    if (data === null || data === undefined) {
+      throw new Error('Data cannot be null or undefined');
+    }
     const plaintext = JSON.stringify(data);
     return this.encrypt(plaintext, userSecret);
   }
@@ -158,9 +195,41 @@ export class EncryptionService {
   /**
    * Descifra y parsea JSON
    */
-  decryptJSON<T = any>(encrypted: string, userSecret: string): T {
+  decryptJSON<T = unknown>(encrypted: string, userSecret: string): T {
     const plaintext = this.decrypt(encrypted, userSecret);
-    return JSON.parse(plaintext);
+    try {
+      return JSON.parse(plaintext) as T;
+    } catch (error) {
+      logger.error('JSON parse error during decryption', { error });
+      throw new Error('Failed to parse decrypted JSON');
+    }
+  }
+
+  /**
+   * Estructura datos cifrados para mejor validación
+   */
+  encryptStructured(data: unknown, userSecret: string): EncryptedData {
+    const encrypted = this.encryptJSON(data, userSecret);
+    const parts = encrypted.split(':');
+    return {
+      salt: parts[0],
+      iv: parts[1],
+      authTag: parts[2],
+      ciphertext: parts[3],
+    };
+  }
+
+  /**
+   * Descifra datos estructurados
+   */
+  decryptStructured<T = unknown>(encrypted: EncryptedData, userSecret: string): T {
+    const encryptedString = [
+      encrypted.salt,
+      encrypted.iv,
+      encrypted.authTag,
+      encrypted.ciphertext,
+    ].join(':');
+    return this.decryptJSON<T>(encryptedString, userSecret);
   }
 
   /**

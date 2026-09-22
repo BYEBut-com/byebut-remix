@@ -4,6 +4,9 @@
  * Handles One-Time Password (OTP) generation and verification for phone-based authentication.
  * Integrates with Twilio for SMS delivery and Supabase verification_codes table.
  *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Usage:
  *   import { sendOtp, verifyOtp } from '../services/otpService.js';
  */
@@ -11,9 +14,19 @@
 import twilio from 'twilio';
 import { supabaseAdmin } from './supabaseClient.js';
 
-const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID;
-const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN;
-const TWILIO_FROM_NUMBER = process.env.TWILIO_FROM_NUMBER;
+// Constants
+const TWILIO_ACCOUNT_SID_ENV = 'TWILIO_ACCOUNT_SID';
+const TWILIO_AUTH_TOKEN_ENV = 'TWILIO_AUTH_TOKEN';
+const TWILIO_FROM_NUMBER_ENV = 'TWILIO_FROM_NUMBER';
+const OTP_LENGTH = 6;
+const OTP_MIN = 100000;
+const OTP_MAX = 999999;
+const OTP_EXPIRY_MINUTES = 10;
+const VERIFICATION_CODES_TABLE = 'verification_codes';
+
+const TWILIO_ACCOUNT_SID = process.env[TWILIO_ACCOUNT_SID_ENV];
+const TWILIO_AUTH_TOKEN = process.env[TWILIO_AUTH_TOKEN_ENV];
+const TWILIO_FROM_NUMBER = process.env[TWILIO_FROM_NUMBER_ENV];
 
 export interface OtpPurpose {
   'phone_verification': string;
@@ -43,11 +56,8 @@ export interface VerifyOtpResult {
  * Generate a 6-digit OTP code
  */
 function generateOtpCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return Math.floor(OTP_MIN + Math.random() * (OTP_MAX - OTP_MIN)).toString();
 }
-
-/**
- * Format phone number to E.164 format
  */
 function formatPhoneNumber(phone: string): string {
   // Remove all non-numeric characters

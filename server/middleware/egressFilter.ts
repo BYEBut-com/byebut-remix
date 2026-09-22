@@ -8,10 +8,31 @@
  * - Required external services
  *
  * Integrates with Rust sidecar for DPI and DLP validation.
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../services/logger.js';
+
+// Constants
+const EGRESS_ALLOWLIST_ENV = 'EGRESS_ALLOWLIST';
+const HTTPS_PORT = 443;
+const PAYMENT_GATEWAYS = [
+  'api.mercadopago.com',
+  'api.stripe.com',
+  'paypal.com',
+] as const;
+const SUPABASE_DOMAINS = [
+  'supabase.co',
+  'supabase.io',
+] as const;
+const EMAIL_SERVICES = [
+  'api.sendgrid.net',
+  'smtp.sendgrid.net',
+] as const;
+const ALLOWED_SERVICES = ['payments', 'database', 'storage', 'email'] as const;
 
 // ============================================================================
 // CONFIGURATION
@@ -24,30 +45,17 @@ interface EgressAllowlist {
 }
 
 const DEFAULT_ALLOWLIST: EgressAllowlist = {
-  ports: [443], // HTTPS (required for payments)
+  ports: [HTTPS_PORT],
   domains: [
-    // Payment gateways
-    'api.mercadopago.com',
-    'api.stripe.com',
-    'paypal.com',
-    // Supabase services
-    'supabase.co',
-    'supabase.io',
-    // Email services (if configured)
-    'api.sendgrid.net',
-    'smtp.sendgrid.net',
+    ...PAYMENT_GATEWAYS,
+    ...SUPABASE_DOMAINS,
+    ...EMAIL_SERVICES,
   ],
-  services: [
-    'payments',
-    'database',
-    'storage',
-    'email',
-  ],
+  services: ALLOWED_SERVICES,
 };
 
-// Allowlist can be customized via environment variable
-const CUSTOM_ALLOWLIST = process.env.EGRESS_ALLOWLIST
-  ? JSON.parse(process.env.EGRESS_ALLOWLIST)
+const CUSTOM_ALLOWLIST = process.env[EGRESS_ALLOWLIST_ENV]
+  ? JSON.parse(process.env[EGRESS_ALLOWLIST_ENV])
   : {};
 
 const allowlist: EgressAllowlist = {

@@ -8,6 +8,9 @@
  *   GET  /api/auth/me        - Get current user from JWT
  *   POST /api/auth/logout    - Sign out (invalidate session)
  *   POST /api/auth/refresh   - Refresh session token
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import express, { Request, Response } from 'express';
@@ -21,26 +24,27 @@ import { sendOtp, verifyOtp, resendOtp } from '../services/otpService.js';
 import { generateDeviceJWT } from '../lib/device-jwt.js';
 import { logger } from '../services/logger.js';
 
+// Constants
+const SESSION_COOKIE = 'byebut_session';
+const COOKIE_DOMAIN_ENV = 'COOKIE_DOMAIN';
+const PRODUCTION_ENV = 'production';
+const DEFAULT_COOKIE_DOMAIN = '.byebut.com';
+const SESSION_MAX_AGE_DAYS = 7;
+const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+
 const router = express.Router();
 
-const SESSION_COOKIE = 'byebut_session';
-
-/**
- * Setea el token de sesión en una httpOnly cookie (XSS-safe).
- * El token también va en el body para clientes no-browser.
- */
 function setSessionCookie(res: Response, accessToken: string): void {
-  const cookieOptions: any = {
+  const cookieOptions: Record<string, unknown> = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    secure: process.env.NODE_ENV === PRODUCTION_ENV,
+    sameSite: process.env.NODE_ENV === PRODUCTION_ENV ? 'strict' : 'lax',
     path: '/',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 días
+    maxAge: SESSION_MAX_AGE_MS,
   };
 
-  // Only set domain in production
-  if (process.env.NODE_ENV === 'production') {
-    cookieOptions.domain = process.env.COOKIE_DOMAIN || '.byebut.com';
+  if (process.env.NODE_ENV === PRODUCTION_ENV) {
+    cookieOptions.domain = process.env[COOKIE_DOMAIN_ENV] || DEFAULT_COOKIE_DOMAIN;
   }
 
   res.cookie(SESSION_COOKIE, accessToken, cookieOptions);

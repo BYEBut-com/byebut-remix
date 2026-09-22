@@ -1,15 +1,26 @@
 /**
  * Express Authentication Middleware
- * 
+ *
  * Handles user authentication (Supabase JWT) and authorization (role checking).
- * 
+ *
  * Task: 1.10 Create auth middleware for Express
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../services/logger';
 import { supabaseAdmin, verifySupabaseToken } from '../services/supabaseClient.js';
+
+// Constants
+const AUTH_HEADER = 'authorization';
+const BEARER_PREFIX = 'Bearer ';
+const SESSION_COOKIE = 'byebut_session';
+const SESSION_COOKIE_REGEX = /(?:^|;\s*)byebut_session=([^;]+)/;
+const TOKEN_SOURCE_HEADER = 'header';
+const TOKEN_SOURCE_COOKIE = 'cookie';
 
 // ============================================
 // TYPES
@@ -21,15 +32,13 @@ export interface AuthenticatedRequest extends Request {
     email: string;
     aud?: string;
     role?: string;
-    metadata?: Record<string, any>;
-    app_metadata?: Record<string, any>;
-    user_metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
+    app_metadata?: Record<string, unknown>;
+    user_metadata?: Record<string, unknown>;
   };
   jwt?: string;
   accountId?: string;
 }
-
-
 
 // ============================================
 // MIDDLEWARE: EXTRACT JWT
@@ -37,16 +46,16 @@ export interface AuthenticatedRequest extends Request {
 
 /**
  * Extract and validate JWT from Authorization header
- * 
+ *
  * Expected format: "Bearer <jwt>"
- * 
+ *
  * Sets req.jwt if valid, otherwise returns 401
  */
 export function extractJWT() {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction): void => {
-    const authHeader = req.headers.authorization;
+    const authHeader = req.headers[AUTH_HEADER];
     const cookieHeader = req.headers.cookie || '';
-    const sessionCookieMatch = cookieHeader.match(/(?:^|;\s*)byebut_session=([^;]+)/);
+    const sessionCookieMatch = cookieHeader.match(SESSION_COOKIE_REGEX);
     const tokenFromCookie = sessionCookieMatch ? decodeURIComponent(sessionCookieMatch[1]) : null;
 
     const token = authHeader?.startsWith('Bearer ')

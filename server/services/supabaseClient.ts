@@ -5,6 +5,9 @@
  * to bypass RLS and perform admin operations (user management, data seeding).
  * NEVER expose this key to the frontend.
  *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * For user-facing operations, use the publishable key via the frontend client.
  *
  * NOTA: Supabase cambió el sistema de API keys en 2024. Las keys legacy (anon, service_role)
@@ -15,12 +18,17 @@
 import { createClient } from '@supabase/supabase-js';
 import dotenv from 'dotenv';
 
-// Try to load .env file for local development, but don't fail if it doesn't exist (Railway environment)
-dotenv.config({ path: '.env' });
+// Constants
+const SUPABASE_URL_ENV = 'SUPABASE_URL';
+const SUPABASE_SERVICE_ROLE_KEY_ENV = 'SUPABASE_SERVICE_ROLE_KEY';
+const SUPABASE_SECRET_KEY_ENV = 'SUPABASE_SECRET_KEY';
+const ENV_FILE = '.env';
+const PUBLIC_SCHEMA = 'public';
 
-const supabaseUrl = process.env.SUPABASE_URL || '';
-// Priorizar SERVICE_ROLE_KEY (legacy pero funcional) sobre nueva Secret Key (placeholder)
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+dotenv.config({ path: ENV_FILE });
+
+const supabaseUrl = process.env[SUPABASE_URL_ENV] || '';
+const serviceRoleKey = process.env[SUPABASE_SERVICE_ROLE_KEY_ENV] || process.env[SUPABASE_SECRET_KEY_ENV] || '';
 
 if (!supabaseUrl || !serviceRoleKey) {
   console.error(
@@ -40,14 +48,14 @@ export const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
     persistSession: false,
   },
   db: {
-    schema: 'public',
+    schema: PUBLIC_SCHEMA,
   },
 });
 
 /**
  * Obtiene el cliente anon de Supabase para operaciones orientadas al usuario
  * (ej: verificar tokens JWT desde requests del frontend)
- * 
+ *
  * @returns Cliente de Supabase configurado con la clave anon
  */
 // Priorizar nueva Publishable Key (sb_publishable) sobre legacy Anon Key

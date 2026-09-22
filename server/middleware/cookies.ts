@@ -1,15 +1,24 @@
 /**
  * Cookie Management Middleware
- * 
+ *
  * Secure cookie management for authentication tokens
  * Features:
  * - httpOnly cookies for XSS protection
  * - Secure flag for HTTPS only
  * - SameSite protection
  * - Cookie management utilities
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { Response } from 'express';
+
+// Constants
+const COOKIE_MAX_AGE_DAYS = 7;
+const COOKIE_MAX_AGE_MS = 60 * 60 * 24 * COOKIE_MAX_AGE_DAYS;
+const COOKIE_PATH = '/';
+const PRODUCTION_ENV = 'production';
 
 interface CookieOptions {
   httpOnly: boolean;
@@ -22,17 +31,14 @@ interface CookieOptions {
 
 const DEFAULT_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
+  secure: process.env.NODE_ENV === PRODUCTION_ENV,
   sameSite: 'strict',
-  maxAge: 60 * 60 * 24 * 7, // 7 days
-  path: '/',
+  maxAge: COOKIE_MAX_AGE_MS,
+  path: COOKIE_PATH,
 };
 
-/**
- * Get secure flag based on current environment
- */
 function getSecureFlag(): boolean {
-  return process.env.NODE_ENV === 'production';
+  return process.env.NODE_ENV === PRODUCTION_ENV;
 }
 
 /**
@@ -44,11 +50,11 @@ export function setAuthCookies(
   refreshToken: string,
   options?: Partial<CookieOptions>
 ): void {
-  const cookieOptions = { 
-    ...DEFAULT_COOKIE_OPTIONS, 
-    secure: getSecureFlag(), // Evaluate dynamically
-    ...options 
-  };
+  const cookieOptions = {
+    ...DEFAULT_COOKIE_OPTIONS,
+    secure: getSecureFlag(),
+    ...options
+  };  };
 
   // Set access token cookie
   res.cookie('access_token', accessToken, {

@@ -9,6 +9,9 @@
  *   - Multi-level rate limiting: IP, user_id, organization_id
  *   - Sliding window algorithm for precise rate limiting
  *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Limits:
  *   - /api/auth/*: 10 attempts / 5 minutes per IP
  *   - /api/* general: 100 req / minute per IP
@@ -28,26 +31,43 @@ import RedisStore from 'rate-limit-redis';
 import { Request } from 'express';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 
-// Create Redis client if REDIS_URL is configured
-let redisClient: any = null;
-let store: any = undefined;
+// Constants
+const REDIS_ENV_VAR = 'REDIS_URL';
+const MAX_RECONNECTION_ATTEMPTS = 10;
+const BASE_RECONNECTION_DELAY = 50;
+const AUTH_RATE_LIMIT = 10;
+const AUTH_RATE_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
+const GENERAL_RATE_LIMIT = 100;
+const GENERAL_RATE_WINDOW_MS = 60 * 1000; // 1 minute
+const WEBHOOK_RATE_LIMIT = 60;
+const WEBHOOK_RATE_WINDOW_MS = 60 * 1000; // 1 minute
+const ORG_RATE_LIMIT = 1000;
+const ORG_RATE_WINDOW_MS = 60 * 1000; // 1 minute
+const USER_RATE_LIMIT = 200;
+const USER_RATE_WINDOW_MS = 60 * 1000; // 1 minute
 
-const redisUrl = process.env.REDIS_URL;
+// Type definitions
+type RedisClient = ReturnType<typeof createClient>;
+type RateLimitStore = RedisStore | undefined;
+
+let redisClient: RedisClient | null = null;
+let store: RateLimitStore = undefined;
+
+const redisUrl = process.env[REDIS_ENV_VAR];
 
 if (redisUrl) {
   try {
     console.log('[RateLimit] Initializing Redis connection from REDIS_URL...');
-    
-    // Create Redis client with connection pooling
+
     redisClient = createClient({
       url: redisUrl,
       socket: {
         reconnectStrategy: (retries: number) => {
-          if (retries > 10) {
+          if (retries > MAX_RECONNECTION_ATTEMPTS) {
             console.error('[RateLimit] Max Redis reconnection attempts reached');
             return new Error('Redis max retries reached');
           }
-          return retries * 50;
+          return retries * BASE_RECONNECTION_DELAY;
         },
       },
     });

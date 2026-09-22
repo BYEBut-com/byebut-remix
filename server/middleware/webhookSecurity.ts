@@ -1,11 +1,14 @@
 /**
  * Webhook Security Middleware
- * 
+ *
  * Purpose:
  * - Timing-safe signature verification (prevent timing attacks)
  * - Replay attack prevention with timestamp + nonce validation
  * - Track and block suspicious webhook activity
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Requirements: P1 - Webhook Security
  */
 
@@ -17,14 +20,16 @@ import { storeWebhookNonce, checkWebhookNonce } from '../utils/redis.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { verifyWebhookSignature as verifyMpSignature } from '../services/mercadoPago.js';
 
-// Webhook secrets by provider
-const WEBHOOK_SECRETS: Record<string, string> = {
-  mercadopago: process.env.MERCADOPAGO_WEBHOOK_SECRET || '',
-  stripe: process.env.STRIPE_WEBHOOK_SECRET || '',
-};
-
-// Timestamp validation window (5 minutes)
+// Constants
+const MERCADOPAGO_SECRET_ENV = 'MERCADOPAGO_WEBHOOK_SECRET';
+const STRIPE_SECRET_ENV = 'STRIPE_WEBHOOK_SECRET';
 const TIMESTAMP_WINDOW_MS = 5 * 60 * 1000;
+const PRODUCTION_ENV = 'production';
+
+const WEBHOOK_SECRETS: Record<string, string> = {
+  mercadopago: process.env[MERCADOPAGO_SECRET_ENV] || '',
+  stripe: process.env[STRIPE_SECRET_ENV] || '',
+};
 
 interface WebhookRequest extends Request {
   rawBody?: string;
@@ -39,9 +44,9 @@ interface WebhookRequest extends Request {
 export function verifyWebhookSignature(provider: string) {
   return async (req: WebhookRequest, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const secret = WEBHOOK_SECRETS[provider] || process.env.MERCADOPAGO_WEBHOOK_SECRET || '';
+      const secret = WEBHOOK_SECRETS[provider] || process.env[MERCADOPAGO_SECRET_ENV] || '';
 
-      if (!secret && process.env.NODE_ENV === 'production') {
+      if (!secret && process.env.NODE_ENV === PRODUCTION_ENV) {
         console.error(`[Webhook] ❌ No secret configured for provider: ${provider}`);
         res.status(500).json({
           success: false,

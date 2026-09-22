@@ -1,8 +1,11 @@
 /**
  * Redis Initialization Middleware
- * 
+ *
  * Initializes Redis connection pool on server startup and adds it to request context.
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Task: 1.7 Set up Redis cache infrastructure
  */
 
@@ -10,15 +13,18 @@ import { Request, Response, NextFunction } from 'express';
 import { getRedisClient, isRedisAvailable, checkRedisHealth } from '../lib/redis';
 import { logger } from '../services/logger';
 
+// Constants
+const REDIS_INITIALIZED_FLAG = '__redisInitialized';
+const HEALTH_CHECK_TIMEOUT_MS = 5000;
+
 /**
  * Initialize Redis connection pool
- * 
+ *
  * Call this middleware early in your app initialization
  */
 export function initializeRedis() {
   return async (req: Request, res: Response, next: NextFunction) => {
-    // Only initialize once (skip on subsequent requests)
-    if ((global as any).__redisInitialized) {
+    if ((global as any)[REDIS_INITIALIZED_FLAG]) {
       return next();
     }
 
@@ -28,18 +34,18 @@ export function initializeRedis() {
         const healthy = await checkRedisHealth();
         if (healthy) {
           logger.info('✅ Redis pool initialized and healthy');
-          (global as any).__redisInitialized = true;
+          (global as any)[REDIS_INITIALIZED_FLAG] = true;
         } else {
           logger.warn('⚠️ Redis pool initialized but unhealthy (running in degraded mode)');
-          (global as any).__redisInitialized = true;
+          (global as any)[REDIS_INITIALIZED_FLAG] = true;
         }
       } else {
         logger.warn('⚠️ Redis unavailable (running without cache)');
-        (global as any).__redisInitialized = true;
+        (global as any)[REDIS_INITIALIZED_FLAG] = true;
       }
     } catch (error) {
       logger.error('Failed to initialize Redis:', error);
-      (global as any).__redisInitialized = true;
+      (global as any)[REDIS_INITIALIZED_FLAG] = true;
     }
 
     next();

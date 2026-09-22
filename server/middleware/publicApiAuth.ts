@@ -1,9 +1,12 @@
 /**
  * Public API Authentication Middleware
- * 
+ *
  * Validates API keys for Public API endpoints.
  * Checks that the organization has an eligible plan tier (enterprise, reseller, gov).
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Spec: .kiro/specs/monetization-revenue-streams/tasks.md §7.1
  */
 
@@ -11,17 +14,24 @@ import { Request, Response, NextFunction } from 'express';
 import logger from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
+// Constants
+const API_KEY_HEADER = 'x-api-key';
+const ELIGIBLE_TIERS = ['enterprise', 'reseller', 'gov'] as const;
+const API_KEYS_TABLE = 'api_keys';
+
+type PlanTier = 'enterprise' | 'reseller' | 'gov';
+
 /**
  * Middleware that requires a valid API key.
  * Returns 401 if key is missing or invalid.
  * Returns 403 if the organization's plan tier is not eligible.
- * 
+ *
  * Eligible plan tiers: enterprise, reseller, gov
- * 
+ *
  * Attaches req.apiOrganization for downstream use.
  */
 export function requireApiKey(req: Request, res: Response, next: NextFunction): void {
-  const apiKey = Array.isArray(req.headers['x-api-key']) ? req.headers['x-api-key'][0] : req.headers['x-api-key'];
+  const apiKey = Array.isArray(req.headers[API_KEY_HEADER]) ? req.headers[API_KEY_HEADER][0] : req.headers[API_KEY_HEADER];
 
   if (!apiKey) {
     res.status(401).json({
@@ -31,8 +41,6 @@ export function requireApiKey(req: Request, res: Response, next: NextFunction): 
     return;
   }
 
-  // Validate API key (TODO: implement validateApiKey from apiKeys.js)
-  // For now, we'll check against a simple table
   validateApiKey(apiKey)
     .then((result) => {
       if (!result.valid) {

@@ -3,10 +3,21 @@
  *
  * Data access layer for device operations using Supabase.
  * Changed from PostgreSQL pool to Supabase for consistency.
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { supabaseAdmin } from '../services/supabaseClient.js';
 import { NotFoundError, ConflictError } from '../middleware/errorHandler.js';
+
+// Constants
+const DEVICES_TABLE = 'devices_unified';
+const DEVICE_TYPES = ['android', 'ios', 'web', 'desktop'] as const;
+const ENFORCEMENT_STATUSES = ['unlocked', 'locked', 'pending'] as const;
+
+type DeviceType = 'android' | 'ios' | 'web' | 'desktop';
+type EnforcementStatus = 'unlocked' | 'locked' | 'pending';
 
 export interface Device {
   id: string;
@@ -18,12 +29,11 @@ export interface Device {
   last_ip_address: string | null;
   status: string;
   storage_mode: string;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
   agent_version?: string | null;
   os_info?: string | null;
-  // Optional fields present in devices_unified
   is_active?: boolean | null;
   last_seen_at?: string | null;
 }
@@ -32,7 +42,7 @@ export interface CreateDeviceInput {
   owner_id: string;
   device_id: string;
   device_name?: string;
-  device_type?: 'android' | 'ios' | 'web' | 'desktop';
+  device_type?: DeviceType;
 }
 
 export interface UpdateDeviceInput {
@@ -40,7 +50,7 @@ export interface UpdateDeviceInput {
   device_type?: string;
   is_active?: boolean;
   last_seen_at?: Date;
-  enforcement_status?: 'unlocked' | 'locked' | 'pending';
+  enforcement_status?: EnforcementStatus;
 }
 
 export class DeviceRepository {

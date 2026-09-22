@@ -4,6 +4,9 @@
  * Carbon credit and credential management for organizations.
  * All routes require authentication.
  *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Endpoints:
  *   GET    /api/carbon/credentials     - Get organization carbon credentials
  *   POST   /api/carbon/credits         - Create carbon credits
@@ -17,9 +20,16 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 import { requireAuth } from '../middleware/auth.js';
 import { logger } from '../services/logger.js';
 
+// Constants
+const ORGANIZATIONS_TABLE = 'organizations';
+const CARBON_CREDENTIALS_TABLE = 'carbon_credentials';
+const CARBON_LOGS_TABLE = 'carbon_logs';
+const NOT_FOUND_STATUS = 404;
+const NOT_FOUND_ERROR = 'NOT_FOUND';
+const ORG_NOT_FOUND_MESSAGE = 'Organization not found';
+
 const router = express.Router();
 
-// All routes require authentication
 router.use(requireAuth);
 
 /**
@@ -30,21 +40,19 @@ router.get('/credentials', async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
 
-    // Get user's organization
     const { data: org, error: orgError } = await supabaseAdmin
-      .from('organizations')
+      .from(ORGANIZATIONS_TABLE)
       .select('*')
       .eq('owner_user_id', userId)
       .single();
 
     if (orgError || !org) {
-      res.status(404).json({ error: 'NOT_FOUND', message: 'Organization not found' });
+      res.status(NOT_FOUND_STATUS).json({ error: NOT_FOUND_ERROR, message: ORG_NOT_FOUND_MESSAGE });
       return;
     }
 
-    // Get or create carbon credentials record
     const { data: credentials, error: credError } = await supabaseAdmin
-      .from('carbon_credentials')
+      .from(CARBON_CREDENTIALS_TABLE)
       .select('*')
       .eq('organization_id', org.id)
       .single();

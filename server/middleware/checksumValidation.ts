@@ -1,11 +1,14 @@
 /**
  * SHA-256 Checksum Validation Middleware
- * 
+ *
  * Purpose:
  * - Validate binary integrity using SHA-256 checksums
  * - Cache validated checksums in Redis
  * - Log security events for invalid checksums
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Requirements: P0 - Binary Integrity Validation
  */
 
@@ -15,8 +18,12 @@ import { getCachedChecksum, cacheChecksum } from '../utils/redis.js';
 import { createClient } from '@supabase/supabase-js';
 import { Readable } from 'stream';
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+// Constants
+const SUPABASE_URL_ENV = 'SUPABASE_URL';
+const SUPABASE_SERVICE_KEY_ENV = 'SUPABASE_SERVICE_ROLE_KEY';
+
+const supabaseUrl = process.env[SUPABASE_URL_ENV]!;
+const supabaseServiceKey = process.env[SUPABASE_SERVICE_KEY_ENV]!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 interface ChecksumRequest extends Request {
@@ -25,7 +32,7 @@ interface ChecksumRequest extends Request {
     architecture: string;
     version: string;
     checksum?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   };
   file?: {
     stream: Readable;
@@ -45,7 +52,6 @@ export async function validateBinaryChecksum(
   try {
     const { platform, architecture, version } = req.body;
 
-    // Validate required fields
     if (!platform || !architecture || !version) {
       res.status(400).json({
         success: false,

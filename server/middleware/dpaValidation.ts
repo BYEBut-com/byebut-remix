@@ -1,11 +1,14 @@
 /**
  * DPA Validation Middleware - GDPR Art. 28
- * 
+ *
  * Purpose:
  * - Validate that providers have signed DPAs before sensitive operations
  * - Block operations if DPA is unsigned or expired
  * - Cache DPA status in Redis for O(1) lookups
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Requirements: P0 - GDPR Art. 28 (Data Processing Agreements)
  */
 
@@ -13,8 +16,13 @@ import { Request, Response, NextFunction } from 'express';
 import { getCachedDPAStatus, cacheDPAStatus, invalidateDPACache } from '../utils/redis.js';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+// Constants
+const SUPABASE_URL_ENV = 'SUPABASE_URL';
+const SUPABASE_SERVICE_KEY_ENV = 'SUPABASE_SERVICE_ROLE_KEY';
+const DPA_PROVIDERS_TABLE = 'dpa_providers';
+
+const supabaseUrl = process.env[SUPABASE_URL_ENV]!;
+const supabaseServiceKey = process.env[SUPABASE_SERVICE_KEY_ENV]!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 /**
@@ -23,13 +31,11 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
 export function requireDPACompliance(providerName: string) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      // Try to get cached DPA status
       let dpaStatus = await getCachedDPAStatus(providerName);
 
       if (!dpaStatus) {
-        // Fetch from database
         const { data, error } = await supabase
-          .from('dpa_providers')
+          .from(DPA_PROVIDERS_TABLE)
           .select('name, status, dpa_expires_at')
           .eq('name', providerName)
           .single();

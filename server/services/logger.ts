@@ -3,6 +3,9 @@
  *
  * JSON-formatted structured logging in production; readable format in development.
  *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Security:
  *  - SENSITIVE_KEYS: recursive redaction of any key whose name contains a
  *    sensitive substring (case-insensitive). Values are replaced with '[REDACTED]'.
@@ -22,18 +25,18 @@
  *   logger.error('[CommandService] Enqueue failed', err, { deviceId, commandId });
  */
 
+// Constants
+const SENSITIVE_KEY_PATTERNS = ['password', 'token', 'secret', 'key', 'auth', 'nonce'] as const;
+const REDACTED_VALUE = '[REDACTED]';
+const PRODUCTION_ENV = 'production';
+
 export type LogLevel = 'info' | 'warn' | 'error' | 'debug' | 'audit';
 
 export interface LogContext extends Record<string, unknown> {
-  /** UUID of the child device involved in the operation */
   deviceId?: string;
-  /** Request-scoped trace/correlation ID */
   correlationId?: string;
-  /** Parent user UUID */
   userId?: string;
-  /** UUID of the device command being processed */
   commandId?: string;
-  /** Machine-readable event name for structured querying (e.g. "heartbeat.rejected.nonce_replay") */
   event?: string;
 }
 

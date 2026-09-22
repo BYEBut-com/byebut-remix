@@ -3,10 +3,24 @@
  *
  * Provides consistent error handling across all routes with proper
  * HTTP status codes and error responses.
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { Request, Response, NextFunction } from 'express';
 import logger from '../services/logger.js';
+
+// Constants
+const DEFAULT_STATUS_CODE = 500;
+const DEFAULT_ERROR_CODE = 'INTERNAL_ERROR';
+const BAD_REQUEST_STATUS = 400;
+const UNAUTHORIZED_STATUS = 401;
+const FORBIDDEN_STATUS = 403;
+const NOT_FOUND_STATUS = 404;
+const CONFLICT_STATUS = 409;
+const VALIDATION_ERROR_STATUS = 422;
+const SERVICE_UNAVAILABLE_STATUS = 503;
 
 /**
  * Custom error classes with HTTP status codes
@@ -14,9 +28,9 @@ import logger from '../services/logger.js';
 export class AppError extends Error {
   constructor(
     message: string,
-    public statusCode: number = 500,
-    public code: string = 'INTERNAL_ERROR',
-    public details?: any
+    public statusCode: number = DEFAULT_STATUS_CODE,
+    public code: string = DEFAULT_ERROR_CODE,
+    public details?: unknown
   ) {
     super(message);
     this.name = 'AppError';
@@ -25,29 +39,29 @@ export class AppError extends Error {
 }
 
 export class BadRequestError extends AppError {
-  constructor(message: string = 'Bad Request', code: string = 'BAD_REQUEST', details?: any) {
-    super(message, 400, code, details);
+  constructor(message: string = 'Bad Request', code: string = 'BAD_REQUEST', details?: unknown) {
+    super(message, BAD_REQUEST_STATUS, code, details);
     this.name = 'BadRequestError';
   }
 }
 
 export class UnauthorizedError extends AppError {
-  constructor(message: string = 'Unauthorized', code: string = 'UNAUTHORIZED', details?: any) {
-    super(message, 401, code, details);
+  constructor(message: string = 'Unauthorized', code: string = 'UNAUTHORIZED', details?: unknown) {
+    super(message, UNAUTHORIZED_STATUS, code, details);
     this.name = 'UnauthorizedError';
   }
 }
 
 export class ForbiddenError extends AppError {
-  constructor(message: string = 'Forbidden', code: string = 'FORBIDDEN', details?: any) {
-    super(message, 403, code, details);
+  constructor(message: string = 'Forbidden', code: string = 'FORBIDDEN', details?: unknown) {
+    super(message, FORBIDDEN_STATUS, code, details);
     this.name = 'ForbiddenError';
   }
 }
 
 export class NotFoundError extends AppError {
-  constructor(message: string = 'Resource not found', code: string = 'NOT_FOUND', details?: any) {
-    super(message, 404, code, details);
+  constructor(message: string = 'Resource not found', code: string = 'NOT_FOUND', details?: unknown) {
+    super(message, NOT_FOUND_STATUS, code, details);
     this.name = 'NotFoundError';
   }
 }

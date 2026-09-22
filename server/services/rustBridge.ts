@@ -1,14 +1,24 @@
 /**
  * Rust Sidecar Bridge - TypeScript/Node.js integration
- * 
+ *
  * Provides a clean interface to interact with the Rust sidecar.
  * All methods throw on failure — no fabricated fallback data.
  * Callers must handle errors and show appropriate UI states.
- * 
+ *
  * Enhanced with Circuit Breaker Pattern for resilience
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
  */
 
 import axios, { AxiosInstance, AxiosError } from 'axios';
+
+// Constants
+const DEFAULT_SIDECAR_URL = 'http://localhost:8080';
+const DEFAULT_TIMEOUT = 30000;
+const CIRCUIT_BREAKER_THRESHOLD = 5;
+const CIRCUIT_BREAKER_TIMEOUT = 60000;
+const CIRCUIT_BREAKER_HALF_OPEN_TIMEOUT = 30000;
 
 // ============================================================================
 // ERROR TYPES
@@ -53,10 +63,10 @@ enum CircuitState {
 }
 
 interface CircuitBreakerConfig {
-  failureThreshold: number;    // Failures before opening
-  successThreshold: number;    // Successes before closing
-  timeoutMs: number;           // How long to stay open
-  halfOpenMaxCalls: number;    // Max calls in half-open state
+  failureThreshold: number;
+  successThreshold: number;
+  timeoutMs: number;
+  halfOpenMaxCalls: number;
 }
 
 class CircuitBreaker {

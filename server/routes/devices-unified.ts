@@ -1,9 +1,12 @@
 /**
  * ByeBut Backend - Devices Unified Routes
- * 
+ *
  * RESTful endpoints for unified device management (devices_unified table).
  * Replaces legacy /child-devices and /smart-tv routes.
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Endpoints:
  * - POST /api/v1/devices/register - Register or update device (upsert)
  * - POST /api/v1/devices/heartbeat - Device heartbeat (update last_heartbeat)
@@ -28,24 +31,28 @@ import {
 import { setHeartbeat } from '../services/redisCache.js';
 import { hasRemoteStorageConsent } from '../services/storageConsent.js';
 
+// Constants
+const API_V1_PREFIX = '/api/v1/devices';
+const DEFAULT_STORAGE_MODE = 'cloud';
+
 const router = Router();
 
 /**
  * POST /api/v1/devices/register
- * 
+ *
  * Register a new device or update existing device (upsert).
  * Requires authentication via JWT token.
- * 
+ *
  * Request body:
  * {
  *   device_id: string (required),
  *   device_type: 'laptop' | 'tv' | 'tablet' | 'phone' | 'other' (required),
  *   device_name?: string,
  *   storage_mode?: 'local' | 'cloud' | 'hybrid' (default: 'cloud'),
- *   metadata?: Record<string, any>,
+ *   metadata?: Record<string, unknown>,
  *   agent_version?: string,
  *   os_info?: string,
- *   hardware_info?: Record<string, any>,
+ *   hardware_info?: Record<string, unknown>,
  * }
  * 
  * Response:

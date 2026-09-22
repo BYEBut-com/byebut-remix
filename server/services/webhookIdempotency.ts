@@ -1,12 +1,15 @@
 /**
  * Webhook Idempotency Service
- * 
+ *
  * Provides idempotent webhook processing using Redis as primary storage
  * with in-memory fallback for development/resilience.
- * 
+ *
  * This prevents duplicate webhook processing when payment providers
  * (MercadoPago, Stripe, etc.) retry webhook deliveries.
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Features:
  * - Redis-backed idempotency with configurable TTL
  * - In-memory fallback when Redis unavailable
@@ -17,12 +20,15 @@
 import { createClient, RedisClientType } from 'redis';
 import { logger } from './logger.js';
 
-// ─── Configuration ──────────────────────────────────────────────────────────
-
-const REDIS_URL = process.env.REDIS_URL;
-const IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60; // 24 hours
+// Constants
+const REDIS_URL_ENV = 'REDIS_URL';
+const IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60;
 const MEMORY_CACHE_MAX_SIZE = 10000;
-const MEMORY_CLEANUP_INTERVAL = 60 * 60 * 1000; // 1 hour
+const MEMORY_CLEANUP_INTERVAL = 60 * 60 * 1000;
+const WEBHOOK_RESULT_HANDLED = 'handled';
+const WEBHOOK_RESULT_DUPLICATE = 'duplicate';
+
+const REDIS_URL = process.env[REDIS_URL_ENV];
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 

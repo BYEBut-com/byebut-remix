@@ -1,11 +1,14 @@
 /**
  * Ed25519 Signature Verification Middleware
- * 
+ *
  * Purpose:
  * - Verify Ed25519 signatures on device agent commands
  * - Block unsigned or invalid commands
  * - Track verification failures and implement device blocking
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Requirements: P0 - Device Agent Security
  */
 
@@ -14,16 +17,20 @@ import { verifyEd25519SignatureWithTimeout } from '../utils/ed25519.js';
 import { getCachedPublicKey, cachePublicKey, invalidatePublicKey } from '../utils/redis.js';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env['SUPABASE_URL']!;
-const supabaseServiceKey = process.env['SUPABASE_SERVICE_ROLE_KEY']!;
+// Constants
+const SUPABASE_URL_ENV = 'SUPABASE_URL';
+const SUPABASE_SERVICE_KEY_ENV = 'SUPABASE_SERVICE_ROLE_KEY';
+const FAILURE_THRESHOLD = 3;
+const FAILURE_WINDOW_MS = 60 * 1000;
+const BLOCK_DURATION_MS = 5 * 60 * 1000;
+const DEVICES_TABLE = 'devices_unified';
+const SIGNATURE_TIMEOUT_MS = 5000;
+
+const supabaseUrl = process.env[SUPABASE_URL_ENV]!;
+const supabaseServiceKey = process.env[SUPABASE_SERVICE_KEY_ENV]!;
 const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-// Track verification failures per device
 const deviceFailures = new Map<string, { count: number; lastFailure: number }>();
-
-const FAILURE_THRESHOLD = 3; // Block after 3 failures
-const FAILURE_WINDOW_MS = 60 * 1000; // 1 minute window
-const BLOCK_DURATION_MS = 5 * 60 * 1000; // 5 minute block
 
 // @ts-ignore - Device property added dynamically after verification
 interface DeviceCommandRequest extends Request {
@@ -32,7 +39,7 @@ interface DeviceCommandRequest extends Request {
     command: string;
     signature: string;
     timestamp?: number;
-    [key: string]: any;
+    [key: string]: unknown;
   };
   // @ts-ignore - Device property added dynamically after verification
   device?: {

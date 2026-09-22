@@ -1,25 +1,30 @@
 /**
  * Age Verification Middleware - COPPA & GDPR Compliance
- * 
+ *
  * Purpose:
  * - Verify user age before allowing access to certain features
  * - Implement COPPA (Children's Online Privacy Protection Act) compliance
  * - Support GDPR age verification requirements
  * - Integrate with parental consent system
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Requirements: P0 - COPPA & GDPR Age Verification
  */
 
 import { Request, Response, NextFunction } from 'express';
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = process.env.SUPABASE_URL!;
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-// Age thresholds
+// Constants
+const SUPABASE_URL_ENV = 'SUPABASE_URL';
+const SUPABASE_SERVICE_KEY_ENV = 'SUPABASE_SERVICE_ROLE_KEY';
 const MINIMUM_AGE = 13; // COPPA minimum age
 const ADULT_AGE = 18; // Adult threshold for certain features
+
+const supabaseUrl = process.env[SUPABASE_URL_ENV]!;
+const supabaseServiceKey = process.env[SUPABASE_SERVICE_KEY_ENV]!;
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 /**
  * Age verification result
@@ -39,11 +44,11 @@ export function calculateAge(birthDate: Date): number {
   const today = new Date();
   let age = today.getFullYear() - birthDate.getFullYear();
   const monthDiff = today.getMonth() - birthDate.getMonth();
-  
+
   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
     age--;
   }
-  
+
   return age;
 }
 

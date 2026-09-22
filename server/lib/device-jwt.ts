@@ -1,15 +1,26 @@
 /**
  * Device JWT Authentication
- * 
+ *
  * Handles device JWT generation, signing, and verification.
  * Devices use JWTs for heartbeat and telemetry endpoints.
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Task: 1.9 Implement device JWT authentication
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §6.2 API Authentication (Device JWT)
  */
 
 import jwt from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
+
+// Constants
+const DEVICE_JWT_SECRET_ENV = 'DEVICE_JWT_SECRET';
+const JWT_ALGORITHM = 'HS256';
+const DEVICE_JWT_ISSUER = 'byebut-api';
+const DEVICE_JWT_AUDIENCE = 'device-agent';
+const JWT_EXPIRY_SECONDS = 86400 * 30;
+const SECRET_MISSING_ERROR = 'DEVICE_JWT_SECRET environment variable is required';
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -18,36 +29,26 @@ declare module 'express-serve-static-core' {
 }
 import { logger } from '../services/logger';
 
-// ============================================
-// TYPES
-// ============================================
+const JWT_SECRET = process.env[DEVICE_JWT_SECRET_ENV];
+
+if (!JWT_SECRET) {
+  throw new Error(SECRET_MISSING_ERROR);
+}
 
 export interface DeviceJWTPayload {
-  device_id: string; // Unique device identifier
-  user_id: string; // Owner user UUID
-  device_uuid: string; // Hardware UUID
-  account_id?: string; // Optional organization/account UUID
-  device_type?: string; // Device type
+  device_id: string;
+  user_id: string;
+  device_uuid: string;
+  account_id?: string;
+  device_type?: string;
   iat: number;
   exp: number;
 }
 
 export interface DeviceJWTVerifyOptions {
-  device_id?: string; // Optional: verify device_id matches
-  account_id?: string; // Optional: verify account_id matches
+  device_id?: string;
+  account_id?: string;
 }
-
-// ============================================
-// CONFIGURATION
-// ============================================
-
-const JWT_SECRET = process.env.DEVICE_JWT_SECRET;
-const JWT_ALGORITHM = 'HS256';
-export const DEVICE_JWT_ISSUER = 'byebut-api';
-export const DEVICE_JWT_AUDIENCE = 'device-agent';
-const JWT_EXPIRY = 86400 * 30; // 30 days in seconds
-
-if (!JWT_SECRET) {
   throw new Error(
     'DEVICE_JWT_SECRET environment variable is not set. ' +
     'Generate a 32+ byte hex string and set it in your .env file.'

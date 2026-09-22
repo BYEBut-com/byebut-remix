@@ -3,46 +3,64 @@
  * ──────────────────────────────────────────────────
  * Mirror del frontend src/lib/pricing.ts para uso en el backend.
  * Mantener sincronizado manualmente con el frontend.
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
+
+// Constants
+const FREE_PLAN_ID = 'family-free';
+const BASIC_PLAN_ID = 'family-basic';
+const PREMIUM_PLAN_ID = 'family-premium';
+const TRIAL_PLAN_ID = 'trial-7';
+const FREE_MAX_DEVICES = 2;
+const BASIC_MAX_DEVICES = 10;
+const PREMIUM_MAX_DEVICES = 20;
+const BASIC_MONTHLY_USD = 6.99;
+const BASIC_ANNUAL_USD = 69.99;
+const PREMIUM_MONTHLY_USD = 9.99;
+const PREMIUM_ANNUAL_USD = 99.99;
+const TRIAL_DAYS = 7;
+const DEFAULT_DISCOUNT_PCT = 20;
 
 export const FAMILY_PRICING = {
   free: {
-    id: 'family-free',
+    id: FREE_PLAN_ID,
     monthlyUSD: 0,
     annualUSD: 0,
     trialDays: 0,
-    maxDevices: 2,
+    maxDevices: FREE_MAX_DEVICES,
   },
   basic: {
-    id: 'family-basic',
-    monthlyUSD: 6.99,
-    annualUSD: 69.99,
+    id: BASIC_PLAN_ID,
+    monthlyUSD: BASIC_MONTHLY_USD,
+    annualUSD: BASIC_ANNUAL_USD,
     annualMonthlyEquivUSD: 5.83,
-    trialDays: 7,
-    maxDevices: 10,
+    trialDays: TRIAL_DAYS,
+    maxDevices: BASIC_MAX_DEVICES,
     mpPlanReason: 'Suscripción ByeBut Basic Familiar',
   },
   premium: {
-    id: 'family-premium',
-    monthlyUSD: 9.99,
-    annualUSD: 99.99,
+    id: PREMIUM_PLAN_ID,
+    monthlyUSD: PREMIUM_MONTHLY_USD,
+    annualUSD: PREMIUM_ANNUAL_USD,
     annualMonthlyEquivUSD: 8.33,
-    trialDays: 7,
-    maxDevices: 20,
+    trialDays: TRIAL_DAYS,
+    maxDevices: PREMIUM_MAX_DEVICES,
     mpPlanReason: 'Suscripción ByeBut Premium Familiar',
   },
 } as const;
 
-export const TRIAL_PLAN_ID = 'trial-7' as const;
-export const TRIAL_DAYS = FAMILY_PRICING.premium.trialDays;
+export const TRIAL_PLAN_ID_CONST = TRIAL_PLAN_ID;
+export const TRIAL_DAYS_CONST = FAMILY_PRICING.premium.trialDays;
 export const CORPORATE_PRICING = {
-  trialDays: TRIAL_DAYS,
+  trialDays: TRIAL_DAYS_CONST,
 } as const;
 
 export const CORPORATE_TIERS = [
-  { label: 'Starter', minSeats: 10,   maxSeats: 50,       monthlyPerSeatUSD: 10.00, annualPerSeatUSD: 8.00, discountPct: 20 },
-  { label: 'Growth',  minSeats: 51,   maxSeats: 250,      monthlyPerSeatUSD: 8.00,  annualPerSeatUSD: 6.40, discountPct: 20 },
-  { label: 'Scale',   minSeats: 251,  maxSeats: 1000,     monthlyPerSeatUSD: 6.00,  annualPerSeatUSD: 4.80, discountPct: 20 },
+  { label: 'Starter', minSeats: 10,   maxSeats: 50,       monthlyPerSeatUSD: 10.00, annualPerSeatUSD: 8.00, discountPct: DEFAULT_DISCOUNT_PCT },
+  { label: 'Growth',  minSeats: 51,   maxSeats: 250,      monthlyPerSeatUSD: 8.00,  annualPerSeatUSD: 6.40, discountPct: DEFAULT_DISCOUNT_PCT },
+  { label: 'Scale',   minSeats: 251,  maxSeats: 1000,     monthlyPerSeatUSD: 6.00,  annualPerSeatUSD: 4.80, discountPct: DEFAULT_DISCOUNT_PCT },
   { label: 'Custom',  minSeats: 1001, maxSeats: Infinity,  monthlyPerSeatUSD: 0,     annualPerSeatUSD: 0,     discountPct: 0  },
 ] as const;
 

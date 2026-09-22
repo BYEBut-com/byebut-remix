@@ -3,6 +3,9 @@
  *
  * CRUD for family challenges/pacts with proper validation and error handling.
  * All routes require authentication.
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
  */
 
 import express, { Request, Response } from 'express';
@@ -10,6 +13,16 @@ import { requireAuth } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { validateBody, validateParams, rules } from '../middleware/validation.js';
 import * as simulatorService from '../services/simulatorService.js';
+
+// Constants
+const CHALLENGE_CATEGORIES = ['almuerzos', 'pantallas', 'sueno', 'movimiento', 'lectura'] as const;
+const TITLE_MIN_LENGTH = 2;
+const TITLE_MAX_LENGTH = 100;
+const DESCRIPTION_MAX_LENGTH = 500;
+const XP_REWARD_MIN = 0;
+const XP_REWARD_MAX = 1000;
+const DURATION_DAYS_MIN = 1;
+const DURATION_DAYS_MAX = 365;
 
 const router = express.Router();
 
@@ -34,11 +47,11 @@ router.get(
 router.post(
   '/',
   validateBody([
-    rules.string('title', true, 2, 100),
-    rules.string('description', false, 0, 500),
-    rules.number('xp_reward', false, 0, 1000),
-    rules.number('duration_days', false, 1, 365),
-    rules.enum('category', ['almuerzos', 'pantallas', 'sueno', 'movimiento', 'lectura'], false),
+    rules.string('title', true, TITLE_MIN_LENGTH, TITLE_MAX_LENGTH),
+    rules.string('description', false, 0, DESCRIPTION_MAX_LENGTH),
+    rules.number('xp_reward', false, XP_REWARD_MIN, XP_REWARD_MAX),
+    rules.number('duration_days', false, DURATION_DAYS_MIN, DURATION_DAYS_MAX),
+    rules.enum('category', CHALLENGE_CATEGORIES, false),
   ]),
   asyncHandler(async (req: Request, res: Response) => {
     const { title, description, xp_reward, duration_days, category } = req.body;

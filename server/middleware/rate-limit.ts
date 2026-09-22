@@ -1,8 +1,11 @@
 /**
  * Rate Limiting Middleware
- * 
+ *
  * Redis-based rate limiting to prevent abuse and ensure fair resource usage.
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Task: 1.11 Implement rate limiting
  * Spec: .kiro/specs/unified-platform-dashboard/design.md §12.2 Security Implementation
  */
@@ -11,25 +14,26 @@ import { Request, Response, NextFunction } from 'express';
 import { cacheIncrement, cacheGetCounter } from '../lib/redis';
 import { logger } from '../services/logger';
 
-// ============================================
-// TYPES
-// ============================================
+// Constants
+const DEFAULT_WINDOW_SECONDS = 60;
+const DEFAULT_MAX_REQUESTS = 100;
+const RATE_LIMIT_PREFIX = 'byebut:ratelimit';
+const X_FORWARDED_FOR_HEADER = 'x-forwarded-for';
+const USER_ID_HEADER = 'x-user-id';
+const UNKNOWN_IP = 'unknown';
+const CUSTOM_MESSAGE_DEFAULT = 'Too many requests, please try again later';
 
 export interface RateLimitConfig {
-  windowSeconds: number; // Time window in seconds
-  maxRequests: number; // Max requests per window
-  message?: string; // Custom error message
-  skipSuccessfulRequests?: boolean; // Don't count successful requests
-  skipFailedRequests?: boolean; // Don't count failed requests (4xx, 5xx)
+  windowSeconds: number;
+  maxRequests: number;
+  message?: string;
+  skipSuccessfulRequests?: boolean;
+  skipFailedRequests?: boolean;
 }
 
 export interface RateLimitKeyGenerator {
   (req: Request): string | null;
 }
-
-// ============================================
-// KEY GENERATORS
-// ============================================
 
 /**
  * Generate rate limit key based on IP address
@@ -37,10 +41,10 @@ export interface RateLimitKeyGenerator {
 export function keyGeneratorIP(): RateLimitKeyGenerator {
   return (req: Request) => {
     const ip =
-      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      (req.headers[X_FORWARDED_FOR_HEADER] as string)?.split(',')[0]?.trim() ||
       req.socket.remoteAddress ||
-      'unknown';
-    return `byebut:ratelimit:ip:${ip}`;
+      UNKNOWN_IP;
+    return `${RATE_LIMIT_PREFIX}:ip:${ip}`;
   };
 }
 

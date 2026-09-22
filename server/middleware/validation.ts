@@ -3,10 +3,19 @@
  *
  * Zod-based validation for all API endpoints to ensure type safety
  * and prevent invalid data from reaching business logic.
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { Request, Response, NextFunction } from 'express';
 import { ZodSchema, ZodError, z } from 'zod';
+
+// Constants
+const DEFAULT_MIN_LENGTH = 1;
+const DEFAULT_MAX_LENGTH = 1000;
+const DEFAULT_MIN_NUMBER = 0;
+const DEFAULT_MAX_NUMBER = Number.MAX_SAFE_INTEGER;
 
 /**
  * Helper to build Zod schemas from a rules array

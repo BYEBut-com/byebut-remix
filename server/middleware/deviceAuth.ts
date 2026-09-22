@@ -1,13 +1,16 @@
 /**
  * ByeBut Backend - Device Authentication Middleware
- * 
+ *
  * Middleware to validate Device JWT tokens (signed with DEVICE_JWT_SECRET).
  * Used by device-agent endpoints to authenticate devices.
- * 
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+ *
  * Usage:
  *   import { requireDeviceAuth } from '../middleware/deviceAuth.js';
  *   router.post('/heartbeat', requireDeviceAuth, async (req, res) => { ... });
- * 
+ *
  * Attaches device info to req.device:
  *   req.device = { device_id, user_id, device_uuid }
  */
@@ -16,6 +19,11 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { verifyDeviceJWT } from '../lib/device-jwt.js';
 import { requireAuth, type AuthenticatedRequest } from './auth.js';
+
+// Constants
+const AUTH_HEADER = 'authorization';
+const BEARER_PREFIX = 'Bearer ';
+const DEVICE_JWT_SECRET_ENV = 'DEVICE_JWT_SECRET';
 
 declare module 'express-serve-static-core' {
   interface Request {
@@ -30,13 +38,19 @@ declare module 'express-serve-static-core' {
 /**
  * Device JWT payload interface
  */
+interface DeviceJWTPayload {
+  device_id: string;
+  user_id: string;
+  device_uuid: string;
+}
+
 /**
  * Middleware: Require device authentication via JWT token
- * 
+ *
  * Extracts token from Authorization header: "Bearer <token>"
  * Verifies token with DEVICE_JWT_SECRET
  * Attaches device info to req.device
- * 
+ *
  * Returns 401 Unauthorized if:
  * - No token provided
  * - Token is invalid or expired

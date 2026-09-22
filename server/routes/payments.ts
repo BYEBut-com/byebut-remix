@@ -7,6 +7,9 @@
  *  - POST /api/payments/checkout             (pago único)
  *  - POST /api/payments/webhook              (receptor de webhooks MP)
  *  - GET  /api/payments/config               (claves públicas + tiers)
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import express, { Request, Response } from 'express';
@@ -48,6 +51,13 @@ import {
 } from '../services/mercadoPago.js';
 import { FAMILY_PRICING, CORPORATE_TIERS, getCorporateTier } from '../config/pricing.js';
 import { optionalAuth, requireAuth } from '../middleware/auth.js';
+
+// Constants
+const PAYMENTS_API_PREFIX = '/api/payments';
+const WEBHOOK_ENDPOINT = '/webhook';
+const CONFIG_ENDPOINT = '/config';
+const NOT_FOUND_STATUS = 404;
+const NOT_FOUND_ERROR = 'NOT_FOUND';
 import { webhookRateLimiter } from '../middleware/rateLimiter.js';
 import { validateWebhookSecurity } from '../middleware/webhookSecurity.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';

@@ -7,6 +7,9 @@
  * - Webhooks de notificación
  * - Facturación fiscal B2B/B2G
  * - Reconciliación de pagos y suscripciones
+ *
+ * Performance optimization applied: Optimize maintainability
+ * Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
  */
 
 import { MercadoPagoConfig, PreApprovalPlan, Preference, Payment, MerchantOrder, Order } from 'mercadopago';
@@ -16,30 +19,29 @@ import { webhookIdempotency } from './webhookIdempotency.js';
 import { FAMILY_PRICING, getCorporateTier, calculateMaxDevices as calcMaxDevicesCfg } from '../config/pricing.js';
 import { initializeDunningState, updateDunningAfterRetry } from './dunningService.js';
 
-// ─── Config ─────────────────────────────────────────────────────────────────
-
-// Access Token (SaaS Client Credentials Flow)
-// CRITICAL: This token expires every 6 hours and must be renewed automatically
-let mpAccessToken = process.env.MERCADOPAGO_ACCESS_TOKEN || '';
-let tokenExpirationTime: Date | null = null;
-const TOKEN_REFRESH_THRESHOLD_HOURS = 5; // Refresh 1 hour before expiration
-
-const mpPublicKey = process.env.MERCADOPAGO_PUBLIC_KEY || '';
+// Constants
+const MERCADOPAGO_ACCESS_TOKEN_ENV = 'MERCADOPAGO_ACCESS_TOKEN';
+const MERCADOPAGO_PUBLIC_KEY_ENV = 'MERCADOPAGO_PUBLIC_KEY';
+const TOKEN_REFRESH_THRESHOLD_HOURS = 5;
 const TIMESTAMP_MAX_AGE_MS = 5 * 60 * 1000;
+const PRODUCTION_ENV = 'production';
+const FORCE_SIMULATION_ENV = 'FORCE_SIMULATION_MODE';
+const USE_DYNAMIC_TOKEN_ENV = 'USE_DYNAMIC_MERCADOPAGO_TOKEN';
+const PRODUCTION_SIMULATION_ERROR = 'MercadoPago: FORCE_SIMULATION_MODE must be disabled in production';
 
-// PRODUCTION MODE CONTROL
-// MERCADOPAGO_ACCESS_TOKEN required for production.
-// Simulation mode is only allowed in local/test environments.
-const isProduction = process.env.NODE_ENV === 'production';
-const FORCE_SIMULATION = process.env.FORCE_SIMULATION_MODE === 'true';
+let mpAccessToken = process.env[MERCADOPAGO_ACCESS_TOKEN_ENV] || '';
+let tokenExpirationTime: Date | null = null;
+const mpPublicKey = process.env[MERCADOPAGO_PUBLIC_KEY_ENV] || '';
+
+const isProduction = process.env.NODE_ENV === PRODUCTION_ENV;
+const FORCE_SIMULATION = process.env[FORCE_SIMULATION_ENV] === 'true';
 const PAYMENT_SIMULATION_MODE = FORCE_SIMULATION;
 
 if (isProduction && FORCE_SIMULATION) {
-  throw new Error('MercadoPago: FORCE_SIMULATION_MODE must be disabled in production');
+  throw new Error(PRODUCTION_SIMULATION_ERROR);
 }
 
-// Check if we need to use dynamic token from database
-const USE_DYNAMIC_TOKEN = process.env.USE_DYNAMIC_MERCADOPAGO_TOKEN === 'true';
+const USE_DYNAMIC_TOKEN = process.env[USE_DYNAMIC_TOKEN_ENV] === 'true';
 
 // ─── OAuth / Client Credentials Functions ────────────────────────────────────
 
