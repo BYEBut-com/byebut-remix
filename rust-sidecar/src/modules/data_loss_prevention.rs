@@ -1,4 +1,5 @@
 //! Data Loss Prevention (DLP) Module
+#![allow(deprecated)]
 //!
 //! Prevents exfiltration of sensitive data through:
 //! - Email filtering

@@ -1,4 +1,5 @@
 //! 🌌 Hybrid RAG - Retrieval-Augmented Generation ULTRA-PREMIUM para Child Safety
+#![allow(deprecated)]
 //!
 //! Sistema híbrido extraordinario que combina:
 //! - 🚀 Clasificación determinística local (ultra-rápida <50μs, 100% privacidad)

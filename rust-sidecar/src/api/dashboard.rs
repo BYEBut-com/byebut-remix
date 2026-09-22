@@ -324,9 +324,11 @@ pub struct SpaceUtilization {
 /// Dashboard handler state
 #[derive(Clone)]
 pub struct DashboardHandler {
+    #[allow(dead_code)]
     db_pool: Arc<PgPool>,
 }
 
+#[allow(dead_code)]
 impl DashboardHandler {
     pub fn new(db_pool: Arc<PgPool>) -> Self {
         Self { db_pool }

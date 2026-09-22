@@ -9,11 +9,16 @@
 //! - Policy validator (compliance enforcement)
 
 pub mod error;
+pub mod error_handler;
 pub mod modules;
 pub mod autonomous;
 pub mod extraordinary;
 pub mod agent_interface;
 pub mod code_evolution;
+pub mod evolution;
+pub mod integration;
+pub mod knowledge;
+pub mod project_knowledge;
 pub mod swarm;
 pub mod llm_integration;
 pub mod api;
@@ -29,19 +34,27 @@ pub mod nervio_swarm_interceptor;
 pub use modules::blind_relay;
 pub use modules::wellness_engine; // Consolidated curfew_engine + habit_tracker
 pub use modules::intelligence_engine; // Consolidated local_ai + rule_engine
+pub use modules::decision_fabric::{DecisionFabric, DecisionFabricAssessment, DecisionFabricInput, InterventionType, RiskLevel, SelfNeedSignal};
 pub use modules::xp_calculator;
 pub use modules::co2_tracker;
 pub use modules::policy_validator;
 
 // Legacy re-exports for backward compatibility (deprecated)
+// Internal callers use #[allow(deprecated)] until migration sprint
+#[allow(deprecated)]
 #[deprecated(note = "Use wellness_engine instead")]
 pub use modules::curfew_engine;
+#[allow(deprecated)]
 #[deprecated(note = "Use wellness_engine instead")]
 pub use modules::habit_tracker;
 pub use modules::sentiment_analyzer;
 pub use modules::context_detection;
+#[allow(deprecated)]
+#[deprecated(note = "Use intelligence_engine instead")]
 pub use modules::local_ai;
 pub use modules::crypto_envelope;
+#[allow(deprecated)]
+#[deprecated(note = "Use intelligence_engine instead")]
 pub use modules::rule_engine;
 pub use modules::dialogue_gate;
 pub use modules::system_prompts;

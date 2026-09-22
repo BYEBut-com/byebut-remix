@@ -15,6 +15,7 @@ use super::types::{
     AgentDecision, AgentRole, AgentStatusInfo, AutonomyLevel, CorrelationId, LearnedThresholds, SwarmAutonomyConfig, SwarmMessage,
     DEFAULT_TENANT_ID,
 };
+use swarm_harness::{DispatchInput, GateDecision, SwarmHarness, MemorySink};
 use anyhow::Result;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -41,6 +42,8 @@ pub struct SwarmOrchestrator {
     tenant_rate_limits: Arc<RwLock<HashMap<String, (u64, Instant)>>>,
     /// Circuit breaker registry for agent fault tolerance
     circuit_breakers: CircuitBreakerRegistry,
+    /// Swarm Harness for safety guarantees (8 invariant checks)
+    harness: Arc<RwLock<SwarmHarness>>,
 }
 
 impl SwarmOrchestrator {
@@ -71,6 +74,9 @@ impl SwarmOrchestrator {
         let circuit_config = CircuitBreakerConfig::default();
         let circuit_breakers = CircuitBreakerRegistry::new(circuit_config);
 
+        // Initialize Swarm Harness for safety guarantees
+        let harness = Arc::new(RwLock::new(SwarmHarness::new()));
+
         Self {
             bus,
             agents: Arc::new(RwLock::new(HashMap::new())),
@@ -81,6 +87,7 @@ impl SwarmOrchestrator {
             tenant_thresholds: Arc::new(RwLock::new(tenant_thresholds)),
             tenant_rate_limits: Arc::new(RwLock::new(HashMap::new())),
             circuit_breakers,
+            harness,
         }
     }
 
@@ -291,6 +298,104 @@ impl SwarmOrchestrator {
         if !self.check_tenant_rate_limit(&tenant_id).await {
             self.metrics.record_error();
             return Vec::new();
+        }
+
+        // 3. SWARM HARNESS: Safety checks before dispatch
+        // Convert SwarmMessage to DispatchInput for harness
+        // Extract action from payload (simplified for now)
+        let action = match &msg.payload {
+            super::types::SwarmMessagePayload::CurfewCheck { requested_action, .. } => requested_action.clone(),
+            super::types::SwarmMessagePayload::SentimentAlert { .. } => "analyze_sentiment".to_string(),
+            super::types::SwarmMessagePayload::HabitCompleted { .. } => "habit_completed".to_string(),
+            super::types::SwarmMessagePayload::CarbonAlert { .. } => "carbon_alert".to_string(),
+            super::types::SwarmMessagePayload::PolicyCheck { .. } => "check_policy".to_string(),
+            super::types::SwarmMessagePayload::SecurityAnomaly { .. } => "security_anomaly".to_string(),
+            super::types::SwarmMessagePayload::RelaySync { .. } => "relay_sync".to_string(),
+            super::types::SwarmMessagePayload::RelayEnvelopeReceived { .. } => "relay_envelope".to_string(),
+            super::types::SwarmMessagePayload::UserFeedbackReceived(_) => "user_feedback".to_string(),
+            super::types::SwarmMessagePayload::InsightGenerated { .. } => "insight_generated".to_string(),
+            super::types::SwarmMessagePayload::Heartbeat { .. } => "heartbeat".to_string(),
+            super::types::SwarmMessagePayload::WebAccessCheck { .. } => "web_access_check".to_string(),
+            super::types::SwarmMessagePayload::CodeImprovementRequest { .. } => "code_improvement".to_string(),
+        };
+
+        let harness_input = DispatchInput {
+            tenant_id: tenant_id.clone(),
+            correlation_id: correlation_id.clone(),
+            agent: msg.recipient.map(|role| {
+                // Convert AgentRole to SwarmAgent
+                match role {
+                    AgentRole::Curfew => swarm_harness::SwarmAgent::Curfew,
+                    AgentRole::Sentiment => swarm_harness::SwarmAgent::Sentiment,
+                    AgentRole::CO2 => swarm_harness::SwarmAgent::Co2,
+                    AgentRole::Security => swarm_harness::SwarmAgent::Security,
+                    AgentRole::Learning => swarm_harness::SwarmAgent::Learning,
+                    AgentRole::Relay => swarm_harness::SwarmAgent::Relay,
+                    _ => swarm_harness::SwarmAgent::Curfew, // Default fallback
+                }
+            }),
+            action,
+            meta: HashMap::new(), // Could extract from payload if needed
+            payload_bytes_len: 0, // Calculate if needed
+            learning_delta: None,
+            explanation: String::new(),
+        };
+
+        let mut trace_sink = MemorySink::default();
+        let mut harness_guard = self.harness.write().await;
+        let gate_decision = harness_guard.before_dispatch(harness_input, &mut trace_sink);
+        drop(harness_guard);
+
+        match gate_decision {
+            GateDecision::Block { deviation } => {
+                warn!(
+                    correlation_id = %correlation_id,
+                    tenant_id = %tenant_id,
+                    deviation_id = %deviation.id,
+                    "SwarmOrchestrator: Dispatch blocked by SWARM_HARNESS"
+                );
+                self.metrics.record_error();
+                
+                // Apply correction based on deviation type
+                // For now, just log and return empty
+                return Vec::new();
+            }
+            GateDecision::NeedsApproval => {
+                info!(
+                    correlation_id = %correlation_id,
+                    tenant_id = %tenant_id,
+                    "SwarmOrchestrator: Dispatch requires approval (assisted autonomy)"
+                );
+                // TODO: Implement approval workflow
+                return Vec::new();
+            }
+            GateDecision::RecordOnly => {
+                info!(
+                    correlation_id = %correlation_id,
+                    tenant_id = %tenant_id,
+                    "SwarmOrchestrator: Dispatch recorded only (shadow autonomy)"
+                );
+                // Record decision but don't execute
+                // For now, just log and return empty
+                return Vec::new();
+            }
+            GateDecision::Observe => {
+                info!(
+                    correlation_id = %correlation_id,
+                    tenant_id = %tenant_id,
+                    "SwarmOrchestrator: Dispatch in observe mode"
+                );
+                // Log only, don't execute
+                return Vec::new();
+            }
+            GateDecision::Execute => {
+                // Proceed with normal dispatch
+                info!(
+                    correlation_id = %correlation_id,
+                    tenant_id = %tenant_id,
+                    "SwarmOrchestrator: Dispatch approved by SWARM_HARNESS"
+                );
+            }
         }
 
         let start = Instant::now();

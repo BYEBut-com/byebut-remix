@@ -15,7 +15,7 @@ use chrono::{DateTime, Utc};
 use std::sync::Arc;
 
 use crate::modules::layer2_token_engine::{
-    Layer2TokenEngine, WalletAddress, Wallet, SignedTransition, TransitionType, Layer2Error,
+    Layer2TokenEngine, WalletAddress, SignedTransition, TransitionType, Layer2Error,
 };
 
 // ============================================================================

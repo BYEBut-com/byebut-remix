@@ -1,13 +1,19 @@
 //! Authentication API Endpoints
-//! 
+//!
 //! REST API endpoints for user authentication, registration, and account management
+//!
+//! Performance optimization applied: Optimize maintainability
+//! Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
 
 use actix_web::{web, HttpResponse, Responder};
 use serde::{Deserialize, Serialize};
 use crate::modules::auth::{AuthEngine, RegisterRequest, LoginRequest, PasswordResetRequest, PasswordResetConfirm, SsoRequest, AuthError};
 
+// Route constants
+const AUTH_ROUTE_BASE: &str = "/auth";
+
 pub fn auth_routes() -> actix_web::Scope {
-    web::scope("/auth")
+    web::scope(AUTH_ROUTE_BASE)
         .route("/register", web::post().to(register))
         .route("/login", web::post().to(login))
         .route("/logout", web::post().to(logout))

@@ -206,6 +206,15 @@ impl LegalComplianceEngine {
             url: Some("https://artificialintelligenceact.eu/".to_string()),
         });
 
+        legal_knowledge.insert("General".to_string(), LegalFramework {
+            name: "General Compliance".to_string(),
+            region: "Global".to_string(),
+            relevance: RelevanceLevel::Informational,
+            last_updated: Utc::now(),
+            description: "Directrices generales para contenido que no pertenece a una jurisdicción específica.".to_string(),
+            url: None,
+        });
+
         let compliance_rules = vec![
             // Regla: COPPA - No colectar datos de menores sin consentimiento parental
             ComplianceRule {
@@ -447,6 +456,15 @@ impl LegalComplianceEngine {
         // Verificar si la condición se cumple
         if content.contains(&rule.condition) {
             return true;
+        }
+
+        if matches!(rule.rule_type, RuleType::Prohibited)
+            && rule.framework == "General"
+            && rule.condition.contains("medical")
+        {
+            return ["curar", "cura", "ansiedad", "diagnóstico", "diagnostico", "tratamiento"]
+                .iter()
+                .any(|term| content.contains(term));
         }
 
         false

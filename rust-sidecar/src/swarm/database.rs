@@ -1,6 +1,7 @@
 //! Database module for curfew rules persistence
 //!
 //! Handles PostgreSQL connections and curfew config queries with caching and fallback.
+#![allow(deprecated)]
 
 use chrono::{Utc, Datelike};
 use sqlx::{PgPool, postgres::PgPoolOptions, Row};

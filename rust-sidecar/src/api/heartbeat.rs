@@ -2,6 +2,7 @@
 //!
 //! This module handles heartbeat requests from the child agent's Service Worker,
 //! verifying device status and returning curfew enforcement state.
+#![allow(deprecated)]
 
 use actix_web::{web, HttpResponse, Responder, HttpRequest};
 use chrono::{DateTime, Utc};

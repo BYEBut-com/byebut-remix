@@ -366,10 +366,19 @@ impl IntelligenceEngine {
         
         match condition.operator {
             RuleOperator::GreaterThan => self.compare_greater_than(&field_value, &condition.value),
+            RuleOperator::GreaterThanOrEqual => {
+                self.compare_greater_than(&field_value, &condition.value)
+                    || self.compare_equal(&field_value, &condition.value)
+            }
             RuleOperator::LessThan => self.compare_less_than(&field_value, &condition.value),
+            RuleOperator::LessThanOrEqual => {
+                self.compare_less_than(&field_value, &condition.value)
+                    || self.compare_equal(&field_value, &condition.value)
+            }
             RuleOperator::Equal => self.compare_equal(&field_value, &condition.value),
+            RuleOperator::NotEqual => !self.compare_equal(&field_value, &condition.value),
             RuleOperator::Contains => self.compare_contains(&field_value, &condition.value),
-            _ => true, // Simplified for other operators
+            RuleOperator::InList => self.compare_in_list(&field_value, &condition.value),
         }
     }
 
@@ -443,6 +452,15 @@ impl IntelligenceEngine {
         } else {
             false
         }
+    }
+
+    fn compare_in_list(&self, left: &serde_json::Value, right: &serde_json::Value) -> bool {
+        let Some(left) = left.as_str() else {
+            return false;
+        };
+        right.as_array().is_some_and(|values| {
+            values.iter().any(|value| value.as_str() == Some(left))
+        })
     }
 
     // ═══════════════════════════════════════════════════════════════════════════════
@@ -612,5 +630,43 @@ mod tests {
         let results2 = engine.evaluate_rules(&context);
         assert!(!results2[0].action_triggered);
         assert!(results2[0].idempotency_prevented);
+    }
+
+    #[test]
+    fn evaluates_all_numeric_comparison_directions() {
+        let context = RuleEvaluationContext {
+            screen_time_minutes_today: 120,
+            app_category: "games".to_string(),
+            current_hour: 14,
+            day_of_week: 3,
+            ai_risk_severity: 0,
+            co2_saved_grams: 0.0,
+            habit_streak_days: 0,
+            dpi_data: None,
+        };
+
+        for operator in [
+            RuleOperator::GreaterThanOrEqual,
+            RuleOperator::LessThanOrEqual,
+            RuleOperator::Equal,
+        ] {
+            let condition = RuleCondition {
+                field: RuleField::ScreenTimeMinutesToday,
+                operator,
+                value: json!(120),
+            };
+            let rule = Rule {
+                id: format!("operator-{operator:?}"),
+                name: "operator coverage".to_string(),
+                conditions: vec![condition],
+                action: RuleAction::LogEvent,
+                priority: 1,
+                enabled: true,
+                idempotency_key: None,
+            };
+            let mut engine = IntelligenceEngine::new();
+            engine.add_rule(rule).unwrap();
+            assert!(engine.evaluate_rules(&context)[0].matched);
+        }
     }
 }

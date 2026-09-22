@@ -14,13 +14,13 @@
 //! 4. Never violates LocalFirst or privacy principles
 
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::RwLock;
 use walkdir::WalkDir;
-use crate::error::{Result, SidecarError};
+use crate::error::Result;
 
 // ============================================================================
 // DATA STRUCTURES
@@ -480,7 +480,7 @@ impl ProjectKnowledgeBase {
 
         let mut results = Vec::new();
         
-        for (idx, doc) in self.documents.iter().enumerate() {
+        for doc in self.documents.iter() {
             // Check category filter
             if let Some(ref categories) = query.categories {
                 if !categories.contains(&doc.category) {
@@ -576,27 +576,27 @@ impl ProjectKnowledgeBase {
         
         let relevant_docs = search_results.into_iter()
             .map(|r| r.doc)
-            .collect();
+            .collect::<Vec<DocEntry>>();
         
         let relevant_links = self.links.iter()
             .filter(|link| link.doc_id.contains(topic) || link.module_path.contains(topic))
             .cloned()
-            .collect();
+            .collect::<Vec<KnowledgeLink>>();
         
         let architectural_constraints = relevant_docs.iter()
             .filter(|doc| doc.category == DocCategory::Architecture)
             .map(|doc| doc.summary.clone())
-            .collect();
+            .collect::<Vec<String>>();
         
         let privacy_requirements = relevant_docs.iter()
             .filter(|doc| doc.category == DocCategory::Privacy)
             .map(|doc| doc.summary.clone())
-            .collect();
+            .collect::<Vec<String>>();
         
         let business_rules = relevant_docs.iter()
             .filter(|doc| doc.category == DocCategory::Business)
             .map(|doc| doc.summary.clone())
-            .collect();
+            .collect::<Vec<String>>();
         
         Ok(DecisionContext {
             topic: topic.to_string(),

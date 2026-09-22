@@ -49,6 +49,7 @@ pub struct UnifiedOrchestrator {
     swarm_orchestrator: Arc<SwarmOrchestrator>,
     multi_agent_system: Arc<RwLock<MultiAgentSystem>>,
     knowledge_bridge: Arc<KnowledgeBridge>,
+    #[allow(dead_code)]
     llm_client: Arc<AdvancedLLMClient>,
     task_history: Arc<RwLock<Vec<UnifiedTaskResult>>>,
 }
@@ -151,7 +152,7 @@ impl UnifiedOrchestrator {
     }
 
     /// Execute task with Swarm system
-    async fn execute_with_swarm(&self, task: &UnifiedTask, context: &EnhancedAgentContext) -> Result<UnifiedTaskResult> {
+    async fn execute_with_swarm(&self, task: &UnifiedTask, _context: &EnhancedAgentContext) -> Result<UnifiedTaskResult> {
         // Convert to Swarm message (using CurfewCheck as a generic task payload)
         let swarm_message = SwarmMessage {
             correlation_id: crate::swarm::CorrelationId(task.task_id.clone()),

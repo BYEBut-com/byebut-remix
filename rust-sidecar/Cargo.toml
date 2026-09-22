@@ -3,6 +3,7 @@ members = [
     ".",
     "crates/intelligence-feed-poc",
     "crates/nervio",
+    "crates/swarm-harness",
 ]
 
 [package]
@@ -29,6 +30,9 @@ async-trait = "0.1"
 
 # Nervio - Sistema nervioso para multi-agent work
 nervio = { path = "crates/nervio" }
+
+# Swarm Harness - Safety guarantees for Swarm Orchestrator
+swarm-harness = { path = "crates/swarm-harness" }
 
 # Axum WebSocket server (dashboard real-time sidecar — task 3.21)
 axum = { version = "0.7", features = ["ws"] }
@@ -140,6 +144,14 @@ bip39 = "2.0"
 jsonwebtoken = "9"
 zeroize = { version = "1.7", features = ["derive"] }
 
+# WebAuthn for passwordless authentication
+# Using manual implementation to avoid OpenSSL dependency on Windows
+# webauthn-rs = "0.5"  # Disabled due to OpenSSL dependency
+
+# Verifiable Credentials & DID support
+# Using manual DID implementation instead of external crates to avoid OpenSSL dependency
+# bs58 = "0.5"  # Disabled to simplify dependencies
+
 # System info
 sysinfo = "0.30"
 hostname = "0.4"
@@ -212,4 +224,20 @@ incremental = false
 
 [[bench]]
 name = "curfew_engine"
+harness = false
+
+[[bench]]
+name = "local_ai"
+harness = false
+
+[[bench]]
+name = "crypto_envelope"
+harness = false
+
+[[bench]]
+name = "rule_engine"
+harness = false
+
+[[bench]]
+name = "co2_tracker"
 harness = false

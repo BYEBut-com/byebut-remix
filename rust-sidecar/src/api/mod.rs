@@ -36,6 +36,9 @@ pub mod content_generation;
 pub mod technology_fusion;
 pub mod layer2_token;
 pub mod dashboard;
+pub mod decision_fabric;
+pub mod webauthn;
+pub mod verifiable_credentials;
 
 // Common API utilities
 pub mod common {

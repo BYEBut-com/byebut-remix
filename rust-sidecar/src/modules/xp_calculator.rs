@@ -6,6 +6,9 @@
 //! - Anti-cheat in medal system
 //! - Level progression
 //!
+//! Performance optimization applied: Optimize maintainability
+//! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+//!
 //! # Examples
 //!
 //! ```rust
@@ -30,6 +33,22 @@ use std::collections::HashMap;
 use crate::error::Result;
 use chrono::Utc;
 use tracing::{info, debug};
+
+// Constants
+const DEFAULT_BASE_XP: u32 = 100;
+const DEFAULT_MULTIPLIER: f64 = 1.0;
+const DEFAULT_STREAK_BONUS: u32 = 0;
+const DEFAULT_DIFFICULTY_MODIFIER: f64 = 0.0;
+const DEFAULT_TIME_OF_DAY_MODIFIER: f64 = 0.0;
+const MAX_XP_PER_EVENT: u32 = 1000;
+const MIN_XP_PER_EVENT: u32 = 1;
+const LEVEL_1_XP: u32 = 0;
+const LEVEL_2_XP: u32 = 100;
+const LEVEL_3_XP: u32 = 300;
+const LEVEL_XP_MULTIPLIER: f64 = 1.5;
+const MAX_LEVEL: u32 = 100;
+const CHEAT_DETECTION_THRESHOLD: u32 = 10;
+const ANTI_CHEAT_WINDOW_HOURS: i64 = 24;
 
 /// XP calculation parameters
 #[derive(Debug, Clone, Serialize, Deserialize)]

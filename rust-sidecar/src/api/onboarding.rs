@@ -38,6 +38,7 @@ impl<T> ApiResponse<T> {
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct OnboardingCompleteRequest {
     user_id: String,
     family_name: String,
@@ -47,6 +48,7 @@ pub struct OnboardingCompleteRequest {
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct BasicRules {
     curfew_enabled: bool,
     curfew_time: String,
@@ -54,6 +56,7 @@ pub struct BasicRules {
 }
 
 #[derive(Debug, Deserialize)]
+#[allow(dead_code)]
 pub struct ChildProfile {
     name: String,
     age: u8,

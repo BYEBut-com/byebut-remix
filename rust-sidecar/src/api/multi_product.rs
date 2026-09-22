@@ -143,7 +143,7 @@ pub async fn register_custom_domain(
 }
 
 #[derive(Deserialize)]
-struct CustomDomainRequest {
+pub struct CustomDomainRequest {
     custom_domain: String,
     subdomain: String,
 }

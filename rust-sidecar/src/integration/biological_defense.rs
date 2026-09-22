@@ -87,6 +87,7 @@ pub struct DefenseStatistics {
 /// validates decisions, and protects against rogue behavior.
 pub struct MetaOrchestrator {
     unified_orchestrator: Arc<UnifiedOrchestrator>,
+    #[allow(dead_code)]
     llm_client: Arc<AdvancedLLMClient>,
     guardian_agents: Arc<RwLock<HashMap<String, GuardianAgent>>>,
     defense_status: Arc<RwLock<DefenseStatus>>,

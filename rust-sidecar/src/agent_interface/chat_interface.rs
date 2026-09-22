@@ -1,4 +1,5 @@
 //! Chat Interface - Messaging interface for agent interaction
+#![allow(deprecated)]
 //! 
 //! This system implements:
 //! - Chat-like interface for agent communication

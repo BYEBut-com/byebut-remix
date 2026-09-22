@@ -109,7 +109,9 @@ pub struct EvolutionStatistics {
 /// Auto-Evolution Engine
 pub struct AutoEvolutionEngine {
     knowledge_base: Arc<RwLock<UnifiedKnowledgeBase>>,
+    #[allow(dead_code)]
     llm_client: Arc<AdvancedLLMClient>,
+    #[allow(dead_code)]
     meta_orchestrator: Arc<MetaOrchestrator>,
     evolution_history: Arc<RwLock<Vec<EvolutionResult>>>,
     opportunities_cache: Arc<RwLock<HashMap<String, EvolutionOpportunity>>>,
@@ -422,7 +424,6 @@ impl AutoEvolutionEngine {
         let cache = self.opportunities_cache.read().await;
 
         let total_executed = history.len();
-        let successful = history.iter().filter(|r| r.success).count();
         let total_lines = history.iter()
             .flat_map(|r| r.changes_made.iter())
             .count();

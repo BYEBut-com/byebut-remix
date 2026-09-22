@@ -1,4 +1,5 @@
 //! Agent API - Endpoints for interacting with the autonomous AI agent
+#![allow(deprecated)]
 //! 
 //! This module provides REST endpoints for:
 //! - Sending commands to the agent

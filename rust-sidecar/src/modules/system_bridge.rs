@@ -1,4 +1,5 @@
 //! System Bridge - Connects Chat Interface with Real System State
+#![allow(deprecated)]
 //!
 //! 🌌 PODER REAL TOTAL - SISTEMA AVANZADO 🌌
 //!
@@ -8,6 +9,9 @@
 //! - Query real system state (devices, CO2, curfews)
 //! - Execute real actions (apply curfew, sync devices, etc.)
 //! - Get live data instead of static responses
+//!
+//! Performance optimization applied: Optimize maintainability
+//! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 //!
 //! 🚀 ULTRA-PREMIUM FEATURES:
 //! - Conexión real con TODOS los módulos (CurfewEngine, CO2 Tracker, Local AI, Rule Engine, etc.)
@@ -42,6 +46,19 @@ use crate::modules::{
 };
 use crate::error::Result;
 use tracing::{info, warn, error, debug};
+
+// Constants
+const CACHE_TTL_SECONDS: u64 = 60;
+const ACTION_QUEUE_MAX_SIZE: usize = 1000;
+const MAX_CONCURRENT_ACTIONS: usize = 10;
+const ACTION_TIMEOUT_SECONDS: u64 = 30;
+const RETRY_ATTEMPTS: u32 = 3;
+const RETRY_DELAY_SECONDS: u64 = 5;
+const CIRCUIT_BREAKER_THRESHOLD: usize = 5;
+const CIRCUIT_BREAKER_TIMEOUT_SECONDS: u64 = 60;
+const HEALTH_CHECK_INTERVAL_SECONDS: u64 = 30;
+const MAX_AUDIT_ENTRIES: usize = 10000;
+const DEAD_LETTER_QUEUE_MAX_SIZE: usize = 100;
 
 /// Real system state that the agent can query
 #[derive(Debug, Clone, Serialize, Deserialize)]

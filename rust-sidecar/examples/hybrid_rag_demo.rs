@@ -1,4 +1,5 @@
 //! 🚀 Hybrid RAG Demo - Sistema ULTRA-PREMIUM en Acción
+#![allow(deprecated)]
 //!
 //! Demo interactivo que muestra:
 //! - Procesamiento de mensajes en tiempo real

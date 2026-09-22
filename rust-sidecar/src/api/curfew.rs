@@ -1,4 +1,5 @@
 //! Curfew API endpoints
+#![allow(deprecated)]
 
 use actix_web::{web, HttpResponse, Responder};
 use crate::modules::curfew_engine::{CurfewEngine, CurfewConfig, CurfewStatus};

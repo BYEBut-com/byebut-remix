@@ -309,7 +309,7 @@ impl ScrappingEngine {
         anonymized = email_regex.replace_all(&anonymized, "[EMAIL_REMOVED]").to_string();
         
         // Remover números de teléfono
-        let phone_regex = Regex::new(r"\b\d{3}[-.]?\d{3}[-.]?\d{4}\b").unwrap();
+        let phone_regex = Regex::new(r"\b(?:\d{3}[-.]?\d{4}|\d{3}[-.]?\d{3}[-.]?\d{4})\b").unwrap();
         anonymized = phone_regex.replace_all(&anonymized, "[PHONE_REMOVED]").to_string();
         
         // Remover usernames específicos

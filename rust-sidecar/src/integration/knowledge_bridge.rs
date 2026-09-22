@@ -51,6 +51,7 @@ pub struct EnhancedAgentContext {
 /// Knowledge Bridge
 pub struct KnowledgeBridge {
     knowledge_base: Arc<RwLock<UnifiedKnowledgeBase>>,
+    #[allow(dead_code)]
     llm_client: Arc<AdvancedLLMClient>,
     cache: Arc<RwLock<HashMap<String, EnhancedAgentContext>>>,
 }

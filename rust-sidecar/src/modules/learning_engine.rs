@@ -187,6 +187,7 @@ impl LearningEngine {
         let mut learning_data = self.learning_data.write()
             .map_err(|e| format!("Lock error: {}", e))?;
         learning_data.push(data);
+        drop(learning_data);
         
         // Actualizar métricas
         self.update_metrics()?;

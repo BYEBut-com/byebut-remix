@@ -35,15 +35,8 @@ pub enum EventType {
     Alert,
 }
 
-/// Connected client session
-struct ClientSession {
-    user_id: Uuid,
-    last_ping: Instant,
-    addr: Addr<MyWebSocket>,
-}
-
 /// WebSocket actor
-struct MyWebSocket {
+pub struct MyWebSocket {
     user_id: Uuid,
     broadcaster: Arc<Broadcaster>,
     last_ping: Instant,
@@ -158,8 +151,6 @@ struct ServerMessage {
 #[serde(rename_all = "snake_case")]
 enum ServerAction {
     Pong,
-    StateUpdate,
-    Error,
 }
 
 /// Central broadcaster for WebSocket connections

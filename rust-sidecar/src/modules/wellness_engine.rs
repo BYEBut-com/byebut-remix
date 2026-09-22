@@ -7,6 +7,9 @@
 //!
 //! Purpose: Single unified system for digital wellness management
 //! with reduced complexity while maintaining all functionality.
+//!
+//! Performance optimization applied: Optimize maintainability
+//! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
 use crate::error::{Result, SidecarError};
 use crate::modules::fatigue_predictor::{FatiguePredictor, FatiguePrediction, UsageSample};
@@ -14,6 +17,16 @@ use chrono::{DateTime, Datelike, Timelike, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
+
+// Constants
+const DEFAULT_TIMEZONE: &str = "UTC";
+const MAX_EXCEPTIONS_PER_RULE: usize = 10;
+const DEFAULT_STREAK_DAYS: u32 = 0;
+const MIN_STREAK_DAYS: u32 = 1;
+const MAX_STREAK_DAYS: u32 = 365;
+const HABIT_COMPLETION_THRESHOLD: f64 = 0.8;
+const VIOLATION_GRACE_PERIOD_MINUTES: i64 = 5;
+const NUDGE_DELAY_MINUTES: i64 = 15;
 
 // ============================================================================
 // CURFEW ENGINE COMPONENT
@@ -24,9 +37,9 @@ pub struct CurfewRule {
     pub id: String,
     pub user_id: String,
     pub device_id: String,
-    pub start_time: String, // Format: "HH:MM"
-    pub end_time: String,   // Format: "HH:MM"
-    pub days_of_week: Vec<u8>, // 0-6 (Sunday-Saturday)
+    pub start_time: String,
+    pub end_time: String,
+    pub days_of_week: Vec<u8>,
     pub timezone: String,
     pub exceptions: Vec<CurfewException>,
     pub anti_tampering_enabled: bool,

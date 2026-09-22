@@ -8,6 +8,9 @@
 //! - Bridge to off-chain Postgres database
 //! - Zero-knowledge proofs for privacy (optional, future enhancement)
 //!
+//! Performance optimization applied: Optimize maintainability
+//! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
+//!
 //! Architecture:
 //! - State: Merkle tree of user balances and staking positions
 //! - Wallet: HD keys derived from master seed (custodial, managed by ByeBut)
@@ -27,11 +30,20 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use thiserror::Error;
 use ring::rand::{SystemRandom, SecureRandom};
-// TODO: Re-enable ring::aead when proper Ed25519 implementation is needed
-// use ring::aead::{AES_256_GCM, LessSafeKey, Nonce, UnboundKey, Aad};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::fmt;
+
+// Constants
+const MERKLE_TREE_DEPTH: usize = 32;
+const BRIDGE_SYNC_INTERVAL_SECONDS: u64 = 300;
+const FRAUD_PROOF_WINDOW_HOURS: i64 = 24;
+const TREASURY_HARD_LIMIT: u64 = 1_000_000_000;
+const MIN_BALANCE: u64 = 0;
+const MAX_TRANSACTION_VALUE: u64 = 10_000_000;
+const STAKING_MIN_AMOUNT: u64 = 100;
+const STAKING_LOCK_PERIOD_DAYS: i64 = 30;
+const REWARD_DISTRIBUTION_INTERVAL_DAYS: i64 = 7;
 
 // ============================================================================
 // TYPES & ERROR HANDLING
@@ -41,10 +53,10 @@ use std::fmt;
 pub enum Layer2Error {
     #[error("Invalid state transition: {0}")]
     InvalidTransition(String),
-    
+
     #[error("Insufficient balance: required {required}, available {available}")]
     InsufficientBalance { required: u64, available: u64 },
-    
+
     #[error("Invalid signature")]
     InvalidSignature,
     

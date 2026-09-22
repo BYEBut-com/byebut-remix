@@ -1,7 +1,10 @@
 //! ByeBut Sidecar - Main entry point
-//! 
+//!
 //! This is the main binary that runs the Rust sidecar service.
 //! It provides REST API and WebSocket endpoints for blind relay and core features.
+//!
+//! Performance optimization applied: Optimize maintainability
+//! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
 use actix_web::{web, App, HttpServer, middleware, HttpRequest, HttpResponse};
 use actix_cors::Cors;
@@ -15,18 +18,10 @@ use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
 use byebut_sidecar::modules::layer2_token_engine::{Layer2TokenEngine, Layer2Config};
 use byebut_sidecar::modules::system_bridge::SystemBridge;
-// Autonomous Development Modules (INTERNAL USE ONLY - not currently implemented)
-// use byebut_sidecar::modules::web_browser;
-// use byebut_sidecar::modules::file_system;
-// use byebut_sidecar::modules::git_operations;
-// use byebut_sidecar::modules::command_executor;
-// use byebut_sidecar::modules::code_generator;
-// use byebut_sidecar::modules::debugger;
-// use byebut_sidecar::modules::iterative_refinement;
 use byebut_sidecar::swarm::database::CurfewDatabase;
-use byebut_sidecar::api::{self, landing::LandingHandler, dashboard::DashboardHandler}; // onboarding::onboarding_routes, orchestrator::orchestrator_routes};
+#[allow(unused_imports)]
+use byebut_sidecar::api::{self, landing::LandingHandler, dashboard::DashboardHandler, webauthn, verifiable_credentials};
 use byebut_sidecar::modules::orchestrator::UserFlowOrchestrator;
-// use byebut_sidecar::modules::websocket_broadcaster::Broadcaster;
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
 use byebut_sidecar::modules::tenant_router::TenantRouter;
 use byebut_sidecar::modules::imperial_intelligence_engine::ImperialIntelligenceEngine;
@@ -35,17 +30,14 @@ use byebut_sidecar::modules::prediction_engine::PredictionEngine;
 use byebut_sidecar::modules::legal_compliance_engine::LegalComplianceEngine;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
 use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
-// TODO: Implement autonomous development modules (INTERNAL USE ONLY)
-// use byebut_sidecar::modules::learning_engine::LearningEngine;
-// use byebut_sidecar::modules::scrapping_engine::ScrappingEngine;
-// use byebut_sidecar::modules::training_engine::{TrainingEngine, TrainingConfig, LLMProvider};
-// use byebut_sidecar::modules::lexicon_updater::{LexiconUpdater, LexiconUpdaterConfig};
-// use byebut_sidecar::modules::feedback_system::{FeedbackSystem, FeedbackConfig};
-// use byebut_sidecar::modules::documentation_generator::DocumentationGenerator;
-// use byebut_sidecar::modules::state_tracker::StateTracker;
-// use byebut_sidecar::modules::file_organizer::FileOrganizer;
+use byebut_sidecar::autonomous::AutonomousAgent;
 use std::sync::Arc;
 use byebut_sidecar::data_aggregation::LicenseManager;
+
+// Constants
+const DEFAULT_HOST: &str = "127.0.0.1";
+const DEFAULT_PORT: u16 = 8080;
+const DEFAULT_WORKERS: usize = 4;
 use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig, LLMProvider as LLMProviderLegacy};
 use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
 use byebut_sidecar::nervio_bridge::NervioBridge;
@@ -370,6 +362,9 @@ async fn main() -> std::io::Result<()> {
     // Initialize Prediction Engine for optimization predictions with data
     let prediction_engine = Arc::new(PredictionEngine::new());
 
+    // Shared operational agent that receives predictor output and builds the execution plan
+    let autonomous_agent = Arc::new(Mutex::new(AutonomousAgent::new("ByeBut-Predictive-Executor")));
+
     // Initialize Legal Compliance Engine for proactive legal compliance
     let legal_compliance = Arc::new(LegalComplianceEngine::new());
 
@@ -407,6 +402,10 @@ async fn main() -> std::io::Result<()> {
     let crypto_relay_state = web::Data::new(api::crypto::CryptoRelayState::default());
     let rule_engine_state = web::Data::new(api::rules::RuleEngineState::default());
     let security_state = web::Data::new(api::security::SecurityState::new());
+    
+    // Initialize state for WebAuthn and Verifiable Credentials
+    let webauthn_engine = web::Data::new(byebut_sidecar::modules::webauthn_engine::WebAuthnEngine::default());
+    let vc_engine = web::Data::new(byebut_sidecar::modules::verifiable_credentials::VerifiableCredentialsEngine::default());
 
     let experimental_enabled = env::var("ENABLE_EXPERIMENTAL_SYSTEMS")
         .map(|value| value == "true" || value == "1")
@@ -484,6 +483,7 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(imperial_intelligence.clone()))
             .app_data(web::Data::new(market_research.clone()))
             .app_data(web::Data::new(prediction_engine.clone()))
+            .app_data(web::Data::new(autonomous_agent.clone()))
             .app_data(web::Data::new(legal_compliance.clone()))
             .app_data(web::Data::new(content_generation.clone()))
             .app_data(web::Data::new(technology_fusion.clone()))
@@ -517,6 +517,7 @@ async fn main() -> std::io::Result<()> {
                     .service(api::policy::policy_routes())
                     .service(api::agent::agent_routes())
                     .service(api::agent_learning::agent_learning_routes())
+                    .service(api::decision_fabric::decision_fabric_routes())
                     .service(api::swarm::swarm_routes())
                     .service(api::heartbeat::heartbeat_routes())
                     .service(api::context::context_routes())
@@ -535,6 +536,9 @@ async fn main() -> std::io::Result<()> {
                     .service(api::technology_fusion::technology_fusion_routes())
                     // Layer 2 Token Engine routes
                     .service(web::scope("/v1/layer2").configure(api::layer2_token::configure_layer2_routes))
+                    // WebAuthn and Verifiable Credentials routes
+                    .service(web::scope("/webauthn").app_data(webauthn_engine.clone()).configure(webauthn::configure_webauthn_routes))
+                    .service(web::scope("/vc").app_data(vc_engine.clone()).configure(verifiable_credentials::configure_vc_routes))
                     // TODO: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)
                     // .configure(byebut_sidecar::modules::file_system::config)

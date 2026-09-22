@@ -39,6 +39,8 @@ pub mod knowledge_synthesizer;
 pub mod common;
 pub mod system_bridge;
 pub mod auth;
+pub mod webauthn_engine;
+pub mod verifiable_credentials;
 pub mod data_sovereignty;
 pub mod data_loss_prevention;
 pub mod orchestrator;
@@ -53,6 +55,8 @@ pub mod swarm_mesh;
 pub mod biological;
 pub mod content_generation_engine;
 pub mod technology_fusion_engine;
+pub mod decision_fabric;
+pub mod intelligent_cache;
 
 // Autonomous Development Modules
 pub mod web_browser;

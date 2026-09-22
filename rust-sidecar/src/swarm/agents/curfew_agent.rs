@@ -1,4 +1,5 @@
 //! Curfew Autonomous Agent
+#![allow(deprecated)]
 //!
 //! Evaluates schedule rules, screen-time violations, and generates empathetic
 //! curfew lock decisions or grace-period extensions without cloud dependence.

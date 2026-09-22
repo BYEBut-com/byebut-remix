@@ -1,6 +1,7 @@
 //! WebSocket message handler
 //! 
 //! Processes incoming WebSocket messages and routes them to appropriate handlers
+#![allow(deprecated)]
 
 use super::protocol::{WebSocketMessage, MessageType, AgentCommandParameters};
 use crate::modules::curfew_engine::{CurfewEngine, CurfewConfig, CurfewStatus};

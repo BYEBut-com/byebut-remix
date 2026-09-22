@@ -1,3 +1,4 @@
+#![allow(deprecated)]
 use byebut_sidecar::modules::local_ai::{LocalAiClassifier, LocalAiConfig};
 
 fn main() {
