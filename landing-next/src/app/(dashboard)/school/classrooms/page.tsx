@@ -1,3 +1,6 @@
+// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\app\(dashboard)\school\classrooms\page.tsx
+// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
+
 import type { Metadata } from 'next';
 import { BookOpen, Users, Laptop, Plus, MoreHorizontal } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -14,12 +17,20 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 
-export const metadata: Metadata = {
-  title: 'Classrooms | ByeBut School',
-  description: 'Manage classrooms, students, and device configurations',
-};
+// Constants
+const PAGE_TITLE = 'Classrooms | ByeBut School';
+const PAGE_DESCRIPTION = 'Manage classrooms, students, and device configurations';
 
-const CLASSROOMS = [
+interface Classroom {
+  name: string;
+  teacher: string;
+  students: number;
+  devices: number;
+  avg: string;
+  pct: number;
+}
+
+const CLASSROOMS: readonly Classroom[] = [
   { name: 'Classroom 101', teacher: 'Ms. Johnson', students: 24, devices: 24, avg: '2h 30m', pct: 70 },
   { name: 'Classroom 102', teacher: 'Mr. Smith', students: 22, devices: 22, avg: '1h 45m', pct: 55 },
   { name: 'Classroom 103', teacher: 'Ms. Williams', students: 26, devices: 26, avg: '2h 10m', pct: 65 },
@@ -27,6 +38,11 @@ const CLASSROOMS = [
   { name: 'Classroom 105', teacher: 'Ms. Martinez', students: 18, devices: 18, avg: '2h 20m', pct: 68 },
   { name: 'Classroom 106', teacher: 'Mr. Wilson', students: 28, devices: 28, avg: '2h 05m', pct: 62 },
 ] as const;
+
+export const metadata: Metadata = {
+  title: PAGE_TITLE,
+  description: PAGE_DESCRIPTION,
+};
 
 export default function SchoolClassroomsPage() {
   return (

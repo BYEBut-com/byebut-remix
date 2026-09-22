@@ -151,35 +151,35 @@ export default function EnterprisePageClient({
         </div>
       </section>
 
-      {/* Results Section */}
+      {/* Trust Section - Beneficios reales para empresas */}
       <section className={`${SPACING.section} bg-white`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Resultados Comp
+              Por Qué Empresas Eligen ByeBut
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Resultados reales de equipos empresariales usando ByeBut
+              Soluciones que funcionan en el mundo real con garantías de nivel empresarial
             </p>
           </div>
 
           <div className={`bg-gradient-to-r ${GRADIENTS.enterprise.hero} rounded-2xl p-8 text-white`}>
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-4xl font-bold mb-2">+55%</div>
-                <div className="text-blue-100">Tiempo de Enfoque</div>
+                <div className="text-4xl font-bold mb-2">99.5%</div>
+                <div className="text-blue-100">SLA Garantizado</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">+41%</div>
-                <div className="text-blue-100">Velocidad de Sprint</div>
+                <div className="text-4xl font-bold mb-2">24/7</div>
+                <div className="text-blue-100">Soporte Dedicado</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">-25%</div>
-                <div className="text-blue-100">Costos Energéticos</div>
+                <div className="text-4xl font-bold mb-2">Tus</div>
+                <div className="text-blue-100">Datos, Tu Control</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">18x</div>
-                <div className="text-blue-100">ROI Promedio</div>
+                <div className="text-4xl font-bold mb-2">Flex</div>
+                <div className="text-blue-100">Cloud u On-Prem</div>
               </div>
             </div>
           </div>

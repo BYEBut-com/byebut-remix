@@ -9,6 +9,8 @@ type Step = 'welcome' | 'devices' | 'rules' | 'features' | 'complete';
 export default function FamilyOnboardingWizard() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const [onboardingData, setOnboardingData] = useState({
     priority: 'screen-time',
     devices: [] as string[],
@@ -27,22 +29,67 @@ export default function FamilyOnboardingWizard() {
   const steps: Step[] = ['welcome', 'devices', 'rules', 'features', 'complete'];
   const currentStepIndex = steps.indexOf(currentStep);
 
+  const validateStep = (step: Step): boolean => {
+    setError(null);
+    
+    switch (step) {
+      case 'welcome':
+        if (!onboardingData.priority) {
+          setError('Por favor selecciona una prioridad principal');
+          return false;
+        }
+        return true;
+      case 'devices':
+        if (onboardingData.devices.length === 0) {
+          setError('Por favor agrega al menos un dispositivo');
+          return false;
+        }
+        return true;
+      case 'rules':
+        if (!onboardingData.rules.curfewTime) {
+          setError('Por favor configura el horario de curfew');
+          return false;
+        }
+        if (onboardingData.rules.screenTimeLimit < 1 || onboardingData.rules.screenTimeLimit > 12) {
+          setError('El límite de tiempo debe estar entre 1 y 12 horas');
+          return false;
+        }
+        return true;
+      case 'features':
+        return true;
+      default:
+        return true;
+    }
+  };
+
   const handleNext = () => {
+    if (!validateStep(currentStep)) return;
+    
     if (currentStepIndex < steps.length - 1) {
       setCurrentStep(steps[currentStepIndex + 1]);
     }
   };
 
   const handleBack = () => {
+    setError(null);
     if (currentStepIndex > 0) {
       setCurrentStep(steps[currentStepIndex - 1]);
     }
   };
 
-  const handleComplete = () => {
-    // TODO: Save onboarding data to backend
-    // TODO: Trigger trial activation
-    router.push('/dashboard/family');
+  const handleComplete = async () => {
+    setError(null);
+    setIsLoading(true);
+    
+    try {
+      // TODO: Save onboarding data to backend
+      // TODO: Trigger trial activation
+      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+      router.push('/dashboard/family');
+    } catch (err) {
+      setError('Hubo un error al guardar la configuración. Por favor intenta nuevamente.');
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -50,14 +97,17 @@ export default function FamilyOnboardingWizard() {
       <div className="max-w-4xl mx-auto">
         {/* Progress Steps */}
         <div className="mb-8">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between" role="navigation" aria-label="Progreso del onboarding">
             {steps.map((step, index) => (
               <div key={step} className="flex items-center">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                  index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'
-                }`}>
+                <div 
+                  className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    index <= currentStepIndex ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-600'
+                  }`}
+                  aria-current={index === currentStepIndex ? 'step' : undefined}
+                >
                   {index < currentStepIndex ? (
-                    <Check className="w-5 h-5" />
+                    <Check className="w-5 h-5" aria-hidden="true" />
                   ) : (
                     <span className="text-sm font-semibold">{index + 1}</span>
                   )}
@@ -65,12 +115,26 @@ export default function FamilyOnboardingWizard() {
                 {index < steps.length - 1 && (
                   <div className={`w-16 h-1 mx-2 ${
                     index < currentStepIndex ? 'bg-indigo-600' : 'bg-gray-200'
-                  }`} />
+                  }`} aria-hidden="true" />
                 )}
               </div>
             ))}
           </div>
         </div>
+
+        {/* Error Banner */}
+        {error && (
+          <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4" role="alert">
+            <div className="flex items-start">
+              <svg className="w-6 h-6 text-red-600 mr-3 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <div className="text-sm text-red-800">
+                <span className="font-semibold">Error:</span> {error}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Step Content */}
         <div className="bg-white rounded-2xl shadow-lg p-8">
@@ -87,7 +151,7 @@ export default function FamilyOnboardingWizard() {
             <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
           )}
           {currentStep === 'complete' && (
-            <CompleteStep data={onboardingData} onComplete={handleComplete} />
+            <CompleteStep data={onboardingData} onComplete={handleComplete} isLoading={isLoading} />
           )}
         </div>
       </div>
@@ -338,7 +402,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void }) {
+function CompleteStep({ data, onComplete, isLoading }: { data: any, onComplete: () => void, isLoading: boolean }) {
   return (
     <div>
       <div className="text-center mb-8">
@@ -393,9 +457,21 @@ function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void 
 
       <button
         onClick={onComplete}
-        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors"
+        disabled={isLoading}
+        className="w-full bg-indigo-600 text-white py-3 rounded-lg font-semibold hover:bg-indigo-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+        aria-busy={isLoading}
       >
-        Ir al Dashboard Familiar
+        {isLoading ? (
+          <>
+            <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            Guardando configuración...
+          </>
+        ) : (
+          'Ir al Dashboard Familiar'
+        )}
       </button>
     </div>
   );

@@ -2,10 +2,11 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 
 interface Props {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { slug } = await params;
   const titles: Record<string, string> = {
     gamer: 'Modo Pro: Reto Gamer Interactivo | ByeBut',
     pacto: 'Pacto Digital Familiar LocalFirst | ByeBut',
@@ -14,13 +15,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 
   return {
-    title: titles[params.slug] || 'Sticker Inteligente | ByeBut',
+    title: titles[slug] || 'Sticker Inteligente | ByeBut',
     description: 'Experiencia interactiva del sticker inteligente de bienestar digital ByeBut.',
   };
 }
 
-export default function QrRouterPage({ params }: Props) {
-  const { slug } = params;
+export default async function QrRouterPage({ params }: Props) {
+  const { slug } = await params;
 
   if (slug === 'gamer') {
     return (

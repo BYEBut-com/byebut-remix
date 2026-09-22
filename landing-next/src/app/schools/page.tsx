@@ -151,35 +151,35 @@ export default function SchoolsPage() {
         </div>
       </section>
 
-      {/* Results Section */}
+      {/* Trust Section - Beneficios reales para escuelas */}
       <section className={`${SPACING.section} bg-white`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Resultados Medibles de Control de Dispositivos y Bienestar Estudiantil
+              Por Qué Escuelas Eligen ByeBut
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Datos reales de escuelas que implementan ByeBut para control de pantallas y ahorro energético
+              Soluciones diseñadas específicamente para entornos educativos
             </p>
           </div>
 
           <div className={`bg-gradient-to-r ${GRADIENTS.schools.hero} rounded-2xl p-8 text-white`}>
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-4xl font-bold mb-2">-38%</div>
-                <div className="text-purple-100">Consumo Energético</div>
+                <div className="text-4xl font-bold mb-2">Tus</div>
+                <div className="text-purple-100">Datos, Tu Escuela</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">847T</div>
-                <div className="text-purple-100">CO₂ Evitado Anual</div>
+                <div className="text-4xl font-bold mb-2">CO₂</div>
+                <div className="text-purple-100">Medición Certificada</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">+34%</div>
-                <div className="text-purple-100">Bienestar Estudiantil</div>
+                <div className="text-4xl font-bold mb-2">Seguro</div>
+                <div className="text-purple-100">Para Estudiantes</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">+52%</div>
-                <div className="text-purple-100">Satisfacción Docente</div>
+                <div className="text-4xl font-bold mb-2">Trans</div>
+                <div className="text-purple-100">parente y Auditable</div>
               </div>
             </div>
           </div>

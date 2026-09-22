@@ -3,6 +3,7 @@ import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { TrustBuilders } from '@/components/sections/TrustBuilders';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
+import { FamilySchemeSection } from '@/components/sections/FamilySchemeSection';
 import { GRADIENTS, SPACING } from '@/lib/design-constants';
 
 export const dynamic = 'force-dynamic';
@@ -94,6 +95,9 @@ export default function FamiliesPage() {
         </div>
       </section>
 
+      {/* Interactive Family Scheme Section with Feathered Radial Borders */}
+      <FamilySchemeSection />
+
       {/* Solution Section */}
       <section className={`${SPACING.section} bg-gray-50`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
@@ -151,35 +155,35 @@ export default function FamiliesPage() {
         </div>
       </section>
 
-      {/* Results Section */}
+      {/* Trust Section - Beneficios reales para familias */}
       <section className={`${SPACING.section} bg-white`}>
         <div className="w-full max-w-7xl mx-auto px-6 sm:px-8 lg:px-12">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-gray-900 mb-4">
-              Resultados Reales para Familias Reales
+              Por Qué Familias Eligen ByeBut
             </h2>
             <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              Las familias que usan ByeBut ven mejoras dramáticas en la armonía del hogar
+              Soluciones que funcionan en el mundo real para tu hogar
             </p>
           </div>
 
           <div className={`bg-gradient-to-r from-emerald-900 via-teal-900 to-slate-900 rounded-2xl p-8 text-white`}>
             <div className="grid md:grid-cols-4 gap-6 text-center">
               <div>
-                <div className="text-4xl font-bold mb-2">-40%</div>
-                <div className="text-green-100">Batallas por Tiempo de Pantalla</div>
+                <div className="text-4xl font-bold mb-2">100%</div>
+                <div className="text-green-100">Privado</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">+35%</div>
-                <div className="text-green-100">Completitud de Tareas</div>
+                <div className="text-4xl font-bold mb-2">Fácil</div>
+                <div className="text-green-100">De Usar</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">-70%</div>
-                <div className="text-green-100">Conflictos Familiares</div>
+                <div className="text-4xl font-bold mb-2">Tus</div>
+                <div className="text-green-100">Datos, Tu Hogar</div>
               </div>
               <div>
-                <div className="text-4xl font-bold mb-2">+50%</div>
-                <div className="text-green-100">Tiempo de Calidad en Familia</div>
+                <div className="text-4xl font-bold mb-2">CO₂</div>
+                <div className="text-green-100">Medición Real</div>
               </div>
             </div>
           </div>
