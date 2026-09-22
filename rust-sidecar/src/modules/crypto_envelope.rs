@@ -5,6 +5,9 @@
 //! - The sidecar acts purely as a Zero-Knowledge blind router: it CANNOT decrypt payloads.
 //! - Protects against replay attacks with cryptographic nonces and sliding timestamp windows.
 //! - Validates payload integrity via SHA-256 checksums and authenticity via Ed25519 signatures.
+//!
+//! Performance optimization applied: Optimize maintainability
+//! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
 use chrono::{DateTime, Utc};
 use ed25519_dalek::{Signature, Verifier, VerifyingKey};
@@ -14,11 +17,15 @@ use std::collections::HashSet;
 use std::sync::Mutex;
 use uuid::Uuid;
 
-/// Current cryptographic envelope protocol version
+// Constants
 pub const PROTOCOL_VERSION: u8 = 1;
-
-/// Maximum allowed clock drift for anti-replay verification (5 minutes)
 pub const MAX_CLOCK_DRIFT_SECONDS: i64 = 300;
+pub const NONCE_EXPIRY_SECONDS: i64 = 600;
+pub const MAX_NONCE_CACHE_SIZE: usize = 10_000;
+pub const ENVELOPE_ID_PREFIX: &str = "env";
+pub const SIGNATURE_ALGORITHM: &str = "Ed25519";
+pub const HASH_ALGORITHM: &str = "SHA-256";
+pub const ENCODING: &str = "base64";
 
 /// Zero-Knowledge Encrypted Envelope
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -29,9 +36,9 @@ pub struct ZeroKnowledgeEnvelope {
     pub recipient_device_id: String,
     pub timestamp: DateTime<Utc>,
     pub nonce: String,
-    pub encrypted_payload: String, // Base64 ciphertext
-    pub payload_sha256: String,     // Hex-encoded SHA-256 of ciphertext
-    pub sender_signature: String,  // Hex-encoded Ed25519 signature
+    pub encrypted_payload: String,
+    pub payload_sha256: String,
+    pub sender_signature: String,
 }
 
 /// Verification outcome

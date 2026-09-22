@@ -20,6 +20,8 @@ use crate::modules::prediction_engine::{
     PredictionBatch,
     PredictionExecutionResult,
 };
+use crate::autonomous::agent_runtime::{AgentPlan, AutonomousAgent, ExecutionResult};
+use std::sync::Mutex;
 
 /// Request para escanear codebase
 #[derive(Debug, Deserialize)]
@@ -70,11 +72,30 @@ pub struct GeneratePredictionsRequest {
     pub limit: Option<usize>,
 }
 
+/// Request para análisis frontend específico
+#[derive(Debug, Deserialize)]
+pub struct FrontendAnalysisRequest {
+    pub frontend_path: String, // Path al proyecto frontend
+    pub analysis_type: String, // "visual", "performance", "accessibility", "all"
+}
+
 /// Response con predicciones generadas
 #[derive(Debug, Serialize)]
 pub struct GeneratePredictionsResponse {
     pub success: bool,
     pub predictions: Vec<OptimizationPrediction>,
+    pub error: Option<String>,
+}
+
+/// Response de análisis frontend
+#[derive(Debug, Serialize)]
+pub struct FrontendAnalysisResponse {
+    pub success: bool,
+    pub opportunities_count: usize,
+    pub issues_found: Vec<String>,
+    pub performance_summary: Option<String>,
+    pub accessibility_summary: Option<String>,
+    pub visual_consistency_score: Option<f64>,
     pub error: Option<String>,
 }
 
@@ -103,6 +124,57 @@ pub struct ExecutePredictionRequest {
 pub struct ExecutePredictionResponse {
     pub success: bool,
     pub execution_result: Option<PredictionExecutionResult>,
+    pub error: Option<String>,
+}
+
+/// Request para entregar una predicción al agente autónomo
+#[derive(Debug, Deserialize)]
+pub struct AgentHandoffRequest {
+    pub source: String,
+    pub limit: Option<usize>,
+    pub objective: Option<String>,
+}
+
+/// Resultado combinado del predictor y el agente operativo
+#[derive(Debug, Serialize)]
+pub struct AgentHandoffResponse {
+    pub success: bool,
+    pub prediction: Option<OptimizationPrediction>,
+    pub agent_prompt: Option<String>,
+    pub plan: Option<AgentPlan>,
+    pub error: Option<String>,
+}
+
+/// Request para iniciar loop iterativo predictivo
+#[derive(Debug, Deserialize)]
+pub struct IterativeLoopRequest {
+    pub source: String, // "code" or "market"
+    pub max_iterations: Option<usize>,
+    pub objective: Option<String>,
+    pub auto_execute: Option<bool>, // Si true, ejecuta automáticamente cada acción
+}
+
+/// Resultado de una iteración del loop
+#[derive(Debug, Serialize)]
+pub struct IterationResult {
+    pub iteration_number: usize,
+    pub prediction: Option<OptimizationPrediction>,
+    pub execution_result: Option<ExecutionResult>,
+    pub agent_prompt: Option<String>,
+    pub plan: Option<AgentPlan>,
+    pub next_step_suggestion: Option<String>,
+    pub should_continue: bool,
+    pub error: Option<String>,
+}
+
+/// Response del loop iterativo completo
+#[derive(Debug, Serialize)]
+pub struct IterativeLoopResponse {
+    pub success: bool,
+    pub iterations: Vec<IterationResult>,
+    pub total_iterations: usize,
+    pub final_state: String,
+    pub summary: String,
     pub error: Option<String>,
 }
 
@@ -206,7 +278,7 @@ pub async fn analyze_competitor(
     request: web::Json<CompetitorAnalysisRequest>,
 ) -> impl Responder {
     let result = engine.analyze_competitor(request.competitor_name.clone());
-    
+
     match result {
         Ok(analysis) => HttpResponse::Ok().json(CompetitorAnalysisResponse {
             success: true,
@@ -216,6 +288,81 @@ pub async fn analyze_competitor(
         Err(e) => HttpResponse::InternalServerError().json(CompetitorAnalysisResponse {
             success: false,
             analysis: None,
+            error: Some(e),
+        }),
+    }
+}
+
+/// Analizar frontend específico
+pub async fn analyze_frontend(
+    intelligence_engine: web::Data<Arc<ImperialIntelligenceEngine>>,
+    request: web::Json<FrontendAnalysisRequest>,
+) -> impl Responder {
+    let result = intelligence_engine.generate_frontend_opportunities(&request.frontend_path);
+
+    match result {
+        Ok(_) => {
+            // Obtener las oportunidades generadas para el resumen
+            let opportunities = intelligence_engine.get_unprocessed_opportunities(100);
+
+            match opportunities {
+                Ok(ops) => {
+                    let frontend_ops: Vec<_> = ops.iter()
+                        .filter(|op| op.frontend_specific.is_some())
+                        .collect();
+
+                    let issues_found: Vec<String> = frontend_ops.iter()
+                        .flat_map(|op| {
+                            op.frontend_specific.as_ref()
+                                .map(|fs| fs.issues.iter()
+                                    .map(|issue| format!("{}: {} in {}",
+                                        format!("{:?}", issue.issue_type),
+                                        issue.description,
+                                        issue.affected_component))
+                                    .collect::<Vec<_>>())
+                                .unwrap_or_default()
+                                .into_iter()
+                        })
+                        .collect();
+
+                    let visual_consistency_score = if frontend_ops.is_empty() {
+                        None
+                    } else {
+                        let avg_score: f64 = frontend_ops.iter()
+                            .filter_map(|op| op.frontend_specific.as_ref())
+                            .filter_map(|fs| fs.accessibility_score)
+                            .sum::<f64>() / frontend_ops.len() as f64;
+                        Some(avg_score)
+                    };
+
+                    HttpResponse::Ok().json(FrontendAnalysisResponse {
+                        success: true,
+                        opportunities_count: frontend_ops.len(),
+                        issues_found,
+                        performance_summary: Some("Performance metrics generated for all frontend components".to_string()),
+                        accessibility_summary: Some(format!("Average accessibility score: {:.1}", visual_consistency_score.unwrap_or(0.0))),
+                        visual_consistency_score,
+                        error: None,
+                    })
+                }
+                Err(e) => HttpResponse::InternalServerError().json(FrontendAnalysisResponse {
+                    success: false,
+                    opportunities_count: 0,
+                    issues_found: vec![],
+                    performance_summary: None,
+                    accessibility_summary: None,
+                    visual_consistency_score: None,
+                    error: Some(e),
+                })
+            }
+        }
+        Err(e) => HttpResponse::InternalServerError().json(FrontendAnalysisResponse {
+            success: false,
+            opportunities_count: 0,
+            issues_found: vec![],
+            performance_summary: None,
+            accessibility_summary: None,
+            visual_consistency_score: None,
             error: Some(e),
         }),
     }
@@ -331,6 +478,76 @@ pub async fn execute_prediction(
     }
 }
 
+/// Generar una predicción y entregarla al agente autónomo como contexto operativo.
+pub async fn handoff_prediction_to_agent(
+    prediction_engine: web::Data<Arc<PredictionEngine>>,
+    intelligence_engine: web::Data<Arc<ImperialIntelligenceEngine>>,
+    market_engine: web::Data<Arc<MarketResearchEngine>>,
+    agent: web::Data<Arc<Mutex<AutonomousAgent>>>,
+    request: web::Json<AgentHandoffRequest>,
+) -> impl Responder {
+    let generated = match request.source.as_str() {
+        "code" => intelligence_engine
+            .get_recent_opportunities(request.limit.unwrap_or(10))
+            .and_then(|opportunities| prediction_engine.generate_predictions_from_opportunities(opportunities)),
+        "market" => market_engine
+            .get_all_opportunities()
+            .and_then(|opportunities| prediction_engine.generate_predictions_from_market(opportunities)),
+        _ => Err("Invalid source. Use 'code' or 'market'".to_string()),
+    };
+
+    let mut predictions = match generated {
+        Ok(predictions) => predictions,
+        Err(error) => return HttpResponse::BadRequest().json(AgentHandoffResponse {
+            success: false,
+            prediction: None,
+            agent_prompt: None,
+            plan: None,
+            error: Some(error),
+        }),
+    };
+
+    let prediction = match predictions
+        .drain(..)
+        .max_by(|left, right| left.priority_score.total_cmp(&right.priority_score))
+    {
+        Some(prediction) => prediction,
+        None => return HttpResponse::NotFound().json(AgentHandoffResponse {
+            success: false,
+            prediction: None,
+            agent_prompt: None,
+            plan: None,
+            error: Some("No predictions were generated".to_string()),
+        }),
+    };
+
+    let agent_prompt = format!(
+        "Actúa sobre la predicción priorizada. Objetivo: {}. Predicción: {}. Descripción: {}. Pasos sugeridos: {}. Valida la causa raíz y ejecuta la menor acción verificable.",
+        request.objective.as_deref().unwrap_or("resolver el problema priorizado"),
+        prediction.title,
+        prediction.description,
+        prediction.implementation_steps.join("; ")
+    );
+    let plan = match agent.lock() {
+        Ok(agent) => agent.build_plan(&prediction.title, &agent_prompt),
+        Err(error) => return HttpResponse::InternalServerError().json(AgentHandoffResponse {
+            success: false,
+            prediction: Some(prediction),
+            agent_prompt: Some(agent_prompt),
+            plan: None,
+            error: Some(format!("Agent lock error: {error}")),
+        }),
+    };
+
+    HttpResponse::Ok().json(AgentHandoffResponse {
+        success: true,
+        prediction: Some(prediction),
+        agent_prompt: Some(agent_prompt),
+        plan: Some(plan),
+        error: None,
+    })
+}
+
 /// Obtener predicciones por prioridad
 pub async fn get_predictions_by_priority(
     engine: web::Data<Arc<PredictionEngine>>,
@@ -350,22 +567,228 @@ pub async fn get_predictions_by_priority(
     }
 }
 
+/// Ejecutar loop iterativo predictivo
+pub async fn run_iterative_loop(
+    prediction_engine: web::Data<Arc<PredictionEngine>>,
+    intelligence_engine: web::Data<Arc<ImperialIntelligenceEngine>>,
+    _market_engine: web::Data<Arc<MarketResearchEngine>>,
+    agent: web::Data<Arc<Mutex<AutonomousAgent>>>,
+    request: web::Json<IterativeLoopRequest>,
+) -> impl Responder {
+    let max_iterations = request.max_iterations.unwrap_or(5);
+    let auto_execute = request.auto_execute.unwrap_or(false);
+    let objective = request.objective.as_deref().unwrap_or("optimizar el producto");
+
+    let mut iterations = Vec::new();
+    let mut final_state = "completed".to_string();
+    let mut summary = String::new();
+
+    for iteration in 0..max_iterations {
+        // 1. Obtener oportunidades no procesadas (solo modo code por ahora)
+        let opportunities = if request.source.as_str() == "code" {
+            intelligence_engine.get_unprocessed_opportunities(10)
+        } else {
+            Err("Currently only 'code' source is supported for iterative loop".to_string())
+        };
+
+        let opportunities = match opportunities {
+            Ok(ops) => ops,
+            Err(error) => {
+                iterations.push(IterationResult {
+                    iteration_number: iteration + 1,
+                    prediction: None,
+                    execution_result: None,
+                    agent_prompt: None,
+                    plan: None,
+                    next_step_suggestion: None,
+                    should_continue: false,
+                    error: Some(format!("Failed to get opportunities: {}", error)),
+                });
+                final_state = "error".to_string();
+                summary = format!("Loop stopped at iteration {} due to opportunity retrieval error", iteration + 1);
+                break;
+            }
+        };
+
+        if opportunities.is_empty() {
+            iterations.push(IterationResult {
+                iteration_number: iteration + 1,
+                prediction: None,
+                execution_result: None,
+                agent_prompt: None,
+                plan: None,
+                next_step_suggestion: None,
+                should_continue: false,
+                error: Some("No unprocessed opportunities available".to_string()),
+            });
+            final_state = "all_processed".to_string();
+            summary = format!("Loop stopped at iteration {} - all opportunities processed", iteration + 1);
+            break;
+        }
+
+        // 2. Obtener la oportunidad de mayor prioridad directamente
+        let selected_opportunity = match opportunities
+            .iter()
+            .max_by(|a, b| {
+                // Priorizar por impacto combinado (simplificado)
+                let score_a = a.impact_estimate.performance_improvement_pct.unwrap_or(0.0) +
+                             a.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
+                let score_b = b.impact_estimate.performance_improvement_pct.unwrap_or(0.0) +
+                             b.impact_estimate.cost_savings_usd_per_month.unwrap_or(0.0) / 100.0;
+                score_a.partial_cmp(&score_b).unwrap()
+            })
+        {
+            Some(opp) => opp.clone(),
+            None => {
+                iterations.push(IterationResult {
+                    iteration_number: iteration + 1,
+                    prediction: None,
+                    execution_result: None,
+                    agent_prompt: None,
+                    plan: None,
+                    next_step_suggestion: None,
+                    should_continue: false,
+                    error: Some("No opportunities available".to_string()),
+                });
+                final_state = "no_opportunities".to_string();
+                summary = format!("Loop stopped at iteration {} - no opportunities available", iteration + 1);
+                break;
+            }
+        };
+
+        // Crear una predicción desde la oportunidad seleccionada
+        let prediction = prediction_engine.opportunity_to_prediction(selected_opportunity.clone())
+            .unwrap_or_else(|_| {
+                // Fallback: crear predicción manual si falla
+                crate::modules::prediction_engine::OptimizationPrediction {
+                    id: selected_opportunity.id,
+                    timestamp: chrono::Utc::now(),
+                    title: selected_opportunity.description.clone(),
+                    description: format!("Optimize {:?} in {}", selected_opportunity.category, selected_opportunity.file_path),
+                    category: crate::modules::prediction_engine::PredictionCategory::Performance,
+                    impact_score: 50.0,
+                    risk_score: 30.0,
+                    effort_score: 40.0,
+                    priority_score: 40.0,
+                    estimated_cost_usd: 1000.0,
+                    estimated_time_hours: 2.0,
+                    roi_months: 6.0,
+                    confidence_pct: 70.0,
+                    source: crate::modules::prediction_engine::PredictionSource::CodeAnalysis,
+                    implementation_steps: vec!["Analyze".to_string(), "Implement".to_string(), "Test".to_string()],
+                }
+            });
+
+        // 2. Generar prompt para el agente
+        let agent_prompt = format!(
+            "Iteración {} de {}. Objetivo: {}. Predicción: {}. Descripción: {}. Pasos sugeridos: {}. Valida la causa raíz y ejecuta la menor acción verificable.",
+            iteration + 1,
+            max_iterations,
+            objective,
+            prediction.title,
+            prediction.description,
+            prediction.implementation_steps.join("; ")
+        );
+
+        // 3. El agente construye un plan
+        let plan = match agent.lock() {
+            Ok(agent) => agent.build_plan(&prediction.title, &agent_prompt),
+            Err(error) => {
+                iterations.push(IterationResult {
+                    iteration_number: iteration + 1,
+                    prediction: Some(prediction.clone()),
+                    execution_result: None,
+                    agent_prompt: Some(agent_prompt),
+                    plan: None,
+                    next_step_suggestion: None,
+                    should_continue: false,
+                    error: Some(format!("Agent lock error: {}", error)),
+                });
+                final_state = "agent_error".to_string();
+                summary = format!("Loop stopped at iteration {} due to agent error", iteration + 1);
+                break;
+            }
+        };
+
+        // 4. Ejecutar acción si auto_execute está activado
+        let execution_result = if auto_execute {
+            // Tomar la primera acción del plan
+            let first_action = plan.actions.first().map(|a| a.title.as_str()).unwrap_or("analyze");
+
+            match agent.lock() {
+                Ok(mut agent) => {
+                    let result = agent.execute_action(first_action, &prediction.description);
+                    // Marcar la oportunidad original como procesada después de ejecución exitosa
+                    if result.outcome.success {
+                        let _ = intelligence_engine.mark_opportunity_processed(selected_opportunity.id);
+                    }
+                    Some(result)
+                }
+                Err(_) => None,
+            }
+        } else {
+            None
+        };
+
+        // 5. Generar sugerencia para el siguiente paso
+        let next_step_suggestion = if execution_result.is_some() {
+            Some("Acción ejecutada exitosamente. Generando nueva predicción basada en el resultado...".to_string())
+        } else {
+            Some("Acción pendiente de ejecución manual. Continuar con siguiente predicción...".to_string())
+        };
+
+        // 6. Determinar si continuar
+        let should_continue = iteration + 1 < max_iterations &&
+            prediction.confidence_pct > 50.0 &&
+            (execution_result.is_none() || execution_result.as_ref().map(|r| r.outcome.success).unwrap_or(false));
+
+        iterations.push(IterationResult {
+            iteration_number: iteration + 1,
+            prediction: Some(prediction.clone()),
+            execution_result,
+            agent_prompt: Some(agent_prompt),
+            plan: Some(plan),
+            next_step_suggestion,
+            should_continue,
+            error: None,
+        });
+
+        if !should_continue {
+            final_state = "stopped_by_criteria".to_string();
+            summary = format!("Loop stopped at iteration {} by completion criteria", iteration + 1);
+            break;
+        }
+    }
+
+    if final_state == "completed" {
+        summary = format!("Loop completado exitosamente después de {} iteraciones", iterations.len());
+    }
+
+    let total_iterations = iterations.len();
+    HttpResponse::Ok().json(IterativeLoopResponse {
+        success: true,
+        iterations,
+        total_iterations,
+        final_state,
+        summary,
+        error: None,
+    })
+}
+
 /// Imperial Intelligence API routes
 pub fn imperial_intelligence_routes() -> actix_web::Scope {
-    web::scope("/api/imperial-intelligence")
-        // Code scanning endpoints
+    web::scope("/imperial-intelligence")
         .route("/scan", web::post().to(scan_codebase))
         .route("/scan/history", web::get().to(get_scan_history))
         .route("/vulnerabilities", web::get().to(get_recent_vulnerabilities))
         .route("/opportunities", web::get().to(get_recent_opportunities))
-        
-        // Market research endpoints
         .route("/market/research", web::post().to(research_niche))
         .route("/market/competitor", web::post().to(analyze_competitor))
-        
-        // Prediction endpoints
         .route("/predictions/generate", web::post().to(generate_predictions))
         .route("/predictions/batch", web::post().to(create_batch))
         .route("/predictions/execute", web::post().to(execute_prediction))
+        .route("/predictions/handoff-agent", web::post().to(handoff_prediction_to_agent))
         .route("/predictions/priority", web::get().to(get_predictions_by_priority))
+        .route("/predictions/iterative-loop", web::post().to(run_iterative_loop))
+        .route("/frontend/analyze", web::post().to(analyze_frontend))
 }

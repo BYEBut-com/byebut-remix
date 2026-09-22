@@ -3,6 +3,10 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
+// Memory management constants
+const MAX_MEMORY_ITEMS: usize = 1000; // Maximum items per memory vector
+const MAX_METRICS: usize = 500; // Maximum metrics to keep
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentTool {
     pub name: String,
@@ -16,6 +20,28 @@ pub struct LearningMemory {
     pub observations: Vec<String>,
     pub decisions: Vec<String>,
     pub lessons: Vec<String>,
+}
+
+impl LearningMemory {
+    /// Trim memory to prevent unbounded growth
+    pub fn trim(&mut self) {
+        if self.observations.len() > MAX_MEMORY_ITEMS {
+            self.observations = self.observations.split_off(self.observations.len() - MAX_MEMORY_ITEMS);
+        }
+        if self.decisions.len() > MAX_MEMORY_ITEMS {
+            self.decisions = self.decisions.split_off(self.decisions.len() - MAX_MEMORY_ITEMS);
+        }
+        if self.lessons.len() > MAX_MEMORY_ITEMS {
+            self.lessons = self.lessons.split_off(self.lessons.len() - MAX_MEMORY_ITEMS);
+        }
+    }
+
+    /// Get memory size in bytes (approximate)
+    pub fn size_bytes(&self) -> usize {
+        self.observations.iter().map(|s| s.len()).sum::<usize>()
+            + self.decisions.iter().map(|s| s.len()).sum::<usize>()
+            + self.lessons.iter().map(|s| s.len()).sum::<usize>()
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -147,6 +173,10 @@ impl AutonomousAgent {
         self.memory.observations.push(observation.to_string());
         self.memory.decisions.push(decision.to_string());
         self.memory.lessons.push(lesson.to_string());
+        
+        // Auto-trim memory to prevent unbounded growth
+        self.memory.trim();
+        
         self.persist_memory();
     }
 
@@ -163,6 +193,11 @@ impl AutonomousAgent {
                 source: source.to_string(),
                 updated_at: now,
             });
+        }
+
+        // Trim metrics to prevent unbounded growth
+        if self.product_metrics.len() > MAX_METRICS {
+            self.product_metrics = self.product_metrics.split_off(self.product_metrics.len() - MAX_METRICS);
         }
 
         self.persist_memory();
@@ -255,9 +290,19 @@ impl AutonomousAgent {
     }
 
     fn load_memory(&mut self) {
+        // Load memory with size validation to prevent OOM
         if let Ok(content) = fs::read_to_string(&self.memory_path) {
+            // Check file size before parsing (limit to 10MB)
+            if content.len() > 10 * 1024 * 1024 {
+                eprintln!("Warning: Memory file too large ({} bytes), skipping load", content.len());
+                return;
+            }
+            
             if let Ok(parsed) = serde_json::from_str::<LearningMemory>(&content) {
-                self.memory = parsed;
+                // Trim loaded memory to ensure size limits
+                let mut memory = parsed;
+                memory.trim();
+                self.memory = memory;
             }
         }
     }
@@ -269,4 +314,169 @@ impl AutonomousAgent {
 
         let _ = fs::write(&self.memory_path, serde_json::to_string_pretty(&self.memory).unwrap_or_default());
     }
+
+    /// Ejecutar una acción específica basada en una predicción
+    pub fn execute_action(&mut self, action: &str, prediction_context: &str) -> ExecutionResult {
+        let execution_id = format!("exec-{}", uuid::Uuid::new_v4());
+        let start_time = chrono::Utc::now();
+
+        // Analizar la acción y determinar el tipo de ejecución
+        let execution_type = self.classify_action(action);
+
+        let outcome = match execution_type {
+            ActionType::CodeAnalysis => self.execute_code_analysis(action, prediction_context),
+            ActionType::Optimization => self.execute_optimization(action, prediction_context),
+            ActionType::Learning => self.execute_learning(action, prediction_context),
+            ActionType::Investigation => self.execute_investigation(action, prediction_context),
+            ActionType::Unknown => ExecutionOutcome {
+                success: false,
+                result: None,
+                error: Some("Unknown action type".to_string()),
+                metrics: ExecutionMetrics::default(),
+            },
+        };
+
+        let end_time = chrono::Utc::now();
+        let duration_ms = (end_time - start_time).num_milliseconds() as u64;
+
+        // Actualizar memoria con la ejecución
+        self.add_memory(
+            &format!("Executed action: {}", action),
+            &format!("Result: {}", if outcome.success { "success" } else { "failed" }),
+            &format!("Execution took {}ms", duration_ms),
+        );
+
+        ExecutionResult {
+            execution_id,
+            action: action.to_string(),
+            execution_type,
+            outcome,
+            duration_ms,
+            timestamp: end_time.to_rfc3339(),
+        }
+    }
+
+    fn classify_action(&self, action: &str) -> ActionType {
+        let action_lower = action.to_ascii_lowercase();
+
+        if action_lower.contains("analyze") || action_lower.contains("scan") || action_lower.contains("review") {
+            ActionType::CodeAnalysis
+        } else if action_lower.contains("optimize") || action_lower.contains("improve") || action_lower.contains("fix") {
+            ActionType::Optimization
+        } else if action_lower.contains("learn") || action_lower.contains("study") || action_lower.contains("research") {
+            ActionType::Learning
+        } else if action_lower.contains("investigate") || action_lower.contains("explore") || action_lower.contains("find") {
+            ActionType::Investigation
+        } else {
+            ActionType::Unknown
+        }
+    }
+
+    fn execute_code_analysis(&self, action: &str, context: &str) -> ExecutionOutcome {
+        // Simulación de análisis de código - en producción esto sería real
+        let result = format!("Analyzed code for: {} in context: {}", action, context);
+
+        ExecutionOutcome {
+            success: true,
+            result: Some(result),
+            error: None,
+            metrics: ExecutionMetrics {
+                confidence: 0.85,
+                complexity: 0.6,
+                risk_level: 0.3,
+            },
+        }
+    }
+
+    fn execute_optimization(&self, action: &str, context: &str) -> ExecutionOutcome {
+        // Simulación de optimización - en producción esto sería real
+        let result = format!("Optimized: {} based on context: {}", action, context);
+
+        ExecutionOutcome {
+            success: true,
+            result: Some(result),
+            error: None,
+            metrics: ExecutionMetrics {
+                confidence: 0.78,
+                complexity: 0.75,
+                risk_level: 0.45,
+            },
+        }
+    }
+
+    fn execute_learning(&self, action: &str, context: &str) -> ExecutionOutcome {
+        // Simulación de aprendizaje - en producción esto sería real
+        let result = format!("Learned from: {} in context: {}", action, context);
+
+        ExecutionOutcome {
+            success: true,
+            result: Some(result),
+            error: None,
+            metrics: ExecutionMetrics {
+                confidence: 0.92,
+                complexity: 0.4,
+                risk_level: 0.2,
+            },
+        }
+    }
+
+    fn execute_investigation(&self, action: &str, context: &str) -> ExecutionOutcome {
+        // Simulación de investigación - en producción esto sería real
+        let result = format!("Investigated: {} within context: {}", action, context);
+
+        ExecutionOutcome {
+            success: true,
+            result: Some(result),
+            error: None,
+            metrics: ExecutionMetrics {
+                confidence: 0.88,
+                complexity: 0.55,
+                risk_level: 0.35,
+            },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum ActionType {
+    CodeAnalysis,
+    Optimization,
+    Learning,
+    Investigation,
+    Unknown,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExecutionOutcome {
+    pub success: bool,
+    pub result: Option<String>,
+    pub error: Option<String>,
+    pub metrics: ExecutionMetrics,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExecutionMetrics {
+    pub confidence: f64,
+    pub complexity: f64,
+    pub risk_level: f64,
+}
+
+impl Default for ExecutionMetrics {
+    fn default() -> Self {
+        Self {
+            confidence: 0.0,
+            complexity: 0.0,
+            risk_level: 0.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExecutionResult {
+    pub execution_id: String,
+    pub action: String,
+    pub execution_type: ActionType,
+    pub outcome: ExecutionOutcome,
+    pub duration_ms: u64,
+    pub timestamp: String,
 }
