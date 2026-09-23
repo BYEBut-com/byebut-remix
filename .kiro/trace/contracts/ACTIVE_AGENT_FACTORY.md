@@ -1,8 +1,13 @@
 # CONTRACT: Autonomous Application Factory Vertical Slice
 
 **Started**: 2026-09-09
-**Status**: IN_PROGRESS
+**Status**: PAUSED - experimental implementation not active
 **Owner**: ByeBut internal development agent
+
+The contract remains the design authority for a future internal Agent Factory, but
+its experimental Rust implementation is not part of the default sidecar or local
+runtime startup. A dedicated follow-up must isolate and verify those modules before
+the feature can be activated.
 
 ## Goal
 

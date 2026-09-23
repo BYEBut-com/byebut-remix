@@ -194,6 +194,20 @@ impl AgentCommandProcessor {
         
         // Check if command requires approval
         let requires_approval = self.check_approval_required(&command);
+
+        if requires_approval {
+            let execution_time = start_time.elapsed();
+            return Ok(CommandResponse {
+                command_id: command.id,
+                success: true,
+                message: "Command recorded and awaiting approval".to_string(),
+                data: Some(serde_json::json!({ "status": "pending" })),
+                execution_time_ms: execution_time.as_millis() as u64,
+                requires_approval: true,
+                confidence: 0.0,
+                auto_executed: false,
+            });
+        }
         
         // Execute command
         let (success, message, data, confidence) = match command.command_type {
@@ -536,7 +550,11 @@ impl AgentCommandProcessor {
     async fn execute_get_run(&self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
         let run = self.active_run.as_ref()
             .ok_or_else(|| SidecarError::validation("No active application run"))?;
-        Ok((true, format!("Application run {} retrieved", run.run_id), Some(serde_json::to_value(run)?), 1.0))
+        let mut data = serde_json::to_value(run)?;
+        data.as_object_mut()
+            .expect("ApplicationRun serializes to an object")
+            .insert("metrics".to_string(), serde_json::to_value(run.metrics())?);
+        Ok((true, format!("Application run {} retrieved", run.run_id), Some(data), 1.0))
     }
 
     async fn execute_plan_run(&mut self, _command: &AgentCommand) -> Result<(bool, String, Option<serde_json::Value>, f64)> {
@@ -1083,6 +1101,39 @@ mod tests {
         assert_eq!(retrieved.data.as_ref().and_then(|data| data.get("evidence")).and_then(|evidence| evidence.as_array()).map(Vec::len), Some(2));
         assert_eq!(retrieved.data.as_ref().and_then(|data| data.get("steps")).and_then(|steps| steps.as_array()).and_then(|steps| steps.first()).and_then(|step| step.get("status")).and_then(|status| status.as_str()), Some("Succeeded"));
         assert_eq!(retrieved.data.as_ref().and_then(|data| data.get("steps")).and_then(|steps| steps.as_array()).and_then(|steps| steps.get(1)).and_then(|step| step.get("status")).and_then(|status| status.as_str()), Some("Succeeded"));
+    }
+
+    #[tokio::test]
+    async fn approval_required_command_is_recorded_without_execution() {
+        let mut processor = AgentCommandProcessor::new();
+        let response = processor.process_command(AgentCommand {
+            id: "command-pending".to_string(),
+            command_type: CommandType::GenerateCode,
+            parameters: CommandParameters {
+                target: None,
+                options: HashMap::from([
+                    ("description".to_string(), "Generate a Rust health check".to_string()),
+                    ("language".to_string(), "rust".to_string()),
+                ]),
+                context: None,
+            },
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            requires_approval: true,
+        }).await.expect("approval-gated command should be recorded");
+
+        assert!(response.success);
+        assert!(response.requires_approval);
+        assert!(!response.auto_executed);
+        assert_eq!(response.data.as_ref().and_then(|data| data.get("status")).and_then(|status| status.as_str()), Some("pending"));
+
+        let history = processor.process_command(AgentCommand {
+            id: "command-history".to_string(),
+            command_type: CommandType::GetHistory,
+            parameters: CommandParameters { target: None, options: HashMap::new(), context: None },
+            timestamp: chrono::Utc::now().to_rfc3339(),
+            requires_approval: false,
+        }).await.expect("history should be available");
+        assert_eq!(history.data.as_ref().and_then(|data| data.as_array()).map(Vec::len), Some(2));
     }
 
     #[tokio::test]

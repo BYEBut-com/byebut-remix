@@ -9,7 +9,7 @@ New-Item -ItemType Directory -Path $runtimeDir -Force | Out-Null
 if (Test-Path $lockPath) {
   $existingSupervisorId = [int](Get-Content $lockPath -Raw)
   if (Get-Process -Id $existingSupervisorId -ErrorAction SilentlyContinue) {
-    throw "Ya existe un supervisor ByeBut activo (PID $existingSupervisorId). Usá npm run local:stop:win antes de iniciar otro."
+    throw "Ya existe un administrador de runtimes locales ByeBut activo (PID $existingSupervisorId). Usá npm run local:stop:win antes de iniciar otro."
   }
   Remove-Item $lockPath -Force
 }
@@ -34,7 +34,7 @@ function Wait-ForHttp($url, $name, $timeoutSeconds = 900) {
   throw "$name no estuvo disponible en $url dentro de ${timeoutSeconds}s"
 }
 
-function Start-LocalService($name, $filePath, $arguments, $workingDirectory) {
+function Start-LocalService($name, $filePath, $arguments, $workingDirectory, $healthUrl) {
   $stdout = Join-Path $runtimeDir "$name.out.log"
   $stderr = Join-Path $runtimeDir "$name.err.log"
   $process = Start-Process -FilePath $filePath -ArgumentList $arguments `
@@ -44,6 +44,7 @@ function Start-LocalService($name, $filePath, $arguments, $workingDirectory) {
   return [pscustomobject]@{
     name = $name
     pid = $process.Id
+    healthUrl = $healthUrl
     stdout = $stdout
     stderr = $stderr
   }
@@ -59,24 +60,24 @@ function Save-ServiceState {
 
 $services = @()
 try {
-  Write-Host 'Iniciando ByeBut local con supervisor de procesos...' -ForegroundColor Cyan
+  Write-Host 'Iniciando runtimes locales de ByeBut...' -ForegroundColor Cyan
 
   $rustDirectory = Join-Path $root 'rust-sidecar'
   $rustRelease = Join-Path $rustDirectory 'target/release/byebut-sidecar.exe'
   if (Test-Path $rustRelease) {
-    $services += Start-LocalService 'rust-sidecar' $rustRelease @() $rustDirectory
+    $services += Start-LocalService 'rust-sidecar' $rustRelease @() $rustDirectory 'http://localhost:8080/health'
   } else {
     Write-Host 'No existe el binario release del sidecar; compilando Rust por primera vez...' -ForegroundColor Yellow
-    $services += Start-LocalService 'rust-sidecar' 'cargo.exe' @('run', '--release') $rustDirectory
+    $services += Start-LocalService 'rust-sidecar' 'cargo.exe' @('run', '--release') $rustDirectory 'http://localhost:8080/health'
   }
   Save-ServiceState
   Wait-ForHttp 'http://localhost:8080/health' 'Rust sidecar'
 
-  $services += Start-LocalService 'backend' 'npm.cmd' @('run', 'dev:server') $root
+  $services += Start-LocalService 'backend' 'npm.cmd' @('run', 'dev:server') $root 'http://localhost:3002/api/ping'
   Save-ServiceState
   Wait-ForHttp 'http://localhost:3002/api/ping' 'Backend'
 
-  $services += Start-LocalService 'frontend' 'npm.cmd' @('run', 'dev') $root
+  $services += Start-LocalService 'frontend' 'npm.cmd' @('run', 'dev') $root 'http://localhost:3000'
   Save-ServiceState
   Wait-ForHttp 'http://localhost:3000' 'Frontend'
 
@@ -88,7 +89,7 @@ try {
   Write-Host '  Backend API: http://localhost:3002'
   Write-Host '  Rust:        http://localhost:8080/health'
   Write-Host ''
-  Write-Host 'Mantené esta terminal abierta. Ctrl+C detiene solo estos tres procesos.' -ForegroundColor Yellow
+  Write-Host 'Mantené esta terminal abierta. Ctrl+C detiene solo estos tres procesos locales.' -ForegroundColor Yellow
 
   while (($services | Where-Object { Get-Process -Id $_.pid -ErrorAction SilentlyContinue }).Count -gt 0) {
     Wait-Event -Timeout 2 | Remove-Event -ErrorAction SilentlyContinue
