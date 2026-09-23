@@ -115,7 +115,12 @@ router.post('/command', async (req: Request, res: Response) => {
       });
     }
 
-    const result = await rustBridge.runAgentCommand(command_type, parameters || {}, context || {});
+    const result = await rustBridge.runAgentCommand(
+      command_type,
+      parameters || {},
+      context || {},
+      (req as AuthenticatedRequest).jwt,
+    );
     return res.json(result);
   } catch (error) {
     console.error('Agent command failed:', error);

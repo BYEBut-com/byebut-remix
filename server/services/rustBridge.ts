@@ -641,7 +641,12 @@ export class RustSidecarBridge {
   // AGENT INTERACTION
   // ==========================================================================
 
-  async runAgentCommand(commandType: string, parameters: Record<string, unknown> = {}, context: Record<string, unknown> = {}): Promise<AgentCommandResponse> {
+  async runAgentCommand(
+    commandType: string,
+    parameters: Record<string, unknown> = {},
+    context: Record<string, unknown> = {},
+    jwt?: string,
+  ): Promise<AgentCommandResponse> {
     const startTime = Date.now();
 
     try {
@@ -649,7 +654,8 @@ export class RustSidecarBridge {
 
       const response = await this.client.post<AgentCommandResponse>(
         '/api/agent/command',
-        { command_type: commandType, parameters, context } satisfies AgentCommandRequest
+        { command_type: commandType, parameters, context } satisfies AgentCommandRequest,
+        jwt ? { headers: { Authorization: `Bearer ${jwt}` } } : undefined,
       );
 
       this.trackSuccess(Date.now() - startTime);
