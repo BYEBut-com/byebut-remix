@@ -1270,15 +1270,17 @@ export function ByeButAgentConsole() {
           </button>
 
           {/* Voice selector */}
-          {isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis && (
+          {isTtsEnabled && (
             <select
+              id="voice-selector"
+              name="voice-selector"
               value={selectedVoice || ''}
               onChange={(e) => setSelectedVoice(e.target.value || null)}
               className="text-[10px] px-2 py-1 rounded-lg font-mono cursor-pointer"
               style={{ background: '#161B22', border: '1px solid #30363D', color: '#10B981' }}
             >
               <option value="">Voz auto</option>
-              {window.speechSynthesis.getVoices()
+              {typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.getVoices()
                 .filter(v => v.lang.startsWith('es'))
                 .map(v => (
                   <option key={v.name} value={v.name}>{v.name}</option>

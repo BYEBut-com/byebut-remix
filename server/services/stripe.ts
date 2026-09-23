@@ -10,7 +10,7 @@
  */
 
 import Stripe from 'stripe';
-import { TRIAL_DAYS } from '../config/pricing.js';
+import { TRIAL_DAYS_CONST as TRIAL_DAYS } from '../config/pricing.js';
 import { emitServiceWarning } from '../utils/optionalServiceLogging.js';
 import { supabaseAdmin } from './supabaseClient.js';
 import { webhookIdempotency } from './webhookIdempotency.js';

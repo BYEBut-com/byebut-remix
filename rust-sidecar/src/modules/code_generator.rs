@@ -1114,6 +1114,23 @@ pub struct DependencyInfo {
     pub maintenance_status: String,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UICorrectionRequest {
+    pub file_path: String,
+    pub current_content: String,
+    pub requirements: Vec<String>,
+    #[serde(default)]
+    pub file_type: Option<String>, // "html", "css", "javascript"
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UICorrectionResult {
+    pub corrected_content: String,
+    pub changes_made: Vec<String>,
+    pub explanation: String,
+    pub validation_passed: bool,
+}
+
 // ============================================================================
 // ROBUST JSON PARSER WITH MULTIPLE FALLBACK STRATEGIES
 // ============================================================================
@@ -1639,6 +1656,107 @@ impl CodeGenerator {
             security_alerts: vec![],
         })
     }
+
+    /// Correct UI file (HTML/CSS/JS) with specific requirements
+    pub async fn correct_ui(
+        &self,
+        file_path: &str,
+        current_content: &str,
+        requirements: &[String],
+        file_type: Option<&str>,
+    ) -> Result<UICorrectionResult, String> {
+        info!("🎨 Correcting UI file: {} with {} requirements", file_path, requirements.len());
+
+        let file_type = file_type.unwrap_or("html");
+        let start = Instant::now();
+
+        // Build specialized prompt for UI correction
+        let system_prompt = format!(
+            r#"You are an expert UI/UX code specialist. Your task is to correct HTML/CSS/JavaScript files based on specific requirements.
+
+File type: {}
+Requirements: {}
+
+Your response must be a valid JSON object with this exact structure:
+{{
+  "corrected_content": "The complete corrected file content",
+  "changes_made": ["List of specific changes made"],
+  "explanation": "Explanation of what was corrected and why",
+  "validation_passed": true
+}}
+
+Guidelines:
+- Keep the overall structure and style
+- Only fix what's specified in requirements
+- Ensure all JavaScript functions work correctly
+- Ensure CSS grid layouts are properly aligned
+- Ensure all event handlers are properly connected
+- Maintain existing design patterns where possible"#,
+            file_type,
+            requirements.join(", ")
+        );
+
+        let user_prompt = format!(
+            "Current file content:\n```\n{}\n```\n\nCorrect this file based on the requirements.",
+            current_content
+        );
+
+        let messages = vec![
+            ChatMessage {
+                role: MessageRole::System,
+                content: system_prompt,
+                tool_calls: None,
+                tool_call_id: None,
+            },
+            ChatMessage {
+                role: MessageRole::User,
+                content: user_prompt,
+                tool_calls: None,
+                tool_call_id: None,
+            },
+        ];
+
+        let params = GenerationParams {
+            temperature: 0.2,
+            max_tokens: 8192, // Higher limit for UI files
+            ..Default::default()
+        };
+
+        let result = self.llm_client.generate(messages, params, None).await
+            .map_err(|e| format!("LLM generation failed: {}", e))?;
+
+        // Parse response with robust fallback
+        let parsed = parse_llm_json_response(&result.content, &["corrected_content", "changes_made", "explanation", "validation_passed"])?;
+
+        let corrected_content = parsed["corrected_content"].as_str()
+            .unwrap_or(&current_content)
+            .to_string();
+        
+        let changes_made: Vec<String> = parsed["changes_made"]
+            .as_array()
+            .map(|arr| arr.iter()
+                .filter_map(|v| v.as_str())
+                .map(|s| s.to_string())
+                .collect())
+            .unwrap_or_default();
+
+        let explanation = parsed["explanation"].as_str()
+            .unwrap_or("UI corrected based on requirements")
+            .to_string();
+
+        let validation_passed = parsed["validation_passed"].as_bool().unwrap_or(true);
+
+        let latency = start.elapsed().as_millis() as u64;
+
+        info!("✅ UI correction completed in {}ms", latency);
+
+        Ok(UICorrectionResult {
+            corrected_content,
+            changes_made,
+            explanation,
+            validation_passed,
+        })
+    }
 }
 
 // ============================================================================
@@ -1906,9 +2024,41 @@ async fn dependencies(req: web::Json<DependenciesRequest>) -> impl Responder {
     }
 }
 
+#[post("/correct-ui")]
+async fn correct_ui(req: web::Json<UICorrectionRequest>) -> impl Responder {
+    let llm_client = match get_llm_client() {
+        Ok(client) => client,
+        Err(e) => {
+            error!("LLM client not initialized: {}", e);
+            return HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": "LLM client not initialized"
+            }));
+        }
+    };
+
+    let generator = CodeGenerator::new(llm_client);
+    let file_type = req.file_type.as_deref();
+
+    match generator.correct_ui(
+        &req.file_path,
+        &req.current_content,
+        &req.requirements,
+        file_type,
+    ).await {
+        Ok(result) => HttpResponse::Ok().json(result),
+        Err(e) => {
+            error!("UI correction failed: {}", e);
+            HttpResponse::InternalServerError().json(serde_json::json!({
+                "error": e
+            }))
+        }
+    }
+}
+
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(generate)
         .service(refactor)
         .service(scaffold)
-        .service(dependencies);
+        .service(dependencies)
+        .service(correct_ui);
 }

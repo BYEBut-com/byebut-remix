@@ -23,7 +23,7 @@ import {
   isConfigured as isMercadoPagoConfigured,
   getTierPricing,
 } from '../services/mercadoPago.js';
-import { FAMILY_PRICING, TRIAL_DAYS, TRIAL_PLAN_ID, getCorporateTier } from '../config/pricing.js';
+import { FAMILY_PRICING, TRIAL_DAYS_CONST as TRIAL_DAYS, TRIAL_PLAN_ID_CONST as TRIAL_PLAN_ID, getCorporateTier } from '../config/pricing.js';
 
 const router = express.Router();
 
