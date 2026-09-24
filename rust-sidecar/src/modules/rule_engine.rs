@@ -22,10 +22,15 @@ use std::collections::HashMap;
 use crate::config::get_config;
 
 // Constants
+#[allow(dead_code)]
 const TARGET_EVALUATIONS_PER_SEC: usize = 100_000;
+#[allow(dead_code)]
 const IDEMPOTENCY_WINDOW_SECONDS: i64 = 300;
+#[allow(dead_code)]
 const MAX_RULE_CACHE_SIZE: usize = 10_000;
+#[allow(dead_code)]
 const DPI_CONFIG_SECTION: &str = "dpi";
+#[allow(dead_code)]
 const IDEMPOTENCY_WINDOW_MS: u64 = 300_000;
 
 /// Fields available in the evaluation context

@@ -27,7 +27,6 @@ pub mod websocket;
 pub mod config;
 pub mod nervio_bridge;
 pub mod nervio_conflict_predictor;
-pub mod nervio_audit;
 pub mod nervio_swarm_interceptor;
 
 // Re-export key modules for easier access

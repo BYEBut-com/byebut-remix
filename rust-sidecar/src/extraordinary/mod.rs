@@ -30,6 +30,7 @@ pub mod workflow_optimizer;
 pub mod technology_researcher;
 pub mod personalization_engine;
 pub mod intelligence_core;
+pub mod ui_prediction_engine;
 
 pub use prediction_engine::PredictionEngine;
 pub use contextual_learning::ContextualLearning;
@@ -42,3 +43,4 @@ pub use workflow_optimizer::WorkflowOptimizer;
 pub use technology_researcher::TechnologyResearcher;
 pub use personalization_engine::PersonalizationEngine;
 pub use intelligence_core::IntelligenceCore;
+pub use ui_prediction_engine::{UIPredictionEngine, UIPrediction, UIPredictionConfig, InterfaceContext};

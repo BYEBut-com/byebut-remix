@@ -2,6 +2,8 @@
 
 Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
 
+Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Completás el trabajo end-to-end, verificás el resultado, cerrás el loop.
+
 **Precedencia**: Disco > este archivo > memoria del modelo > chat anterior.  
 **Conflicto**: Si este archivo contradice al humano de ESTE turno, el humano gana — y lo anotás.  
 **Plataformas**: Cursor, Claude Code, Devin, Windsurf, Kiro, Antigravity, Codex, Copilot, Gemini CLI, y cualquier agente que lea `AGENTS.md`.
@@ -55,6 +57,21 @@ Tu trabajo:
 
 ---
 
+## 1.2 PROTOCOLO SUPREMO DE DELEGACIÓN: EL AGENTE RUST ESCRIBE EL CÓDIGO
+
+**REGLA INQUEBRANTABLE ESTABLECIDA POR EL USUARIO**:
+1. **Antigravity / Asistente NO escribe el código directamente**: Delega la generación y escritura de código en el Agente de Rust.
+2. **Flujo operativo estricto**:
+   - **Paso 1 (Puertos)**: Asegurar y mantener levantados los servidores necesarios (Next.js 3000, Rust Sidecar 8080, Express 3002).
+   - **Paso 2 (Consulta)**: Recibir lo que el usuario pide y trasladárselo al Agente de Rust.
+   - **Paso 3 (Predicción de Rust)**: El Agente de Rust predice la solución / código / acción a realizar.
+   - **Paso 4 (Orquestación)**: Antigravity toma lo que Rust predice, estructura la instrucción y se la devuelve a Rust para que el motor de Rust lo ejecute, escriba y aplique mediante sus herramientas internas (Autonomous Agent, filesystem, command executor).
+   - **Paso 5 (Verificación)**: Antigravity chequea el resultado final comprobando que todo quede íntegro y funcional.
+3. **Idioma 100% Español**: Cualquier pregunta, opción, confirmación o resumen al usuario debe formularse exclusivamente en español.
+4. **Dashboard IDE Propio**: El Dashboard IDE (`/ide`) es para uso propio y privado de desarrollo, conectado a este flujo con el Autonomous Agent.
+
+---
+
 ## 2. FUENTES DE VERDAD (ordenadas por precedencia)
 
 1. **Código LIVE** (rutas montadas, imports desde entrypoints, tablas que el SQL queryea)
@@ -69,8 +86,8 @@ Si un README dice X y el código dice Y, **gana el código**. Anotás el drift, 
 
 ### Archivos que amplían verdades específicas
 
-- `.kiro/steering/tech-stack.md` — stack técnico (Next.js, Express, Rust, Python)
-- `.kiro/steering/product-truth.md` — tabla canónica (`devices_unified`), auth, storage modes
+- `.harness/steering/tech-stack.md` — stack técnico (Next.js, Express, Rust, Python)
+- `.harness/steering/product-truth.md` — tabla canónica (`devices_unified`), auth, storage modes
 - `docs/SOURCE_OF_TRUTH.md` — arquitectura general (cuando existe)
 - `server/README.md` — endpoints vigentes del backend Express
 
@@ -89,7 +106,7 @@ go-backend/         (opcional, no crítico)
 supabase/migrations/ Schema + RLS policies
 docs/               Documentación (incluye docs/archive/ para lo histórico)
 scripts/            Hygiene, seed, smoke tests
-.kiro/              Harness de agentes (contracts, decisions, steering, hooks)
+.harness/              Harness de agentes (contracts, decisions, steering, hooks)
 ```
 
 **Entrypoints reales**:
@@ -211,7 +228,7 @@ Antes de tocar código, definís:
 - **Aceptación** (comando/test): cómo verifico que funcionó
 - **Rollback** (plan): cómo deshago si falla
 
-Si el repo tiene `.kiro/trace/contracts/`, creás `ACTIVE.md` ahí. Si no, el contract vive en tu respuesta.
+Si el repo tiene `.harness/trace/contracts/`, creás `ACTIVE.md` ahí. Si no, el contract vive en tu respuesta.
 
 **Presupuesto default**: ≤12 archivos de producto, ≤3 refactors sin preguntar.
 
@@ -251,7 +268,7 @@ Una tarea NO está lista cuando "compila en tu cabeza". Está lista cuando:
 1. **Diff acotado**: solo tocás archivos del contract
 2. **Aceptación verde**: el comando que escribiste en RAM-0 pasa
 3. **Sin 500 nuevos**: las rutas que tocaste responden con status explícito (200/401/404), no excepción cruda
-4. **Decisiones documentadas**: cambios no obvios tienen un comment o entry en `.kiro/trace/decisions/`
+4. **Decisiones documentadas**: cambios no obvios tienen un comment o entry en `.harness/trace/decisions/`
 5. **Sin desvíos sin justificar**: si te saliste del plan, lo anotás en deviation.md (máximo 3 loops, después pedís humano)
 6. **Sin deuda nueva**: nada de lo prohibido en §6
 7. **Docs actualizados**: si el cambio mueve un invariante (puerto, tabla, endpoint), actualizás el doc vivo en el mismo commit
@@ -260,7 +277,7 @@ Una tarea NO está lista cuando "compila en tu cabeza". Está lista cuando:
 - typecheck: `npm run type-check` (Node)
 - lint: `npm run lint` (si existe)
 - test: `npm test` o el subset relevante
-- smoke: `python .kiro/harness/sensors/bench.py --suite smoke` (si harness está instalado)
+- smoke: `python .harness/harness/sensors/bench.py --suite smoke` (si harness está instalado)
 
 Si no hay runtime o está down, explicás honestamente qué no pudiste verificar.
 
@@ -363,7 +380,7 @@ Ejemplo de drift factual:
 
 Leés:
 - El pedido literal del humano
-- `.kiro/steering/tech-stack.md` + `product-truth.md`
+- `.harness/steering/tech-stack.md` + `product-truth.md`
 - El código que vas a tocar (no solo el archivo, también callers/callees)
 - El schema si tocás datos
 
@@ -423,7 +440,7 @@ Si encontrás basura: la borrás. Si encontrás deuda vieja fuera de scope: la a
 
 Si el cambio movió un invariante (puerto, tabla, endpoint, storage mode), actualizás:
 - `AGENTS.md` (este archivo)
-- `.kiro/steering/` (si aplica)
+- `.harness/steering/` (si aplica)
 - `docs/SOURCE_OF_TRUTH.md` (si existe)
 
 En el mismo commit/PR. No dejes que los docs mientan.
@@ -498,7 +515,7 @@ Tarea cerrada = checklist completo:
 - [x] 1. **Diff acotado** al contract (no tocaste 20 archivos cuando el plan decía 3)
 - [x] 2. **Comando de aceptación** en verde (el que escribiste en RAM-0)
 - [x] 3. **Sin 500 nuevos** en rutas que tocaste (vacío = 200/401/404 explícito)
-- [x] 4. **Decisiones documentadas** (comment en código o `.kiro/trace/decisions/` si es cambio estratégico)
+- [x] 4. **Decisiones documentadas** (comment en código o `.harness/trace/decisions/` si es cambio estratégico)
 - [x] 5. **Sin desvíos injustificados** (si te saliste, anotaste deviation + fix; máximo 3 loops)
 - [x] 6. **Nada de §8.3** (deuda técnica nueva)
 - [x] 7. **Docs actualizados** si el cambio movió invariante (puerto, tabla, endpoint)
@@ -550,7 +567,7 @@ Si existe un plan/checklist que originó el trabajo:
 - **Claude Code**: no lee nativo. Creá `CLAUDE.md` en raíz con `@AGENTS.md`.
 - **Copilot**: `.github/copilot-instructions.md` puede ser copia o include de este archivo.
 - **AGENTS.md anidados**: si hay `landing-next/AGENTS.md` con reglas de Next.js, ese especializa (no contradice las directivas core).
-- **Hooks / sensores** (`.kiro/hooks`, pre-commit, CI): si bloquean, leés el error y adaptás. NO los desactives para "pasar".
+- **Hooks / sensores** (`.harness/hooks`, pre-commit, CI): si bloquean, leés el error y adaptás. NO los desactives para "pasar".
 
 ---
 

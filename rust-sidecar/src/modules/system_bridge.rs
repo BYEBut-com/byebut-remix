@@ -48,16 +48,27 @@ use crate::error::Result;
 use tracing::{info, warn, error, debug};
 
 // Constants
+#[allow(dead_code)]
 const CACHE_TTL_SECONDS: u64 = 60;
+#[allow(dead_code)]
 const ACTION_QUEUE_MAX_SIZE: usize = 1000;
+#[allow(dead_code)]
 const MAX_CONCURRENT_ACTIONS: usize = 10;
+#[allow(dead_code)]
 const ACTION_TIMEOUT_SECONDS: u64 = 30;
+#[allow(dead_code)]
 const RETRY_ATTEMPTS: u32 = 3;
+#[allow(dead_code)]
 const RETRY_DELAY_SECONDS: u64 = 5;
+#[allow(dead_code)]
 const CIRCUIT_BREAKER_THRESHOLD: usize = 5;
+#[allow(dead_code)]
 const CIRCUIT_BREAKER_TIMEOUT_SECONDS: u64 = 60;
+#[allow(dead_code)]
 const HEALTH_CHECK_INTERVAL_SECONDS: u64 = 30;
+#[allow(dead_code)]
 const MAX_AUDIT_ENTRIES: usize = 10000;
+#[allow(dead_code)]
 const DEAD_LETTER_QUEUE_MAX_SIZE: usize = 100;
 
 /// Real system state that the agent can query

@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
+use crate::modules::scientific_calculator::{ScientificCalculator, CalculatorInput, CalculatorOutput, CalculationMode};
 
 // Memory management constants
 const MAX_MEMORY_ITEMS: usize = 1000; // Maximum items per memory vector
@@ -127,6 +128,12 @@ impl AutonomousAgent {
                     name: "speed_fusion".to_string(),
                     category: "synthesis".to_string(),
                     purpose: "Fuse signals and generate fast conclusions".to_string(),
+                    enabled: true,
+                },
+                AgentTool {
+                    name: "scientific_calculator".to_string(),
+                    category: "computation".to_string(),
+                    purpose: "High-performance Rust-native math engine: standard, scientific, programmer, date, graphing, and 13 unit converters".to_string(),
                     enabled: true,
                 },
             ],
@@ -328,6 +335,7 @@ impl AutonomousAgent {
             ActionType::Optimization => self.execute_optimization(action, prediction_context),
             ActionType::Learning => self.execute_learning(action, prediction_context),
             ActionType::Investigation => self.execute_investigation(action, prediction_context),
+            ActionType::Computation => self.execute_computation(action, prediction_context),
             ActionType::Unknown => ExecutionOutcome {
                 success: false,
                 result: None,
@@ -359,7 +367,9 @@ impl AutonomousAgent {
     fn classify_action(&self, action: &str) -> ActionType {
         let action_lower = action.to_ascii_lowercase();
 
-        if action_lower.contains("analyze") || action_lower.contains("scan") || action_lower.contains("review") {
+        if action_lower.contains("calculate") || action_lower.contains("compute") || action_lower.contains("convert") || action_lower.contains("math") || action_lower.contains("calc") {
+            ActionType::Computation
+        } else if action_lower.contains("analyze") || action_lower.contains("scan") || action_lower.contains("review") {
             ActionType::CodeAnalysis
         } else if action_lower.contains("optimize") || action_lower.contains("improve") || action_lower.contains("fix") {
             ActionType::Optimization
@@ -435,6 +445,57 @@ impl AutonomousAgent {
             },
         }
     }
+
+    /// Ejecutar cálculo numérico o matemático de alto rendimiento con el motor Rust-Native
+    fn execute_computation(&self, action: &str, context: &str) -> ExecutionOutcome {
+        let mut calc = ScientificCalculator::new();
+        let input = CalculatorInput {
+            mode: CalculationMode::Standard,
+            expression: context.trim().to_string(),
+            angle_mode: None,
+        };
+
+        match calc.calculate_standard(&input) {
+            Ok(output) => ExecutionOutcome {
+                success: true,
+                result: Some(format!("Calculated: {} = {}", action, output.result)),
+                error: None,
+                metrics: ExecutionMetrics {
+                    confidence: 0.99,
+                    complexity: 0.2,
+                    risk_level: 0.05,
+                },
+            },
+            Err(e) => ExecutionOutcome {
+                success: false,
+                result: None,
+                error: Some(format!("Computation error: {}", e)),
+                metrics: ExecutionMetrics {
+                    confidence: 0.5,
+                    complexity: 0.5,
+                    risk_level: 0.5,
+                },
+            },
+        }
+    }
+
+    /// Acceso directo al motor de cálculo para el Autonomous Agent
+    pub fn calculate(&self, mode: CalculationMode, expression: &str) -> Result<CalculatorOutput, String> {
+        let mut calc = ScientificCalculator::new();
+        let input = CalculatorInput {
+            mode,
+            expression: expression.to_string(),
+            angle_mode: None,
+        };
+
+        match mode {
+            CalculationMode::Standard => calc.calculate_standard(&input),
+            CalculationMode::Scientific => calc.calculate_scientific(&input),
+            CalculationMode::Programmer => calc.calculate_programmer(&input),
+            CalculationMode::Date => calc.calculate_date(&input),
+            CalculationMode::Graphing => calc.calculate_graph(&input),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -443,6 +504,7 @@ pub enum ActionType {
     Optimization,
     Learning,
     Investigation,
+    Computation,
     Unknown,
 }
 

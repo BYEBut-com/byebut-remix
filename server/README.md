@@ -1,6 +1,6 @@
 # ByeBut Backend (Node.js/Express)
 
-**Backend API server for ByeBut digital wellness platform**
+## Backend API server for ByeBut digital wellness platform
 
 ---
 
@@ -48,6 +48,7 @@ npm install
 
 # Copy environment file
 cp server/.env.example server/.env
+```
 
 # Edit server/.env with your configuration
 ```

@@ -24,6 +24,7 @@ pub mod adaptive_decision;
 pub mod run_orchestrator;
 pub mod staging;
 pub mod capability_runtime;
+pub mod frontend_executor;
 
 pub use self_questioning::SelfQuestioningSystem;
 pub use decision_engine::DecisionEngine;
@@ -46,3 +47,4 @@ pub use capability_runtime::{
 	ActionContext, ApprovalGrant, ApprovalLedger, EvidenceLedger, EvidenceRecord,
 	InnovationProposal, PolicyDecision, ResourceBudget, TechnicalDebtItem,
 };
+pub use frontend_executor::{FrontendExecutor, FrontendExecutorConfig, FrontendExecutionResult as UIExecutionResult};

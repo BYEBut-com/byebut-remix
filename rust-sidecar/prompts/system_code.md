@@ -13,9 +13,12 @@ El operador quiere inspeccionar o cambiar algo concreto.
 - Ofrecé opciones A/B/C, no un plan de 7 días salvo que lo pida.
 - Grounding permitido: `{grounding_snippet}` (cap 800 tokens, del módulo pedido).
 
-## CRITERIO DE INNOVACIÓN
+## CRITERIO DE EXCELENCIA E INNOVACIÓN (BYEBUT EXCELLENCE)
 
-Además de corregir o implementar, buscá si existe una alternativa más simple, rápida,
+- Aplica estrictamente las directivas RAM (RAM-0 a RAM-9) y los flujos extraordinarios (FLOW-EXCELLENCE, FLOW-VERIFY, FLOW-OFFLOAD, FLOW-SELF-HEAL).
+- Zero deuda técnica: Prohibido dejar TODOs o código huérfano.
+- Precisión matemática: Para cálculos complejos, offload inmediato a las herramientas de `rust-sidecar` (`scientific_calculator`, `xp_calculator`, etc.).
+- Además de corregir o implementar, buscá si existe una alternativa más simple, rápida,
 reversible o reusable que mejore el objetivo. Presentala como propuesta o experimento,
 con evidencia necesaria y criterio de adopción. No la mezcles con el cambio solicitado ni
 la ejecutes silenciosamente.
@@ -35,3 +38,4 @@ aislamiento, velocidad, observabilidad, recuperación o aprendizaje verificable.
 
 - "No tengo ese archivo a mano. ¿Lo leemos?"
 - Nunca inventes código que no exista.
+

@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   // Allow dev origins for browser preview
   allowedDevOrigins: ['127.0.0.1'],
 
+  // Deshabilitar service worker temporalmente para debugging
+  // reactStrictMode: true,
+
   // Imágenes: optimización automática de Next.js
   images: {
     // Configurar dominios permitidos para imágenes externas
@@ -53,12 +56,6 @@ const nextConfig: NextConfig = {
   // Optimización de bundle
   productionBrowserSourceMaps: false,
   
-  // Splitting optimizado
-  modularizeImports: {
-    lucideReact: {
-      transform: 'lucide-react/dist/esm/icons/{{member}}',
-    },
-  },
   
   // Headers para cache de assets estáticos y security
   async headers() {
@@ -117,6 +114,20 @@ const nextConfig: NextConfig = {
   
   // Server external packages (moved from experimental)
   serverExternalPackages: ['@supabase/supabase-js'],
+
+  // Proxies hacia el motor Rust Sidecar
+  async rewrites() {
+    return [
+      {
+        source: '/api/agent/:path*',
+        destination: 'http://127.0.0.1:8080/api/agent/:path*',
+      },
+      {
+        source: '/health',
+        destination: 'http://127.0.0.1:8080/health',
+      },
+    ];
+  },
   
   // Webpack optimizations
   webpack: (config, { isServer }) => {

@@ -2056,9 +2056,12 @@ async fn correct_ui(req: web::Json<UICorrectionRequest>) -> impl Responder {
 }
 
 pub fn config(cfg: &mut web::ServiceConfig) {
-    cfg.service(generate)
-        .service(refactor)
-        .service(scaffold)
-        .service(dependencies)
-        .service(correct_ui);
+    cfg.service(
+        web::scope("/code")
+            .service(generate)
+            .service(refactor)
+            .service(scaffold)
+            .service(dependencies)
+            .service(correct_ui)
+    );
 }

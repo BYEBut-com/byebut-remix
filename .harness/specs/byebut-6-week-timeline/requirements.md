@@ -32,7 +32,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como desarrollador del equipo, quiero tener el entorno completo configurado y los endpoints de autenticación funcionando, para poder construir features sobre una base estable.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement - Requirement 1
 
 1. THE ByeBut_System SHALL tener repositorios configurados con CI/CD funcional en GitHub Actions
 2. THE Backend_API SHALL estar desplegado en Railway con health check en `/health` respondiendo 200 OK
@@ -51,7 +51,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero ver todos mis dispositivos registrados, agregar nuevos dispositivos, y editar configuraciones, para gestionar los dispositivos de mis hijos.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. WHEN Parent_User accede al Dashboard, THE Dashboard SHALL mostrar lista de todos los Device asociados al user_id
 2. THE Dashboard SHALL mostrar para cada Device: nombre, tipo (phone/tablet/computer/smart_tv/console), estado (online/offline), último heartbeat
@@ -70,7 +70,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero ver datos de uso y actividad de cada dispositivo en tiempo real, para monitorear el comportamiento digital de mis hijos.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. WHEN Parent_User selecciona un Device, THE Dashboard SHALL mostrar gráfica de tiempo de uso de las últimas 24 horas
 2. THE Dashboard SHALL mostrar top 5 aplicaciones más usadas con duración en minutos
@@ -89,7 +89,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero recibir alertas automáticas cuando se detecten comportamientos importantes, para poder actuar rápidamente cuando sea necesario.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Dashboard SHALL mostrar panel de alertas con lista de alertas activas ordenadas por timestamp descendente
 2. WHEN se detecta uso excesivo (>4 horas diarias), THE Backend_API SHALL crear alerta con severity "warning"
@@ -108,7 +108,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero ver un reporte semanal consolidado del uso de todos los dispositivos, para entender patrones de comportamiento a lo largo del tiempo.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Dashboard SHALL mostrar vista de "Reportes" con selector de semana (navegación anterior/siguiente)
 2. THE Dashboard SHALL generar reporte semanal automáticamente cada lunes a las 00:00 UTC para semana anterior
@@ -127,7 +127,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero usar el Dashboard sin conexión a internet y sincronizar cambios cuando vuelva la conexión, para tener acceso continuo desde cualquier lugar.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Dashboard SHALL registrar Service_Worker en navegador al cargar por primera vez
 2. THE Service_Worker SHALL cachear assets estáticos (HTML, CSS, JS, imágenes, fonts) en install event
@@ -146,7 +146,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero recibir notificaciones push en mi navegador cuando hay alertas importantes, para estar informado en tiempo real sin tener el Dashboard abierto.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. WHEN Parent_User accede al Dashboard por primera vez, THE Dashboard SHALL solicitar permiso de Push_Notification
 2. WHEN Parent_User acepta permiso, THE Dashboard SHALL suscribir navegador a push notifications y enviar subscription a Backend_API
@@ -165,7 +165,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero instalar el Dashboard como aplicación standalone en mi dispositivo, para tener acceso directo desde home screen con experiencia de app nativa.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Dashboard SHALL incluir manifest.json con metadata completa: name, short_name, icons (192x192, 512x512), theme_color, background_color
 2. THE Dashboard SHALL configurar manifest.json con "display": "standalone" y "start_url": "/"
@@ -184,7 +184,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como desarrollador del equipo, quiero tener el proyecto Flutter configurado con CI/CD y acceso a Developer_Account, para comenzar desarrollo móvil nativo.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Flutter_App SHALL estar creado con Flutter 3.16+ y configurado para iOS y Android
 2. THE Flutter_App SHALL tener estructura de carpetas estándar: lib/, android/, ios/, assets/
@@ -203,7 +203,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User nuevo, quiero registrarme e iniciar sesión desde la app móvil con onboarding guiado, para comenzar a usar ByeBut fácilmente.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. WHEN Parent_User abre Flutter_App por primera vez, THE Flutter_App SHALL mostrar carousel de onboarding con 3 slides explicando features
 2. THE Flutter_App SHALL mostrar botones "Registrarse" y "Iniciar Sesión" después de onboarding
@@ -222,7 +222,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero ver y gestionar mis dispositivos desde la app móvil con la misma funcionalidad que el Dashboard web, para tener control desde cualquier lugar.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. WHEN Parent_User accede a home screen, THE Flutter_App SHALL mostrar lista de Device con card design: nombre, tipo, estado (online/offline badge), último heartbeat
 2. WHEN Parent_User hace pull-to-refresh, THE Flutter_App SHALL recargar lista de Device desde Backend_API
@@ -241,7 +241,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User, quiero recibir notificaciones push en mi teléfono cuando hay alertas críticas, para poder reaccionar inmediatamente.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Flutter_App SHALL integrar firebase_messaging para push notifications en Android y iOS
 2. WHEN Flutter_App se abre por primera vez, THE Flutter_App SHALL solicitar permiso de notificaciones
@@ -260,7 +260,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como desarrollador del equipo, quiero tener todos los assets y metadata listos para submission a App Store, para completar el proceso de publicación iOS.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Flutter_App SHALL tener app icon configurado en ios/Runner/Assets.xcassets con todos los tamaños requeridos (20pt a 1024pt)
 2. THE Flutter_App SHALL tener splash screen configurado con flutter_native_splash package
@@ -279,7 +279,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como desarrollador del equipo, quiero tener todos los assets y metadata listos para submission a Play Store, para completar el proceso de publicación Android.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Flutter_App SHALL tener app icon configurado en android/app/src/main/res con densities: mdpi, hdpi, xhdpi, xxhdpi, xxxhdpi
 2. THE Flutter_App SHALL tener version name y version code actualizados en android/app/build.gradle
@@ -298,7 +298,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como product owner, quiero tener las apps publicadas en ambas stores con proceso de actualización establecido, para que usuarios puedan descargar ByeBut y recibir updates futuros.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. WHEN App Store review aprueba Flutter_App, THE equipo SHALL hacer app disponible públicamente en App Store
 2. WHEN Play Store review aprueba Flutter_App, THE equipo SHALL publicar app en production track (100% rollout)
@@ -317,7 +317,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como desarrollador del equipo, quiero tener suite de tests automatizados cubriendo Dashboard, Backend, y Flutter app, para garantizar calidad y prevenir regressions.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Dashboard SHALL tener tests unitarios con Vitest cubriendo >70% de componentes críticos
 2. THE Dashboard SHALL tener tests E2E con Playwright cubriendo flows: login, registrar device, ver telemetry, gestionar alertas
@@ -336,7 +336,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como equipo de desarrollo, queremos monitorear performance, errores, y usage en producción, para detectar y resolver issues rápidamente.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Backend_API SHALL enviar logs estructurados a Railway con niveles: debug, info, warn, error
 2. THE Backend_API SHALL trackear métricas: request rate, response time, error rate por endpoint
@@ -355,7 +355,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como Parent_User nuevo, quiero tener guías claras de cómo instalar el device agent y usar todas las features, para aprovechar ByeBut sin fricción.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Dashboard SHALL incluir sección "Ayuda" con guías paso a paso: registrar device, instalar agent, configurar alertas, leer reportes
 2. THE Dashboard SHALL mostrar tooltips contextuales en features complejas (explicar storage modes, score de bienestar)
@@ -374,7 +374,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como product owner, quiero garantizar que el sistema cumple con estándares de seguridad y protección de datos, para proteger información sensible de menores y familias.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE ByeBut_System SHALL cifrar datos en tránsito usando HTTPS/TLS 1.3 en todas las comunicaciones
 2. THE Supabase_DB SHALL cifrar datos en reposo (encryption at rest habilitado por default)
@@ -393,7 +393,7 @@ El sistema se construye sobre stack confirmado: Next.js 14 (App Router), Express
 
 **User Story:** Como usuario del sistema, quiero que todas las operaciones sean rápidas y el sistema maneje crecimiento sin degradación, para tener experiencia fluida.
 
-### Acceptance Criteria
+#### Acceptance Criteria - Requirement
 
 1. THE Dashboard SHALL cargar initial view en <2 segundos en conexión 4G
 2. THE Backend_API SHALL responder a GET requests en <200ms percentil 95

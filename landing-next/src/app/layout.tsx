@@ -103,7 +103,7 @@ export default function RootLayout({
                       <Analytics />
                       <SpeedInsights />
                       <VercelAnalytics />
-                      <ServiceWorkerRegistration />
+                      {/* <ServiceWorkerRegistration /> */}
                       {children}
                     </InitAuthProvider>
                   </AuthProvider>

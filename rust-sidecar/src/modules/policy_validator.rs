@@ -14,10 +14,15 @@ use serde::{Deserialize, Serialize};
 use crate::error::Result;
 
 // Constants
+#[allow(dead_code)]
 const MAX_VIOLATIONS_PER_CHECK: usize = 100;
+#[allow(dead_code)]
 const MAX_WARNINGS_PER_CHECK: usize = 50;
+#[allow(dead_code)]
 const COMPLIANCE_SCORE_THRESHOLD: f64 = 0.8;
+#[allow(dead_code)]
 const AUDIT_RETENTION_DAYS: i64 = 90;
+#[allow(dead_code)]
 const POLICY_CACHE_TTL_SECONDS: u64 = 3600;
 
 /// Policy rule definition

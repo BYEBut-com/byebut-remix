@@ -53,6 +53,7 @@ import { VoiceWaveVisualizer } from './VoiceWaveVisualizer';
 import { AgentActionCard } from './AgentActionCard';
 import { CodeInspectionPanel } from './CodeInspectionPanel';
 import { SecuritySentryBadge } from './SecuritySentryBadge';
+import { useSpeechVoices } from '@/hooks/useSpeechVoices';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -301,7 +302,6 @@ export function ByeButAgentConsole() {
   const [isKillSwitchActive, setIsKillSwitchActive] = useState(false);
   const [showStats, setShowStats] = useState(false);
   const [darkMode, setDarkMode] = useState(true);
-  const [selectedVoice, setSelectedVoice] = useState<string | null>(null);
   const [userTier, setUserTier] = useState<'consumer' | 'enterprise'>('consumer');
   const [totalSaved, setTotalSaved] = useState(0);
   const [currentMode, setCurrentMode] = useState('chat');
@@ -309,6 +309,16 @@ export function ByeButAgentConsole() {
   const [slowMode, setSlowMode] = useState(false); // Ejecutar más lento
   const [workingState, setWorkingState] = useState<WorkingState>('idle');
   const [workingDetails, setWorkingDetails] = useState<string | null>(null);
+
+  // Hook de voces mejorado
+  const { 
+    voices, 
+    isLoading: voicesLoading, 
+    selectedVoice, 
+    setSelectedVoice, 
+    resolveVoice, 
+    speak 
+  } = useSpeechVoices();
 
   // Inspection state
   const [inspectionReport, setInspectionReport] = useState<any>(null);
@@ -476,36 +486,16 @@ export function ByeButAgentConsole() {
           }
         }
 
-        // Text-to-speech con selección de voz premium
-        if (isTtsEnabled && agentMsg.content && typeof window !== 'undefined' && window.speechSynthesis) {
-          window.speechSynthesis.cancel(); // Stop any pending speech
+        // Text-to-speech con hook mejorado
+        if (isTtsEnabled && agentMsg.content && !voicesLoading) {
           const plain = agentMsg.content.replace(/[#*`]/g, '').slice(0, 450);
-          const utterance = new SpeechSynthesisUtterance(plain);
+          setIsSpeaking(true);
+          const success = await speak(plain, selectedVoice, { rate: speechRate });
+          setIsSpeaking(false);
           
-          // Buscar voces premium en español
-          const voices = window.speechSynthesis.getVoices();
-          const spanishVoices = voices.filter(v => v.lang.startsWith('es'));
-          
-          // Priorizar voces premium (Google, Microsoft, Amazon)
-          const premiumVoice = (selectedVoice ? spanishVoices.find(v => v.name === selectedVoice) : undefined) || spanishVoices.find(v =>
-            v.name.includes('Google') || 
-            v.name.includes('Microsoft') ||
-            v.name.includes('Amazon') ||
-            v.name.includes('Natural')
-          ) || spanishVoices.find(v => v.lang === 'es-AR') || spanishVoices[0];
-          
-          if (premiumVoice) {
-            utterance.voice = premiumVoice;
+          if (!success) {
+            console.warn('Speech synthesis failed, falling back to default');
           }
-          
-          utterance.lang = premiumVoice?.lang || 'es-AR';
-          utterance.rate = speechRate;
-          utterance.pitch = 1.0; // Tono natural
-          utterance.volume = 1.0;
-          utterance.onstart = () => setIsSpeaking(true);
-          utterance.onend = () => setIsSpeaking(false);
-          utterance.onerror = () => setIsSpeaking(false);
-          window.speechSynthesis.speak(utterance);
         }
         
         setWorkingState('idle');
@@ -679,6 +669,26 @@ export function ByeButAgentConsole() {
     recognitionRef.current?.stop();
     setVoiceState('idle');
   }, []);
+
+  // Handler para detener speech synthesis
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    }
+  }, []);
+
+  // Hotkey ESC para detener voz
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isSpeaking) {
+        stopSpeech();
+      }
+    };
+
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isSpeaking, stopSpeech]);
 
 
   // ── Inspection handlers ──
@@ -1241,6 +1251,36 @@ export function ByeButAgentConsole() {
             </div>
           )}
 
+          {/* Voice selector */}
+          {!voicesLoading && voices.length > 0 && (
+            <select
+              value={selectedVoice || ''}
+              onChange={(e) => setSelectedVoice(e.target.value)}
+              className="px-2 py-1 rounded-lg text-[10px] transition-colors"
+              style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
+              title="Seleccionar voz"
+            >
+              <option value="">Auto</option>
+              {voices.map((voice) => (
+                <option key={voice.name} value={voice.name}>
+                  {voice.name} ({voice.lang})
+                </option>
+              ))}
+            </select>
+          )}
+
+          {/* Stop button when speaking */}
+          {isSpeaking && (
+            <button
+              onClick={stopSpeech}
+              title="Detener voz (ESC)"
+              className="px-3 py-1 rounded-lg text-[10px] font-medium transition-colors animate-pulse"
+              style={{ background: '#EF444420', border: '1px solid #EF444440', color: '#EF4444' }}
+            >
+              🛑 Stop
+            </button>
+          )}
+
           {/* Clear & Export buttons */}
           <button
             onClick={clearConversation}
@@ -1464,7 +1504,7 @@ export function ByeButAgentConsole() {
       {/* ── Messages ── */}
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto px-5 py-5 space-y-5"
+        className="flex-1 overflow-y-auto px-5 py-5 space-y-5 custom-scrollbar"
         style={{ scrollBehavior: 'smooth' }}
       >
         {messages.map((msg) => (

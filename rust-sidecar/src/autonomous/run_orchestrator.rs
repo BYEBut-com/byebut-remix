@@ -20,6 +20,17 @@ pub enum RunStatus {
     Cancelled,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RunMetrics {
+    pub elapsed_ms: u128,
+    pub completed_steps: usize,
+    pub total_steps: usize,
+    pub verified_evidence: usize,
+    pub failed_evidence: usize,
+    pub artifacts: usize,
+    pub status: RunStatus,
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum StepStatus {
     Pending,
@@ -230,6 +241,18 @@ impl ApplicationRun {
         self.status = RunStatus::Staged;
         self.touch();
         Ok(())
+    }
+
+    pub fn metrics(&self) -> RunMetrics {
+        RunMetrics {
+            elapsed_ms: self.updated_at.signed_duration_since(self.created_at).num_milliseconds().max(0) as u128,
+            completed_steps: self.steps.iter().filter(|step| step.status == StepStatus::Succeeded).count(),
+            total_steps: self.steps.len(),
+            verified_evidence: self.evidence.iter().filter(|evidence| evidence.verified).count(),
+            failed_evidence: self.evidence.iter().filter(|evidence| !evidence.verified).count(),
+            artifacts: self.artifacts.len(),
+            status: self.status,
+        }
     }
 
     pub fn mark_step_succeeded(&mut self, step_id: &str, evidence_ids: Vec<String>) -> Result<(), String> {

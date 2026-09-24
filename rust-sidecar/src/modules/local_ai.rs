@@ -13,10 +13,15 @@
 //! LATENCY (INTERNAL): <50 microseconds per message
 
 // Constants
+#[allow(dead_code)]
 const TARGET_EVALUATIONS_PER_SEC: usize = 100_000;
+#[allow(dead_code)]
 const TARGET_LATENCY_MICROSECONDS: u64 = 50;
+#[allow(dead_code)]
 const LEXICON_SIZE: usize = 500;
+#[allow(dead_code)]
 const SUPPORTED_LANGUAGES: &[&str] = &["ES", "EN", "PT", "FR", "DE"];
+#[allow(dead_code)]
 const RISK_CATEGORIES: &[&str] = &[
     "bullying", "self_harm", "grooming", "distress", "screen_addiction",
     "toxicity", "isolation", "eating_disorder", "substance_abuse", "sexual_content",

@@ -39,6 +39,8 @@ pub mod dashboard;
 pub mod decision_fabric;
 pub mod webauthn;
 pub mod verifiable_credentials;
+pub mod scientific_calculator;
+pub mod ui_optimization;
 
 // Common API utilities
 pub mod common {

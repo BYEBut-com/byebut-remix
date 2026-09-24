@@ -35,6 +35,7 @@ pub struct SystemPromptConfig {
     pub system_chat: String,
     pub system_code: String,
     pub system_operator: String,
+    pub ram_functions: String,
 }
 
 impl Default for SystemPromptConfig {
@@ -44,6 +45,7 @@ impl Default for SystemPromptConfig {
             system_chat: get_system_chat_prompt(),
             system_code: get_system_code_prompt(),
             system_operator: get_system_operator_prompt(),
+            ram_functions: get_ram_functions_prompt(),
         }
     }
 }
@@ -56,6 +58,22 @@ pub fn get_system_chat_prompt() -> String {
 /// Get CODE mode system prompt (loaded from markdown)
 pub fn get_system_code_prompt() -> String {
     get_templates().system_code.clone()
+}
+
+/// Get RAM functions prompt (loaded from markdown)
+pub fn get_ram_functions_prompt() -> String {
+    get_templates().ram_functions.clone()
+}
+
+/// Get Autonomous Development Agent prompt combining code mode and RAM/Excellence functions
+pub fn get_autonomous_dev_prompt() -> String {
+    let code_prompt = get_system_code_prompt();
+    let ram_prompt = get_ram_functions_prompt();
+    format!(
+        "{}\n\n---\n\n# DIRECTIVAS DE EXCELENCIA OPERATIVA Y RAM FUNCTIONS\n\n{}",
+        code_prompt,
+        ram_prompt
+    )
 }
 
 /// Get OPERATOR mode system prompt (loaded from markdown)
@@ -108,6 +126,7 @@ pub fn format_system_prompt(
     grounding_snippet: Option<&str>,
 ) -> String {
     let base_prompt = match mode {
+        "dev" | "autonomous" | "developer" => get_autonomous_dev_prompt(),
         "code" => get_system_code_prompt(),
         "operator" => get_system_operator_prompt(),
         _ => get_system_chat_prompt(),
@@ -189,5 +208,13 @@ mod tests {
         );
         
         assert!(formatted.contains("fn main"));
+    }
+
+    #[test]
+    fn test_autonomous_dev_prompt() {
+        let prompt = get_autonomous_dev_prompt();
+        assert!(prompt.contains("RAM-0"));
+        assert!(prompt.contains("FLOW-EXCELLENCE"));
+        assert!(prompt.contains("FLOW-OFFLOAD"));
     }
 }

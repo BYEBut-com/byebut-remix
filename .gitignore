@@ -252,15 +252,15 @@ supabase/migrations.DEPRECATED/
 .blackbox/tmp/
 
 # ============================================================================
-# KIRO HARNESS — Trace y sessions (gitignored, memoria local)
+# HARNESS — Trace y sessions (gitignored, memoria local)
 # ============================================================================
 
 # Session logs (JSONL, puede tener tokens/context)
-.kiro/trace/sessions/
-.kiro/trace/tmp/
+.harness/trace/sessions/
+.harness/trace/tmp/
 
 # Active contract es versionable, pero si tiene secrets se debe excluir manualmente
-# .kiro/trace/contracts/ACTIVE.md  # Descomenta si contiene datos sensibles
+# .harness/trace/contracts/ACTIVE.md  # Descomenta si contiene datos sensibles
 
 # Python agent state & backups
 device-agent/agent_state.json*
@@ -297,6 +297,12 @@ tmp-*.cjs
 tmp-*.js
 .eslint-report.json
 scripts/limpiar-caches.bat
+.cargo-check-health.txt
+ide_refactor_request.json
+scripts/rust_agent_verified.json
+scripts/smart-port-cleanup.cjs
+temp_*.txt
+temp_*.json
 
 # CI/CD workflows (if internal)
 .github/prompts/

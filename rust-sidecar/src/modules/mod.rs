@@ -21,6 +21,7 @@ pub mod intelligence_engine; // Consolidated local_ai + rule_engine
 pub mod xp_calculator;
 pub mod co2_tracker;
 pub mod policy_validator;
+pub mod ab_testing_engine;
 pub mod sentiment_analyzer;
 pub mod context_detection;
 pub mod crypto_envelope;
@@ -57,6 +58,7 @@ pub mod content_generation_engine;
 pub mod technology_fusion_engine;
 pub mod decision_fabric;
 pub mod intelligent_cache;
+pub mod scientific_calculator;
 
 // Autonomous Development Modules
 pub mod web_browser;

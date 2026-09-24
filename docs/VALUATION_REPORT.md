@@ -1,6 +1,7 @@
 # Valoración Técnica del Proyecto ByeBut
-**Generado por: Rust Prediction Engine**  
-**Fecha: 2026-09-05**  
+
+**Generado por: Rust Prediction Engine**
+**Fecha: 2026-09-05**
 **Método: COCOMO II + Análisis de Código + Comparables de Mercado**
 
 ---

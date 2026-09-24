@@ -150,9 +150,17 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
     });
   } catch (error) {
     console.error('[Payments] Error creating subscription plan:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to create subscription plan';
+    
+    // Provide recovery path for user
     res.status(500).json({
       error: 'SUBSCRIPTION_CREATION_FAILED',
-      message: error instanceof Error ? error.message : 'Failed to create subscription plan',
+      message: errorMessage,
+      recovery: {
+        action: 'retry',
+        suggestion: 'Por favor intenta nuevamente. Si el problema persiste, contacta a soporte.',
+        supportContact: 'soporte@byebut.com'
+      }
     });
   }
 });
@@ -180,9 +188,16 @@ router.post('/family-subscription', optionalAuth, async (req: Request, res: Resp
     res.status(201).json({ success: true, plan, pricing: { monthlyUSD: FAMILY_PRICING.premium.monthlyUSD, annualUSD: FAMILY_PRICING.premium.annualUSD, trialDays: FAMILY_PRICING.premium.trialDays } });
   } catch (error) {
     console.error('[Payments] Error creating family subscription:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Failed to create family subscription';
+    
     res.status(500).json({
       error: 'FAMILY_SUBSCRIPTION_FAILED',
-      message: error instanceof Error ? error.message : 'Failed to create family subscription',
+      message: errorMessage,
+      recovery: {
+        action: 'retry',
+        suggestion: 'Por favor intenta nuevamente. Si el problema persiste, contacta a soporte.',
+        supportContact: 'soporte@byebut.com'
+      }
     });
   }
 });

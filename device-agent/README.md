@@ -5,6 +5,7 @@ Python-based device agent for child devices with full enforcement capabilities.
 ## 🎯 Features - 100% Complete
 
 ### Core Functionality
+
 - ✅ **Device registration** with backend
 - ✅ **Periodic polling** of enforcement rules (configurable interval)
 - ✅ **Heartbeat reporting** with unlock token mechanism
@@ -17,6 +18,7 @@ Python-based device agent for child devices with full enforcement capabilities.
 - ✅ **Anti-tampering protection** with file integrity monitoring
 
 ### Security Features
+
 - 🔒 **Unlock token mechanism** for secure enforcement
 - 🔒 **Process watchdog** to prevent termination
 - 🔒 **File integrity verification** to detect tampering
@@ -522,8 +524,8 @@ The agent requires administrative privileges for:
 
 For issues or questions:
 - Email: support@byebut.com
-- Documentation: https://docs.byebut.com
-- Community: https://community.byebut.com
+- Documentation: <https://docs.byebut.com>
+- Community: <https://community.byebut.com>
 
 ## 🗺️ Roadmap
 

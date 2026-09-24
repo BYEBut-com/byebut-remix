@@ -1,6 +1,6 @@
 # ByeBut Rust Sidecar
 
-**High-performance backend for ByeBut digital wellness platform**
+## High-performance backend for ByeBut digital wellness platform
 
 [![Rust](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org/)
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)

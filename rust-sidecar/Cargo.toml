@@ -129,6 +129,9 @@ hf-hub = { version = "0.3", features = ["tokio"] }
 # Hash functions
 md5 = "0.7"
 
+# Scientific calculator dependencies (minimal for MVP)
+# Will add wgpu, packed_simd, rayon, plotters when GPU/SIMD/plotting is implemented
+
 # Additional dependencies for Device Agent
 # CLI
 clap = { version = "4.5", features = ["derive"] }

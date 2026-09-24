@@ -1,9 +1,7 @@
 /**
  * Service Worker Registration Component
- * Registra el Service Worker para PWA functionality
- * - Caching offline support
- * - Network-first strategies para APIs
- * - Cache-first strategies para assets
+ * En desarrollo: desregistra activamente cualquier SW previo y purga caches stale.
+ * En produccion: registra el Service Worker para PWA functionality.
  */
 
 'use client';
@@ -12,56 +10,46 @@ import { useEffect } from 'react';
 
 export function ServiceWorkerRegistration() {
   useEffect(() => {
-    // Solo registrar en el navegador (client-side)
-    if (typeof window === 'undefined') {
-      return;
-    }
+    if (typeof window === 'undefined') return;
 
-    // NO registrar service worker en desarrollo para evitar conflictos con HMR
     if (process.env.NODE_ENV === 'development') {
-      console.log('[SW] Service Worker disabled in development mode');
+      console.log('[SW] Development mode: purging stale service workers and caches');
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          registrations.forEach((reg) => {
+            reg.unregister().then((success) => {
+              if (success) console.log('[SW] Successfully unregistered stale service worker');
+            });
+          });
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then((keys) => {
+          keys.forEach((key) => {
+            caches.delete(key).then((success) => {
+              if (success) console.log('[SW] Deleted stale cache:', key);
+            });
+          });
+        });
+      }
       return;
     }
 
-    if (!('serviceWorker' in navigator)) {
-      console.log('[SW] Service Worker not supported');
-      return;
-    }
+    if (!('serviceWorker' in navigator)) return;
 
     const registerServiceWorker = async () => {
       try {
         const registration = await navigator.serviceWorker.register(
           '/service-worker.js',
-          {
-            scope: '/',
-          }
+          { scope: '/' }
         );
-
-        console.log('[SW] Registered successfully:', registration);
-
-        // Listener para actualizaciones
-        registration.addEventListener('updatefound', () => {
-          const newWorker = registration.installing;
-          if (!newWorker) return;
-
-          newWorker.addEventListener('statechange', () => {
-            if (
-              newWorker.state === 'installed' &&
-              navigator.serviceWorker.controller
-            ) {
-              console.log('[SW] New version available, please refresh');
-              // Aquí puedes notificar al usuario sobre una actualización disponible
-            }
-          });
-        });
+        console.log('[SW] Registered successfully in production:', registration);
       } catch (error) {
         console.error('[SW] Registration failed:', error);
       }
     };
 
-    // Registrar cuando el sitio esté completamente cargado
     window.addEventListener('load', registerServiceWorker);
-
     return () => {
       window.removeEventListener('load', registerServiceWorker);
     };

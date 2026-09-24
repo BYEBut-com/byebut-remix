@@ -19,13 +19,21 @@ use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
 // Constants
+#[allow(dead_code)]
 const DEFAULT_TIMEZONE: &str = "UTC";
+#[allow(dead_code)]
 const MAX_EXCEPTIONS_PER_RULE: usize = 10;
+#[allow(dead_code)]
 const DEFAULT_STREAK_DAYS: u32 = 0;
+#[allow(dead_code)]
 const MIN_STREAK_DAYS: u32 = 1;
+#[allow(dead_code)]
 const MAX_STREAK_DAYS: u32 = 365;
+#[allow(dead_code)]
 const HABIT_COMPLETION_THRESHOLD: f64 = 0.8;
+#[allow(dead_code)]
 const VIOLATION_GRACE_PERIOD_MINUTES: i64 = 5;
+#[allow(dead_code)]
 const NUDGE_DELAY_MINUTES: i64 = 15;
 
 // ============================================================================

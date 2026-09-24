@@ -35,19 +35,33 @@ use chrono::Utc;
 use tracing::{info, debug};
 
 // Constants
+#[allow(dead_code)]
 const DEFAULT_BASE_XP: u32 = 100;
+#[allow(dead_code)]
 const DEFAULT_MULTIPLIER: f64 = 1.0;
+#[allow(dead_code)]
 const DEFAULT_STREAK_BONUS: u32 = 0;
+#[allow(dead_code)]
 const DEFAULT_DIFFICULTY_MODIFIER: f64 = 0.0;
+#[allow(dead_code)]
 const DEFAULT_TIME_OF_DAY_MODIFIER: f64 = 0.0;
+#[allow(dead_code)]
 const MAX_XP_PER_EVENT: u32 = 1000;
+#[allow(dead_code)]
 const MIN_XP_PER_EVENT: u32 = 1;
+#[allow(dead_code)]
 const LEVEL_1_XP: u32 = 0;
+#[allow(dead_code)]
 const LEVEL_2_XP: u32 = 100;
+#[allow(dead_code)]
 const LEVEL_3_XP: u32 = 300;
+#[allow(dead_code)]
 const LEVEL_XP_MULTIPLIER: f64 = 1.5;
+#[allow(dead_code)]
 const MAX_LEVEL: u32 = 100;
+#[allow(dead_code)]
 const CHEAT_DETECTION_THRESHOLD: u32 = 10;
+#[allow(dead_code)]
 const ANTI_CHEAT_WINDOW_HOURS: i64 = 24;
 
 /// XP calculation parameters

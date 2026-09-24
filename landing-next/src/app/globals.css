@@ -245,6 +245,29 @@
   }
 }
 
+/* ── Enhanced Reduced Motion Support ────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .animate-float,
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-blob-1,
+  .animate-blob-2,
+  .animate-screen-glow,
+  .animate-breathe,
+  .glow-pulse,
+  .glow-pulse-emerald,
+  .shimmer-effect::after,
+  .animate-spin-slow {
+    animation: none !important;
+  }
+  
+  .premium-link:hover,
+  .premium-control:hover,
+  .card-premium:hover {
+    transform: none !important;
+  }
+}
+
 /* ── Keyframe Animations ────────────────────────────────────────────────── */
 @layer utilities {
 

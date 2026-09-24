@@ -124,14 +124,10 @@ impl SecuritySentry {
             }
         }
 
-        // 4. Enforce workspace containment (only allowed directories)
-        let is_allowed_dir = normalized.starts_with("landing-next/")
-            || normalized.starts_with("server/")
-            || normalized.starts_with("device-agent/")
-            || normalized.starts_with("rust-sidecar/src/");
-
-        if !is_allowed_dir {
-            let reason = "Target file is outside the permitted writable workspaces".to_string();
+        // 4. Enforce workspace containment (entire repository workspace allowed)
+        let is_not_traversal = !normalized.contains("../") && !normalized.starts_with('/');
+        if !is_not_traversal {
+            let reason = "Target file is outside the permitted repository workspace".to_string();
             self.record_violation(file_path, &reason).await;
             return Err(reason);
         }

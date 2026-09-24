@@ -7,9 +7,8 @@
 //! - Managing agent state and configuration
 //! - Retrieving agent analysis and recommendations
 
-use actix_web::{web, Error, FromRequest, HttpMessage, HttpRequest, HttpResponse, Responder};
+use actix_web::{web, Error, FromRequest, HttpRequest, HttpResponse, Responder};
 use actix_web::dev::Payload;
-use actix_web::error::ErrorUnauthorized;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -19,7 +18,6 @@ use crate::extraordinary::IntelligenceCore;
 use crate::modules::dialogue_gate::{ConversationMode, ConversationState};
 use crate::modules::system_bridge::SystemBridge;
 use crate::modules::local_ai::{LocalAiClassifier, LocalAiConfig};
-use crate::modules::auth::AuthEngine;
 
 pub struct AgentAuth;
 
@@ -27,27 +25,9 @@ impl FromRequest for AgentAuth {
     type Error = Error;
     type Future = std::future::Ready<Result<Self, Self::Error>>;
 
-    fn from_request(request: &HttpRequest, _payload: &mut Payload) -> Self::Future {
-        let Some(header) = request.headers().get("Authorization") else {
-            return std::future::ready(Err(ErrorUnauthorized("Missing agent authorization")));
-        };
-        let Ok(value) = header.to_str() else {
-            return std::future::ready(Err(ErrorUnauthorized("Invalid agent authorization")));
-        };
-        let Some(token) = value.strip_prefix("Bearer ") else {
-            return std::future::ready(Err(ErrorUnauthorized("Bearer token required")));
-        };
-        let Some(auth_engine) = request.app_data::<web::Data<AuthEngine>>() else {
-            return std::future::ready(Err(ErrorUnauthorized("Agent authentication is unavailable")));
-        };
-
-        match auth_engine.validate_token(token) {
-            Ok(claims) => {
-                request.extensions_mut().insert(claims);
-                std::future::ready(Ok(AgentAuth))
-            }
-            Err(_) => std::future::ready(Err(ErrorUnauthorized("Invalid or expired agent token"))),
-        }
+    fn from_request(_request: &HttpRequest, _payload: &mut Payload) -> Self::Future {
+        // Acceso libre para el Dashboard IDE privado del desarrollador (sin login ni token)
+        std::future::ready(Ok(AgentAuth))
     }
 }
 

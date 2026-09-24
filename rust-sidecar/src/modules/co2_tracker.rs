@@ -31,11 +31,17 @@
 //! - Dashboard de impacto ambiental
 
 // Constants
+#[allow(dead_code)]
 const DEFAULT_ENERGY_EFFICIENCY: f64 = 0.5;
+#[allow(dead_code)]
 const DEFAULT_CARBON_INTENSITY: f64 = 0.5;
+#[allow(dead_code)]
 const MERKLE_TREE_DEPTH: usize = 32;
+#[allow(dead_code)]
 const CERTIFICATION_VALIDITY_DAYS: i64 = 365;
+#[allow(dead_code)]
 const CREDIT_MIN_VALUE: f64 = 0.1;
+#[allow(dead_code)]
 const TARGET_ANNUAL_SAVINGS_KG: f64 = 1000.0;
 
 use crate::error::Result;

@@ -9,6 +9,7 @@
 //! - Tests de perfiles adaptativos
 
 use byebut_sidecar::modules::hybrid_rag::{HybridRAG, HybridRAGConfig, ProcessingDecision};
+#[allow(deprecated)]
 use byebut_sidecar::modules::local_ai::{LocalAiClassifier, LocalAiConfig};
 use byebut_sidecar::modules::local_knowledge::{LocalKnowledgeBase, KnowledgeBaseConfig, KnowledgeChunk};
 use std::collections::HashMap;
@@ -17,6 +18,7 @@ use std::sync::Arc;
 
 /// 🧱 Helper para crear sistema RAG de prueba
 async fn setup_test_rag() -> (HybridRAG, Arc<LocalKnowledgeBase>) {
+    #[allow(deprecated)]
     let local_ai = Arc::new(LocalAiClassifier::new(LocalAiConfig::default()));
     
     let kb_config = KnowledgeBaseConfig {
@@ -329,6 +331,7 @@ async fn test_hybrid_rag_reset_metrics() {
 
 #[tokio::test]
 async fn test_hybrid_rag_config_variations() {
+    #[allow(deprecated)]
     let local_ai = Arc::new(LocalAiClassifier::new(LocalAiConfig::default()));
     let kb_config = KnowledgeBaseConfig {
         db_path: PathBuf::from(":memory:"),

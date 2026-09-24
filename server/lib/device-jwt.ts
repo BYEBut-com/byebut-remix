@@ -49,11 +49,6 @@ export interface DeviceJWTVerifyOptions {
   device_id?: string;
   account_id?: string;
 }
-  throw new Error(
-    'DEVICE_JWT_SECRET environment variable is not set. ' +
-    'Generate a 32+ byte hex string and set it in your .env file.'
-  );
-}
 
 // ============================================
 // JWT GENERATION
@@ -80,7 +75,7 @@ export interface DeviceJWTVerifyOptions {
  */
 export function generateDeviceJWT(
   payload: Omit<DeviceJWTPayload, 'iat' | 'exp'>,
-  expiresIn: number = JWT_EXPIRY
+  expiresIn: number = JWT_EXPIRY_SECONDS
 ): string {
   try {
     const token = jwt.sign(payload, JWT_SECRET!, {
@@ -138,13 +133,13 @@ export function verifyDeviceJWT(
     logger.debug(`✓ Device JWT verified for device: ${payload.device_id}`);
     return payload;
   } catch (error) {
-    if (error instanceof jwt.JsonWebTokenError) {
-      logger.warn(`✗ Invalid device JWT: ${error.message}`);
-      throw new Error('Invalid JWT token');
-    }
     if (error instanceof jwt.TokenExpiredError) {
       logger.warn(`✗ Device JWT expired: ${error.message}`);
       throw new Error('JWT token expired');
+    }
+    if (error instanceof jwt.JsonWebTokenError) {
+      logger.warn(`✗ Invalid device JWT: ${error.message}`);
+      throw new Error('Invalid JWT token');
     }
     logger.error('JWT verification failed:', { error: String(error) });
     throw error;
@@ -235,7 +230,7 @@ export function verifyDeviceJWTMiddleware(options?: DeviceJWTVerifyOptions) {
  */
 export function refreshDeviceJWT(
   oldToken: string,
-  newExpiresIn: number = JWT_EXPIRY
+  newExpiresIn: number = JWT_EXPIRY_SECONDS
 ): string {
   try {
     const payload = verifyDeviceJWT(oldToken);

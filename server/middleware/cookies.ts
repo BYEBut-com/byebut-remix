@@ -54,7 +54,7 @@ export function setAuthCookies(
     ...DEFAULT_COOKIE_OPTIONS,
     secure: getSecureFlag(),
     ...options
-  };  };
+  };
 
   // Set access token cookie
   res.cookie('access_token', accessToken, {

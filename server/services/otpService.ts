@@ -58,7 +58,7 @@ export interface VerifyOtpResult {
 function generateOtpCode(): string {
   return Math.floor(OTP_MIN + Math.random() * (OTP_MAX - OTP_MIN)).toString();
 }
- */
+
 function formatPhoneNumber(phone: string): string {
   // Remove all non-numeric characters
   const cleaned = phone.replace(/\D/g, '');

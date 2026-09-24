@@ -15,12 +15,13 @@ use byebut_sidecar::modules::blind_relay;
 use byebut_sidecar::modules::co2_tracker::Co2Tracker;
 use byebut_sidecar::modules::wellness_engine::WellnessEngine;
 use byebut_sidecar::modules::xp_calculator::XpCalculator;
+use byebut_sidecar::modules::scientific_calculator::ScientificCalculator;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
 use byebut_sidecar::modules::layer2_token_engine::{Layer2TokenEngine, Layer2Config};
 use byebut_sidecar::modules::system_bridge::SystemBridge;
 use byebut_sidecar::swarm::database::CurfewDatabase;
 #[allow(unused_imports)]
-use byebut_sidecar::api::{self, landing::LandingHandler, dashboard::DashboardHandler, webauthn, verifiable_credentials};
+use byebut_sidecar::api::{self, landing::LandingHandler, dashboard::DashboardHandler, webauthn, verifiable_credentials, ui_optimization};
 use byebut_sidecar::modules::orchestrator::UserFlowOrchestrator;
 use byebut_sidecar::modules::multi_product_pricing_engine::MultiProductPricingEngine;
 use byebut_sidecar::modules::tenant_router::TenantRouter;
@@ -31,12 +32,17 @@ use byebut_sidecar::modules::legal_compliance_engine::LegalComplianceEngine;
 use byebut_sidecar::modules::content_generation_engine::ContentGenerationEngine;
 use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
 use byebut_sidecar::autonomous::AutonomousAgent;
+use byebut_sidecar::autonomous::FrontendExecutor;
+use byebut_sidecar::extraordinary::IntelligenceCore;
 use std::sync::Arc;
 use byebut_sidecar::data_aggregation::LicenseManager;
 
 // Constants
+#[allow(dead_code)]
 const DEFAULT_HOST: &str = "127.0.0.1";
+#[allow(dead_code)]
 const DEFAULT_PORT: u16 = 8080;
+#[allow(dead_code)]
 const DEFAULT_WORKERS: usize = 4;
 use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig, LLMProvider as LLMProviderLegacy};
 use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
@@ -156,7 +162,7 @@ async fn main() -> std::io::Result<()> {
         chat_interface = chat_interface.with_llm_client(llm.clone());
         
         // TODO: Initialize LLM client for autonomous development agent modules when they are stable
-        // byebut_sidecar::modules::code_generator::set_llm_client(llm.clone());
+        byebut_sidecar::modules::code_generator::set_llm_client(llm.clone());
         // byebut_sidecar::modules::debugger::set_llm_client(llm.clone());
         // byebut_sidecar::modules::iterative_refinement::set_llm_client(llm.clone());
         
@@ -170,6 +176,7 @@ async fn main() -> std::io::Result<()> {
     // Initialize core business logic engines
     let wellness_engine = Arc::new(WellnessEngine::new()); // Consolidated curfew + habits
     let xp_calculator = Arc::new(XpCalculator::new());
+    let scientific_calculator = Arc::new(ScientificCalculator::new()); // Autonomous Agent tool
     let policy_validator = Arc::new(PolicyValidator::new());
     let co2_tracker = Arc::new(Co2Tracker::new());
 
@@ -374,6 +381,19 @@ async fn main() -> std::io::Result<()> {
     // Initialize Technology Fusion Engine for multi-niche fusion detection
     let technology_fusion = Arc::new(TechnologyFusionEngine::new());
     
+    // Initialize IntelligenceCore for UI/UX predictions
+    let intelligence_core = Arc::new(IntelligenceCore::new("ui-optimization-system".to_string()));
+    
+    // Initialize FrontendExecutor for applying UI changes
+    let frontend_executor_config = byebut_sidecar::autonomous::FrontendExecutorConfig::default();
+    let frontend_executor = Arc::new(FrontendExecutor::new(frontend_executor_config));
+    
+    // Initialize UI Optimization Handler
+    let ui_optimization_handler = Arc::new(ui_optimization::UIOptimizationHandler::new(
+        intelligence_core.clone(),
+        frontend_executor.clone()
+    ));
+    
     // TODO: Initialize Learning Engine when autonomous development modules are stable
     // let learning_engine = Arc::new(LearningEngine::new());
 
@@ -465,10 +485,11 @@ async fn main() -> std::io::Result<()> {
             .app_data(swarm_data.clone())
             .app_data(web::Data::new(nervio_swarm.clone()))
             .app_data(web::Data::new(db_pool.clone()))
+            .app_data(web::Data::new(xp_calculator.clone()))
+            .app_data(web::Data::from(scientific_calculator.clone()))
             .app_data(web::Data::new(auth_engine.clone()))
             .app_data(web::Data::new(co2_tracker.clone()))
             .app_data(web::Data::new(wellness_engine.clone()))
-            .app_data(web::Data::new(xp_calculator.clone()))
             .app_data(web::Data::new(policy_validator.clone()))
             .app_data(web::Data::new(layer2_engine.clone()))
             .app_data(web::Data::new(license_manager.clone()))
@@ -487,6 +508,8 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(legal_compliance.clone()))
             .app_data(web::Data::new(content_generation.clone()))
             .app_data(web::Data::new(technology_fusion.clone()))
+            .app_data(web::Data::new(intelligence_core.clone()))
+            .app_data(web::Data::new(frontend_executor.clone()))
             // TODO: Add learning_engine when autonomous development modules are stable
             // .app_data(web::Data::new(learning_engine.clone()))
             .app_data(local_ai_state.clone())
@@ -514,6 +537,7 @@ async fn main() -> std::io::Result<()> {
                     .service(api::co2::co2_routes())
                     .service(api::habits::habit_routes())
                     .service(api::xp::xp_routes())
+                    .service(api::scientific_calculator::scientific_calculator_routes())
                     .service(api::policy::policy_routes())
                     .service(api::agent::agent_routes())
                     .service(api::agent_learning::agent_learning_routes())
@@ -534,6 +558,9 @@ async fn main() -> std::io::Result<()> {
                     .service(api::legal_compliance::legal_compliance_routes())
                     .service(api::content_generation::content_generation_routes())
                     .service(api::technology_fusion::technology_fusion_routes())
+                    .service(web::scope("/ui-optimization").app_data(ui_optimization_handler.clone()).configure(|cfg| {
+                        ui_optimization::configure_ui_optimization_routes(cfg, ui_optimization_handler.clone())
+                    }))
                     // Layer 2 Token Engine routes
                     .service(web::scope("/v1/layer2").configure(api::layer2_token::configure_layer2_routes))
                     // WebAuthn and Verifiable Credentials routes
@@ -544,14 +571,14 @@ async fn main() -> std::io::Result<()> {
                     // .configure(byebut_sidecar::modules::file_system::config)
                     // .configure(byebut_sidecar::modules::git_operations::config)
                     // .configure(byebut_sidecar::modules::command_executor::config)
-                    // .configure(byebut_sidecar::modules::code_generator::config)
+                    .configure(byebut_sidecar::modules::code_generator::config)
                     // .configure(byebut_sidecar::modules::debugger::config)
                     // .configure(byebut_sidecar::modules::iterative_refinement::config)
                     .configure(api::security::configure_security_routes)
             )
             .route("/ws/relay", web::get().to(blind_relay::ws_connect))
     })
-    .bind(&bind_address)?
+    .bind("127.0.0.1:8080")?
     .run()
     .await
 }

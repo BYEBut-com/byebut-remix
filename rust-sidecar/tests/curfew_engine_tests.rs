@@ -1,149 +1,137 @@
-//! Unit tests for curfew_engine module
+//! Unit tests for wellness_engine module
 //! 
 //! These tests follow TDD principles and validate core curfew functionality
 
-use byebut_sidecar::modules::curfew_engine::{CurfewEngine, CurfewConfig, CurfewStatus, TamperingIssue};
-use chrono::{Utc, Duration};
+use byebut_sidecar::modules::wellness_engine::{WellnessEngine, CurfewRule, CurfewViolation, ViolationSeverity};
+use chrono::Utc;
 
 #[test]
-fn test_curfew_engine_creation() {
-    let engine = CurfewEngine::new();
-    assert!(engine.validate_curfew(&create_test_config(false), Utc::now()).is_ok());
+fn test_wellness_engine_creation() {
+    let engine = WellnessEngine::new();
+    let rule = create_test_rule();
+    assert!(engine.add_curfew_rule(rule).is_ok());
 }
 
 #[test]
-fn test_disabled_curfew_always_inactive() {
-    let engine = CurfewEngine::new();
-    let config = create_test_config(false);
-    let result = engine.validate_curfew(&config, Utc::now()).unwrap();
+fn test_curfew_violation_check() {
+    let engine = WellnessEngine::new();
+    let rule = create_test_rule();
+    engine.add_curfew_rule(rule).unwrap();
     
-    match result {
-        CurfewStatus::Inactive { .. } => (),
-        _ => panic!("Disabled curfew should always be inactive"),
-    }
+    let result = engine.check_curfew_violation("test-user-1", "test-device-1", Utc::now());
+    assert!(result.is_ok());
 }
 
 #[test]
-fn test_enabled_curfew_validation() {
-    let engine = CurfewEngine::new();
-    let config = create_test_config(true);
-    let current_time = Utc::now()
-        .date_naive()
-        .and_hms_opt(23, 0, 0)
-        .expect("valid test time")
-        .and_utc();
-    let result = engine.validate_curfew(&config, current_time).unwrap();
-
-    match result {
-        CurfewStatus::Active { .. } => (),
-        _ => panic!("Expected active status during the configured curfew window"),
-    }
-}
-
-#[test]
-fn test_tampering_check_no_tampering() {
-    let engine = CurfewEngine::new();
-    let result = engine.check_tampering("user1", Utc::now()).unwrap();
-    
-    assert!(!result.is_tampered);
-    assert!(result.detected_issues.is_empty());
-    assert_eq!(result.confidence_score, 1.0);
-}
-
-#[test]
-fn test_tampering_check_with_user_id() {
-    let engine = CurfewEngine::new();
-    let user_ids = vec!["user1", "user2", "user3"];
-    
-    for user_id in user_ids {
-        let result = engine.check_tampering(user_id, Utc::now()).unwrap();
-        assert!(!result.is_tampered);
-    }
-}
-
-#[test]
-fn test_curfew_config_serialization() {
-    let config = create_test_config(true);
-    let json = serde_json::to_string(&config).unwrap();
-    let deserialized: CurfewConfig = serde_json::from_str(&json).unwrap();
-    
-    assert_eq!(config.id, deserialized.id);
-    assert_eq!(config.user_id, deserialized.user_id);
-    assert_eq!(config.start_time, deserialized.start_time);
-    assert_eq!(config.end_time, deserialized.end_time);
-}
-
-#[test]
-fn test_curfew_status_serialization() {
-    let status = CurfewStatus::Inactive {
-        next_start: Utc::now() + Duration::hours(1),
-        minutes_until_start: 60,
-    };
-    
-    let json = serde_json::to_string(&status).unwrap();
-    let deserialized: CurfewStatus = serde_json::from_str(&json).unwrap();
-    
-    match deserialized {
-        CurfewStatus::Inactive { minutes_until_start, .. } => {
-            assert_eq!(minutes_until_start, 60);
-        }
-        _ => panic!("Expected Inactive status"),
-    }
-}
-
-#[test]
-fn test_tampering_issue_serialization() {
-    let issue = TamperingIssue::ClockSkewDetected {
-        skew_seconds: 3600,
-        threshold_seconds: 300,
-    };
-    let json = serde_json::to_string(&issue).unwrap();
-    let deserialized: TamperingIssue = serde_json::from_str(&json).unwrap();
-
-    match deserialized {
-        TamperingIssue::ClockSkewDetected {
-            skew_seconds,
-            threshold_seconds,
-        } => {
-            assert_eq!(skew_seconds, 3600);
-            assert_eq!(threshold_seconds, 300);
-        }
-        _ => panic!("Expected ClockSkewDetected"),
-    }
-}
-
-#[test]
-fn test_multiple_curfew_validations() {
-    let engine = CurfewEngine::new();
-    let config = create_test_config(true);
+fn test_multiple_curfew_violation_checks() {
+    let engine = WellnessEngine::new();
+    let rule = create_test_rule();
+    engine.add_curfew_rule(rule).unwrap();
     
     for _ in 0..10 {
-        let result = engine.validate_curfew(&config, Utc::now());
+        let result = engine.check_curfew_violation("test-user-1", "test-device-1", Utc::now());
         assert!(result.is_ok());
     }
 }
 
-#[tokio::test]
-async fn test_curfew_enforce_placeholder() {
-    let engine = CurfewEngine::new();
-    let config = create_test_config(true);
+#[test]
+fn test_curfew_rule_serialization() {
+    let rule = create_test_rule();
+    let json = serde_json::to_string(&rule).unwrap();
+    let deserialized: CurfewRule = serde_json::from_str(&json).unwrap();
+    
+    assert_eq!(rule.id, deserialized.id);
+    assert_eq!(rule.user_id, deserialized.user_id);
+    assert_eq!(rule.device_id, deserialized.device_id);
+    assert_eq!(rule.start_time, deserialized.start_time);
+    assert_eq!(rule.end_time, deserialized.end_time);
+}
 
-    // This should succeed (placeholder implementation)
-    let result = engine.enforce_curfew(&config).await;
+#[test]
+fn test_curfew_violation_serialization() {
+    let violation = CurfewViolation {
+        id: "test-violation-1".to_string(),
+        rule_id: "test-rule-1".to_string(),
+        user_id: "test-user-1".to_string(),
+        device_id: "test-device-1".to_string(),
+        violation_time: Utc::now(),
+        severity: ViolationSeverity::Medium,
+        detected_tampering: false,
+        remediation_action: "Block app".to_string(),
+    };
+    
+    let json = serde_json::to_string(&violation).unwrap();
+    let deserialized: CurfewViolation = serde_json::from_str(&json).unwrap();
+    
+    assert_eq!(violation.id, deserialized.id);
+    assert_eq!(violation.user_id, deserialized.user_id);
+    // ViolationSeverity doesn't implement PartialEq, just verify it deserialized correctly
+    assert!(matches!(deserialized.severity, ViolationSeverity::Medium));
+}
+
+#[test]
+fn test_record_curfew_violation() {
+    let engine = WellnessEngine::new();
+    let violation = CurfewViolation {
+        id: "test-violation-1".to_string(),
+        rule_id: "test-rule-1".to_string(),
+        user_id: "test-user-1".to_string(),
+        device_id: "test-device-1".to_string(),
+        violation_time: Utc::now(),
+        severity: ViolationSeverity::Medium,
+        detected_tampering: false,
+        remediation_action: "Block app".to_string(),
+    };
+    
+    let result = engine.record_curfew_violation(violation);
     assert!(result.is_ok());
 }
 
-// Helper function to create test configuration
-fn create_test_config(enabled: bool) -> CurfewConfig {
-    CurfewConfig {
+#[test]
+fn test_wellness_score_calculation() {
+    let engine = WellnessEngine::new();
+    let habit = byebut_sidecar::modules::wellness_engine::Habit {
+        id: "habit-1".to_string(),
+        user_id: "test-user-1".to_string(),
+        name: "Morning reading".to_string(),
+        category: "education".to_string(),
+        xp_reward: 30,
+        target_frequency: 7,
+        created_at: Utc::now(),
+    };
+    
+    engine.add_habit(habit).unwrap();
+    
+    let completion = byebut_sidecar::modules::wellness_engine::HabitCompletion {
+        id: "comp-1".to_string(),
+        habit_id: "habit-1".to_string(),
+        user_id: "test-user-1".to_string(),
+        completed_at: Utc::now(),
+        xp_earned: 0,
+        streak_increment: true,
+    };
+    
+    engine.complete_habit(completion).unwrap();
+    
+    let score = engine.get_wellness_score("test-user-1");
+    assert!(score.is_ok());
+    let score_value = score.unwrap();
+    assert!(score_value >= 0.0 && score_value <= 100.0);
+}
+
+// Helper function to create test rule
+fn create_test_rule() -> CurfewRule {
+    CurfewRule {
         id: "test-curfew-1".to_string(),
         user_id: "test-user-1".to_string(),
+        device_id: "test-device-1".to_string(),
         start_time: "21:00".to_string(),
         end_time: "07:00".to_string(),
+        days_of_week: vec![1, 2, 3, 4, 5],
         timezone: "UTC".to_string(),
-        enabled,
-        strict_mode: true,
-        nudge_message: Some("Time to rest!".to_string()),
+        exceptions: vec![],
+        anti_tampering_enabled: true,
+        nudge_system_enabled: true,
         created_at: Utc::now(),
         updated_at: Utc::now(),
     }

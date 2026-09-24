@@ -35,14 +35,23 @@ use std::sync::{Arc, Mutex};
 use std::fmt;
 
 // Constants
+#[allow(dead_code)]
 const MERKLE_TREE_DEPTH: usize = 32;
+#[allow(dead_code)]
 const BRIDGE_SYNC_INTERVAL_SECONDS: u64 = 300;
+#[allow(dead_code)]
 const FRAUD_PROOF_WINDOW_HOURS: i64 = 24;
+#[allow(dead_code)]
 const TREASURY_HARD_LIMIT: u64 = 1_000_000_000;
+#[allow(dead_code)]
 const MIN_BALANCE: u64 = 0;
+#[allow(dead_code)]
 const MAX_TRANSACTION_VALUE: u64 = 10_000_000;
+#[allow(dead_code)]
 const STAKING_MIN_AMOUNT: u64 = 100;
+#[allow(dead_code)]
 const STAKING_LOCK_PERIOD_DAYS: i64 = 30;
+#[allow(dead_code)]
 const REWARD_DISTRIBUTION_INTERVAL_DAYS: i64 = 7;
 
 // ============================================================================

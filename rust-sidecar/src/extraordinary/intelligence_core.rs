@@ -24,6 +24,7 @@ use super::{
     WorkflowOptimizer,
     TechnologyResearcher,
     PersonalizationEngine,
+    UIPredictionEngine,
 };
 use crate::llm_integration::rag_system::{RAGSystem, RAGConfig};
 
@@ -43,6 +44,7 @@ pub struct IntelligenceCore {
     workflow_optimizer: Arc<Mutex<WorkflowOptimizer>>,
     technology_researcher: Arc<Mutex<TechnologyResearcher>>,
     personalization_engine: Arc<Mutex<PersonalizationEngine>>,
+    ui_prediction_engine: Arc<UIPredictionEngine>,
     user_id: String,
     use_real_ai: bool, // Toggle para usar OpenAI real o heurísticas
 }
@@ -116,6 +118,10 @@ impl IntelligenceCore {
         let rag_config = RAGConfig::default();
         let rag_system = Arc::new(RAGSystem::new(rag_config));
         
+        // Inicializar UI Prediction Engine
+        let ui_config = super::ui_prediction_engine::UIPredictionConfig::default();
+        let ui_prediction_engine = Arc::new(UIPredictionEngine::new(ui_config));
+        
         Self {
             openai_api_key,
             rag_system,
@@ -129,6 +135,7 @@ impl IntelligenceCore {
             workflow_optimizer: Arc::new(Mutex::new(WorkflowOptimizer::new())),
             technology_researcher: Arc::new(Mutex::new(TechnologyResearcher::new())),
             personalization_engine: Arc::new(Mutex::new(PersonalizationEngine::new())),
+            ui_prediction_engine,
             user_id,
             use_real_ai,
         }
@@ -513,8 +520,14 @@ impl IntelligenceCore {
                 "WorkflowOptimizer".to_string(),
                 "TechnologyResearcher".to_string(),
                 "PersonalizationEngine".to_string(),
+                "UIPredictionEngine".to_string(),
             ],
         }
+    }
+
+    /// Generate UI/UX predictions for interface optimization
+    pub async fn predict_ui_improvements(&self, context: &super::ui_prediction_engine::InterfaceContext) -> Result<super::ui_prediction_engine::UIPrediction> {
+        self.ui_prediction_engine.analyze_interface(context)
     }
 }
 

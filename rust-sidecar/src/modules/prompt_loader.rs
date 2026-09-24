@@ -12,6 +12,7 @@ pub struct PromptTemplates {
     pub system_chat: String,
     pub system_code: String,
     pub fewshots_chat: String,
+    pub ram_functions: String,
 }
 
 impl PromptTemplates {
@@ -28,10 +29,14 @@ impl PromptTemplates {
         let fewshots_chat = fs::read_to_string(base_path.join("fewshots_chat.md"))
             .map_err(|e| SidecarError::internal(format!("Failed to load fewshots_chat.md: {}", e)))?;
         
+        let ram_functions = fs::read_to_string(base_path.join("ram_functions.md"))
+            .map_err(|e| SidecarError::internal(format!("Failed to load ram_functions.md: {}", e)))?;
+        
         Ok(Self {
             system_chat,
             system_code,
             fewshots_chat,
+            ram_functions,
         })
     }
     
@@ -108,6 +113,7 @@ mod tests {
         assert!(!templates.system_chat.is_empty());
         assert!(!templates.system_code.is_empty());
         assert!(!templates.fewshots_chat.is_empty());
+        assert!(!templates.ram_functions.is_empty());
     }
     
     #[test]
