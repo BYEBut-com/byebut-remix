@@ -311,3 +311,7 @@ temp_*.json
 # Testing frameworks (internal)
 cypress/
 tests/unit/
+
+# Generated applications - versionable
+!generated_apps/
+generated_apps/*/node_modules/
