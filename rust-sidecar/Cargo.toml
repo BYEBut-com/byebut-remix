@@ -72,6 +72,9 @@ rand = "0.9"
 # Regex for pattern matching
 regex = "1.10"
 
+# CPU detection and SIMD support
+num_cpus = "1.16"
+
 # Environment variables
 dotenv = "0.15"
 
@@ -80,6 +83,9 @@ validator = { version = "0.16", features = ["derive"] }
 
 # Caching (future)
 redis = { version = "0.24", features = ["tokio-comp", "connection-manager"] }
+
+# Concurrent data structures (5 new apps)
+dashmap = "5.5"
 
 # File system traversal
 walkdir = "2.4"
@@ -98,18 +104,8 @@ sha2 = "0.10"
 # HTTP client for LLM API calls (using rustls-tls to avoid OpenSSL issues on Alpine/musl)
 reqwest = { version = "0.11", default-features = false, features = ["json", "rustls-tls"] }
 scraper = "0.13"
-headless_chrome = "1.0"
 git2 = "0.18"
 urlencoding = "2.1"
-
-# Knowledge Extraction dependencies
-# Groq client for free tier inference
-simple-groq-rs = "0.1"
-
-# Together AI client for free tier embeddings and models
-llm-kit-togetherai = "0.1"
-llm-kit-core = "0.1"
-llm-kit-provider = "0.1"
 
 # Hugging Face Hub for model downloads
 hf-hub = { version = "0.3", features = ["tokio"] }
@@ -136,12 +132,13 @@ md5 = "0.7"
 # CLI
 clap = { version = "4.5", features = ["derive"] }
 
+# Image processing for Media Generation
+image = "0.24"
+
 # Advanced crypto for Device Agent
 ed25519-dalek = { version = "2.1", features = ["rand_core"] }
 aes-gcm = "0.10"
 hkdf = "0.12"
-# Additional crypto for Layer 2 token engine
-bip39 = "2.0"
 
 # JWT validation for WebSocket authentication
 jsonwebtoken = "9"
@@ -215,6 +212,8 @@ panic = "abort"
 
 [profile.dev]
 opt-level = 0
+incremental = true
+codegen-units = 256
 
 [profile.release-opt]
 inherits = "release"

@@ -1,3 +1,5 @@
+// DEPRECATED - Use WellnessEngine instead
+//!
 //! Curfew Engine - Time-based blocking rules and enforcement
 //!
 //! ⚡ DIOSES DEL OLIMPO ACTIVADOS ⚡

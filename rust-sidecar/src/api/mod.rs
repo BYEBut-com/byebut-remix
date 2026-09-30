@@ -9,6 +9,7 @@
 
 pub mod agent;
 pub mod agent_learning;
+pub mod energy_discovery_v2; // CLEANED version
 pub mod auth;
 pub mod co2;
 pub mod context;
@@ -41,6 +42,23 @@ pub mod webauthn;
 pub mod verifiable_credentials;
 pub mod scientific_calculator;
 pub mod ui_optimization;
+pub mod autonomous;  // NEW: Autonomous agent API (Week 1 - 2026-09-28)
+pub mod analysis;    // SED analysis endpoint (P0.3)
+pub mod biomimesis;  // NEW: Biomimesis Simulator API (2026-09-27)
+pub mod sustainable_materials; // NEW: Geology & Graphene structural simulation
+pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29)
+
+// ========== NUCLEAR IAEA INTEGRATION APIs (2026-09-28) ==========
+pub mod nuclear_base;               // Base nuclear endpoints
+pub mod nuclear_climate;            // NECT - Nuclear Enhanced Climate Tracker API
+pub mod nuclear_water;              // NWI - Nuclear Water Intelligence API
+pub mod nuclear_materials;          // NMS - Nuclear Material Science API
+pub mod nuclear_security;           // NSI - Nuclear Security Integration API
+pub mod iaea_knowledge;             // IKS - IAEA Knowledge Scraper API
+pub mod nuclear_orchestration;      // NO - Nuclear Orchestrator API
+
+// API v1 modules (5 new apps)
+pub mod v1;
 
 // Common API utilities
 pub mod common {

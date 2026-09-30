@@ -1,3 +1,5 @@
+// DEPRECATED - Use WellnessEngine instead
+//!
 //! Habit Tracker - Validation and streak calculation
 //!
 //! This module handles:

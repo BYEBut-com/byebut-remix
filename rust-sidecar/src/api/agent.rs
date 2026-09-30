@@ -25,9 +25,19 @@ impl FromRequest for AgentAuth {
     type Error = Error;
     type Future = std::future::Ready<Result<Self, Self::Error>>;
 
-    fn from_request(_request: &HttpRequest, _payload: &mut Payload) -> Self::Future {
-        // Acceso libre para el Dashboard IDE privado del desarrollador (sin login ni token)
-        std::future::ready(Ok(AgentAuth))
+    fn from_request(request: &HttpRequest, _payload: &mut Payload) -> Self::Future {
+        let is_loopback = request
+            .peer_addr()
+            .map(|address| address.ip().is_loopback())
+            .unwrap_or(false);
+
+        if is_loopback {
+            std::future::ready(Ok(AgentAuth))
+        } else {
+            std::future::ready(Err(actix_web::error::ErrorForbidden(
+                "Agent endpoints are restricted to the local development host",
+            )))
+        }
     }
 }
 
@@ -1274,6 +1284,182 @@ pub async fn local_ai_analyze_handler(
     })
 }
 
+// ============================================================================
+// 🚀 SUSTAINABILITY EXCELLENCE HANDLERS
+// ============================================================================
+
+use crate::modules::co2_tracker::{
+    Co2Tracker, RegionalGridIntensity, ReportType, ReportingPeriod, ImpactTokenType,
+    CertifierPartnership,
+};
+
+/// ESG Scope Classification Request
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EsgScopeRequest {
+    pub user_id: String,
+    pub region: String,
+}
+
+/// ESG Scope Classification Handler
+pub async fn esg_scope_handler(
+    req: web::Json<EsgScopeRequest>,
+) -> impl Responder {
+    let tracker = Co2Tracker::new();
+    let region = match req.region.as_str() {
+        "latam" => RegionalGridIntensity::Latam,
+        "north_america" => RegionalGridIntensity::NorthAmerica,
+        "europe" => RegionalGridIntensity::Europe,
+        "global" => RegionalGridIntensity::GlobalAverage,
+        _ => RegionalGridIntensity::GlobalAverage,
+    };
+    
+    let classification = tracker.calculate_esg_scope_classification(&req.user_id, region);
+    HttpResponse::Ok().json(classification)
+}
+
+/// Eco-Hero Gamification Request
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct EcoHeroRequest {
+    pub user_id: String,
+}
+
+/// Eco-Hero Gamification Handler
+pub async fn eco_hero_handler(
+    req: web::Json<EcoHeroRequest>,
+) -> impl Responder {
+    let tracker = Co2Tracker::new();
+    let gamification = tracker.calculate_eco_hero_gamification(&req.user_id);
+    HttpResponse::Ok().json(gamification)
+}
+
+/// Carbon Marketplace Handler
+pub async fn carbon_marketplace_handler() -> impl Responder {
+    let tracker = Co2Tracker::new();
+    let marketplace = tracker.create_carbon_marketplace();
+    HttpResponse::Ok().json(marketplace)
+}
+
+/// Impact Token Mint Request
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct MintTokenRequest {
+    pub user_id: String,
+    pub backing_co2_kg: f64,
+    pub token_type: String,
+}
+
+/// Impact Token Mint Handler
+pub async fn mint_impact_token_handler(
+    req: web::Json<MintTokenRequest>,
+) -> impl Responder {
+    let tracker = Co2Tracker::new();
+    let token_type = match req.token_type.as_str() {
+        "carbon_credit" => ImpactTokenType::CarbonCreditToken,
+        "esg_nft" => ImpactTokenType::EsgNft,
+        "reputation" => ImpactTokenType::ReputationToken,
+        "governance" => ImpactTokenType::GovernanceToken,
+        _ => ImpactTokenType::CarbonCreditToken,
+    };
+    
+    let token = tracker.mint_impact_token(&req.user_id, req.backing_co2_kg, token_type);
+    HttpResponse::Ok().json(token)
+}
+
+/// Certifier Partnership Request
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CertifierPartnershipRequest {
+    pub certifier_name: String,
+    pub certification_standards: Vec<String>,
+    pub partnership_tier: String,
+    pub verification_capacity_kg_per_month: f64,
+    pub verification_fee_percent: f64,
+}
+
+/// Certifier Partnership Handler
+pub async fn certifier_partnership_handler(
+    req: web::Json<CertifierPartnershipRequest>,
+) -> impl Responder {
+    let tracker = Co2Tracker::new();
+    
+    let partnership_tier = match req.partnership_tier.as_str() {
+        "bronze" => crate::modules::co2_tracker::PartnershipTier::Bronze,
+        "silver" => crate::modules::co2_tracker::PartnershipTier::Silver,
+        "gold" => crate::modules::co2_tracker::PartnershipTier::Gold,
+        "platinum" => crate::modules::co2_tracker::PartnershipTier::Platinum,
+        "diamond" => crate::modules::co2_tracker::PartnershipTier::Diamond,
+        _ => crate::modules::co2_tracker::PartnershipTier::Bronze,
+    };
+    
+    let partnership = CertifierPartnership {
+        partnership_id: format!("partnership-{}", uuid::Uuid::new_v4()),
+        certifier_name: req.certifier_name.clone(),
+        certification_standards: req.certification_standards.clone(),
+        partnership_tier,
+        verification_capacity_kg_per_month: req.verification_capacity_kg_per_month,
+        verification_fee_percent: req.verification_fee_percent,
+        reputation_score: 0.95,
+        verified_credits_count: 0,
+        partnership_start: chrono::Utc::now(),
+        partnership_status: crate::modules::co2_tracker::PartnershipStatus::Active,
+    };
+    
+    tracker.add_certifier_partnership(partnership.clone());
+    
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "partnership": partnership
+    }))
+}
+
+/// Regulatory Report Request
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct RegulatoryReportRequest {
+    pub organization_id: String,
+    pub report_type: String,
+    pub start_date: String,
+    pub end_date: String,
+    pub period_type: String,
+}
+
+/// Regulatory Report Handler
+pub async fn regulatory_report_handler(
+    req: web::Json<RegulatoryReportRequest>,
+) -> impl Responder {
+    let tracker = Co2Tracker::new();
+    
+    let report_type = match req.report_type.as_str() {
+        "gri" => ReportType::GRI,
+        "sasb" => ReportType::SASB,
+        "tcfd" => ReportType::TCFD,
+        "csrd" => ReportType::CSRD,
+        "ghg" => ReportType::GHGProtocol,
+        _ => ReportType::GRI,
+    };
+    
+    let period_type = match req.period_type.as_str() {
+        "annual" => crate::modules::co2_tracker::PeriodType::Annual,
+        "quarterly" => crate::modules::co2_tracker::PeriodType::Quarterly,
+        "monthly" => crate::modules::co2_tracker::PeriodType::Monthly,
+        _ => crate::modules::co2_tracker::PeriodType::Annual,
+    };
+    
+    let start_date = chrono::DateTime::parse_from_rfc3339(&req.start_date)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .unwrap_or(chrono::Utc::now());
+    
+    let end_date = chrono::DateTime::parse_from_rfc3339(&req.end_date)
+        .map(|dt| dt.with_timezone(&chrono::Utc))
+        .unwrap_or(chrono::Utc::now());
+    
+    let period = ReportingPeriod {
+        start_date,
+        end_date,
+        period_type,
+    };
+    
+    let report = tracker.generate_regulatory_report(&req.organization_id, report_type, period);
+    HttpResponse::Ok().json(report)
+}
+
 /// Agent routes
 pub fn agent_routes() -> actix_web::Scope {
     web::scope("/agent")
@@ -1299,4 +1485,11 @@ pub fn agent_routes() -> actix_web::Scope {
         .route("/file/read", web::post().to(file_read_handler))
         .route("/file/write", web::post().to(file_write_handler))
         .route("/web/search", web::post().to(web_search_handler))
+        // 🚀 Sustainability Excellence Routes
+        .route("/sustainability/esg-scope", web::post().to(esg_scope_handler))
+        .route("/sustainability/eco-hero", web::post().to(eco_hero_handler))
+        .route("/sustainability/marketplace", web::get().to(carbon_marketplace_handler))
+        .route("/sustainability/mint-token", web::post().to(mint_impact_token_handler))
+        .route("/sustainability/certifier-partnership", web::post().to(certifier_partnership_handler))
+        .route("/sustainability/regulatory-report", web::post().to(regulatory_report_handler))
 }

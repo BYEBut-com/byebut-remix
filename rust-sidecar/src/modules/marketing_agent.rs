@@ -24,6 +24,8 @@ use chrono::{DateTime, Utc, Duration};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
+use super::media_generation::{ImageGenerator, MediaGenerationRequest};
+use super::media_generation::provider_adapter::{OutputFormat, Quality, MediaType, GenerationMode};
 
 /// Marketing platform configuration
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -121,6 +123,27 @@ pub struct EngagementMetrics {
     pub cost_per_click: f64,
     pub cost_per_conversion: f64,
     pub viral_coefficient: f64,
+}
+
+impl Default for EngagementMetrics {
+    fn default() -> Self {
+        Self {
+            impressions: 0,
+            reach: 0,
+            likes: 0,
+            comments: 0,
+            shares: 0,
+            clicks: 0,
+            conversions: 0,
+            engagement_rate: 0.0,
+            click_through_rate: 0.0,
+            conversion_rate: 0.0,
+            cost_per_impression: 0.0,
+            cost_per_click: 0.0,
+            cost_per_conversion: 0.0,
+            viral_coefficient: 0.0,
+        }
+    }
 }
 
 /// Post status in the pipeline
@@ -245,6 +268,7 @@ pub struct MarketingAgent {
     post_history: Arc<RwLock<Vec<MarketingPost>>>,
     campaign_history: Arc<RwLock<Vec<MarketingCampaign>>>,
     performance_cache: Arc<RwLock<HashMap<String, f64>>>,
+    image_generator: Option<Arc<ImageGenerator>>,
 }
 
 /// AI Content Generator
@@ -307,6 +331,29 @@ impl MarketingAgent {
             post_history: Arc::new(RwLock::new(Vec::new())),
             campaign_history: Arc::new(RwLock::new(Vec::new())),
             performance_cache: Arc::new(RwLock::new(HashMap::new())),
+            image_generator: None,
+        }
+    }
+
+    /// Create new marketing agent with image generation capability
+    pub fn with_image_generator(config: MarketingAgentConfig, image_generator: Arc<ImageGenerator>) -> Self {
+        let content_generator = Arc::new(RwLock::new(ContentGenerator::new()));
+        let post_scheduler = Arc::new(RwLock::new(PostScheduler::new()));
+        let analytics_engine = Arc::new(RwLock::new(AnalyticsEngine::new()));
+        let viral_optimizer = Arc::new(RwLock::new(ViralOptimizer::new()));
+        let campaign_manager = Arc::new(RwLock::new(CampaignManager::new()));
+
+        Self {
+            config,
+            content_generator,
+            post_scheduler,
+            analytics_engine,
+            viral_optimizer,
+            campaign_manager,
+            post_history: Arc::new(RwLock::new(Vec::new())),
+            campaign_history: Arc::new(RwLock::new(Vec::new())),
+            performance_cache: Arc::new(RwLock::new(HashMap::new())),
+            image_generator: Some(image_generator),
         }
     }
 
@@ -386,6 +433,110 @@ impl MarketingAgent {
         } else {
             Err("Post not found".to_string())
         }
+    }
+
+    /// Generate marketing image for a post
+    pub async fn generate_marketing_image(
+        &self,
+        prompt: &str,
+        platform: MarketingPlatform,
+        campaign_type: CampaignType,
+    ) -> Result<String, String> {
+        if let Some(image_generator) = &self.image_generator {
+            // Determine optimal format based on platform
+            let output_format = match platform {
+                MarketingPlatform::Instagram => OutputFormat::Square,
+                MarketingPlatform::Twitter => OutputFormat::Landscape,
+                MarketingPlatform::LinkedIn => OutputFormat::Landscape,
+                MarketingPlatform::Facebook => OutputFormat::Square,
+                MarketingPlatform::TikTok => OutputFormat::Portrait,
+                MarketingPlatform::YouTube => OutputFormat::Landscape,
+                MarketingPlatform::Pinterest => OutputFormat::Portrait,
+                MarketingPlatform::Reddit => OutputFormat::Landscape,
+            };
+
+            // Enhance prompt based on campaign type
+            let enhanced_prompt = match campaign_type {
+                CampaignType::BrandAwareness => format!("Professional branding image: {}", prompt),
+                CampaignType::LeadGeneration => format!("Conversion-focused marketing image: {}", prompt),
+                CampaignType::SalesConversion => format!("Sales-oriented product image: {}", prompt),
+                CampaignType::UserAcquisition => format!("Engaging user acquisition image: {}", prompt),
+                CampaignType::ViralCampaign => format!("Viral social media image: {}", prompt),
+                _ => prompt.to_string(),
+            };
+
+            let request = MediaGenerationRequest {
+                id: uuid::Uuid::new_v4(),
+                media_type: MediaType::Image,
+                mode: GenerationMode::TextToImage,
+                prompt: enhanced_prompt,
+                reference_image: None,
+                output_format,
+                quality: Quality::High,
+                brand_constraints: None,
+                style_preset: Some("marketing".to_string()),
+                negative_prompt: None,
+                num_variations: 1,
+            };
+
+            let _result = image_generator.generate(&request).await
+                .map_err(|e| format!("Image generation failed: {}", e))?;
+
+            // In production, this would upload to storage and return URL
+            // For now, return a placeholder
+            Ok(format!("https://storage.byebut.com/marketing/{}.png", uuid::Uuid::new_v4()))
+        } else {
+            Err("Image generator not configured".to_string())
+        }
+    }
+
+    /// Auto-generate marketing post with image
+    pub async fn create_post_with_image(
+        &self,
+        campaign_type: CampaignType,
+        platform: MarketingPlatform,
+        product_description: &str,
+    ) -> Result<String, String> {
+        // Generate marketing image
+        let image_prompt = format!("Marketing image for: {}", product_description);
+        let image_url = self.generate_marketing_image(&image_prompt, platform.clone(), campaign_type.clone()).await?;
+
+        // Generate content suggestion
+        let content_suggestion = self.generate_content_suggestion(campaign_type.clone(), platform.clone())?;
+
+        // Create post with generated image
+        let post_id = uuid::Uuid::new_v4().to_string();
+        let post = MarketingPost {
+            id: post_id.clone(),
+            platform: platform.clone(),
+            content_type: ContentType::ImagePost,
+            campaign_type: campaign_type.clone(),
+            title: content_suggestion.title,
+            body: content_suggestion.body,
+            image_url: Some(image_url),
+            video_url: None,
+            hashtags: content_suggestion.hashtags,
+            call_to_action: "Learn more".to_string(), // Default CTA
+            target_audience: TargetAudience {
+                age_range: (18, 65),
+                interests: vec!["marketing".to_string(), "technology".to_string()],
+                locations: vec!["global".to_string()],
+                languages: vec!["en".to_string()],
+                device_types: vec!["mobile".to_string()],
+                behaviors: vec!["online_shopping".to_string()],
+                custom_segments: vec![],
+            },
+            scheduled_time: Utc::now() + Duration::hours(1), // Schedule for 1 hour from now
+            published_at: None,
+            engagement_metrics: EngagementMetrics::default(),
+            budget: None,
+            status: PostStatus::Scheduled,
+            viral_score: content_suggestion.viral_potential,
+            predicted_engagement: content_suggestion.predicted_engagement,
+            created_at: Utc::now(),
+        };
+
+        self.create_post(post).map(|_| post_id)
     }
 
     /// Run A/B test on content variations

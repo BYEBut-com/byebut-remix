@@ -1219,6 +1219,8 @@ pub struct CodeGenerator {
     security_scanner: SecurityScanner,
     performance_analyzer: PerformanceAnalyzer,
     quality_analyzer: QualityAnalyzer,
+    /// Patrones de código real aprendidos de GitHub
+    learned_patterns: Arc<RwLock<HashMap<String, Vec<String>>>>,
 }
 
 #[derive(Clone)]
@@ -1238,7 +1240,21 @@ impl CodeGenerator {
             security_scanner: SecurityScanner::new(),
             performance_analyzer: PerformanceAnalyzer::new(),
             quality_analyzer: QualityAnalyzer::new(),
+            learned_patterns: Arc::new(RwLock::new(HashMap::new())),
         }
+    }
+
+    /// Cargar patrones aprendidos desde el Scrapping Engine
+    pub async fn load_patterns_from_scrapping(&self, patterns: HashMap<String, Vec<String>>) {
+        let mut learned = self.learned_patterns.write().await;
+        learned.extend(patterns);
+        info!("Loaded {} language patterns from scrapping engine", learned.len());
+    }
+
+    /// Obtener patrones para un lenguaje específico
+    async fn get_patterns_for_language(&self, language: &str) -> Vec<String> {
+        let learned = self.learned_patterns.read().await;
+        learned.get(language).cloned().unwrap_or_default()
     }
 
     /// Generate code with ultra-premium features
@@ -1321,7 +1337,7 @@ impl CodeGenerator {
         })
     }
 
-    /// Build enhanced system prompt with RAG context
+    /// Build enhanced system prompt with RAG context and learned patterns
     async fn build_enhanced_system_prompt(&self, language: &str, context: Option<&str>) -> String {
         let base_prompt = format!(
             "You are an elite {} architect and engineer with 20+ years of experience. \
@@ -1339,13 +1355,34 @@ impl CodeGenerator {
             language
         );
 
-        if let Some(ctx) = context {
+        // Integrar patrones aprendidos de GitHub como few-shot examples
+        let patterns = self.get_patterns_for_language(language).await;
+        let patterns_context = if !patterns.is_empty() {
+            let examples = patterns.iter()
+                .take(5) // Limitar a 5 ejemplos para no sobrecargar el prompt
+                .enumerate()
+                .map(|(i, pattern)| format!("Example {}:\n{}", i + 1, pattern))
+                .collect::<Vec<_>>()
+                .join("\n\n");
+            
             format!(
-                "{}\n\nCONTEXT FROM PROJECT:\n{}\n\nUse this context to generate code that integrates seamlessly with the existing codebase.",
-                base_prompt, ctx
+                "\n\n=== REAL-WORLD PATTERNS FROM POPULAR GITHUB REPOS ===\n{}",
+                examples
             )
         } else {
-            base_prompt
+            String::new()
+        };
+
+        if let Some(ctx) = context {
+            format!(
+                "{}{}\n\nCONTEXT FROM PROJECT:\n{}\n\nUse this context to generate code that integrates seamlessly with the existing codebase.",
+                base_prompt, patterns_context, ctx
+            )
+        } else {
+            format!(
+                "{}{}\n\nUse these real-world patterns as inspiration for idiomatic code.",
+                base_prompt, patterns_context
+            )
         }
     }
 

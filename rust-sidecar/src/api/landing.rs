@@ -90,31 +90,33 @@ impl LandingHandler {
         */
 
         // Fetch unique families (unique user_ids from devices_unified)
-        let families_result = sqlx::query!(
+        let families: i64 = match sqlx::query_scalar::<_, i64>(
             r#"
-            SELECT COUNT(DISTINCT user_id) as family_count
+            SELECT COUNT(DISTINCT user_id)
             FROM devices_unified
             WHERE user_id IS NOT NULL
-            "#,
+            "#
         )
         .fetch_one(self.db_pool.as_ref())
-        .await?;
-
-        let families: i64 = families_result.family_count.unwrap_or(0);
+        .await {
+            Ok(count) => count,
+            Err(_) => 0, // Fallback to 0 if DB query fails
+        };
 
         // Fetch total hours off (estimated from device activity)
         // For now, we'll use a calculation based on active devices
-        let hours_result = sqlx::query!(
+        let hours_off: i64 = match sqlx::query_scalar::<_, i64>(
             r#"
-            SELECT COALESCE(COUNT(*) * 2, 0) as hours_estimate
+            SELECT COALESCE(COUNT(*) * 2, 0)
             FROM devices_unified
             WHERE user_id IS NOT NULL
-            "#,
+            "#
         )
         .fetch_one(self.db_pool.as_ref())
-        .await?;
-
-        let hours_off: i64 = hours_result.hours_estimate.unwrap_or(0);
+        .await {
+            Ok(hours) => hours,
+            Err(_) => 0, // Fallback to 0 if DB query fails
+        };
 
         // Fetch brotes from gamification system (if available)
         // For now, estimate based on hours_off

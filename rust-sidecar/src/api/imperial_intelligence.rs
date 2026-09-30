@@ -390,7 +390,9 @@ pub async fn generate_predictions(
         "market" => {
             let opportunities = market_engine.get_all_opportunities();
             match opportunities {
-                Ok(ops) => prediction_engine.generate_predictions_from_market(ops),
+                Ok(ops) => prediction_engine.generate_predictions_from_market(
+                    ops.into_iter().take(request.limit.unwrap_or(10)).collect(),
+                ),
                 Err(e) => return HttpResponse::InternalServerError().json(GeneratePredictionsResponse {
                     success: false,
                     predictions: vec![],

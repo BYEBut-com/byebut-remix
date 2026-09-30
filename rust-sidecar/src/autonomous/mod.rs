@@ -31,7 +31,7 @@ pub use decision_engine::DecisionEngine;
 pub use neuromarketing::NeuromarketingEngine;
 pub use speed_fusion::SpeedFusionEngine;
 pub use autonomous_executor::AutonomousExecutor;
-pub use agent_runtime::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, LearningMemory, ActionType, ExecutionOutcome, ExecutionMetrics, ExecutionResult};
+pub use agent_runtime::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, ContextDomain, KnowledgeContextSpec, LearningMemory, ActionType, ExecutionOutcome, ExecutionMetrics, ExecutionResult};
 pub use file_watcher::{CodebaseWatcher, FileChangeEvent};
 pub use compile_watcher::CompileWatcher;
 pub use long_term_memory::{LongTermMemory, MemoryNode, MemoryRetrievalResult, RetrievalStrategy, MemoryStatistics};

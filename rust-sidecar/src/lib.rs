@@ -11,6 +11,7 @@
 pub mod error;
 pub mod error_handler;
 pub mod modules;
+pub mod analysis;
 pub mod autonomous;
 pub mod extraordinary;
 pub mod agent_interface;
@@ -33,6 +34,9 @@ pub mod nervio_swarm_interceptor;
 pub use modules::blind_relay;
 pub use modules::wellness_engine; // Consolidated curfew_engine + habit_tracker
 pub use modules::intelligence_engine; // Consolidated local_ai + rule_engine
+pub use modules::energy_discovery_v2; // Revolutionary energy discovery system - CLEANED
+// pub use modules::energy_discovery; // TEMPORALMENTE DESHABILITADO
+// pub use modules::physics_simulation; // TEMPORALMENTE DESHABILITADO
 pub use modules::decision_fabric::{DecisionFabric, DecisionFabricAssessment, DecisionFabricInput, InterventionType, RiskLevel, SelfNeedSignal};
 pub use modules::xp_calculator;
 pub use modules::co2_tracker;

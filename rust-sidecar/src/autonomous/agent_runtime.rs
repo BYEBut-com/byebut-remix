@@ -62,6 +62,41 @@ pub struct AgentPlanAction {
     pub priority: u8,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ContextDomain {
+    SoftwareEngineering,
+    VisualDesign,
+    Physics,
+    Chemistry,
+    Languages,
+    History,
+    Geography,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct KnowledgeContextSpec {
+    pub available_context: Vec<ContextDomain>,
+    pub validated_knowledge: Vec<String>,
+}
+
+impl Default for KnowledgeContextSpec {
+    fn default() -> Self {
+        Self {
+            available_context: vec![
+                ContextDomain::SoftwareEngineering,
+                ContextDomain::VisualDesign,
+                ContextDomain::Physics,
+                ContextDomain::Chemistry,
+                ContextDomain::Languages,
+                ContextDomain::History,
+                ContextDomain::Geography,
+            ],
+            validated_knowledge: Vec::new(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentPlan {
     pub plan_id: String,
@@ -69,6 +104,7 @@ pub struct AgentPlan {
     pub context: String,
     pub confidence: f64,
     pub actions: Vec<AgentPlanAction>,
+    pub knowledge_context: KnowledgeContextSpec,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -87,6 +123,7 @@ pub struct AgentStatus {
     pub active_tools: Vec<String>,
     pub memory: LearningMemory,
     pub product_metrics: Vec<AgentMetric>,
+    pub knowledge_context: KnowledgeContextSpec,
 }
 
 pub struct AutonomousAgent {
@@ -253,6 +290,7 @@ impl AutonomousAgent {
             context: context.to_string(),
             confidence,
             actions,
+            knowledge_context: KnowledgeContextSpec::default(),
         }
     }
 
@@ -275,6 +313,7 @@ impl AutonomousAgent {
             active_tools,
             memory: self.memory.clone(),
             product_metrics: self.product_metrics.clone(),
+            knowledge_context: KnowledgeContextSpec::default(),
         }
     }
 
@@ -541,4 +580,24 @@ pub struct ExecutionResult {
     pub outcome: ExecutionOutcome,
     pub duration_ms: u64,
     pub timestamp: String,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ContextDomain, KnowledgeContextSpec};
+
+    #[test]
+    fn knowledge_context_lists_available_domains_without_validated_claims() {
+        let spec = KnowledgeContextSpec::default();
+
+        assert_eq!(spec.available_context.len(), 7);
+        assert!(spec.available_context.contains(&ContextDomain::SoftwareEngineering));
+        assert!(spec.available_context.contains(&ContextDomain::VisualDesign));
+        assert!(spec.available_context.contains(&ContextDomain::Physics));
+        assert!(spec.available_context.contains(&ContextDomain::Chemistry));
+        assert!(spec.available_context.contains(&ContextDomain::Languages));
+        assert!(spec.available_context.contains(&ContextDomain::History));
+        assert!(spec.available_context.contains(&ContextDomain::Geography));
+        assert!(spec.validated_knowledge.is_empty());
+    }
 }

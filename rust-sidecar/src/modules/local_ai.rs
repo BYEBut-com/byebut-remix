@@ -1,3 +1,4 @@
+// DEPRECATED - Use IntelligenceEngine instead
 //! Local AI Engine - Zero-Privacy Risk NLP & Child Safety Classifier (INTERNAL - Dashboard Only)
 //!
 //! 🌌 SUPERPODERES SAIYAJIN ACTIVADOS - ULTRA-PREMIUM LEVEL 🌌

@@ -1,3 +1,4 @@
+// DEPRECATED - Use IntelligenceEngine instead
 //! Intelligent Automation Rule Engine & Idempotency Filter
 //!
 //! Provides a high-throughput, declarative AST rule evaluator for digital wellness,

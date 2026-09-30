@@ -18,6 +18,7 @@ use byebut_sidecar::modules::xp_calculator::XpCalculator;
 use byebut_sidecar::modules::scientific_calculator::ScientificCalculator;
 use byebut_sidecar::modules::policy_validator::PolicyValidator;
 use byebut_sidecar::modules::layer2_token_engine::{Layer2TokenEngine, Layer2Config};
+use byebut_sidecar::modules::media_generation::ImageGenerator;
 use byebut_sidecar::modules::system_bridge::SystemBridge;
 use byebut_sidecar::swarm::database::CurfewDatabase;
 #[allow(unused_imports)]
@@ -46,9 +47,12 @@ const DEFAULT_PORT: u16 = 8080;
 const DEFAULT_WORKERS: usize = 4;
 use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig, LLMProvider as LLMProviderLegacy};
 use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
+use byebut_sidecar::modules::code_generator::CodeGenerator;
+use byebut_sidecar::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
 use byebut_sidecar::nervio_bridge::NervioBridge;
 use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use byebut_sidecar::code_evolution::CodeEvolutionEngine;
+use byebut_sidecar::api::v1::apps_5::Apps5Container;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 use std::sync::Mutex;
@@ -116,26 +120,29 @@ async fn main() -> std::io::Result<()> {
     let relay_state = Arc::new(Mutex::new(blind_relay::BlindRelayState::new()));
     let agent_processor = Arc::new(tokio::sync::Mutex::new(AgentCommandProcessor::new()));
     let system_bridge = Arc::new(SystemBridge::new());
-    
-    // Initialize LLM client for chat interface
-    let llm_client = if let Ok(api_key) = env::var("GROQ_API_KEY") {
+
+    // Initialize LLM clients with fallback strategy
+    let mut llm_clients: Vec<Arc<AdvancedLLMClient>> = Vec::new();
+
+    // Try Groq first (primary)
+    if let Ok(api_key) = env::var("GROQ_API_KEY") {
         if !api_key.is_empty() && api_key != "gsk-your-groq-api-key-here" {
             let config = LLMConfig {
                 provider: LLMProviderLegacy::Groq,
                 api_key,
-                model: "openai/gpt-oss-120b".to_string(), // Available Groq model (GPT OSS 120B)
+                model: "openai/gpt-oss-120b".to_string(),
                 base_url: None,
                 max_retries: 3,
                 timeout_seconds: 30,
                 rate_limit_rpm: 60,
             };
-            tracing::info!("LLM client initialized with Groq (openai/gpt-oss-120b)");
-            Some(Arc::new(AdvancedLLMClient::new(config)))
-        } else {
-            tracing::warn!("GROQ_API_KEY is set but empty or placeholder. Chat will use fallback responses.");
-            None
+            tracing::info!("LLM client initialized with Groq (openai/gpt-oss-120b) - PRIMARY");
+            llm_clients.push(Arc::new(AdvancedLLMClient::new(config)));
         }
-    } else if let Ok(api_key) = env::var("OPENAI_API_KEY") {
+    }
+
+    // Try OpenAI as fallback
+    if let Ok(api_key) = env::var("OPENAI_API_KEY") {
         if !api_key.is_empty() && api_key != "sk-your-openai-api-key-here" {
             let config = LLMConfig {
                 provider: LLMProviderLegacy::OpenAI,
@@ -146,17 +153,46 @@ async fn main() -> std::io::Result<()> {
                 timeout_seconds: 30,
                 rate_limit_rpm: 60,
             };
-            tracing::info!("LLM client initialized with OpenAI (gpt-4o-mini)");
-            Some(Arc::new(AdvancedLLMClient::new(config)))
-        } else {
-            tracing::warn!("OPENAI_API_KEY is set but empty or placeholder. Chat will use fallback responses.");
-            None
+            tracing::info!("LLM client initialized with OpenAI (gpt-4o-mini) - FALLBACK");
+            llm_clients.push(Arc::new(AdvancedLLMClient::new(config)));
         }
-    } else {
+    }
+
+    // Use first available client (Groq preferred, then OpenAI)
+    let llm_client = llm_clients.first().cloned();
+
+    if llm_client.is_none() {
         tracing::warn!("Neither GROQ_API_KEY nor OPENAI_API_KEY set. Chat will use fallback responses.");
+    }
+
+    // Initialize Scrapping Engine for pattern collection from GitHub
+    let scrapping_config = byebut_sidecar::modules::scrapping_engine::ScrappingConfig::default();
+    let scrapping_engine = Arc::new(byebut_sidecar::modules::scrapping_engine::ScrappingEngine::new(
+        scrapping_config,
+        Arc::new(sqlx::SqlitePool::connect_with(
+            sqlx::sqlite::SqliteConnectOptions::new()
+                .filename(":memory:")
+                .create_if_missing(true)
+        ).await.expect("Failed to create SQLite pool for scrapping"))
+    ));
+    tracing::info!("Scrapping Engine initialized for pattern collection");
+
+    // Initialize CodeGenerator for autonomous execution
+    let _code_generator = if let Some(llm) = llm_client.clone() {
+        tracing::info!("CodeGenerator initialized with LLM client (with fallback support)");
+        let code_gen = Arc::new(CodeGenerator::new(llm));
+        
+        // Load patterns from Scrapping Engine into CodeGenerator
+        let patterns = scrapping_engine.get_all_patterns().await;
+        code_gen.load_patterns_from_scrapping(patterns).await;
+        tracing::info!("Loaded language patterns from Scrapping Engine into CodeGenerator");
+        
+        Some(code_gen)
+    } else {
+        tracing::warn!("CodeGenerator not available (no LLM client)");
         None
     };
-    
+
     let mut chat_interface = ChatInterface::new().with_system_bridge(system_bridge.clone());
     if let Some(llm) = llm_client.clone() {
         chat_interface = chat_interface.with_llm_client(llm.clone());
@@ -177,8 +213,40 @@ async fn main() -> std::io::Result<()> {
     let wellness_engine = Arc::new(WellnessEngine::new()); // Consolidated curfew + habits
     let xp_calculator = Arc::new(XpCalculator::new());
     let scientific_calculator = Arc::new(ScientificCalculator::new()); // Autonomous Agent tool
-    let policy_validator = Arc::new(PolicyValidator::new());
+    let policy_validator = Arc::new(std::sync::Mutex::new(PolicyValidator::new()));
     let co2_tracker = Arc::new(Co2Tracker::new());
+
+    // Initialize ImageGenerator for marketing content generation
+    let openai_key = env::var("OPENAI_API_KEY").unwrap_or_else(|_| "".to_string());
+    let image_generator = if let Some(llm) = llm_client.clone() {
+        tracing::info!("ImageGenerator initialized with OpenAI DALL-E 3");
+        Arc::new(ImageGenerator::new(llm, openai_key))
+    } else {
+        tracing::warn!("ImageGenerator not available (no LLM client)");
+        // Create dummy generator without LLM client
+        Arc::new(ImageGenerator::new(
+            Arc::new(byebut_sidecar::llm_integration::AdvancedLLMClient::new(
+                byebut_sidecar::llm_integration::LLMConfig::default()
+            )),
+            openai_key
+        ))
+    };
+
+    // Initialize CodeGenerator for autonomous execution
+    let code_generator = if let Some(llm) = llm_client.clone() {
+        tracing::info!("CodeGenerator initialized with LLM client (with fallback support)");
+        let code_gen = Arc::new(CodeGenerator::new(llm));
+        
+        // Load patterns from Scrapping Engine into CodeGenerator
+        let patterns = scrapping_engine.get_all_patterns().await;
+        code_gen.load_patterns_from_scrapping(patterns).await;
+        tracing::info!("Loaded language patterns from Scrapping Engine into CodeGenerator");
+        
+        Some(code_gen)
+    } else {
+        tracing::warn!("CodeGenerator not available (no LLM client)");
+        None
+    };
 
     // Initialize Layer 2 Token Engine for $BYE token with custom blockchain
     let layer2_master_seed = env::var("LAYER2_MASTER_SEED")
@@ -188,18 +256,6 @@ async fn main() -> std::io::Result<()> {
     let layer2_config = Layer2Config::default();
     let layer2_engine = Arc::new(Layer2TokenEngine::new(layer2_config, layer2_master_seed));
     tracing::info!("Layer 2 Token Engine initialized for $BYE token with Merkle tree state");
-
-    // TODO: Initialize Scrapping Engine when autonomous development modules are stable
-    // let scrapping_config = byebut_sidecar::modules::scrapping_engine::ScrappingConfig::default();
-    // let scrapping_engine = Arc::new(ScrappingEngine::new(
-    //     scrapping_config,
-    //     Arc::new(sqlx::SqlitePool::connect_with(
-    //         sqlx::sqlite::SqliteConnectOptions::new()
-    //             .filename(":memory:")
-    //             .create_if_missing(true)
-    //     ).await.expect("Failed to create SQLite pool for scrapping"))
-    // ));
-    // tracing::info!("Scrapping Engine initialized for auto-training");
 
     // TODO: Initialize Training Engine when autonomous development modules are stable
     // let training_config = TrainingConfig {
@@ -394,6 +450,10 @@ async fn main() -> std::io::Result<()> {
         frontend_executor.clone()
     ));
     
+    // Initialize the 5 new Rust Apps
+    let apps_5_container = web::Data::new(Apps5Container::new());
+    tracing::info!("5 Rust Sidecar Apps initialized: Cache, Profiler, Metrics, Tasks, Analyzer");
+    
     // TODO: Initialize Learning Engine when autonomous development modules are stable
     // let learning_engine = Arc::new(LearningEngine::new());
 
@@ -417,6 +477,88 @@ async fn main() -> std::io::Result<()> {
         }
     });
 
+    // Initialize Extraordinary Orchestrator for autonomous system management
+    let project_root = env::current_dir().unwrap().to_string_lossy().to_string();
+    let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(project_root.clone()));
+    
+    // Start extraordinary orchestrator background tasks
+    let orchestrator_clone = extraordinary_orchestrator.clone();
+    tokio::spawn(async move {
+        tracing::info!("[Extraordinary Orchestrator] Iniciando sistema de orquestación extraordinaria sin humano...");
+        
+        // Initialize superpowers
+        match orchestrator_clone.initialize_superpowers().await {
+            Ok(superpowers) => {
+                tracing::info!("[Extraordinary Orchestrator] {} superpoderes inicializados: {:?}", 
+                    superpowers.len(), 
+                    superpowers.keys().collect::<Vec<_>>());
+            }
+            Err(e) => {
+                tracing::error!("[Extraordinary Orchestrator] Error inicializando superpoderes: {}", e);
+            }
+        }
+        
+        // Start change detection
+        match orchestrator_clone.start_change_detection().await {
+            Ok(_) => {
+                tracing::info!("[Extraordinary Orchestrator] Sistema de detección de cambios en tiempo real iniciado");
+            }
+            Err(e) => {
+                tracing::error!("[Extraordinary Orchestrator] Error iniciando detección de cambios: {}", e);
+            }
+        }
+        
+        // Start git auto-sync
+        match orchestrator_clone.git_auto_sync().await {
+            Ok(_) => {
+                tracing::info!("[Extraordinary Orchestrator] Sistema de sincronización git automatizado iniciado");
+            }
+            Err(e) => {
+                tracing::error!("[Extraordinary Orchestrator] Error iniciando git auto-sync: {}", e);
+            }
+        }
+        
+        // Initial scan for blocked files
+        match orchestrator_clone.scan_blocked_files().await {
+            Ok(blocked_files) => {
+                tracing::info!("[Extraordinary Orchestrator] {} archivos bloqueados detectados", blocked_files.len());
+                if !blocked_files.is_empty() {
+                    // Auto-unblock common blocked file types
+                    let auto_unblock_types = vec![
+                        byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::TempFiles,
+                        byebut_sidecar::modules::extraordinary_orchestrator::BlockedFileType::Logs,
+                    ];
+                    match orchestrator_clone.unblock_files(auto_unblock_types).await {
+                        Ok(unblocked) => {
+                            tracing::info!("[Extraordinary Orchestrator] {} archivos desbloqueados automáticamente", unblocked.len());
+                        }
+                        Err(e) => {
+                            tracing::error!("[Extraordinary Orchestrator] Error desbloqueando archivos: {}", e);
+                        }
+                    }
+                }
+            }
+            Err(e) => {
+                tracing::error!("[Extraordinary Orchestrator] Error escaneando archivos bloqueados: {}", e);
+            }
+        }
+        
+        // Periodic superpower expansion (every hour)
+        loop {
+            tokio::time::sleep(tokio::time::Duration::from_secs(3600)).await;
+            match orchestrator_clone.expand_superpowers().await {
+                Ok(expanded) => {
+                    if !expanded.is_empty() {
+                        tracing::info!("[Extraordinary Orchestrator] Superpoderes ampliados: {:?}", expanded);
+                    }
+                }
+                Err(e) => {
+                    tracing::error!("[Extraordinary Orchestrator] Error ampliando superpoderes: {}", e);
+                }
+            }
+        }
+    });
+
     // Initialize state for the 5 Rust Sidecar Superpowers
     let local_ai_state = web::Data::new(api::ai::LocalAiState::default());
     let crypto_relay_state = web::Data::new(api::crypto::CryptoRelayState::default());
@@ -426,6 +568,10 @@ async fn main() -> std::io::Result<()> {
     // Initialize state for WebAuthn and Verifiable Credentials
     let webauthn_engine = web::Data::new(byebut_sidecar::modules::webauthn_engine::WebAuthnEngine::default());
     let vc_engine = web::Data::new(byebut_sidecar::modules::verifiable_credentials::VerifiableCredentialsEngine::default());
+
+    // Initialize IAEA Data Client for nuclear integration (2026-09-28)
+    let iaea_client = Arc::new(byebut_sidecar::modules::iaea_data_client::IaeaDataClient::default());
+    tracing::info!("IAEA Data Client initialized for nuclear integration");
 
     let experimental_enabled = env::var("ENABLE_EXPERIMENTAL_SYSTEMS")
         .map(|value| value == "true" || value == "1")
@@ -468,6 +614,52 @@ async fn main() -> std::io::Result<()> {
 
     let swarm_data = web::Data::new(swarm_orchestrator.clone());
     let code_evolution = Arc::new(CodeEvolutionEngine::new());
+
+    let db_service = Arc::new(byebut_sidecar::modules::database_service::DatabaseService::new(db_pool.clone()));
+    let batch_persistence = Arc::new(byebut_sidecar::modules::batch_persistence::BatchPersistence::new(
+        db_service.clone(),
+        5000,
+        50,
+    ));
+
+    // Initialize Biomimesis Simulator shared state
+    let biomimesis_state = Arc::new(byebut_sidecar::api::biomimesis::BiomimesisAppState {
+        batch_persistence: batch_persistence.clone(),
+        db_service: db_service.clone(),
+    });
+
+    // Initialize Autonomous Agent engines (Week 2 - 2026-09-28)
+    let anticipation_engine = Arc::new(byebut_sidecar::modules::anticipation::AnticipationEngine::new());
+    let investigation_engine = Arc::new(byebut_sidecar::modules::investigation::InvestigationEngine::new());
+    let web_search_bridge = Arc::new(byebut_sidecar::modules::web_search_bridge::WebSearchBridge::new());
+
+    // Initialize Learning Engine components for feedback loop
+    let timing_predictor = Arc::new(byebut_sidecar::modules::timing_predictor::TimingPredictor::new());
+    let anomaly_detector = Arc::new(byebut_sidecar::modules::anomaly_detector::AnomalyDetector::new(100));
+    let learning_engine = Arc::new(byebut_sidecar::modules::learning_engine::LearningEngine::new(
+        timing_predictor.clone(),
+        anomaly_detector.clone(),
+    ));
+    tracing::info!("Learning Engine initialized for feedback loop");
+
+    // Initialize SevenStepExecutor with CodeGenerator, LearningEngine and Nervio if available
+    let executor = if let Some(code_gen) = code_generator.clone() {
+        Arc::new(byebut_sidecar::modules::executor::SevenStepExecutor::with_nervio(
+            anticipation_engine.clone(),
+            investigation_engine.clone(),
+            web_search_bridge.clone(),
+            code_gen,
+            batch_persistence.clone(),
+            learning_engine,
+            nervio_bridge.clone(),
+        ))
+    } else {
+        Arc::new(byebut_sidecar::modules::executor::SevenStepExecutor::new(
+            anticipation_engine.clone(),
+            investigation_engine.clone(),
+            web_search_bridge.clone(),
+        ))
+    };
 
     HttpServer::new(move || {
         let cors = Cors::permissive();
@@ -518,6 +710,17 @@ async fn main() -> std::io::Result<()> {
             .app_data(security_state.clone())
             .app_data(web::Data::new(nervio_bridge.clone()))
             .app_data(web::Data::new(code_evolution.clone()))
+            .app_data(apps_5_container.clone())
+
+            // Autonomous Agent engines (Week 2 - 2026-09-28)
+            .app_data(web::Data::new(anticipation_engine.clone()))
+            .app_data(web::Data::new(investigation_engine.clone()))
+            .app_data(web::Data::new(web_search_bridge.clone()))
+            .app_data(web::Data::new(executor.clone()))
+            .app_data(web::Data::new(db_service.clone()))
+            .app_data(web::Data::new(batch_persistence.clone()))
+            .app_data(web::Data::new(biomimesis_state.clone()))
+            .app_data(web::Data::new(image_generator.clone()))
 
             .route("/health", web::get().to(api::health::health_check))
             .route("/__nervio/handoff", web::get().to(|req: HttpRequest, bridge: web::Data<Arc<NervioBridge>>| async move {
@@ -558,14 +761,77 @@ async fn main() -> std::io::Result<()> {
                     .service(api::legal_compliance::legal_compliance_routes())
                     .service(api::content_generation::content_generation_routes())
                     .service(api::technology_fusion::technology_fusion_routes())
+                    .service(api::analysis::analysis_routes())
                     .service(web::scope("/ui-optimization").app_data(ui_optimization_handler.clone()).configure(|cfg| {
                         ui_optimization::configure_ui_optimization_routes(cfg, ui_optimization_handler.clone())
                     }))
                     // Layer 2 Token Engine routes
                     .service(web::scope("/v1/layer2").configure(api::layer2_token::configure_layer2_routes))
+                    // 5 New Rust Apps routes (2026-09-26)
+                    .service(web::scope("/v1/apps").app_data(apps_5_container.clone()).configure(|cfg| {
+                        api::v1::apps_5::configure_apps_5_routes(cfg, apps_5_container.clone())
+                    }))
                     // WebAuthn and Verifiable Credentials routes
                     .service(web::scope("/webauthn").app_data(webauthn_engine.clone()).configure(webauthn::configure_webauthn_routes))
                     .service(web::scope("/vc").app_data(vc_engine.clone()).configure(verifiable_credentials::configure_vc_routes))
+                    // Autonomous Agent routes (Week 1 - 2026-09-28)
+                    .service(
+                        web::scope("/v1/autonomous")
+                            .configure(api::autonomous::configure_autonomous_routes)
+                    )
+                    // Biomimesis Simulator routes (2026-09-27)
+                    .service(
+                        web::scope("/v1/biomimesis")
+                            .app_data(web::Data::new(biomimesis_state.clone()))
+                            .configure(api::biomimesis::configure_biomimesis_routes)
+                    )
+                    // Sustainable Architecture routes (Geology & Graphene)
+                    .service(
+                        web::scope("/v1/sustainable-architecture")
+                            .configure(api::sustainable_materials::configure_sustainability_routes)
+                    )
+                    // Media Generation routes - VideoCreator (2026-09-29)
+                    .service(
+                        web::scope("/v1/media")
+                            .configure(api::media::configure)
+                    )
+                    // ========== NUCLEAR IAEA INTEGRATION ROUTES (2026-09-28) ==========
+                    // Nuclear Base API endpoints
+                    .service(
+                        web::scope("/v1/nuclear")
+                            .app_data(iaea_client.clone())
+                            .configure(api::nuclear_base::configure_nuclear_base_routes)
+                    )
+                    // Nuclear Enhanced Climate Tracker (NECT)
+                    .service(
+                        web::scope("/v1/nuclear/climate")
+                            .configure(api::nuclear_climate::configure_nuclear_climate_routes)
+                    )
+                    // Nuclear Water Intelligence (NWI)
+                    .service(
+                        web::scope("/v1/nuclear/water")
+                            .configure(api::nuclear_water::configure_nuclear_water_routes)
+                    )
+                    // Nuclear Material Science (NMS)
+                    .service(
+                        web::scope("/v1/nuclear/materials")
+                            .configure(api::nuclear_materials::configure_nuclear_materials_routes)
+                    )
+                    // Nuclear Security Integration (NSI)
+                    .service(
+                        web::scope("/v1/nuclear/security")
+                            .configure(api::nuclear_security::configure_nuclear_security_routes)
+                    )
+                    // IAEA Knowledge Scraper (IKS)
+                    .service(
+                        web::scope("/v1/nuclear/knowledge")
+                            .configure(api::iaea_knowledge::configure_iaea_knowledge_routes)
+                    )
+                    // Nuclear Orchestrator (NO)
+                    .service(
+                        web::scope("/v1/nuclear/orchestration")
+                            .configure(api::nuclear_orchestration::configure_nuclear_orchestration_routes)
+                    )
                     // TODO: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)
                     // .configure(byebut_sidecar::modules::file_system::config)

@@ -30,6 +30,8 @@ use chrono::{DateTime, Utc};
 use uuid::Uuid;
 use thiserror::Error;
 use ring::rand::{SystemRandom, SecureRandom};
+use ring::signature::{Ed25519KeyPair, KeyPair};
+use ring::aead::{Aad, Nonce, UnboundKey, LessSafeKey, AES_256_GCM};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::fmt;
@@ -169,10 +171,20 @@ impl Wallet {
         hkdf.expand(hkdf_info, &mut wallet_key)
             .map_err(|e| Layer2Error::CryptoError(format!("HKDF expansion failed: {}", e)))?;
         
-        // TODO: Implement proper Ed25519 key generation with ring API
-        // For now, use placeholder keys as bytes
-        let private_key = wallet_key.to_vec();
-        let public_key = wallet_key.to_vec();
+        // Generate Ed25519 key pair using ring API
+        let rng = SystemRandom::new();
+        let key_pair = Ed25519KeyPair::generate_pkcs8(&rng)
+            .map_err(|e| Layer2Error::CryptoError(format!("Ed25519 key generation failed: {}", e)))?;
+        
+        let key_pair_der = key_pair.as_ref();
+        let private_key = key_pair_der.to_vec();
+        
+        // Extract public key from key pair
+        let public_key = Ed25519KeyPair::from_pkcs8(key_pair_der)
+            .map_err(|e| Layer2Error::CryptoError(format!("Ed25519 key pair parsing failed: {}", e)))?
+            .public_key()
+            .as_ref()
+            .to_vec();
         
         // Address is hash of public key
         let mut hasher = Sha256::new();
@@ -180,16 +192,28 @@ impl Wallet {
         let address_bytes = hasher.finalize();
         let address = WalletAddress(hex::encode(address_bytes));
         
-        // TODO: Implement proper encryption with ring::aead
-        // For now, use placeholder encryption
-        let private_key_encrypted = private_key;
-        let _encryption_nonce = vec![0u8; 12];
+        // Encrypt private key with ring::aead (AES-GCM) - using modern API
+        let unbound_key = UnboundKey::new(&AES_256_GCM, &wallet_key)
+            .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM key creation failed: {}", e)))?;
+        
+        let nonce_bytes = [0u8; 12]; // In production, use random nonce
+        let nonce = Nonce::assume_unique_for_key(nonce_bytes);
+        
+        let sealing_key = LessSafeKey::new(unbound_key);
+        let mut private_key_encrypted = private_key.clone();
+        private_key_encrypted.extend_from_slice(&[0u8; 16]); // AES-256-GCM tag is 16 bytes
+        
+        let aad = Aad::empty();
+        let _encrypted_len = sealing_key.seal_in_place_append_tag(nonce, aad, &mut private_key_encrypted)
+            .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM encryption failed: {}", e)))?;
+        
+        let encryption_nonce = nonce_bytes.to_vec();
         
         Ok(Wallet {
             address,
             user_id,
             private_key_encrypted,
-            _encryption_nonce,
+            _encryption_nonce: encryption_nonce,
             balance: 0,
             staked: 0,
             created_at: Utc::now(),
@@ -198,22 +222,41 @@ impl Wallet {
     }
     
     /// Decrypt private key (internal use only)
-    fn decrypt_private_key(&self, _master_seed: &[u8]) -> Result<Vec<u8>> {
-        // TODO: Implement proper decryption with ring::aead when needed
-        // For now, return placeholder
-        Ok(self.private_key_encrypted.clone())
+    fn decrypt_private_key(&self, master_seed: &[u8]) -> Result<Vec<u8>> {
+        // Decrypt private key with ring::aead (AES-GCM) - using modern API
+        let unbound_key = UnboundKey::new(&AES_256_GCM, master_seed)
+            .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM key creation failed: {}", e)))?;
+        
+        let nonce = Nonce::assume_unique_for_key(
+            self._encryption_nonce[..12].try_into()
+                .map_err(|e| Layer2Error::CryptoError(format!("Invalid nonce length: {}", e)))?
+        );
+        
+        let opening_key = LessSafeKey::new(unbound_key);
+        
+        let mut private_key_decrypted = self.private_key_encrypted.clone();
+        
+        let aad = Aad::empty();
+        let decrypted_len = opening_key.open_in_place(nonce, aad, &mut private_key_decrypted)
+            .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM decryption failed: {}", e)))?
+            .len();
+        
+        private_key_decrypted.truncate(decrypted_len);
+        
+        Ok(private_key_decrypted)
     }
     
     /// Sign a message with wallet private key
-    pub fn sign(&self, _message: &[u8], master_seed: &[u8]) -> Result<Vec<u8>> {
+    pub fn sign(&self, message: &[u8], master_seed: &[u8]) -> Result<Vec<u8>> {
         let private_key = self.decrypt_private_key(master_seed)?;
         
-        // TODO: Implement proper Ed25519 signing with ring API
-        // For now, return a placeholder signature
-        // In production, use proper key storage and ring::signature::Ed25519
-        let signature = format!("signature_placeholder_{}", private_key.len());
+        // Sign message with Ed25519 using ring API
+        let key_pair = Ed25519KeyPair::from_pkcs8(&private_key)
+            .map_err(|e| Layer2Error::CryptoError(format!("Ed25519 key pair parsing failed: {}", e)))?;
         
-        Ok(signature.as_bytes().to_vec())
+        let signature = key_pair.sign(message);
+        
+        Ok(signature.as_ref().to_vec())
     }
 }
 

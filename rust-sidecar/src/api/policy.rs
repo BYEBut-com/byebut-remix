@@ -27,7 +27,7 @@ struct ComplianceResponse {
 }
 
 pub async fn create_policy(
-    _validator: web::Data<PolicyValidator>,
+    _validator: web::Data<std::sync::Mutex<PolicyValidator>>,
     req: web::Json<CreatePolicyRequest>,
 ) -> impl Responder {
     let rule_type = match req.rule_type.as_str() {
@@ -56,14 +56,14 @@ pub async fn create_policy(
 }
 
 pub async fn validate_compliance(
-    validator: web::Data<PolicyValidator>,
+    validator: web::Data<std::sync::Mutex<PolicyValidator>>,
     path: web::Path<String>,
 ) -> impl Responder {
     let organization_id = path.into_inner();
     // TODO: Fetch policies from database
     let rules: Vec<PolicyRule> = vec![];
 
-    match validator.validate_compliance(&organization_id, &rules) {
+    match validator.lock().unwrap().validate_compliance(&organization_id, &rules) {
         Ok(validation) => HttpResponse::Ok().json(ComplianceResponse {
             organization_id,
             data: validation,
@@ -75,11 +75,11 @@ pub async fn validate_compliance(
 }
 
 pub async fn validate_legal(
-    validator: web::Data<PolicyValidator>,
+    validator: web::Data<std::sync::Mutex<PolicyValidator>>,
     path: web::Path<(String, String)>,
 ) -> impl Responder {
     let (organization_id, jurisdiction) = path.into_inner();
-    match validator.validate_legal(&organization_id, &jurisdiction) {
+    match validator.lock().unwrap().validate_legal(&organization_id, &jurisdiction) {
         Ok(is_valid) => HttpResponse::Ok().json(serde_json::json!({
             "organization_id": organization_id,
             "jurisdiction": jurisdiction,
@@ -92,10 +92,10 @@ pub async fn validate_legal(
 }
 
 pub async fn create_audit_log(
-    validator: web::Data<PolicyValidator>,
+    validator: web::Data<std::sync::Mutex<PolicyValidator>>,
     req: web::Json<AuditLog>,
 ) -> impl Responder {
-    match validator.create_audit_log(req.into_inner()) {
+    match validator.lock().unwrap().create_audit_log(req.into_inner()) {
         Ok(_) => HttpResponse::Ok().json(serde_json::json!({
             "status": "created"
         })),
@@ -106,7 +106,7 @@ pub async fn create_audit_log(
 }
 
 pub async fn generate_report(
-    validator: web::Data<PolicyValidator>,
+    validator: web::Data<std::sync::Mutex<PolicyValidator>>,
     path: web::Path<String>,
     query: web::Query<std::collections::HashMap<String, String>>,
 ) -> impl Responder {
@@ -122,7 +122,7 @@ pub async fn generate_report(
         .map(|dt| dt.with_timezone(&Utc))
         .unwrap_or_else(|| Utc::now() + chrono::Duration::days(30));
 
-    match validator.generate_report(&organization_id, period_start, period_end) {
+    match validator.lock().unwrap().generate_report(&organization_id, period_start, period_end) {
         Ok(report) => HttpResponse::Ok().json(serde_json::json!({
             "organization_id": organization_id,
             "report": report

@@ -169,6 +169,7 @@ impl AgentCommandProcessor {
                 "approval_gated_lifecycle",
                 "adaptive_decision_assessment"
             ],
+            "knowledge_context": crate::autonomous::KnowledgeContextSpec::default(),
             "operating_modes": [
                 "chat",
                 "operator",

@@ -50,6 +50,32 @@ pub enum TechnologyCategory {
     Education,
     Finance,
     Gaming,
+    // === EXPANDED SPECTRUM (Level God) ===
+    /// Síntesis multimedia: audio procedural, codec propio, video pipeline
+    MultimediaSynthesis,
+    /// Gráficos procedurales: shaders, SDF, ray marching, generación de assets
+    ProceduralGraphics,
+    /// Edge soberano: CRDT, mesh networking, almacenamiento sin cloud
+    SovereignEdge,
+    /// ESG & Sustainability: huella de carbono, certificación Merkle, compliance
+    ESG,
+    /// Robótica & actuadores: control PID, SLAM, ROS2 bridge
+    Robotics,
+    /// Criptografía post-cuántica: lattice-based, hash-based signatures
+    QuantumSafe,
+    /// Interfaces neuronales: BCI, EMG, biofeedback
+    NeuralInterface,
+    /// Computación espacial: LiDAR SLAM, 3D mapping, digital twins
+    SpatialComputing,
+    // === PREDICTIVE ENGINEERING & UNIVERSAL KNOWLEDGE ===
+    /// Ingeniería Predictiva: modelado anticipado de sistemas complejos
+    PredictiveEngineering,
+    /// Dinámica de Energías: señales, vibraciones, resonancia
+    EnergyDynamics,
+    /// Frecuencias y Ondas: acústica, música algorítmica, cimática
+    WaveFrequencies,
+    /// Ciencia del Diseño: biomímesis, diseño estructural generativo
+    DesignScience,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -75,6 +101,33 @@ pub enum Niche {
     Government,
     Manufacturing,
     Hospitality,
+    // === EXPANDED NICHES (Level God) ===
+    /// Logística & supply chain: routing, warehouse, fleet management
+    Logistics,
+    /// Agritech: precision farming, drones, soil analytics
+    Agriculture,
+    /// Energía: smart grid, renovables, microgrids
+    Energy,
+    /// LegalTech: compliance automation, contract analysis, e-discovery
+    LegalTech,
+    /// Artes creativas: música, arte generativo, diseño procedural
+    CreativeArts,
+    /// SpaceTech: satellite ops, ground station, orbital logistics
+    SpaceTech,
+    /// Ciberdefensa: SOC, threat hunting, SIEM, incident response
+    CyberDefense,
+    /// Smart City: movilidad urbana, infraestructura inteligente, civic tech
+    SmartCity,
+    // === UNIVERSAL SCIENCES ===
+    Medicine,
+    Philosophy,
+    Astronomy,
+    History,
+    Geography,
+    Meteorology,
+    Biology,
+    Ecology, // Fauna y flora
+    Anthropology, // Civilizaciones
 }
 
 /// Nivel de complejidad
@@ -254,6 +307,181 @@ impl TechnologyFusionEngine {
             maturity_level: MaturityLevel::Emerging,
             adoption_rate: 10.0,
         });
+
+        // ======================================================================
+        // === EXPANDED SPECTRUM TECHNOLOGIES (Level God) =======================
+        // ======================================================================
+
+        // --- MultimediaSynthesis ---
+        known_technologies.insert("Procedural Audio Engine".to_string(), Technology {
+            name: "Procedural Audio Engine".to_string(),
+            category: TechnologyCategory::MultimediaSynthesis,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 8.0,
+        });
+        known_technologies.insert("Custom Video Codec Pipeline".to_string(), Technology {
+            name: "Custom Video Codec Pipeline".to_string(),
+            category: TechnologyCategory::MultimediaSynthesis,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 5.0,
+        });
+        known_technologies.insert("Real-Time Audio Fingerprinting".to_string(), Technology {
+            name: "Real-Time Audio Fingerprinting".to_string(),
+            category: TechnologyCategory::MultimediaSynthesis,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 22.0,
+        });
+
+        // --- ProceduralGraphics ---
+        known_technologies.insert("GPU Shader Compiler".to_string(), Technology {
+            name: "GPU Shader Compiler".to_string(),
+            category: TechnologyCategory::ProceduralGraphics,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 18.0,
+        });
+        known_technologies.insert("SDF Ray Marching Engine".to_string(), Technology {
+            name: "SDF Ray Marching Engine".to_string(),
+            category: TechnologyCategory::ProceduralGraphics,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 7.0,
+        });
+        known_technologies.insert("Procedural Texture Generator".to_string(), Technology {
+            name: "Procedural Texture Generator".to_string(),
+            category: TechnologyCategory::ProceduralGraphics,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 15.0,
+        });
+
+        // --- SovereignEdge ---
+        known_technologies.insert("CRDT Sync Engine".to_string(), Technology {
+            name: "CRDT Sync Engine".to_string(),
+            category: TechnologyCategory::SovereignEdge,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 12.0,
+        });
+        known_technologies.insert("Mesh Networking Protocol".to_string(), Technology {
+            name: "Mesh Networking Protocol".to_string(),
+            category: TechnologyCategory::SovereignEdge,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 6.0,
+        });
+        known_technologies.insert("Local-First Storage Engine".to_string(), Technology {
+            name: "Local-First Storage Engine".to_string(),
+            category: TechnologyCategory::SovereignEdge,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 18.0,
+        });
+
+        // --- ESG ---
+        known_technologies.insert("Carbon Footprint Calculator".to_string(), Technology {
+            name: "Carbon Footprint Calculator".to_string(),
+            category: TechnologyCategory::ESG,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 28.0,
+        });
+        known_technologies.insert("Merkle Certificate Sealer".to_string(), Technology {
+            name: "Merkle Certificate Sealer".to_string(),
+            category: TechnologyCategory::ESG,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 9.0,
+        });
+        known_technologies.insert("ESG Compliance Auditor".to_string(), Technology {
+            name: "ESG Compliance Auditor".to_string(),
+            category: TechnologyCategory::ESG,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 22.0,
+        });
+
+        // --- Robotics ---
+        known_technologies.insert("PID Control System".to_string(), Technology {
+            name: "PID Control System".to_string(),
+            category: TechnologyCategory::Robotics,
+            maturity_level: MaturityLevel::Mature,
+            adoption_rate: 55.0,
+        });
+        known_technologies.insert("Visual SLAM".to_string(), Technology {
+            name: "Visual SLAM".to_string(),
+            category: TechnologyCategory::Robotics,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 20.0,
+        });
+
+        // --- QuantumSafe ---
+        known_technologies.insert("Lattice-Based Cryptography".to_string(), Technology {
+            name: "Lattice-Based Cryptography".to_string(),
+            category: TechnologyCategory::QuantumSafe,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 4.0,
+        });
+        known_technologies.insert("Hash-Based Signatures".to_string(), Technology {
+            name: "Hash-Based Signatures".to_string(),
+            category: TechnologyCategory::QuantumSafe,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 3.0,
+        });
+
+        // --- NeuralInterface ---
+        known_technologies.insert("EMG Gesture Recognition".to_string(), Technology {
+            name: "EMG Gesture Recognition".to_string(),
+            category: TechnologyCategory::NeuralInterface,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 5.0,
+        });
+        known_technologies.insert("Biofeedback Loop Engine".to_string(), Technology {
+            name: "Biofeedback Loop Engine".to_string(),
+            category: TechnologyCategory::NeuralInterface,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 4.0,
+        });
+
+        // --- SpatialComputing ---
+        known_technologies.insert("LiDAR Point Cloud Processor".to_string(), Technology {
+            name: "LiDAR Point Cloud Processor".to_string(),
+            category: TechnologyCategory::SpatialComputing,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 15.0,
+        });
+        known_technologies.insert("Digital Twin Engine".to_string(), Technology {
+            name: "Digital Twin Engine".to_string(),
+            category: TechnologyCategory::SpatialComputing,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 18.0,
+        });
+        known_technologies.insert("Spatial Anchor System".to_string(), Technology {
+            name: "Spatial Anchor System".to_string(),
+            category: TechnologyCategory::SpatialComputing,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 8.0,
+        });
+
+        // ======================================================================
+        // === PREDICTIVE ENGINEERING & OMNISCIENCE =============================
+        // ======================================================================
+
+        known_technologies.insert("Complex System Anticipation Engine".to_string(), Technology {
+            name: "Complex System Anticipation Engine".to_string(),
+            category: TechnologyCategory::PredictiveEngineering,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 2.0,
+        });
+        known_technologies.insert("Vibrational Resonance Analyzer".to_string(), Technology {
+            name: "Vibrational Resonance Analyzer".to_string(),
+            category: TechnologyCategory::EnergyDynamics,
+            maturity_level: MaturityLevel::Emerging,
+            adoption_rate: 1.5,
+        });
+        known_technologies.insert("Cymatic Waveform Generator".to_string(), Technology {
+            name: "Cymatic Waveform Generator".to_string(),
+            category: TechnologyCategory::WaveFrequencies,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 4.0,
+        });
+        known_technologies.insert("Biomimetic Structural AI".to_string(), Technology {
+            name: "Biomimetic Structural AI".to_string(),
+            category: TechnologyCategory::DesignScience,
+            maturity_level: MaturityLevel::Growing,
+            adoption_rate: 6.0,
+        });
         
         let mut niche_insights = HashMap::new();
         
@@ -361,8 +589,174 @@ impl TechnologyFusionEngine {
                 "Data privacy".to_string(),
             ],
         });
-        
+
+        // === EXPANDED NICHE INSIGHTS (Level God) ===
+
+        niche_insights.insert(Niche::Logistics, NicheInsight {
+            niche: Niche::Logistics,
+            market_size_usd: 12_600_000_000.0,
+            growth_rate_pct: 14.8,
+            key_challenges: vec![
+                "Last-mile optimization".to_string(),
+                "Fleet visibility".to_string(),
+                "Real-time tracking accuracy".to_string(),
+            ],
+            tech_stack: vec!["GPS/GNSS".to_string(), "RFID".to_string(), "Route optimization AI".to_string()],
+            regulatory_requirements: vec!["DOT compliance".to_string(), "Customs regulations".to_string()],
+        });
+
+        niche_insights.insert(Niche::Agriculture, NicheInsight {
+            niche: Niche::Agriculture,
+            market_size_usd: 6_300_000_000.0,
+            growth_rate_pct: 16.4,
+            key_challenges: vec![
+                "Connectivity in rural areas".to_string(),
+                "Sensor calibration drift".to_string(),
+                "Climate variability".to_string(),
+            ],
+            tech_stack: vec!["Drones".to_string(), "Soil sensors".to_string(), "Satellite imagery".to_string()],
+            regulatory_requirements: vec!["Pesticide tracking".to_string(), "Organic certification".to_string()],
+        });
+
+        niche_insights.insert(Niche::Energy, NicheInsight {
+            niche: Niche::Energy,
+            market_size_usd: 18_900_000_000.0,
+            growth_rate_pct: 20.1,
+            key_challenges: vec![
+                "Grid stability".to_string(),
+                "Intermittent renewables".to_string(),
+                "Legacy SCADA integration".to_string(),
+            ],
+            tech_stack: vec!["Smart meters".to_string(), "SCADA".to_string(), "Battery management".to_string()],
+            regulatory_requirements: vec!["NERC CIP".to_string(), "EPA compliance".to_string()],
+        });
+
+        niche_insights.insert(Niche::LegalTech, NicheInsight {
+            niche: Niche::LegalTech,
+            market_size_usd: 4_200_000_000.0,
+            growth_rate_pct: 11.3,
+            key_challenges: vec![
+                "Attorney-client privilege".to_string(),
+                "Document volume".to_string(),
+                "Multi-jurisdiction compliance".to_string(),
+            ],
+            tech_stack: vec!["NLP for contracts".to_string(), "E-discovery".to_string(), "Case management".to_string()],
+            regulatory_requirements: vec!["Bar association rules".to_string(), "Data retention laws".to_string()],
+        });
+
+        niche_insights.insert(Niche::CreativeArts, NicheInsight {
+            niche: Niche::CreativeArts,
+            market_size_usd: 7_800_000_000.0,
+            growth_rate_pct: 22.5,
+            key_challenges: vec![
+                "IP attribution".to_string(),
+                "Real-time collaboration".to_string(),
+                "Rendering performance".to_string(),
+            ],
+            tech_stack: vec!["Procedural generation".to_string(), "DAWs".to_string(), "GPU compute".to_string()],
+            regulatory_requirements: vec!["Copyright compliance".to_string(), "Content licensing".to_string()],
+        });
+
+        niche_insights.insert(Niche::SpaceTech, NicheInsight {
+            niche: Niche::SpaceTech,
+            market_size_usd: 9_400_000_000.0,
+            growth_rate_pct: 25.0,
+            key_challenges: vec![
+                "Radiation-hardened software".to_string(),
+                "Latency-tolerant networking".to_string(),
+                "Debris tracking".to_string(),
+            ],
+            tech_stack: vec!["Satellite telemetry".to_string(), "Orbital mechanics".to_string(), "Ground station SDR".to_string()],
+            regulatory_requirements: vec!["ITAR compliance".to_string(), "ITU spectrum allocation".to_string()],
+        });
+
+        niche_insights.insert(Niche::CyberDefense, NicheInsight {
+            niche: Niche::CyberDefense,
+            market_size_usd: 22_100_000_000.0,
+            growth_rate_pct: 19.7,
+            key_challenges: vec![
+                "Alert fatigue".to_string(),
+                "APT detection".to_string(),
+                "Zero-day response time".to_string(),
+            ],
+            tech_stack: vec!["SIEM/SOAR".to_string(), "Threat intelligence".to_string(), "Sandboxing".to_string()],
+            regulatory_requirements: vec!["NIST CSF".to_string(), "ISO 27001".to_string()],
+        });
+
+        niche_insights.insert(Niche::SmartCity, NicheInsight {
+            niche: Niche::SmartCity,
+            market_size_usd: 14_200_000_000.0,
+            growth_rate_pct: 17.3,
+            key_challenges: vec![
+                "Interoperability".to_string(),
+                "Citizen privacy".to_string(),
+                "Legacy infrastructure".to_string(),
+            ],
+            tech_stack: vec!["IoT mesh".to_string(), "Digital twins".to_string(), "Civic APIs".to_string()],
+            regulatory_requirements: vec!["Municipal data laws".to_string(), "Accessibility mandates".to_string()],
+        });
+
+        // === UNIVERSAL SCIENCES INSIGHTS ===
+        niche_insights.insert(Niche::Medicine, NicheInsight {
+            niche: Niche::Medicine, market_size_usd: 50_000_000_000.0, growth_rate_pct: 12.0,
+            key_challenges: vec!["Personalized treatment efficacy".to_string(), "Data siloes".to_string()],
+            tech_stack: vec!["Genomics AI".to_string(), "Telemedicine".to_string()],
+            regulatory_requirements: vec!["FDA/EMA".to_string(), "Clinical Trials".to_string()],
+        });
+        niche_insights.insert(Niche::Philosophy, NicheInsight {
+            niche: Niche::Philosophy, market_size_usd: 1_000_000_000.0, growth_rate_pct: 5.0,
+            key_challenges: vec!["AI Alignment".to_string(), "Ethics computation".to_string()],
+            tech_stack: vec!["Ontology mapping".to_string(), "Semantic networks".to_string()],
+            regulatory_requirements: vec!["AI Ethics frameworks".to_string()],
+        });
+        niche_insights.insert(Niche::Astronomy, NicheInsight {
+            niche: Niche::Astronomy, market_size_usd: 8_000_000_000.0, growth_rate_pct: 15.0,
+            key_challenges: vec!["Deep space noise filtering".to_string(), "Exoplanet detection".to_string()],
+            tech_stack: vec!["Radio telemetry".to_string(), "Spectroscopy AI".to_string()],
+            regulatory_requirements: vec!["International Space Treaties".to_string()],
+        });
+        niche_insights.insert(Niche::History, NicheInsight {
+            niche: Niche::History, market_size_usd: 2_500_000_000.0, growth_rate_pct: 6.0,
+            key_challenges: vec!["Pattern recognition in timelines".to_string(), "Artifact dating".to_string()],
+            tech_stack: vec!["Chronological big data".to_string(), "NLP on ancient texts".to_string()],
+            regulatory_requirements: vec!["Cultural heritage laws".to_string()],
+        });
+        niche_insights.insert(Niche::Geography, NicheInsight {
+            niche: Niche::Geography, market_size_usd: 11_000_000_000.0, growth_rate_pct: 10.0,
+            key_challenges: vec!["Climate shifts".to_string(), "Resource mapping".to_string()],
+            tech_stack: vec!["GIS".to_string(), "Satellite topology".to_string()],
+            regulatory_requirements: vec!["Geospatial data restrictions".to_string()],
+        });
+        niche_insights.insert(Niche::Meteorology, NicheInsight {
+            niche: Niche::Meteorology, market_size_usd: 9_000_000_000.0, growth_rate_pct: 13.0,
+            key_challenges: vec!["Chaos theory modeling".to_string(), "Micro-climate prediction".to_string()],
+            tech_stack: vec!["Fluid dynamics AI".to_string(), "Radar networks".to_string()],
+            regulatory_requirements: vec!["Aviation weather standards".to_string()],
+        });
+        niche_insights.insert(Niche::Biology, NicheInsight {
+            niche: Niche::Biology, market_size_usd: 35_000_000_000.0, growth_rate_pct: 18.0,
+            key_challenges: vec!["Protein folding".to_string(), "Synthetic biology ethics".to_string()],
+            tech_stack: vec!["CRISPR simulation".to_string(), "Bioinformatics".to_string()],
+            regulatory_requirements: vec!["Biosafety levels".to_string()],
+        });
+        niche_insights.insert(Niche::Ecology, NicheInsight {
+            niche: Niche::Ecology, market_size_usd: 14_000_000_000.0, growth_rate_pct: 22.0,
+            key_challenges: vec!["Fauna/Flora behavior mapping".to_string(), "Biodiversity loss".to_string()],
+            tech_stack: vec!["Acoustic wildlife monitoring".to_string(), "Population dynamics AI".to_string()],
+            regulatory_requirements: vec!["Endangered species acts".to_string()],
+        });
+        niche_insights.insert(Niche::Anthropology, NicheInsight {
+            niche: Niche::Anthropology, market_size_usd: 3_000_000_000.0, growth_rate_pct: 8.0,
+            key_challenges: vec!["Civilization lifecycle modeling".to_string(), "Cultural drift analysis".to_string()],
+            tech_stack: vec!["Societal trend prediction".to_string(), "Ethno-informatics".to_string()],
+            regulatory_requirements: vec!["Indigenous data sovereignty".to_string()],
+        });
+
+        // ======================================================================
+        // === FUSION PATTERNS (Original + Expanded Level God) ==================
+        // ======================================================================
         let fusion_patterns = vec![
+            // --- Original 5 patterns ---
             FusionPattern {
                 id: Uuid::new_v4(),
                 pattern_name: "AI + Privacy for Digital Wellbeing".to_string(),
@@ -422,6 +816,179 @@ impl TechnologyFusionEngine {
                     vec![Niche::Casino, Niche::Healthcare],
                 ],
                 success_probability: 0.60,
+            },
+
+            // --- EXPANDED FUSION PATTERNS (Level God) ---
+
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "SovereignEdge + ESG for Smart City".to_string(),
+                description: "CRDT-synced carbon tracking dashboards for municipal sustainability with zero cloud dependency".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::SovereignEdge, TechnologyCategory::ESG],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::SmartCity, Niche::Energy],
+                ],
+                success_probability: 0.78,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "ProceduralGraphics + MultimediaSynthesis for Creative Arts".to_string(),
+                description: "Real-time procedural shader + audio engine for generative art installations and music production".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::ProceduralGraphics, TechnologyCategory::MultimediaSynthesis],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::CreativeArts, Niche::Enterprise],
+                ],
+                success_probability: 0.72,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "QuantumSafe + Privacy for CyberDefense".to_string(),
+                description: "Post-quantum cryptography with differential privacy for government-grade threat intelligence platforms".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::QuantumSafe, TechnologyCategory::Privacy],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::CyberDefense, Niche::Government],
+                ],
+                success_probability: 0.82,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "SpatialComputing + Robotics for Agriculture".to_string(),
+                description: "LiDAR-mapped precision farming with autonomous drone fleet for soil analysis and crop monitoring".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::SpatialComputing, TechnologyCategory::Robotics],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::Agriculture, Niche::Manufacturing],
+                ],
+                success_probability: 0.68,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "NeuralInterface + AI for Healthcare".to_string(),
+                description: "Biofeedback-driven AI therapy with EMG gesture control for neurorehabilitation".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::NeuralInterface, TechnologyCategory::AI],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::Healthcare, Niche::Family],
+                ],
+                success_probability: 0.58,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "SovereignEdge + QuantumSafe for SpaceTech".to_string(),
+                description: "Delay-tolerant mesh network with post-quantum encryption for satellite constellation management".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::SovereignEdge, TechnologyCategory::QuantumSafe],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::SpaceTech, Niche::CyberDefense],
+                ],
+                success_probability: 0.55,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "AI + Blockchain for LegalTech".to_string(),
+                description: "NLP contract analysis with immutable blockchain audit trail for automated compliance".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::AI, TechnologyCategory::Blockchain],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::LegalTech, Niche::Enterprise],
+                ],
+                success_probability: 0.74,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "ESG + IoT for Logistics".to_string(),
+                description: "Fleet carbon footprint tracking with IoT sensors and Merkle-sealed ESG certificates per shipment".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::ESG, TechnologyCategory::IoT],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::Logistics, Niche::Energy],
+                ],
+                success_probability: 0.76,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "SpatialComputing + ProceduralGraphics for SmartCity".to_string(),
+                description: "Digital twin city simulation with procedural rendering for urban planning and infrastructure monitoring".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::SpatialComputing, TechnologyCategory::ProceduralGraphics],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::SmartCity, Niche::Government],
+                ],
+                success_probability: 0.70,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "MultimediaSynthesis + NeuralInterface for CreativeArts".to_string(),
+                description: "Brain-computer interface for real-time audio/visual synthesis in live performance and installations".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::MultimediaSynthesis, TechnologyCategory::NeuralInterface],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::CreativeArts, Niche::Healthcare],
+                ],
+                success_probability: 0.50,
+            },
+
+            // --- UNIVERSAL OMNISCIENCE PATTERNS ---
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "PredictiveEngineering + WaveFrequencies for Ecology".to_string(),
+                description: "Acoustic resonance and waveform analysis to predict and map flora/fauna behavioral patterns in ecosystems".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::PredictiveEngineering, TechnologyCategory::WaveFrequencies],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::Ecology, Niche::Biology],
+                ],
+                success_probability: 0.92,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "EnergyDynamics + NeuralInterface for Anthropology".to_string(),
+                description: "Cross-civilization study of human energetic and vibrational synchronization using neural population data".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::EnergyDynamics, TechnologyCategory::NeuralInterface],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::Anthropology, Niche::History],
+                ],
+                success_probability: 0.88,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "DesignScience + PredictiveEngineering for Astronomy".to_string(),
+                description: "Biomimetic structural generation for deep space habitats predicting meteor-impact and cosmic radiation dynamics".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::DesignScience, TechnologyCategory::PredictiveEngineering],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::Astronomy, Niche::Meteorology],
+                ],
+                success_probability: 0.85,
+            },
+            FusionPattern {
+                id: Uuid::new_v4(),
+                pattern_name: "WaveFrequencies + EnergyDynamics for Medicine".to_string(),
+                description: "Vibrational resonance healing and cymatic waveform therapy for personalized cellular regeneration".to_string(),
+                tech_combinations: vec![
+                    vec![TechnologyCategory::WaveFrequencies, TechnologyCategory::EnergyDynamics],
+                ],
+                niche_combinations: vec![
+                    vec![Niche::Medicine, Niche::Philosophy],
+                ],
+                success_probability: 0.79,
             },
         ];
 
@@ -561,15 +1128,43 @@ impl TechnologyFusionEngine {
         }
     }
 
-    /// Determinar ventaja competitiva
+    /// Determinar ventaja competitiva (expanded logic for Level God spectrum)
     fn determine_competitive_advantage(&self, technologies: &[Technology], _niches: &[Niche]) -> CompetitiveAdvantage {
         let has_emerging_tech = technologies.iter()
             .any(|t| t.maturity_level == MaturityLevel::Emerging);
         
         let has_privacy_tech = technologies.iter()
             .any(|t| t.category == TechnologyCategory::Privacy);
-        
-        if has_emerging_tech && has_privacy_tech {
+
+        let has_quantum_safe = technologies.iter()
+            .any(|t| t.category == TechnologyCategory::QuantumSafe);
+
+        let has_sovereign_edge = technologies.iter()
+            .any(|t| t.category == TechnologyCategory::SovereignEdge);
+
+        let has_neural_interface = technologies.iter()
+            .any(|t| t.category == TechnologyCategory::NeuralInterface);
+
+        // Quantum-safe + any emerging = strongest possible moat
+        if has_quantum_safe && has_emerging_tech {
+            CompetitiveAdvantage {
+                advantage_type: AdvantageType::FirstMover,
+                description: "Quantum-safe first-mover: post-quantum cryptography locks out competitors for years".to_string(),
+                sustainability_months: 36.0,
+            }
+        } else if has_sovereign_edge && has_privacy_tech {
+            CompetitiveAdvantage {
+                advantage_type: AdvantageType::Data,
+                description: "Sovereign data moat: local-first + privacy means user data never leaves, competitors can't replicate".to_string(),
+                sustainability_months: 30.0,
+            }
+        } else if has_neural_interface {
+            CompetitiveAdvantage {
+                advantage_type: AdvantageType::Technology,
+                description: "Neural interface technology barrier: BCI/EMG expertise is rare and hard to acquire".to_string(),
+                sustainability_months: 28.0,
+            }
+        } else if has_emerging_tech && has_privacy_tech {
             CompetitiveAdvantage {
                 advantage_type: AdvantageType::FirstMover,
                 description: "First-mover advantage with emerging privacy technology".to_string(),
@@ -580,6 +1175,12 @@ impl TechnologyFusionEngine {
                 advantage_type: AdvantageType::Technology,
                 description: "Technology advantage with privacy-first approach".to_string(),
                 sustainability_months: 18.0,
+            }
+        } else if has_emerging_tech {
+            CompetitiveAdvantage {
+                advantage_type: AdvantageType::NetworkEffect,
+                description: "Early adopter network effect with emerging technology stack".to_string(),
+                sustainability_months: 16.0,
             }
         } else {
             CompetitiveAdvantage {
@@ -616,6 +1217,61 @@ impl TechnologyFusionEngine {
                     features.push("Biometric authentication".to_string());
                     features.push("Zero-trust architecture".to_string());
                 },
+                // === EXPANDED CATEGORY FEATURES (Level God) ===
+                TechnologyCategory::MultimediaSynthesis => {
+                    features.push("Procedural audio generation engine".to_string());
+                    features.push("Custom low-latency video codec pipeline".to_string());
+                    features.push("Real-time audio fingerprinting & matching".to_string());
+                },
+                TechnologyCategory::ProceduralGraphics => {
+                    features.push("GPU-accelerated SDF ray marching".to_string());
+                    features.push("Procedural texture & asset generation".to_string());
+                    features.push("Runtime shader compilation & hot-reload".to_string());
+                },
+                TechnologyCategory::SovereignEdge => {
+                    features.push("CRDT-based offline-first data sync".to_string());
+                    features.push("Peer-to-peer mesh networking".to_string());
+                    features.push("Zero-cloud sovereign data storage".to_string());
+                },
+                TechnologyCategory::ESG => {
+                    features.push("Automated carbon footprint calculation".to_string());
+                    features.push("Merkle-sealed ESG certificate issuance".to_string());
+                    features.push("Regulatory ESG compliance dashboard".to_string());
+                },
+                TechnologyCategory::Robotics => {
+                    features.push("PID-controlled autonomous actuators".to_string());
+                    features.push("Visual SLAM for indoor/outdoor navigation".to_string());
+                },
+                TechnologyCategory::QuantumSafe => {
+                    features.push("Post-quantum lattice-based encryption".to_string());
+                    features.push("Hash-based quantum-resistant digital signatures".to_string());
+                },
+                TechnologyCategory::NeuralInterface => {
+                    features.push("EMG gesture recognition & control".to_string());
+                    features.push("Real-time biofeedback loop integration".to_string());
+                },
+                TechnologyCategory::SpatialComputing => {
+                    features.push("LiDAR 3D point cloud processing".to_string());
+                    features.push("Digital twin synchronized simulation".to_string());
+                    features.push("Spatial anchor persistence & sharing".to_string());
+                },
+                // === UNIVERSAL OMNISCIENCE FEATURES ===
+                TechnologyCategory::PredictiveEngineering => {
+                    features.push("Anticipatory causal modeling engine".to_string());
+                    features.push("Non-linear chaos trajectory prediction".to_string());
+                },
+                TechnologyCategory::EnergyDynamics => {
+                    features.push("Vibrational signature matching".to_string());
+                    features.push("Energy flow topology mapping".to_string());
+                },
+                TechnologyCategory::WaveFrequencies => {
+                    features.push("Harmonic resonance detection".to_string());
+                    features.push("Cymatic algorithmic rendering".to_string());
+                },
+                TechnologyCategory::DesignScience => {
+                    features.push("Biomimetic material generation AI".to_string());
+                    features.push("Fractal efficiency optimization".to_string());
+                },
                 _ => {}
             }
         }
@@ -634,6 +1290,49 @@ impl TechnologyFusionEngine {
                     features.push("Responsible gambling AI".to_string());
                     features.push("Gaming license compliance".to_string());
                 },
+                // === EXPANDED NICHE FEATURES (Level God) ===
+                Niche::Logistics => {
+                    features.push("Real-time fleet GPS tracking".to_string());
+                    features.push("Last-mile delivery optimization AI".to_string());
+                },
+                Niche::Agriculture => {
+                    features.push("Precision farming sensor dashboard".to_string());
+                    features.push("Drone-based crop health analysis".to_string());
+                },
+                Niche::Energy => {
+                    features.push("Smart grid demand-response management".to_string());
+                    features.push("Renewable energy forecasting engine".to_string());
+                },
+                Niche::LegalTech => {
+                    features.push("AI contract clause extraction".to_string());
+                    features.push("Multi-jurisdiction compliance automator".to_string());
+                },
+                Niche::CreativeArts => {
+                    features.push("Generative art pipeline with IP attribution".to_string());
+                    features.push("Real-time collaborative canvas & DAW".to_string());
+                },
+                Niche::SpaceTech => {
+                    features.push("Satellite telemetry processing & alerts".to_string());
+                    features.push("Orbital debris prediction & avoidance".to_string());
+                },
+                Niche::CyberDefense => {
+                    features.push("SIEM/SOAR integration with AI triage".to_string());
+                    features.push("Zero-day threat hunting automation".to_string());
+                },
+                Niche::SmartCity => {
+                    features.push("Urban mobility traffic optimization".to_string());
+                    features.push("Civic infrastructure digital twin".to_string());
+                },
+                // === UNIVERSAL SCIENCES ===
+                Niche::Medicine => features.push("Cellular resonance therapy tracking".to_string()),
+                Niche::Philosophy => features.push("Ethical alignment verification network".to_string()),
+                Niche::Astronomy => features.push("Exoplanetary spectral analysis".to_string()),
+                Niche::History => features.push("Chronological metadata linking".to_string()),
+                Niche::Geography => features.push("Topological drift monitoring".to_string()),
+                Niche::Meteorology => features.push("Atmospheric chaos prediction".to_string()),
+                Niche::Biology => features.push("Genomic expression modeling".to_string()),
+                Niche::Ecology => features.push("Flora & Fauna vibratory ecosystem dashboard".to_string()),
+                Niche::Anthropology => features.push("Civilizational lifecycle forecasting".to_string()),
                 _ => {}
             }
         }
@@ -675,6 +1374,27 @@ mod tests {
         
         let fusions = engine.detect_fusions().unwrap();
         
+        println!("\n=======================================================");
+        println!("🚀 LEVEL GOD ENGINE PREDICTIONS ({} FUSIONS DETECTED)", fusions.len());
+        println!("=======================================================\n");
+
+        for (i, fusion) in fusions.iter().enumerate() {
+            println!("🔥 FUSION #{}", i + 1);
+            println!("Name: {}", fusion.fusion_name);
+            println!("Description: {}", fusion.description);
+            println!("Niches: {:?}", fusion.niches);
+            println!("Innovation Score: {:.2}", fusion.innovation_score);
+            println!("Market Opportunity: ${}B TAM", fusion.market_opportunity.tam_usd / 1_000_000_000.0);
+            println!("Competitive Advantage: {} ({} months sustainability)", 
+                     fusion.competitive_advantage.description, 
+                     fusion.competitive_advantage.sustainability_months);
+            println!("Recommended Features:");
+            for feature in &fusion.recommended_features {
+                println!("  - {}", feature);
+            }
+            println!("-------------------------------------------------------\n");
+        }
+
         assert!(!fusions.is_empty());
     }
 
