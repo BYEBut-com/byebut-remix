@@ -110,11 +110,11 @@ Time  Device Agent              Rust Sidecar
   - Returns `DeviceClaims` struct
 - ✅ `is_token_valid()` quick validation helper
 - ✅ Unit tests in `auth.rs` test file
-- ⚠️ **TODO**: Update `/rust-sidecar/src/websocket/handler.rs`
-  - Replace placeholder `handle_auth()` with real JWT validation
-  - Call `validate_device_token()` instead of accepting any token
-  - Attach device claims to WebSocket context
-  - Return proper error responses
+- ✅ `handle_auth()` in `/rust-sidecar/src/websocket/handler.rs` validates the device JWT
+  - Requires `DEVICE_JWT_SECRET`
+  - Verifies HS256 signature, issuer, audience and expiry
+  - Attaches the validated `user_id` to the WebSocket session
+  - Returns an explicit failed `AuthResponse` for missing or invalid tokens
 
 ### Device Agent (Python)
 - ✅ Registers with Express backend

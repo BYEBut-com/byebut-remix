@@ -3,6 +3,26 @@
 ## Overview
 The Rust sidecar provides high-performance computation, real-time processing, and autonomous agent capabilities for the ByeBut platform. Built with Actix-web and Tokio for maximum performance and reliability.
 
+## Intelligence and IDE Flow
+
+The maintained intelligence path is registered in `src/main.rs` and uses separate engines
+with different responsibilities:
+
+- `modules/imperial_intelligence_engine.rs` scans the repository and produces optimization
+  opportunities.
+- `modules/prediction_engine.rs` converts code or market opportunities into persisted
+  optimization predictions exposed by `api/imperial_intelligence.rs`.
+- `modules/technology_fusion_engine.rs` exposes technology and niche fusion analysis.
+- `extraordinary/intelligence_core.rs` orchestrates UI/UX insights through RAG and the
+  `extraordinary/prediction_engine.rs` behavioral predictor.
+- `autonomous/agent_runtime.rs` receives prediction handoffs and builds execution plans;
+  the IDE surface is implemented in `landing-next/src/components/ide/IDEDashboard.tsx`.
+
+These prediction engines are intentionally not interchangeable: the module-level engine
+handles optimization opportunities, while the extraordinary engine predicts user actions.
+The code and market prediction endpoint honors its `limit` request parameter and returns an
+empty result when no opportunities have been generated yet.
+
 ## Technology Stack
 - **Language**: Rust (Edition 2021)
 - **Web Framework**: Actix-web 4.4
