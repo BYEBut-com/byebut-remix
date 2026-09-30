@@ -1,11 +1,10 @@
 "use client";
 
-// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\HeroPremium.tsx
-// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
-
 import Link from 'next/link';
-import { ArrowRight, Leaf, Volume2, VolumeX, Sparkles } from 'lucide-react';
+import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
+import Logo from '@/components/brand/brand/Logo';
+import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/design-system-v2';
 
 // Constants
 const SPEECH_TEXT = 'ByeBut reduce el tiempo de pantalla automáticamente y mide el impacto real en bienestar y energía. Más conexión, menos preocupaciones.';
@@ -53,11 +52,11 @@ export function HeroPremium() {
   }, []);
 
   return (
-    <section ref={heroRef} className="relative overflow-hidden bg-[#10251f] py-20 sm:py-32 md:py-40">
+    <section ref={heroRef} className="relative overflow-hidden py-16 sm:py-24 lg:py-32" style={{ background: COLORS.dark, padding: 'var(--spacing-hero-mobile, 4rem) var(--spacing-hero-tablet, 6rem) var(--spacing-hero-desktop, 8rem)' }}>
       <div className="pointer-events-none absolute inset-0 opacity-10 [background-image:linear-gradient(rgba(16,185,129,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.05)_1px,transparent_1px)] [background-size:64px_64px]" aria-hidden="true" />
 
       {/* Top gradient line - subtle accent */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#10B981]/30 to-transparent" aria-hidden="true" />
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent" style={{ background: `linear-gradient(to right, transparent, ${COLORS.primary}33, transparent)` }} aria-hidden="true" />
 
       {/* INTENTIONAL ASYMMETRY: 60/40 split, not 50/50 */}
       <div className={`relative mx-auto max-w-7xl grid items-center gap-12 px-4 sm:px-6 md:px-8 lg:grid-cols-[1.6fr_1fr] transition-all duration-1000 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
@@ -65,47 +64,56 @@ export function HeroPremium() {
 
         {/* Badge - minimal, clean */}
         <div className="mb-8 flex justify-start lg:mb-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#10B981]/30 bg-[#10B981]/5 px-4 py-1.5 backdrop-blur-sm">
-            <Leaf className="w-3.5 h-3.5 text-[#10B981]" aria-hidden="true" />
-            <span className="text-[#10B981] text-xs font-semibold tracking-wider uppercase">
-              Bienestar digital para el hogar
+          <div className="inline-flex items-center gap-2 rounded-full border backdrop-blur-sm px-4 py-1.5" style={{ borderColor: `${COLORS.primary}33`, backgroundColor: `${COLORS.primary}0f` }}>
+            <Logo variant="icon" size={18} theme="default" ariaLabel="" />
+            <span className="text-xs font-semibold tracking-wider uppercase" style={{ color: COLORS.primary }}>
+              Bienestar digital donde sea
             </span>
           </div>
         </div>
 
         {/* Headline — NEUROMARKETING: Outcome positivo, sin fricción, idioma puro */}
         <div className="mb-8 max-w-3xl animate-fade-in" style={{ animationDelay: '0.4s' }}>
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight text-white" style={{ letterSpacing: '-0.02em' }}>
-            El límite de pantalla no tiene que sentirse como un límite.{' '}
-            <span className="text-[#10B981] relative inline-block">
-              Juntos.
-              <Sparkles className="absolute -top-8 -right-8 w-8 h-8 text-[#C9A227] animate-spin" aria-hidden="true" />
+          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white" style={{ letterSpacing: '-0.02em', lineHeight: 1.2, fontSize: TYPOGRAPHY.h1.desktop.fontSize }}>
+            Tu relación con la tecnología,{' '}
+            <span className="relative inline-block" style={{ color: COLORS.primary }}>
+              en equilibrio.
+              <span className="absolute -top-3 -right-5 h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.luxury }} aria-hidden="true" />
             </span>
           </h1>
         </div>
 
         {/* Subtítulo — Benefit-driven, sin dolor, español puro */}
-        <p className="mb-10 max-w-xl text-base sm:text-lg md:text-xl leading-relaxed text-white/60 animate-fade-in" style={{ animationDelay: '0.6s', lineHeight: '1.6' }}>
-          ByeBut convierte los límites digitales en acuerdos que la familia puede sostener. Menos discusiones sobre la pantalla, más espacio para estar presentes.
+        <p className="mb-10 max-w-xl text-base sm:text-lg md:text-xl leading-relaxed animate-fade-in" style={{ animationDelay: '0.6s', color: COLORS.textSecondary, ...TYPOGRAPHY['body-lg'].desktop }}>
+          Soluciones que se adaptan a tu vida, beneficios que se multiplican con cada uso. Facilitamos el equilibrio digital que el planeta exige.
         </p>
 
-        {/* CTA principal único - CUSTOM BUTTON: Oversized, custom shadow, distinctive hover */}
+        {/* CTA principal único - CUSTOM BUTTON: Oversized, custom shadow, distinctive hover, WCAG AA compliant */}
         <div className="mb-10 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center animate-fade-in" style={{ animationDelay: '0.8s' }}>
           <Link
             href="/signup?plan=trial-7"
-            className="group w-full sm:w-auto bg-orange-500 hover:bg-orange-600 text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 hover:shadow-xl hover:shadow-orange-500/50 active:translate-y-0 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 focus:ring-offset-[#10251f]"
-            style={{ boxShadow: '0 4px 20px rgba(249, 115, 22, 0.3)' }}
-            aria-label="Empezar prueba gratuita de 7 días de ByeBut"
+            className={`group w-full sm:w-auto text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900`}
+            style={{ 
+              backgroundColor: '#EA580C',
+              boxShadow: `0 4px 20px rgba(234, 88, 12, 0.4)`,
+              outlineColor: '#EA580C'
+            }}
+            aria-label="Probar ByeBut gratis 7 días"
           >
-            Empezar gratis
+            Probar ByeBut gratis 7 días
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" aria-hidden="true" />
           </Link>
           <Link
-            href="/#como-funciona"
-            className="w-full py-4 sm:py-5 text-center text-base sm:text-lg font-medium text-white/70 transition-all duration-300 hover:text-white sm:w-auto border border-white/20 rounded-xl hover:border-white/40 hover:bg-white/5 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-white/30 focus:ring-offset-2 focus:ring-offset-[#10251f]"
-            aria-label="Ver cómo funciona ByeBut paso a paso"
+            href="/#ecosistema"
+            className="w-full py-4 sm:py-5 text-center text-base sm:text-lg font-medium transition-all duration-300 sm:w-auto border rounded-xl hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2"
+            style={{ 
+              color: `${COLORS.white}b3`,
+              borderColor: `${COLORS.white}33`,
+              backgroundColor: 'transparent'
+            }}
+            aria-label="Descubrir cómo funciona ByeBut"
           >
-            Ver cómo empieza
+            Descubrir cómo funciona
           </Link>
         </div>
 
@@ -115,7 +123,11 @@ export function HeroPremium() {
             type="button"
             onClick={toggleSpeech}
             disabled={typeof window !== 'undefined' && !('speechSynthesis' in window)}
-            className="inline-flex items-center justify-center gap-2 rounded-full border border-white/10 px-4 py-2 text-xs font-medium text-white/55 transition-all duration-300 hover:border-white/25 hover:text-white hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-all duration-300 disabled:cursor-not-allowed disabled:opacity-40"
+            style={{
+              borderColor: `${COLORS.white}1a`,
+              color: `${COLORS.white}8c`
+            }}
             aria-label={isSpeaking ? 'Detener explicación' : 'Escuchar explicación'}
           >
             {isSpeaking ? <VolumeX className="w-4 h-4 animate-pulse" /> : <Volume2 className="w-4 h-4" />}
@@ -124,74 +136,100 @@ export function HeroPremium() {
         </div>
 
         {/* Trust badges - specific, not generic */}
-        <div className="flex flex-wrap gap-x-8 gap-y-3 text-xs text-white/40 animate-fade-in" style={{ animationDelay: '1.2s' }}>
-          <span className="flex items-center gap-2 transition-colors hover:text-white/60 cursor-default">
-            <span className="w-2 h-2 bg-[#10B981] rounded-full inline-block" />
-            Sin tarjeta de crédito
+        <div className="flex flex-wrap gap-x-8 gap-y-3 text-xs animate-fade-in" style={{ animationDelay: '1.2s', color: `${COLORS.white}66` }}>
+          <span className="flex items-center gap-2 transition-colors cursor-default">
+            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: COLORS.primary }} />
+            Resultados desde la primera semana
           </span>
-          <span className="flex items-center gap-2 transition-colors hover:text-white/60 cursor-default">
-            <span className="w-2 h-2 bg-[#10B981] rounded-full inline-block" />
-            Cancela cuando quieras
+          <span className="flex items-center gap-2 transition-colors cursor-default">
+            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: COLORS.primary }} />
+            Funciona donde sea que estés
           </span>
-          <span className="flex items-center gap-2 transition-colors hover:text-white/60 cursor-default">
-            <span className="w-2 h-2 bg-[#10B981] rounded-full inline-block" />
-            Privacidad pensada desde el diseño
+          <span className="flex items-center gap-2 transition-colors cursor-default">
+            <span className="w-2 h-2 rounded-full inline-block" style={{ backgroundColor: COLORS.primary }} />
+            Tu privacidad, protegida
           </span>
         </div>
         </div>
 
         {/* Product demo - PRODUCT-CENTRIC: Real UI, not illustrations */}
-        <div className="relative hidden lg:block min-h-[450px] animate-fade-in" style={{ animationDelay: '1.4s' }} aria-label="Vista demostrativa del sistema de bienestar ByeBut">
-          <div className="absolute inset-0 rounded-[32px] border border-white/10 bg-[#111820]/95 p-6 shadow-2xl shadow-black/40 backdrop-blur-xl transition-shadow duration-500 hover:shadow-[#10B981]/20">
-            <div className="flex items-center justify-between border-b border-white/10 pb-5">
+        <div className="relative hidden lg:block min-h-[450px] animate-fade-in" style={{ animationDelay: '1.4s' }} aria-label="Ejemplo de cómo ByeBut muestra tu progreso y equilibrio digital">
+          <div className="absolute inset-0 rounded-[32px] border p-6 shadow-2xl shadow-black/40 backdrop-blur-xl transition-shadow duration-500" style={{ 
+            borderColor: `${COLORS.white}1a`,
+            backgroundColor: `${COLORS.dark}f2`
+          }}>
+            <div className="flex items-center justify-between border-b pb-5" style={{ borderColor: `${COLORS.white}1a` }}>
               <div>
                 <div className="flex items-center gap-3 mb-2">
-                  <p className="text-xs font-semibold uppercase tracking-[.18em] text-white/40">Vista conceptual</p>
-                  <span className="text-[10px] text-[#C9A227] bg-[#C9A227]/10 border border-[#C9A227]/20 px-3 py-1 rounded-full font-medium">EJEMPLO</span>
+                  <p className="text-xs font-semibold uppercase tracking-[.18em]" style={{ color: `${COLORS.white}66` }}>Tu progreso</p>
+                  <span className="text-[10px] px-3 py-1 rounded-full font-medium" style={{ 
+                    color: COLORS.luxury,
+                    backgroundColor: `${COLORS.luxury}1a`,
+                    border: `1px solid ${COLORS.luxury}33`
+                  }}>EJEMPLO</span>
                 </div>
-                <p className="text-sm text-white font-medium">Tu familia, en equilibrio</p>
+                <p className="text-sm text-white font-medium">Tu relación con la tecnología, en equilibrio</p>
               </div>
-              <span className="flex items-center gap-2 text-xs text-[#10B981] bg-[#10B981]/10 px-3 py-1.5 rounded-full">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-[#10B981]" aria-hidden="true" />
-                Interfaz ilustrativa
+              <span className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full" style={{ 
+                color: COLORS.primary,
+                backgroundColor: `${COLORS.primary}1a`
+              }}>
+                <span className="h-2 w-2 animate-pulse rounded-full" style={{ backgroundColor: COLORS.primary }} aria-hidden="true" />
+                Actualizado en tiempo real
               </span>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-[#10B981]/20 bg-[#10B981]/[.08] p-5 hover:bg-[#10B981]/[.12] transition-colors duration-300 cursor-default">
-                <p className="text-xs text-white/45 font-medium">Ritual de cierre</p>
+              <div className="rounded-2xl border p-5 hover:transition-colors duration-300 cursor-default" style={{ 
+                borderColor: `${COLORS.primary}33`,
+                backgroundColor: `${COLORS.primary}14`
+              }}>
+                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Ritual de cierre</p>
                 <p className="mt-3 text-3xl font-bold text-white">22:00</p>
-                <p className="mt-2 text-xs text-[#10B981] flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-[#10B981] rounded-full animate-pulse" aria-hidden="true" />
+                <p className="mt-2 text-xs flex items-center gap-1" style={{ color: COLORS.primary }}>
+                  <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: COLORS.primary }} aria-hidden="true" />
                   Acuerdo familiar
                 </p>
               </div>
-              <div className="rounded-2xl border border-[#C9A227]/20 bg-[#C9A227]/[.08] p-5 hover:bg-[#C9A227]/[.12] transition-colors duration-300 cursor-default">
-                <p className="text-xs text-white/45 font-medium">Hábitos activos</p>
+              <div className="rounded-2xl border p-5 hover:transition-colors duration-300 cursor-default" style={{ 
+                borderColor: `${COLORS.luxury}33`,
+                backgroundColor: `${COLORS.luxury}14`
+              }}>
+                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Hábitos activos</p>
                 <p className="mt-3 text-3xl font-bold text-white">03</p>
-                <p className="mt-2 text-xs text-[#C9A227] flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 bg-[#C9A227] rounded-full animate-pulse" aria-hidden="true" />
+                <p className="mt-2 text-xs flex items-center gap-1" style={{ color: COLORS.luxury }}>
+                  <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: COLORS.luxury }} aria-hidden="true" />
                   En progreso
                 </p>
               </div>
             </div>
-            <div className="mt-4 rounded-2xl border border-white/10 bg-white/[.04] p-5 hover:bg-white/[.06] transition-colors duration-300">
+            <div className="mt-4 rounded-2xl border p-5 hover:transition-colors duration-300" style={{ 
+              borderColor: `${COLORS.white}1a`,
+              backgroundColor: `${COLORS.white}0a`
+            }}>
               <div className="mb-4 flex items-center justify-between">
-                <p className="text-xs text-white/45 font-medium">Ritmo de desconexión</p>
-                <span className="text-xs text-white/40">ejemplo de lectura</span>
+                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Ritmo de desconexión</p>
+                <span className="text-xs" style={{ color: `${COLORS.white}66` }}>ejemplo de lectura</span>
               </div>
               <div className="flex h-28 items-end gap-2" role="img" aria-label="Gráfico de ritmo de desconexión de los últimos 7 días">
                 {[34, 48, 42, 66, 57, 78, 92].map((height, index) => (
                   <span
                     key={index}
-                    className="flex-1 rounded-t-md bg-gradient-to-t from-[#1A5F1A] to-[#10B981] opacity-80 transition-all duration-500 hover:opacity-100 hover:from-[#10B981] hover:to-[#1A5F1A] cursor-pointer"
-                    style={{ height: `${height}%`, animationDelay: `${index * 0.1}s` }}
+                    className="flex-1 rounded-t-md opacity-80 transition-all duration-500 hover:opacity-100 cursor-pointer"
+                    style={{ 
+                      height: `${height}%`,
+                      background: `linear-gradient(to top, ${COLORS.primary}99, ${COLORS.primary}ff)`,
+                      animationDelay: `${index * 0.1}s` 
+                    }}
                     aria-label={`Día ${index + 1}: ${height}% de desconexión`}
                   />
                 ))}
               </div>
             </div>
-            <div className="mt-4 flex items-center gap-2 text-xs text-white/45 bg-white/[.02] px-4 py-2 rounded-full">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C9A227] animate-pulse" aria-hidden="true" />
+            <div className="mt-4 flex items-center gap-2 text-xs px-4 py-2 rounded-full" style={{ 
+              color: `${COLORS.white}73`,
+              backgroundColor: `${COLORS.white}05`
+            }}>
+              <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: COLORS.luxury }} aria-hidden="true" />
               La interfaz acompaña; la conversación decide.
             </div>
           </div>

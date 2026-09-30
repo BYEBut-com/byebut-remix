@@ -4,6 +4,8 @@ import { getBackendBaseUrl } from '@/lib/backendUrl';
 import { recordCheckoutIntent } from '@/lib/metrics';
 
 const BACKEND_URL = getBackendBaseUrl();
+const FAMILY_PREMIUM_PLAN_ID = 'family-premium';
+const SUPPORTED_BILLING_CYCLES = new Set(['monthly', 'annual']);
 
 /**
  * POST /api/checkout
@@ -21,12 +23,30 @@ export async function POST(request: NextRequest) {
     // Read payload body early
     const body = await request.json().catch(() => ({}));
     const {
-      billingCycle = 'monthly',
+      billingCycle,
       currency = 'USD',
       planId,
-      planName,
-      amountUSD,
     } = body;
+
+    if (planId !== FAMILY_PREMIUM_PLAN_ID) {
+      return NextResponse.json(
+        {
+          error: 'CHECKOUT_NOT_AVAILABLE',
+          message: 'Solo el plan Premium Familiar puede iniciar checkout.',
+        },
+        { status: 400 },
+      );
+    }
+
+    if (!SUPPORTED_BILLING_CYCLES.has(billingCycle)) {
+      return NextResponse.json(
+        {
+          error: 'INVALID_BILLING_CYCLE',
+          message: 'billingCycle debe ser monthly o annual.',
+        },
+        { status: 400 },
+      );
+    }
 
     // 1. Check for authenticated user token
     const authHeader = request.headers.get('authorization');
@@ -79,74 +99,26 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate unique external reference for idempotency
-    const prefix = userId ? `BB-FAM-${userId.slice(0, 8)}` : `BB-ENT-${Date.now().toString().slice(-8)}`;
+    const prefix = userId ? `BB-FAM-${userId.slice(0, 8)}` : `BB-FAM-${Date.now().toString().slice(-8)}`;
     const externalReference = `${prefix}-${Date.now().toString().slice(-6)}`;
 
-    // 3. Call backend to create payment order or preference
-    const isOneTimeEnterprise = planId === 'enterprise' || planId === 'lifetime';
-
-    let backendResponse: Response;
-
-    if (isOneTimeEnterprise) {
-      // Use Orders API / checkout endpoint
-      const orderPayload = {
-        items: [
-          {
-            title: `Licencia ByeBut ${planName || 'Enterprise'}`,
-            quantity: 1,
-            unitPrice: amountUSD || 299.99,
-            currencyId: currency || 'USD',
-          }
-        ],
-        payerEmail: userEmail,
-        externalReference,
-      };
-
-      backendResponse = await fetch(`${BACKEND_URL}/api/payments/checkout`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
-        },
-        body: JSON.stringify(orderPayload),
-        signal: AbortSignal.timeout(30000),
-      });
-
-      // If backend checkout endpoint failed, fallback to family-subscription endpoint
-      if (!backendResponse.ok) {
-        backendResponse = await fetch(`${BACKEND_URL}/api/payments/family-subscription`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
-          },
-          body: JSON.stringify({
-            payerEmail: userEmail,
-            billingCycle: billingCycle || 'annual',
-            currency,
-            externalReference,
-          }),
-          signal: AbortSignal.timeout(30000),
-        });
-      }
-    } else {
-      const backendPayload = {
+    // 3. Create only the supported recurring family subscription. The backend
+    // derives the amount from its pricing catalog; client price fields are ignored.
+    const backendResponse = await fetch(`${BACKEND_URL}/api/payments/family-subscription`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
+      },
+      body: JSON.stringify({
+        planId,
         payerEmail: userEmail,
         billingCycle,
         currency,
         externalReference,
-      };
-
-      backendResponse = await fetch(`${BACKEND_URL}/api/payments/family-subscription`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(accessToken && { 'Authorization': `Bearer ${accessToken}` }),
-        },
-        body: JSON.stringify(backendPayload),
-        signal: AbortSignal.timeout(30000),
-      });
-    }
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
 
     if (!backendResponse.ok) {
       recordCheckoutIntent('failure', 'mercadopago');

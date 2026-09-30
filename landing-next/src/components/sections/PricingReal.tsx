@@ -287,7 +287,11 @@ export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof
               <Link
                 href={
                   segment === 'families'
-                    ? `/checkout?plan=${plan.planId}&segment=family&cycle=annual`
+                    ? plan.planId === FREE_PLAN_ID
+                      ? '/signup?plan=trial-7'
+                      : plan.planId === 'family-premium'
+                        ? `/checkout?plan=${plan.planId}&segment=family&cycle=annual`
+                        : `/contact?type=family&plan=${plan.planId}`
                     : segment === 'enterprise'
                     ? `/checkout?plan=${plan.planId}&segment=enterprise&cycle=annual&seats=10`
                     : segment === 'schools'

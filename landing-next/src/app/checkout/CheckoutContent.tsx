@@ -21,6 +21,12 @@ export default function CheckoutContent() {
   useEffect(() => {
     // Fetch payment config from backend
     const fetchPaymentConfig = async () => {
+      if (segment === 'family' && plan !== 'family-premium') {
+        setError('Este plan no tiene checkout disponible. Elegí Premium Familiar para continuar.');
+        setPaymentData(null);
+        return;
+      }
+
       try {
         const response = await fetch('/api/payments/config');
         const config = await response.json();
@@ -75,27 +81,35 @@ export default function CheckoutContent() {
     setError(null);
     
     try {
-      const response = await fetch('/api/payments/checkout', {
+      const isFamilyPremium = segment === 'family' && plan === 'family-premium';
+      const response = await fetch(isFamilyPremium ? '/api/checkout' : '/api/payments/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({
-          items: [{
-            title: paymentData.description,
-            quantity: 1,
-            unitPrice: paymentData.amount,
-            currencyId: paymentData.currency,
-          }],
-          payerEmail: 'user@example.com', // TODO: Get from auth context
-          externalReference: `BB-${segment}-${plan}-${Date.now()}`,
-        }),
+        body: JSON.stringify(isFamilyPremium
+          ? {
+              planId: 'family-premium',
+              billingCycle,
+              currency: paymentData.currency,
+              payerEmail: 'user@example.com',
+            }
+          : {
+              items: [{
+                title: paymentData.description,
+                quantity: 1,
+                unitPrice: paymentData.amount,
+                currencyId: paymentData.currency,
+              }],
+              payerEmail: 'user@example.com',
+              externalReference: `BB-${segment}-${plan}-${Date.now()}`,
+            }),
       });
       
       const data = await response.json();
       
-      if (data.success && data.order?.init_point) {
-        // Redirect to Mercado Pago checkout
-        window.location.href = data.order.init_point;
+      const checkoutUrl = data.checkout_url || data.order?.init_point;
+      if ((data.success || isFamilyPremium) && checkoutUrl) {
+        window.location.href = checkoutUrl;
       } else {
         setError('Error al crear el pago. Por favor intenta nuevamente.');
       }

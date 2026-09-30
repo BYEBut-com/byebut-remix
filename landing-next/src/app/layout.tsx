@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Inter } from "next/font/google";
 import "./globals.css";
 import { siteMetadata } from "@/lib/metadata";
 import { viewport } from "./viewport";
@@ -57,21 +56,6 @@ const enhancedMetadata: Metadata = {
   }
 };
 
-// Optimizar fonts con next/font
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
-  variable: '--font-plus-jakarta-sans',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
 export const metadata: Metadata = enhancedMetadata;
 export { viewport };
 
@@ -81,12 +65,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es" suppressHydrationWarning className={`${plusJakartaSans.variable} ${inter.variable}`}>
+    <html lang="es" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
         <meta name="theme-color" content="#0D1117" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
         <meta name="description" content="Soluciones digitales premium para bienestar familiar, escolar y empresarial" />
@@ -103,7 +83,7 @@ export default function RootLayout({
                       <Analytics />
                       <SpeedInsights />
                       <VercelAnalytics />
-                      {/* <ServiceWorkerRegistration /> */}
+                      <ServiceWorkerRegistration />
                       {children}
                     </InitAuthProvider>
                   </AuthProvider>

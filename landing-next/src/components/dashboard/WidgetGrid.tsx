@@ -2,7 +2,7 @@
 
 import { useState, useRef, type DragEvent } from 'react';
 import { Plus, GripVertical } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 import { WidgetContainer } from './WidgetContainer';
 import { DeviceStatusWidget } from './widgets/DeviceStatusWidget';
 import { ScreenTimeWidget } from './widgets/ScreenTimeWidget';

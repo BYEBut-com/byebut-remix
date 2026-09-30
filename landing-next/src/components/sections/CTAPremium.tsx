@@ -14,7 +14,7 @@ const CTA_SEGMENTS = [
     icon: Sparkles,
   },
   {
-    href: '/#como-funciona',
+    href: '/#ecosistema',
     label: 'Ver cómo funciona',
     description: 'Conocé impacto, hábitos y modos de privacidad.',
     primary: false,

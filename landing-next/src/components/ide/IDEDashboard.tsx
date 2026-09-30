@@ -4,6 +4,8 @@ import { useState, useCallback, useEffect, useTransition, useRef } from 'react';
 import Editor from '@monaco-editor/react';
 import { ByeButAgentConsole } from '../agent/ByeButAgentConsole';
 // Self-contained SVG Icons to eliminate module factory cache issues
+import PredictionsPanel from './PredictionsPanel';
+// Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
 }
@@ -300,7 +302,7 @@ function getDiffLines(before: string, after: string) {
 }
 
 export function IDEDashboard() {
-  const [activePanel, setActivePanel] = useState<'explorer' | 'search' | 'git' | 'problems' | 'activity'>('explorer');
+  const [activePanel, setActivePanel] = useState<'explorer' | 'search' | 'git' | 'problems' | 'activity' | 'predictions'>('explorer');
   const [selectedFile, setSelectedFile] = useState<string | null>(null);
   const [openTabs, setOpenTabs] = useState<OpenTab[]>([]);
   const [editorContent, setEditorContent] = useState<string>('');
@@ -418,7 +420,7 @@ export function IDEDashboard() {
         
         let capabilities: string[] = [];
         try {
-          const capRes = await fetch('http://localhost:8080/agent/capabilities');
+          const capRes = await fetch('/api/agent/capabilities');
           if (capRes.ok) {
             const capData = await capRes.json();
             capabilities = Object.values(capData.capabilities ?? {}).flatMap(items => Array.isArray(items) ? items : []) as string[];
@@ -903,6 +905,13 @@ export function IDEDashboard() {
                 </span>
               )}
             </button>
+            <button
+              onClick={() => setActivePanel('predictions')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded text-xs transition-colors ${activePanel === 'predictions' ? 'bg-slate-800 text-white font-medium shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'}`}
+            >
+              <Sparkles size={13} className="text-purple-400" />
+              <span>Predictions</span>
+            </button>
           </nav>
         </div>
 
@@ -1080,6 +1089,47 @@ export function IDEDashboard() {
                 </button>
               </div>
 
+              {/* ── Rust Sidecar status + capabilities ── */}
+              <div className={`mb-3 rounded-lg border p-2 text-xs transition-all ${
+                rustAgent.status === 'offline'
+                  ? 'border-red-900/60 bg-red-950/30'
+                  : 'border-emerald-900/50 bg-emerald-950/20'
+              }`}>
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                    <span className={`h-1.5 w-1.5 rounded-full ${rustAgent.status === 'offline' ? 'bg-red-400' : 'bg-emerald-400 animate-pulse'}`} />
+                    Rust Sidecar :8080
+                  </span>
+                  <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                    rustAgent.status === 'offline'
+                      ? 'text-red-400 bg-red-950/60'
+                      : 'text-emerald-400 bg-emerald-950/60'
+                  }`}>
+                    {rustAgent.status}
+                    {rustAgent.version ? ` v${rustAgent.version}` : ''}
+                  </span>
+                </div>
+                {rustAgent.status === 'offline' ? (
+                  <p className="text-[10px] text-red-400/80">
+                    Sidecar desconectado — ejecutá <span className="font-mono bg-slate-900 px-1 rounded">cargo run</span> en <span className="font-mono">rust-sidecar/</span>
+                  </p>
+                ) : rustAgent.capabilities.length === 0 ? (
+                  <p className="text-[10px] text-slate-500">Cargando capacidades…</p>
+                ) : (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {rustAgent.capabilities.map((cap, idx) => (
+                      <span
+                        key={`${cap}-${idx}`}
+                        title={cap}
+                        className="inline-block max-w-[120px] truncate rounded-full bg-slate-800 border border-slate-700 px-2 py-0.5 text-[9px] text-slate-300 font-medium"
+                      >
+                        {cap}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2">
                 {activity.map((entry) => (
                   <article key={entry.id} className="rounded border border-slate-800/80 bg-slate-900/50 p-2 text-xs">
@@ -1119,6 +1169,11 @@ export function IDEDashboard() {
             </div>
           )}
           {/* Sidebar resize handle */}
+          {activePanel === 'predictions' && (
+            <div className="flex flex-col h-full overflow-hidden">
+              <PredictionsPanel />
+            </div>
+          )}
           <div
             onPointerDown={(e) => {
               e.preventDefault();
@@ -1486,3 +1541,8 @@ export function IDEDashboard() {
     </div>
   );
 }
+
+
+
+
+

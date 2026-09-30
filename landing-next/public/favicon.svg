@@ -1,39 +1,52 @@
 <svg width="512" height="512" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- Bio-Kinetic B — deep forest gradient background -->
-    <linearGradient id="bk-bg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#052e16"/>
-      <stop offset="100%" stop-color="#14532d"/>
-    </linearGradient>
-    <!-- Emerald body gradient -->
-    <linearGradient id="bk-main" x1="30" y1="20" x2="70" y2="80" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#6ee7b7"/>
-      <stop offset="60%" stop-color="#10b981"/>
-      <stop offset="100%" stop-color="#059669"/>
-    </linearGradient>
-    <!-- Lime leaf accent -->
-    <linearGradient id="bk-accent" x1="55" y1="20" x2="75" y2="50" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#a3e635"/>
-      <stop offset="100%" stop-color="#65a30d"/>
+    <!-- Deep forest gradient background -->
+    <linearGradient id="ha-bg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#042f2e"/>
+      <stop offset="50%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#0f766e"/>
     </linearGradient>
   </defs>
 
   <!-- Squircle card -->
-  <rect width="100" height="100" rx="22" fill="url(#bk-bg)"/>
+  <rect width="100" height="100" rx="22" fill="url(#ha-bg)"/>
 
-  <!-- Vertical stem of B -->
-  <rect x="28" y="22" width="10" height="56" rx="5" fill="url(#bk-main)"/>
+  <!-- Atom Symbol -->
+  <g stroke="#10b981" stroke-width="2" fill="none" stroke-linecap="round">
+    <!-- Central nucleus -->
+    <circle cx="50" cy="40" r="3" fill="#10b981"/>
+    
+    <!-- Three orbital paths -->
+    <ellipse cx="50" cy="40" rx="14" ry="6"/>
+    <ellipse cx="50" cy="40" rx="14" ry="6" transform="rotate(60 50 40)"/>
+    <ellipse cx="50" cy="40" rx="14" ry="6" transform="rotate(120 50 40)"/>
+    
+    <!-- Electrons on orbits -->
+    <circle cx="64" cy="40" r="2" fill="#10b981"/>
+    <circle cx="43" cy="52" r="2" fill="#10b981"/>
+    <circle cx="57" cy="52" r="2" fill="#10b981"/>
+  </g>
 
-  <!-- Upper bowl of B -->
-  <path d="M 38 22 L 57 22 C 66 22 71 27 71 34.5 C 71 42 66 47 57 47 L 38 47 Z" fill="url(#bk-main)"/>
-  <!-- Upper inner cutout -->
-  <path d="M 39 28 L 55 28 C 61 28 64 31 64 34.5 C 64 38 61 41 55 41 L 39 41 Z" fill="url(#bk-bg)"/>
-
-  <!-- Lower bowl of B — wider, organic -->
-  <path d="M 38 47 L 59 47 C 70 47 76 52.5 76 60 C 76 68 69 73.5 58 74 C 52 74.3 44 72 38 68 Z" fill="url(#bk-main)"/>
-  <!-- Lower inner cutout -->
-  <path d="M 39 53 L 57 53 C 65 53 69 56 69 60 C 69 64 65 67.5 57 68 L 39 67 Z" fill="url(#bk-bg)"/>
-
-  <!-- Sprouting leaf — DNA of ByeBut -->
-  <path d="M 65 22 C 72 14 84 12 84 12 C 84 12 82 24 75 30 C 70 34 64 33 64 33 C 64 33 62 27 65 22 Z" fill="url(#bk-accent)" opacity="0.95"/>
+  <!-- Hand Supporting -->
+  <g stroke="#10b981" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Palm base -->
+    <path d="M 25 65 C 30 62 40 60 50 62 C 60 64 70 62 80 55"/>
+    
+    <!-- Fingers -->
+    <path d="M 35 62 C 38 55 42 50 45 48"/>
+    <path d="M 45 62 C 48 54 52 48 55 46"/>
+    <path d="M 55 62 C 58 54 62 48 65 46"/>
+    <path d="M 65 62 C 68 55 72 50 75 48"/>
+    
+    <!-- Thumb -->
+    <path d="M 30 60 C 32 52 38 48 42 50"/>
+    
+    <!-- Wrist and sleeve -->
+    <path d="M 25 65 L 20 75"/>
+    <path d="M 80 55 L 85 45"/>
+    
+    <!-- Sleeve cuff with button -->
+    <rect x="18" y="72" width="12" height="8" rx="2"/>
+    <circle cx="24" cy="76" r="1.5" fill="#10b981"/>
+  </g>
 </svg>

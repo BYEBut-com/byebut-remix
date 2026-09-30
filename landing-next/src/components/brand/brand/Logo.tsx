@@ -4,12 +4,14 @@ export interface LogoProps {
   variant?: 'full' | 'icon' | 'app-icon' | 'stacked';
   size?: 'sm' | 'md' | 'lg' | 'xl' | number;
   theme?: 'default' | 'white' | 'dark' | 'mono';
-  /** Logo concept: 1=Bio-Kinetic B, 2=Sentinel Prism, 3=Harmony Spark, 4=Neural Forge (NEW - EPIC) */
-  concept?: 1 | 2 | 3 | 4;
+  /** Logo concept: 1=Bio-Kinetic B, 2=Sentinel Prism, 3=Harmony Spark, 4=Neural Forge, 5=Hand & Atom (OFFICIAL) */
+  concept?: 1 | 2 | 3 | 4 | 5;
   className?: string;
   onClick?: () => void;
   ariaLabel?: string;
 }
+
+export const OFFICIAL_LOGO_CONCEPT = 5 as const;
 
 const sizeMap = { sm: 32, md: 44, lg: 56, xl: 72 };
 
@@ -450,13 +452,21 @@ function ConceptNeuralForge({ px, theme, idSuffix }: { px: number; theme: string
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// CONCEPT 5: Hand, Atom & Conscious Energy Flow (NEW OFFICIAL BRAND)
-// Elegant hand supporting and directing a floating atom nucleus with
-// ascending mindful energy waves and spark accents.
+// CONCEPT 5: Hand & Atom (OFFICIAL BRAND - Line Art Minimalist)
+// Simple, elegant line art: open hand supporting a floating atom
+// Clean lines, minimal aesthetic, focused on the core message
 // ─────────────────────────────────────────────────────────────────────────────
-function ConceptHandAtomEnergy({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
+function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; idSuffix: string }) {
   const isMono = theme === 'mono';
   const isLight = theme === 'white';
+
+  const strokeColor = isMono 
+    ? (isLight ? '#000' : '#fff')
+    : '#10b981'; // Emerald-500
+
+  const fillColor = isMono
+    ? (isLight ? '#000' : '#fff')
+    : '#10b981';
 
   return (
     <svg
@@ -469,57 +479,53 @@ function ConceptHandAtomEnergy({ px, theme, idSuffix }: { px: number; theme: str
     >
       <defs>
         {/* Background gradient */}
-        <linearGradient id={`hae-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+        <linearGradient id={`ha-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#042f2e" />
           <stop offset="50%" stopColor="#064e3b" />
           <stop offset="100%" stopColor="#0f766e" />
         </linearGradient>
-
-        {/* Primary energy line & hand gradient */}
-        <linearGradient id={`hae-line-${idSuffix}`} x1="20" y1="10" x2="80" y2="90" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#34d399" />
-          <stop offset="50%" stopColor="#10b981" />
-          <stop offset="100%" stopColor="#0d9488" />
-        </linearGradient>
       </defs>
 
       {/* Squircle background card */}
-      <rect width="100" height="100" rx="22" fill={isMono ? '#000' : isLight ? '#f0fdf4' : `url(#hae-bg-${idSuffix})`} />
+      <rect width="100" height="100" rx="22" fill={isMono ? '#000' : isLight ? '#f0fdf4' : `url(#ha-bg-${idSuffix})`} />
 
-      {/* Ascending Energy Streams */}
-      <g stroke={isMono ? (isLight ? '#000' : '#fff') : `url(#hae-line-${idSuffix})`} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        {/* Center stream */}
-        <path d="M 50 48 V 18 C 50 14 53 11 55 9" />
-        {/* Left streams */}
-        <path d="M 44 49 C 44 38 48 32 48 24 C 48 18 44 15 44 11" />
-        <path d="M 38 52 C 38 44 42 39 42 33 C 42 28 38 25 38 21" />
-        {/* Right streams */}
-        <path d="M 56 49 C 56 38 52 32 52 24 C 52 18 56 15 56 11" />
-        <path d="M 62 52 C 62 44 58 39 58 33 C 58 28 62 25 62 21" />
+      {/* Atom Symbol */}
+      <g stroke={strokeColor} strokeWidth="2" fill="none" strokeLinecap="round">
+        {/* Central nucleus */}
+        <circle cx="50" cy="40" r="3" fill={fillColor} />
+        
+        {/* Three orbital paths */}
+        <ellipse cx="50" cy="40" rx="14" ry="6" />
+        <ellipse cx="50" cy="40" rx="14" ry="6" transform="rotate(60 50 40)" />
+        <ellipse cx="50" cy="40" rx="14" ry="6" transform="rotate(120 50 40)" />
+        
+        {/* Electrons on orbits */}
+        <circle cx="64" cy="40" r="2" fill={fillColor} />
+        <circle cx="43" cy="52" r="2" fill={fillColor} />
+        <circle cx="57" cy="52" r="2" fill={fillColor} />
       </g>
 
-      {/* Energy Sparks (Diamonds) */}
-      <path d="M 34 17 L 35.5 14.5 L 37 17 L 35.5 19.5 Z" fill={isMono ? '#fff' : '#34d399'} />
-      <path d="M 66 19 L 67.5 16.5 L 69 19 L 67.5 21.5 Z" fill={isMono ? '#fff' : '#34d399'} />
-
-      {/* Atom Orbitals and Nucleus */}
-      <g stroke={isMono ? (isLight ? '#000' : '#fff') : `url(#hae-line-${idSuffix})`} strokeWidth="1.8" fill="none">
-        <ellipse cx="50" cy="56" rx="12" ry="5" />
-        <ellipse cx="50" cy="56" rx="12" ry="5" transform="rotate(60 50 56)" />
-        <ellipse cx="50" cy="56" rx="12" ry="5" transform="rotate(120 50 56)" />
-      </g>
-      {/* Central Nucleus */}
-      <circle cx="50" cy="56" r="2.5" fill={isMono ? '#fff' : '#34d399'} />
-
-      {/* Hand Supporting & Guiding Energy */}
-      <g stroke={isMono ? (isLight ? '#000' : '#fff') : `url(#hae-line-${idSuffix})`} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none">
-        {/* Palm & fingers */}
-        <path d="M 18 72 C 26 70 38 69 50 74 C 60 78 72 78 84 70 C 86 69 88 71 87 73 C 83 82 72 87 60 86 C 47 85 34 80 24 87 C 22 88 20 87 21 84 L 27 74" />
+      {/* Hand Supporting */}
+      <g stroke={strokeColor} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {/* Palm base */}
+        <path d="M 25 65 C 30 62 40 60 50 62 C 60 64 70 62 80 55" />
+        
+        {/* Fingers */}
+        <path d="M 35 62 C 38 55 42 50 45 48" />
+        <path d="M 45 62 C 48 54 52 48 55 46" />
+        <path d="M 55 62 C 58 54 62 48 65 46" />
+        <path d="M 65 62 C 68 55 72 50 75 48" />
+        
         {/* Thumb */}
-        <path d="M 24 66 C 30 62 38 63 46 68" />
-        {/* Sleeve Cuff & Button */}
-        <rect x="85" y="66" width="10" height="18" rx="2" strokeWidth="2" />
-        <circle cx="90" cy="78" r="1.2" fill={isMono ? '#fff' : '#34d399'} />
+        <path d="M 30 60 C 32 52 38 48 42 50" />
+        
+        {/* Wrist and sleeve */}
+        <path d="M 25 65 L 20 75" />
+        <path d="M 80 55 L 85 45" />
+        
+        {/* Sleeve cuff with button */}
+        <rect x="18" y="72" width="12" height="8" rx="2" />
+        <circle cx="24" cy="76" r="1.5" fill={fillColor} />
       </g>
     </svg>
   );
@@ -532,22 +538,50 @@ const Logo: React.FC<LogoProps> = ({
   variant = 'full',
   size = 'md',
   theme = 'default',
-  concept = 5, // Default is Concept 5: Hand, Atom & Conscious Energy Flow
+  concept,
   className = '',
   onClick,
   ariaLabel = 'ByeBut Logo',
 }) => {
   const px = typeof size === 'number' ? size : sizeMap[size];
-  const idSuffix = `${concept}-${variant}-${px}`;
+  const activeConcept = concept ?? OFFICIAL_LOGO_CONCEPT;
+  const idSuffix = `${activeConcept}-${variant}-${px}`;
+
+  const officialAsset = variant === 'icon' || variant === 'app-icon'
+    ? '/byebut-icon.svg'
+    : theme === 'white'
+      ? '/byebut-logo-white.svg'
+      : theme === 'dark'
+        ? '/byebut-logo-dark.svg'
+        : theme === 'mono'
+          ? '/byebut-logo-mono.svg'
+          : '/byebut-logo.svg';
+
+  if (concept === undefined) {
+    const assetWidth = variant === 'icon' || variant === 'app-icon' ? px : Math.round(px * 3.67);
+    const assetHeight = variant === 'icon' || variant === 'app-icon' ? px : Math.round(px * 0.27);
+
+    return (
+      <img
+        src={officialAsset}
+        alt={ariaLabel}
+        width={assetWidth}
+        height={assetHeight}
+        onClick={onClick}
+        className={`shrink-0 select-none object-contain ${onClick ? 'cursor-pointer' : ''} ${className}`}
+        style={{ width: assetWidth, height: assetHeight }}
+      />
+    );
+  }
 
   const IconNode = (() => {
-    switch (concept) {
+    switch (activeConcept) {
       case 1: return <ConceptBioKinetic px={px} theme={theme} idSuffix={idSuffix} />;
       case 2: return <ConceptSentinelPrism px={px} theme={theme} idSuffix={idSuffix} />;
       case 3: return <ConceptHarmonySpark px={px} theme={theme} idSuffix={idSuffix} />;
       case 4: return <ConceptNeuralForge px={px} theme={theme} idSuffix={idSuffix} />;
-      case 5:
-      default: return <ConceptHandAtomEnergy px={px} theme={theme} idSuffix={idSuffix} />;
+      case 5: return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
+      default: return <ConceptHandAtom px={px} theme={theme} idSuffix={idSuffix} />;
     }
   })();
 

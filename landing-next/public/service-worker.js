@@ -1,7 +1,7 @@
 // Service Worker con estrategias de caching para ByeBut PWA
 // Implementa: network-first para APIs, cache-first para assets, network-first para HTML
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_NAMES = {
   html: `byebut-html-${CACHE_VERSION}`,
   api: `byebut-api-${CACHE_VERSION}`,
@@ -12,7 +12,7 @@ const PRECACHE_URLS = [
   '/',
   '/dashboard',
   '/offline',
-  '/manifest.json',
+  '/manifest.webmanifest',
 ];
 
 const API_TIMEOUT = 10000; // 10 segundos
@@ -110,7 +110,11 @@ self.addEventListener('fetch', (event) => {
                   headers: { 'Content-Type': 'application/json' },
                 }
               );
-            });
+            })
+            .catch(() => new Response(JSON.stringify({ error: 'Service Unavailable' }), {
+              status: 503,
+              headers: { 'Content-Type': 'application/json' },
+            }));
         })
     );
     return;
@@ -119,7 +123,10 @@ self.addEventListener('fetch', (event) => {
   // /api/agent/ routes go directly to network (external Rust sidecar)
   if (url.pathname.startsWith('/api/agent/')) {
     console.log('[SW] Bypass cache for external agent API:', url.pathname);
-    event.respondWith(fetch(request));
+    event.respondWith(fetch(request).catch(() => new Response(JSON.stringify({ error: 'Agent unavailable' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' },
+    })));
     return;
   }
 
@@ -153,7 +160,8 @@ self.addEventListener('fetch', (event) => {
               // Si fetch falla y no hay cache, retornar error
               console.warn('[SW] Asset not available:', url.pathname);
               return new Response('Asset not available', { status: 404 });
-            });
+            })
+            .catch(() => new Response('Asset not available', { status: 404 }));
         })
     );
     return;
@@ -190,8 +198,10 @@ self.addEventListener('fetch', (event) => {
                   }
                   // Último recurso: respuesta genérica
                   return new Response('Offline', { status: 503 });
-                });
-            });
+                })
+                .catch(() => new Response('Offline', { status: 503 }));
+            })
+            .catch(() => new Response('Offline', { status: 503 }));
         })
     );
     return;
@@ -211,9 +221,8 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => {
         return caches.match(request)
-          .catch(() => {
-            return new Response('Not available', { status: 503 });
-          });
+          .then((cachedResponse) => cachedResponse || new Response('Not available', { status: 503 }))
+          .catch(() => new Response('Not available', { status: 503 }));
       })
   );
 });

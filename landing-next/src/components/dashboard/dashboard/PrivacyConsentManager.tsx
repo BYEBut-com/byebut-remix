@@ -36,7 +36,7 @@ const CONSENT_CATEGORIES = [
     enabled: false,
     required: false,
   },
-] as const;
+];
 
 interface ConsentCategory {
   id: string;

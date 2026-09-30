@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useImperialIntelligence, OptimizationPrediction } from '@/hooks/useImperialIntelligence';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-// import { Button } from '@/components/ui/Button';
+// import { Button } from '@/components/ui';
 import { Activity, AlertTriangle, Zap, Code, TrendingUp } from 'lucide-react';
 
 export default function PredictionsPage() {

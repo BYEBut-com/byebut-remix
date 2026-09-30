@@ -20,16 +20,7 @@ import {
   ChevronRight,
   LogOut,
   CreditCard,
-  Activity,
-  Shield,
-  LineChart,
-  BarChart3,
-  Database,
-  Server,
-  Lock,
-  AlertTriangle,
-  CheckCircle,
-  Heart,
+  Film,
   type LucideProps,
 } from 'lucide-react';
 import {
@@ -52,16 +43,7 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   Building2: (p: LucideProps) => <Building2 {...p} />,
   BookOpen: (p: LucideProps) => <BookOpen {...p} />,
   CreditCard: (p: LucideProps) => <CreditCard {...p} />,
-  Activity: (p: LucideProps) => <Activity {...p} />,
-  Shield: (p: LucideProps) => <Shield {...p} />,
-  LineChart: (p: LucideProps) => <LineChart {...p} />,
-  BarChart3: (p: LucideProps) => <BarChart3 {...p} />,
-  Database: (p: LucideProps) => <Database {...p} />,
-  Server: (p: LucideProps) => <Server {...p} />,
-  Lock: (p: LucideProps) => <Lock {...p} />,
-  AlertTriangle: (p: LucideProps) => <AlertTriangle {...p} />,
-  CheckCircle: (p: LucideProps) => <CheckCircle {...p} />,
-  Heart: (p: LucideProps) => <Heart {...p} />,
+  Film: (p: LucideProps) => <Film {...p} />,
 };
 
 /**
@@ -83,6 +65,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'navigation.dashboard': 'Dashboard',
       'dashboard.devices': 'Devices',
       'navigation.carbon': 'Carbon',
+      'dashboard.videoStudio': 'Video Studio',
       'navigation.marketplace': 'Marketplace',
       'dashboard.children': 'Children',
       'dashboard.challenges': 'Challenges',

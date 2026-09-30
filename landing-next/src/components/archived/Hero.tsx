@@ -2,7 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button } from '@/components/ui';
 import { FloatingParticles } from "@/components/ui/FloatingParticles";
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import AuthModal from "@/components/auth/auth-modal";

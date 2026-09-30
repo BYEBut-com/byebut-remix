@@ -1,0 +1,299 @@
+/**
+ * Rust Sidecar API Client - Integración con 7 motores de predicción
+ * 
+ * Endpoints disponibles:
+ * - ImperialIntelligence: scan, vulnerabilities, opportunities, predictions
+ * - Agent: insights, status, capabilities
+ * - UI Optimization: predict
+ */
+
+import type {
+  CodeScanResult,
+  Vulnerability,
+  OptimizationOpportunity,
+  OptimizationPrediction,
+  ComprehensiveInsight,
+  FrontendAnalysisResponse,
+  AgentStatusResponse,
+  AgentCapabilities,
+} from '@/components/ide/types';
+
+// Base URL: configurable vía env var, default localhost:8080
+const RUST_SIDECAR_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
+const TIMEOUT_MS = 30000; // 30 segundos timeout
+
+/**
+ * Fetch helper con timeout y retry automático
+ */
+async function fetchWithRetry(
+  url: string,
+  options?: RequestInit,
+  retries = 1
+): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+  try {
+    const res = await fetch(url, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options?.headers,
+      },
+    });
+
+    clearTimeout(timeoutId);
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+    }
+
+    return res;
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (retries > 0 && (error as Error).name === 'AbortError') {
+      console.warn(`[RustAPI] Timeout, retrying... (${retries} attempts left)`);
+      return fetchWithRetry(url, options, retries - 1);
+    }
+    throw error;
+  }
+}
+
+/**
+ * Parse response JSON con manejo de errores
+ */
+async function parseJSON<T>(response: Response): Promise<T> {
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new Error(`Failed to parse JSON: ${error instanceof Error ? error.message : 'Unknown error'}`);
+  }
+}
+
+// ============ CODE ANALYSIS (ImperialIntelligence) ============
+
+/**
+ * Escanear codebase completo
+ */
+export async function scanCodebase(): Promise<CodeScanResult> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/imperial-intelligence/scan`, {
+      method: 'POST',
+    });
+    const data = await parseJSON<CodeScanResult>(res);
+    console.log('[RustAPI] Codebase scan completed:', data.scan_id);
+    return data;
+  } catch (error) {
+    console.error('[RustAPI] Error scanning codebase:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/scan: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+/**
+ * Obtener vulnerabilidades recientes
+ */
+export async function getVulnerabilities(limit: number = 10): Promise<Vulnerability[]> {
+  try {
+    const res = await fetchWithRetry(
+      `${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities?limit=${limit}`
+    );
+    const data = await parseJSON<{ items: Vulnerability[] }>(res);
+    return data.items;
+  } catch (error) {
+    console.error('[RustAPI] Error fetching vulnerabilities:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/vulnerabilities: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+/**
+ * Obtener oportunidades de optimización
+ */
+export async function getOpportunities(limit: number = 10): Promise<OptimizationOpportunity[]> {
+  try {
+    const res = await fetchWithRetry(
+      `${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities?limit=${limit}`
+    );
+    const data = await parseJSON<{ items: OptimizationOpportunity[] }>(res);
+    return data.items;
+  } catch (error) {
+    console.error('[RustAPI] Error fetching opportunities:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/opportunities: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+// ============ PREDICTIONS (PredictionEngine) ============
+
+/**
+ * Generar predicciones
+ */
+export async function generatePredictions(
+  source: 'code' | 'market',
+  limit?: number
+): Promise<OptimizationPrediction[]> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate`, {
+      method: 'POST',
+      body: JSON.stringify({ source, limit }),
+    });
+    const data = await parseJSON<{ items: OptimizationPrediction[] }>(res);
+    return data.items;
+  } catch (error) {
+    console.error('[RustAPI] Error generating predictions:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/generate: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+/**
+ * Obtener predicciones por prioridad
+ */
+export async function getPredictionsByPriority(limit: number = 10): Promise<OptimizationPrediction[]> {
+  try {
+    const res = await fetchWithRetry(
+      `${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority?limit=${limit}`
+    );
+    const data = await parseJSON<{ items: OptimizationPrediction[] }>(res);
+    return data.items;
+  } catch (error) {
+    console.error('[RustAPI] Error fetching predictions by priority:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/predictions/priority: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+// ============ INSIGHTS (IntelligenceCore) ============
+
+/**
+ * Obtener insights comprehensivos
+ */
+export async function getInsights(
+  context: string,
+  insightType?: string
+): Promise<ComprehensiveInsight[]> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/agent/insights`, {
+      method: 'POST',
+      body: JSON.stringify({ context, insight_type: insightType }),
+    });
+    const data = await parseJSON<{ items: ComprehensiveInsight[] }>(res);
+    return data.items;
+  } catch (error) {
+    console.error('[RustAPI] Error fetching insights:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/agent/insights: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+// ============ FRONTEND ANALYSIS ============
+
+/**
+ * Analizar frontend específico
+ */
+export async function analyzeFrontend(
+  frontendPath: string,
+  analysisType: string
+): Promise<FrontendAnalysisResponse> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/imperial-intelligence/frontend/analyze`, {
+      method: 'POST',
+      body: JSON.stringify({ frontend_path: frontendPath, analysis_type: analysisType }),
+    });
+    const data = await parseJSON<FrontendAnalysisResponse>(res);
+    return data;
+  } catch (error) {
+    console.error('[RustAPI] Error analyzing frontend:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/imperial-intelligence/frontend/analyze: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+// ============ AGENT STATUS & CAPABILITIES ============
+
+/**
+ * Obtener estado del agente
+ */
+export async function getAgentStatus(): Promise<AgentStatusResponse> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/agent/status`);
+    const data = await parseJSON<AgentStatusResponse>(res);
+    return data;
+  } catch (error) {
+    console.error('[RustAPI] Error fetching agent status:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/agent/status: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+/**
+ * Obtener capacidades del agente
+ */
+export async function getAgentCapabilities(): Promise<AgentCapabilities> {
+  try {
+    const res = await fetchWithRetry(`${RUST_SIDECAR_URL}/api/agent/capabilities`);
+    const data = await parseJSON<AgentCapabilities>(res);
+    return data;
+  } catch (error) {
+    console.error('[RustAPI] Error fetching agent capabilities:', error);
+    throw new Error(
+      `Rust Sidecar unavailable at ${RUST_SIDECAR_URL}/api/agent/capabilities: ${
+        error instanceof Error ? error.message : 'Unknown error'
+      }`
+    );
+  }
+}
+
+// ============ UTILITY ============
+
+/**
+ * Verificar conectividad con Rust Sidecar
+ */
+export async function checkConnection(): Promise<boolean> {
+  try {
+    await fetchWithRetry(`${RUST_SIDECAR_URL}/api/agent/status`, {
+      method: 'GET',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ============ AUTONOMOUS ============
+
+/**
+ * Autonomous App Generation via Rust Sidecar
+ */
+export async function generateAutonomousApp(prompt: string): Promise<any> {
+  return fetchWithRetry(`${RUST_SIDECAR_URL}/api/v1/autonomous/create-app`, {
+    method: 'POST',
+    body: JSON.stringify({ prompt, template: 'dashboard_section' }),
+  });
+}

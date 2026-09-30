@@ -6,7 +6,7 @@ import { Copy, Check, Download } from 'lucide-react';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
-type Concept = 1 | 2 | 3;
+type Concept = 1;
 type LogoVariant = 'icon' | 'full' | 'stacked';
 type LogoTheme = 'default' | 'dark' | 'white' | 'mono';
 
@@ -14,20 +14,8 @@ const CONCEPTS: { id: Concept; name: string; tagline: string; palette: string[] 
   {
     id: 1,
     name: 'Bio-Kinetic B',
-    tagline: 'Letra B + brote ecológico emergente',
+    tagline: 'Identidad oficial: letra B + brote ecológico emergente',
     palette: ['#052e16', '#10b981', '#a3e635'],
-  },
-  {
-    id: 2,
-    name: 'Sentinel Prism',
-    tagline: 'Prisma hexagonal facetado — precisión Rust',
-    palette: ['#0f0a2a', '#06b6d4', '#059669'],
-  },
-  {
-    id: 3,
-    name: 'Harmony Spark',
-    tagline: 'Arcos fluidos — equilibrio digital ↔ bienestar',
-    palette: ['#080f1a', '#38bdf8', '#f59e0b'],
   },
 ];
 

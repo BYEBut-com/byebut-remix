@@ -9,6 +9,14 @@
  * 2. Ejecuta: npx tsx scripts/auto-organization/generate-barrels.ts <directory>
  */
 
+// Design System Foundation Components (Phase 1)
+export { default as DashboardCard } from './DashboardCard';
+export { default as DashboardButton } from './DashboardButton';
+export { default as DashboardForm, FormField } from './DashboardForm';
+export { default as DashboardTable } from './DashboardTable';
+export { default as LoadingSkeleton, CardSkeleton, TableRowSkeleton, TextSkeleton } from './LoadingSkeleton';
+export { default as ErrorAlert } from './ErrorAlert';
+export { default as ErrorBoundary } from './ErrorBoundary';
 export { default as AllDashboard } from './AllDashboard';
 export { default as AllDashboardSimplified } from './AllDashboardSimplified';
 export { default as CalendarIntegration } from './CalendarIntegration';

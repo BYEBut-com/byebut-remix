@@ -13,7 +13,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ShoppingBag, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 import { Skeleton } from '@/components/ui/skeleton';
 import { NFTCard, type NFT } from './NFTCard';
 import { RarityBreakdown, type RarityBreakdownData } from './RarityBreakdown';

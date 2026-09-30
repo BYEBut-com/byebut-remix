@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { authorizeIDEAccess } from '@/lib/ide-access';
+import { cookies } from 'next/headers';
 
 function getRepoRoot(): string {
   const current = process.cwd();
@@ -82,6 +84,14 @@ function searchRecursive(dir: string, repoRoot: string, query: string, results: 
 
 export async function GET(request: NextRequest) {
   try {
+    const access = await authorizeIDEAccess(
+      request.headers,
+      (await cookies()).get('byebut_session')?.value,
+    );
+    if (!access.allowed) {
+      return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });
+    }
+
     const { searchParams } = new URL(request.url);
     const query = searchParams.get('q');
 

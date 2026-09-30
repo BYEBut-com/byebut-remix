@@ -10,7 +10,7 @@
  */
 
 export { FadeIn, ScaleIn, SlideIn, Bounce, HoverScale } from './animations';
-export { Button, type ButtonProps } from './Button';
+export { Button, type ButtonProps } from './button';
 export { CTAButton, type CTAButtonProps } from './CTAButton';
 export { DashboardMockup } from './DashboardMockup';
 export { DigitalWellbeingIcon } from './DigitalWellbeingIcon';

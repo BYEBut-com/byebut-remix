@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import { COLORS } from "./src/lib/design-system-v2";
 
 const config: Config = {
   darkMode: "class",
@@ -17,6 +18,23 @@ const config: Config = {
     },
     extend: {
       colors: {
+        // Design System v2 - Official ByeBut palette
+        'byebut-primary': COLORS.primary,
+        'byebut-accent': COLORS.accent,
+        'byebut-cta': COLORS.cta,
+        'byebut-luxury': COLORS.luxury,
+        'byebut-dark': COLORS.dark,
+        'byebut-light-gray': COLORS.lightGray,
+        'byebut-text-primary': COLORS.textPrimary,
+        'byebut-text-secondary': COLORS.textSecondary,
+        'byebut-primary-light': COLORS.primaryLight,
+        'byebut-primary-lighter': COLORS.primaryLighter,
+        'byebut-accent-light': COLORS.accentLight,
+        'byebut-accent-lighter': COLORS.accentLighter,
+        'byebut-cta-light': COLORS.ctaLight,
+        'byebut-cta-lighter': COLORS.ctaLighter,
+
+        // Backward compatibility (shadcn/ui colors)
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
@@ -51,11 +69,22 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        '4xl': '64px',
+      },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
       },
+      // Design System v2 animations
       keyframes: {
         "accordion-down": {
           from: { height: "0" },

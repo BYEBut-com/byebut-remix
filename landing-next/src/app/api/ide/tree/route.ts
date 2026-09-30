@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { authorizeIDEAccess } from '@/lib/ide-access';
+import { cookies } from 'next/headers';
 
 // Root of ByeBut Remix repository (one level above landing-next)
 function getRepoRoot(): string {
@@ -36,6 +38,14 @@ interface FileItem {
 
 export async function GET(request: NextRequest) {
   try {
+    const access = await authorizeIDEAccess(
+      request.headers,
+      (await cookies()).get('byebut_session')?.value,
+    );
+    if (!access.allowed) {
+      return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });
+    }
+
     const { searchParams } = new URL(request.url);
     const subpath = searchParams.get('path') || '';
     const repoRoot = getRepoRoot();

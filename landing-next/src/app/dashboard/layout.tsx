@@ -10,6 +10,18 @@ export default async function DashboardRouteLayout({
 }: {
   children: ReactNode;
 }) {
+  // DISABLE AUTH FOR DEVELOPMENT
+  const isDevelopment = process.env.NODE_ENV === 'development' || process.env.DISABLE_AUTH === 'true';
+  
+  if (isDevelopment) {
+    // Skip authentication in development mode
+    return (
+      <DashboardShell>
+        {children}
+      </DashboardShell>
+    );
+  }
+
   const cookieStore = await cookies();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

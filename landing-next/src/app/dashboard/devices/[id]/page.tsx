@@ -56,6 +56,14 @@ interface Device {
     screen_time?: number;
     app_usage?: Record<string, number>;
     last_updated?: string;
+    last_sentiment?: {
+      sentiment: 'positive' | 'neutral' | 'negative';
+      confidence: number;
+      child_safe: boolean;
+      timestamp: string;
+      activity?: string;
+      summary?: string;
+    };
   };
   last_heartbeat?: string;
 }
@@ -69,6 +77,14 @@ export default function DeviceDetailPage() {
   const [metrics, setMetrics] = useState<DeviceMetrics | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [isPollingMode, setIsPollingMode] = useState(false);
+  const [lastSentiment, setLastSentiment] = useState<{
+    sentiment: 'positive' | 'neutral' | 'negative';
+    confidence: number;
+    child_safe: boolean;
+    timestamp: string;
+    activity?: string;
+    summary?: string;
+  } | null>(null);
 
   // Refs for polling and reconnection timers
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -122,6 +138,12 @@ export default function DeviceDetailPage() {
         
         console.log('[DeviceDetailPage] Updating metrics from REST API:', polledMetrics);
         setMetrics(polledMetrics);
+        
+        // Also extract last_sentiment if available
+        if (device.metadata.last_sentiment) {
+          console.log('[DeviceDetailPage] Updating sentiment from REST API:', device.metadata.last_sentiment);
+          setLastSentiment(device.metadata.last_sentiment);
+        }
       }
     } catch (error) {
       console.error('[DeviceDetailPage] Error fetching device data:', error);
@@ -357,6 +379,57 @@ export default function DeviceDetailPage() {
       {/* Metrics display */}
       {metrics ? (
         <div className="grid gap-6">
+          {/* Sentiment widget */}
+          {lastSentiment && (
+            <div className="bg-white rounded-lg border border-gray-200 p-6">
+              <h2 className="text-lg font-semibold mb-4">Bienestar Emocional</h2>
+              <div className="flex items-center justify-between">
+                <div className="flex-1">
+                  {/* Sentiment badge */}
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className={`
+                      px-4 py-2 rounded-full font-semibold text-white
+                      ${lastSentiment.sentiment === 'positive' ? 'bg-green-500' : ''}
+                      ${lastSentiment.sentiment === 'neutral' ? 'bg-blue-500' : ''}
+                      ${lastSentiment.sentiment === 'negative' ? 'bg-red-500' : ''}
+                    `}>
+                      {lastSentiment.sentiment === 'positive' && '😊 Positivo'}
+                      {lastSentiment.sentiment === 'neutral' && '😐 Neutral'}
+                      {lastSentiment.sentiment === 'negative' && '😞 Negativo'}
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-700">
+                        Confianza: {(lastSentiment.confidence * 100).toFixed(0)}%
+                      </p>
+                      <p className={`text-xs font-medium ${lastSentiment.child_safe ? 'text-green-600' : 'text-red-600'}`}>
+                        {lastSentiment.child_safe ? '✓ Seguro para menores' : '⚠ Revisar contenido'}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  {/* Activity context */}
+                  {(lastSentiment.activity || lastSentiment.summary) && (
+                    <div className="bg-gray-50 rounded p-3 text-sm">
+                      <p className="text-gray-600">
+                        <span className="font-medium">Actividad:</span> {lastSentiment.activity || 'desconocida'}
+                      </p>
+                      {lastSentiment.summary && (
+                        <p className="text-gray-600 mt-1">
+                          <span className="font-medium">Contenido:</span> {lastSentiment.summary}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  
+                  {/* Timestamp */}
+                  <p className="text-xs text-gray-500 mt-3">
+                    Última actualización: {new Date(lastSentiment.timestamp).toLocaleTimeString('es-AR')}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+          
           {/* Screen time card */}
           <div className="bg-white rounded-lg border border-gray-200 p-6">
             <h2 className="text-lg font-semibold mb-4">Tiempo de pantalla</h2>

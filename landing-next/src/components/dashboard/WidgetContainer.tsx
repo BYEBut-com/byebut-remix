@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Minimize2, Maximize2, X } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 
 interface WidgetContainerProps {
   id: string;

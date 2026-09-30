@@ -139,6 +139,22 @@ export const COLORS = {
     text: '#1e293b', // slate-800
     button: '#475569', // slate-600
   },
+  // Colores globales para consistencia
+  luxury: '#C9A227', // Gold accent
+  dark: '#0D1117', // Dark background
+  white: '#FFFFFF', // White
+  gray: {
+    50: '#F9FAFB',
+    100: '#F3F4F6',
+    200: '#E5E7EB',
+    300: '#D1D5DB',
+    400: '#9CA3AF',
+    500: '#6B7280',
+    600: '#4B5563',
+    700: '#374151',
+    800: '#1F2937',
+    900: '#111827',
+  }
 } as const;
 
 // ============================================================
@@ -225,9 +241,11 @@ export function getSegmentColor(segment: 'families' | 'schools' | 'enterprise' |
 // ============================================================
 
 export const TRANSITIONS = {
-  fast: 'transition-all duration-150',
-  normal: 'transition-all duration-300',
-  smooth: 'transition-all duration-500',
+  fast: 'transition-all duration-150 ease-out',
+  normal: 'transition-all duration-300 ease-out',
+  smooth: 'transition-all duration-500 ease-out',
+  elastic: 'transition-all duration-300 cubic-bezier(0.16, 1, 0.3, 1)',
+  bounce: 'transition-all duration-300 cubic-bezier(0.34, 1.56, 0.64, 1)',
 } as const;
 
 // ============================================================

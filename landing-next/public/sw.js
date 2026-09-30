@@ -1,4 +1,4 @@
-const CACHE_NAME = 'byebut-v2';
+const CACHE_NAME = 'byebut-v3';
 const RUST_SIDECAR_API = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 
 // URLs críticas para cachear primero
@@ -55,10 +55,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
+
   event.respondWith(
     fetch(event.request).then((response) => {
-      const url = new URL(event.request.url);
-      
       // Solo cachear requests GET con protocolo http o https
       if (event.request.method === 'GET' && url.protocol.startsWith('http')) {
         // Cache la respuesta fresca para uso offline
@@ -83,7 +83,7 @@ self.addEventListener('fetch', (event) => {
         if (event.request.destination === 'document') {
           return caches.match('/offline').then((offlineResponse) => {
             return offlineResponse || new Response('Offline', { status: 503 });
-          });
+          }).catch(() => new Response('Offline', { status: 503 }));
         }
         
         // Para requests de API, retornar error con indicador de offline
@@ -100,8 +100,8 @@ self.addEventListener('fetch', (event) => {
           );
         }
         
-        throw error;
-      });
+        return new Response('Not available', { status: 503 });
+      }).catch(() => new Response('Not available', { status: 503 }));
     })
   );
 });

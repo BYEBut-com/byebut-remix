@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Building2, Users, Plus, MoreHorizontal, Settings } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import {

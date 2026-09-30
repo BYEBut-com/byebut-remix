@@ -17,7 +17,8 @@
     "test:unit:coverage": "vitest --coverage",
     "check:colors": "node scripts/check-colors.js",
     "check:english": "node scripts/check-english.js",
-    "check:all": "npm run check:colors && npm run check:english"
+    "check:all": "npm run check:colors && npm run check:english",
+    "swagger": "swagger-ui-express serve -p 8001 ../docs/api/video-streaming-openapi.yaml"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -96,6 +97,7 @@
     "eslint-config-prettier": "^10.1.8",
     "jsdom": "^30.0.1",
     "postcss": "^8.5.26",
+    "sharp": "^0.35.4",
     "tailwindcss": "4.1.14",
     "tailwindcss-animate": "^1.0.7",
     "typescript": "5.8.3",

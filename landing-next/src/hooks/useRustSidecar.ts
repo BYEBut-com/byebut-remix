@@ -96,7 +96,7 @@ export function useRustSidecarSimple<T = unknown>(
   // Auto-execute on mount
   React.useEffect(() => {
     result.execute();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
   
   return result;
 }

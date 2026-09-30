@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
+import { authorizeIDEAccess } from '@/lib/ide-access';
+import { cookies } from 'next/headers';
 
 function getRepoRoot(): string {
   const current = process.cwd();
@@ -14,6 +16,14 @@ const DANGEROUS_PATTERNS = ['.env', '.pem', '.key', 'id_rsa', 'credential'];
 
 export async function GET(request: NextRequest) {
   try {
+    const access = await authorizeIDEAccess(
+      request.headers,
+      (await cookies()).get('byebut_session')?.value,
+    );
+    if (!access.allowed) {
+      return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });
+    }
+
     const { searchParams } = new URL(request.url);
     const filePath = searchParams.get('path');
 
@@ -66,6 +76,14 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const access = await authorizeIDEAccess(
+      request.headers,
+      (await cookies()).get('byebut_session')?.value,
+    );
+    if (!access.allowed) {
+      return NextResponse.json({ error: 'Autenticación requerida' }, { status: access.status });
+    }
+
     const body = await request.json();
     const { path: filePath, content } = body;
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Users, BookOpen, Laptop, Plus, MoreHorizontal, Calendar } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 import { Input } from '@/components/ui/input';
 import {
   Dialog,

@@ -26,7 +26,8 @@ export type NavIconName =
   | 'Settings'
   | 'Building2'
   | 'BookOpen'
-  | 'CreditCard';
+  | 'CreditCard'
+  | 'Film';
 
 export interface NavItem {
   href: string;
@@ -58,6 +59,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/carbon',
     label: 'navigation.carbon',
     icon: 'Leaf',
+    accountTypes: ['family', 'enterprise', 'school', 'government'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee'],
+  },
+  {
+    href: '/dashboard/video-studio',
+    label: 'dashboard.videoStudio',
+    icon: 'Film',
     accountTypes: ['family', 'enterprise', 'school', 'government'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee'],
   },

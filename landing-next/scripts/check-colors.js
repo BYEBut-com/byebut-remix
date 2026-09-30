@@ -6,9 +6,11 @@
  * Colores prohibidos: amber, rose, teal, orange, pink, cyan, lime, yellow, red
  */
 
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const FORBIDDEN_COLORS = [
   'amber', 'rose', 'teal', 'orange', 'pink', 'cyan', 'lime', 'yellow', 'red'

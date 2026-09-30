@@ -1,7 +1,7 @@
 import { OptimizationPrediction } from '@/hooks/useImperialIntelligence';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/Button';
+import { Button } from '@/components/ui';
 import { 
   Zap, Shield, DollarSign, Target, Code, 
   Clock, CheckCircle, AlertTriangle 

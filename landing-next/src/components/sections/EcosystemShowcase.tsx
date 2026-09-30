@@ -10,10 +10,11 @@ import {
   Shield, Sparkles, Store, Briefcase, Leaf,
   ChevronRight, Globe, Users, Zap
 } from 'lucide-react';
-import { GRADIENTS, SPACING, CTA_STYLES, A11Y } from '@/lib/design-constants';
+import { GRADIENTS, SPACING, CTA_STYLES, A11Y, COLORS } from '@/lib/design-constants';
+import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 
 // Type definitions
-type ProductCategory = 'Bienestar Digital' | 'Sostenibilidad' | 'Impacto Medible';
+type ProductCategory = 'Bienestar Digital' | 'Sostenibilidad' | 'Impacto Medible' | 'Enterprise & ESG';
 
 interface Product {
   id: string;
@@ -65,7 +66,7 @@ const PRODUCTS: Product[] = [
     name: 'Enterprise',
     description: 'Bienestar corporativo + ESG Reporting + Carbon Footprint',
     icon: Building2,
-    gradient: 'from-purple-500 to-pink-600',
+    gradient: 'from-slate-700 to-teal-600',
     subdomain: 'enterprise.byebut.com',
     route: '/enterprise',
     featured: true,
@@ -129,16 +130,17 @@ const PRODUCTS: Product[] = [
 ];
 
 const CARBON_ESG_HIGHLIGHT = {
-  title: 'Impacto Ambiental y Reportes ESG',
-  description: 'Rastreo de huella de carbono en tiempo real + Reportes ESG automatizados para tu empresa',
+  title: 'Nuestro impacto ambiental y reportes ESG',
+  description: 'ByeBut mide y certifica la huella de carbono de cada desconexión. Tu uso diario se transforma en impacto ambiental positivo y reportes ESG automatizados.',
   benefits: [
-    'Reducción de CO₂ medible y certificada en tiempo real',
-    'Reportes ESG automáticos listos para stakeholders',
-    'Certificados de sostenibilidad auditables para compliance',
-    'Cálculo de impacto ambiental sin configuración compleja'
+    'Cada pausa de pantalla se convierte en CO₂ evitado medible',
+    'Reportes ESG automáticos listos para compartir con stakeholders',
+    'Certificados de sostenibilidad auditables para compliance regulatorio',
+    'El impacto ambiental se calcula automáticamente, sin configuración'
   ],
   route: '/enterprise',
-  subdomain: 'enterprise.byebut.com'
+  subdomain: 'enterprise.byebut.com',
+  useRealTimeData: true // Flag para usar datos reales de Rust Sidecar
 };
 
 // Memoized component for individual product cards to prevent unnecessary re-renders
@@ -182,6 +184,7 @@ export function EcosystemShowcase() {
   const [visible, setVisible] = useState(false);
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const sectionRef = useRef<HTMLDivElement>(null);
+  const { metrics, isRealTime } = useLandingMetrics();
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -206,30 +209,29 @@ export function EcosystemShowcase() {
     >
       {/* Glowing background effects */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-        <div className="absolute top-0 right-[10%] w-[500px] h-[500px] bg-[#10B981]/6 rounded-full blur-[150px]" />
-        <div className="absolute bottom-0 left-[5%] w-[350px] h-[350px] bg-[#C9A227]/5 rounded-full blur-[120px]" />
+        <div className="absolute top-0 right-[10%] w-[500px] h-[500px] rounded-full blur-[150px]" style={{ backgroundColor: `${COLORS.families.primary}15` }} />
+        <div className="absolute bottom-0 left-[5%] w-[350px] h-[350px] rounded-full blur-[120px]" style={{ backgroundColor: `${COLORS.families.primary}0d` }} />
       </div>
 
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Section Header */}
         <div className={`text-center mb-16 transition-all duration-700 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-          <div className="inline-flex items-center gap-2 bg-[#1A5F1A]/20 border border-[#238636]/30 rounded-full px-4 py-1.5 mb-6">
-            <Globe className="w-3.5 h-3.5 text-[#10B981]" />
-            <span className="text-[#10B981] text-xs font-semibold tracking-wide">
-              Ecosistema Multi-Producto de Bienestar Digital
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 mb-6" style={{ backgroundColor: `${COLORS.families.primary}20`, borderColor: `${COLORS.families.primary}40`, border: '1px solid' }}>
+            <Globe className="w-3.5 h-3.5" style={{ color: COLORS.families.primary }} />
+            <span className="text-xs font-semibold tracking-wide" style={{ color: COLORS.families.primary }}>
+              Soluciones para cualquier tipo de proyecto
             </span>
           </div>
           
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-6 leading-tight">
-            Bienestar Digital que escala.
-            <span className="text-[#10B981] block mt-2">Huella de Carbono que se mide.</span>
+            Una plataforma, infinitas posibilidades.
+            <span className="block mt-2" style={{ color: COLORS.families.primary }}>Impacto que se mide en cualquier contexto.</span>
           </h2>
           
           <p className="text-white/60 text-lg max-w-3xl mx-auto leading-relaxed">
-            8 productos especializados unificados en una plataforma de bienestar digital integral. 
-            Desde control parental hasta ESG enterprise reporting, toda la plataforma 
-            opera con la misma inteligencia local-first y precisión sub-milisegundo.
+            ByeBut se adapta a cualquier proyecto, sin límites de segmento. Bienestar digital
+            inteligente con impacto ambiental medible para cualquier necesidad, cualquier escala.
           </p>
         </div>
 
@@ -273,24 +275,42 @@ export function EcosystemShowcase() {
               
               <div className="relative">
                 <div className="bg-[#0D1117] border border-white/10 rounded-xl p-6">
-                  <div className="text-center mb-4">
-                    <div className="text-4xl font-bold text-[#10B981] mb-1">+2.4T</div>
-                    <div className="text-white/50 text-sm">CO₂ evitado (acumulado)</div>
-                  </div>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-white/60 text-sm">Empresas activas</span>
-                      <span className="text-white font-semibold">127</span>
+                  {isRealTime && metrics ? (
+                    <>
+                      <div className="text-center mb-4">
+                        <div className="text-4xl font-bold text-[#10B981] mb-1">
+                          {metrics.co2_kg.toFixed(1)} kg
+                        </div>
+                        <div className="text-white/50 text-sm">CO₂ evitado este mes</div>
+                      </div>
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="text-white/60 text-sm">Familias conectadas</span>
+                          <span className="text-white font-semibold">{metrics.families}</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-white/60 text-sm">Horas desconectadas</span>
+                          <span className="text-white font-semibold">{metrics.hours_off}h</span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-white/60 text-sm">Hábitos formados</span>
+                          <span className="text-white font-semibold">{metrics.hours_off}</span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-center py-8">
+                      <div className="w-12 h-12 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Leaf className="w-6 h-6 text-white/40" />
+                      </div>
+                      <p className="text-white/50 text-sm">
+                        Datos en tiempo real no disponibles
+                      </p>
+                      <p className="text-white/30 text-xs mt-2">
+                        Conecta el servidor de métricas para ver el impacto real
+                      </p>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-white/60 text-sm">Reportes ESG generados</span>
-                      <span className="text-white font-semibold">1,847</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-white/60 text-sm">Certificados Merkle</span>
-                      <span className="text-white font-semibold">12,391</span>
-                    </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -305,9 +325,12 @@ export function EcosystemShowcase() {
               onClick={() => setActiveCategory(category)}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
                 activeCategory === category
-                  ? 'bg-[#10B981] text-white'
-                  : 'bg-white/5 text-white/70 hover:bg-white/10'
+                  ? 'text-white'
+                  : 'text-white/70 hover:bg-white/10'
               }`}
+              style={{
+                backgroundColor: activeCategory === category ? COLORS.families.primary : 'rgba(255,255,255,0.05)'
+              }}
             >
               {category === 'all' ? 'Todos los Productos' : category}
             </button>
@@ -323,10 +346,10 @@ export function EcosystemShowcase() {
 
         {/* Platform Power Note */}
         <div className={`mt-16 text-center transition-all duration-700 delay-400 ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
-          <div className="inline-flex items-center gap-2 bg-[#C9A227]/10 border border-[#C9A227]/30 rounded-full px-4 py-2">
-            <Zap className="w-4 h-4 text-[#C9A227]" />
-            <span className="text-[#C9A227] text-xs font-semibold">
-              Tecnología que protege tu privacidad • Cumple con COPPA/GDPR-K • Datos 100% seguros
+          <div className="inline-flex items-center gap-2 rounded-full px-4 py-2" style={{ backgroundColor: `${COLORS.families.primary}10`, borderColor: `${COLORS.families.primary}30`, border: '1px solid' }}>
+            <Zap className="w-4 h-4" style={{ color: COLORS.families.primary }} />
+            <span className="text-xs font-semibold" style={{ color: COLORS.families.primary }}>
+              Tecnología que protege nuestra privacidad • Cumple con COPPA/GDPR-K • Datos 100% seguros
             </span>
           </div>
         </div>

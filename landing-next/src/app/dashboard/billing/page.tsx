@@ -39,7 +39,10 @@ export default function BillingPage() {
   const fetchSubscriptionStatus = async () => {
     setSubscriptionLoading(true);
     try {
-      const response = await fetch('/api/v1/subscriptions/status', {
+      const response = await fetch('/api/payments/subscription/status', {
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
         credentials: 'include',
       });
 
@@ -69,6 +72,7 @@ export default function BillingPage() {
         },
         credentials: 'include',
         body: JSON.stringify({
+          planId: 'family-premium',
           billingCycle,
           currency: 'USD',
         }),

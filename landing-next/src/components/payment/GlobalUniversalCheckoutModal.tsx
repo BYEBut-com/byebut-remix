@@ -161,9 +161,13 @@ export default function GlobalUniversalCheckoutModal({
           payerEmail: userEmail,
           billingCycle: selectedPlan === 'annual' ? 'annual' : 'monthly',
           currency: 'USD',
-          planId: currentPlan.id,
-          planName: currentPlan.name,
-          amountUSD: currentPlan.priceUSD,
+          ...(isSubscription
+            ? { planId: 'family-premium' }
+            : {
+                planId: currentPlan.id,
+                planName: currentPlan.name,
+                amountUSD: currentPlan.priceUSD,
+              }),
         }),
       });
 

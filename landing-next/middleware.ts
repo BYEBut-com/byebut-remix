@@ -100,6 +100,14 @@ export async function middleware(request: NextRequest) {
 
     const response = NextResponse.next();
     
+    // EN DESARROLLO: Permitir acceso directo sin autenticación
+    if (process.env.NODE_ENV === 'development') {
+      response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+      response.headers.set('Cache-Control', 'no-store');
+      response.headers.set('X-Dev-Mode', 'auth-bypass-enabled');
+      return response;
+    }
+    
     // Check for auth token in cookies or header (from auth store)
     let authToken = request.cookies.get('byebut_session')?.value ||
                     request.headers.get('authorization')?.replace('Bearer ', '');
@@ -138,10 +146,7 @@ export async function middleware(request: NextRequest) {
       }
     }
     
-    // Removed lenient development mode - always validate auth
-    // This ensures consistency between middleware and dashboard layouts
-    
-    // No valid token found, redirect to login
+    // EN PRODUCCIÓN: Requerir autenticación
     const loginUrl = new URL('/auth?mode=login', request.url);
     loginUrl.searchParams.set('next', pathname);
     return NextResponse.redirect(loginUrl);
@@ -246,19 +251,31 @@ export async function middleware(request: NextRequest) {
     response.headers.set('Cache-Control', 'public, max-age=3600, s-maxage=3600');
   }
 
-  // HSTS - Strict Transport Security
+  // HSTS - Strict Transport Security (sincronizado con next.config.ts)
   if (process.env.NODE_ENV === 'production') {
     response.headers.set(
       'Strict-Transport-Security',
-      'max-age=31536000; includeSubDomains; preload'
+      'max-age=63072000; includeSubDomains; preload'
     );
   }
 
-  // Content Security Policy
-  response.headers.set(
-    'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://*.vercel.sh https://vercel.live https://*.vercel.live; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https: wss: https://api.web3modal.org https://pulse.walletconnect.org; frame-src https://vercel.live https://*.vercel.live; frame-ancestors 'self'; base-uri 'self'; form-action 'self';"
-  );
+  // Content Security Policy (sincronizado con next.config.ts)
+  const isDev = process.env.NODE_ENV === 'development';
+  let cspValue = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://va.vercel-scripts.com https://*.vercel.sh https://vercel.live https://*.vercel.live; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https: wss: https://api.web3modal.org https://pulse.walletconnect.org; frame-src https://vercel.live https://*.vercel.live; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+
+  // En desarrollo, agregar permisos para localhost
+  if (isDev) {
+    cspValue = cspValue.replace(
+      "connect-src 'self' https: wss:",
+      "connect-src 'self' https: wss: http://localhost:3002 http://127.0.0.1:8080 http://localhost:3000 ws://localhost:3002 ws://127.0.0.1:8080"
+    );
+    cspValue = cspValue.replace(
+      "script-src 'self'",
+      "script-src 'self' http://localhost:3002 http://127.0.0.1:8080"
+    );
+  }
+
+  response.headers.set('Content-Security-Policy', cspValue);
 
   // Bot protection - basic rate limiting headers
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0] || request.headers.get('x-real-ip') || 'unknown';
