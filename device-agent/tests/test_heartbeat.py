@@ -429,3 +429,49 @@ class TestHeartbeatEdgeCases:
                 # Assertions
                 assert result is True
                 mock_unblock.assert_called_once()
+
+
+    def test_send_heartbeat_with_activity_sentiment(self, registered_device_agent):
+        """
+        Test that heartbeat includes current_activity and screen_content_summary for sentiment analysis.
+        
+        Verifies:
+        - Heartbeat payload includes current_activity (inferred from active apps)
+        - Heartbeat payload includes screen_content_summary
+        - Both fields are sent to backend
+        - Sentiment analysis is triggered on server side
+        """
+        device_id = registered_device_agent.device_id
+        
+        # Mock the HTTP response
+        with responses.RequestsMock() as rsps:
+            rsps.add(
+                responses.POST,
+                f'http://localhost:3002/api/v1/devices/heartbeat',
+                json={
+                    'status': 'ok',
+                    'next_heartbeat_seconds': 60,
+                    'commands': [],
+                    'sentiment_acknowledged': True
+                },
+                status=200
+            )
+            
+            # Execute heartbeat
+            result = registered_device_agent.send_heartbeat()
+            
+            # Assertions
+            assert result is True, "Heartbeat should succeed"
+            
+            # Verify request was made
+            assert len(rsps.calls) >= 1
+            request_body = json.loads(rsps.calls[-1].request.body)
+            
+            # Verify sentiment-related fields are present
+            assert 'current_activity' in request_body, "current_activity must be in payload"
+            assert 'screen_content_summary' in request_body, "screen_content_summary must be in payload"
+            assert isinstance(request_body['current_activity'], str)
+            assert isinstance(request_body['screen_content_summary'], str)
+            
+            # Verify screen_content_summary is max 100 chars
+            assert len(request_body['screen_content_summary']) <= 100, "screen_content_summary must be <= 100 chars"

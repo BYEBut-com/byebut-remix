@@ -568,8 +568,44 @@ class DeviceAgent:
         if self.current_unlock_token:
             current_token_hash = self.hash_token(self.current_unlock_token)
 
+        # Enrich payload with activity context for sentiment analysis
+        # current_activity: what the device detects the user is doing
+        # screen_content_summary: brief summary of what's on screen (max 100 chars)
+        current_activity = 'idle'  # Default: detect from active_apps if available
+        screen_content_summary = ''
+        
+        try:
+            import psutil
+            # Infer activity from active processes
+            for proc in psutil.process_iter(['name']):
+                proc_name = proc.info['name'].lower()
+                if any(word in proc_name for word in ['chrome', 'firefox', 'safari', 'edge']):
+                    current_activity = 'browsing'
+                    screen_content_summary = 'Web browsing'
+                    break
+                elif any(word in proc_name for word in ['steam', 'fortnite', 'unity', 'unreal']):
+                    current_activity = 'gaming'
+                    screen_content_summary = 'Gaming'
+                    break
+                elif any(word in proc_name for word in ['vscode', 'pycharm', 'visual studio', 'sublime']):
+                    current_activity = 'coding'
+                    screen_content_summary = 'Programming/IDE'
+                    break
+                elif any(word in proc_name for word in ['word', 'excel', 'powerpoint', 'sheets', 'docs']):
+                    current_activity = 'studying'
+                    screen_content_summary = 'Schoolwork/Homework'
+                    break
+                elif any(word in proc_name for word in ['zoom', 'teams', 'meet', 'slack']):
+                    current_activity = 'communicating'
+                    screen_content_summary = 'Video call/Chat'
+                    break
+        except Exception as e:
+            logger.debug(f"Could not infer activity: {e}")
+        
         payload = {
             'status': 'online',
+            'current_activity': current_activity,
+            'screen_content_summary': screen_content_summary[:100],  # Max 100 chars
             'metadata': {
                 'agent_version': self.current_version,
                 'pending_commands': [],
