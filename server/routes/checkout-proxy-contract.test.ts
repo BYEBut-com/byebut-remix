@@ -22,6 +22,7 @@ describe('checkout payment proxy contract', () => {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
         billingCycle: 'annual',
+        planId: 'family-premium',
         currency: 'USD',
         payerEmail: 'parent@example.com',
       }),

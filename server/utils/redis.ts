@@ -10,10 +10,10 @@
  * Requirements: P0/P1 security features
  */
 
-import { createClient, RedisClientType } from 'redis';
+import Redis from 'ioredis';
 
 // Redis client singleton
-let redisClient: RedisClientType | null = null;
+let redisClient: Redis | null = null;
 
 interface RedisConfig {
   url?: string;
@@ -22,13 +22,12 @@ interface RedisConfig {
   password?: string;
   tls?: boolean;
   maxRetries?: number;
-  retryStrategy?: (times: number) => number | Error;
 }
 
 /**
  * Initialize Redis client with retry logic
  */
-export async function initializeRedis(config?: RedisConfig): Promise<RedisClientType> {
+export async function initializeRedis(config?: RedisConfig): Promise<Redis> {
   if (redisClient) {
     return redisClient;
   }
@@ -36,28 +35,35 @@ export async function initializeRedis(config?: RedisConfig): Promise<RedisClient
   const redisUrl = config?.url || process.env.REDIS_URL || 'redis://localhost:6379';
   
   const clientConfig: any = {
-    url: redisUrl,
-    socket: {
-      reconnectStrategy: (retries: number) => {
-        if (retries > (config?.maxRetries || 10)) {
-          console.error('[Redis] ❌ Max reconnection attempts reached');
-          return new Error('Max reconnection attempts reached');
-        }
-        // Exponential backoff: 100ms, 200ms, 400ms, 800ms, ...
-        const delay = Math.min(100 * Math.pow(2, retries), 5000);
-        console.log(`[Redis] 🔄 Reconnecting in ${delay}ms (attempt ${retries + 1})`);
-        return delay;
-      },
+    host: config?.host || 'localhost',
+    port: config?.port || 6379,
+    password: config?.password,
+    retryStrategy: (times: number) => {
+      if (times > (config?.maxRetries || 10)) {
+        console.error('[Redis] ❌ Max reconnection attempts reached');
+        return null;
+      }
+      // Exponential backoff: 100ms, 200ms, 400ms, 800ms, ...
+      const delay = Math.min(100 * Math.pow(2, times), 5000);
+      console.log(`[Redis] 🔄 Reconnecting in ${delay}ms (attempt ${times + 1})`);
+      return delay;
     },
   };
 
-  // TLS configuration for production (Upstash, Redis Cloud, etc.)
-  if (config?.tls || process.env.REDIS_TLS === 'true') {
-    clientConfig.socket.tls = true;
-    clientConfig.socket.rejectUnauthorized = process.env.NODE_ENV === 'production';
+  // Parse REDIS_URL if provided
+  if (redisUrl && !config?.host) {
+    const url = new URL(redisUrl);
+    clientConfig.host = url.hostname;
+    clientConfig.port = parseInt(url.port) || 6379;
+    clientConfig.password = url.password;
   }
 
-  redisClient = createClient(clientConfig);
+  // TLS configuration for production (Upstash, Redis Cloud, etc.)
+  if (config?.tls || process.env.REDIS_TLS === 'true') {
+    clientConfig.tls = {};
+  }
+
+  redisClient = new Redis(clientConfig);
 
   // Error handling
   redisClient.on('error', (err) => {
@@ -76,15 +82,13 @@ export async function initializeRedis(config?: RedisConfig): Promise<RedisClient
     console.log('[Redis] ✅ Ready to accept commands');
   });
 
-  await redisClient.connect();
-
   return redisClient;
 }
 
 /**
  * Get Redis client (lazy initialization)
  */
-export async function getRedisClient(): Promise<RedisClientType> {
+export async function getRedisClient(): Promise<Redis> {
   if (!redisClient) {
     return initializeRedis();
   }
@@ -122,18 +126,15 @@ export async function storeWebhookNonce(
   const client = await getRedisClient();
   const key = `webhook:nonce:${provider}:${nonce}`;
   
-  const raw = await client.setNX(key, new Date().toISOString());
-  // redis v4 returns boolean, older versions return number 1/0 — normalize to boolean
-  const result = typeof raw === 'number' ? raw === 1 : raw;
+  const result = await client.set(key, new Date().toISOString(), 'NX', 'EX', ttlSeconds);
   
-  if (result) {
-    await client.expire(key, ttlSeconds);
+  if (result === 'OK') {
     console.log(`[Redis] ✅ Stored webhook nonce: ${key} (TTL: ${ttlSeconds}s)`);
+    return true;
   } else {
     console.warn(`[Redis] ⚠️  Duplicate webhook nonce detected: ${key}`);
+    return false;
   }
-  
-  return result;
 }
 
 /**
@@ -175,7 +176,7 @@ export async function cacheChecksum(
     cached_at: new Date().toISOString(),
   };
   
-  await client.setEx(key, ttlSeconds, JSON.stringify(metadata));
+  await client.setex(key, ttlSeconds, JSON.stringify(metadata));
   console.log(`[Redis] ✅ Cached checksum: ${key} = ${checksum.substring(0, 16)}... (TTL: ${ttlSeconds}s)`);
 }
 
@@ -220,7 +221,7 @@ export async function cacheDPAStatus(
   const client = await getRedisClient();
   const key = `dpa:status:${providerName}`;
   
-  await client.setEx(key, ttlSeconds, JSON.stringify({
+  await client.setex(key, ttlSeconds, JSON.stringify({
     ...status,
     cached_at: new Date().toISOString(),
   }));
@@ -268,7 +269,7 @@ export async function cachePublicKey(
   const client = await getRedisClient();
   const key = `ed25519:pubkey:${deviceId}`;
   
-  await client.setEx(key, ttlSeconds, JSON.stringify({
+  await client.setex(key, ttlSeconds, JSON.stringify({
     public_key: publicKey,
     cached_at: new Date().toISOString(),
   }));

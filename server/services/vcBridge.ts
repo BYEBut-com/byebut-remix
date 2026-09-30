@@ -198,7 +198,7 @@ export class VcBridge {
    */
   async issueCredential(
     userId: string,
-    organizationId?: string,
+    organizationId: string | undefined,
     vcType: string,
     credentialSubject: any,
     expirationDays?: number
@@ -275,7 +275,7 @@ export class VcBridge {
    */
   async generateCarbonVc(
     userId: string,
-    organizationId?: string,
+    organizationId: string | undefined,
     co2SavedKg: number,
     energySavedKwh: number,
     merkleRoot: string,

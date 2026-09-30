@@ -376,6 +376,69 @@ export interface RuleEvaluationSummary {
 }
 
 // ============================================================================
+// SED ANALYSIS TYPES (sync with Rust Sidecar SedAnalysisReport)
+// ============================================================================
+
+export interface SuperpowerStatus {
+  name: 'local_ai' | 'crypto_envelope' | 'rule_engine' | 'co2_tracker' | 'security_sentry';
+  status: 'live' | 'partial' | 'missing';
+  confidence: number;
+  evidence: string[];
+}
+
+export interface ModuleConsolidationStatus {
+  consolidated_module: string;
+  deprecated_modules: string[];
+  migration_status: 'complete' | 'partial' | 'pending';
+  evidence: string[];
+}
+
+export interface DeprecatedModule {
+  name: string;
+  deprecation_date?: string;
+  replacement?: string;
+  usage_count: number;
+}
+
+export interface TodoItem {
+  file: string;
+  line: number;
+  category: 'autonomous_agent' | 'training_engine' | 'deprecated_engine' | 'other';
+  description: string;
+  priority: 'P0' | 'P1' | 'P2';
+}
+
+export interface RustSidecarAnalysis {
+  five_superpowers: SuperpowerStatus[];
+  modules_consolidation: ModuleConsolidationStatus[];
+  deprecated_modules: DeprecatedModule[];
+  todo_items: TodoItem[];
+}
+
+export interface ExpressBridgeAnalysis {
+  rust_bridge_status: 'connected' | 'disconnected' | 'degraded';
+  circuit_breaker_status: 'CLOSED' | 'OPEN' | 'HALF_OPEN';
+  fallback_status: 'active' | 'inactive';
+  timeout_status: 'within_limits' | 'timeout_exceeded' | 'unknown';
+}
+
+export interface Recommendation {
+  priority: 'P0' | 'P1' | 'P2';
+  title: string;
+  description: string;
+  effort: 'low' | 'medium' | 'high';
+  impact: 'low' | 'medium' | 'high';
+}
+
+export interface SedAnalysisReport {
+  timestamp: string;
+  rust_sidecar: RustSidecarAnalysis;
+  express_bridge: ExpressBridgeAnalysis;
+  overall_status: 'healthy' | 'degraded' | 'critical';
+  recommendations: Recommendation[];
+}
+
+// ============================================================================
 // RUST BRIDGE SERVICE
 // ============================================================================
 
@@ -1393,6 +1456,41 @@ export class RustSidecarBridge {
         file_path: filePath,
         reason: error?.message || 'Security validation failed',
       };
+    }
+  }
+
+  // ==========================================================================
+  // SED ANALYSIS & CIRCUIT BREAKER INTROSPECTION
+  // ==========================================================================
+
+  /**
+   * Get the current state of the Circuit Breaker ('CLOSED' | 'OPEN' | 'HALF_OPEN')
+   */
+  getCircuitBreakerState(): 'CLOSED' | 'OPEN' | 'HALF_OPEN' {
+    return this.circuitBreaker.getState();
+  }
+
+  /**
+   * Fetches the SED analysis report from the Rust Sidecar
+   */
+  async getSedAnalysisReport(): Promise<SedAnalysisReport> {
+    const startTime = Date.now();
+    
+    // Check circuit breaker before making request
+    if (!this.circuitBreaker.allowRequest()) {
+      throw new CircuitBreakerOpenError('Circuit breaker is OPEN - blocking SED analysis request');
+    }
+
+    try {
+      this.trackRequest();
+      const response = await this.client.get<SedAnalysisReport>('/api/analysis/sed');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
+      return response.data;
+    } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
+      throw this.handleError(error, 'getSedAnalysisReport');
     }
   }
 

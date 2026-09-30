@@ -262,8 +262,14 @@ router.delete(
   '/credentials/:credentialId',
   requireAuth,
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { credentialId } = req.params;
+    const credentialId = typeof req.params.credentialId === 'string'
+      ? req.params.credentialId
+      : undefined;
     const user = req.user!;
+
+    if (!credentialId) {
+      throw new BadRequestError('credentialId is required');
+    }
 
     try {
       const webauthnBridge = getWebAuthnBridge();

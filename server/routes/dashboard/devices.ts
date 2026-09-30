@@ -12,6 +12,7 @@ import { verifyDeviceJWTMiddleware } from '../../lib/device-jwt';
 import { supabaseAdmin } from '../../lib/supabase-server';
 import { cacheSet } from '../../lib/redis';
 import { logger } from '../../services/logger';
+import { rustBridge } from '../../index';
 
 const router = Router();
 
@@ -128,25 +129,86 @@ router.delete('/:device_id', async (req, res) => {
  * POST /api/dashboard/devices/heartbeat
  *
  * Auth: Device JWT validated by verifyDeviceJWTMiddleware.
+ *
+ * Enhanced: Now integrates with Rust Sidecar Local AI for sentiment analysis.
+ * Payload includes current_activity and screen_content_summary for classification.
  */
 router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
   try {
     const deviceAuth = (req as any).deviceAuth as { device_id: string; account_id: string };
-    const { screen_time_minutes, battery_percent, active_apps, activity } = req.body;
+    const { 
+      screen_time_minutes, 
+      battery_percent, 
+      active_apps, 
+      activity,
+      current_activity,
+      screen_content_summary
+    } = req.body;
     const now = new Date().toISOString();
     logger.debug(`Heartbeat from device=${deviceAuth.device_id}`);
 
-    // 1. Update last_seen and status
+    // 1. Classify sentiment using Rust Local AI if activity data provided
+    let sentiment: { sentiment: string; confidence: number; child_safe: boolean } | null = null;
+    if (current_activity || screen_content_summary) {
+      try {
+        // Combine activity and summary for sentiment analysis
+        const textToAnalyze = `${current_activity || 'unknown'} - ${screen_content_summary || ''}`.trim();
+        const aiEvaluation = await rustBridge.analyzeLocalAi(textToAnalyze, deviceAuth.account_id);
+        
+        // Extract sentiment from AI evaluation
+        sentiment = {
+          sentiment: aiEvaluation.sentiment_polarity.toLowerCase(),
+          confidence: aiEvaluation.sentiment_score,
+          child_safe: aiEvaluation.highest_severity !== 'Critical' && aiEvaluation.highest_severity !== 'High'
+        };
+        logger.debug(`Sentiment classified: ${JSON.stringify(sentiment)} for device=${deviceAuth.device_id}`);
+      } catch (aiError) {
+        // Log but don't fail: sentiment analysis is non-critical
+        logger.warn(`Sentiment analysis failed (non-critical): ${String(aiError)}`);
+        sentiment = null;
+      }
+    }
+
+    // 2. Update last_seen and status
+    const updatePayload: Record<string, unknown> = { 
+      status: 'online', 
+      last_seen: now, 
+      updated_at: now 
+    };
+    
+    // 3. Persist sentiment in metadata if available
+    if (sentiment) {
+      try {
+        const { data: deviceData } = await supabaseAdmin
+          .from('devices_unified')
+          .select('metadata')
+          .eq('device_id', deviceAuth.device_id)
+          .single();
+        
+        const currentMetadata = (deviceData?.metadata || {}) as Record<string, unknown>;
+        currentMetadata.last_sentiment = {
+          ...sentiment,
+          timestamp: now,
+          activity: current_activity,
+          summary: screen_content_summary
+        };
+        updatePayload.metadata = currentMetadata;
+      } catch (metadataError) {
+        logger.warn(`Failed to read device metadata for sentiment: ${String(metadataError)}`);
+        // Continue without persisting sentiment in this case
+      }
+    }
+
     const { error: updateError } = await supabaseAdmin
       .from('devices_unified')
-      .update({ status: 'online', last_seen: now, updated_at: now })
+      .update(updatePayload)
       .eq('device_id', deviceAuth.device_id);
     if (updateError) {
       logger.error(`Heartbeat: failed to update device=${deviceAuth.device_id}: ${String(updateError)}`);
       return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to process heartbeat' });
     }
 
-    // 2. Buffer telemetry in Redis (TTL 5 min) — non-blocking
+    // 4. Buffer telemetry in Redis (TTL 5 min) — non-blocking
     const telemetry = {
       device_id: deviceAuth.device_id,
       account_id: deviceAuth.account_id,
@@ -155,12 +217,20 @@ router.post('/heartbeat', verifyDeviceJWTMiddleware(), async (req, res) => {
       battery_percent: battery_percent ?? null,
       active_apps: active_apps ?? [],
       activity: activity ?? null,
+      current_activity: current_activity ?? null,
+      screen_content_summary: screen_content_summary ?? null,
+      sentiment: sentiment
     };
     await cacheSet(`byebut:telemetry:${deviceAuth.device_id}`, JSON.stringify(telemetry), 300)
       .catch((e: unknown) => logger.warn(`Redis telemetry write skipped: ${String(e)}`));
 
     logger.debug(`Heartbeat OK for device=${deviceAuth.device_id}`);
-    return res.status(200).json({ next_heartbeat_seconds: 60, commands: [], timestamp: now });
+    return res.status(200).json({ 
+      next_heartbeat_seconds: 60, 
+      commands: [], 
+      timestamp: now,
+      sentiment_acknowledged: sentiment ? true : false
+    });
   } catch (err) {
     logger.error('Device heartbeat exception:', err);
     return res.status(500).json({ error: 'Internal Server Error', message: 'Failed to process device heartbeat' });

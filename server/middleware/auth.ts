@@ -483,7 +483,11 @@ export function requireRole(...roles: string[]) {
       return;
     }
 
-    const role = req.user.app_metadata?.role || req.user.role || req.user.metadata?.role || 'user';
+    const role = [
+      req.user.app_metadata?.role,
+      req.user.role,
+      req.user.metadata?.role,
+    ].find((candidate): candidate is string => typeof candidate === 'string') || 'user';
     if (!roles.includes(role)) {
       res.status(403).json({
         error: 'FORBIDDEN',

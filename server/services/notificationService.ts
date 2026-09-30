@@ -173,7 +173,7 @@ class NotificationService {
     message: string,
     metadata?: Record<string, any>
   ): Promise<{ slack: boolean; email: boolean }> {
-    const results = {
+    const results: { slack: boolean; email: boolean } = {
       slack: false,
       email: false
     };
@@ -218,7 +218,10 @@ class NotificationService {
     slack: { enabled: boolean; configured: boolean; testResult?: boolean };
     email: { enabled: boolean; configured: boolean; testResult?: boolean };
   }> {
-    const results = {
+    const results: {
+      slack: { enabled: boolean; configured: boolean; testResult?: boolean };
+      email: { enabled: boolean; configured: boolean; testResult?: boolean };
+    } = {
       slack: {
         enabled: this.config.slack.enabled,
         configured: !!this.config.slack.webhookUrl

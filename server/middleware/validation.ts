@@ -46,7 +46,7 @@ class RulesBuilder {
     return this;
   }
 
-  enum(fieldName: string, enumValues: string[], isRequired: boolean = true) {
+  enum(fieldName: string, enumValues: ReadonlyArray<string>, isRequired: boolean = true) {
     const base = z.enum(enumValues as [string, ...string[]]);
     this.fields[fieldName] = isRequired ? base : base.optional();
     return this;
@@ -91,7 +91,7 @@ export const rules = {
   string: (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().string(name, req, min, max).build(),
   number: (name: string, req?: boolean, min?: number, max?: number) => new RulesBuilder().number(name, req, min, max).build(),
   positiveNumber: (name: string, req?: boolean) => new RulesBuilder().positiveNumber(name, req).build(),
-  enum: (name: string, values: string[], req?: boolean) => new RulesBuilder().enum(name, values, req).build(),
+  enum: (name: string, values: ReadonlyArray<string>, req?: boolean) => new RulesBuilder().enum(name, values, req).build(),
   uuid: (name: string, req?: boolean) => new RulesBuilder().uuid(name, req).build(),
   boolean: (name: string, req?: boolean) => new RulesBuilder().boolean(name, req).build(),
   object: (name: string, req?: boolean) => new RulesBuilder().object(name, req).build(),

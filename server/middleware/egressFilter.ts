@@ -41,7 +41,7 @@ const ALLOWED_SERVICES = ['payments', 'database', 'storage', 'email'] as const;
 interface EgressAllowlist {
   ports: number[];
   domains: string[];
-  services: string[];
+  services: ReadonlyArray<string>;
 }
 
 const DEFAULT_ALLOWLIST: EgressAllowlist = {

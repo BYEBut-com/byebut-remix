@@ -98,10 +98,20 @@ import layer2WalletRoutes from './layer2Wallet.js';
 import dataConsentRoutes from './dataConsent.js';
 import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
+import esgRoutes from './esg.js';
 import adminRevenueRoutes from './admin/revenue.js';
 import landingRoutes from './landing.js';
 import webauthnRoutes from './webauthn.js';
 import verifiableCredentialsRoutes from './verifiable_credentials.js';
+import predictionRoutes from './predictions.js';
+import auditRoutes from './audit.js';
+import learningRoutes from './learning.js';
+import generatorRoutes from './generator.js';
+import { autonomousRouter } from './autonomous.js';
+import analysisSedRoutes from './analysis_sed.js';
+import { sustainabilityRouter } from './sustainability.js';
+import videoRoutes from './video.js';
+import imageGenerationRoutes from './image-generation.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -163,9 +173,13 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/quality-metrics', qualityMetricsRoutes);
   apiV1Router.use('/ab-testing', abTestingRoutes);
   apiV1Router.use('/admin/ab-testing', adminAbTestingRoutes);
+  apiV1Router.use('/analysis', analysisSedRoutes);
 
   // 6. Environment & ESG
   apiV1Router.use('/co2', co2Routes);
+  apiV1Router.use('/esg', esgRoutes);
+  // Sustainability Excellence Routes (Advanced ESG, Gamification, Marketplace, Tokenization)
+  apiV1Router.use('/sustainability', extractJWT(), authenticateUser(), sustainabilityRouter);
   // carbon-log (new unified dashboard endpoint) must be registered before legacy carbonRoutes
   apiV1Router.use('/carbon', carbonLogRoutes);
   apiV1Router.use('/carbon', carbonRoutes);
@@ -195,6 +209,12 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/leaderboard', leaderboardRoutes);
 
   // 8. Misc / Integrations
+  apiV1Router.use('/generator', extractJWT(), authenticateUser(), generatorRoutes);
+  apiV1Router.use('/autonomous', autonomousRouter);
+  apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass
+  // videoRoutes maneja su propio verifyAuth (con dev-bypass en /generate).
+  // NO montar /video/generate separado — causa doble-prefix /video/generate/generate.
+  apiV1Router.use('/video', videoRoutes);
   apiV1Router.use('/geo-routing', geoRoutingRoutes);
   apiV1Router.use('/ai-ml', aiMLRoutes);
   apiV1Router.use('/screen-time', screenTimeRoutes);
@@ -216,6 +236,16 @@ export function loadRoutes(app: Express) {
   apiV1Router.use('/metaverse', metaverseRoutes);
   apiV1Router.use('/webhooks', webhookRoutes);
   apiV1Router.use('/notifications', notificationRoutes);
+
+  // Energy Discovery System (experimental)
+  import('./energy.js').then(m => {
+    apiV1Router.use('/energy', m.default);
+  });
+
+  // Prediction Markets & Blockchain Audit & Auto-Learning (tasks 7-9)
+  apiV1Router.use('/predictions', predictionRoutes);
+  apiV1Router.use('/audit', auditRoutes);
+  apiV1Router.use('/learning', learningRoutes);
 
   // Monetization routes
   apiV1Router.use('/tokens', tokensRoutes);

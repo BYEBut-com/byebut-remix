@@ -58,6 +58,8 @@ const WEBHOOK_ENDPOINT = '/webhook';
 const CONFIG_ENDPOINT = '/config';
 const NOT_FOUND_STATUS = 404;
 const NOT_FOUND_ERROR = 'NOT_FOUND';
+const FAMILY_PREMIUM_PLAN_ID = FAMILY_PRICING.premium.id;
+const SUPPORTED_BILLING_CYCLES = new Set(['monthly', 'annual']);
 import { webhookRateLimiter } from '../middleware/rateLimiter.js';
 import { validateWebhookSecurity } from '../middleware/webhookSecurity.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
@@ -171,21 +173,37 @@ router.post('/subscription-plan', optionalAuth, async (req: Request, res: Respon
  * POST /api/payments/family-subscription
  * Crea una suscripción recurrente para el plan Premium Familiar.
  * Precio y trial vienen de server/config/pricing.ts (fuente única de verdad).
- * Body: { payerEmail, billingCycle, currency, externalReference? }
+ * Body: { planId, payerEmail, billingCycle, currency, externalReference? }
  */
 router.post('/family-subscription', optionalAuth, async (req: Request, res: Response) => {
   try {
-    const { payerEmail, billingCycle, currency, externalReference } = req.body;
+    const { planId, payerEmail, billingCycle, currency, externalReference } = req.body;
 
-    if (!payerEmail) {
-      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'payerEmail es requerido' });
+    if (planId !== FAMILY_PREMIUM_PLAN_ID) {
+      res.status(400).json({ error: 'CHECKOUT_NOT_AVAILABLE', message: 'Solo el plan Premium Familiar puede iniciar checkout.' });
+      return;
+    }
+
+    if (!payerEmail || !SUPPORTED_BILLING_CYCLES.has(billingCycle)) {
+      res.status(400).json({ error: 'VALIDATION_ERROR', message: 'payerEmail y billingCycle (monthly o annual) son requeridos' });
       return;
     }
 
     const ref = externalReference || `BB-FAM-${Date.now().toString().slice(-10)}`;
-    const plan = await createFamilySubscription({ payerEmail, billingCycle: billingCycle || 'annual', currency: currency || 'USD', externalReference: ref });
+    const plan = await createFamilySubscription({ payerEmail, billingCycle, currency: currency || 'USD', externalReference: ref });
 
-    res.status(201).json({ success: true, plan, pricing: { monthlyUSD: FAMILY_PRICING.premium.monthlyUSD, annualUSD: FAMILY_PRICING.premium.annualUSD, trialDays: FAMILY_PRICING.premium.trialDays } });
+    res.status(201).json({
+      success: true,
+      plan,
+      pricing: {
+        planId: FAMILY_PREMIUM_PLAN_ID,
+        billingCycle,
+        amountUSD: billingCycle === 'annual' ? FAMILY_PRICING.premium.annualUSD : FAMILY_PRICING.premium.monthlyUSD,
+        monthlyUSD: FAMILY_PRICING.premium.monthlyUSD,
+        annualUSD: FAMILY_PRICING.premium.annualUSD,
+        trialDays: FAMILY_PRICING.premium.trialDays,
+      },
+    });
   } catch (error) {
     console.error('[Payments] Error creating family subscription:', error);
     const errorMessage = error instanceof Error ? error.message : 'Failed to create family subscription';

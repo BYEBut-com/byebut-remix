@@ -130,8 +130,12 @@ router.get(
   '/:vcId',
   requireAuth,
   asyncHandler(async (req: AuthenticatedRequest, res: Response) => {
-    const { vcId } = req.params;
+    const vcId = typeof req.params.vcId === 'string' ? req.params.vcId : undefined;
     const user = req.user!;
+
+    if (!vcId) {
+      throw new BadRequestError('vcId is required');
+    }
 
     try {
       // First check if user has access to this VC
