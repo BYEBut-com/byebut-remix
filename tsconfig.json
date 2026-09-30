@@ -21,13 +21,14 @@
     },
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["vite/client", "vitest/globals"]
+    "types": ["vitest/globals"]
   },
   "exclude": [
     "rust-sidecar/INTEGRATION_EXAMPLE.ts",
     "e2e",
     "playwright-report",
     "landing-next",
+    "landing-next_backup_20260925_045923",
     "byebut-pwa",
     "device-agent",
     "docs/archive/**",

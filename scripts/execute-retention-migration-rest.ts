@@ -16,6 +16,9 @@ if (!supabaseUrl || !supabaseServiceRole) {
   process.exit(1);
 }
 
+const validatedSupabaseUrl: string = supabaseUrl;
+const validatedSupabaseServiceRole: string = supabaseServiceRole;
+
 async function executeMigration() {
   try {
     console.log('🚀 Ejecutando migración de retención de datos GDPR/LGPD via API REST...');
@@ -24,12 +27,12 @@ async function executeMigration() {
     const sqlContent = readFileSync('./supabase/migrations/20260921000001_enhanced_data_retention_gdpr.sql', 'utf-8');
     
     // Intentar ejecutar usando el endpoint de SQL de Supabase
-    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/exec_sql`, {
+    const response = await fetch(`${validatedSupabaseUrl}/rest/v1/rpc/exec_sql`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'apikey': supabaseServiceRole,
-        'Authorization': `Bearer ${supabaseServiceRole}`,
+        'apikey': validatedSupabaseServiceRole,
+        'Authorization': `Bearer ${validatedSupabaseServiceRole}`,
         'Prefer': 'return=representation'
       },
       body: JSON.stringify({

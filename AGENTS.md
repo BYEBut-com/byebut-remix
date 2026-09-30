@@ -70,6 +70,38 @@ Tu trabajo:
 3. **Idioma 100% Español**: Cualquier pregunta, opción, confirmación o resumen al usuario debe formularse exclusivamente en español.
 4. **Dashboard IDE Propio**: El Dashboard IDE (`/ide`) es para uso propio y privado de desarrollo, conectado a este flujo con el Autonomous Agent.
 
+## 1.3 AGENTE RUST AUTÓNOMO: CREATOR DE APPS (NEW 2026-09-28)
+
+El Agente Rust debe operar **exactamente como Kiro trabaja contigo**:
+
+**7 Pasos para crear app completa (independiente de ByeBut)**:
+1. **Entender**: Lee generatorEngine.ts, apps existentes, AGENTS.md, contratos
+2. **Planificar**: Define contract (qué archivos, migraciones, endpoints, verificación)
+3. **Ejecutar**: Genera 43-47 archivos, monta rutas, aplica migraciones, actualiza dashboard
+4. **Verificar**: npm run type-check, lint, E2E tests
+5. **Diagnosticar**: Si falla, parse error, clasifica (import missing? endpoint 500? schema mismatch?), auto-fix (max 3 retries)
+6. **Iterar**: Documenta decisiones, corrige raíz (no síntomas)
+7. **Reportar**: JSON con status, diagnostics, download link
+
+**APIs del Agente Rust**:
+- `POST /api/v1/autonomous/create-app` → entrada
+- `GET /api/v1/autonomous/app/{id}/status` → estado
+- `GET /api/v1/autonomous/app/{id}/report` → reporte final
+
+**Respuesta esperada**:
+```json
+{
+  "status": "success",
+  "template": "wellness",
+  "files_created": 45,
+  "verification": {"type_check": "pass", "lint": "pass", "e2e": "pass"},
+  "diagnostics_applied": [...],
+  "download_link": "https://..."
+}
+```
+
+**Ver**: `.kiro/docs/OPERATIONAL_PLAYBOOK_RUST_AGENT.md` para detalles completos.
+
 ---
 
 ## 2. FUENTES DE VERDAD (ordenadas por precedencia)
@@ -111,7 +143,8 @@ scripts/            Hygiene, seed, smoke tests
 
 **Entrypoints reales**:
 - `landing-next/package.json` → `npm run dev` (Next.js)
-- `server/index.ts` → `npm run dev:server` (Express)
+- `server/index.ts` → `npm run dev` (Express)
+- `server/routes/generator.ts` → `POST /api/v1/generator/create-app` (New: App Generator)
 - `device-agent/main.py` → `python main.py` (agent Python)
 - `rust-sidecar/src/main.rs` → `cargo run` (Rust Local-First Engine)
 
@@ -129,6 +162,8 @@ scripts/            Hygiene, seed, smoke tests
 ### 4.1 Base de datos
 
 **Tabla canónica**: `devices_unified` (Supabase Postgres).
+
+**Nuevas tablas (2026-09-28)**: `generated_apps` (app generator storage).
 
 **Columnas key**:
 - `id` (UUID, PK)
@@ -182,11 +217,14 @@ scripts/            Hygiene, seed, smoke tests
 
 **Estado de implementación (2026-09-05)**:
 - **Rust Sidecar Superpowers LIVE**:
-  1. `modules/local_ai.rs`: Clasificador NLP determinístico sub-milisegundo para child safety (>50.000 evals/seg, zero privacy egress, 100% COPPA/GDPR-K).
+  1. `modules/local_ai.rs` (consolidado en `intelligence_engine.rs`): Clasificador NLP determinístico sub-milisegundo para child safety (>50.000 evals/seg, zero privacy egress, 100% COPPA/GDPR-K).
   2. `modules/crypto_envelope.rs`: Envoltorio criptográfico Zero-Knowledge anti-replay con validación SHA-256 de payload.
-  3. `modules/rule_engine.rs`: Motor de reglas AST determinístico con supresión idempotente en microsegundos.
+  3. `modules/rule_engine.rs` (consolidado en `intelligence_engine.rs`): Motor de reglas AST determinístico con supresión idempotente en microsegundos.
   4. `modules/co2_tracker.rs`: Procesamiento batch de reducción de huella de carbono y sellado de certificados Merkle auditables para ESG.
-  5. `server/services/rustBridge.ts`: Bridge Express hardening con circuit breakers, timeouts y fallback seguro.
+  5. `agent_interface/security_sentry.rs`: Sovereign Guardian con AtomicBool lock-free Kill-Switch, blacklist de rutas protegidas y log de auditoría SHA-256.
+  - **Puente y Resiliencia**:
+    - `server/services/rustBridge.ts`: Bridge Express con Circuit Breakers (CLOSED/OPEN/HALF_OPEN), timeouts y fallback seguro sin panic.
+    - `server/routes/analysis_sed.ts`: Endpoint `GET /api/v1/analysis/sed` para evaluación y reporte SED en tiempo real (<40ms en fallback).
 
 ### 4.4 Stack confirmado (NO inventar)
 
@@ -198,7 +236,52 @@ scripts/            Hygiene, seed, smoke tests
 - **Device agent**: Python 3.8+ (`psutil`, `requests`, `APScheduler`)
 - **Logging**: un logger por runtime (Express: winston/pino, Rust: tracing, Python: stdlib)
 
-### 4.5 Env vars críticas
+### 4.5 Optimización de Compilación Rust (2026-09-29)
+
+**Estado**: Optimizaciones aplicadas para reducir tiempos de compilación del Rust Sidecar.
+
+**Dependencias eliminadas** (no usadas en código):
+- `headless_chrome` - Headless browser automation
+- `simple-groq-rs` - Groq API client
+- `llm-kit-togetherai`, `llm-kit-core`, `llm-kit-provider` - Together AI clients
+- `nalgebra` - Linear algebra (no usado actualmente)
+- `ndarray` - N-dimensional arrays (no usado actualmente)
+- `imageproc` - Image processing (solo `image` se usa)
+- `bip39` - BIP39 mnemonic generation (no usado)
+
+**Configuración de compilación** (`.cargo/config.toml`):
+- `[profile.dev]`: `incremental = true`, `codegen-units = 256`, `opt-level = 0`
+- `[profile.release]`: `opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `strip = true`
+- Linker optimizado: `lld` en Windows, `mold` en Linux (opcional), `ld64` en macOS
+
+**Herramientas de aceleración**:
+- `sccache`: Caché distribuida de compilación (instalar: `cargo install sccache`)
+- `lld`: Linker rápido (Linux/Windows) - 3-5x más rápido que linker default
+- `mold`: Linker ultra-rápido (Linux) - 10-20x más rápido que `ld`
+
+**Scripts de instalación**:
+- `rust-sidecar/scripts/setup-build-optimization.ps1` - Windows
+- `rust-sidecar/scripts/setup-build-optimization.sh` - Linux/macOS
+
+**Mejoras esperadas**:
+- Primera compilación: Similar a antes
+- Compilaciones subsiguientes: 2-5x más rápido (cache hits)
+- Linking: 3-5x más rápido (lld vs default linker)
+
+**Comandos de verificación**:
+```bash
+# Ver tiempos de compilación
+cargo build --timings
+
+# Ver dependencias del árbol
+cargo tree
+
+# Limpiar caché si necesario
+cargo clean
+sccache --zero-stats  # Si usando sccache
+```
+
+### 4.6 Env vars críticas
 
 ```bash
 DATABASE_URL             # Supabase Postgres
@@ -605,4 +688,4 @@ Actualizás `AGENTS.md` **solo cuando cambia una invariante técnica**:
 ---
 
 _Manual operativo. No roadmap. Actualizar solo cuando cambia una invariante, no cuando cambia un ticket._  
-_Última actualización: 2026-09-05 (Motor Local-First en Rust consolidado: Local AI sub-milisegundo, Zero-Knowledge Crypto Envelopes, Merkle ESG Certificates, Rule Engine idempotente; Migraciones 2026-09 consolidadas; Supabase project bcnlkieshcjseyyqnrwx)_
+_Última actualización: 2026-09-28 (Generator Apps completo: Templates Wellness/Parental/CO2, Next.js + Express scaffolding, Rust stubs, ZIP export, DB storage en generated_apps. Local-First en Rust: Local AI sub-milisegundo, Zero-Knowledge Crypto Envelopes, Merkle ESG Certificates, Rule Engine idempotente; Migraciones 2026-09 consolidadas; Supabase project bcnlkieshcjseyyqnrwx)_

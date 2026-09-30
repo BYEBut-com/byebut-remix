@@ -24,10 +24,11 @@ const mimeTypes: Record<string, string> = {
 };
 
 const server = http.createServer((req, res) => {
-  console.log(`${req.method} ${req.url}`);
+  const requestUrl = req.url ?? '/';
+  console.log(`${req.method} ${requestUrl}`);
 
   // Servir el reporte client.html por defecto
-  let filePath = path.join(REPORTS_DIR, req.url === '/' ? 'client.html' : req.url);
+  let filePath = path.join(REPORTS_DIR, requestUrl === '/' ? 'client.html' : requestUrl);
 
   // Verificar si el archivo existe
   if (!fs.existsSync(filePath)) {

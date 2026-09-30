@@ -315,3 +315,25 @@ tests/unit/
 # Generated applications - versionable
 !generated_apps/
 generated_apps/*/node_modules/
+
+# Temporary scratch files, backups and ad-hoc scripts
+landing-next_backup_*/
+*.bak
+scratch_*.rs
+test_output.*
+apply_migrations.*
+apply_generated_images_migration.*
+verify_tables.*
+server/apply_generated_images_migration.*
+rust_agent_*.json
+rust_task.json
+rust_direct_task.json
+rust_execution_plan.json
+rust_file_summary.txt
+rust_go_command.json
+rust_start_command.json
+rust_implementation_guide.json
+dashboard-audit-*.json
+dashboard-refactor-plan.json
+supabase/supabase/
+rust-sidecar/generated_code.rs
