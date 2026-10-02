@@ -168,7 +168,7 @@ export const DRPSmokeTestPanel = () => {
       <h3 className="mb-3 text-xs font-semibold text-slate-200">Smoke Test</h3>
 
       {/* ── Controls ── */}
-      <div className="flex items-end gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end gap-3 mb-4">
         <div className="flex-1 min-w-0">
           <label
             htmlFor="drp-duration"
@@ -195,7 +195,7 @@ export const DRPSmokeTestPanel = () => {
           data-testid="run-smoke-test-btn"
           onClick={() => void handleRunTest()}
           disabled={running}
-          className="flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
+          className="flex items-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60 min-h-[44px] sm:min-h-0"
         >
           {running ? (
             <>

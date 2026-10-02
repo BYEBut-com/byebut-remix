@@ -66,6 +66,11 @@ export function useDRPStatus(): UseDRPStatusResult {
       setLastUpdate(new Date());
       setError(null);
       retryCountRef.current = 0;
+      // Dismiss the skeleton on first successful fetch
+      if (isFirstFetch.current) {
+        isFirstFetch.current = false;
+        setLoading(false);
+      }
     } catch (err) {
       const message =
         err instanceof DRPClientError
@@ -74,10 +79,19 @@ export function useDRPStatus(): UseDRPStatusResult {
             ? err.message
             : 'Unknown error';
 
+      // On the very first fetch, dismiss the skeleton immediately so the
+      // component renders the error state (or re-shows the skeleton once we
+      // decide to surface an error) rather than going blank while retries run.
+      if (isFirstFetch.current) {
+        isFirstFetch.current = false;
+        setLoading(false);
+      }
+
       retryCountRef.current += 1;
 
       if (retryCountRef.current <= MAX_RETRIES) {
-        // Schedule a retry; do not surface the error yet
+        // Schedule a retry; do not surface the error yet — the component
+        // renders the error state only after all retries are exhausted.
         const delay = RETRY_DELAYS_MS[retryCountRef.current - 1];
         clearRetryTimerSafe();
         retryTimerRef.current = setTimeout(() => {
@@ -86,11 +100,6 @@ export function useDRPStatus(): UseDRPStatusResult {
       } else {
         // All retries exhausted — surface the error
         setError(message);
-      }
-    } finally {
-      if (isFirstFetch.current) {
-        isFirstFetch.current = false;
-        setLoading(false);
       }
     }
   }, []);

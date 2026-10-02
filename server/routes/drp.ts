@@ -136,6 +136,14 @@ router.post(
     const authUser = (req as Request & { user?: { id?: string } }).user;
     const rateLimitKey = authUser?.id ?? (req.ip ?? 'unknown');
     const now = Date.now();
+
+    // Evict stale entries (older than 2× the rate-limit window) to prevent
+    // the Map from growing unboundedly over long process lifetimes.
+    const staleThreshold = now - SMOKE_RATE_LIMIT_MS * 2;
+    for (const [key, ts] of smokeTestLastCall) {
+      if (ts < staleThreshold) smokeTestLastCall.delete(key);
+    }
+
     const lastCall = smokeTestLastCall.get(rateLimitKey);
 
     if (lastCall !== undefined && now - lastCall < SMOKE_RATE_LIMIT_MS) {
