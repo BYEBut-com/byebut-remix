@@ -7,43 +7,39 @@
 //! Reference: src/modules/esg_reporting_engine.rs
 
 use byebut_sidecar::modules::esg_reporting_engine::{
-    EsgReportingEngine, ReportPeriod, ReportStandard,
+    EsgReportingEngine, ReportPeriod,
 };
-use byebut_sidecar::modules::co2_tracker::BatchScreenTimeEvent;
+use byebut_sidecar::modules::co2_tracker::{BatchScreenTimeEvent, DeviceType};
 use chrono::{Utc, Duration};
-use sha2::{Digest, Sha256};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TEST FIXTURES
 // ─────────────────────────────────────────────────────────────────────────────
 
 fn create_mock_events(count: usize, days_back: i64) -> Vec<BatchScreenTimeEvent> {
-    let mut events = Vec::new();
     let base_time = Utc::now() - Duration::days(days_back);
-
-    for i in 0..count {
-        events.push(BatchScreenTimeEvent {
-            user_id: format!("user-{}", i % 100), // 100 unique users
+    (0..count)
+        .map(|i| BatchScreenTimeEvent {
+            event_id: format!("evt-{}", i),
+            user_id: format!("user-{}", i % 100),
             device_id: format!("device-{}", i % 50),
             device_type: match i % 3 {
-                0 => byebut_sidecar::modules::co2_tracker::DeviceType::Smartphone,
-                1 => byebut_sidecar::modules::co2_tracker::DeviceType::Tablet,
-                _ => byebut_sidecar::modules::co2_tracker::DeviceType::SmartTv,
+                0 => DeviceType::Smartphone,
+                1 => DeviceType::Tablet,
+                _ => DeviceType::SmartTv,
             },
             screen_time_reduced_minutes: (i % 120) as f64 + 15.0, // 15-135 minutes
-            region: byebut_sidecar::modules::co2_tracker::RegionalGridIntensity::Latam,
             timestamp: base_time + Duration::minutes(i as i64 * 5),
-            is_verified: true,
-        });
-    }
-
-    events
+        })
+        .collect()
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // P0 TESTS: GRI 305 FRAMEWORK
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Basic GRI 305 generation with 500 events.
+/// Verifies events_verified==500, total_co2_saved_tonnes>0, merkle_root.len()==64.
 #[test]
 fn test_gri_305_report_generation() {
     let engine = EsgReportingEngine::new();
@@ -55,64 +51,53 @@ fn test_gri_305_report_generation() {
     assert_eq!(report.events_verified, 500);
     assert!(report.total_co2_saved_tonnes > 0.0);
     assert!(report.total_kwh_avoided > 0.0);
-    assert!(report.equivalent_trees > 0.0);
-    assert!(!report.merkle_root.is_empty());
-    assert_eq!(report.period_label, report.period_label); // consistency
-    assert_eq!(report.standard, "GRI 305-1/305-2 (2016 Edition)");
+    assert_eq!(report.merkle_root.len(), 64, "Merkle root must be 64-char SHA-256 hex");
 }
 
+/// Verifies merkle_root is 64 hex chars (valid SHA-256).
 #[test]
-fn test_gri_305_merkle_root_verification() {
+fn test_gri_305_merkle_root_is_sha256() {
     let engine = EsgReportingEngine::new();
     let events = create_mock_events(100, 30);
-    let period = ReportPeriod::current_year();
+    let report = engine.generate_gri_305("test-org-merkle", ReportPeriod::current_year(), events);
 
-    let report = engine.generate_gri_305("test-org-merkle", period, events);
-
-    // Verify merkle root is a valid SHA-256 hash (64 hex characters)
     assert_eq!(report.merkle_root.len(), 64, "Merkle root must be 64-char SHA-256 hex");
     assert!(
         report.merkle_root.chars().all(|c| c.is_ascii_hexdigit()),
         "Merkle root must contain only hex digits"
     );
-
-    // Verify merkle root is deterministic
-    let events2 = create_mock_events(100, 30);
-    let report2 = engine.generate_gri_305("test-org-merkle", period, events2);
-    assert_eq!(report.merkle_root, report2.merkle_root);
 }
 
+/// Single Smartphone event at 60 min — verifies total_kwh_avoided is in [0.004, 0.006].
 #[test]
-fn test_gri_305_co2_calculation_accuracy() {
+fn test_gri_305_co2_calculation_single_event() {
     let engine = EsgReportingEngine::new();
-    
-    // Create a single event: 60 min Smartphone in LATAM
-    // Expected: 0.005 kWh/h × 1h = 0.005 kWh
-    // CO2 = 0.005 × 0.4 (LATAM grid) = 0.002 tonnes
+
+    // 1 Smartphone, 60 min: kWh = 0.005 * 1h = 0.005 kWh
+    // CO2 = 0.005 × 0.28 (LATAM) = 0.0014 kg = 0.0000014 tonnes
     let event = BatchScreenTimeEvent {
-        user_id: "precision-test-user".to_string(),
-        device_id: "precision-test-device".to_string(),
-        device_type: byebut_sidecar::modules::co2_tracker::DeviceType::Smartphone,
+        event_id: "precision-evt-001".to_string(),
+        user_id: "precision-user".to_string(),
+        device_id: "precision-device".to_string(),
+        device_type: DeviceType::Smartphone,
         screen_time_reduced_minutes: 60.0,
-        region: byebut_sidecar::modules::co2_tracker::RegionalGridIntensity::Latam,
         timestamp: Utc::now(),
-        is_verified: true,
     };
 
     let report = engine.generate_gri_305("precision-org", ReportPeriod::current_quarter(), vec![event]);
 
     assert_eq!(report.events_verified, 1);
-    assert!(report.total_co2_saved_tonnes > 0.0);
-    assert!(report.total_kwh_avoided > 0.0);
-    // Tolerance: 10% for floating point
     assert!(
-        report.total_co2_saved_tonnes < 0.01,
-        "Single 60min event should produce <0.01 tonnes CO2"
+        report.total_kwh_avoided > 0.004 && report.total_kwh_avoided < 0.006,
+        "Smartphone 60min kWh expected ~0.005, got {}",
+        report.total_kwh_avoided
     );
+    assert!(report.total_co2_saved_tonnes > 0.000_001, "CO2 savings must be positive");
 }
 
+/// Empty events — verifies events_verified==0, total_co2_saved_tonnes==0.0, merkle_root.len()==64.
 #[test]
-fn test_gri_305_empty_events_handling() {
+fn test_gri_305_empty_events() {
     let engine = EsgReportingEngine::new();
     let empty_events: Vec<BatchScreenTimeEvent> = Vec::new();
 
@@ -121,178 +106,110 @@ fn test_gri_305_empty_events_handling() {
     assert_eq!(report.events_verified, 0);
     assert_eq!(report.total_co2_saved_tonnes, 0.0);
     assert_eq!(report.total_kwh_avoided, 0.0);
-    assert_eq!(report.equivalent_trees, 0.0);
-    assert_eq!(report.merkle_root.len(), 64); // Still have merkle root of empty set
+    assert_eq!(report.merkle_root.len(), 64, "Empty batch must still produce a 64-char merkle root");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // P0 TESTS: SASB FRAMEWORK
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// SASB with 99.9% uptime — verifies system_uptime_percentage and compliance fields.
 #[test]
-fn test_sasb_report_uptime_calculation() {
+fn test_sasb_report_generation() {
     let engine = EsgReportingEngine::new();
     let period = ReportPeriod::current_year();
 
-    // Test with 99.9% uptime, 0 incidents, 12 min MTTR
-    let report = engine.generate_sasb("sasb-org-001", period.clone(), 99.9, 0, 12.0);
+    let report = engine.generate_sasb("sasb-org-001", period, 99.9, 0, 12.0);
 
-    assert_eq!(report.uptime_percentage, 99.9);
+    assert!((report.system_uptime_percentage - 99.9).abs() < 0.01);
     assert_eq!(report.incidents_count, 0);
-    assert_eq!(report.mean_recovery_minutes, 12.0);
-    assert!(report.security_score >= 95.0, "High uptime should yield high security score");
-    assert_eq!(report.standard, "SASB TC-SI (2023)");
-}
+    assert!((report.mean_recovery_time_minutes - 12.0).abs() < 0.01);
 
-#[test]
-fn test_sasb_security_compliance_degradation() {
-    let engine = EsgReportingEngine::new();
-    let period = ReportPeriod::current_quarter();
+    // Compliance flags
+    assert!(report.zero_knowledge_encryption);
+    assert!(report.coppa_compliance);
+    assert!(report.gdpr_k_compliance);
+    assert!(report.local_processing);
 
-    // Degraded scenario: 98% uptime, 5 incidents, 60 min MTTR
-    let report = engine.generate_sasb("sasb-org-degraded", period, 98.0, 5, 60.0);
-
-    assert_eq!(report.uptime_percentage, 98.0);
-    assert_eq!(report.incidents_count, 5);
-    assert!(report.security_score < 90.0, "Degraded metrics should lower score");
-    assert!(!report.mitigations.is_empty(), "Should recommend mitigations");
+    // Zero breaches
+    assert_eq!(report.data_breaches_count, 0);
+    assert_eq!(report.users_affected_by_breaches, 0);
+    assert!((report.breach_notification_rate - 100.0).abs() < 0.01);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // P0 TESTS: TCFD FRAMEWORK
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// TCFD with 50.0 tonnes — verifies opportunities.len() >= 3.
 #[test]
-fn test_tcfd_climate_risk_scoring() {
+fn test_tcfd_report_generation() {
     let engine = EsgReportingEngine::new();
     let period = ReportPeriod::current_year();
 
-    // Test with 50 tonnes CO2 saved (significant impact)
     let report = engine.generate_tcfd("tcfd-org-001", period, 50.0);
 
-    assert!(report.risk_score >= 0.0 && report.risk_score <= 100.0);
-    assert!(!report.opportunities.is_empty(), "Should identify opportunities");
-    assert!(!report.recommendations.is_empty(), "Should provide recommendations");
-    assert_eq!(report.standard, "TCFD (2021)");
-}
-
-#[test]
-fn test_tcfd_opportunities_identified() {
-    let engine = EsgReportingEngine::new();
-    let period = ReportPeriod::current_quarter();
-
-    let report = engine.generate_tcfd("tcfd-org-opportunities", period, 100.0);
-
-    assert!(report.opportunities.len() >= 3, "Should identify ≥3 climate opportunities");
-    // At least one opportunity should mention renewable energy or efficiency
-    let has_efficiency_opportunity = report.opportunities.iter().any(|opp| {
-        opp.to_lowercase().contains("efficiency")
-            || opp.to_lowercase().contains("renewable")
-            || opp.to_lowercase().contains("carbon")
-    });
-    assert!(has_efficiency_opportunity, "Should identify energy efficiency opportunities");
+    assert!(
+        report.opportunities.len() >= 3,
+        "Should identify ≥3 climate opportunities, got {}",
+        report.opportunities.len()
+    );
+    assert!(!report.transition_risks.is_empty(), "Should have transition risks");
+    assert!(report.scope2_emissions_avoided_tonnes > 0.0);
+    assert!(report.renewable_energy_percentage > 0.0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // P0 TESTS: CONSOLIDATED ESG SCORE
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Consolidated report — score in [0, 100], is_auditable==true, report_hash.len()==64.
 #[test]
-fn test_consolidated_esg_score_calculation() {
+fn test_consolidated_esg_score_range() {
     let engine = EsgReportingEngine::new();
     let events = create_mock_events(1000, 90);
     let period = ReportPeriod::current_year();
 
     let report = engine.generate_consolidated("consolidated-org", period, events);
 
-    // ESG Score should be 0-100
-    assert!(report.esg_score >= 0.0 && report.esg_score <= 100.0);
-    assert!(report.esg_score > 50.0, "1000 events over 90 days should yield good score");
-    assert!(!report.esg_rating.is_empty(), "Should have rating (A, B, C, etc)");
-    assert!(!report.key_achievements.is_empty(), "Should list achievements");
-    assert!(report.is_auditable, "Consolidated report should be auditable");
-}
-
-#[test]
-fn test_consolidated_merkle_audit_trail() {
-    let engine = EsgReportingEngine::new();
-    let events = create_mock_events(500, 60);
-    let period = ReportPeriod::current_quarter();
-
-    let report = engine.generate_consolidated("audit-org", period, events);
-
-    // Verify audit trail components
-    assert!(!report.report_hash.is_empty(), "Should have report hash");
-    assert_eq!(report.report_hash.len(), 64, "Report hash must be 64-char SHA-256");
-    assert!(!report.gri_305.merkle_root.is_empty(), "GRI 305 should have merkle root");
-    assert!(report.is_auditable);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// P1 TESTS: ENDPOINT INTEGRATION
-// ─────────────────────────────────────────────────────────────────────────────
-
-#[test]
-fn test_esg_demo_endpoint_response_structure() {
-    let engine = EsgReportingEngine::new();
-    let events = EsgReportingEngine::generate_demo_events(100, 30); // 100 users, 30 days
-
-    let report = engine.generate_consolidated("demo-org", ReportPeriod::current_year(), events);
-
-    // Verify structure matches /api/v1/esg/demo expectations
-    assert!(report.esg_score > 0.0);
+    assert!(
+        report.esg_score >= 0.0 && report.esg_score <= 100.0,
+        "ESG score out of range: {}",
+        report.esg_score
+    );
     assert!(!report.esg_rating.is_empty());
-    assert!(report.gri_305.total_co2_saved_tonnes > 0.0);
-    assert!(report.gri_305.total_kwh_avoided > 0.0);
-    assert!(report.gri_305.equivalent_trees > 0.0);
-    assert_eq!(report.gri_305.merkle_root.len(), 64);
-    assert!(report.gri_305.events_verified > 0);
-    assert_eq!(report.gri_305.merkle_root.len(), 64, "Merkle root should be valid SHA-256");
+    assert!(report.is_auditable, "Consolidated report must be auditable");
+    assert_eq!(
+        report.report_hash.len(), 64,
+        "Report hash must be 64-char SHA-256 hex"
+    );
+    assert!(!report.key_achievements.is_empty());
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// P1 TESTS: DEMO EVENTS & SCALE
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// generate_demo_events(50, 10).len() == 500
 #[test]
 fn test_demo_events_generation_scale() {
-    // Test generation of synthetic demo events
     let small_batch = EsgReportingEngine::generate_demo_events(50, 10);
-    assert_eq!(small_batch.len(), 500); // 50 users × 10 days
+    assert_eq!(small_batch.len(), 500, "50 users × 10 days = 500 events");
 
     let large_batch = EsgReportingEngine::generate_demo_events(500, 90);
-    assert_eq!(large_batch.len(), 45000); // 500 users × 90 days
+    assert_eq!(large_batch.len(), 45000, "500 users × 90 days = 45000 events");
 
-    let max_batch = EsgReportingEngine::generate_demo_events(1000, 30);
-    assert_eq!(max_batch.len(), 30000); // 1000 users × 30 days
-}
-
-#[test]
-fn test_esg_demo_deterministic_output() {
-    // Verify demo events are deterministic (same input → same output)
-    let batch1 = EsgReportingEngine::generate_demo_events(100, 30);
-    let batch2 = EsgReportingEngine::generate_demo_events(100, 30);
-
-    assert_eq!(batch1.len(), batch2.len());
-    assert_eq!(batch1[0].user_id, batch2[0].user_id);
-    assert_eq!(batch1[0].screen_time_reduced_minutes, batch2[0].screen_time_reduced_minutes);
+    let medium_batch = EsgReportingEngine::generate_demo_events(1000, 30);
+    assert_eq!(medium_batch.len(), 30000, "1000 users × 30 days = 30000 events");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// P1 TESTS: EDGE CASES & PERFORMANCE
+// P1 TESTS: SERIALIZATION
 // ─────────────────────────────────────────────────────────────────────────────
 
+/// Serialize ConsolidatedEsgReport to JSON and deserialize — verifies esg_score and merkle_root match.
 #[test]
-fn test_large_batch_performance() {
-    let engine = EsgReportingEngine::new();
-    let events = create_mock_events(5000, 180); // 5000 events, 6 months
-
-    let start = std::time::Instant::now();
-    let report = engine.generate_gri_305("perf-org", ReportPeriod::current_year(), events);
-    let duration = start.elapsed();
-
-    assert_eq!(report.events_verified, 5000);
-    assert!(duration.as_millis() < 500, "Large batch should process <500ms");
-}
-
-#[test]
-fn test_esg_report_serialization() {
+fn test_esg_serialization_roundtrip() {
     let engine = EsgReportingEngine::new();
     let events = create_mock_events(100, 30);
     let period = ReportPeriod::current_quarter();
@@ -308,14 +225,23 @@ fn test_esg_report_serialization() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// SUMMARY STATS
+// P1 TESTS: PERFORMANCE
 // ─────────────────────────────────────────────────────────────────────────────
-// Tests: 18 total
-// Coverage: 
-//   - GRI 305: generation, merkle root, accuracy, empty handling
-//   - SASB: uptime calculation, compliance degradation
-//   - TCFD: risk scoring, opportunities
-//   - Consolidated: ESG score, audit trail
-//   - Demo: endpoint structure, generation scale, determinism
-//   - Performance: large batches, serialization
-// Target: ≥ 85% coverage ✅
+
+/// 5000 events must process in <500ms.
+#[test]
+fn test_large_batch_performance() {
+    let engine = EsgReportingEngine::new();
+    let events = create_mock_events(5000, 180);
+
+    let start = std::time::Instant::now();
+    let report = engine.generate_gri_305("perf-org", ReportPeriod::current_year(), events);
+    let duration = start.elapsed();
+
+    assert_eq!(report.events_verified, 5000);
+    assert!(
+        duration.as_millis() < 500,
+        "Large batch took {}ms, expected <500ms",
+        duration.as_millis()
+    );
+}

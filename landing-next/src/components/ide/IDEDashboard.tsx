@@ -5,6 +5,8 @@ import Editor from '@monaco-editor/react';
 import { ByeButAgentConsole } from '../agent/ByeButAgentConsole';
 // Self-contained SVG Icons to eliminate module factory cache issues
 import PredictionsPanel from './PredictionsPanel';
+import { DRPStatusPanel } from './DRPStatusPanel';
+import { DRPSmokeTestPanel } from './DRPSmokeTestPanel';
 // Self-contained SVG Icons to eliminate module factory cache issues
 interface IconProps extends React.SVGProps<SVGSVGElement> {
   size?: number;
@@ -1466,6 +1468,17 @@ export function IDEDashboard() {
           </aside>
         )}
       </div>
+
+      {/* System Health — DRP Monitor */}
+      <section className="shrink-0 border-t border-slate-800/80 p-4">
+        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          System Health
+        </h2>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <DRPStatusPanel />
+          <DRPSmokeTestPanel />
+        </div>
+      </section>
 
       {/* Save Diff Review Modal */}
       {showSaveReview && selectedFile && (

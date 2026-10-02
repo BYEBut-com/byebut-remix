@@ -99,6 +99,7 @@ import dataConsentRoutes from './dataConsent.js';
 import b2bMarketplaceRoutes from './b2bMarketplace.js';
 import insuranceRoutes from './insurance.js';
 import esgRoutes from './esg.js';
+import drpRoutes from './drp.js';
 import adminRevenueRoutes from './admin/revenue.js';
 import landingRoutes from './landing.js';
 import webauthnRoutes from './webauthn.js';
@@ -153,6 +154,7 @@ export function loadRoutes(app: Express) {
   // 3. Sidecar & Swarm
   apiV1Router.use('/relay', relayRoutes);
   apiV1Router.use('/swarm', swarmRoutes);
+  apiV1Router.use('/drp', drpRoutes);
 
   // 4. Payments & Monetization
   apiV1Router.use('/payments', paymentRoutes);
