@@ -156,6 +156,7 @@ function progressBarColor(percent: number): string {
 function DRPStatusPanelSkeleton() {
   return (
     <div
+      data-testid="drp-status-panel"
       className="rounded-xl border border-slate-700/50 bg-slate-900/50 p-4"
       aria-busy="true"
       aria-label="Cargando estado DRP"

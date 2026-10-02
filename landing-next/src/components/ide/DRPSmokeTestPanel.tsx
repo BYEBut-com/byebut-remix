@@ -12,7 +12,7 @@
 
 import { useState } from 'react';
 import { formatDistanceToNow } from 'date-fns';
-import { DRPClient, DRPClientError } from '@/lib/drp-client';
+import { drpClient, DRPClientError } from '@/lib/drp-client';
 import type { DRPSmokeTestResponse } from '@/types/drp';
 
 // ── Inline SVG icons ──────────────────────────────────────────────────────────
@@ -143,8 +143,7 @@ export const DRPSmokeTestPanel = () => {
     setRunning(true);
     setError(null);
     try {
-      const client = new DRPClient();
-      const data = await client.runSmokeTest(duration);
+      const data = await drpClient.runSmokeTest(duration);
       setResult(data);
       setHistory((prev) => [data, ...prev].slice(0, MAX_HISTORY));
     } catch (err) {
