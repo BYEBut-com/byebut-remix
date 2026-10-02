@@ -25,6 +25,7 @@ export { ScrollReveal } from './ScrollReveal';
 export { ScrollToTop } from './ScrollToTop';
 export { Skeleton, SkeletonText, SkeletonCard, SkeletonAvatar, SkeletonButton, DeviceCardSkeleton, MetricsSkeleton, ActivityLogSkeleton } from './skeleton';
 export { VirtualList, useVirtualItem } from './VirtualList';
+export { TechnicalTermTooltip } from './TechnicalTermTooltip';
 
 // Carbon Hashrate UI Components (shadcn-style)
 // These can be imported directly: import { Button } from '@/components/ui/button'

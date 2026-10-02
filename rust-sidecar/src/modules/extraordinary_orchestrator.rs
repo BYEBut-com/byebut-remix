@@ -358,6 +358,276 @@ impl ExtraordinaryOrchestrator {
             last_upgrade: Utc::now(),
         });
 
+        // 6. Local AI NLP - Clasificador determinístico sub-milisegundo
+        superpowers.insert("local_ai".to_string(), SuperPower {
+            id: "local_ai".to_string(),
+            name: "Local AI NLP Engine".to_string(),
+            current_capabilities: vec![
+                "sub_millisecond_nlp".to_string(),
+                "zero_egress_privacy".to_string(),
+                "coppa_gdpr_k_compliance".to_string(),
+            ],
+            potential_expansions: vec![
+                "dynamic_lexicon_enrichment".to_string(),
+                "edge_model_quantization".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 7. Crypto Envelope - Zero-Knowledge anti-replay
+        superpowers.insert("crypto_envelope".to_string(), SuperPower {
+            id: "crypto_envelope".to_string(),
+            name: "Crypto Envelope".to_string(),
+            current_capabilities: vec![
+                "zero_knowledge_encryption".to_string(),
+                "anti_replay_sha256".to_string(),
+                "secure_blind_relay".to_string(),
+            ],
+            potential_expansions: vec![
+                "post_quantum_lattice_kyber".to_string(),
+                "multi_party_computation".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 8. Rule Engine - AST determinístico ultra-rápido
+        superpowers.insert("rule_engine".to_string(), SuperPower {
+            id: "rule_engine".to_string(),
+            name: "Deterministic Rule Engine".to_string(),
+            current_capabilities: vec![
+                "ast_evaluation".to_string(),
+                "idempotent_suppression".to_string(),
+                "microsecond_execution".to_string(),
+            ],
+            potential_expansions: vec![
+                "wasm_rule_compilation".to_string(),
+                "distributed_rule_mesh".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 9. Security Sentry - Sovereign Guardian & Kill-Switch
+        superpowers.insert("security_sentry".to_string(), SuperPower {
+            id: "security_sentry".to_string(),
+            name: "Security Sentry".to_string(),
+            current_capabilities: vec![
+                "atomic_kill_switch".to_string(),
+                "path_blacklist_enforcement".to_string(),
+                "sha256_audit_logging".to_string(),
+            ],
+            potential_expansions: vec![
+                "runtime_threat_introspection".to_string(),
+                "kernel_ebpf_sandboxing".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 10. Energy Discovery v2 - Simulación molecular y cuántica
+        superpowers.insert("energy_discovery_v2".to_string(), SuperPower {
+            id: "energy_discovery_v2".to_string(),
+            name: "Energy Discovery v2".to_string(),
+            current_capabilities: vec![
+                "molecular_energy_analysis".to_string(),
+                "quantum_efficiency_simulation".to_string(),
+                "code_to_energy_conversion".to_string(),
+            ],
+            potential_expansions: vec![
+                "iaea_cross_validation".to_string(),
+                "materials_lattice_synthesis".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 11. Subagent Orchestrator - 22 subagentes especializados
+        superpowers.insert("subagent_orchestrator".to_string(), SuperPower {
+            id: "subagent_orchestrator".to_string(),
+            name: "Subagent Orchestrator Mesh".to_string(),
+            current_capabilities: vec![
+                "generator_subagents".to_string(),
+                "prediction_subagents".to_string(),
+                "testing_subagents".to_string(),
+                "investigation_subagents".to_string(),
+                "concurrent_task_queue".to_string(),
+            ],
+            potential_expansions: vec![
+                "autonomous_subagent_evolution".to_string(),
+                "distributed_agent_mesh".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 12. Seven-Step Autonomous Executor
+        superpowers.insert("seven_step_executor".to_string(), SuperPower {
+            id: "seven_step_executor".to_string(),
+            name: "Seven-Step Autonomous Executor".to_string(),
+            current_capabilities: vec![
+                "anticipate_risks".to_string(),
+                "plan_architecture".to_string(),
+                "execute_code_mutations".to_string(),
+                "verify_and_diagnose".to_string(),
+                "iterative_refinement".to_string(),
+            ],
+            potential_expansions: vec![
+                "zero_shot_autonomous_shipping".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 13. Predictions Engine (7 Motores de Predicción)
+        superpowers.insert("prediction_engine".to_string(), SuperPower {
+            id: "prediction_engine".to_string(),
+            name: "7-Motor Prediction Engine".to_string(),
+            current_capabilities: vec![
+                "code_analysis_ast".to_string(),
+                "bug_regression_forecast".to_string(),
+                "architecture_insights".to_string(),
+                "workflow_optimization".to_string(),
+                "technology_fusion".to_string(),
+            ],
+            potential_expansions: vec![
+                "deep_probabilistic_modeling".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 14. Data Loss Prevention (DLP)
+        superpowers.insert("data_loss_prevention".to_string(), SuperPower {
+            id: "data_loss_prevention".to_string(),
+            name: "Data Loss Prevention".to_string(),
+            current_capabilities: vec![
+                "pii_regex_sanitization".to_string(),
+                "credential_leak_guard".to_string(),
+                "payload_redaction".to_string(),
+            ],
+            potential_expansions: vec![
+                "semantic_pii_classification".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 15. Legal Compliance Engine
+        superpowers.insert("legal_compliance".to_string(), SuperPower {
+            id: "legal_compliance".to_string(),
+            name: "Legal Compliance Engine".to_string(),
+            current_capabilities: vec![
+                "gdpr_coppa_validation".to_string(),
+                "consent_ledger_verification".to_string(),
+                "terms_enforcement".to_string(),
+            ],
+            potential_expansions: vec![
+                "eu_ai_act_continuous_audit".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 16. Verifiable Credentials Engine
+        superpowers.insert("verifiable_credentials".to_string(), SuperPower {
+            id: "verifiable_credentials".to_string(),
+            name: "Verifiable Credentials Engine".to_string(),
+            current_capabilities: vec![
+                "did_key_issuance".to_string(),
+                "cryptographic_proof_validation".to_string(),
+                "revocation_registry".to_string(),
+            ],
+            potential_expansions: vec![
+                "w3c_anoncreds_zero_knowledge".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 17. Swarm Mesh & Consensus
+        superpowers.insert("swarm_mesh".to_string(), SuperPower {
+            id: "swarm_mesh".to_string(),
+            name: "Swarm Multi-Agent Mesh".to_string(),
+            current_capabilities: vec![
+                "curfew_agent".to_string(),
+                "co2_agent".to_string(),
+                "security_agent".to_string(),
+                "relay_agent".to_string(),
+                "distributed_consensus".to_string(),
+            ],
+            potential_expansions: vec![
+                "autonomous_swarm_negotiation".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 18. Layer 2 Token Engine ($BYE)
+        superpowers.insert("layer2_token".to_string(), SuperPower {
+            id: "layer2_token".to_string(),
+            name: "Layer 2 Token Engine ($BYE)".to_string(),
+            current_capabilities: vec![
+                "merkle_state_tree".to_string(),
+                "atomic_transfer_verification".to_string(),
+                "custom_sub_block_consensus".to_string(),
+            ],
+            potential_expansions: vec![
+                "zk_rollup_settlement".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 19. Biomimesis Simulator
+        superpowers.insert("biomimesis".to_string(), SuperPower {
+            id: "biomimesis".to_string(),
+            name: "Biomimesis Simulator".to_string(),
+            current_capabilities: vec![
+                "cellular_automata_defense".to_string(),
+                "immune_system_auto_heal".to_string(),
+                "mycelial_network_relay".to_string(),
+            ],
+            potential_expansions: vec![
+                "evolutionary_algorithm_synthesis".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 20. Speech-to-Text Engine (Local Whisper)
+        superpowers.insert("speech_to_text".to_string(), SuperPower {
+            id: "speech_to_text".to_string(),
+            name: "Local Whisper STT Engine".to_string(),
+            current_capabilities: vec![
+                "local_whisper_transcription".to_string(),
+                "audio_buffer_streaming".to_string(),
+                "zero_cloud_voice_privacy".to_string(),
+            ],
+            potential_expansions: vec![
+                "real_time_voice_wake_word".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
+        // 21. ByBotBot Autonomous Agent Runtime
+        superpowers.insert("bybotbot_runtime".to_string(), SuperPower {
+            id: "bybotbot_runtime".to_string(),
+            name: "ByBotBot Autonomous Runtime".to_string(),
+            current_capabilities: vec![
+                "sandboxed_execution".to_string(),
+                "intent_resolution".to_string(),
+                "predictive_ui_actions".to_string(),
+            ],
+            potential_expansions: vec![
+                "autonomous_cross_app_interaction".to_string(),
+            ],
+            auto_upgrade_enabled: true,
+            last_upgrade: Utc::now(),
+        });
+
         // Actualizar estado
         let mut state = self.state.write().await;
         state.superpowers = superpowers.clone();

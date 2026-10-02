@@ -29,6 +29,7 @@ pub mod config;
 pub mod nervio_bridge;
 pub mod nervio_conflict_predictor;
 pub mod nervio_swarm_interceptor;
+pub mod speech;
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
@@ -41,6 +42,8 @@ pub use modules::decision_fabric::{DecisionFabric, DecisionFabricAssessment, Dec
 pub use modules::xp_calculator;
 pub use modules::co2_tracker;
 pub use modules::policy_validator;
+pub use modules::drp_orchestrator::{DrpOrchestrator, SystemHealth, RecoveryStatus, DrpTestResult, TestPhase};
+pub use modules::esg_reporting_engine::{EsgReportingEngine, Gri305Report, SasbReport, TcfdReport, ConsolidatedEsgReport, ReportStandard, ReportPeriod};
 
 // Legacy re-exports for backward compatibility (deprecated)
 // Internal callers use #[allow(deprecated)] until migration sprint

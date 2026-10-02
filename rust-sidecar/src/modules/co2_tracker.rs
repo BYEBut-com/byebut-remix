@@ -153,7 +153,8 @@ pub fn compute_merkle_root(hashes: &[String]) -> String {
     }
     let mut current_level = hashes.to_vec();
     while current_level.len() > 1 {
-        let mut next_level = Vec::new();
+        // ✅ OPTIMIZATION: Pre-allocate with capacity (Phase 2)
+        let mut next_level = Vec::with_capacity((current_level.len() + 1) / 2);
         for chunk in current_level.chunks(2) {
             let mut hasher = Sha256::new();
             if chunk.len() == 2 {
@@ -465,7 +466,8 @@ impl Co2Tracker {
         let mut total_kwh_avoided = 0.0;
         let mut total_co2_kg = 0.0;
         let mut event_hashes = Vec::with_capacity(events.len());
-        let mut user_savings_to_record = Vec::new();
+        // ✅ OPTIMIZATION: Pre-allocate for user_savings_to_record (Phase 2)
+        let mut user_savings_to_record = Vec::with_capacity(events.len());
 
         for ev in events {
             let hours = ev.screen_time_reduced_minutes / 60.0;
@@ -1239,7 +1241,8 @@ Valid Credits: {}
         trend: TrendDirection,
         volatility: f64,
     ) -> Vec<String> {
-        let mut recommendations = Vec::new();
+        // ✅ OPTIMIZATION: Pre-allocate recommendations vector (Phase 2)
+        let mut recommendations = Vec::with_capacity(3);
 
         match trend {
             TrendDirection::Increasing => {
@@ -1417,10 +1420,12 @@ Valid Credits: {}
         let cost_savings_usd = avoided_kwh * kwh_price_usd;
 
         // Monthly breakdown
-        let mut monthly_breakdown = Vec::new();
+        // ✅ OPTIMIZATION: Pre-allocate monthly_breakdown with estimated capacity (Phase 2)
         let total_months = ((days as f64) / 30.0).ceil() as u32;
+        let mut monthly_breakdown = Vec::with_capacity(total_months as usize);
         let mut cumulative_co2 = 0.0;
-        let mut hashes = Vec::new();
+        // ✅ OPTIMIZATION: Pre-allocate hashes vector (Phase 2)
+        let mut hashes = Vec::with_capacity(total_months as usize);
 
         for m in 1..=total_months {
             let days_in_month = if m == total_months {
@@ -2046,7 +2051,8 @@ impl Co2Tracker {
     }
     
     fn generate_eco_badges(&self, total_co2_kg: f64, reward_count: usize) -> Vec<EcoBadge> {
-        let mut badges = Vec::new();
+        // ✅ OPTIMIZATION: Pre-allocate badges vector (Phase 2)
+        let mut badges = Vec::with_capacity(5);
         
         if total_co2_kg >= 100.0 {
             badges.push(EcoBadge {
@@ -2088,7 +2094,8 @@ impl Co2Tracker {
     }
     
     fn generate_eco_achievements(&self, total_co2_kg: f64, savings_count: usize) -> Vec<EcoAchievement> {
-        let mut achievements = Vec::new();
+        // ✅ OPTIMIZATION: Pre-allocate achievements vector (Phase 2)
+        let mut achievements = Vec::with_capacity(5);
         
         if total_co2_kg >= 50.0 {
             achievements.push(EcoAchievement {

@@ -25,13 +25,19 @@ pub mod run_orchestrator;
 pub mod staging;
 pub mod capability_runtime;
 pub mod frontend_executor;
+pub mod bybotbot;
+pub mod test_executor;
+pub mod code_mutator;
+pub mod subagents;
 
 pub use self_questioning::SelfQuestioningSystem;
 pub use decision_engine::DecisionEngine;
 pub use neuromarketing::NeuromarketingEngine;
 pub use speed_fusion::SpeedFusionEngine;
 pub use autonomous_executor::AutonomousExecutor;
-pub use agent_runtime::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, ContextDomain, KnowledgeContextSpec, LearningMemory, ActionType, ExecutionOutcome, ExecutionMetrics, ExecutionResult};
+pub use agent_runtime::{AgentInsight, AgentStatus, AgentTool, AutonomousAgent, ContextDomain, KnowledgeContextSpec, LearningMemory, ActionType, ExecutionOutcome, ExecutionMetrics, ExecutionResult, PostExecutionEvaluation, EvaluationCriteria, MutationAttempt, MutationResult};
+pub use test_executor::{TestExecutor, TestFramework, TestExecutionConfig, TestResult, TestStatus, TestExecutionReport};
+pub use code_mutator::{CodeMutator, CodeMutation, ChangeType, CodeValidationResult, MutationStatus as CodeMutationStatus, MutationResult as CodeMutationResult, CodeMutatorConfig};
 pub use file_watcher::{CodebaseWatcher, FileChangeEvent};
 pub use compile_watcher::CompileWatcher;
 pub use long_term_memory::{LongTermMemory, MemoryNode, MemoryRetrievalResult, RetrievalStrategy, MemoryStatistics};
@@ -48,3 +54,25 @@ pub use capability_runtime::{
 	InnovationProposal, PolicyDecision, ResourceBudget, TechnicalDebtItem,
 };
 pub use frontend_executor::{FrontendExecutor, FrontendExecutorConfig, FrontendExecutionResult as UIExecutionResult};
+pub use subagents::{
+	Subagent, SubagentOrchestrator, Task, SubagentResult, TaskPriority, TaskStatus,
+	SubagentExecutionMetrics, OrchestratorMetrics,
+};
+
+// Exportar subagents especializados por fase
+pub use subagents::generator::{
+	FrontendGeneratorAgent, BackendGeneratorAgent, MigrationGeneratorAgent,
+	TestGeneratorAgent, DocGeneratorAgent,
+};
+pub use subagents::predictions::{
+	CodeAnalysisAgent, PredictionsAgent, InsightsAgent, WorkflowAgent,
+	CreativityAgent, TechnologyAgent, MarketAgent,
+};
+pub use subagents::testing::{
+	UnitTestAgent, IntegrationTestAgent, E2ETestAgent,
+	PerformanceTestAgent, SecurityTestAgent, AccessibilityTestAgent,
+};
+pub use subagents::investigation::{
+	CodeSearchAgent, WebSearchAgent, StackOverflowAgent,
+	DocumentationAgent, GitHubAgent, ErrorPatternAgent,
+};

@@ -62,6 +62,7 @@ function Counter({
       className={`group relative flex flex-col items-center transition-all duration-700 ease-out ${visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      style={{ minHeight: '120px' }} // Espacio reservado para evitar CLS
     >
       {/* Glow effect on hover */}
       <div className={`absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 blur-xl ${color.replace('text-', 'bg-').replace('[#', '/').replace(']', '')}/20`} />
@@ -106,7 +107,7 @@ export function ImpactCounter() {
       <div className={`relative max-w-5xl mx-auto px-5 py-16 sm:py-20 transition-all duration-1000 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
 
         {/* Eyebrow con indicador de estado de datos */}
-        <div className="flex flex-col items-center gap-3 mb-12">
+        <div className="flex flex-col items-center gap-3 mb-8">
           <p className="text-xs text-white/30 uppercase tracking-widest font-medium animate-fade-in">
             Impacto en tiempo real
           </p>
@@ -131,6 +132,33 @@ export function ImpactCounter() {
               {connectionError}
             </p>
           )}
+        </div>
+
+        {/* Explicación visual de la métrica CO₂ - Storytelling progresivo */}
+        <div className="mb-12 animate-fade-in" style={{ animationDelay: '0.1s' }}>
+          <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-6 sm:p-8">
+            <div className="flex flex-col md:flex-row items-center gap-6">
+              <div className="flex-shrink-0">
+                <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#10B981]/20 to-[#238636]/20 flex items-center justify-center">
+                  <Leaf className="w-8 h-8 text-[#10B981]" />
+                </div>
+              </div>
+              <div className="flex-1 text-center md:text-left">
+                <h3 className="text-lg font-semibold text-white mb-2">
+                  ¿Cómo calculamos el CO₂ evitado?
+                </h3>
+                <p className="text-white/60 text-sm leading-relaxed">
+                  Cada hora de pantalla apagada ahorra aproximadamente <span className="text-[#10B981] font-semibold">0.05 kg de CO₂</span>. 
+                  Basado en el consumo energético promedio de dispositivos modernos y la huella de carbono de la red eléctrica.
+                </p>
+              </div>
+              <div className="flex-shrink-0 text-center">
+                <div className="text-3xl font-bold text-[#10B981]">1h</div>
+                <div className="text-xs text-white/50">sin pantalla</div>
+                <div className="text-xs text-white/40 mt-1">= 0.05 kg CO₂</div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {hasMetrics ? (

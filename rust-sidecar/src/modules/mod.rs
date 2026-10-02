@@ -66,6 +66,10 @@ pub mod decision_fabric;
 pub mod intelligent_cache;
 pub mod scientific_calculator;
 
+// ========== OPERACIONES Y SOSTENIBILIDAD (2026-10-01) ==========
+pub mod drp_orchestrator;     // Disaster Recovery & Test Recovery Orchestrator
+pub mod esg_reporting_engine; // ESG Reporting: GRI 305, SASB TC-SI, TCFD, ESRS E1
+
 // 5 New Apps (2026-09-26)
 pub mod cache_manager; // Intelligent cache with eviction policies
 pub mod perf_profiler; // Performance profiling and analysis

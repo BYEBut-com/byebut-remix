@@ -31,6 +31,9 @@ from pathlib import Path
 # Storage manager (local/cloud/hybrid modes)
 from storage_manager import StorageManager
 
+# State gap detector (Layer 1 - Brain of 5-layer architecture)
+from state_gap_detector import StateGapDetector, StateSnapshot
+
 # Configure logging first (MUST be before any logger.* calls)
 logging.basicConfig(
     level=logging.INFO,
@@ -255,6 +258,9 @@ class DeviceAgent:
         # Initialize local UI (tray icon and web server)
         self.local_ui = None
         self.enable_tray = True  # Default to enabled
+        
+        # Initialize state gap detector (Layer 1 - Brain of 5-layer architecture)
+        self.state_gap_detector = StateGapDetector()
         
         # Load state from file if exists
         self.load_state()
@@ -1443,33 +1449,168 @@ class DeviceAgent:
         if self.anti_tampering:
             self.anti_tampering.start_watchdog()
         
-        # Main loop
-        logger.info("Starting main loop...")
+        # Main loop - STATE-DRIVEN (Layer 1 - Brain of 5-layer architecture)
+        logger.info("Starting state-driven main loop...")
+        logger.info("Architecture Layer 1: Brain - The loop asks based on state gaps, not time-based polling")
+        
         last_heartbeat = 0
         last_rules_check = 0
         last_update_check = 0
         last_screen_time_report = 0
         screen_time_report_interval = 300  # Report screen time every 5 minutes
+        last_state_snapshot = 0
+        state_snapshot_interval = 10  # Update state snapshot every 10 seconds
         
         while self.should_run:
             current_time = time.time()
             
-            # Send heartbeat
-            if current_time - last_heartbeat >= self.heartbeat_interval:
-                self.send_heartbeat()
-                last_heartbeat = current_time
+            # CAPA 1 - EL CEREBRO: Actualizar snapshot de estado
+            if current_time - last_state_snapshot >= state_snapshot_interval:
+                # Collect system metrics for state snapshot
+                cpu_usage = None
+                memory_usage = None
+                try:
+                    import psutil
+                    cpu_usage = psutil.cpu_percent(interval=0.1)
+                    memory_usage = psutil.virtual_memory().percent
+                except Exception as e:
+                    logger.debug(f"Could not collect system metrics: {e}")
+                
+                # Create state snapshot
+                state_snapshot = StateSnapshot(
+                    timestamp=current_time,
+                    heartbeat_success=(self.failed_heartbeat_count == 0),
+                    heartbeat_failures=self.failed_heartbeat_count,
+                    enforcement_status=self.current_enforcement_status,
+                    network_blocked=self.is_network_blocked,
+                    last_rules_check=last_rules_check,
+                    last_update_check=last_update_check,
+                    screen_time_tracking=(self.screen_time_tracker is not None),
+                    cpu_usage=cpu_usage,
+                    memory_usage=memory_usage,
+                    metadata={
+                        "device_id": self.device_id,
+                        "is_linked": self.is_linked
+                    }
+                )
+                
+                # Update state gap detector
+                self.state_gap_detector.update_state(state_snapshot)
+                last_state_snapshot = current_time
+                
+                # Log detector status occasionally
+                if int(current_time) % 60 == 0:  # Every minute
+                    detector_status = self.state_gap_detector.get_status()
+                    logger.debug(f"[StateGapDetector] Status: {detector_status['pending_gaps']} pending gaps, {detector_status['hypothesis_queue']} hypotheses")
             
-            # Check enforcement rules
-            if current_time - last_rules_check >= self.polling_interval:
-                self.check_and_apply_enforcement()
-                last_rules_check = current_time
+            # CAPA 1 - EL CEREBRO: Obtener siguiente acción basada en estado
+            next_action = self.state_gap_detector.get_next_action()
             
-            # Check for updates
-            if current_time - last_update_check >= self.update_check_interval:
-                self.check_for_updates()
-                last_update_check = current_time
+            if next_action:
+                action_type, action_context = next_action
+                logger.info(f"[StateGapDetector] Executing action: {action_type}")
+                
+                # Ejecutar acción basada en el gap detectado
+                if action_type == "retry_heartbeat":
+                    # Reintentar heartbeat inmediatamente
+                    if self.send_heartbeat():
+                        last_heartbeat = current_time
+                        self.state_gap_detector.mark_gap_resolved(
+                            action_context["gap_id"],
+                            {"resolution": "heartbeat_successful", "timestamp": current_time}
+                        )
+                    else:
+                        # Incrementar retry count
+                        for gap in self.state_gap_detector.pending_gaps:
+                            if gap.gap_id == action_context["gap_id"]:
+                                gap.retry_count += 1
+                                if gap.retry_count >= gap.max_retries:
+                                    # Marcar como resuelto con fallo para no reintentar infinitamente
+                                    self.state_gap_detector.mark_gap_resolved(
+                                        action_context["gap_id"],
+                                        {"resolution": "max_retries_exceeded", "timestamp": current_time}
+                                    )
+                                break
+                
+                elif action_type == "investigate_failure":
+                    # Investigar fallo (logging simple por ahora)
+                    logger.warning(f"[StateGapDetector] Investigating failure: {action_context}")
+                    self.state_gap_detector.mark_gap_resolved(
+                        action_context["gap_id"],
+                        {"resolution": "investigated", "timestamp": current_time}
+                    )
+                
+                elif action_type == "investigate_cpu_anomaly":
+                    logger.warning(f"[StateGapDetector] CPU anomaly detected: {action_context}")
+                    # Podría agregar lógica para identificar proceso que consume CPU
+                    self.state_gap_detector.mark_gap_resolved(
+                        action_context["gap_id"],
+                        {"resolution": "cpu_anomaly_logged", "timestamp": current_time}
+                    )
+                
+                elif action_type == "investigate_memory_anomaly":
+                    logger.warning(f"[StateGapDetector] Memory anomaly detected: {action_context}")
+                    # Podría agregar lógica para identificar proceso que consume memoria
+                    self.state_gap_detector.mark_gap_resolved(
+                        action_context["gap_id"],
+                        {"resolution": "memory_anomaly_logged", "timestamp": current_time}
+                    )
+                
+                elif action_type == "investigate_anomaly":
+                    logger.info(f"[StateGapDetector] Investigating anomaly: {action_context}")
+                    self.state_gap_detector.mark_gap_resolved(
+                        action_context["gap_id"],
+                        {"resolution": "anomaly_investigated", "timestamp": current_time}
+                    )
+                
+                elif action_type == "fetch_missing_info":
+                    # Obtener información faltante (reglas o actualizaciones)
+                    info_type = action_context.get("info_type", "enforcement_rules")
+                    if info_type == "enforcement_rules":
+                        self.check_and_apply_enforcement()
+                        last_rules_check = current_time
+                    elif info_type == "updates":
+                        self.check_for_updates()
+                        last_update_check = current_time
+                    
+                    if action_context.get("gap_id"):
+                        self.state_gap_detector.mark_gap_resolved(
+                            action_context["gap_id"],
+                            {"resolution": "info_fetched", "timestamp": current_time}
+                        )
+                
+                elif action_type == "test_hypothesis":
+                    # Probar hipótesis (placeholder para implementación futura)
+                    logger.info(f"[StateGapDetector] Testing hypothesis: {action_context.get('hypothesis')}")
+                    self.state_gap_detector.mark_gap_resolved(
+                        action_context["gap_id"],
+                        {"resolution": "hypothesis_tested", "timestamp": current_time}
+                    )
+                
+                elif action_type == "resolve_gap":
+                    logger.info(f"[StateGapDetector] Resolving gap: {action_context}")
+                    self.state_gap_detector.mark_gap_resolved(
+                        action_context["gap_id"],
+                        {"resolution": "gap_resolved", "timestamp": current_time}
+                    )
+            else:
+                # No hay acción específica basada en estado - usar comportamientos base
+                # Send heartbeat (base behavior)
+                if current_time - last_heartbeat >= self.heartbeat_interval:
+                    self.send_heartbeat()
+                    last_heartbeat = current_time
+                
+                # Check enforcement rules (base behavior)
+                if current_time - last_rules_check >= self.polling_interval:
+                    self.check_and_apply_enforcement()
+                    last_rules_check = current_time
+                
+                # Check for updates (base behavior)
+                if current_time - last_update_check >= self.update_check_interval:
+                    self.check_for_updates()
+                    last_update_check = current_time
             
-            # Track and report screen time
+            # Track and report screen time (independent of state-driven logic)
             if self.screen_time_tracker:
                 self.track_screen_time()
                 if current_time - last_screen_time_report >= screen_time_report_interval:

@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tracing::{info, error};
 
 use crate::modules::media_generation::{
-    LocalImageGenerator, ProviderAdapter,
+    LocalImageGenerator,
     provider_adapter::{MediaGenerationRequest, MediaType, GenerationMode, OutputFormat, Quality},
     VideoRequest, generate_video,
 };

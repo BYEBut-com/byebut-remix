@@ -35,6 +35,14 @@ use byebut_sidecar::modules::technology_fusion_engine::TechnologyFusionEngine;
 use byebut_sidecar::autonomous::AutonomousAgent;
 use byebut_sidecar::autonomous::FrontendExecutor;
 use byebut_sidecar::extraordinary::IntelligenceCore;
+use byebut_sidecar::autonomous::bybotbot::{ByBotBotRuntime, ByBotBotConfig};
+use byebut_sidecar::autonomous::subagents::{
+    SubagentOrchestrator,
+    FrontendGeneratorAgent, BackendGeneratorAgent, MigrationGeneratorAgent, DocGeneratorAgent,
+    CodeAnalysisAgent, PredictionsAgent, InsightsAgent, WorkflowAgent, CreativityAgent, TechnologyAgent, MarketAgent,
+    UnitTestAgent, IntegrationTestAgent, E2ETestAgent, PerformanceTestAgent, SecurityTestAgent, AccessibilityTestAgent,
+    CodeSearchAgent, WebSearchAgent, StackOverflowAgent, DocumentationAgent, GitHubAgent, ErrorPatternAgent,
+};
 use std::sync::Arc;
 use byebut_sidecar::data_aggregation::LicenseManager;
 
@@ -633,6 +641,15 @@ async fn main() -> std::io::Result<()> {
     let investigation_engine = Arc::new(byebut_sidecar::modules::investigation::InvestigationEngine::new());
     let web_search_bridge = Arc::new(byebut_sidecar::modules::web_search_bridge::WebSearchBridge::new());
 
+    // Initialize ByBotBot Runtime (2026-09-30)
+    let bybotbot_config = ByBotBotConfig::default();
+    let bybotbot_runtime = Arc::new(
+        ByBotBotRuntime::new(bybotbot_config.clone())
+            .await
+            .expect("Failed to initialize ByBotBot runtime")
+    );
+    tracing::info!("ByBotBot Runtime initialized");
+
     // Initialize Learning Engine components for feedback loop
     let timing_predictor = Arc::new(byebut_sidecar::modules::timing_predictor::TimingPredictor::new());
     let anomaly_detector = Arc::new(byebut_sidecar::modules::anomaly_detector::AnomalyDetector::new(100));
@@ -660,6 +677,53 @@ async fn main() -> std::io::Result<()> {
             web_search_bridge.clone(),
         ))
     };
+
+    // Initialize Subagent Orchestrator with 4 concurrent workers (NEW: Unified Superpowers & Subagents)
+    let subagent_orchestrator = Arc::new(SubagentOrchestrator::new(4).await);
+
+    // Register Generator Subagents
+    if let Some(llm) = llm_client.clone() {
+        subagent_orchestrator.register_subagent(Box::new(FrontendGeneratorAgent::new(llm.clone()))).await;
+        subagent_orchestrator.register_subagent(Box::new(BackendGeneratorAgent::new(llm.clone()))).await;
+        subagent_orchestrator.register_subagent(Box::new(MigrationGeneratorAgent::new(llm.clone()))).await;
+        subagent_orchestrator.register_subagent(Box::new(DocGeneratorAgent::new(llm.clone()))).await;
+    }
+
+    // Register Predictions Subagents (7 motores para PredictionsPanel)
+    subagent_orchestrator.register_subagent(Box::new(CodeAnalysisAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(PredictionsAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(InsightsAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(WorkflowAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(CreativityAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(TechnologyAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(MarketAgent)).await;
+
+    // Register Testing Subagents
+    subagent_orchestrator.register_subagent(Box::new(UnitTestAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(IntegrationTestAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(E2ETestAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(PerformanceTestAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(SecurityTestAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(AccessibilityTestAgent)).await;
+
+    // Register Investigation Subagents
+    subagent_orchestrator.register_subagent(Box::new(CodeSearchAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(WebSearchAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(StackOverflowAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(DocumentationAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(GitHubAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(ErrorPatternAgent)).await;
+
+    tracing::info!(
+        "Subagent Orchestrator initialized with {} specialized subagents",
+        subagent_orchestrator.registered_subagents_count().await
+    );
+
+    // Start background processing loop for Subagent Orchestrator
+    let orchestrator_worker = subagent_orchestrator.clone();
+    tokio::spawn(async move {
+        orchestrator_worker.start().await;
+    });
 
     HttpServer::new(move || {
         let cors = Cors::permissive();
@@ -721,6 +785,8 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(batch_persistence.clone()))
             .app_data(web::Data::new(biomimesis_state.clone()))
             .app_data(web::Data::new(image_generator.clone()))
+            .app_data(web::Data::new(bybotbot_runtime.clone()))
+            .app_data(web::Data::new(subagent_orchestrator.clone()))
 
             .route("/health", web::get().to(api::health::health_check))
             .route("/__nervio/handoff", web::get().to(|req: HttpRequest, bridge: web::Data<Arc<NervioBridge>>| async move {
@@ -795,6 +861,33 @@ async fn main() -> std::io::Result<()> {
                         web::scope("/v1/media")
                             .configure(api::media::configure)
                     )
+                    // Speech-to-Text routes - Whisper local (2026-09-30)
+                    .service(
+                        web::scope("/v1/speech")
+                            .configure(api::speech::configure_speech_routes)
+                    )
+                    // File & Image Analysis routes (2026-09-30)
+                    .service(
+                        web::scope("/v1/analyze")
+                            .configure(api::analysis::configure_analysis_routes)
+                    )
+                    // Screen capture streaming routes (2026-09-30)
+                    .service(
+                        web::scope("/v1/screen")
+                            .configure(api::screen::configure_screen_routes)
+                    )
+                    // ByBotBot Autonomous Agent routes (2026-09-30)
+                    .service(
+                        web::scope("/v1/bybotbot")
+                            .app_data(web::Data::new(bybotbot_runtime.clone()))
+                            .configure(api::bybotbot::configure_bybotbot_routes)
+                    )
+                    // Subagent Orchestrator routes (NEW: 2026-09-30)
+                    .service(
+                        web::scope("/v1/subagents")
+                            .app_data(web::Data::new(subagent_orchestrator.clone()))
+                            .configure(api::subagents::configure_subagents_routes)
+                    )
                     // ========== NUCLEAR IAEA INTEGRATION ROUTES (2026-09-28) ==========
                     // Nuclear Base API endpoints
                     .service(
@@ -831,6 +924,11 @@ async fn main() -> std::io::Result<()> {
                     .service(
                         web::scope("/v1/nuclear/orchestration")
                             .configure(api::nuclear_orchestration::configure_nuclear_orchestration_routes)
+                    )
+                    // ESG Reporting & DRP Orchestration (2026-10-01)
+                    .service(
+                        web::scope("/v1")
+                            .configure(api::esg_drp::configure_esg_drp_routes)
                     )
                     // TODO: Configure autonomous development agent modules when they are stable
                     // .configure(byebut_sidecar::modules::web_browser::config)

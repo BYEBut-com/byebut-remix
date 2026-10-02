@@ -10,7 +10,7 @@ use std::time::Instant;
 use image::{ImageBuffer, Rgba, RgbaImage};
 use crate::modules::media_generation::provider_adapter::{
     MediaGenerationRequest, MediaGenerationResult, GenerationError,
-    MediaType, GenerationMode, OutputFormat, Quality,
+    MediaType, OutputFormat,
 };
 
 /// Generador de imágenes local

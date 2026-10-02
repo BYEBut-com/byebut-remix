@@ -7,7 +7,7 @@
 
 ---
 
-## Resumen Ejecutivo
+## Overview
 
 Este diseño especifica una evaluación estratégica de ingeniería (SED) del estado actual del código Rust y sistema ByeBut. La evaluación tiene como objetivo:
 
@@ -16,9 +16,18 @@ Este diseño especifica una evaluación estratégica de ingeniería (SED) del es
 3. **Detectar Deuda**: Identificar código obsoleto y patrones problemáticos
 4. **Documentar Estado**: Crear reporte ejecutivo con hallazgos y recomendaciones
 
+**Key Outcomes**:
+- SedAnalysisReport JSON con status de 5 Superpoderes
+- Endpoint Express `/api/v1/analysis/sed` funcional
+- Módulos consolidados identificados y documentados
+- TODOs priorizados (P0→P2)
+- Reporte ejecutivo con recomendaciones
+
 ---
 
-## 1. Arquitectura de Evaluación
+## Architecture
+
+### 1.1 Tres Capas de Evaluación
 
 ### 1.1 Tres Capas de Evaluación
 
@@ -55,7 +64,211 @@ Este diseño especifica una evaluación estratégica de ingeniería (SED) del es
 
 ---
 
-## 2. Capa 1: Análisis Estático
+## Components and Interfaces
+
+### Analysis Engine Components
+
+```
+SedAnalysisEngine
+├── StaticAnalyzer
+│   ├── ModuleScanner (reads rust-sidecar/src/modules/)
+│   ├── TodoFinder (grep TODO/FIXME)
+│   ├── DeprecationChecker (finds #[deprecated])
+│   └── ConsolidationValidator (checks migrations)
+├── DynamicAnalyzer
+│   ├── EndpointTester (tests /api/v1/analysis/sed)
+│   ├── CircuitBreakerValidator (checks states)
+│   └── RustBridgeVerifier (connection checks)
+└── ReportGenerator
+    ├── StatusAggregator (consolidates results)
+    ├── RecommendationEngine (prioritizes tasks)
+    └── JsonSerializer (SedAnalysisReport)
+```
+
+### Key Interfaces
+
+**Core Interfaces**:
+- `SedAnalysisReport`: Main output structure
+- `SuperpowerStatus`: Status of each superpower
+- `CircuitBreakerState`: CLOSED/OPEN/HALF_OPEN
+- `TODOItem`: Prioritized TODO with context
+- `Recommendation`: Action items from analysis
+
+---
+
+## Data Models
+
+### SedAnalysisReport (Main Output)
+
+```typescript
+interface SedAnalysisReport {
+  timestamp: string;
+  rust_sidecar: RustSidecarAnalysis;
+  express_bridge: ExpressBridgeAnalysis;
+  overall_status: 'healthy' | 'degraded' | 'critical';
+  recommendations: Recommendation[];
+}
+```
+
+### RustSidecarAnalysis (Rust Component Status)
+
+```typescript
+interface RustSidecarAnalysis {
+  five_superpowers: SuperpowerStatus[];      // [Local AI, Crypto, Rules, CO2, Security]
+  modules_consolidation: ModuleConsolidationStatus[];
+  deprecated_modules: DeprecatedModule[];
+  TODO_items: TODOItem[];
+}
+
+interface SuperpowerStatus {
+  name: 'LocalAI' | 'CryptoEnvelope' | 'RuleEngine' | 'CO2Tracker' | 'SecuritySentry';
+  status: 'live' | 'partial' | 'missing';
+  confidence: number;  // 0.0 - 1.0
+  evidence: string[];
+}
+
+interface ModuleConsolidationStatus {
+  consolidated_module: string;  // wellness_engine, intelligence_engine
+  deprecated_modules: string[];
+  migration_status: 'complete' | 'pending' | 'partial';
+  evidence: string[];
+}
+
+interface DeprecatedModule {
+  name: string;
+  deprecation_date?: string;
+  replacement?: string;
+  usage_count: number;
+}
+
+interface TODOItem {
+  file: string;
+  line: number;
+  category: 'autonomous_agent' | 'training_engine' | 'deprecated' | 'other';
+  description: string;
+  priority: 'P0' | 'P1' | 'P2';
+}
+```
+
+### ExpressBridgeAnalysis (Express Side Status)
+
+```typescript
+interface ExpressBridgeAnalysis {
+  rust_bridge_status: 'connected' | 'disconnected' | 'degraded';
+  circuit_breaker_status: 'CLOSED' | 'OPEN' | 'HALF_OPEN';
+  fallback_status: 'active' | 'inactive';
+  timeout_status: 'within_limits' | 'timeout_exceeded';
+}
+```
+
+### Recommendation (Action Item)
+
+```typescript
+interface Recommendation {
+  priority: 'P0' | 'P1' | 'P2';
+  title: string;
+  description: string;
+  effort: 'low' | 'medium' | 'high';
+  impact: 'high' | 'medium' | 'low';
+}
+```
+
+---
+
+## Correctness Properties
+
+### Properties We Must Guarantee
+
+1. **Determinism**: Same input (code state) → Same analysis result
+2. **Completeness**: All 5 Superpoderes checked, all TODOs found
+3. **Accuracy**: No false positives in deprecation detection
+4. **Consistency**: Report structure matches SedAnalysisReport schema
+5. **Idempotence**: Running analysis twice yields identical reports
+6. **Resilience**: Fallback works when Rust Sidecar down
+
+### How We Verify
+
+- **Unit Tests**: Each component tested in isolation
+- **Integration Tests**: Full analysis pipeline tested
+- **Property Tests**: Determinism, completeness verified with property checking
+- **Manual Verification**: Spot checks of analysis results
+
+---
+
+## Error Handling
+
+### Error Scenarios and Recovery
+
+| Scenario | Handling | Result |
+|----------|----------|--------|
+| Rust Sidecar DOWN | Return cached analysis | HTTP 200 with degraded status |
+| File read error | Continue with partial results | Report includes error note |
+| Circuit breaker OPEN | Skip runtime checks | Report based on static analysis only |
+| Timeout | Retry 3x, then fallback | Return timeout_exceeded in report |
+| Invalid TODO format | Skip and log | Continue analysis |
+
+### Error Types
+
+```rust
+pub enum SedAnalysisError {
+    RustSidecarDown(String),
+    CircuitBreakerOpen,
+    TimeoutExceeded,
+    FileReadError(String),
+    JsonSerializationError(String),
+}
+
+impl std::fmt::Display for SedAnalysisError {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            // User-friendly messages only
+        }
+    }
+}
+```
+
+### Fallback Strategy
+
+1. **If Rust Sidecar offline**: Return pre-computed/cached analysis
+2. **If timeout**: Use partial results from static analysis
+3. **If error**: Return HTTP 200 with overall_status="critical"
+
+---
+
+## Testing Strategy
+
+### Unit Tests
+
+- [ ] `test_superpower_status_serialization`: SedAnalysisReport JSON round-trip
+- [ ] `test_priority_ordering`: TODOs sorted P0→P2
+- [ ] `test_overall_status_critical_is_distinct`: Status enum values distinct
+- [ ] `test_circuit_breaker_states`: All states reachable
+- [ ] `test_fallback_when_sidecar_down`: Fallback response correct
+
+### Integration Tests
+
+- [ ] `test_full_analysis_pipeline`: Static + Dynamic analysis complete
+- [ ] `test_endpoint_returns_valid_report`: `/api/v1/analysis/sed` response valid
+- [ ] `test_circuit_breaker_transitions`: CLOSED→OPEN→HALF_OPEN
+- [ ] `test_todo_priority_assignment`: Priority logic correct
+
+### E2E Tests
+
+- [ ] `test_full_evaluation_with_live_rust_sidecar`: Analysis with sidecar running
+- [ ] `test_full_evaluation_with_offline_sidecar`: Analysis with fallback
+- [ ] `test_response_time_under_5_seconds`: Performance SLA
+
+### Test Coverage
+
+**Target**: ≥80% line coverage, ≥75% branch coverage
+
+**Files**:
+- `rust-sidecar/src/analysis/analysis_sed.rs`
+- `rust-sidecar/src/analysis/sed_report.rs`
+- `server/routes/analysis_sed.ts`
+- `server/services/rustBridge.ts`
+
+---
 
 ### 2.1 Módulos a Revisar
 

@@ -1,0 +1,848 @@
+//! Sistema de Subagentes - Foundation para orquestación de agentes especializados
+//!
+//! Este módulo implementa la base del sistema de subagentes:
+//! - Trait `Subagent` para definir agentes especializados
+//! - Task queue para gestión de tareas asíncronas
+//! - Registry de subagents con capacidades dinámicas
+//! - Orquestador con control de concurrencia
+//! - Métricas de ejecución y monitoreo
+//!
+//! # Módulos
+//!
+//! - `mod.rs`: Foundation (Subagent trait, SubagentOrchestrator, Task, SubagentResult)
+//! - `generator.rs`: Fase 2 - Subagents especializados para Generator
+//! - `predictions.rs`: Fase 3 - Subagents de predicción para PredictionsPanel
+//! - `testing.rs`: Fase 4 - Subagents de validación y testing
+//! - `investigation.rs`: Fase 5 - Subagents de investigación y diagnóstico
+//!
+//! # Arquitectura
+//!
+//! El sistema está diseñado para permitir:
+//! - Registro dinámico de subagentes especializados
+//! - Ejecución paralela con control de concurrencia
+//! - Priorización de tareas basada en capacidades
+//! - Monitoreo de métricas en tiempo real
+//!
+//! # Ejemplo de uso
+//!
+//! ```rust
+//! use byebut_sidecar::autonomous::subagents::{SubagentOrchestrator, Task, SubagentResult};
+//!
+//! #[tokio::main]
+//! async fn main() {
+//!     let orchestrator = SubagentOrchestrator::new(4).await;
+//!     orchestrator.register_subagent(Box::new(MySubagent::new())).await;
+//!
+//!     let task = Task::new("Mi tarea", serde_json::json!({}), 1);
+//!     orchestrator.submit_task(task).await;
+//!
+//!     orchestrator.start().await;
+//! }
+//! ```
+
+// Módulos especializados por fase
+pub mod generator;
+pub mod predictions;
+pub mod testing;
+pub mod investigation;
+pub mod example;
+
+use async_trait::async_trait;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, VecDeque};
+use std::sync::Arc;
+use tokio::sync::{mpsc, Mutex, RwLock, Semaphore};
+use tracing::{debug, info, instrument};
+use uuid::Uuid;
+
+/// Prioridad de tarea para el orquestador
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum TaskPriority {
+    Low = 0,
+    Normal = 1,
+    High = 2,
+    Critical = 3,
+}
+
+impl Default for TaskPriority {
+    fn default() -> Self {
+        Self::Normal
+    }
+}
+
+/// Estado de una tarea
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub enum TaskStatus {
+    Pending,
+    Running,
+    Completed,
+    Failed(String),
+    Cancelled,
+}
+
+/// Tarea a ser ejecutada por un subagente
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Task {
+    /// ID único de la tarea
+    pub task_id: String,
+    /// Descripción de la tarea
+    pub description: String,
+    /// Parámetros de la tarea (JSON serializable)
+    pub parameters: serde_json::Value,
+    /// Prioridad de la tarea
+    pub priority: TaskPriority,
+    /// Estado actual de la tarea
+    pub status: TaskStatus,
+    /// Timestamp de creación
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    /// Timestamp de inicio (opcional)
+    pub started_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Timestamp de finalización (opcional)
+    pub completed_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Capacidad requerida para ejecutar esta tarea
+    pub required_capability: Option<String>,
+}
+
+impl Task {
+    /// Crea una nueva tarea
+    pub fn new(description: impl Into<String>, parameters: serde_json::Value, priority: i32) -> Self {
+        let priority = match priority {
+            0 => TaskPriority::Low,
+            1 => TaskPriority::Normal,
+            2 => TaskPriority::High,
+            3 => TaskPriority::Critical,
+            _ => TaskPriority::Normal,
+        };
+
+        Self {
+            task_id: Uuid::new_v4().to_string(),
+            description: description.into(),
+            parameters,
+            priority,
+            status: TaskStatus::Pending,
+            created_at: chrono::Utc::now(),
+            started_at: None,
+            completed_at: None,
+            required_capability: None,
+        }
+    }
+
+    /// Marca la tarea como iniciada
+    pub fn mark_started(&mut self) {
+        self.status = TaskStatus::Running;
+        self.started_at = Some(chrono::Utc::now());
+    }
+
+    /// Marca la tarea como completada
+    pub fn mark_completed(&mut self) {
+        self.status = TaskStatus::Completed;
+        self.completed_at = Some(chrono::Utc::now());
+    }
+
+    /// Marca la tarea como fallida
+    pub fn mark_failed(&mut self, error: impl Into<String>) {
+        self.status = TaskStatus::Failed(error.into());
+        self.completed_at = Some(chrono::Utc::now());
+    }
+
+    /// Marca la tarea como cancelada
+    pub fn mark_cancelled(&mut self) {
+        self.status = TaskStatus::Cancelled;
+        self.completed_at = Some(chrono::Utc::now());
+    }
+
+    /// Retorna la duración de la tarea si está completada
+    pub fn duration(&self) -> Option<chrono::Duration> {
+        match (self.started_at, self.completed_at) {
+            (Some(start), Some(end)) => Some(end.signed_duration_since(start)),
+            _ => None,
+        }
+    }
+}
+
+/// Resultado de ejecución de un subagente
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubagentResult {
+    /// ID de la tarea ejecutada
+    pub task_id: String,
+    /// Nombre del subagente que ejecutó la tarea
+    pub subagent_name: String,
+    /// Indica si la ejecución fue exitosa
+    pub success: bool,
+    /// Resultado de la ejecución (JSON serializable)
+    pub result: serde_json::Value,
+    /// Error si la ejecución falló
+    pub error: Option<String>,
+    /// Tiempo de ejecución en milisegundos
+    pub execution_time_ms: u64,
+    /// Timestamp de finalización
+    pub completed_at: chrono::DateTime<chrono::Utc>,
+    /// Métricas adicionales
+    pub metrics: SubagentExecutionMetrics,
+}
+
+/// Métricas de ejecución de subagente
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SubagentExecutionMetrics {
+    /// Memoria utilizada en MB (estimada)
+    pub memory_used_mb: usize,
+    /// CPU time en milisegundos
+    pub cpu_time_ms: u64,
+    /// Número de operaciones realizadas
+    pub operations_count: usize,
+}
+
+impl Default for SubagentExecutionMetrics {
+    fn default() -> Self {
+        Self {
+            memory_used_mb: 0,
+            cpu_time_ms: 0,
+            operations_count: 0,
+        }
+    }
+}
+
+impl SubagentResult {
+    /// Crea un resultado exitoso
+    pub fn success(
+        task_id: String,
+        subagent_name: String,
+        result: serde_json::Value,
+        execution_time_ms: u64,
+    ) -> Self {
+        Self {
+            task_id,
+            subagent_name,
+            success: true,
+            result,
+            error: None,
+            execution_time_ms,
+            completed_at: chrono::Utc::now(),
+            metrics: SubagentExecutionMetrics::default(),
+        }
+    }
+
+    /// Crea un resultado fallido
+    pub fn failure(
+        task_id: String,
+        subagent_name: String,
+        error: impl Into<String>,
+        execution_time_ms: u64,
+    ) -> Self {
+        Self {
+            task_id,
+            subagent_name,
+            success: false,
+            result: serde_json::Value::Null,
+            error: Some(error.into()),
+            execution_time_ms,
+            completed_at: chrono::Utc::now(),
+            metrics: SubagentExecutionMetrics::default(),
+        }
+    }
+}
+
+/// Trait que define un subagente
+///
+/// Los subagentes son agentes especializados que pueden ejecutar tareas específicas.
+/// Cada subagente debe implementar este trait para ser registrado en el orquestador.
+#[async_trait]
+pub trait Subagent: Send + Sync {
+    /// Ejecuta una tarea y retorna el resultado
+    async fn execute(&self, task: &Task) -> SubagentResult;
+
+    /// Retorna el nombre del subagente
+    fn name(&self) -> String;
+
+    /// Retorna las capacidades del subagente
+    fn capabilities(&self) -> Vec<String>;
+
+    /// Retorna la prioridad del subagente (mayor = más prioritario)
+    fn priority(&self) -> u32 {
+        1
+    }
+
+    /// Indica si el subagente puede ejecutar una tarea específica
+    fn can_execute(&self, task: &Task) -> bool {
+        if let Some(required) = &task.required_capability {
+            self.capabilities().contains(required)
+        } else {
+            true
+        }
+    }
+
+    /// Retorna una copia del subagente como Box<dyn Subagent>
+    fn clone_box(&self) -> Box<dyn Subagent>;
+}
+
+/// Métricas del orquestador
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OrchestratorMetrics {
+    /// Número de subagentes registrados
+    pub registered_subagents: usize,
+    /// Profundidad actual de la cola de tareas
+    pub queue_depth: usize,
+    /// Total de tareas procesadas
+    pub total_tasks_processed: usize,
+    /// Total de tareas exitosas
+    pub successful_tasks: usize,
+    /// Total de tareas fallidas
+    pub failed_tasks: usize,
+    /// Tasa de éxito (0.0 - 1.0)
+    pub success_rate: f64,
+    /// Latencia promedio de ejecución en milisegundos
+    pub average_latency_ms: f64,
+    /// Latencia por subagente
+    pub latency_by_subagent: HashMap<String, f64>,
+}
+
+impl Default for OrchestratorMetrics {
+    fn default() -> Self {
+        Self {
+            registered_subagents: 0,
+            queue_depth: 0,
+            total_tasks_processed: 0,
+            successful_tasks: 0,
+            failed_tasks: 0,
+            success_rate: 0.0,
+            average_latency_ms: 0.0,
+            latency_by_subagent: HashMap::new(),
+        }
+    }
+}
+
+/// Orquestador de subagentes
+///
+/// El orquestador gestiona la ejecución de tareas a través de subagentes especializados.
+/// Controla la concurrencia, prioriza tareas y recolecta métricas.
+pub struct SubagentOrchestrator {
+    /// Cola de tareas pendientes
+    task_queue: Arc<Mutex<VecDeque<Task>>>,
+    /// Registro de subagentes por nombre
+    subagent_registry: Arc<RwLock<HashMap<String, Box<dyn Subagent>>>>,
+    /// Sender para resultados de ejecución
+    result_sender: mpsc::UnboundedSender<SubagentResult>,
+    /// Semaphore para control de concurrencia
+    concurrency_semaphore: Arc<Semaphore>,
+    /// Número máximo de tareas concurrentes
+    max_concurrent_tasks: usize,
+    /// Métricas internas
+    metrics: Arc<RwLock<OrchestratorMetrics>>,
+    /// Flag para indicar si el orquestador está corriendo
+    is_running: Arc<Mutex<bool>>,
+}
+
+impl SubagentOrchestrator {
+    /// Crea un nuevo orquestador de subagentes
+    ///
+    /// # Parámetros
+    /// - `max_concurrent_tasks`: Número máximo de tareas a ejecutar en paralelo
+    ///
+    /// # Ejemplo
+    ///
+    /// ```rust
+    /// let orchestrator = SubagentOrchestrator::new(4).await;
+    /// ```
+    pub async fn new(max_concurrent_tasks: usize) -> Self {
+        let (result_sender, _) = mpsc::unbounded_channel();
+
+        Self {
+            task_queue: Arc::new(Mutex::new(VecDeque::new())),
+            subagent_registry: Arc::new(RwLock::new(HashMap::new())),
+            result_sender,
+            concurrency_semaphore: Arc::new(Semaphore::new(max_concurrent_tasks)),
+            max_concurrent_tasks,
+            metrics: Arc::new(RwLock::new(OrchestratorMetrics::default())),
+            is_running: Arc::new(Mutex::new(false)),
+        }
+    }
+
+    /// Registra un subagente en el orquestador
+    ///
+    /// # Parámetros
+    /// - `subagent`: El subagente a registrar (Box<dyn Subagent>)
+    ///
+    /// # Ejemplo
+    ///
+    /// ```rust
+    /// orchestrator.register_subagent(Box::new(MySubagent::new())).await;
+    /// ```
+    #[instrument(skip(self, subagent))]
+    pub async fn register_subagent(&self, subagent: Box<dyn Subagent>) {
+        let name = subagent.name();
+        let capabilities = subagent.capabilities();
+        
+        let mut registry = self.subagent_registry.write().await;
+        registry.insert(name.clone(), subagent);
+        
+        // Actualizar métricas
+        let mut metrics = self.metrics.write().await;
+        metrics.registered_subagents = registry.len();
+        
+        info!(
+            subagent_name = %name,
+            capabilities = ?capabilities,
+            "Subagente registrado exitosamente"
+        );
+    }
+
+    /// Envía una tarea a la cola de ejecución
+    ///
+    /// # Parámetros
+    /// - `task`: La tarea a ejecutar
+    ///
+    /// # Ejemplo
+    ///
+    /// ```rust
+    /// let task = Task::new("Mi tarea", serde_json::json!({}), 1);
+    /// orchestrator.submit_task(task).await;
+    /// ```
+    #[instrument(skip(self, task))]
+    pub async fn submit_task(&self, task: Task) {
+        let mut queue = self.task_queue.lock().await;
+        queue.push_back(task);
+        
+        // Actualizar métricas
+        let mut metrics = self.metrics.write().await;
+        metrics.queue_depth = queue.len();
+        
+        debug!(
+            task_id = %queue.back().as_ref().unwrap().task_id,
+            description = %queue.back().as_ref().unwrap().description,
+            queue_depth = metrics.queue_depth,
+            "Tarea enviada a la cola"
+        );
+    }
+
+    /// Inicia el orquestador para procesar tareas
+    ///
+    /// Este método inicia un loop que procesa tareas de la cola
+    /// hasta que se detenga explícitamente.
+    ///
+    /// # Ejemplo
+    ///
+    /// ```rust
+    /// orchestrator.start().await;
+    /// ```
+    #[instrument(skip(self))]
+    pub async fn start(&self) {
+        // Marcar como corriendo
+        {
+            let mut running = self.is_running.lock().await;
+            *running = true;
+        }
+
+        info!(
+            max_concurrent_tasks = self.max_concurrent_tasks,
+            "Orquestador de subagentes iniciado"
+        );
+
+        // Loop principal de procesamiento
+        loop {
+            // Verificar si debe seguir corriendo
+            {
+                let running = self.is_running.lock().await;
+                if !*running {
+                    info!("Orquestador detenido");
+                    break;
+                }
+            }
+
+            // Obtener la siguiente tarea
+            let task = {
+                let mut queue = self.task_queue.lock().await;
+                queue.pop_front()
+            };
+
+            if let Some(mut task) = task {
+                // Actualizar métricas de cola
+                {
+                    let mut metrics = self.metrics.write().await;
+                    let queue_len = self.task_queue.lock().await.len();
+                    metrics.queue_depth = queue_len;
+                }
+
+                // Marcar tarea como iniciada
+                task.mark_started();
+
+                // Adquirir permiso del semáforo (control de concurrencia)
+                let permit = self.concurrency_semaphore.clone().acquire_owned().await.unwrap();
+
+                // Clonar referencias necesarias para la tarea async
+                let registry = self.subagent_registry.clone();
+                let result_sender = self.result_sender.clone();
+                let metrics = self.metrics.clone();
+                let task_clone = task.clone();
+
+                // Ejecutar tarea en un task separado
+                let task_id = task.task_id.clone();
+                tokio::spawn(async move {
+                    let result = match Self::execute_task(&registry, task_clone).await {
+                        Some(r) => r,
+                        None => {
+                            let error = format!(
+                                "No se encontró subagente para la tarea"
+                            );
+                            SubagentResult::failure(
+                                task_id.clone(),
+                                "none".to_string(),
+                                error,
+                                0,
+                            )
+                        }
+                    };
+                    
+                    // Actualizar métricas
+                    {
+                        let mut metrics_guard = metrics.write().await;
+                        metrics_guard.total_tasks_processed += 1;
+                        
+                        if result.success {
+                            metrics_guard.successful_tasks += 1;
+                        } else {
+                            metrics_guard.failed_tasks += 1;
+                        }
+                        
+                        // Calcular tasa de éxito
+                        metrics_guard.success_rate = metrics_guard.successful_tasks as f64 
+                            / metrics_guard.total_tasks_processed as f64;
+                        
+                        // Calcular latencia promedio
+                        let total_latency = metrics_guard.average_latency_ms * (metrics_guard.total_tasks_processed - 1) as f64;
+                        metrics_guard.average_latency_ms = (total_latency + result.execution_time_ms as f64) 
+                            / metrics_guard.total_tasks_processed as f64;
+                        
+                        // Latencia por subagente
+                        let subagent_latency = metrics_guard.latency_by_subagent
+                            .entry(result.subagent_name.clone())
+                            .or_insert(0.0);
+                        *subagent_latency = (*subagent_latency * 0.9) + (result.execution_time_ms as f64 * 0.1);
+                    }
+
+                    // Enviar resultado
+                    let _ = result_sender.send(result);
+                    
+                    // Liberar permiso del semáforo
+                    drop(permit);
+                });
+            } else {
+                // No hay tareas, esperar un poco
+                tokio::time::sleep(tokio::time::Duration::from_millis(100)).await;
+            }
+        }
+    }
+
+    /// Detiene el orquestador
+    pub async fn stop(&self) {
+        let mut running = self.is_running.lock().await;
+        *running = false;
+        info!("Solicitud de detención del orquestador enviada");
+    }
+
+    /// Ejecuta una tarea específica
+    #[instrument(skip(registry, task))]
+    async fn execute_task(
+        registry: &Arc<RwLock<HashMap<String, Box<dyn Subagent>>>>,
+        task: Task,
+    ) -> Option<SubagentResult> {
+        let start = std::time::Instant::now();
+        let task_id = task.task_id.clone();
+
+        debug!(
+            task_id = %task_id,
+            description = %task.description,
+            required_capability = ?task.required_capability,
+            "Buscando subagente para ejecutar tarea"
+        );
+
+        // Buscar subagente adecuado
+        let (name, subagent) = {
+            let registry_guard = registry.read().await;
+            Self::find_suitable_subagent(&registry_guard, &task)?
+        };
+
+        debug!(
+            task_id = %task_id,
+            subagent_name = %name,
+            "Subagente encontrado, ejecutando tarea"
+        );
+
+        let result = subagent.execute(&task).await;
+        let execution_time = start.elapsed().as_millis() as u64;
+
+        info!(
+            task_id = %task_id,
+            subagent_name = %name,
+            success = result.success,
+            execution_time_ms = execution_time,
+            "Tarea ejecutada"
+        );
+
+        Some(result)
+    }
+
+    /// Busca un subagente adecuado para una tarea
+    fn find_suitable_subagent(
+        registry: &HashMap<String, Box<dyn Subagent>>,
+        task: &Task,
+    ) -> Option<(String, Box<dyn Subagent>)> {
+        let mut candidates: Vec<_> = registry
+            .iter()
+            .filter(|(_, subagent)| subagent.can_execute(task))
+            .collect();
+
+        if candidates.is_empty() {
+            return None;
+        }
+
+        // Ordenar por prioridad (mayor primero)
+        candidates.sort_by(|a, b| {
+            let priority_a = a.1.priority();
+            let priority_b = b.1.priority();
+            priority_b.cmp(&priority_a)
+        });
+
+        // Tomar el de mayor prioridad y clonar
+        let (name, subagent) = candidates.into_iter().next()?;
+        Some((name.clone(), subagent.clone_box()))
+    }
+
+    /// Retorna las métricas actuales del orquestador
+    pub async fn get_metrics(&self) -> OrchestratorMetrics {
+        let metrics = self.metrics.read().await;
+        metrics.clone()
+    }
+
+    /// Retorna el número de tareas en cola
+    pub async fn queue_depth(&self) -> usize {
+        let queue = self.task_queue.lock().await;
+        queue.len()
+    }
+
+    /// Retorna el número de subagentes registrados
+    pub async fn registered_subagents_count(&self) -> usize {
+        let registry = self.subagent_registry.read().await;
+        registry.len()
+    }
+
+    /// Limpia la cola de tareas
+    pub async fn clear_queue(&self) {
+        let mut queue = self.task_queue.lock().await;
+        queue.clear();
+        
+        let mut metrics = self.metrics.write().await;
+        metrics.queue_depth = 0;
+        
+        info!("Cola de tareas limpiada");
+    }
+
+    /// Retorna la información de los subagentes registrados
+    pub async fn get_registered_subagents_info(&self) -> Vec<serde_json::Value> {
+        let registry = self.subagent_registry.read().await;
+        registry.iter().map(|(name, agent)| {
+            serde_json::json!({
+                "name": name,
+                "capabilities": agent.capabilities(),
+                "priority": agent.priority()
+            })
+        }).collect()
+    }
+
+    /// Ejecuta una tarea directamente de forma síncrona/inmediata
+    pub async fn execute_direct(&self, task: Task) -> SubagentResult {
+        let registry = self.subagent_registry.clone();
+        let task_id = task.task_id.clone();
+        match Self::execute_task(&registry, task).await {
+            Some(r) => r,
+            None => SubagentResult::failure(
+                task_id,
+                "none".to_string(),
+                "No se encontró subagente con la capacidad requerida".to_string(),
+                0,
+            ),
+        }
+    }
+}
+
+// Re-exports de subagents especializados
+pub use generator::{
+	FrontendGeneratorAgent, BackendGeneratorAgent, MigrationGeneratorAgent,
+	TestGeneratorAgent, DocGeneratorAgent,
+};
+pub use predictions::{
+	CodeAnalysisAgent, PredictionsAgent, InsightsAgent, WorkflowAgent,
+	CreativityAgent, TechnologyAgent, MarketAgent,
+};
+pub use testing::{
+	UnitTestAgent, IntegrationTestAgent, E2ETestAgent,
+	PerformanceTestAgent, SecurityTestAgent, AccessibilityTestAgent,
+};
+pub use investigation::{
+	CodeSearchAgent, WebSearchAgent, StackOverflowAgent,
+	DocumentationAgent, GitHubAgent, ErrorPatternAgent,
+};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Subagente de prueba para testing
+    #[derive(Clone)]
+    struct TestSubagent {
+        name: String,
+        capabilities: Vec<String>,
+        priority: u32,
+    }
+
+    #[async_trait]
+    impl Subagent for TestSubagent {
+        async fn execute(&self, task: &Task) -> SubagentResult {
+            // Simular ejecución exitosa
+            tokio::time::sleep(tokio::time::Duration::from_millis(10)).await;
+            
+            SubagentResult::success(
+                task.task_id.clone(),
+                self.name.clone(),
+                serde_json::json!({"status": "completed"}),
+                10,
+            )
+        }
+
+        fn name(&self) -> String {
+            self.name.clone()
+        }
+
+        fn capabilities(&self) -> Vec<String> {
+            self.capabilities.clone()
+        }
+
+        fn priority(&self) -> u32 {
+            self.priority
+        }
+
+        fn clone_box(&self) -> Box<dyn Subagent> {
+            Box::new(self.clone())
+        }
+    }
+
+    impl TestSubagent {
+        fn new(name: impl Into<String>, capabilities: Vec<String>, priority: u32) -> Self {
+            Self {
+                name: name.into(),
+                capabilities,
+                priority,
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn test_task_creation() {
+        let task = Task::new("Test task", serde_json::json!({"key": "value"}), 1);
+        
+        assert_eq!(task.status, TaskStatus::Pending);
+        assert_eq!(task.priority, TaskPriority::Normal);
+        assert!(task.started_at.is_none());
+        assert!(task.completed_at.is_none());
+    }
+
+    #[tokio::test]
+    async fn test_task_status_transitions() {
+        let mut task = Task::new("Test task", serde_json::json!({}), 1);
+        
+        task.mark_started();
+        assert_eq!(task.status, TaskStatus::Running);
+        assert!(task.started_at.is_some());
+        
+        task.mark_completed();
+        assert_eq!(task.status, TaskStatus::Completed);
+        assert!(task.completed_at.is_some());
+        
+        assert!(task.duration().is_some());
+    }
+
+    #[tokio::test]
+    async fn test_orchestrator_creation() {
+        let orchestrator = SubagentOrchestrator::new(4).await;
+        
+        assert_eq!(orchestrator.queue_depth().await, 0);
+        assert_eq!(orchestrator.registered_subagents_count().await, 0);
+    }
+
+    #[tokio::test]
+    async fn test_subagent_registration() {
+        let orchestrator = SubagentOrchestrator::new(4).await;
+        
+        let subagent = TestSubagent::new("test_agent", vec!["test_capability".to_string()], 1);
+        orchestrator.register_subagent(Box::new(subagent)).await;
+        
+        assert_eq!(orchestrator.registered_subagents_count().await, 1);
+    }
+
+    #[tokio::test]
+    async fn test_task_submission() {
+        let orchestrator = SubagentOrchestrator::new(4).await;
+        
+        let task = Task::new("Test task", serde_json::json!({}), 1);
+        orchestrator.submit_task(task).await;
+        
+        assert_eq!(orchestrator.queue_depth().await, 1);
+    }
+
+    #[tokio::test]
+    async fn test_queue_clear() {
+        let orchestrator = SubagentOrchestrator::new(4).await;
+        
+        for i in 0..5 {
+            let task = Task::new(format!("Task {}", i), serde_json::json!({}), 1);
+            orchestrator.submit_task(task).await;
+        }
+        
+        assert_eq!(orchestrator.queue_depth().await, 5);
+        
+        orchestrator.clear_queue().await;
+        assert_eq!(orchestrator.queue_depth().await, 0);
+    }
+
+    #[tokio::test]
+    async fn test_metrics_initialization() {
+        let orchestrator = SubagentOrchestrator::new(4).await;
+        let metrics = orchestrator.get_metrics().await;
+        
+        assert_eq!(metrics.registered_subagents, 0);
+        assert_eq!(metrics.queue_depth, 0);
+        assert_eq!(metrics.total_tasks_processed, 0);
+        assert_eq!(metrics.success_rate, 0.0);
+    }
+
+    #[test]
+    fn test_task_priority_ordering() {
+        assert!(TaskPriority::Critical > TaskPriority::High);
+        assert!(TaskPriority::High > TaskPriority::Normal);
+        assert!(TaskPriority::Normal > TaskPriority::Low);
+    }
+
+    #[test]
+    fn test_subagent_result_creation() {
+        let success_result = SubagentResult::success(
+            "task_1".to_string(),
+            "agent_1".to_string(),
+            serde_json::json!({"result": "ok"}),
+            100,
+        );
+        
+        assert!(success_result.success);
+        assert!(success_result.error.is_none());
+        assert_eq!(success_result.execution_time_ms, 100);
+        
+        let failure_result = SubagentResult::failure(
+            "task_2".to_string(),
+            "agent_2".to_string(),
+            "Test error",
+            50,
+        );
+        
+        assert!(!failure_result.success);
+        assert!(failure_result.error.is_some());
+        assert_eq!(failure_result.execution_time_ms, 50);
+    }
+}

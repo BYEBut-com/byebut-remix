@@ -113,13 +113,17 @@ impl PredictionEngine {
         &self,
         opportunities: Vec<OptimizationOpportunity>
     ) -> Result<Vec<OptimizationPrediction>, String> {
-        let mut predictions = Vec::new();
+        // ✅ OPTIMIZATION Phase 1: Pre-allocate vector to reduce reallocations
+        let mut predictions = Vec::with_capacity(opportunities.len());
 
+        // Phase 1: Calculate all predictions WITHOUT locks
         for opportunity in opportunities {
             let prediction = self.opportunity_to_prediction(opportunity)?;
-            predictions.push(prediction.clone());
-            self.store_prediction(prediction)?;
+            predictions.push(prediction);
         }
+
+        // Phase 2: Single batch write with ONE lock (instead of N locks)
+        self.store_predictions_batch(predictions.clone())?;
 
         Ok(predictions)
     }
@@ -129,13 +133,17 @@ impl PredictionEngine {
         &self,
         opportunities: Vec<MarketOpportunity>
     ) -> Result<Vec<OptimizationPrediction>, String> {
-        let mut predictions = Vec::new();
+        // ✅ OPTIMIZATION Phase 1: Pre-allocate vector to reduce reallocations
+        let mut predictions = Vec::with_capacity(opportunities.len());
 
+        // Phase 1: Calculate all predictions WITHOUT locks
         for opportunity in opportunities {
             let prediction = self.market_opportunity_to_prediction(opportunity)?;
-            predictions.push(prediction.clone());
-            self.store_prediction(prediction)?;
+            predictions.push(prediction);
         }
+
+        // Phase 2: Single batch write with ONE lock (instead of N locks)
+        self.store_predictions_batch(predictions.clone())?;
 
         Ok(predictions)
     }
@@ -144,6 +152,23 @@ impl PredictionEngine {
         let mut preds = self.predictions.write()
             .map_err(|e| format!("Lock error: {}", e))?;
         preds.insert(prediction.id, prediction);
+        Ok(())
+    }
+
+    // ✅ OPTIMIZATION Phase 1: Batch write to reduce lock contention
+    fn store_predictions_batch(&self, predictions: Vec<OptimizationPrediction>) -> Result<(), String> {
+        if predictions.is_empty() {
+            return Ok(());
+        }
+        
+        // Single lock acquisition for all insertions
+        let mut preds = self.predictions.write()
+            .map_err(|e| format!("Lock error: {}", e))?;
+        
+        for prediction in predictions {
+            preds.insert(prediction.id, prediction);
+        }
+        
         Ok(())
     }
 

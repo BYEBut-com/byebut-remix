@@ -15,7 +15,25 @@ const SPEECH_PITCH = 1;
 export function HeroPremium() {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    if (heroRef.current) {
+      observer.observe(heroRef.current);
+    }
+
+    return () => observer.disconnect();
+  }, []);
 
   const toggleSpeech = () => {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -53,7 +71,39 @@ export function HeroPremium() {
 
   return (
     <section ref={heroRef} className="relative overflow-hidden py-16 sm:py-24 lg:py-32" style={{ background: COLORS.dark, padding: 'var(--spacing-hero-mobile, 4rem) var(--spacing-hero-tablet, 6rem) var(--spacing-hero-desktop, 8rem)' }}>
-      <div className="pointer-events-none absolute inset-0 opacity-10 [background-image:linear-gradient(rgba(16,185,129,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.05)_1px,transparent_1px)] [background-size:64px_64px]" aria-hidden="true" />
+      {/* Mesh gradients oscuros para profundidad en dark mode */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+        {/* Primary glow - esquina superior izquierda */}
+        <div 
+          className="absolute top-0 left-0 w-[600px] h-[600px] rounded-full blur-[120px] opacity-20"
+          style={{ 
+            background: `radial-gradient(circle, ${COLORS.primary}40 0%, transparent 70%)`,
+            transform: isVisible ? 'scale(1)' : 'scale(0.8)',
+            transition: 'transform 1s ease-out'
+          }} 
+        />
+        {/* Secondary glow - esquina inferior derecha */}
+        <div 
+          className="absolute bottom-0 right-0 w-[500px] h-[500px] rounded-full blur-[100px] opacity-15"
+          style={{ 
+            background: `radial-gradient(circle, ${COLORS.accent}30 0%, transparent 70%)`,
+            transform: isVisible ? 'scale(1)' : 'scale(0.8)',
+            transition: 'transform 1s ease-out 0.2s'
+          }} 
+        />
+        {/* Luxury accent glow - centro derecho */}
+        <div 
+          className="absolute top-1/2 right-[10%] w-[400px] h-[400px] rounded-full blur-[80px] opacity-10"
+          style={{ 
+            background: `radial-gradient(circle, ${COLORS.luxury}25 0%, transparent 70%)`,
+            transform: isVisible ? 'scale(1)' : 'scale(0.8)',
+            transition: 'transform 1s ease-out 0.4s'
+          }} 
+        />
+      </div>
+
+      {/* Grid pattern sutil */}
+      <div className="pointer-events-none absolute inset-0 opacity-5 [background-image:linear-gradient(rgba(16,185,129,.05)_1px,transparent_1px),linear-gradient(90deg,rgba(16,185,129,.05)_1px,transparent_1px)] [background-size:64px_64px]" aria-hidden="true" />
 
       {/* Top gradient line - subtle accent */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent to-transparent" style={{ background: `linear-gradient(to right, transparent, ${COLORS.primary}33, transparent)` }} aria-hidden="true" />
@@ -88,8 +138,8 @@ export function HeroPremium() {
           Soluciones que se adaptan a tu vida, beneficios que se multiplican con cada uso. Facilitamos el equilibrio digital que el planeta exige.
         </p>
 
-        {/* CTA principal único - CUSTOM BUTTON: Oversized, custom shadow, distinctive hover, WCAG AA compliant */}
-        <div className="mb-10 flex flex-col items-stretch gap-4 sm:flex-row sm:items-center animate-fade-in" style={{ animationDelay: '0.8s' }}>
+        {/* CTA principal único - REGLA DE ORO: Un solo CTA primario por pantalla para maximizar conversión */}
+        <div className="mb-10 flex flex-col items-stretch animate-fade-in" style={{ animationDelay: '0.8s' }}>
           <Link
             href="/signup?plan=trial-7"
             className={`group w-full sm:w-auto text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900`}
@@ -103,18 +153,9 @@ export function HeroPremium() {
             Probar ByeBut gratis 7 días
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" aria-hidden="true" />
           </Link>
-          <Link
-            href="/#ecosistema"
-            className="w-full py-4 sm:py-5 text-center text-base sm:text-lg font-medium transition-all duration-300 sm:w-auto border rounded-xl hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-offset-2"
-            style={{ 
-              color: `${COLORS.white}b3`,
-              borderColor: `${COLORS.white}33`,
-              backgroundColor: 'transparent'
-            }}
-            aria-label="Descubrir cómo funciona ByeBut"
-          >
-            Descubrir cómo funciona
-          </Link>
+          <p className="mt-4 text-center text-sm" style={{ color: `${COLORS.white}66` }}>
+            Sin tarjeta de crédito • Cancela cuando quieras
+          </p>
         </div>
 
         {/* Trust indicators - minimal, clean */}
@@ -153,7 +194,7 @@ export function HeroPremium() {
         </div>
 
         {/* Product demo - PRODUCT-CENTRIC: Real UI, not illustrations */}
-        <div className="relative hidden lg:block min-h-[450px] animate-fade-in" style={{ animationDelay: '1.4s' }} aria-label="Ejemplo de cómo ByeBut muestra tu progreso y equilibrio digital">
+        <div className="relative hidden lg:block min-h-[450px] animate-fade-in" style={{ animationDelay: '1.4s', minHeight: '450px' }} aria-label="Ejemplo de cómo ByeBut muestra tu progreso y equilibrio digital">
           <div className="absolute inset-0 rounded-[32px] border p-6 shadow-2xl shadow-black/40 backdrop-blur-xl transition-shadow duration-500" style={{ 
             borderColor: `${COLORS.white}1a`,
             backgroundColor: `${COLORS.dark}f2`

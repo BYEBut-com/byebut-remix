@@ -30,6 +30,7 @@ Integrar el panel de predicciones en IDEDashboard.tsx para exponer los 7 motores
 ## PREDICTIVE ANALYSIS (Rust Sidecar)
 
 ### Input
+
 - File: `landing-next/src/components/ide/IDEDashboard.tsx`
 - Task: Add Predictions button and render
 

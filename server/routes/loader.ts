@@ -112,6 +112,7 @@ import analysisSedRoutes from './analysis_sed.js';
 import { sustainabilityRouter } from './sustainability.js';
 import videoRoutes from './video.js';
 import imageGenerationRoutes from './image-generation.js';
+import bybotbotRoutes from './bybotbot.js';
 
 export function loadRoutes(app: Express) {
   const apiV1Router = Router();
@@ -211,6 +212,7 @@ export function loadRoutes(app: Express) {
   // 8. Misc / Integrations
   apiV1Router.use('/generator', extractJWT(), authenticateUser(), generatorRoutes);
   apiV1Router.use('/autonomous', autonomousRouter);
+  apiV1Router.use('/bybotbot', extractJWT(), authenticateUser(), bybotbotRoutes);
   apiV1Router.use('/video/image', imageGenerationRoutes); // No auth global: tiene propio verifyAuth con dev bypass
   // videoRoutes maneja su propio verifyAuth (con dev-bypass en /generate).
   // NO montar /video/generate separado — causa doble-prefix /video/generate/generate.

@@ -17,23 +17,23 @@
       "@/*": ["./*"],
       "@server/*": ["./server/*"],
       "@sdk/*": ["./sdk/*"],
-      "@landing/*": ["./landing-next/*"]
+      "@landing/*": ["./landing-next/*"],
+      "@device/*": ["./device-agent/*"],
+      "@rust/*": ["./rust-sidecar/*"]
     },
     "allowImportingTsExtensions": true,
-    "noEmit": true,
-    "types": ["vitest/globals"]
+    "noEmit": true
   },
+  "include": ["server", "sdk", "landing-next/src"],
   "exclude": [
-    "rust-sidecar/INTEGRATION_EXAMPLE.ts",
-    "e2e",
-    "playwright-report",
-    "landing-next",
-    "landing-next_backup_20260925_045923",
-    "byebut-pwa",
-    "device-agent",
-    "docs/archive/**",
-
     "node_modules",
+    "dist",
+    "build",
+    ".next",
+    "rust-sidecar/**",
+    "device-agent/**",
+    "docs/archive/**",
+    "playwright-report",
     "**/*.test.ts",
     "**/*.test.tsx",
     "**/__tests__/**"

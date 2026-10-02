@@ -855,7 +855,7 @@ export function IDEDashboard() {
   return (
     <div className="flex h-screen flex-col bg-[#07090E] text-slate-100 font-sans antialiased overflow-hidden">
       {/* Top Bar Header */}
-      <header className="flex h-11 items-center justify-between border-b border-slate-800/80 px-4 bg-[#0B0F19]/95 backdrop-blur z-20">
+      <header className="flex h-11 shrink-0 items-center justify-between border-b border-slate-800/80 px-4 bg-[#0B0F19]/95 backdrop-blur z-20">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-gradient-to-tr from-orange-500 to-amber-400 text-black font-black text-xs shadow-md shadow-orange-500/20">
@@ -943,7 +943,7 @@ export function IDEDashboard() {
       </header>
 
       {/* Main Workspace Body */}
-      <div ref={containerRef} className="flex flex-1 overflow-hidden">
+      <div ref={containerRef} className="flex flex-1 min-h-0 overflow-hidden relative">
         {/* Left Side Panel — resizable */}
         <aside
           style={{ width: sidebarWidth }}
@@ -1168,12 +1168,14 @@ export function IDEDashboard() {
               </div>
             </div>
           )}
-          {/* Sidebar resize handle */}
+
           {activePanel === 'predictions' && (
             <div className="flex flex-col h-full overflow-hidden">
               <PredictionsPanel />
             </div>
           )}
+
+          {/* Sidebar resize handle */}
           <div
             onPointerDown={(e) => {
               e.preventDefault();
@@ -1190,7 +1192,7 @@ export function IDEDashboard() {
         </aside>
 
         {/* Central Editor Area */}
-        <main className="flex-1 flex flex-col overflow-hidden bg-[#07090E] min-w-0">
+        <main className="flex-1 flex flex-col overflow-hidden bg-[#07090E] min-w-0" style={{ minHeight: 0 }}>
           {/* Tabs Bar */}
           <div className="flex items-center border-b border-slate-800/80 bg-[#0B0F19] overflow-x-auto custom-scrollbar">
             {openTabs.map((tab) => {
@@ -1398,8 +1400,15 @@ export function IDEDashboard() {
         {/* Right Side Agent Console — resizable, Cursor/Devin style */}
         {showAgent && (
           <aside
-            style={{ width: agentMaximized ? '100%' : agentWidth }}
-            className="border-l border-slate-800/80 bg-[#0B0F19] flex flex-col shrink-0 shadow-2xl z-10 relative"
+            style={{ 
+              width: agentMaximized ? '100%' : agentWidth,
+              position: agentMaximized ? 'absolute' : 'relative',
+              top: agentMaximized ? 0 : 'auto',
+              right: agentMaximized ? 0 : 'auto',
+              bottom: agentMaximized ? 0 : 'auto',
+              height: agentMaximized ? '100%' : 'auto'
+            }}
+            className="border-l border-slate-800/80 bg-[#0B0F19] flex flex-col shrink-0 shadow-2xl z-10"
           >
             {/* Agent resize handle (left edge) */}
             {!agentMaximized && (
@@ -1451,7 +1460,7 @@ export function IDEDashboard() {
             </div>
 
             {/* Agent Console Body */}
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 min-h-0 overflow-hidden">
               <ByeButAgentConsole />
             </div>
           </aside>

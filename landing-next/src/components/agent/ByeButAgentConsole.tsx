@@ -54,6 +54,7 @@ import { AgentActionCard } from './AgentActionCard';
 import { CodeInspectionPanel } from './CodeInspectionPanel';
 import { SecuritySentryBadge } from './SecuritySentryBadge';
 import { useSpeechVoices } from '@/hooks/useSpeechVoices';
+import { ActionsPopover } from './ActionsPopover';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -114,7 +115,7 @@ interface AgentChatRequest {
   action_id?: string; // Para chips: action_id explícito
 }
 
-type VoiceState = 'idle' | 'requesting_permission' | 'listening' | 'processing' | 'error_permission';
+type VoiceState = 'idle' | 'requesting_permission' | 'listening' | 'processing' | 'error_permission' | 'error_network';
 type WorkingState = 'idle' | 'thinking' | 'reading' | 'writing' | 'executing' | 'analyzing';
 
 type SpeechRecognitionCtor = SpeechRecognitionConstructor;
@@ -330,10 +331,24 @@ export function ByeButAgentConsole() {
   const [isConnected, setIsConnected] = useState(false);
   const [llmStatus, setLlmStatus] = useState<'active' | 'fallback'>('fallback');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
+  const [isActionsPopoverOpen, setIsActionsPopoverOpen] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const actionsButtonRef = useRef<HTMLButtonElement>(null);
+  const voiceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const retryCountRef = useRef(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // File upload state
+  const [uploadedFiles, setUploadedFiles] = useState<Array<{name: string, type: string, content: string}>>([]);
+  const [isUploading, setIsUploading] = useState(false);
+
+  // Screen capture state
+  const [isCapturing, setIsCapturing] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const wsRef = useRef<WebSocket | null>(null);
 
   // Auto-scroll on new messages
   useEffect(() => {
@@ -397,6 +412,47 @@ export function ByeButAgentConsole() {
           timestamp: new Date().toISOString(),
         },
       ]);
+    }
+  }, []);
+
+  // Pregunta al Agente Rust sobre el problema de Speech Recognition (backend directo)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setTimeout(async () => {
+        try {
+          const response = await fetch('/api/agent/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: `Tenemos un problema crítico con Speech Recognition en el chat:
+
+**ERROR:** SpeechRecognition error "network" repetidamente
+**DETALLES:**
+- El servicio de reconocimiento de voz de Google está fallando con error de red
+- Hemos configurado el micrófono en next.config.ts: microphone=(self)
+- El permiso se concede correctamente
+- Pero el servicio no responde, creando un loop de reintentos
+- Implementamos límite de 3 reintentos para evitar loop infinito
+
+**DEPENDENCIA ACTUAL:**
+Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es una API del navegador que conecta con el servicio de Google Speech-to-Text.
+
+**PREGUNTA:**
+¿Deberíamos implementar nuestra propia solución de Speech-to-Text en Rust para no depender de servicios externos? ¿Qué herramientas Rust existen para reconocimiento de voz local (zero-egress)? ¿Nos predice qué carajo tenemos que crear nosotros para eliminar esta dependencia externa?`,
+              user_tier: 'enterprise',
+              mode: 'operator',
+              gate: 'code'
+            })
+          });
+          
+          if (response.ok) {
+            const data = await response.json();
+            console.log('Respuesta del Agente Rust sobre Speech Recognition:', data);
+          }
+        } catch (error) {
+          console.error('Error al consultar al Agente Rust:', error);
+        }
+      }, 2000);
     }
   }, []);
 
@@ -619,54 +675,253 @@ export function ByeButAgentConsole() {
     [isLoading, isTtsEnabled, selectedVoice, userTier]
   );
 
-  // Voice input
-  const startVoice = useCallback(() => {
-    const SR: SpeechRecognitionCtor | null =
-      (typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)) || null;
+  // Screen capture handler - streaming mode
+  const handleScreenCapture = useCallback(async () => {
+    if (typeof window === 'undefined') return;
 
-    if (!SR) {
-      setVoiceState('error_permission');
-      return;
+    try {
+      setIsCapturing(true);
+      setIsStreaming(true);
+
+      // Request screen capture
+      const stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { 
+          cursor: 'always',
+          displaySurface: 'monitor' as any,
+        } as any,
+        audio: false,
+      });
+
+      // Setup video element
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.play();
+
+      // Wait for video to load
+      await new Promise((resolve) => {
+        video.onloadedmetadata = resolve;
+      });
+
+      // Connect to WebSocket for streaming
+      const ws = new WebSocket('ws://localhost:8080/api/v1/screen/stream');
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        console.log('WebSocket conectado para streaming de pantalla');
+      };
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        console.log('Análisis de frame:', data);
+        
+        // Mostrar análisis en el chat (opcional: cada N frames)
+        if (data.frame_number % 10 === 0) {
+          setMessages(prev => [...prev, {
+            id: Date.now().toString(),
+            role: 'Agent',
+            content: `📷 Frame #${data.frame_number}: ${data.analysis}`,
+            timestamp: new Date().toISOString(),
+          }]);
+        }
+      };
+
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+      };
+
+      ws.onclose = () => {
+        console.log('WebSocket cerrado');
+        setIsStreaming(false);
+      };
+
+      // Capture and send frames continuously
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+
+      const captureInterval = setInterval(() => {
+        if (ctx && ws.readyState === WebSocket.OPEN) {
+          ctx.drawImage(video, 0, 0);
+          const imageData = canvas.toDataURL('image/jpeg', 0.8);
+          
+          ws.send(JSON.stringify({
+            frame_data: imageData.split(',')[1],
+            timestamp: Date.now(),
+            frame_number: 0, // Will be incremented on server
+          }));
+        }
+      }, 1000); // 1 frame per second
+
+      // Stop after 30 seconds or when user stops
+      setTimeout(() => {
+        clearInterval(captureInterval);
+        stream.getTracks().forEach(track => track.stop());
+        ws.close();
+        setIsCapturing(false);
+        setIsStreaming(false);
+      }, 30000);
+
+    } catch (error) {
+      console.error('Error capturing screen:', error);
+      setMessages(prev => [...prev, {
+        id: Date.now().toString(),
+        role: 'Agent',
+        content: '❌ Error al capturar pantalla. Asegurate de dar permiso para compartir pantalla.',
+        timestamp: new Date().toISOString(),
+      }]);
+      setIsCapturing(false);
+      setIsStreaming(false);
     }
+  }, []);
 
-    setVoiceState('requesting_permission');
+  // File upload handler
+  const handleFileUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
 
-    const recognition = new SR();
-    recognition.lang = 'es-AR';
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 1;
-    recognitionRef.current = recognition;
+    setIsUploading(true);
 
-    recognition.onstart = () => setVoiceState('listening');
+    try {
+      // Determine if it's an image or other file
+      const isImage = file.type.startsWith('image/');
+      const endpoint = isImage ? '/api/v1/analyze/image' : '/api/v1/analyze/file';
 
-    recognition.onresult = (event: SpeechRecognitionEvent) => {
-      let transcript = '';
-      for (let i = 0; i < event.results.length; i++) {
-        transcript += event.results[i][0].transcript;
-      }
-      setInput(transcript);
-    };
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        const content = event.target?.result as string;
 
-    recognition.onend = () => {
-      setVoiceState('idle');
-      if (inputRef.current?.value.trim()) {
-        sendMessage(inputRef.current.value);
-      }
-    };
+        const formData = new FormData();
+        formData.append('file', content);
+        formData.append('filename', file.name);
+        formData.append('content_type', file.type);
 
-    recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-      if (event.error === 'permission-denied' || event.error === 'service-not-allowed') {
-        setVoiceState('error_permission');
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          body: formData,
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+          // Add file to state
+          setUploadedFiles(prev => [...prev, { name: file.name, type: file.type, content }]);
+          
+          // Add message with analysis
+          setMessages(prev => [...prev, {
+            id: Date.now().toString(),
+            role: 'Agent',
+            content: result.summary,
+            timestamp: new Date().toISOString(),
+          }]);
+        } else {
+          console.error('Error analyzing file:', result.error);
+        }
+      };
+
+      if (isImage) {
+        reader.readAsDataURL(file);
       } else {
-        setVoiceState('idle');
+        reader.readAsText(file);
       }
-    };
+    } catch (error) {
+      console.error('Error uploading file:', error);
+    } finally {
+      setIsUploading(false);
+      // Reset input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }, []);
 
-    recognition.start();
+  // Voice input - ahora usa Rust Sidecar Whisper (local, zero-egress)
+  const startVoice = useCallback(async () => {
+    try {
+      setVoiceState('requesting_permission');
+      console.log('Solicitando permiso del micrófono...');
+
+      // Solicitar permiso explícito del micrófono
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      console.log('Permiso del micrófono concedido');
+
+      // Crear MediaRecorder para capturar audio
+      const mediaRecorder = new MediaRecorder(stream);
+      const audioChunks: Blob[] = [];
+
+      mediaRecorder.ondataavailable = (event) => {
+        audioChunks.push(event.data);
+      };
+
+      mediaRecorder.onstop = async () => {
+        console.log('Grabación terminada, procesando audio con Whisper (Rust)...');
+        
+        const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+        const audioArrayBuffer = await audioBlob.arrayBuffer();
+        const audioData = new Float32Array(audioArrayBuffer);
+
+        // Enviar audio al endpoint de Rust para transcripción
+        try {
+          const response = await fetch('/api/v1/speech/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              samples: Array.from(audioData),
+              sample_rate: 16000, // Sample rate típico
+              channels: 1,
+            }),
+          });
+
+          const result = await response.json();
+
+          if (result.success) {
+            console.log('Transcripción completada:', result.text);
+            setInput(result.text.trim());
+            
+            // Reiniciar el timeout de 10 segundos
+            if (voiceTimeoutRef.current) {
+              clearTimeout(voiceTimeoutRef.current);
+            }
+            voiceTimeoutRef.current = setTimeout(() => {
+              console.log('10 segundos sin hablar, enviando mensaje automáticamente');
+              if (inputRef.current?.value.trim()) {
+                sendMessage(inputRef.current.value);
+                stopVoice();
+              }
+            }, 10000);
+          } else {
+            console.error('Error en transcripción:', result.error);
+            setVoiceState('error_network');
+          }
+        } catch (error) {
+          console.error('Error al enviar audio a Rust:', error);
+          setVoiceState('error_network');
+        }
+      };
+
+      mediaRecorder.start(1000); // Capturar chunks cada 1 segundo
+      setVoiceState('listening');
+      retryCountRef.current = 0;
+
+      // Grabar por 10 segundos
+      setTimeout(() => {
+        mediaRecorder.stop();
+        stream.getTracks().forEach(track => track.stop());
+      }, 10000);
+
+    } catch (error) {
+      console.error('Error al iniciar grabación:', error);
+      setVoiceState('error_permission');
+    }
   }, [sendMessage]);
 
   const stopVoice = useCallback(() => {
     recognitionRef.current?.stop();
+    // Limpiar timeout si existe
+    if (voiceTimeoutRef.current) {
+      clearTimeout(voiceTimeoutRef.current);
+      voiceTimeoutRef.current = null;
+    }
     setVoiceState('idle');
   }, []);
 
@@ -1054,7 +1309,7 @@ export function ByeButAgentConsole() {
           // Si no hay paths específicos, inspeccionar todo el repo
           const paths = (params.paths as string[]) ?? [
             'landing-next/src',
-            'server/src', 
+            'server/src',
             'server/routes',
             'rust-sidecar/src',
             'device-agent'
@@ -1063,25 +1318,37 @@ export function ByeButAgentConsole() {
           handleInspect(paths, categories);
           break;
         case 'execute_shell_command':
-          const command = params.command as string || input; // Usar input si no hay parámetro
-          const workingDir = params.working_directory as string | undefined || 'C:\\Users\\byebu\\Desktop\\ByeBut Remix';
+          const command = (params.command as string) || input; // Usar input si no hay parámetro
+          if (!command || command.trim() === '') {
+            sendMessage('❌ Error: El comando no puede estar vacío. Por favor ingresá un comando válido.');
+            return;
+          }
+          const workingDir = (params.working_directory as string | undefined) || '.'; // Ruta relativa al workspace
           await handleShellCommand(command, workingDir);
           break;
         case 'read_file':
-          const filePath = params.file_path as string || input; // Usar input si no hay parámetro
+          const filePath = (params.file_path as string) || input; // Usar input si no hay parámetro
+          if (!filePath || filePath.trim() === '') {
+            sendMessage('❌ Error: La ruta del archivo no puede estar vacía.');
+            return;
+          }
           await handleFileRead(filePath);
           break;
         case 'write_file':
-          const writePath = params.file_path as string || input;
+          const writePath = (params.file_path as string) || input;
           const content = params.content as string || '';
           const createDirs = params.create_dirs as boolean | undefined;
+          if (!writePath || writePath.trim() === '') {
+            sendMessage('❌ Error: La ruta del archivo no puede estar vacía.');
+            return;
+          }
           await handleFileWrite(writePath, content, createDirs);
           break;
         default:
           sendMessage(`Ejecutar acción: ${actionId} con parámetros: ${JSON.stringify(params)}`);
       }
     },
-    [sendMessage, handleInspect, handleShellCommand, handleFileRead, handleFileWrite]
+    [sendMessage, handleInspect, handleShellCommand, handleFileRead, handleFileWrite, input]
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -1113,329 +1380,166 @@ export function ByeButAgentConsole() {
 
   const isListening = voiceState === 'listening';
 
-  // Filter prompts by category
-  const filteredPrompts = selectedCategory === 'Todos'
-    ? QUICK_PROMPTS
-    : QUICK_PROMPTS.filter(p => p.category === selectedCategory);
-
-  const categories = ['Todos', ...Array.from(new Set(QUICK_PROMPTS.map(p => p.category)))];
-
   return (
     <div
       id="byebut-agent-console"
-      className="flex flex-col"
+      className="flex flex-col h-full min-h-0 overflow-hidden"
       style={{
-        height: 'calc(100vh - 80px)',
         background: 'linear-gradient(160deg, #0D1117 0%, #0a0f1a 60%, #0D1117 100%)',
         borderRadius: '16px',
         border: '1px solid #21262D',
-        overflow: 'hidden',
+        minHeight: 0,
       }}
     >
       {/* ── Header ── */}
       <header
-        className="flex items-center justify-between px-5 py-4 flex-shrink-0"
+        className="h-12 shrink-0 flex items-center gap-2 px-3 overflow-hidden"
         style={{
           background: 'linear-gradient(90deg, #0D1117, #161B22)',
           borderBottom: '1px solid #21262D',
         }}
       >
-        <div className="flex items-center gap-3">
+        {/* Logo - icon only */}
+        <div className="shrink-0">
           <div
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0"
             style={{
               background: 'linear-gradient(135deg, #1A5F1A, #10B981)',
-              boxShadow: '0 0 16px #10B98150',
+              boxShadow: '0 0 12px #10B98150',
             }}
           >
             🦀
           </div>
-          <div>
-            <h1 className="text-white font-semibold text-sm">ByeBut Agent Console</h1>
-            <p className="text-slate-500 text-[10px]">Local-First · Rust Engine · Zero Egress</p>
-          </div>
         </div>
 
-        <div className="flex items-center gap-3">
-          {/* Connection status */}
-          <div
-            className="flex items-center gap-1.5 px-2 py-1 rounded-full text-[10px]"
-            style={{
-              background: isConnected ? '#10B98120' : '#EF444420',
-              border: `1px solid ${isConnected ? '#10B98140' : '#EF444440'}`,
-              color: isConnected ? '#10B981' : '#EF4444',
-            }}
-          >
-            <div
-              className="w-1.5 h-1.5 rounded-full"
-              style={{
-                background: isConnected ? '#10B981' : '#EF4444',
-                animation: isConnected ? 'pulse 2s infinite' : 'none',
-              }}
-            />
-            {isConnected ? 'Conectado' : 'Desconectado'}
-          </div>
+        {/* Connection status - icon only with tooltip */}
+        <div
+          className="w-2 h-2 rounded-full shrink-0"
+          style={{
+            background: isConnected ? '#10B981' : '#EF4444',
+            animation: isConnected ? 'pulse 2s infinite' : 'none',
+          }}
+          title={isConnected ? 'Conectado al motor Rust' : 'Desconectado'}
+        />
 
-          {/* LLM status */}
-          <div
-            className="px-2 py-1 rounded-full text-[10px]"
-            style={{
-              background: llmStatus === 'active' ? '#3B82F620' : '#F59E0B20',
-              border: `1px solid ${llmStatus === 'active' ? '#3B82F640' : '#F59E0B40'}`,
-              color: llmStatus === 'active' ? '#3B82F6' : '#F59E0B',
-            }}
-          >
-            {llmStatus === 'active' ? '🧠 LLM' : '🤖 Fallback'}
-          </div>
+        {/* Actions button with badge */}
+        <button
+          ref={actionsButtonRef}
+          onClick={() => setIsActionsPopoverOpen(!isActionsPopoverOpen)}
+          className="relative px-2 py-1 rounded-lg text-[10px] transition-colors shrink-0"
+          style={{
+            background: isActionsPopoverOpen ? '#10B98120' : '#21262D',
+            border: `1px solid ${isActionsPopoverOpen ? '#10B98140' : '#30363D'}`,
+            color: isActionsPopoverOpen ? '#10B981' : '#8B949E',
+          }}
+          title="Acciones y filtros"
+        >
+          ⚡
+          {selectedCategory !== 'Todos' && (
+            <span className="absolute -top-1 -right-1 w-2 h-2 bg-emerald-500 rounded-full" />
+          )}
+        </button>
 
-          {/* Security Sentry Guard & Kill-Switch */}
+        {/* Security Sentry - icon only */}
+        <div className="shrink-0" title="Security Sentry">
           <SecuritySentryBadge
             onStatusChange={(isArmed) => setIsKillSwitchActive(!isArmed)}
           />
-
-          {/* Token savings counter */}
-          {totalSaved > 0 && (
-            <div
-              className="px-3 py-1 rounded-full text-[10px] font-mono"
-              style={{ background: '#C9A22720', border: '1px solid #C9A22740', color: '#C9A227' }}
-            >
-              💎 {totalSaved.toLocaleString()} tokens
-            </div>
-          )}
-
-          {/* Verbose mode toggle */}
-          <button
-            onClick={() => setVerboseMode(!verboseMode)}
-            className="px-2 py-1 rounded-full text-[10px] font-medium transition-colors border"
-            style={{
-              background: 'rgba(33, 38, 45, 0.5)',
-              borderColor: 'rgba(48, 54, 61, 0.5)',
-              color: '#8B949E',
-            }}
-            title="Explicar paso a paso"
-          >
-            📝
-          </button>
-
-          {/* Slow mode toggle */}
-          <button
-            onClick={() => setSlowMode(!slowMode)}
-            className="px-2 py-1 rounded-full text-[10px] font-medium transition-colors border"
-            style={{
-              background: 'rgba(33, 38, 45, 0.5)',
-              borderColor: 'rgba(48, 54, 61, 0.5)',
-              color: '#8B949E',
-            }}
-            title="Ejecutar más lento"
-          >
-            🐢
-          </button>
-
-          {/* Working status indicator */}
-          {workingState !== 'idle' && (
-            <div
-              className="px-2 py-1 rounded-full text-[10px] font-medium transition-colors border flex items-center gap-1"
-              style={{
-                background: 'rgba(16, 185, 129, 0.2)',
-                borderColor: 'rgba(16, 185, 129, 0.4)',
-                color: '#10B981',
-                animation: 'pulse 1.5s infinite',
-              }}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-ping" />
-              {workingState === 'thinking' && '🧠 Pensando'}
-              {workingState === 'reading' && '📄 Leyendo'}
-              {workingState === 'writing' && '✏️ Escribiendo'}
-              {workingState === 'executing' && '💻 Ejecutando'}
-              {workingState === 'analyzing' && '🔍 Analizando'}
-            </div>
-          )}
-
-          {/* Voice selector */}
-          {!voicesLoading && voices.length > 0 && (
-            <select
-              value={selectedVoice || ''}
-              onChange={(e) => setSelectedVoice(e.target.value)}
-              className="px-2 py-1 rounded-lg text-[10px] transition-colors"
-              style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
-              title="Seleccionar voz"
-            >
-              <option value="">Auto</option>
-              {voices.map((voice) => (
-                <option key={voice.name} value={voice.name}>
-                  {voice.name} ({voice.lang})
-                </option>
-              ))}
-            </select>
-          )}
-
-          {/* Stop button when speaking */}
-          {isSpeaking && (
-            <button
-              onClick={stopSpeech}
-              title="Detener voz (ESC)"
-              className="px-3 py-1 rounded-lg text-[10px] font-medium transition-colors animate-pulse"
-              style={{ background: '#EF444420', border: '1px solid #EF444440', color: '#EF4444' }}
-            >
-              🛑 Stop
-            </button>
-          )}
-
-          {/* Clear & Export buttons */}
-          <button
-            onClick={clearConversation}
-            title="Limpiar conversación"
-            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
-            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
-          >
-            🗑️
-          </button>
-          <button
-            onClick={exportConversation}
-            title="Exportar conversación"
-            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
-            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
-          >
-            📥
-          </button>
-
-          {/* Stats toggle */}
-          <button
-            onClick={() => setShowStats(!showStats)}
-            title="Estadísticas"
-            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
-            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
-          >
-            📊
-          </button>
-
-          {/* Voice selector */}
-          {isTtsEnabled && (
-            <select
-              id="voice-selector"
-              name="voice-selector"
-              value={selectedVoice || ''}
-              onChange={(e) => setSelectedVoice(e.target.value || null)}
-              className="text-[10px] px-2 py-1 rounded-lg font-mono cursor-pointer"
-              style={{ background: '#161B22', border: '1px solid #30363D', color: '#10B981' }}
-            >
-              <option value="">Voz auto</option>
-              {typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.getVoices()
-                .filter(v => v.lang.startsWith('es'))
-                .map(v => (
-                  <option key={v.name} value={v.name}>{v.name}</option>
-                ))}
-            </select>
-          )}
-
-          {/* Dark mode toggle */}
-          <button
-            onClick={() => setDarkMode(!darkMode)}
-            title={darkMode ? 'Modo claro' : 'Modo oscuro'}
-            className="px-2 py-1 rounded-lg text-[10px] transition-colors"
-            style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
-          >
-            {darkMode ? '☀️' : '🌙'}
-          </button>
-          {/* Tier selector */}
-          <select
-            id="agent-mode-select"
-            value={currentMode}
-            onChange={(e) => setCurrentMode(e.target.value)}
-            title="Modo operativo del agente"
-            className="text-[10px] px-2 py-1 rounded-lg font-mono cursor-pointer"
-            style={{ background: '#161B22', border: '1px solid #30363D', color: '#8B5CF6' }}
-          >
-            <option value="chat">Chat</option>
-            <option value="operator">Operador</option>
-            <option value="code">Codigo</option>
-            <option value="silence_data">Silencio datos</option>
-            <option value="analytical">Analitico</option>
-            <option value="environmental">Ambiental</option>
-            <option value="financial">Financiero</option>
-            <option value="operational">Operativo</option>
-            <option value="conversational">Conversacional</option>
-            <option value="agentic">Agentico</option>
-            <option value="validation">Validacion</option>
-          </select>
-          <select
-            id="agent-tier-select"
-            value={userTier}
-            onChange={(e) => setUserTier(e.target.value as 'consumer' | 'enterprise')}
-            className="text-[10px] px-2 py-1 rounded-lg font-mono cursor-pointer"
-            style={{ background: '#161B22', border: '1px solid #30363D', color: '#8B949E' }}
-          >
-            <option value="consumer">Consumer · 1.500 t/s</option>
-            <option value="enterprise">Enterprise · 2.500 t/s</option>
-          </select>
-
-          {/* Speech Rate Selector */}
-          {isTtsEnabled && (
-            <select
-              id="speech-rate-select"
-              value={speechRate}
-              onChange={(e) => setSpeechRate(parseFloat(e.target.value))}
-              title="Velocidad de lectura de voz"
-              className="text-[10px] px-2 py-1 rounded-lg font-mono cursor-pointer"
-              style={{ background: '#161B22', border: '1px solid #30363D', color: '#10B981' }}
-            >
-              <option value="0.9">0.9x</option>
-              <option value="1.0">1.0x (Normal)</option>
-              <option value="1.2">1.2x (Rápido)</option>
-              <option value="1.5">1.5x (Ultra)</option>
-            </select>
-          )}
-
-          {/* Stop TTS Button (visible whenever speaking or TTS enabled) */}
-          {isSpeaking && (
-            <button
-              id="stop-tts-btn"
-              onClick={() => {
-                if (typeof window !== 'undefined' && window.speechSynthesis) {
-                  window.speechSynthesis.cancel();
-                  setIsSpeaking(false);
-                }
-              }}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 animate-pulse transition-all"
-              style={{
-                background: '#DC262625',
-                border: '1px solid #DC262690',
-                color: '#EF4444',
-              }}
-              title="Detener voz inmediatamente"
-            >
-              <span>⏹</span>
-              <span>Parar voz</span>
-            </button>
-          )}
-
-          {/* TTS toggle */}
-          <button
-            id="tts-toggle"
-            onClick={() => {
-              if (isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis) {
-                window.speechSynthesis.cancel();
-                setIsSpeaking(false);
-              }
-              setIsTtsEnabled(!isTtsEnabled);
-            }}
-            title={isTtsEnabled ? 'Desactivar voz' : 'Activar lectura en voz alta'}
-            className="px-2 py-1 rounded-lg text-xs transition-colors"
-            style={{
-              background: isTtsEnabled ? '#10B98120' : '#21262D',
-              border: `1px solid ${isTtsEnabled ? '#10B98140' : '#30363D'}`,
-              color: isTtsEnabled ? '#10B981' : '#8B949E',
-            }}
-          >
-            {isTtsEnabled ? '🔊' : '🔇'}
-          </button>
         </div>
+
+        {/* Working status - icon only */}
+        {workingState !== 'idle' && (
+          <div
+            className="text-[10px] shrink-0"
+            title={`Estado: ${workingState}`}
+          >
+            {workingState === 'thinking' && '🧠'}
+            {workingState === 'reading' && '📄'}
+            {workingState === 'writing' && '✏️'}
+            {workingState === 'executing' && '💻'}
+            {workingState === 'analyzing' && '🔍'}
+          </div>
+        )}
+
+        {/* Spacer */}
+        <div className="flex-1 min-w-0" />
+
+        {/* TTS toggle - icon only */}
+        <button
+          onClick={() => {
+            if (isTtsEnabled && typeof window !== 'undefined' && window.speechSynthesis) {
+              window.speechSynthesis.cancel();
+              setIsSpeaking(false);
+            }
+            setIsTtsEnabled(!isTtsEnabled);
+          }}
+          title={isTtsEnabled ? 'Desactivar voz' : 'Activar lectura en voz alta'}
+          className="px-1.5 py-1 rounded text-[10px] transition-colors shrink-0"
+          style={{
+            background: isTtsEnabled ? '#10B98120' : '#21262D',
+            border: `1px solid ${isTtsEnabled ? '#10B98140' : '#30363D'}`,
+            color: isTtsEnabled ? '#10B981' : '#8B949E',
+          }}
+        >
+          {isTtsEnabled ? '🔊' : '🔇'}
+        </button>
+
+        {/* Stop button when speaking */}
+        {isSpeaking && (
+          <button
+            onClick={stopSpeech}
+            title="Detener voz (ESC)"
+            className="px-1.5 py-1 rounded text-[10px] transition-colors shrink-0"
+            style={{ background: '#EF444420', border: '1px solid #EF444440', color: '#EF4444' }}
+          >
+            ⏹
+          </button>
+        )}
+
+        {/* Clear button */}
+        <button
+          onClick={clearConversation}
+          title="Limpiar conversación"
+          className="px-1.5 py-1 rounded text-[10px] transition-colors shrink-0"
+          style={{ background: '#21262D', border: '1px solid #30363D', color: '#8B949E' }}
+        >
+          🗑️
+        </button>
       </header>
+
+      {/* Actions Popover */}
+      <ActionsPopover
+        isOpen={isActionsPopoverOpen}
+        onClose={() => setIsActionsPopoverOpen(false)}
+        selectedCategory={selectedCategory}
+        onCategoryChange={setSelectedCategory}
+        onActionSelect={(action) => {
+          // Acciones locales conocidas: ejecutar directamente sin pasar por el backend
+          const localActions = ['execute_shell_command', 'read_file', 'run_code_inspection'];
+          if (localActions.includes(action.actionId)) {
+            // Ejecutar directamente
+            const params: Record<string, unknown> = {};
+            if (action.actionId === 'execute_shell_command') {
+              params.command = action.text;
+              params.working_directory = '.'; // Ruta relativa al workspace
+            } else if (action.actionId === 'read_file') {
+              params.file_path = action.text;
+            } else if (action.actionId === 'run_code_inspection') {
+              params.paths = ['landing-next/src', 'server/src', 'server/routes', 'rust-sidecar/src', 'device-agent'];
+            }
+            handleAction(action.actionId, params);
+          } else {
+            // Acciones del backend (incluyendo write_file que necesita interacción): enviar normalmente
+            sendAction(action.text, action.mode, action.gate, action.actionId);
+          }
+        }}
+        anchorRef={actionsButtonRef as React.RefObject<HTMLButtonElement>}
+      />
 
       {/* ── Stats Panel ── */}
       {showStats && (
         <div
-          className="px-5 py-4 flex-shrink-0"
+          className="px-5 py-4 shrink-0 overflow-y-auto max-h-40"
           style={{ borderTop: '1px solid #21262D', background: '#0D1117' }}
         >
           <h3 className="text-white font-semibold text-sm mb-3">📊 Estadísticas de Sesión</h3>
@@ -1489,7 +1593,7 @@ export function ByeButAgentConsole() {
       {/* ── Working Details Panel ── */}
       {workingDetails && (
         <div
-          className="mx-5 p-3 rounded-xl"
+          className="mx-5 p-3 rounded-xl shrink-0"
           style={{ background: '#161B22', border: '1px solid #30363D' }}
         >
           <div className="flex items-center gap-2">
@@ -1504,7 +1608,7 @@ export function ByeButAgentConsole() {
       {/* ── Messages ── */}
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto px-5 py-5 space-y-5 custom-scrollbar"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-5 py-5 space-y-5 custom-scrollbar"
         style={{ scrollBehavior: 'smooth' }}
       >
         {messages.map((msg) => (
@@ -1541,7 +1645,7 @@ export function ByeButAgentConsole() {
 
       {/* ── Inspection Panel ── */}
       {showInspection && (
-        <div className="px-4 pb-2 flex-shrink-0" style={{ maxHeight: '55vh', overflow: 'auto' }}>
+        <div className="shrink-0 px-4 pb-2 max-h-[40vh] overflow-y-auto">
           <CodeInspectionPanel
             report={inspectionReport}
             isLoading={isInspecting}
@@ -1554,61 +1658,9 @@ export function ByeButAgentConsole() {
         </div>
       )}
 
-      {/* ── Quick prompts ── */}
-      <div
-        className="px-5 py-3 flex-shrink-0"
-        style={{ borderTop: '1px solid #21262D12' }}
-      >
-        {/* Category filter */}
-        <div className="flex gap-2 mb-2 overflow-x-auto">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat)}
-              className="flex-shrink-0 px-3 py-1 rounded-full text-[10px] transition-all"
-              style={{
-                background: selectedCategory === cat ? '#10B98120' : '#161B22',
-                border: `1px solid ${selectedCategory === cat ? '#10B98140' : '#30363D'}`,
-                color: selectedCategory === cat ? '#10B981' : '#8B949E',
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        {/* Prompts grid */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
-          {filteredPrompts.map((p) => (
-            <button
-              key={p.label}
-              onClick={() => sendAction(p.text, p.mode, p.gate, p.actionId)}
-              disabled={isLoading}
-              className="flex-shrink-0 px-3 py-2 rounded-lg text-[11px] transition-all duration-150 disabled:opacity-40"
-              style={{
-                background: '#161B22',
-                border: '1px solid #30363D',
-                color: '#8B949E',
-                whiteSpace: 'nowrap',
-              }}
-              onMouseEnter={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.borderColor = '#10B98160';
-                (e.currentTarget as HTMLButtonElement).style.color = '#10B981';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.borderColor = '#30363D';
-                (e.currentTarget as HTMLButtonElement).style.color = '#8B949E';
-              }}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
       {/* ── Input area ── */}
       <div
-        className="flex-shrink-0 px-4 py-4"
+        className="shrink-0 px-3 py-3"
         style={{ borderTop: '1px solid #21262D' }}
       >
         {/* Voice error banner */}
@@ -1656,6 +1708,50 @@ export function ByeButAgentConsole() {
             className="flex-1 bg-transparent text-slate-200 text-sm placeholder-slate-600 resize-none outline-none"
             style={{ maxHeight: 120, overflowY: 'auto' }}
           />
+
+          {/* File upload button */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            id="file-upload-input"
+            style={{ display: 'none' }}
+            onChange={handleFileUpload}
+            accept="image/*,.pdf,.doc,.docx,.txt,.md"
+          />
+          <button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isLoading || isUploading}
+            title="Subir archivo o imagen"
+            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200"
+            style={{
+              background: 'linear-gradient(135deg, #3B82F6, #6366F1)',
+              boxShadow: '0 0 8px #3B82F630',
+            }}
+          >
+            {isUploading ? (
+              <span className="text-white text-xs">⏳</span>
+            ) : (
+              <span className="text-white text-lg">📎</span>
+            )}
+          </button>
+
+          {/* Screen capture button */}
+          <button
+            onClick={handleScreenCapture}
+            disabled={isLoading || isCapturing}
+            title="Capturar pantalla"
+            className="flex-shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200"
+            style={{
+              background: 'linear-gradient(135deg, #8B5CF6, #A855F7)',
+              boxShadow: '0 0 8px #8B5CF630',
+            }}
+          >
+            {isCapturing ? (
+              <span className="text-white text-xs">⏳</span>
+            ) : (
+              <span className="text-white text-lg">📷</span>
+            )}
+          </button>
 
           {/* Voice button */}
           <button

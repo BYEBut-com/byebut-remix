@@ -761,8 +761,8 @@ pub async fn shell_command_handler(
     _auth: AgentAuth,
     req: web::Json<ShellCommandRequest>,
 ) -> impl Responder {
-    const ALLOWED_COMMANDS: [&str; 9] = [
-        "cargo", "git", "node", "npm", "pnpm", "python", "python3", "rustc", "tsc",
+    const ALLOWED_COMMANDS: [&str; 11] = [
+        "cargo", "git", "node", "npm", "pnpm", "python", "python3", "rustc", "tsc", "dir", "ls",
     ];
     const MAX_TIMEOUT_MS: u64 = 300_000;
 

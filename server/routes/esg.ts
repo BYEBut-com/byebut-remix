@@ -319,4 +319,127 @@ router.get(
   })
 );
 
+/**
+ * GET /api/v1/esg/report/demo
+ * 
+ * Get ESG reporting demo data from Rust Sidecar.
+ * Aggregates GRI 305, SASB, TCFD into single response.
+ * Caches for 1 hour.
+ * 
+ * Response: ESG score, CO2 metrics, Merkle verification
+ */
+router.get(
+  '/report/demo',
+  asyncHandler(async (req: Request, res: Response) => {
+    try {
+      const cacheKey = 'esg:demo:report';
+
+      // Attempt cache hit (if Redis available)
+      try {
+        const cached = await (global as any).redis?.get(cacheKey);
+        if (cached) {
+          logger.info('ESG demo report from cache');
+          return res.json(JSON.parse(cached));
+        }
+      } catch (cacheError) {
+        // Silently ignore cache miss; continue to Rust bridge
+      }
+
+      // Call Rust Sidecar @ GET /api/v1/esg/demo
+      const response = await rustBridge.call('GET', '/api/v1/esg/demo', null);
+
+      if (!response || response.statusCode !== 200) {
+        logger.warn(`ESG Rust bridge returned ${response?.statusCode}`);
+        return res.status(503).json({
+          error: 'ESG service temporarily unavailable',
+          fallback: true,
+        });
+      }
+
+      const esgData = response.body;
+
+      // Cache for 1 hour
+      try {
+        await (global as any).redis?.setex(cacheKey, 3600, JSON.stringify(esgData));
+      } catch (cacheError) {
+        // Silently ignore cache failures
+      }
+
+      return res.json({
+        ...esgData,
+        served_from: 'rust_sidecar',
+        cached: false,
+      });
+    } catch (error) {
+      logger.error(`ESG report demo error: ${String(error)}`);
+      return res.status(500).json({
+        error: 'Failed to generate ESG report',
+        details: String(error),
+      });
+    }
+  })
+);
+
+/**
+ * POST /api/v1/esg/report/consolidated
+ * 
+ * Generate consolidated ESG report for organization.
+ * Requires auth, generates custom report based on submitted events.
+ * 
+ * Body:
+ *   organization_id  string (required)
+ *   period          string (optional) - "current_quarter" | "current_year"
+ *   standard        string (optional) - "gri305", "sasb", "tcfd", "consolidated"
+ *   events_count    number (optional) - number of demo events (1-10000)
+ * 
+ * Response: Full ESG report with GRI 305, SASB, TCFD scores and Merkle root
+ */
+router.post(
+  '/report/consolidated',
+  extractJWT(),
+  authenticateUser(),
+  validateBody([
+    rules.string('organization_id', true, 1, 255),
+    rules.string('period', false, 7, 20),
+    rules.string('standard', false, 4, 15),
+    rules.number('events_count', false, 1, 10000),
+  ]),
+  asyncHandler(async (req: Request, res: Response) => {
+    const authUser = (req as any).user as { id?: string };
+
+    if (!authUser?.id) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const { organization_id, period = 'current_quarter', standard = 'consolidated', events_count = 500 } = req.body;
+
+    try {
+      const response = await rustBridge.call('POST', '/api/v1/esg/report', {
+        organization_id,
+        period,
+        standard,
+        events_count,
+      });
+
+      if (!response || response.statusCode !== 200) {
+        logger.warn(`ESG Rust bridge error: ${response?.statusCode}`);
+        return res.status(503).json({
+          error: 'ESG reporting service error',
+        });
+      }
+
+      return res.json({
+        ...response.body,
+        authenticated_user: authUser.id,
+        requested_at: new Date().toISOString(),
+      });
+    } catch (error) {
+      logger.error(`ESG consolidated report error: ${String(error)}`);
+      return res.status(500).json({
+        error: 'Failed to generate consolidated report',
+      });
+    }
+  })
+);
+
 export default router;

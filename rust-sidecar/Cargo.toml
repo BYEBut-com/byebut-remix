@@ -51,6 +51,7 @@ actix = "0.13"
 actix-web = "4.4"
 actix-cors = "0.6"
 actix-web-actors = "4.3"
+actix-multipart = "0.6"
 
 # Database (Postgres + SQLite for local knowledge base)
 sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "sqlite", "chrono"] }
@@ -71,6 +72,11 @@ rand = "0.9"
 
 # Regex for pattern matching
 regex = "1.10"
+
+# AST parsing for CodeAnalysisAgent (Rust code analysis)
+syn = { version = "2.0", features = ["full", "extra-traits"] }
+quote = "1.0"
+proc-macro2 = "1.0"
 
 # CPU detection and SIMD support
 num_cpus = "1.16"
@@ -125,6 +131,9 @@ hf-hub = { version = "0.3", features = ["tokio"] }
 # Hash functions
 md5 = "0.7"
 
+# Diff and patch for code mutation
+diffy = "0.3"
+
 # Scientific calculator dependencies (minimal for MVP)
 # Will add wgpu, packed_simd, rayon, plotters when GPU/SIMD/plotting is implemented
 
@@ -134,6 +143,24 @@ clap = { version = "4.5", features = ["derive"] }
 
 # Image processing for Media Generation
 image = "0.24"
+
+# Whisper for local Speech-to-Text (zero-egress)
+# whisper-rs = "0.11"  # Requiere librerías nativas, usando Candle en su lugar
+candle-core = "0.11"
+candle-nn = "0.11"
+candle-transformers = "0.11"
+candle-examples = "0.11"
+symphonia = { version = "0.5", features = ["wav"] }
+tokenizers = "0.15"
+
+# File analysis libraries
+pdf-extract = "0.7"
+docx-rust = "0.1"
+lopdf = "0.32"
+
+# Computer vision for image analysis
+# tch = "0.14"  # LibTorch bindings for PyTorch models - DISABLED (requires libtorch installation)
+# candle-vision = "0.7"  # Si está disponible
 
 # Advanced crypto for Device Agent
 ed25519-dalek = { version = "2.1", features = ["rand_core"] }
@@ -176,10 +203,13 @@ windows = { version = "0.58", features = [
 
 [dev-dependencies]
 # Testing
-criterion = "0.5"
+criterion = { version = "0.5", features = ["html_reports"] }
 proptest = "1.4"
 mockito = "1.2"
 tokio-test = "0.4"
+
+# Profiling (flamegraph support) - Disabled on Windows due to Unix-only dependencies
+# pprof = { version = "0.13", features = ["flamegraph", "criterion"] }
 
 [[bin]]
 name = "byebut-sidecar"

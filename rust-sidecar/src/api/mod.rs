@@ -47,6 +47,11 @@ pub mod analysis;    // SED analysis endpoint (P0.3)
 pub mod biomimesis;  // NEW: Biomimesis Simulator API (2026-09-27)
 pub mod sustainable_materials; // NEW: Geology & Graphene structural simulation
 pub mod media; // NEW: Media Generation API - VideoCreator (2026-09-29)
+pub mod speech; // NEW: Speech-to-Text API - Whisper local (2026-09-30)
+pub mod screen; // NEW: Screen capture streaming API (2026-09-30)
+pub mod bybotbot; // NEW: ByBotBot Autonomous Agent API (2026-09-30)
+pub mod subagents; // NEW: Subagent Orchestrator API (2026-09-30)
+pub mod esg_drp;   // NEW: ESG Reporting & DRP Orchestration API (2026-10-01)
 
 // ========== NUCLEAR IAEA INTEGRATION APIs (2026-09-28) ==========
 pub mod nuclear_base;               // Base nuclear endpoints

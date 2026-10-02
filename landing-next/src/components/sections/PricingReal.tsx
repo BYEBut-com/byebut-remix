@@ -252,25 +252,28 @@ export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof
         <div className={`grid grid-cols-1 gap-6 lg:grid-cols-3 transition-all duration-700 ease-out ${isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
           {data.plans.map((plan, idx) => {
             const planAny = plan as typeof plan & { badge?: string | null; miner?: { name: string; hashrate: string; yieldDaily: string } | null };
+            const isHighlighted = plan.highlighted;
+            
             return (
             <div
               key={idx}
               className={`group relative flex flex-col rounded-2xl p-6 sm:p-8 transition-all duration-300 ease-out ${
-                plan.highlighted
-                  ? 'bg-white shadow-2xl ring-2 ring-[#10B981] z-10 hover:shadow-3xl hover:-translate-y-1'
+                isHighlighted
+                  ? 'bg-white shadow-2xl ring-2 ring-[#10B981] z-10 hover:shadow-3xl hover:-translate-y-1 lg:scale-105 lg:origin-top'
                   : 'bg-white shadow-md hover:shadow-xl hover:-translate-y-1'
               }`}
+              style={isHighlighted ? { marginTop: '0', marginBottom: '0' } : {}}
             >
               {/* Badge personalizado o "Más popular" */}
-              {(planAny.badge || plan.highlighted) && (
+              {(planAny.badge || isHighlighted) && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#10B981] text-white px-5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap" style={{ boxShadow: '0 4px 12px rgba(16, 185, 129, 0.3)' }}>
                   {planAny.badge ?? 'Más popular'}
                 </div>
               )}
 
-              <h3 className="mb-2 text-xl font-bold text-[#0D1117] transition-colors group-hover:text-[#10B981]">{plan.name}</h3>
+              <h3 className={`mb-2 font-bold transition-colors group-hover:text-[#10B981] ${isHighlighted ? 'text-2xl' : 'text-xl'}`}>{plan.name}</h3>
               <div className="mb-2 flex items-baseline">
-                <span className="text-3xl font-bold text-[#0D1117]">{plan.price}</span>
+                <span className={`font-bold text-[#0D1117] ${isHighlighted ? 'text-4xl' : 'text-3xl'}`}>{plan.price}</span>
                 <span className="text-[#6B7280] ml-2 text-sm">{plan.period}</span>
               </div>
               <p className="mb-4 text-sm leading-relaxed text-[#6B7280]">{plan.description}</p>
@@ -299,11 +302,11 @@ export function PricingReal({ segment = 'enterprise' }: { segment?: keyof typeof
                     : `/contact?type=${segment}&plan=${plan.planId}`
                 }
                 className={`block w-full rounded-xl py-4 sm:py-5 text-center text-base sm:text-lg font-semibold transition-all duration-300 ease-out ${
-                  plan.highlighted
+                  isHighlighted
                     ? 'bg-orange-500 text-white hover:bg-orange-600'
                     : 'bg-[#F3F4F6] text-[#0D1117] hover:bg-[#E5E7EB]'
                 }`}
-                style={plan.highlighted ? { boxShadow: '0 4px 20px rgba(249, 115, 22, 0.3)' } : {}}
+                style={isHighlighted ? { boxShadow: '0 4px 20px rgba(249, 115, 22, 0.3)' } : {}}
               >
                 {plan.cta}
               </Link>
