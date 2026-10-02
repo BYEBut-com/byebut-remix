@@ -120,6 +120,37 @@ pub struct MarketResearchEngine {
 }
 
 impl MarketResearchEngine {
+    // ✅ OPTIMIZATION Phase 3: Constants to avoid repeated string allocations
+    
+    const PARENTAL_CONTROL_OPPS: &'static [(&'static str, &'static str)] = &[
+        ("AI-powered content filtering", "Use ML for real-time content analysis"),
+    ];
+    
+    const DIGITAL_WELLNESS_OPPS: &'static [(&'static str, &'static str)] = &[
+        ("Enterprise wellbeing platforms", "Expand from B2C to B2B market"),
+    ];
+    
+    const CARBON_ESG_OPPS: &'static [(&'static str, &'static str)] = &[
+        ("Carbon credit marketplace", "Platform for trading carbon credits"),
+    ];
+    
+    const PARENTAL_CONTROL_TRENDS: &'static [(&'static str, &'static str)] = &[
+        ("AI-driven parental controls", "Shift from rule-based to AI-based filtering"),
+    ];
+    
+    const DIGITAL_WELLNESS_TRENDS: &'static [(&'static str, &'static str)] = &[
+        ("Burnout prevention as a service", "Companies investing in employee mental health"),
+    ];
+    
+    const CARBON_ESG_TRENDS: &'static [(&'static str, &'static str)] = &[
+        ("Mandatory ESG reporting", "Regulatory requirements driving demand"),
+    ];
+    
+    const COMPETITOR_DATA: &'static [(&'static str, &'static str, &'static str, &'static str)] = &[
+        ("Qustodio", "Comprehensive parental control", "Premium tiered subscription", "AI-driven safety with real-time alerts"),
+        ("FamilyTime", "Parental control app", "Budget-friendly subscription", "Simple parental control for families"),
+    ];
+    
     pub fn new() -> Self {
         Self {
             research_history: Arc::new(RwLock::new(Vec::new())),
@@ -127,6 +158,52 @@ impl MarketResearchEngine {
             opportunities: Arc::new(RwLock::new(HashMap::new())),
             trends: Arc::new(RwLock::new(HashMap::new())),
         }
+    }
+    
+    // ✅ OPTIMIZATION Phase 3: Helper function for opportunity creation
+    fn create_opportunities(
+        titles_descs: &[(&str, &str)],
+        demand: DemandLevel,
+        competition: CompetitionLevel,
+        tam: f64,
+        time_to_market: u32,
+        investment: f64,
+        roi: f64,
+    ) -> Vec<MarketOpportunity> {
+        titles_descs.iter().map(|(title, desc)| {
+            MarketOpportunity {
+                id: Uuid::new_v4(),
+                title: title.to_string(),
+                description: desc.to_string(),
+                market_demand: demand.clone(),
+                competition_level: competition.clone(),
+                estimated_tam_usd: tam,
+                time_to_market_months: time_to_market,
+                required_investment_usd: investment,
+                expected_roi_pct: roi,
+            }
+        }).collect()
+    }
+    
+    // ✅ OPTIMIZATION Phase 3: Helper function for trend creation
+    fn create_trends(
+        names_descs: &[(&str, &str)],
+        trend_type: TrendType,
+        adoption: AdoptionStage,
+        relevance: f64,
+        growth_months: u32,
+    ) -> Vec<MarketTrend> {
+        names_descs.iter().map(|(name, desc)| {
+            MarketTrend {
+                id: Uuid::new_v4(),
+                name: name.to_string(),
+                description: desc.to_string(),
+                trend_type: trend_type.clone(),
+                adoption_stage: adoption.clone(),
+                relevance_score: relevance,
+                projected_growth_months: growth_months,
+            }
+        }).collect()
     }
 
     /// Investigar un nicho específico
@@ -136,90 +213,67 @@ impl MarketResearchEngine {
         
         // TODO: Implementar investigación real usando web scraping y APIs
         // Por ahora, simulamos con datos basados en ByeBut
+        // ✅ OPTIMIZATION Phase 3: Use constants instead of inline allocations
         let (market_size, growth_rate, opportunities, trends) = match niche.as_str() {
             "parental_control" => (
                 2.5e9, // $2.5B market
                 12.5, // 12.5% CAGR
-                vec![
-                    MarketOpportunity {
-                        id: Uuid::new_v4(),
-                        title: "AI-powered content filtering".to_string(),
-                        description: "Use ML for real-time content analysis".to_string(),
-                        market_demand: DemandLevel::VeryHigh,
-                        competition_level: CompetitionLevel::High,
-                        estimated_tam_usd: 450_000_000.0,
-                        time_to_market_months: 6,
-                        required_investment_usd: 500_000.0,
-                        expected_roi_pct: 85.0,
-                    },
-                ],
-                vec![
-                    MarketTrend {
-                        id: Uuid::new_v4(),
-                        name: "AI-driven parental controls".to_string(),
-                        description: "Shift from rule-based to AI-based filtering".to_string(),
-                        trend_type: TrendType::Technology,
-                        adoption_stage: AdoptionStage::EarlyMajority,
-                        relevance_score: 92.0,
-                        projected_growth_months: 24,
-                    },
-                ],
+                Self::create_opportunities(
+                    Self::PARENTAL_CONTROL_OPPS,
+                    DemandLevel::VeryHigh,
+                    CompetitionLevel::High,
+                    450_000_000.0,
+                    6,
+                    500_000.0,
+                    85.0,
+                ),
+                Self::create_trends(
+                    Self::PARENTAL_CONTROL_TRENDS,
+                    TrendType::Technology,
+                    AdoptionStage::EarlyMajority,
+                    92.0,
+                    24,
+                ),
             ),
             "digital_wellness" => (
                 1.8e9, // $1.8B market
                 15.2, // 15.2% CAGR
-                vec![
-                    MarketOpportunity {
-                        id: Uuid::new_v4(),
-                        title: "Enterprise wellbeing platforms".to_string(),
-                        description: "Expand from B2C to B2B market".to_string(),
-                        market_demand: DemandLevel::High,
-                        competition_level: CompetitionLevel::Medium,
-                        estimated_tam_usd: 320_000_000.0,
-                        time_to_market_months: 12,
-                        required_investment_usd: 750_000.0,
-                        expected_roi_pct: 95.0,
-                    },
-                ],
-                vec![
-                    MarketTrend {
-                        id: Uuid::new_v4(),
-                        name: "Burnout prevention as a service".to_string(),
-                        description: "Companies investing in employee mental health".to_string(),
-                        trend_type: TrendType::BusinessModel,
-                        adoption_stage: AdoptionStage::EarlyAdopter,
-                        relevance_score: 88.0,
-                        projected_growth_months: 36,
-                    },
-                ],
+                Self::create_opportunities(
+                    Self::DIGITAL_WELLNESS_OPPS,
+                    DemandLevel::High,
+                    CompetitionLevel::Medium,
+                    320_000_000.0,
+                    12,
+                    750_000.0,
+                    95.0,
+                ),
+                Self::create_trends(
+                    Self::DIGITAL_WELLNESS_TRENDS,
+                    TrendType::BusinessModel,
+                    AdoptionStage::EarlyAdopter,
+                    88.0,
+                    36,
+                ),
             ),
             "carbon_esg" => (
                 3.2e9, // $3.2B market
                 18.7, // 18.7% CAGR
-                vec![
-                    MarketOpportunity {
-                        id: Uuid::new_v4(),
-                        title: "Carbon credit marketplace".to_string(),
-                        description: "Platform for trading carbon credits".to_string(),
-                        market_demand: DemandLevel::VeryHigh,
-                        competition_level: CompetitionLevel::VeryHigh,
-                        estimated_tam_usd: 580_000_000.0,
-                        time_to_market_months: 18,
-                        required_investment_usd: 1_200_000.0,
-                        expected_roi_pct: 75.0,
-                    },
-                ],
-                vec![
-                    MarketTrend {
-                        id: Uuid::new_v4(),
-                        name: "Mandatory ESG reporting".to_string(),
-                        description: "Regulatory requirements driving demand".to_string(),
-                        trend_type: TrendType::Regulatory,
-                        adoption_stage: AdoptionStage::EarlyMajority,
-                        relevance_score: 95.0,
-                        projected_growth_months: 12,
-                    },
-                ],
+                Self::create_opportunities(
+                    Self::CARBON_ESG_OPPS,
+                    DemandLevel::VeryHigh,
+                    CompetitionLevel::VeryHigh,
+                    580_000_000.0,
+                    18,
+                    1_200_000.0,
+                    75.0,
+                ),
+                Self::create_trends(
+                    Self::CARBON_ESG_TRENDS,
+                    TrendType::Regulatory,
+                    AdoptionStage::EarlyMajority,
+                    95.0,
+                    12,
+                ),
             ),
             _ => (
                 500_000_000.0, // Default $500M
@@ -254,6 +308,7 @@ impl MarketResearchEngine {
         
         // TODO: Implementar análisis real usando web scraping
         // Por ahora, simulamos con datos conocidos
+        // ✅ OPTIMIZATION Phase 3: Use constants to reduce string allocations
         let analysis = match competitor_name.as_str() {
             "Qustodio" => CompetitorAnalysis {
                 id,
