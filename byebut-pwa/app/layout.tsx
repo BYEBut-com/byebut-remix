@@ -2,8 +2,16 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'ByeBut - Parent Dashboard',
-  description: 'Control parental para familias',
+  title: 'ByeBut - Control de Uso y Bienestar Digital',
+  description: 'Aplicación móvil para gestionar bienestar digital. Para familias, empresas y escuelas.',
+  keywords: 'bienestar digital, control de uso, familias, empresas, escuelas, parental control',
+  viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+  },
+  themeColor: '#6366f1',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({

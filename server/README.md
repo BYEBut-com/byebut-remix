@@ -1,10 +1,20 @@
-# ByeBut Backend (Node.js/Express)
+# ByeBut Backend — Plataforma Multi-Segmento (Node.js/Express)
 
-## Backend API server for ByeBut digital wellness platform
+## Backend API multi-segmento: Familia | Empresa | Escuela
 
 ---
 
 ## Overview
+
+### Segmentos Atendidos
+
+| Segmento | Prioridad | Casos de Uso |
+|----------|-----------|---------------|
+| **Familia** | PRIMARY | Control parental, bienestar infantil, límites de uso |
+| **Empresa** | SECONDARY | Productividad, wellbeing laboral, gestión de dispositivos |
+| **Escuela** | TERTIARY | Entornos educativos seguros, monitoreo pedagógico |
+
+> **Nota**: El módulo ESG (carbon tracking, reportes GRI/SASB/TCFD) es un diferenciador opcional. No forma parte del MVP. Roadmap: Q4 2026.
 
 This is a production-ready Node.js/Express backend that:
 
@@ -183,6 +193,8 @@ Response:
   "messages_relayed": 42
 }
 ```
+
+<!-- ESG endpoints: roadmap Q4 2026, ver docs/ESG_REPORTING.md -->
 
 ### CO₂ Tracking
 

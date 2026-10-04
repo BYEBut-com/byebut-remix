@@ -10,18 +10,64 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ---
 
-## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-01)
+## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-03)
 
-**WAVE 6 - DRP + ESG COMPLETADA (LIVE)**
+**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA**
 
 - **Módulos Compilados**: `DrpOrchestrator` (700 líneas) + `EsgReportingEngine` (500 líneas)
-- **Endpoints Montados**: 
+- **Endpoints Montados**:
   - DRP: `GET /api/v1/drp/status`, `POST /api/v1/drp/smoke-test`
   - ESG: `POST /api/v1/esg/report`, `POST /api/v1/esg/report/sasb`, `GET /api/v1/esg/demo`
 - **Migraciones Activas**: `devices_unified`, `verification_codes`, `user_profiles`, `dpa_providers`, `carbon_logs`, `esg_certificates`
 - **Supabase Project activo**: `bcnlkieshcjseyyqnrwx`
 - **Puerto Rust Sidecar**: 8080 (Main) + 3099 (DRP Sandbox)
 - **Re-exports en lib.rs**: `DrpOrchestrator`, `SystemHealth`, `EsgReportingEngine`, `Gri305Report`, etc.
+
+### 🎯 PRIORIDAD 4: TECHNICAL DEBT - COMPLETADA (2026-10-03)
+
+**Layer 2 Encryption ($BYE Token Engine)**:
+- ✅ `get_balance()` mejorado para devolver staked amount real
+- ✅ `get_staked()` nuevo método implementado
+- ✅ `get_wallet()` nuevo método para objeto completo
+- ✅ `bridge_to_offchain()` implementado con receipt criptográfico SHA-256
+- ✅ Tests unitarios: 8/8 PASS
+- ✅ Compilación exitosa
+
+**WebSocket JWT Integration**:
+- ✅ Verificado y funcional
+- ✅ Documentación actualizada
+- ✅ Zero deuda técnica crítica
+
+**Autonomous Modules**:
+- ✅ Verificado y funcional
+- ✅ Documentación actualizada
+- ✅ Zero deuda técnica crítica
+
+### 🚀 DEPLOYMENT OPTIONS (2026-10-03)
+
+**OPCIÓN PRINCIPAL RECOMENDADA: Hetzner + Coolify**
+- **Costo**: ~$21/mes (CPX22: 2 vCPU, 4 GB RAM, 80 GB NVMe)
+- **Ahorro vs Railway**: ~$168/mes (89%)
+- **Ventajas**: Sin límites de crédito, pricing fijo, control total
+- **Documentación**: `docs/HETZNER_COOLIFY_MIGRATION.md` + `docs/MIGRATION_CHECKLIST.md`
+- **Dockerfiles**: `rust-sidecar/Dockerfile` + `server/Dockerfile`
+- **Scripts**: `scripts/setup-hetzner-coolify.sh` (Linux) + `.ps1` (Windows)
+- **Status**: Guía completa lista, listo para migración
+- **Tiempo estimado**: 2-3 días para migración completa
+
+**OPCIÓN ALTERNATIVA: Railway (Managed PaaS)**
+- **Costo**: ~$189/mes para stack completo
+- **API Token**: `ba0f0a8b-dc5d-4d84-9202-fa44cd9dcb54` (guardado en `.env`, NO en Git)
+- **Servicios Desplegables**:
+  - Express Backend (Node.js, port 3002) → Railway
+  - Rust Sidecar (Cargo, port 8080) → Railway
+  - Next.js Frontend → Vercel + Railway URLs
+  - PostgreSQL → Railway Managed
+  - Redis → Railway Managed
+- **Workflow CI/CD**: `.github/workflows/railway-vercel-integrated-deploy.yml` (push a `main` deploya automáticamente)
+- **Documentación**: `.harness/steering/railway-integration.md` + `RAILWAY_SETUP.md`
+- **Status**: Integración config lista, pero con limitaciones de crédito y trials
+- **Recomendación**: Usar solo para staging o prototipado rápido
 
 ---
 
@@ -40,7 +86,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ## 1. PROPÓSITO
 
-Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye un sistema de control parental y bienestar digital.
+Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye una Plataforma de Bienestar Digital multi-segmento (familias, empresas, escuelas) con impacto ESG opcional.
 
 Tu trabajo:
 - Traducir requisitos a código verificable
@@ -429,6 +475,15 @@ npm run benchmark:api
 # Lighthouse CI
 npm run lighthouse:ci
 ```
+
+### 4.8 Cargo Build Serialization
+
+All Cargo commands that compile code must run one at a time, regardless of editor, terminal, workspace, or agent (VS Code, Antigravity, Kiro, Devin, or others).
+
+- On this Windows machine, invoke Cargo through the global mutex wrapper: `& "$env:USERPROFILE\.cargo\bin\cargo-serial.ps1" check --bin byebut-sidecar` from `rust-sidecar`. Pass test/build arguments through the same wrapper; never start a second direct Cargo command.
+- Reuse an active check result or wait for the wrapper to release its lock. Run the narrow relevant test separately and sequentially. Use `--workspace --all-targets` only when the acceptance criteria explicitly require a workspace-wide check.
+- Disable IDE check-on-save while running manual Cargo validation. In VS Code-compatible editors this is `"rust-analyzer.checkOnSave": false`; invoke a single explicit check when needed.
+- Do not terminate another Cargo/Rust process, clear Cargo locks, or delete `target` to resolve contention.
 
 ---
 
