@@ -44,8 +44,8 @@ const SEGMENT_COPY = {
     ctaHref: '/contact?type=schools&plan=schools-pilot'
   },
   null: {
-    headline: 'Tu relación con la tecnología, en equilibrio.',
-    subtitle: 'Soluciones que se adaptan a tu vida, beneficios que se multiplican con cada uso. Facilitamos el equilibrio digital que el planeta exige.',
+    headline: 'Equilibrio digital donde sea que estés.',
+    subtitle: 'Soluciones adaptadas a tu contexto, beneficios que se multiplican con cada uso. ByeBut facilita el equilibrio digital que el planeta exige.',
     cta: 'Probar ByeBut gratis 7 días',
     badge: 'Bienestar Digital + Impacto ESG',
     ctaHref: '/signup?plan=trial-7'
@@ -59,7 +59,8 @@ export function HeroPremium({ segment }: HeroPremiumProps) {
   const heroRef = useRef<HTMLDivElement>(null);
 
   // Get copy for current segment
-  const copy = SEGMENT_COPY[segment || 'null'];
+  const segmentKey = segment ?? ('null' as const);
+  const copy = SEGMENT_COPY[segmentKey];
 
   // Live metrics from Rust Sidecar
   const { metrics, isRealTime } = useLandingMetrics();

@@ -45,6 +45,12 @@ function getCategoriesBySegment(segment: SegmentType): ProductCategory[] {
   }
 }
 
+// Validate that a category is valid for the current segment
+function isValidCategoryForSegment(category: ProductCategory, segment: SegmentType | undefined): boolean {
+  const validCategories = getCategoriesBySegment(segment ?? null);
+  return validCategories.includes(category);
+}
+
 // Products mapped by segment and category
 const ALL_PRODUCTS: Product[] = [
   // Para Familias
@@ -168,7 +174,7 @@ const CARBON_ESG_HIGHLIGHT = {
 };
 
 // Memoized component for individual product cards to prevent unnecessary re-renders
-const ProductCard = memo(({ product, index }: { product: typeof PRODUCTS[0]; index: number }) => (
+const ProductCard = memo(({ product, index }: { product: typeof ALL_PRODUCTS[0]; index: number }) => (
   <Link
     key={product.id}
     href={product.route}
@@ -211,8 +217,13 @@ export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
   const { metrics, isRealTime } = useLandingMetrics();
 
   // Get categories for current segment
-  const categories = getCategoriesBySegment(segment);
-  const defaultCategory = categories[0] || 'Bienestar Digital';
+  const categories = getCategoriesBySegment(segment ?? null);
+  
+  // Ensure categories array is never empty; use first valid category as default
+  // This should never happen given the switch statement covers all cases, but explicit for robustness
+  const defaultCategory = (categories && categories.length > 0)
+    ? categories[0]
+    : 'Bienestar Digital' as const;
 
   useEffect(() => {
     const el = sectionRef.current;
@@ -227,15 +238,22 @@ export function EcosystemShowcase({ segment }: EcosystemShowcaseProps) {
 
   // Filter products based on segment
   const getProductsForSegment = (): Product[] => {
-    const categoryList = getCategoriesBySegment(segment);
-    return ALL_PRODUCTS.filter(p => categoryList.includes(p.category));
+    const categoryList = getCategoriesBySegment(segment ?? null);
+    return ALL_PRODUCTS.filter(p => {
+      // Type-safe validation: ensure product category is valid for this segment
+      if (!isValidCategoryForSegment(p.category, segment)) {
+        console.warn(`Product "${p.name}" has invalid category "${p.category}" for segment "${segment || 'null'}"`);
+        return false;
+      }
+      return categoryList.includes(p.category);
+    });
   };
 
   const filteredProducts = activeCategory === 'all'
     ? getProductsForSegment()
     : getProductsForSegment().filter(p => p.category === activeCategory);
 
-  const displayCategories = ['all', ...getCategoriesBySegment(segment)];
+  const displayCategories = ['all', ...getCategoriesBySegment(segment ?? null)];
 
   return (
     <section 

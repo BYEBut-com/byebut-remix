@@ -1,10 +1,31 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { TrustBuilders } from '@/components/sections/TrustBuilders';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
 import { FamilySchemeSection } from '@/components/sections/FamilySchemeSection';
 import { GRADIENTS, SPACING } from '@/lib/design-constants';
+
+export const metadata: Metadata = {
+  title: 'ByeBut Familias | Control Parental + Bienestar Digital + ESG',
+  description: 'Control de dispositivos automático, monitoreo de bienestar digital familiar y medición de huella de carbono del hogar. Protege a tus hijos y el planeta.',
+  keywords: ['control parental', 'bienestar digital', 'salud mental', 'tiempo de pantalla', 'ESG familiar'],
+  openGraph: {
+    title: 'ByeBut Familias | Control Parental + Bienestar Digital',
+    description: 'Cuida el bienestar digital de tu familia con control automático y impacto ambiental medible.',
+    url: 'https://byebut.com/families',
+    type: 'website',
+    images: [
+      {
+        url: 'https://byebut.com/og-families.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'ByeBut Familias'
+      }
+    ]
+  }
+};
 
 export const dynamic = 'force-dynamic';
 

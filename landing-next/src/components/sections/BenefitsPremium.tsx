@@ -28,7 +28,7 @@ interface Benefit {
 const SCROLL_THRESHOLD = 0.1;
 
 // Function to get benefits based on segment
-function getBenefitsBySegment(segment: SegmentType): Benefit[] {
+function getBenefitsBySegment(segment: SegmentType | undefined): Benefit[] {
   const families: Benefit[] = [
     {
       tag: 'Privacidad',
@@ -157,6 +157,7 @@ function getBenefitsBySegment(segment: SegmentType): Benefit[] {
     case 'schools':
       return schools;
     case null:
+    case undefined:
     default:
       return neutral;
   }
@@ -218,7 +219,7 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
                 ref={el => { refs.current[idx] = el; }}
                 className={`
                   group relative rounded-2xl overflow-hidden bg-white border border-[#EAECEB]
-                  hover:border-[${item.accent}]/40 hover:shadow-xl hover:shadow-[${item.accent}]/10
+                  hover:shadow-xl
                   transition-all duration-500 ease-out
                   ${visibleItems.has(idx)
                     ? 'opacity-100 translate-y-0'
@@ -226,7 +227,11 @@ export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
                   }
                   ${hoveredItem === idx ? 'scale-[1.02]' : ''}
                 `}
-                style={{ transitionDelay: `${idx * 150}ms` }}
+                style={{ 
+                  transitionDelay: `${idx * 150}ms`,
+                  borderColor: hoveredItem === idx ? `${item.accent}40` : '#EAECEB',
+                  boxShadow: hoveredItem === idx ? `0 20px 25px -5px ${item.accent}19` : 'none'
+                }}
                 onMouseEnter={() => setHoveredItem(idx)}
                 onMouseLeave={() => setHoveredItem(null)}
               >

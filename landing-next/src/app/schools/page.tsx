@@ -1,9 +1,30 @@
 import Link from 'next/link';
+import type { Metadata } from 'next';
 import { HeaderSegmentedTheme } from '@/components/sections/HeaderSegmentedTheme';
 import { FooterPremium } from '@/components/sections/FooterPremium';
 import { TrustBuilders } from '@/components/sections/TrustBuilders';
 import { SocialProofReal } from '@/components/sections/SocialProofReal';
 import { GRADIENTS, SPACING } from '@/lib/design-constants';
+
+export const metadata: Metadata = {
+  title: 'ByeBut Escuelas | Control de Dispositivos + Bienestar Estudiantil + ESG',
+  description: 'Gestiona dispositivos de aulas, reduce consumo energético y mide bienestar estudiantil. Soluciones educativas con impacto ESG certificado.',
+  keywords: ['escuelas', 'control de dispositivos', 'bienestar estudiantil', 'ahorro energético', 'ESG educativo'],
+  openGraph: {
+    title: 'ByeBut Escuelas | Control de Dispositivos + Bienestar Estudiantil',
+    description: 'Gestiona dispositivos de aulas con impacto ESG certificado para instituciones educativas.',
+    url: 'https://byebut.com/schools',
+    type: 'website',
+    images: [
+      {
+        url: 'https://byebut.com/og-schools.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'ByeBut Escuelas'
+      }
+    ]
+  }
+};
 
 export const dynamic = 'force-dynamic';
 
