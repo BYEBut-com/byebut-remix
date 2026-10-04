@@ -195,6 +195,8 @@ pub async fn generate_video_endpoint(
         fps: payload.fps,
         width: payload.width,
         height: payload.height,
+        quality_preset: None,   // usa fps/width/height del payload directamente
+        include_audio: false,   // audio opt-in, deshabilitado por defecto en endpoint
     };
 
     // generate_video usa ffmpeg (subprocess bloqueante + FS IO).
@@ -224,6 +226,10 @@ pub async fn generate_video_endpoint(
                 .append_header(("X-Generation-Time-Ms", video.generation_time_ms.to_string()))
                 .append_header(("X-Frame-Count", video.frame_count.to_string()))
                 .append_header(("X-Codec", video.codec.clone()))
+                .append_header(("X-Style", video.style.clone()))
+                .append_header(("X-Size-KB", video.size_kb.to_string()))
+                .append_header(("X-Resolution", format!("{}x{}", video.width, video.height)))
+                .append_header(("X-Has-Audio", video.has_audio.to_string()))
                 .body(video.mp4_bytes)
         }
         Ok(Err(e)) => {
