@@ -28,11 +28,11 @@ interface SchoolOnboardingData {
     parentPermissions: string;
   };
   features: {
-    esg?: boolean;
-    energy?: boolean;
-    energyTracking?: boolean;
-    esgReporting?: boolean;
-    studentWellbeing?: boolean;
+    esg?: boolean | undefined;
+    energy?: boolean | undefined;
+    energyTracking: boolean;
+    esgReporting: boolean;
+    studentWellbeing: boolean;
   };
 }
 
@@ -46,7 +46,7 @@ interface StepProps<T = SchoolOnboardingData> {
 export default function SchoolOnboardingWizard() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
-  const [onboardingData, setOnboardingData] = useState({
+  const [onboardingData, setOnboardingData] = useState<SchoolOnboardingData>({
     priority: 'focus',
     institution: {
       name: '',
@@ -68,6 +68,8 @@ export default function SchoolOnboardingWizard() {
       parentPermissions: 'view',
     },
     features: {
+      esg: false,
+      energy: false,
       energyTracking: true,
       esgReporting: true,
       studentWellbeing: true,
@@ -76,6 +78,10 @@ export default function SchoolOnboardingWizard() {
 
   const steps: Step[] = ['welcome', 'institution', 'teachers', 'rules', 'parentPortal', 'features', 'complete'];
   const currentStepIndex = steps.indexOf(currentStep);
+
+  const handleSetData = (data: SchoolOnboardingData) => {
+    setOnboardingData(data);
+  };
 
   const handleNext = () => {
     if (currentStepIndex < steps.length - 1) {
@@ -121,22 +127,22 @@ export default function SchoolOnboardingWizard() {
 
         <div className="bg-white rounded-2xl shadow-lg p-8">
           {currentStep === 'welcome' && (
-            <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />
+            <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />
           )}
           {currentStep === 'institution' && (
-            <InstitutionStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <InstitutionStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
           )}
           {currentStep === 'teachers' && (
-            <TeachersStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <TeachersStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
           )}
           {currentStep === 'rules' && (
-            <RulesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <RulesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
           )}
           {currentStep === 'parentPortal' && (
-            <ParentPortalStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <ParentPortalStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
           )}
           {currentStep === 'features' && (
-            <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />
+            <FeaturesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />
           )}
           {currentStep === 'complete' && (
             <CompleteStep data={onboardingData} onComplete={handleComplete} />
@@ -473,6 +479,12 @@ function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
 }
 
 function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
+  const features = [
+    { key: 'energyTracking' as const, label: 'Energy Tracking', desc: '30-40% energy reduction' },
+    { key: 'esgReporting' as const, label: 'ESG Reporting', desc: 'Automatización de compliance' },
+    { key: 'studentWellbeing' as const, label: 'Student Wellbeing', desc: 'Analytics de wellbeing' },
+  ];
+
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -483,11 +495,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
       </p>
 
       <div className="space-y-4">
-        {[
-          { key: 'energyTracking', label: 'Energy Tracking', desc: '30-40% energy reduction' },
-          { key: 'esgReporting', label: 'ESG Reporting', desc: 'Automatización de compliance' },
-          { key: 'studentWellbeing', label: 'Student Wellbeing', desc: 'Analytics de wellbeing' },
-        ].map((feature) => (
+        {features.map((feature) => (
           <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div>
               <div className="font-semibold text-gray-900">{feature.label}</div>

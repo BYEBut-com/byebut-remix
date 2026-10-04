@@ -42,7 +42,7 @@ interface OfficeStepProps {
 export default function OfficeOnboardingWizard() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
-  const [onboardingData, setOnboardingData] = useState({
+  const [onboardingData, setOnboardingData] = useState<OfficeOnboardingData>({
     priority: 'productivity',
     office: { name: '', employees: 100, officeSize: 20000, hybridWorkPolicy: 'flexible' },
     staffPolicies: { devicePolicies: true, breakScreenTime: 15, wellnessProgram: true },
@@ -52,6 +52,10 @@ export default function OfficeOnboardingWizard() {
 
   const steps: Step[] = ['welcome', 'office', 'staffPolicies', 'energyTracking', 'features', 'complete'];
   const currentStepIndex = steps.indexOf(currentStep);
+
+  const handleSetData = (data: OfficeOnboardingData) => {
+    setOnboardingData(data);
+  };
 
   const handleNext = () => { if (currentStepIndex < steps.length - 1) setCurrentStep(steps[currentStepIndex + 1]); };
   const handleBack = () => { if (currentStepIndex > 0) setCurrentStep(steps[currentStepIndex - 1]); };
@@ -74,11 +78,11 @@ export default function OfficeOnboardingWizard() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg p-8">
-          {currentStep === 'welcome' && <WelcomeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} />}
-          {currentStep === 'office' && <OfficeStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'staffPolicies' && <StaffPoliciesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'energyTracking' && <EnergyTrackingStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
-          {currentStep === 'features' && <FeaturesStep data={onboardingData} setData={setOnboardingData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'welcome' && <WelcomeStep data={onboardingData} setData={handleSetData} onNext={handleNext} />}
+          {currentStep === 'office' && <OfficeStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'staffPolicies' && <StaffPoliciesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'energyTracking' && <EnergyTrackingStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 'features' && <FeaturesStep data={onboardingData} setData={handleSetData} onNext={handleNext} onBack={handleBack} />}
           {currentStep === 'complete' && <CompleteStep data={onboardingData} onComplete={handleComplete} />}
         </div>
       </div>

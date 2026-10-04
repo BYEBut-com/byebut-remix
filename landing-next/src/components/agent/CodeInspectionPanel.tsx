@@ -7,7 +7,7 @@ import { useState, useCallback } from 'react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type Severity = 'Critical' | 'Warning' | 'Info';
+type Severity = 'error' | 'warning' | 'info';
 type Category = 'Security' | 'Performance' | 'BugRisk' | 'SEO' | 'Accessibility' | 'CodeQuality';
 
 interface InspectionFinding {
@@ -55,9 +55,9 @@ interface CodeInspectionPanelProps {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const SEVERITY_CONFIG: Record<Severity, { color: string; bg: string; border: string; icon: string }> = {
-  Critical: { color: '#EF4444', bg: '#DC262615', border: '#DC262640', icon: '🔴' },
-  Warning: { color: '#F59E0B', bg: '#F59E0B15', border: '#F59E0B40', icon: '🟡' },
-  Info: { color: '#3B82F6', bg: '#3B82F615', border: '#3B82F640', icon: '🔵' },
+  error: { color: '#EF4444', bg: '#DC262615', border: '#DC262640', icon: '🔴' },
+  warning: { color: '#F59E0B', bg: '#F59E0B15', border: '#F59E0B40', icon: '🟡' },
+  info: { color: '#3B82F6', bg: '#3B82F615', border: '#3B82F640', icon: '🔵' },
 } as const;
 
 const CATEGORY_CONFIG: Record<Category, { icon: string; label: string }> = {
@@ -117,7 +117,7 @@ function FindingCard({
   isKillSwitchActive?: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const severity = SEVERITY_CONFIG[finding.severity] ?? SEVERITY_CONFIG.Info;
+  const severity = SEVERITY_CONFIG[finding.severity] ?? SEVERITY_CONFIG.info;
   const category = CATEGORY_CONFIG[finding.category] ?? { icon: '📋', label: finding.category };
 
   return (
@@ -368,7 +368,7 @@ export function CodeInspectionPanel({
       {/* ── Filters ── */}
       <div className="flex gap-2 px-5 py-2.5 flex-shrink-0 overflow-x-auto" style={{ borderBottom: '1px solid #21262D15' }}>
         {/* Severity filters */}
-        {(['Critical', 'Warning', 'Info'] as const).map((sev) => {
+        {(['error', 'warning', 'info'] as const).map((sev) => {
           const count = report.findings.filter((f) => f.severity === sev).length;
           if (count === 0) return null;
           const cfg = SEVERITY_CONFIG[sev];
