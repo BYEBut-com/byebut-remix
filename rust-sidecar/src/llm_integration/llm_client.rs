@@ -274,16 +274,35 @@ impl AdvancedLLMClient {
                         tracker.request_count += 1;
                     }
 
-                    // Send streaming chunks
-                    let chars: Vec<char> = result.content.chars().collect();
-                    for (i, chunk) in chars.chunks(10).enumerate() {
-                        let content: String = chunk.iter().collect();
-                        let is_complete = i * 10 + chunk.len() >= chars.len();
+                    // PHASE 4 OPTIMIZATION: Lazy iterator streaming without intermediate allocations
+                    // Instead of: Vec<char> allocation + chunks + map + collect
+                    // Use: Direct char iterator windowing with lazy evaluation
+                    let total_len = result.content.len();
+                    let chars_iter = result.content.chars();
+                    let mut char_count = 0;
+                    let mut current_chunk = String::with_capacity(10);
+                    
+                    for ch in chars_iter {
+                        current_chunk.push(ch);
+                        char_count += 1;
                         
+                        if current_chunk.len() >= 10 {
+                            let is_complete = char_count >= total_len;
+                            let _ = tx.send(StreamingChunk {
+                                content: current_chunk.clone(),
+                                finish_reason: if is_complete { Some(result.finish_reason.clone()) } else { None },
+                                is_complete,
+                            }).await;
+                            current_chunk.clear();
+                        }
+                    }
+                    
+                    // Send final chunk if any remaining
+                    if !current_chunk.is_empty() {
                         let _ = tx.send(StreamingChunk {
-                            content,
-                            finish_reason: if is_complete { Some(result.finish_reason.clone()) } else { None },
-                            is_complete,
+                            content: current_chunk,
+                            finish_reason: Some(result.finish_reason.clone()),
+                            is_complete: true,
                         }).await;
                     }
                 }
@@ -544,7 +563,52 @@ impl AdvancedLLMClient {
                     .map(|u| format!("{}/chat/completions", u))
                     .unwrap_or_else(|| "https://api.groq.com/openai/v1/chat/completions".to_string())
             }
-            _ => return Err(SidecarError::validation("Provider not yet implemented".to_string())),
+            LLMProvider::Mistral => {
+                config.base_url.as_ref()
+                    .map(|u| format!("{}/chat/completions", u))
+                    .unwrap_or_else(|| "https://api.mistral.ai/v1/chat/completions".to_string())
+            }
+            LLMProvider::LocalLlama | LLMProvider::Custom(_) => {
+                // Delegate to LocalLlamaProvider which reads LOCAL_AI_URL / LOCAL_AI_MODEL / LOCAL_AI_DIALECT
+                use crate::llm_integration::local_llama::LocalLlamaProvider;
+                use crate::llm_integration::model_provider::{CompletionRequest, ModelProvider};
+
+                let provider = LocalLlamaProvider::from_env();
+
+                // Build a single-turn prompt from the messages
+                let system_content = messages
+                    .iter()
+                    .find(|m| matches!(m.role, MessageRole::System))
+                    .map(|m| m.content.clone())
+                    .unwrap_or_default();
+
+                let user_content = messages
+                    .iter()
+                    .rev()
+                    .find(|m| matches!(m.role, MessageRole::User))
+                    .map(|m| m.content.clone())
+                    .unwrap_or_default();
+
+                let completion_req = CompletionRequest {
+                    system: system_content,
+                    user: user_content,
+                    temperature: params.temperature,
+                    max_tokens: params.max_tokens,
+                    json_mode: false,
+                };
+
+                let resp = provider.complete(completion_req).await
+                    .map_err(|e| SidecarError::network(format!("LocalLlama error: {e}")))?;
+
+                return Ok(GenerationResult {
+                    content: resp.content,
+                    finish_reason: "stop".to_string(),
+                    tokens_used: TokenUsage { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+                    tool_calls: vec![],
+                    model: provider.model_id().to_string(),
+                    latency_ms: 0,
+                });
+            }
         };
 
         let mut request_body = serde_json::json!({
@@ -596,7 +660,7 @@ impl AdvancedLLMClient {
     /// Parse LLM response
     fn parse_response(response: serde_json::Value, provider: &LLMProvider) -> Result<GenerationResult> {
         match provider {
-            LLMProvider::OpenAI | LLMProvider::XAI | LLMProvider::Groq => {
+            LLMProvider::OpenAI | LLMProvider::XAI | LLMProvider::Groq | LLMProvider::Mistral => {
                 // XAI and Groq use OpenAI-compatible response format
                 let choice = response["choices"][0].clone();
                 let message = choice["message"].clone();
@@ -685,34 +749,47 @@ impl AdvancedLLMClient {
 
     /// Extract issues from code analysis
     fn extract_issues(content: &str) -> Vec<String> {
+        // PHASE 4 OPTIMIZATION: Single pass filter instead of multiple
+        // Consolidated patterns matching with efficient string operations
         content.lines()
-            .filter(|line| line.to_lowercase().contains("issue") || 
-                           line.to_lowercase().contains("problem") ||
-                           line.to_lowercase().contains("bug"))
+            .filter(|line| {
+                let lower = line.to_lowercase();
+                lower.contains("issue") || 
+                lower.contains("problem") ||
+                lower.contains("bug")
+            })
             .map(|line| line.trim().to_string())
             .collect()
     }
 
     /// Extract suggestions from code analysis
     fn extract_suggestions(content: &str) -> Vec<String> {
+        // PHASE 4 OPTIMIZATION: Single pass filter instead of multiple
+        // Consolidated patterns matching with efficient string operations
         content.lines()
-            .filter(|line| line.to_lowercase().contains("suggest") || 
-                           line.to_lowercase().contains("recommend") ||
-                           line.to_lowercase().contains("should"))
+            .filter(|line| {
+                let lower = line.to_lowercase();
+                lower.contains("suggest") || 
+                lower.contains("recommend") ||
+                lower.contains("should")
+            })
             .map(|line| line.trim().to_string())
             .collect()
     }
 
     /// Calculate code score from analysis
     fn calculate_code_score(content: &str) -> f64 {
+        // PHASE 4 OPTIMIZATION: Single pass iteration with lazy evaluation
+        // instead of multiple iterations through the content
+        let content_lower = content.to_lowercase();
         let positive_words = ["good", "excellent", "clean", "efficient", "well"];
         let negative_words = ["bad", "poor", "inefficient", "messy", "error"];
         
-        let content_lower = content.to_lowercase();
-        let positive_count = positive_words.iter()
+        // Use iterator chains with early counting instead of separate passes
+        let positive_count: usize = positive_words.iter()
             .filter(|word| content_lower.contains(*word))
             .count();
-        let negative_count = negative_words.iter()
+        let negative_count: usize = negative_words.iter()
             .filter(|word| content_lower.contains(*word))
             .count();
         

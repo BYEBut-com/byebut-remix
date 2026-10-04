@@ -1,14 +1,22 @@
-# Dockerfile for Rust Sidecar deployment on Railway
+# Dockerfile for Rust Sidecar - ByeBut Ecosystem
+# Optimized for Coolify deployment on Hetzner
 
 # Build stage
-FROM rust:1.88 AS builder
+FROM rust:1.82-slim as builder
 
 WORKDIR /app
 
-# Copy all source files (including Cargo.toml and Cargo.lock)
+# Install build dependencies
+RUN apt-get update && apt-get install -y \
+    pkg-config \
+    libssl-dev \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy source
 COPY . .
 
-# Build release
+# Build release (optimized for production)
 RUN cargo build --release
 
 # Runtime stage
@@ -17,20 +25,21 @@ FROM debian:bookworm-slim
 WORKDIR /app
 
 # Install runtime dependencies
-RUN apt-get update && apt-get install -y ca-certificates curl && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y \
+    ca-certificates \
+    libssl3 \
+    libpq5 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder
-COPY --from=builder /app/target/release/byebut-sidecar /app/byebut-sidecar
-
-# Copy runtime data directory structure
-RUN mkdir -p /var/lib/byebut/swarm
+COPY --from=builder /app/target/release/rust-sidecar /usr/local/bin/rust-sidecar
 
 # Expose port
 EXPOSE 8080
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:8080/api/health || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8080/health || exit 1
 
-# Run binary
-CMD ["/app/byebut-sidecar"]
+# Run the application
+CMD ["rust-sidecar"]

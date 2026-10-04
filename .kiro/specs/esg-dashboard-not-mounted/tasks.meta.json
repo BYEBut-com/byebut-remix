@@ -1,0 +1,1035 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "0.1 Verify environment and dependencies": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512533
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921575053
+      }
+    ],
+    "All dependencies installed": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512935
+      },
+      {
+        "executionId": "9a1ac382-b7ee-4e06-abaf-c28ce9dc779d",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790922391120
+      }
+    ],
+    "No TypeScript errors in landing-next": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513308
+      }
+    ],
+    "Rust Sidecar responds with ESG demo data": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513588
+      }
+    ],
+    "Express backend routes ESG endpoint correctly": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513965
+      }
+    ],
+    "Next.js dev server starts on port 3000": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514293
+      }
+    ],
+    "1.1 Write bug condition exploration test": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514590
+      }
+    ],
+    "Test written and saved": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514844
+      }
+    ],
+    "Test runs and FAILS on unfixed code (confirms bug)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515174
+      }
+    ],
+    "Failure message is clear: \"Route not found\" or \"404\"": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515388
+      }
+    ],
+    "Counterexamples documented in test comments": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515744
+      }
+    ],
+    "1.2 Write preservation property tests (Observe existing behavior)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515998
+      }
+    ],
+    "Tests written and saved": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516317
+      }
+    ],
+    "All preservation tests PASS on unfixed code (baseline established)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516549
+      }
+    ],
+    "After fix, all preservation tests still PASS (no regressions)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516730
+      }
+    ],
+    "Observed baseline behavior documented in test comments": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517010
+      }
+    ],
+    "2.1 Create ESG dashboard directory structure": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517285
+      }
+    ],
+    "Directory exists: `landing-next/src/app/dashboard/esg/`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517573
+      }
+    ],
+    "Subdirectories created: `components/`, `hooks/`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517918
+      }
+    ],
+    "File tree matches design architecture": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518403
+      }
+    ],
+    "2.2 Implement useEsgData hook": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518761
+      }
+    ],
+    "Hook created and exported": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519103
+      }
+    ],
+    "Fetches from correct endpoint": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519491
+      }
+    ],
+    "Manages loading state correctly": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519784
+      }
+    ],
+    "Error handling works": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520118
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538368
+      }
+    ],
+    "TypeScript compiles without errors": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520415
+      }
+    ],
+    "Hook tested with 80%+ coverage": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520723
+      }
+    ],
+    "2.3 Implement Co2TrendChart component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520991
+      }
+    ],
+    "LineChart renders with synthetic CO2 trend data": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521323
+      }
+    ],
+    "Tooltip displays formatted values": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521721
+      }
+    ],
+    "Loading state shows skeleton/spinner": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522089
+      }
+    ],
+    "No console errors or recharts warnings": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522346
+      }
+    ],
+    "Chart responsive on mobile/tablet/desktop": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522600
+      }
+    ],
+    "Component tested with 80%+ coverage": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522861
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524400
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525730
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526980
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527908
+      }
+    ],
+    "2.4 Implement MetricsComparisonChart component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523221
+      }
+    ],
+    "BarChart renders with kWh and tree data": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523541
+      }
+    ],
+    "Two bars visible with correct colors": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523755
+      }
+    ],
+    "Responsive sizing works": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523965
+      }
+    ],
+    "No recharts errors": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524200
+      }
+    ],
+    "2.5 Implement EsgMetricsGrid component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524607
+      }
+    ],
+    "Grid displays 4 metric cards": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524861
+      }
+    ],
+    "Values formatted correctly with units": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525011
+      }
+    ],
+    "Responsive grid works: 1/2/4 columns": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525191
+      }
+    ],
+    "Loading skeleton visible when loading": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525379
+      }
+    ],
+    "No layout shift when data loads": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525568
+      }
+    ],
+    "2.6 Implement MerkleRootDisplay component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921525889
+      }
+    ],
+    "Merkle Root hash displays in monospace": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526050
+      }
+    ],
+    "Copy button works and shows toast": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526315
+      }
+    ],
+    "Verification count visible": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526470
+      }
+    ],
+    "Auditable badge displays when true": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526646
+      }
+    ],
+    "No layout issues on mobile": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921526817
+      }
+    ],
+    "2.7 Implement KeyAchievementsSection component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527145
+      }
+    ],
+    "List renders with all achievements": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527330
+      }
+    ],
+    "Icons display correctly": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527493
+      }
+    ],
+    "Handles empty array": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921527740
+      }
+    ],
+    "2.8 Implement AuditabilityInfo component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528062
+      }
+    ],
+    "Info renders with explanation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528237
+      }
+    ],
+    "Links work and don't break": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528402
+      }
+    ],
+    "Responsive on mobile": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528578
+      }
+    ],
+    "2.9 Implement EsgSkeletonLoader component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528739
+      }
+    ],
+    "Skeleton layout matches final page": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921528904
+      }
+    ],
+    "Pulse animation smooth": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529073
+      }
+    ],
+    "Skeleton has test-id for testing": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529345
+      }
+    ],
+    "2.10 Implement page.tsx main component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529521
+      }
+    ],
+    "Page mounts without errors": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529704
+      }
+    ],
+    "useEsgData hook called on mount": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921529910
+      }
+    ],
+    "All child components render": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530072
+      }
+    ],
+    "Loading state shows skeleton": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530250
+      }
+    ],
+    "Error state shows fallback with retry": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530437
+      }
+    ],
+    "Success state renders all metrics": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530643
+      }
+    ],
+    "Page tested with 80%+ coverage": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921530871
+      }
+    ],
+    "TypeScript compiles": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531036
+      }
+    ],
+    "2.11 Add navigation link in DashboardShell": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531208
+      }
+    ],
+    "Nav link renders in DashboardShell": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531388
+      }
+    ],
+    "Active state styling applies when on `/dashboard/esg`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531571
+      }
+    ],
+    "Link navigates to `/dashboard/esg` correctly": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531762
+      }
+    ],
+    "Link text and icon display properly": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921531959
+      }
+    ],
+    "Mobile nav (hamburger) includes link": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532155
+      }
+    ],
+    "2.12 Verify environment configuration": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532416
+      }
+    ],
+    "`NEXT_PUBLIC_BACKEND_URL` configured or fallback works": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532656
+      }
+    ],
+    "Backend endpoint accessible at configured URL": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921532904
+      }
+    ],
+    "No TypeScript errors from missing env vars": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533118
+      }
+    ],
+    "3.1 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533292
+      }
+    ],
+    "Test from task 1.1 now PASSES": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533468
+      }
+    ],
+    "HTTP 200 status code": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533671
+      }
+    ],
+    "Page title correct": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921533967
+      }
+    ],
+    "Metrics render": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534172
+      }
+    ],
+    "3.2 Verify preservation tests still pass": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534344
+      }
+    ],
+    "All preservation tests PASS": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534526
+      }
+    ],
+    "Devices page renders": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534702
+      }
+    ],
+    "Certificates page renders": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921534875
+      }
+    ],
+    "Auth guard works": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535049
+      }
+    ],
+    "No new errors in console": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535312
+      }
+    ],
+    "3.3 Component unit tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535474
+      }
+    ],
+    "7 test files created": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535675
+      }
+    ],
+    "Each file has 4-6 test cases": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921535846
+      }
+    ],
+    "Coverage: 80%+ per component": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536010
+      }
+    ],
+    "All tests PASS": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536180
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537176
+      }
+    ],
+    "No console errors": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536363
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538539
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539582
+      }
+    ],
+    "3.4 Hook unit tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536613
+      }
+    ],
+    "Hook tests written": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536794
+      }
+    ],
+    "Coverage: 85%+": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921536994
+      }
+    ],
+    "3.5 Integration tests (E2E Page Load)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537351
+      }
+    ],
+    "Page loads successfully": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537528
+      }
+    ],
+    "Data fetched and rendered": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537705
+      }
+    ],
+    "Charts display": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921537985
+      }
+    ],
+    "Responsive layouts work": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538177
+      }
+    ],
+    "3.6 Performance and Lighthouse checks": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538724
+      }
+    ],
+    "Lighthouse performance score > 80": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921538905
+      }
+    ],
+    "Lighthouse accessibility score > 80": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539106
+      }
+    ],
+    "LCP < 2.5s": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539292
+      }
+    ],
+    "Page loads < 2s on 3G throttle": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539784
+      }
+    ],
+    "3.7 Manual verification checklist": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921539973
+      }
+    ],
+    "Navigate to `/dashboard/esg` → HTTP 200, page renders": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540148
+      }
+    ],
+    "ESG metrics display (CO2, kWh, Score, Trees)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540333
+      }
+    ],
+    "LineChart (CO2 trend) renders with data points": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540544
+      }
+    ],
+    "BarChart (metrics comparison) renders with two bars": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921540731
+      }
+    ],
+    "Merkle Root visible and copyable (copy button works)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541004
+      }
+    ],
+    "Copy button shows toast notification": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541199
+      }
+    ],
+    "Key achievements listed": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541381
+      }
+    ],
+    "Auditability info displayed": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541599
+      }
+    ],
+    "Mobile viewport (320px): single column, no horizontal scroll": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541781
+      }
+    ],
+    "Tablet viewport (768px): two columns, responsive grid": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921541969
+      }
+    ],
+    "Desktop viewport (1440px): full layout, all components visible": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542224
+      }
+    ],
+    "Error handling: simulate network error → fallback shown": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542416
+      }
+    ],
+    "Retry button: click retry → data fetches again": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542636
+      }
+    ],
+    "Other dashboard routes unchanged (`/dashboard/devices`, `/dashboard/esg-certificates`)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921542824
+      }
+    ],
+    "Auth guard: logout → redirect to auth": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543015
+      }
+    ],
+    "Navigation: ESG Dashboard link appears in sidebar/nav": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543216
+      }
+    ],
+    "Navigation: active state shows when on `/dashboard/esg`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543414
+      }
+    ],
+    "No console errors or warnings": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543702
+      }
+    ],
+    "No broken imports or dependencies": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921543896
+      }
+    ],
+    "All 17 checks PASS": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544104
+      }
+    ],
+    "No bugs or regressions": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544304
+      }
+    ],
+    "4.1 Update documentation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544509
+      }
+    ],
+    "Design.md updated with completion date": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544711
+      }
+    ],
+    "Documentation accurate and up-to-date": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921544904
+      }
+    ],
+    "4.2 Create summary report": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545173
+      }
+    ],
+    "Report created and comprehensive": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545383
+      }
+    ],
+    "All metrics documented": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921545597
+      }
+    ]
+  }
+}

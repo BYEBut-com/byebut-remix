@@ -1,10 +1,11 @@
 "use client";
 
 import Link from 'next/link';
-import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Volume2, VolumeX, Leaf } from 'lucide-react';
 import { useEffect, useState, useRef } from 'react';
 import Logo from '@/components/brand/brand/Logo';
 import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/design-system-v2';
+import { useLandingMetrics } from '@/hooks/useLandingMetrics';
 
 // Constants
 const SPEECH_TEXT = 'ByeBut reduce el tiempo de pantalla automáticamente y mide el impacto real en bienestar y energía. Más conexión, menos preocupaciones.';
@@ -12,11 +13,56 @@ const PREFERRED_LANGUAGES = ['es-UY', 'es-AR', 'es-ES'] as const;
 const SPEECH_RATE = 0.96;
 const SPEECH_PITCH = 1;
 
-export function HeroPremium() {
+// Type definitions
+type SegmentType = 'families' | 'enterprise' | 'schools' | null;
+
+interface HeroPremiumProps {
+  segment?: SegmentType;
+}
+
+// Segment-specific copy
+const SEGMENT_COPY = {
+  families: {
+    headline: 'Cuida el bienestar digital de tu familia',
+    subtitle: 'Protege a tus hijos del exceso de pantalla con controles automáticos y reportes de bienestar. Tu privacidad, garantizada.',
+    cta: 'Proteger a mi familia',
+    badge: 'Privacidad + Bienestar',
+    ctaHref: '/signup?plan=trial-7&segment=families'
+  },
+  enterprise: {
+    headline: 'Bienestar corporativo que mejora productividad',
+    subtitle: 'Control de uso + ESG reporting + compliance integrado. Herramienta empresarial para equipos que prospseran sin quemarse.',
+    cta: 'Solicitar Demo',
+    badge: 'Bienestar + ESG',
+    ctaHref: '/contact?type=enterprise'
+  },
+  schools: {
+    headline: 'Aulas seguras, estudiantes enfocados',
+    subtitle: 'Gestiona dispositivos con confianza, mide bienestar estudiantil y reduce consumo energético de la escuela. Control inteligente para educadores.',
+    cta: 'Iniciar Piloto Escolar',
+    badge: 'Seguridad + Educación',
+    ctaHref: '/contact?type=schools&plan=schools-pilot'
+  },
+  null: {
+    headline: 'Tu relación con la tecnología, en equilibrio.',
+    subtitle: 'Soluciones que se adaptan a tu vida, beneficios que se multiplican con cada uso. Facilitamos el equilibrio digital que el planeta exige.',
+    cta: 'Probar ByeBut gratis 7 días',
+    badge: 'Bienestar Digital + Impacto ESG',
+    ctaHref: '/signup?plan=trial-7'
+  }
+} as const;
+
+export function HeroPremium({ segment }: HeroPremiumProps) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
+
+  // Get copy for current segment
+  const copy = SEGMENT_COPY[segment || 'null'];
+
+  // Live metrics from Rust Sidecar
+  const { metrics, isRealTime } = useLandingMetrics();
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -112,49 +158,57 @@ export function HeroPremium() {
       <div className={`relative mx-auto max-w-7xl grid items-center gap-12 px-4 sm:px-6 md:px-8 lg:grid-cols-[1.6fr_1fr] transition-all duration-1000 ${isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
         <div>
 
-        {/* Badge - minimal, clean */}
+        {/* Badge — Segment-specific value proposition */}
         <div className="mb-8 flex justify-start lg:mb-6 animate-fade-in" style={{ animationDelay: '0.2s' }}>
           <div className="inline-flex items-center gap-2 rounded-full border backdrop-blur-sm px-4 py-1.5" style={{ borderColor: `${COLORS.primary}33`, backgroundColor: `${COLORS.primary}0f` }}>
             <Logo variant="icon" size={18} theme="default" ariaLabel="" />
             <span className="text-xs font-semibold tracking-wider uppercase" style={{ color: COLORS.primary }}>
-              Bienestar digital donde sea
+              {copy.badge}
             </span>
+            {isRealTime && (
+              <span className="ml-1 flex h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: COLORS.primary }} aria-label="Datos en tiempo real" />
+            )}
           </div>
         </div>
 
-        {/* Headline — NEUROMARKETING: Outcome positivo, sin fricción, idioma puro */}
+        {/* Headline — Dynamic based on segment */}
         <div className="mb-8 max-w-3xl animate-fade-in" style={{ animationDelay: '0.4s' }}>
           <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white" style={{ letterSpacing: '-0.02em', lineHeight: 1.2, fontSize: TYPOGRAPHY.h1.desktop.fontSize }}>
-            Tu relación con la tecnología,{' '}
-            <span className="relative inline-block" style={{ color: COLORS.primary }}>
-              en equilibrio.
-              <span className="absolute -top-3 -right-5 h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.luxury }} aria-hidden="true" />
-            </span>
+            {copy.headline}
+            {!segment && (
+              <>
+                {' '}
+                <span className="relative inline-block" style={{ color: COLORS.primary }}>
+                  en equilibrio.
+                  <span className="absolute -top-3 -right-5 h-2 w-2 rounded-full" style={{ backgroundColor: COLORS.luxury }} aria-hidden="true" />
+                </span>
+              </>
+            )}
           </h1>
         </div>
 
-        {/* Subtítulo — Benefit-driven, sin dolor, español puro */}
+        {/* Subtitle — Dynamic based on segment */}
         <p className="mb-10 max-w-xl text-base sm:text-lg md:text-xl leading-relaxed animate-fade-in" style={{ animationDelay: '0.6s', color: COLORS.textSecondary, ...TYPOGRAPHY['body-lg'].desktop }}>
-          Soluciones que se adaptan a tu vida, beneficios que se multiplican con cada uso. Facilitamos el equilibrio digital que el planeta exige.
+          {copy.subtitle}
         </p>
 
-        {/* CTA principal único - REGLA DE ORO: Un solo CTA primario por pantalla para maximizar conversión */}
+        {/* CTA — Dynamic based on segment */}
         <div className="mb-10 flex flex-col items-stretch animate-fade-in" style={{ animationDelay: '0.8s' }}>
           <Link
-            href="/signup?plan=trial-7"
+            href={copy.ctaHref}
             className={`group w-full sm:w-auto text-white px-8 sm:px-10 py-4 sm:py-5 rounded-xl font-semibold text-base sm:text-lg transition-all duration-300 ease-out hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-gray-900`}
             style={{ 
               backgroundColor: '#EA580C',
               boxShadow: `0 4px 20px rgba(234, 88, 12, 0.4)`,
               outlineColor: '#EA580C'
             }}
-            aria-label="Probar ByeBut gratis 7 días"
+            aria-label={copy.cta}
           >
-            Probar ByeBut gratis 7 días
+            {copy.cta}
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" aria-hidden="true" />
           </Link>
           <p className="mt-4 text-center text-sm" style={{ color: `${COLORS.white}66` }}>
-            Sin tarjeta de crédito • Cancela cuando quieras
+            {segment === 'enterprise' ? 'Demora estimada: 2 horas' : 'Sin tarjeta de crédito • Cancela cuando quieras'}
           </p>
         </div>
 
@@ -202,68 +256,76 @@ export function HeroPremium() {
             <div className="flex items-center justify-between border-b pb-5" style={{ borderColor: `${COLORS.white}1a` }}>
               <div>
                 <div className="flex items-center gap-3 mb-2">
-                  <p className="text-xs font-semibold uppercase tracking-[.18em]" style={{ color: `${COLORS.white}66` }}>Tu progreso</p>
-                  <span className="text-[10px] px-3 py-1 rounded-full font-medium" style={{ 
-                    color: COLORS.luxury,
-                    backgroundColor: `${COLORS.luxury}1a`,
-                    border: `1px solid ${COLORS.luxury}33`
-                  }}>EJEMPLO</span>
+                  <p className="text-xs font-semibold uppercase tracking-[.18em]" style={{ color: `${COLORS.white}66` }}>Impacto en vivo</p>
+                  {isRealTime ? (
+                    <span className="text-[10px] px-3 py-1 rounded-full font-medium" style={{ 
+                      color: COLORS.primary,
+                      backgroundColor: `${COLORS.primary}1a`,
+                      border: `1px solid ${COLORS.primary}33`
+                    }}>RUST CONECTADO</span>
+                  ) : (
+                    <span className="text-[10px] px-3 py-1 rounded-full font-medium" style={{ 
+                      color: COLORS.luxury,
+                      backgroundColor: `${COLORS.luxury}1a`,
+                      border: `1px solid ${COLORS.luxury}33`
+                    }}>SIN CONEXIÓN</span>
+                  )}
                 </div>
-                <p className="text-sm text-white font-medium">Tu relación con la tecnología, en equilibrio</p>
+                <p className="text-sm text-white font-medium">Comunidad ByeBut — hoy</p>
               </div>
               <span className="flex items-center gap-2 text-xs px-3 py-1.5 rounded-full" style={{ 
                 color: COLORS.primary,
                 backgroundColor: `${COLORS.primary}1a`
               }}>
                 <span className="h-2 w-2 animate-pulse rounded-full" style={{ backgroundColor: COLORS.primary }} aria-hidden="true" />
-                Actualizado en tiempo real
+                Rust Sidecar
               </span>
             </div>
             <div className="mt-6 grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border p-5 hover:transition-colors duration-300 cursor-default" style={{ 
+              {/* CO₂ card — real data */}
+              <div className="rounded-2xl border p-5 cursor-default" style={{ 
                 borderColor: `${COLORS.primary}33`,
                 backgroundColor: `${COLORS.primary}14`
               }}>
-                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Ritual de cierre</p>
-                <p className="mt-3 text-3xl font-bold text-white">22:00</p>
-                <p className="mt-2 text-xs flex items-center gap-1" style={{ color: COLORS.primary }}>
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Leaf className="w-3.5 h-3.5" style={{ color: COLORS.primary }} aria-hidden="true" />
+                  <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>CO₂ registrado</p>
+                </div>
+                <p className="mt-2 text-2xl font-bold text-white tabular-nums">
+                  {metrics && metrics.co2_kg > 0 ? `${metrics.co2_kg.toFixed(1)} kg` : '—'}
+                </p>
+                <p className="mt-1 text-xs flex items-center gap-1" style={{ color: COLORS.primary }}>
                   <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: COLORS.primary }} aria-hidden="true" />
-                  Acuerdo familiar
+                  Este mes
                 </p>
               </div>
-              <div className="rounded-2xl border p-5 hover:transition-colors duration-300 cursor-default" style={{ 
+              {/* Families card — real data */}
+              <div className="rounded-2xl border p-5 cursor-default" style={{ 
                 borderColor: `${COLORS.luxury}33`,
                 backgroundColor: `${COLORS.luxury}14`
               }}>
-                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Hábitos activos</p>
-                <p className="mt-3 text-3xl font-bold text-white">03</p>
-                <p className="mt-2 text-xs flex items-center gap-1" style={{ color: COLORS.luxury }}>
+                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Familias registradas</p>
+                <p className="mt-3 text-2xl font-bold text-white tabular-nums">
+                  {metrics ? metrics.families.toLocaleString('es') : '—'}
+                </p>
+                <p className="mt-1 text-xs flex items-center gap-1" style={{ color: COLORS.luxury }}>
                   <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: COLORS.luxury }} aria-hidden="true" />
-                  En progreso
+                  Conectadas
                 </p>
               </div>
             </div>
-            <div className="mt-4 rounded-2xl border p-5 hover:transition-colors duration-300" style={{ 
+            <div className="mt-4 rounded-2xl border p-5" style={{ 
               borderColor: `${COLORS.white}1a`,
               backgroundColor: `${COLORS.white}0a`
             }}>
-              <div className="mb-4 flex items-center justify-between">
-                <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Ritmo de desconexión</p>
-                <span className="text-xs" style={{ color: `${COLORS.white}66` }}>ejemplo de lectura</span>
-              </div>
-              <div className="flex h-28 items-end gap-2" role="img" aria-label="Gráfico de ritmo de desconexión de los últimos 7 días">
-                {[34, 48, 42, 66, 57, 78, 92].map((height, index) => (
-                  <span
-                    key={index}
-                    className="flex-1 rounded-t-md opacity-80 transition-all duration-500 hover:opacity-100 cursor-pointer"
-                    style={{ 
-                      height: `${height}%`,
-                      background: `linear-gradient(to top, ${COLORS.primary}99, ${COLORS.primary}ff)`,
-                      animationDelay: `${index * 0.1}s` 
-                    }}
-                    aria-label={`Día ${index + 1}: ${height}% de desconexión`}
-                  />
-                ))}
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-xs font-medium" style={{ color: `${COLORS.white}73` }}>Horas de desconexión estimadas</p>
+                  <p className="mt-1 text-xs" style={{ color: `${COLORS.white}55` }}>Estimación basada en dispositivos registrados</p>
+                </div>
+                <p className="text-2xl font-bold text-white tabular-nums">
+                  {metrics ? `${metrics.hours_off.toLocaleString('es')} h` : '—'}
+                </p>
               </div>
             </div>
             <div className="mt-4 flex items-center gap-2 text-xs px-4 py-2 rounded-full" style={{ 

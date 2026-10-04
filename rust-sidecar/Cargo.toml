@@ -224,14 +224,15 @@ path = "src/bin/agent-cli.rs"
 name = "ws-server"
 path = "src/bin/ws-server.rs"
 
-# Knowledge Extractor - Extract knowledge from external APIs for local autonomous operation
-# [[bin]]
-# name = "knowledge-extractor"
-# path = "src/bin/knowledge-extractor.rs"
+# PHASE 4: Profiling Harness
+[[bin]]
+name = "profiling_harness"
+path = "src/bin/profiling_harness.rs"
 
-# [[bin]]
-# name = "byebut-agent"
-# path = "agent/main.rs"
+# PHASE 5: Load Testing
+[[bin]]
+name = "load_test"
+path = "src/bin/load_test.rs"
 
 [profile.release]
 opt-level = 3
@@ -272,4 +273,16 @@ harness = false
 
 [[bench]]
 name = "co2_tracker"
+harness = false
+
+[[bench]]
+name = "phase4_phase5_benchmark"
+harness = false
+
+[[bench]]
+name = "phase6_lock_contention"
+harness = false
+
+[[bench]]
+name = "phase7_async_io"
 harness = false

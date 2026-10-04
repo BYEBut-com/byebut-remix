@@ -460,13 +460,14 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
   const isMono = theme === 'mono';
   const isLight = theme === 'white';
 
+  // Dark teal line color for the original design
   const strokeColor = isMono 
     ? (isLight ? '#000' : '#fff')
-    : '#10b981'; // Emerald-500
+    : '#0d9488'; // Teal-600 (darker, closer to original)
 
   const fillColor = isMono
     ? (isLight ? '#000' : '#fff')
-    : '#10b981';
+    : '#0d9488';
 
   return (
     <svg
@@ -477,55 +478,43 @@ function ConceptHandAtom({ px, theme, idSuffix }: { px: number; theme: string; i
       xmlns="http://www.w3.org/2000/svg"
       style={{ width: px, height: px, display: 'block' }}
     >
-      <defs>
-        {/* Background gradient */}
-        <linearGradient id={`ha-bg-${idSuffix}`} x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#042f2e" />
-          <stop offset="50%" stopColor="#064e3b" />
-          <stop offset="100%" stopColor="#0f766e" />
-        </linearGradient>
-      </defs>
-
-      {/* Squircle background card */}
-      <rect width="100" height="100" rx="22" fill={isMono ? '#000' : isLight ? '#f0fdf4' : `url(#ha-bg-${idSuffix})`} />
-
-      {/* Atom Symbol */}
-      <g stroke={strokeColor} strokeWidth="2" fill="none" strokeLinecap="round">
+      {/* Atom Symbol - Floating above hand */}
+      <g stroke={strokeColor} strokeWidth="2.5" fill="none" strokeLinecap="round">
         {/* Central nucleus */}
-        <circle cx="50" cy="40" r="3" fill={fillColor} />
+        <circle cx="50" cy="22" r="4" fill={fillColor} />
         
-        {/* Three orbital paths */}
-        <ellipse cx="50" cy="40" rx="14" ry="6" />
-        <ellipse cx="50" cy="40" rx="14" ry="6" transform="rotate(60 50 40)" />
-        <ellipse cx="50" cy="40" rx="14" ry="6" transform="rotate(120 50 40)" />
+        {/* Three orbital paths - Classic atom structure */}
+        <ellipse cx="50" cy="22" rx="15" ry="5" />
+        <ellipse cx="50" cy="22" rx="15" ry="5" transform="rotate(60 50 22)" />
+        <ellipse cx="50" cy="22" rx="15" ry="5" transform="rotate(120 50 22)" />
         
         {/* Electrons on orbits */}
-        <circle cx="64" cy="40" r="2" fill={fillColor} />
-        <circle cx="43" cy="52" r="2" fill={fillColor} />
-        <circle cx="57" cy="52" r="2" fill={fillColor} />
+        <circle cx="65" cy="22" r="2.5" fill={fillColor} />
+        <circle cx="42" cy="35" r="2.5" fill={fillColor} />
+        <circle cx="58" cy="35" r="2.5" fill={fillColor} />
       </g>
 
-      {/* Hand Supporting */}
-      <g stroke={strokeColor} strokeWidth="2.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        {/* Palm base */}
-        <path d="M 25 65 C 30 62 40 60 50 62 C 60 64 70 62 80 55" />
+      {/* Hand Supporting - Based on reference image */}
+      <g stroke={strokeColor} strokeWidth="4.5" fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {/* Palm - wide curved base */}
+        <path d="M 18 80 C 30 77 40 75 50 77 C 60 79 70 77 82 70" />
         
-        {/* Fingers */}
-        <path d="M 35 62 C 38 55 42 50 45 48" />
-        <path d="M 45 62 C 48 54 52 48 55 46" />
-        <path d="M 55 62 C 58 54 62 48 65 46" />
-        <path d="M 65 62 C 68 55 72 50 75 48" />
+        {/* Thumb - prominent on left, outward angle */}
+        <path d="M 26 77 C 20 70 22 65 30 62 L 34 60" />
         
-        {/* Thumb */}
-        <path d="M 30 60 C 32 52 38 48 42 50" />
+        {/* Four fingers - long and clearly visible */}
+        <path d="M 36 77 L 38 58" />
+        <path d="M 46 77 L 48 58" />
+        <path d="M 56 77 L 58 58" />
+        <path d="M 66 77 L 68 58" />
         
-        {/* Wrist and sleeve */}
-        <path d="M 25 65 L 20 75" />
-        <path d="M 80 55 L 85 45" />
+        {/* Wrist lines */}
+        <path d="M 18 80 L 12 88" />
+        <path d="M 82 70 L 88 62" />
         
-        {/* Sleeve cuff with button */}
-        <rect x="18" y="72" width="12" height="8" rx="2" />
-        <circle cx="24" cy="76" r="1.5" fill={fillColor} />
+        {/* Cuff detail - prominent */}
+        <path d="M 15 84 L 21 84" />
+        <circle cx="18" cy="84" r="2" fill={fillColor} />
       </g>
     </svg>
   );
@@ -538,7 +527,7 @@ const Logo: React.FC<LogoProps> = ({
   variant = 'full',
   size = 'md',
   theme = 'default',
-  concept,
+  concept = OFFICIAL_LOGO_CONCEPT,
   className = '',
   onClick,
   ariaLabel = 'ByeBut Logo',
@@ -557,22 +546,8 @@ const Logo: React.FC<LogoProps> = ({
           ? '/byebut-logo-mono.svg'
           : '/byebut-logo.svg';
 
-  if (concept === undefined) {
-    const assetWidth = variant === 'icon' || variant === 'app-icon' ? px : Math.round(px * 3.67);
-    const assetHeight = variant === 'icon' || variant === 'app-icon' ? px : Math.round(px * 0.27);
-
-    return (
-      <img
-        src={officialAsset}
-        alt={ariaLabel}
-        width={assetWidth}
-        height={assetHeight}
-        onClick={onClick}
-        className={`shrink-0 select-none object-contain ${onClick ? 'cursor-pointer' : ''} ${className}`}
-        style={{ width: assetWidth, height: assetHeight }}
-      />
-    );
-  }
+  // Always use the inline SVG concept for the official logo
+  // External assets are deprecated in favor of the configurable concept system
 
   const IconNode = (() => {
     switch (activeConcept) {

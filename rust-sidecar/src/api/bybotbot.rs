@@ -73,7 +73,7 @@ pub async fn activate_handler(
 ) -> HttpResponse {
     tracing::info!("[ByBotBot API] Solicitud de activación");
 
-    let config = req.config.clone().unwrap_or_default();
+    let _config = req.config.clone().unwrap_or_default();
 
     // Nota: El runtime ya debería estar inicializado en main.rs
     // Aquí solo activamos el estado

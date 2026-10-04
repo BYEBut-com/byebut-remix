@@ -148,13 +148,6 @@ impl PredictionEngine {
         Ok(predictions)
     }
 
-    fn store_prediction(&self, prediction: OptimizationPrediction) -> Result<(), String> {
-        let mut preds = self.predictions.write()
-            .map_err(|e| format!("Lock error: {}", e))?;
-        preds.insert(prediction.id, prediction);
-        Ok(())
-    }
-
     // ✅ OPTIMIZATION Phase 1: Batch write to reduce lock contention
     fn store_predictions_batch(&self, predictions: Vec<OptimizationPrediction>) -> Result<(), String> {
         if predictions.is_empty() {

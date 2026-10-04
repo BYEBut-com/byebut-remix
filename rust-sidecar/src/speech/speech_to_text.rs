@@ -110,16 +110,15 @@ impl Default for WhisperEngine {
     }
 }
 
-/// Global Whisper engine instance
-static mut WHISPER_ENGINE: Option<WhisperEngine> = None;
+/// Global Whisper engine instance, serialized because the model is mutable.
+static WHISPER_ENGINE: tokio::sync::Mutex<Option<WhisperEngine>> =
+    tokio::sync::Mutex::const_new(None);
 
 /// Transcribe audio to text using Whisper
 pub async fn transcribe_audio(audio_data: &AudioData) -> Result<String> {
-    // Usar engine global (lazy initialization)
-    unsafe {
-        if WHISPER_ENGINE.is_none() {
-            WHISPER_ENGINE = Some(WhisperEngine::new());
-        }
-        WHISPER_ENGINE.as_mut().unwrap().transcribe(audio_data).await
-    }
+    let mut engine = WHISPER_ENGINE.lock().await;
+    engine
+        .get_or_insert_with(WhisperEngine::new)
+        .transcribe(audio_data)
+        .await
 }

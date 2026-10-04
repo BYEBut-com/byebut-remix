@@ -6,6 +6,7 @@ import { CreditCard, Check, AlertCircle, ArrowRight, FileText, Calendar, X } fro
 import { Button } from '@/components/ui';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import InvoiceGenerator from '@/components/payment/InvoiceGenerator';
 
 import { FAMILY_PRICING, FREE_LIMITS } from '@/lib/lib/pricing';
 
@@ -118,6 +119,129 @@ export default function BillingContent() {
         description: 'Verificá tu conexión a internet',
         variant: 'destructive',
       });
+      setLoading(false);
+    }
+  };
+
+  const handleChangePlan = async (newBillingCycle: 'annual' | 'monthly') => {
+    if (!subscriptionStatus?.subscriptionId) {
+      toast({
+        title: 'Error',
+        description: 'No se encontró suscripción activa',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const accessToken = session?.access_token;
+
+      const response = await fetch('/api/payments/change-family-plan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          subscriptionId: subscriptionStatus.subscriptionId,
+          newBillingCycle,
+          enableProrating: true,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast({
+          title: 'Error al cambiar plan',
+          description: data.message || 'Contactá soporte',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      toast({
+        title: 'Plan actualizado',
+        description: `Tu plan ha sido cambiado a ${newBillingCycle === 'annual' ? 'anual' : 'mensual'}`,
+      });
+
+      // Reload subscription status
+      await fetchSubscriptionStatus();
+    } catch (error) {
+      console.error('Change plan error:', error);
+      toast({
+        title: 'Error de conexión',
+        description: 'Verificá tu conexión a internet',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCancelSubscription = async () => {
+    if (!subscriptionStatus?.subscriptionId) {
+      toast({
+        title: 'Error',
+        description: 'No se encontró suscripción activa',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const confirmed = window.confirm(
+      '¿Estás seguro de que quieres cancelar tu suscripción? Perderás acceso a las funciones Premium al final del ciclo actual.'
+    );
+
+    if (!confirmed) return;
+
+    setLoading(true);
+    try {
+      const accessToken = session?.access_token;
+
+      const response = await fetch('/api/payments/cancel-subscription', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(accessToken ? { 'Authorization': `Bearer ${accessToken}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          subscriptionId: subscriptionStatus.subscriptionId,
+          reason: 'Cliente solicitó cancelación',
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        toast({
+          title: 'Error al cancelar suscripción',
+          description: data.message || 'Contactá soporte',
+          variant: 'destructive',
+        });
+        setLoading(false);
+        return;
+      }
+
+      toast({
+        title: 'Suscripción cancelada',
+        description: 'Tu suscripción se cancelará al final del ciclo actual',
+      });
+
+      // Reload subscription status
+      await fetchSubscriptionStatus();
+    } catch (error) {
+      console.error('Cancel subscription error:', error);
+      toast({
+        title: 'Error de conexión',
+        description: 'Verificá tu conexión a internet',
+        variant: 'destructive',
+      });
+    } finally {
       setLoading(false);
     }
   };
@@ -260,6 +384,22 @@ export default function BillingContent() {
                 <Button variant="outline" className="w-full" disabled>
                   Plan actual
                 </Button>
+              ) : subscriptionStatus?.plan !== 'free' && (plan.id === 'annual' || plan.id === 'monthly') ? (
+                <Button
+                  className="w-full"
+                  variant="default"
+                  onClick={() => handleChangePlan(plan.id === 'annual' ? 'annual' : 'monthly')}
+                  disabled={loading}
+                >
+                  {loading ? (
+                    'Cambiando plan...'
+                  ) : (
+                    <>
+                      Cambiar a {plan.id === 'annual' ? 'Anual' : 'Mensual'}
+                      <ArrowRight className="w-4 h-4 ml-2" />
+                    </>
+                  )}
+                </Button>
               ) : (
                 <Button 
                   className="w-full" 
@@ -291,12 +431,27 @@ export default function BillingContent() {
           </div>
         </div>
 
+        {/* Cancel Subscription */}
+        {subscriptionStatus?.plan !== 'free' && (
+          <div className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-red-200">
+            <h2 className="text-xl font-semibold text-slate-900 mb-4">Cancelar suscripción</h2>
+            <p className="text-slate-600 mb-4">
+              Tu suscripción se cancelará al final del ciclo actual. Podrás seguir usando las funciones Premium hasta esa fecha.
+            </p>
+            <Button
+              variant="destructive"
+              onClick={handleCancelSubscription}
+              disabled={loading}
+            >
+              {loading ? 'Procesando...' : 'Cancelar suscripción'}
+            </Button>
+          </div>
+        )}
+
         {/* Billing History */}
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="text-xl font-semibold text-slate-900 mb-4">Historial de facturación</h2>
-          <div className="text-center py-8">
-            <p className="text-slate-500">No hay facturas disponibles</p>
-          </div>
+          <InvoiceGenerator userId={session?.user?.id} />
         </div>
       </div>
     </div>

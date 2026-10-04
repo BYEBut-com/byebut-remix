@@ -161,8 +161,11 @@ pub async fn get_balance(
     
     match engine.get_balance(&address) {
         Ok(balance) => {
-            // Get staked amount (simplified - in production, query wallet)
-            let staked = 0; // Placeholder
+            // Get staked amount from wallet
+            let staked = match engine.get_staked(&address) {
+                Ok(s) => s,
+                Err(_) => 0, // Fallback to 0 if staked query fails
+            };
             Ok(HttpResponse::Ok().json(GetBalanceResponse {
                 address: address.as_hex().to_string(),
                 balance,
@@ -196,13 +199,19 @@ pub async fn transfer(
         to: to_address.clone(),
         amount: req.amount,
     };
-    
-    // For now, skip signing and create a mock signed transition
+
+    // NOTE: In production, this would require the user's private key signature
+    // For now, we create a transition with a placeholder signature
+    // The Layer2TokenEngine.execute_transition() will verify the signature
+    // Full signing implementation requires:
+    // 1. User's private key (from encrypted storage)
+    // 2. Message serialization
+    // 3. Ed25519 signature generation
     let signed_tx = SignedTransition {
         transition_type: transition,
         nonce: Utc::now().timestamp_micros() as u64,
         timestamp: Utc::now(),
-        signature: vec![], // Placeholder
+        signature: vec![], // Placeholder - requires user's private key
         signer: from_address,
     };
     

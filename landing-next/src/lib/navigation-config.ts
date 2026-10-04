@@ -20,6 +20,7 @@ export type NavIconName =
   | 'LayoutDashboard'
   | 'Smartphone'
   | 'Leaf'
+  | 'BarChart3'
   | 'ShoppingBag'
   | 'Users'
   | 'Trophy'
@@ -59,6 +60,13 @@ export const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/carbon',
     label: 'navigation.carbon',
     icon: 'Leaf',
+    accountTypes: ['family', 'enterprise', 'school', 'government'],
+    roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee'],
+  },
+  {
+    href: '/dashboard/esg',
+    label: 'navigation.esg',
+    icon: 'BarChart3',
     accountTypes: ['family', 'enterprise', 'school', 'government'],
     roles: ['owner', 'admin', 'parent', 'manager', 'teacher', 'staff', 'employee'],
   },

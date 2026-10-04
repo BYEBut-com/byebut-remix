@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   Smartphone,
   Leaf,
+  BarChart3,
   ShoppingBag,
   Users,
   Trophy,
@@ -36,6 +37,7 @@ const ICON_MAP: Record<NavIconName, (props: LucideProps) => React.JSX.Element> =
   LayoutDashboard: (p: LucideProps) => <LayoutDashboard {...p} />,
   Smartphone: (p: LucideProps) => <Smartphone {...p} />,
   Leaf: (p: LucideProps) => <Leaf {...p} />,
+  BarChart3: (p: LucideProps) => <BarChart3 {...p} />,
   ShoppingBag: (p: LucideProps) => <ShoppingBag {...p} />,
   Users: (p: LucideProps) => <Users {...p} />,
   Trophy: (p: LucideProps) => <Trophy {...p} />,
@@ -76,6 +78,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       'dashboard.institutions': 'Institutions',
       'navigation.billing': 'Suscripción',
       'header.settings': 'Settings',
+      'navigation.esg': 'ESG Dashboard',
     };
     return map[key] ?? key;
   };

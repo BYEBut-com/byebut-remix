@@ -81,7 +81,6 @@ pub struct TaskConfig {
 
 pub struct TaskOrchestrator {
     tasks: Arc<Mutex<HashMap<String, Task>>>,
-    max_concurrent: usize,
     semaphore: Arc<Semaphore>,
 }
 
@@ -90,7 +89,6 @@ impl TaskOrchestrator {
     pub fn new(max_concurrent: usize) -> Self {
         Self {
             tasks: Arc::new(Mutex::new(HashMap::new())),
-            max_concurrent,
             semaphore: Arc::new(Semaphore::new(max_concurrent)),
         }
     }

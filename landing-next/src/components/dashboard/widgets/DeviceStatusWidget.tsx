@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Smartphone, Tablet, Monitor, Tv, Gamepad2, Circle } from 'lucide-react';
+import { Smartphone, Tablet, Monitor, Tv, Gamepad2, Circle, AlertCircle } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRealtime } from '@/hooks/useRealtime';
 import type { RealtimeEvent } from '@/types/realtime';
@@ -13,6 +13,24 @@ interface Device {
   status: 'online' | 'offline' | 'restricted';
   last_seen: string | null;
 }
+
+// Mock data fallback when API fails
+const MOCK_DEVICES: Device[] = [
+  {
+    device_id: 'mock-1',
+    device_name: 'iPhone de Juan',
+    device_type: 'phone',
+    status: 'online',
+    last_seen: new Date().toISOString(),
+  },
+  {
+    device_id: 'mock-2',
+    device_name: 'iPad Sala',
+    device_type: 'tablet',
+    status: 'offline',
+    last_seen: new Date(Date.now() - 3600000).toISOString(),
+  },
+];
 
 const DEVICE_ICONS: Record<Device['device_type'], React.ElementType> = {
   phone: Smartphone,
@@ -47,6 +65,7 @@ const STATUS_COLOR: Record<Device['status'], string> = {
 export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
   const [devices, setDevices] = useState<Device[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   // Subscribe to real-time device status updates (Requirement 7.4)
   const { isConnected } = useRealtime({
@@ -73,14 +92,27 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
     if (!apiUrl || !accountId) {
       setLoading(false);
+      setError(true);
+      setDevices(MOCK_DEVICES);
       return;
     }
     fetch(`${apiUrl}/api/dashboard/devices?account_id=${accountId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.devices) setDevices(data.devices);
+      .then((r) => {
+        if (!r.ok) throw new Error('API error');
+        return r.json();
       })
-      .catch(() => {})
+      .then((data) => {
+        if (data?.devices) {
+          setDevices(data.devices);
+        } else {
+          setDevices(MOCK_DEVICES);
+        }
+      })
+      .catch((err) => {
+        console.error('[DeviceStatusWidget] Error fetching devices:', err);
+        setError(true);
+        setDevices(MOCK_DEVICES); // Fallback to mock data
+      })
       .finally(() => setLoading(false));
   }, [accountId]);
 
@@ -105,6 +137,14 @@ export function DeviceStatusWidget({ accountId }: { accountId?: string }) {
 
   return (
     <ul className="space-y-2" aria-label="Device list">
+      {/* Error Banner */}
+      {error && (
+        <li className="flex items-center gap-2 text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded">
+          <AlertCircle className="w-3 h-3" />
+          <span>Mostrando datos de demo (sin conexión)</span>
+        </li>
+      )}
+
       {/* Connection Status Indicator */}
       <li className="flex items-center justify-between text-xs mb-3 px-1 py-1">
         <span className="text-[#6B7280]">Actualizaciones en tiempo real</span>

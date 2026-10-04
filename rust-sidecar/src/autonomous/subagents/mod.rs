@@ -46,6 +46,9 @@ pub mod predictions;
 pub mod testing;
 pub mod investigation;
 pub mod example;
+pub mod review;  // Semantic Review subagents (2026-10-02)
+
+pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};

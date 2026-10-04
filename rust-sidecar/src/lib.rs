@@ -30,6 +30,10 @@ pub mod nervio_bridge;
 pub mod nervio_conflict_predictor;
 pub mod nervio_swarm_interceptor;
 pub mod speech;
+pub mod optimization;  // PHASE 2-7: Lock contention, async I/O, profiling, load testing
+pub mod tick_scheduler;  // Unreal Engine Tick Groups Pattern
+pub mod byebut_notebook;  // ByeBut Notebook Engine - Local-First Research Assistant
+pub mod ml;  // ML Module - Topic modeling, summarization, relation extraction, TTS
 
 // Re-export key modules for easier access
 pub use modules::blind_relay;
@@ -44,6 +48,16 @@ pub use modules::co2_tracker;
 pub use modules::policy_validator;
 pub use modules::drp_orchestrator::{DrpOrchestrator, SystemHealth, RecoveryStatus, DrpTestResult, TestPhase};
 pub use modules::esg_reporting_engine::{EsgReportingEngine, Gri305Report, SasbReport, TcfdReport, ConsolidatedEsgReport, ReportStandard, ReportPeriod};
+pub use tick_scheduler::{TickGroup, TickResult, TickScheduler, TickTask, TickMetrics};
+
+// PHASE 2-7 Optimizations
+pub use optimization::{
+    LockContentionMetrics,
+    AsyncIOMetrics,
+    ProfilingResults,
+    LoadTestResults,
+    OptimizationResults,
+};
 
 // Legacy re-exports for backward compatibility (deprecated)
 // Internal callers use #[allow(deprecated)] until migration sprint

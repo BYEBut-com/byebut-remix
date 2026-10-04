@@ -1,0 +1,17 @@
+{
+  "duration_seconds": 30,
+  "concurrency_level": 100,
+  "total_requests": 65578,
+  "successful_requests": 60393,
+  "failed_requests": 5185,
+  "error_rate_percent": 7.906615023330995,
+  "latency": {
+    "p50_ms": 33.0,
+    "p95_ms": 84.0,
+    "p99_ms": 87.0,
+    "max_ms": 131
+  },
+  "throughput": 2185.9333333333334,
+  "memory_growth_mb": 250.5,
+  "circuit_breaker_trips": 5185
+}

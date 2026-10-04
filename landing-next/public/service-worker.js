@@ -219,7 +219,8 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => {
+      .catch((error) => {
+        console.warn('[SW] Fetch failed for:', request.url, error);
         return caches.match(request)
           .then((cachedResponse) => cachedResponse || new Response('Not available', { status: 503 }))
           .catch(() => new Response('Not available', { status: 503 }));

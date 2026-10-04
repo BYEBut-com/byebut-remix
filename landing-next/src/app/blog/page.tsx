@@ -1,3 +1,6 @@
+'use client';
+
+import { useState, useMemo } from 'react';
 import { Header } from "@/components/sections/Header";
 import { FooterPremium } from "@/components/sections/FooterPremium";
 import { BlogListContainer } from "@/components/sections/BlogListContainer";
@@ -5,18 +8,54 @@ import { BLOG_POSTS } from "@/data/blogPosts";
 import { generateMetadata as seoGenerateMetadata } from "@/lib/seo";
 import { Metadata } from "next";
 
-export const dynamic = 'force-static';
+type Segment = 'families' | 'enterprise' | 'schools' | 'all';
 
+// Note: generateMetadata is moved outside of component since this is now a client component
 export async function generateMetadata(): Promise<Metadata> {
   return seoGenerateMetadata({
-    title: "Blog & Recursos sobre Crianza Digital | ByeBut",
-    description: "Artículos, guías y recursos prácticos sobre control parental, bienestar digital infantil y ciberseguridad familiar con arquitectura híbrida flexible.",
-    keywords: ["blog de control parental", "bienestar digital", "seguridad en internet", "crianza consciente", "byebut recursos"],
+    title: "Blog & Recursos sobre Bienestar Digital | ByeBut",
+    description: "Artículos, guías y recursos prácticos sobre control de uso, bienestar digital en familias, empresas y escuelas.",
+    keywords: ["blog bienestar digital", "control de uso", "crianza digital", "productividad empresarial", "educación digital", "byebut"],
     canonical: "/blog",
   });
 }
 
+export const dynamic = 'force-static';
+
 export default function BlogPage() {
+  const [segment, setSegment] = useState<Segment>('all');
+
+  // Filter posts by segment
+  const filteredPosts = useMemo(() => {
+    if (segment === 'all') {
+      return BLOG_POSTS;
+    }
+    return BLOG_POSTS.filter(post => {
+      // Check if post has a segment meta field
+      const postSegment = (post as any).segment || (post as any).meta?.segment;
+      return postSegment === segment;
+    });
+  }, [segment]);
+
+  const segmentInfo = {
+    families: {
+      label: '👨‍👩‍👧‍👦 Familias',
+      description: 'Artículos sobre control parental, bienestar digital infantil y crianza en la era digital'
+    },
+    enterprise: {
+      label: '🏢 Empresas',
+      description: 'Contenido sobre productividad corporativa, BYOD y bienestar de equipos'
+    },
+    schools: {
+      label: '🎓 Escuelas',
+      description: 'Recursos para educadores sobre gestión de tecnología en el aula'
+    },
+    all: {
+      label: '📚 Todos',
+      description: 'Toda nuestra colección de artículos de bienestar digital'
+    }
+  };
+
   return (
     <main className="public-page min-h-screen text-slate-900 font-sans">
       <Header />
@@ -24,17 +63,55 @@ export default function BlogPage() {
       {/* Main hero section */}
       <div className="public-section pt-32 pb-20">
         <div className="max-w-7xl mx-auto px-5">
-          <div className="text-center max-w-3xl mx-auto mb-16 space-y-6">
+          <div className="text-center max-w-3xl mx-auto mb-12 space-y-6">
             <h1 className="text-4xl md:text-6xl font-bold text-slate-900 leading-none tracking-tight">
-              Blog de Crianza Digital
+              Blog de Bienestar Digital
             </h1>
             <p className="text-lg md:text-xl text-slate-600 leading-relaxed">
-              Artículos prácticos, análisis de ciberseguridad y guías de bienestar digital familiar creados por profesionales para acompañar el crecimiento de tus hijos.
+              {segmentInfo[segment].description}
             </p>
           </div>
 
-          {/* Render client component list container */}
-          <BlogListContainer posts={BLOG_POSTS} />
+          {/* Segment Filter */}
+          <div className="flex justify-center gap-2 mb-12 flex-wrap">
+            {(['all', 'families', 'enterprise', 'schools'] as Segment[]).map((seg) => (
+              <button
+                key={seg}
+                onClick={() => setSegment(seg)}
+                className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
+                  segment === seg
+                    ? 'bg-black text-white shadow-lg'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {segmentInfo[seg].label}
+              </button>
+            ))}
+          </div>
+
+          {/* Posts count info */}
+          {filteredPosts.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-slate-600 text-lg">
+                No hay artículos disponibles para este segmento aún. 
+              </p>
+              <button
+                onClick={() => setSegment('all')}
+                className="mt-4 text-blue-600 hover:underline"
+              >
+                Ver todos los artículos →
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="text-center text-slate-500 text-sm mb-8">
+                {filteredPosts.length} {filteredPosts.length === 1 ? 'artículo' : 'artículos'} disponibles
+              </p>
+              
+              {/* Render client component list container */}
+              <BlogListContainer posts={filteredPosts} />
+            </>
+          )}
         </div>
       </div>
 

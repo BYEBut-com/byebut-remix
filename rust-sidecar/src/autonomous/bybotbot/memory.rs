@@ -53,8 +53,14 @@ impl AgentMemory {
             })?;
         }
 
-        // Crear pool de SQLite
-        let pool = SqlitePool::connect(db_path).await?;
+        // Crear pool de SQLite (crear archivo si no existe)
+        use sqlx::sqlite::SqliteConnectOptions;
+        use std::str::FromStr;
+
+        let connect_options = SqliteConnectOptions::from_str(db_path)
+            .unwrap_or_else(|_| SqliteConnectOptions::new().filename(db_path))
+            .create_if_missing(true);
+        let pool = SqlitePool::connect_with(connect_options).await?;
 
         // Crear tablas
         sqlx::query(

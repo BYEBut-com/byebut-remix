@@ -47,12 +47,6 @@ inherits = "release"
 # No incremental for clean releases
 incremental = false
 
-# Windows-specific linker optimization
-[target.'cfg(windows)']
-# Use lld linker on Windows (faster than default link.exe)
-# Requires: Rustup component add llvm-tools-preview
-rustflags = ["-C", "link-arg=-fuse-ld=lld"]
-
 # Linux-specific linker optimization (for Linux builds)
 [target.'cfg(target_os = "linux")']
 # Use mold linker on Linux (3-5x faster than lld, 10-20x faster than ld)

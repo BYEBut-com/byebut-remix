@@ -29,6 +29,10 @@
 //! - Sistema de benchmarks y comparativas
 //! - Alertas de cumplimiento ESG
 //! - Dashboard de impacto ambiental
+//!
+//! 🎮 UNREAL ENGINE TICK GROUPS INTEGRATION:
+//! - Implements TickTask for EsgMerkle group (50ms budget, deferrable)
+//! - Batch processing respects tick budget to avoid blocking heartbeat DRP
 
 // Constants
 #[allow(dead_code)]
@@ -45,9 +49,11 @@ const CREDIT_MIN_VALUE: f64 = 0.1;
 const TARGET_ANNUAL_SAVINGS_KG: f64 = 1000.0;
 
 use crate::error::Result;
+use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
 use chrono::{DateTime, Datelike, Utc};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::time::Instant;
 use tracing::{debug, info, warn};
 use uuid::Uuid;
 
@@ -2254,6 +2260,68 @@ impl Co2Tracker {
 impl Default for Co2Tracker {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TICK TASK IMPLEMENTATION (Unreal Engine Tick Groups Pattern)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+impl TickTask for Co2Tracker {
+    fn tick(&self, budget_ms: u16) -> TickResult {
+        let start = Instant::now();
+
+        // Process pending real-time events with budget constraint
+        let events_to_process = {
+            let mut events = self.real_time_events.lock().unwrap();
+            // Process up to N events based on budget (heuristic: 1ms per 100 events)
+            let max_events = (budget_ms as u64 * 100) as usize;
+            let count = events.len().min(max_events);
+            events.drain(..count).collect::<Vec<_>>()
+        };
+
+        // Process events
+        for event in events_to_process {
+            let kwh = event.screen_time_reduction_minutes / 60.0
+                * event.device_type.average_power_kwh_per_hour();
+            let co2_kg = kwh * event.region.factor();
+
+            let savings = Co2Savings {
+                avoided_kg: co2_kg,
+                avoided_tons: co2_kg / 1000.0,
+                equivalent_trees_planted: (co2_kg / 21.0) as u32,
+                equivalent_car_km: (co2_kg / 0.12) as u32,
+                calculation_method: format!("Real-time Tick Processing - {:?}", event.region),
+            };
+
+            let mut user_savings = self.user_savings.lock().unwrap();
+            user_savings
+                .entry(event.user_id.clone())
+                .or_default()
+                .push(savings);
+        }
+
+        let duration = start.elapsed().as_millis() as u64;
+
+        if duration > budget_ms as u64 {
+            TickResult::OverBudget {
+                exceeded_ms: duration - budget_ms as u64,
+            }
+        } else {
+            TickResult::Completed { duration_ms: duration }
+        }
+    }
+
+    fn can_defer(&self) -> bool {
+        true // ESG batch processing can be deferred
+    }
+
+    fn group(&self) -> TickGroup {
+        TickGroup::EsgMerkle { budget_ms: 50 }
+    }
+
+    fn task_id(&self) -> String {
+        "co2_tracker".to_string()
     }
 }
 

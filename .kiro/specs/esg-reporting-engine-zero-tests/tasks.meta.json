@@ -1,0 +1,330 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Ubicar archivo `rust-sidecar/src/modules/esg_reporting_engine.rs`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921511481
+      },
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921575455
+      }
+    ],
+    "1.2 Compilar `rust-sidecar` en modo debug": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921511566
+      },
+      {
+        "executionId": "9a1ac382-b7ee-4e06-abaf-c28ce9dc779d",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790922388491
+      }
+    ],
+    "1.3 Crear estructura de directorios para tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921511647
+      }
+    ],
+    "1.4 Verificar Cargo.toml tiene dependencias de testing": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921511758
+      }
+    ],
+    "**Property 1: Bug Condition** - Merkle Root Non-Determinism Detection": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921511883
+      }
+    ],
+    "**Property 1: Bug Condition** - CO2 Calculation Precision Exploration": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512100
+      }
+    ],
+    "2.3 Ejecutar tests de condición de bug en código unfixed": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512252
+      }
+    ],
+    "**Property 2: Preservation** - JSON Schema & Deterministic Serialization": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512436
+      }
+    ],
+    "**Property 2: Preservation** - CO2 Monotonicity & Batch Invariant": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921512801
+      }
+    ],
+    "**Property 2: Preservation** - Demo Events Count Invariant": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513116
+      }
+    ],
+    "3.4 Ejecutar preservation tests en código unfixed": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513444
+      }
+    ],
+    "4.1 Test: Merkle Root Determinism": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921513767
+      }
+    ],
+    "4.2 Test: CO2 Calculation Precision per Device Type": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514118
+      }
+    ],
+    "4.3 Test: Regional Breakdown Accuracy": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514409
+      }
+    ],
+    "4.4 Test: Empty Batch Edge Case": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514719
+      }
+    ],
+    "4.5 Test: Large Batch Performance (<500ms for 1K events)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921514969
+      }
+    ],
+    "4.6 Test: JSON Schema Validation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515256
+      }
+    ],
+    "5.1 SASB Test Suite (85% coverage target)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515498
+      }
+    ],
+    "5.2 TCFD Test Suite (80% coverage target)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921515847
+      }
+    ],
+    "5.3 Consolidated Test Suite (85% coverage target)": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516133
+      }
+    ],
+    "**Property 3: Merkle Root Determinism (PBT)** - 100 iterations": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516446
+      }
+    ],
+    "**Property 4: CO2 Monotonicity (PBT)** - 100 iterations": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921516715
+      }
+    ],
+    "**Property 5: Demo Events Count Invariant (PBT)** - 100 iterations": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517001
+      }
+    ],
+    "6.4 Ejecutar todas las property-based tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517284
+      }
+    ],
+    "7.1 Setup: Crear archivo `esg_reporting_integration_http_tests.rs`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517564
+      }
+    ],
+    "7.2 Test: POST /api/v1/esg/report — Happy Path": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921517915
+      }
+    ],
+    "7.3 Test: POST /api/v1/esg/report — Response Structure": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518399
+      }
+    ],
+    "7.4 Test: GET /api/v1/esg/demo — Demo Events Generation": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921518760
+      }
+    ],
+    "7.5 Test: Error Handling — Invalid org_id": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519100
+      }
+    ],
+    "7.6 Test: Performance — Response Latency <500ms": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519489
+      }
+    ],
+    "8.1 Setup: Crear `tests/test_esg_reporting_e2e.py`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921519788
+      }
+    ],
+    "8.2 Test: POST /api/v1/esg/report — Valid Events Batch": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520121
+      }
+    ],
+    "8.3 Test: GET /api/v1/esg/demo — Event Count Verification": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520428
+      }
+    ],
+    "8.4 Test: Response Latency <500ms for HTTP requests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921520729
+      }
+    ],
+    "8.5 Test: Merkle Root is Valid SHA-256 Hash": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521031
+      }
+    ],
+    "9.1 Instalar tarpaulin y configurar para ESG module": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521432
+      }
+    ],
+    "9.2 Crear GitHub Actions workflow job: test + coverage": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921521881
+      }
+    ],
+    "9.3 Crear benchmark suite en `rust-sidecar/benches/esg_reporting_engine.rs`": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522191
+      }
+    ],
+    "9.4 CI job para benchmarks": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522465
+      }
+    ],
+    "10.1 Re-ejecutar bug condition exploration tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921522730
+      }
+    ],
+    "10.2 Re-ejecutar preservation property tests": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523013
+      }
+    ],
+    "10.3 Verificar cobertura ≥80% por método": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523383
+      }
+    ],
+    "10.4 Ejecutar E2E pytest suite": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523661
+      }
+    ],
+    "10.5 Ejecutar full test suite localmente": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921523873
+      }
+    ],
+    "10.6 Checkpoint: Validar Aceptación Completa": [
+      {
+        "executionId": "cf4bf91a-8eb1-4e7a-95bc-55ff77fdb6cb",
+        "chatSessionId": "sess_d41d4519-bd0b-4085-9344-c1e790491d0c",
+        "timestamp": 1790921524079
+      }
+    ]
+  }
+}

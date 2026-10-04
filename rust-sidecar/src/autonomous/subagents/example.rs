@@ -15,8 +15,7 @@ use super::testing::*;
 use super::investigation::*;
 
 /// Ejemplo: Registrar y ejecutar subagents
-#[tokio::main]
-async fn example_usage() {
+pub async fn example_usage() {
     // Crear orquestador con máximo 4 tareas concurrentes
     let orchestrator = SubagentOrchestrator::new(4).await;
 

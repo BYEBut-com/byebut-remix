@@ -1,0 +1,1030 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "Line 1 headline updated to \"Plataforma de Bienestar Digital y Control de Uso\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669299
+      }
+    ],
+    "Line 2 description includes \"familias, empresas y escuelas\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669375
+      }
+    ],
+    "Description says \"Opcional: mide impacto ambiental\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669461
+      }
+    ],
+    "Segmentation table present after Quick Start": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669545
+      }
+    ],
+    "ESG marked as \"Fuera de scope (roadmap Q4 2026)\" in Features": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669613
+      }
+    ],
+    "All links in table are valid (no 404s)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669745
+      }
+    ],
+    "No broken links in README": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669815
+      }
+    ],
+    "grep finds \"bienestar digital\" in line 1": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669884
+      }
+    ],
+    "grep finds all 3 segments (familia|empresa|escuela)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106669957
+      }
+    ],
+    "Title is <60 chars": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670029
+      }
+    ],
+    "Description is <160 chars (SERP will not truncate)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670098
+      }
+    ],
+    "Description includes all 3 segments": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670172
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683105
+      }
+    ],
+    "ESG described as \"Opcional\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670307
+      }
+    ],
+    "Keywords include: bienestar digital, control de uso, familias, empresas, escuelas": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670369
+      }
+    ],
+    "No \"carbon\" in title": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670436
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683238
+      }
+    ],
+    "No broken TypeScript syntax": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670501
+      }
+    ],
+    "File builds without errors (`npm run type-check` passes)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670568
+      }
+    ],
+    "Description updated in Organization schema": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670641
+      }
+    ],
+    "Includes all 3 segments": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670717
+      }
+    ],
+    "ESG described as \"módulo opcional\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670801
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673806
+      }
+    ],
+    "Valid JSON-LD syntax": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670883
+      }
+    ],
+    "File builds without errors": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106670952
+      }
+    ],
+    "NO `segment=\"families\"` hardcoded in PageSegmentProvider or component": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671025
+      }
+    ],
+    "HeroPremium is neutral (no family-specific copy in default rendering)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671099
+      }
+    ],
+    "SegmentSelector component exists and functional": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671179
+      }
+    ],
+    "User can select: Familia | Empresa | Escuela": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671250
+      }
+    ],
+    "Page content updates based on selection": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671331
+      }
+    ],
+    "ESG section appears AFTER BenefitsPremium (not position #3)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671419
+      }
+    ],
+    "ESG section has toggle (visible/hidden)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671488
+      }
+    ],
+    "When toggle OFF, ESG section not rendered": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671557
+      }
+    ],
+    "ESG copy says \"Opcional\" or \"módulo add-on\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671633
+      }
+    ],
+    "No TypeScript errors": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671785
+      }
+    ],
+    "Build succeeds (`npm run build` in landing-next)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671869
+      }
+    ],
+    "1.4a: Remove hardcoded segment from page.tsx (10 min)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106671948
+      }
+    ],
+    "1.4b: Create/update SegmentSelector component (15 min)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672094
+      }
+    ],
+    "1.4c: Update HeroPremium to accept neutral segment prop (10 min)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672170
+      }
+    ],
+    "1.4d: Reposition ESG section and add toggle (10 min)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672238
+      }
+    ],
+    "Hero mentions \"familias, empresas y escuelas\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672312
+      }
+    ],
+    "Story section includes 4 chapters (Familias, Empresas, Escuelas, Impacto Ambiental)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672385
+      }
+    ],
+    "Mission includes all 3 segments (\"familias, empresas y escuelas\")": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672470
+      }
+    ],
+    "Vision mentions digital wellness + environmental impact": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672536
+      }
+    ],
+    "Values section has examples for multiple segments": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672600
+      }
+    ],
+    "No hardcoded \"families only\" language": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672672
+      }
+    ],
+    "Copy is coherent (no contradictions)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672739
+      }
+    ],
+    "TypeScript builds without errors": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672805
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673290
+      }
+    ],
+    "layout.tsx title changed to \"Control Dashboard\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672874
+      }
+    ],
+    "layout.tsx description updated (neutral)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106672958
+      }
+    ],
+    "page.tsx home page copy updated": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673039
+      }
+    ],
+    "\"Parent Dashboard\" replaced (appears in title only)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673112
+      }
+    ],
+    "No \"control parental\" in main copy (allowed in context-specific sections)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673192
+      }
+    ],
+    "Line 89 updated": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673410
+      }
+    ],
+    "Mentions \"familias, empresas y escuelas\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673606
+      }
+    ],
+    "Tone matches rest of AGENTS.md": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106673973
+      }
+    ],
+    "No syntax errors": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106674061
+      }
+    ],
+    "Intro updated": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106674796
+      }
+    ],
+    "Mentions 3 segments": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106675074
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106675749
+      }
+    ],
+    "ESG described as \"opcional\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106675298
+      }
+    ],
+    "Tone professional": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106675499
+      }
+    ],
+    "Product description updated": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106675659
+      }
+    ],
+    "ESG described as \"optional\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106675895
+      }
+    ],
+    "Reference to PRODUCT_VISION.md added": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676020
+      }
+    ],
+    "Format consistent with rest of file": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676134
+      }
+    ],
+    "PRODUCT_CATEGORIES renamed to segment-based (Para Familias, etc.)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676251
+      }
+    ],
+    "Products reorganized under correct categories": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676364
+      }
+    ],
+    "ESG in \"Diferenciadores\" category": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676468
+      }
+    ],
+    "Component renders without errors": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676584
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677598
+      }
+    ],
+    "TypeScript checks pass": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676684
+      }
+    ],
+    "Layout visually clean (no overcrowding)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676803
+      }
+    ],
+    "Component accepts optional `segment` prop": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106676947
+      }
+    ],
+    "Default segment is `null` (neutral)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677111
+      }
+    ],
+    "Neutral copy doesn't assume families context": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677223
+      }
+    ],
+    "Segment-specific copy available for each segment": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677325
+      }
+    ],
+    "TypeScript types correct": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677420
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678153
+      }
+    ],
+    "Build passes": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677737
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681504
+      }
+    ],
+    "Component accepts `segment` prop": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677854
+      }
+    ],
+    "Renders different benefits for each segment": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106677977
+      }
+    ],
+    "Neutral benefits available for null segment": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678093
+      }
+    ],
+    "Component builds without errors": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678245
+      }
+    ],
+    "/companies page mentions enterprise-specific benefits (not families-focused)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678361
+      }
+    ],
+    "/schools page (if exists) mentions education-specific benefits": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678462
+      }
+    ],
+    "/contact page has segment selection or clear paths for different segments": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678562
+      }
+    ],
+    "ESG mentioned as \"optional\" in all pages": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678678
+      }
+    ],
+    "Copy is consistent across landing + companies + schools": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678776
+      }
+    ],
+    "No 404s or broken links between pages": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678860
+      }
+    ],
+    "File exists (check first)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106678943
+      }
+    ],
+    "ESG section found": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679069
+      }
+    ],
+    "Status updated to \"ROADMAP\" or \"Planned\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679163
+      }
+    ],
+    "Timeline specified: \"Q4 2026+\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679263
+      }
+    ],
+    "File created at `.harness/trace/decisions/doc-alignment-audit-resolution.md`": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679391
+      }
+    ],
+    "Summary section includes goal and outcome": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679508
+      }
+    ],
+    "All 5 key decisions documented": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679602
+      }
+    ],
+    "Audit findings table maps findings to tasks": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679715
+      }
+    ],
+    "Consistency rules listed": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679810
+      }
+    ],
+    "Future maintenance notes included": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106679919
+      }
+    ],
+    "docs/PRODUCT_VISION.md exists": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680133
+      }
+    ],
+    "File is readable and well-formatted": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680230
+      }
+    ],
+    "Contains segment definitions": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680351
+      }
+    ],
+    "README includes link to PRODUCT_VISION.md": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680471
+      }
+    ],
+    "Link works (no 404)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680588
+      }
+    ],
+    "File is in Git (tracked)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680690
+      }
+    ],
+    "/resources/page.tsx (neutral index) created": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680780
+      }
+    ],
+    "/resources/families/page.tsx exists (with families-specific content)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680864
+      }
+    ],
+    "/resources/enterprise/page.tsx exists (with enterprise content)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106680940
+      }
+    ],
+    "/resources/schools/page.tsx exists (with schools content or roadmap note)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681021
+      }
+    ],
+    "All links work (no 404s)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681100
+      }
+    ],
+    "Layout is clean and navigable": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681181
+      }
+    ],
+    "/blog/page.tsx (neutral index) created": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681267
+      }
+    ],
+    "Segment-specific blog routes exist": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681373
+      }
+    ],
+    "Links work": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681457
+      },
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681734
+      }
+    ],
+    "/community/page.tsx (neutral index) created": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681589
+      }
+    ],
+    "Segment-specific routes exist": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681687
+      }
+    ],
+    "`npm run type-check` passes in landing-next": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681809
+      }
+    ],
+    "`npm run lint` passes in landing-next": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681902
+      }
+    ],
+    "`npm run build` succeeds in landing-next": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106681990
+      }
+    ],
+    "Same checks pass in byebut-pwa": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682071
+      }
+    ],
+    "No TypeScript errors in codebase": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682153
+      }
+    ],
+    "No ESLint errors blocking build": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682334
+      }
+    ],
+    "E2E test file created": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682428
+      }
+    ],
+    "All test cases pass": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682510
+      }
+    ],
+    "Segment selector functional": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682612
+      }
+    ],
+    "Page content updates on segment change": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682709
+      }
+    ],
+    "ESG toggle works": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682796
+      }
+    ],
+    "Title is <60 characters": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682892
+      }
+    ],
+    "Description is <160 characters": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106682976
+      }
+    ],
+    "Title includes \"Bienestar Digital\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683057
+      }
+    ],
+    "Keywords include \"bienestar digital\", \"control de uso\"": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683194
+      }
+    ],
+    "Structured data (JSON-LD) is valid": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683324
+      }
+    ],
+    "Google Structured Data Testing Tool shows no errors": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683410
+      }
+    ],
+    "CHANGELOG.md file found": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683491
+      }
+    ],
+    "New \"Unreleased\" section added (or updated if exists)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683574
+      }
+    ],
+    "Documentation alignment entry included": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683661
+      }
+    ],
+    "All changed files listed": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683744
+      }
+    ],
+    "Overview and rationale clear": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683831
+      }
+    ],
+    "Related issue/audit referenced": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683917
+      }
+    ],
+    "Script file created (`scripts/audit-consistency.sh` or `.ps1`)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106683995
+      }
+    ],
+    "Script has execute permissions (on Unix)": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106684077
+      }
+    ],
+    "At least 6 checks implemented": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106684159
+      }
+    ],
+    "Script outputs clear PASS/FAIL for each check": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106684235
+      }
+    ],
+    "Script exits with code 0 on success, 1 on alerts": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106684329
+      }
+    ],
+    "Can be run monthly from CI or manually": [
+      {
+        "executionId": "c72dba5a-876e-4e10-94dc-5304a64d3ca9",
+        "chatSessionId": "sess_9c760af2-0808-4635-9acc-5ebf51f0633e",
+        "timestamp": 1791106684449
+      }
+    ]
+  }
+}

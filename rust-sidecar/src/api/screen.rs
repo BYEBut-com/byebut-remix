@@ -48,21 +48,30 @@ impl StreamHandler<Result<ws::Message, ws::ProtocolError>> for ScreenCaptureWebS
             }
             Ok(ws::Message::Text(text)) => {
                 // Parse screen frame message
-                if let Ok(_frame_msg) = serde_json::from_str::<ScreenFrameMessage>(&text) {
-                    self.frame_count += 1;
+                if let Ok(frame_msg) = serde_json::from_str::<ScreenFrameMessage>(&text) {
+                    if frame_msg.frame_data.is_empty() {
+                        return;
+                    }
+                    let frame_number = if frame_msg.frame_number == 0 {
+                        self.frame_count.saturating_add(1)
+                    } else {
+                        frame_msg.frame_number
+                    };
+                    self.frame_count = self.frame_count.max(frame_number);
 
                     // Analyze frame
                     let analysis = format!(
-                        "📷 Frame #{} - Análisis en tiempo real (implementación pendiente)",
-                        self.frame_count
+                        "📷 Frame #{} - Análisis pendiente ({} bytes)",
+                        frame_number,
+                        frame_msg.frame_data.len()
                     );
 
                     let result = FrameAnalysisResult {
-                        frame_number: self.frame_count,
-                        timestamp: chrono::Utc::now().timestamp_millis() as u64,
+                        frame_number,
+                        timestamp: frame_msg.timestamp,
                         analysis,
-                        objects_detected: vec!["Objeto 1".to_string(), "Objeto 2".to_string()],
-                        confidence: 0.95,
+                        objects_detected: Vec::new(),
+                        confidence: 0.0,
                     };
 
                     if let Ok(json) = serde_json::to_string(&result) {

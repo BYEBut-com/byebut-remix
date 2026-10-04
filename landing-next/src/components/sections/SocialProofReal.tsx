@@ -14,7 +14,7 @@ import { SPACING } from '@/lib/design-constants';
 import { useRef } from 'react';
 
 // Type definitions
-type SocialProofSegment = 'families' | 'schools' | 'enterprise' | 'healthcare' | 'government';
+type SocialProofSegment = 'families' | 'schools' | 'enterprise' | 'healthcare' | 'government' | 'casino' | 'retail' | 'office';
 
 // Constants
 const DEFAULT_SEGMENT: SocialProofSegment = 'families';
@@ -35,26 +35,26 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
     }>;
   }> = {
     families: {
-      title: 'Protección de Tu Familia',
-      subtitle: 'Tecnología que funciona en el mundo real. Sin promesas, solo resultados.',
+      title: 'Herramientas para el bienestar familiar',
+      subtitle: 'Configura reglas y revisa el uso de los dispositivos vinculados a tu hogar.',
       heroIcon: <Shield className="w-10 h-10 text-[#10B981]" />,
-      heroText: '100% PRIVADO',
-      heroDescription: 'Tus datos familiares nunca salen de tu hogar. Control total.',
+      heroText: 'REGLAS A TU MEDIDA',
+      heroDescription: 'Ajusta horarios y límites según las opciones disponibles en tu cuenta.',
       metrics: [
         {
           icon: <Lock className="w-6 h-6 text-[#10B981]" />,
-          text: 'Seguridad Garantizada',
-          description: 'Protección avanzada de datos familiares',
+          text: 'Configuración familiar',
+          description: 'Adapta las reglas de uso a las rutinas de tu hogar',
         },
         {
           icon: <Zap className="w-6 h-6 text-[#C9A227]" />,
-          text: 'Respuesta Inmediata',
-          description: 'Acción instantánea cuando lo necesites',
+          text: 'Estado de dispositivos',
+          description: 'Consulta los dispositivos vinculados y su conexión',
         },
         {
           icon: <Activity className="w-6 h-6 text-[#10B981]" />,
-          text: 'Control Local',
-          description: 'Tú decides qué pasa en tu hogar',
+          text: 'Seguimiento de uso',
+          description: 'Revisa los datos de uso disponibles en tu panel',
         },
       ],
     },
@@ -154,13 +154,88 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         },
       ],
     },
+    casino: {
+      title: 'Eficiencia Energética Casino',
+      subtitle: 'Gestión inteligente de displays con ahorro garantizado.',
+      heroIcon: <Zap className="w-10 h-10 text-[#F59E0B]" />,
+      heroText: 'AHORRO 40%',
+      heroDescription: 'Reducción de costos energéticos sin comprometer experiencia.',
+      metrics: [
+        {
+          icon: <Shield className="w-6 h-6 text-[#F59E0B]" />,
+          text: 'Eco-Dimming',
+          description: 'Ajuste automático de brillo',
+        },
+        {
+          icon: <Lock className="w-6 h-6 text-[#F59E0B]" />,
+          text: 'Monitoreo Energético',
+          description: 'Métricas en tiempo real',
+        },
+        {
+          icon: <Activity className="w-6 h-6 text-[#F59E0B]" />,
+          text: 'Carbon Tracking',
+          description: 'Reportes ESG automáticos',
+        },
+      ],
+    },
+    retail: {
+      title: 'Bienestar Retail',
+      subtitle: 'Reducción de turnover y optimización de productividad.',
+      heroIcon: <Users className="w-10 h-10 text-[#10B981]" />,
+      heroText: 'TURNOVER -25%',
+      heroDescription: 'Mejora en retención de talento retail.',
+      metrics: [
+        {
+          icon: <Shield className="w-6 h-6 text-[#10B981]" />,
+          text: 'Tracking de Turnover',
+          description: 'Análisis predictivo',
+        },
+        {
+          icon: <Lock className="w-6 h-6 text-[#10B981]" />,
+          text: 'Optimización Horarios',
+          description: 'Basado en fatiga digital',
+        },
+        {
+          icon: <Activity className="w-6 h-6 text-[#10B981]" />,
+          text: 'Productividad Real',
+          description: 'Métricas por empleado',
+        },
+      ],
+    },
+    office: {
+      title: 'Productividad Office',
+      subtitle: 'Prevención de burnout y optimización de productividad.',
+      heroIcon: <Activity className="w-10 h-10 text-[#3B82F6]" />,
+      heroText: 'PRODUCTIVIDAD +30%',
+      heroDescription: 'Mejora en eficiencia de equipos office.',
+      metrics: [
+        {
+          icon: <Shield className="w-6 h-6 text-[#3B82F6]" />,
+          text: 'Modo Enfoque',
+          description: 'Bloqueo de distracciones',
+        },
+        {
+          icon: <Lock className="w-6 h-6 text-[#3B82F6]" />,
+          text: 'Meeting Analytics',
+          description: 'Optimización de carga',
+        },
+        {
+          icon: <Activity className="w-6 h-6 text-[#3B82F6]" />,
+          text: 'Alertas Burnout',
+          description: 'Detección temprana',
+        },
+      ],
+    },
   };
 
   const config = segmentConfig[segment] || segmentConfig.families;
-  const primaryColor = segment === 'schools' ? '#3B82F6' : 
+  const primaryColor = segment === 'schools' ? '#3B82F6' :
                       segment === 'enterprise' ? '#8B5CF6' :
                       segment === 'healthcare' ? '#EC4899' :
-                      segment === 'government' ? '#F59E0B' : '#10B981';
+                      segment === 'government' ? '#F59E0B' :
+                      segment === 'casino' ? '#F59E0B' :
+                      segment === 'retail' ? '#10B981' :
+                      segment === 'office' ? '#3B82F6' : '#10B981';
 
   return (
     <section ref={sectionRef} className={`${SPACING.section} bg-[#F7F8F7]`}>
@@ -210,20 +285,25 @@ export function SocialProofReal({ segment = DEFAULT_SEGMENT }: { segment?: Socia
         {/* Trust signals específicos por segmento */}
         <div className="text-center pt-8 border-t border-[#F3F4F6]">
           <p className="text-sm text-[#4B5563] mb-4">
-            {segment === 'enterprise' || segment === 'government' 
+            {segment === 'families'
+              ? 'La privacidad y el almacenamiento dependen del modo configurado en tu cuenta.'
+              : segment === 'enterprise' || segment === 'government'
               ? 'Cumplimiento normativo y seguridad verificada'
               : 'Protegido por estándares de seguridad y privacidad'}
           </p>
           <div className="flex justify-center gap-4 flex-wrap">
-            <span className="text-xs text-[#4B5563] px-4 py-2 rounded-full" style={{ backgroundColor: `${primaryColor}10`, borderColor: `${primaryColor}20`, border: '1px solid' }}>
-              {segment === 'healthcare' ? 'HIPAA-Ready' : 'GDPR Compliant'}
-            </span>
-            <span className="text-xs text-[#4B5563] px-4 py-2 rounded-full" style={{ backgroundColor: `${primaryColor}10`, borderColor: `${primaryColor}20`, border: '1px solid' }}>
-              {segment === 'enterprise' || segment === 'government' ? 'ISO 27001' : 'COPPA Compliant'}
-            </span>
-            <span className="text-xs text-[#4B5563] px-4 py-2 rounded-full" style={{ backgroundColor: `${primaryColor}10`, borderColor: `${primaryColor}20`, border: '1px solid' }}>
-              Código Abierto
-            </span>
+            {(segment === 'families'
+              ? ['Prueba de 7 días', 'Almacenamiento configurable', 'Reglas por dispositivo']
+              : [
+                  segment === 'healthcare' ? 'HIPAA-Ready' : 'GDPR Compliant',
+                  segment === 'enterprise' || segment === 'government' ? 'ISO 27001' : 'COPPA Compliant',
+                  'Código Abierto',
+                ]
+            ).map((signal) => (
+              <span key={signal} className="text-xs text-[#4B5563] px-4 py-2 rounded-full" style={{ backgroundColor: `${primaryColor}10`, borderColor: `${primaryColor}20`, border: '1px solid' }}>
+                {signal}
+              </span>
+            ))}
           </div>
         </div>
       </div>

@@ -18,6 +18,7 @@ export default defineConfig({
       'server/routes/**/*.test.ts',
       'server/scripts/**/*.test.ts',
       'server/utils/**/*.test.ts',
+      'server/tests/unit/**/*.test.ts',
     ],
     exclude: [
       'node_modules/**',

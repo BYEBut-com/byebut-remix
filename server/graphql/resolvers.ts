@@ -14,6 +14,7 @@ import {
   invalidateUserCache as invalidateUserCacheService,
 } from '../services/dashboardAnalytics.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
+import { getAsyncIterator, Topics } from '../services/subscriptionEventEmitter.js';
 
 export const resolvers = {
   Query: {
@@ -278,11 +279,33 @@ export const resolvers = {
 
   Subscription: {
     realTimeMetricsUpdated: {
-      subscribe: async (_: any, { organizationId }: { organizationId: string }, context: any) => {
-        // TODO: Implement WebSocket-based subscriptions
-        // This would use the existing websocketServer service
-        throw new Error('Subscriptions not yet implemented');
+      /**
+       * Returns an async iterator that yields real-time metrics for the given org.
+       *
+       * Publishers: any server-side code that calls
+       *   publishSubscriptionEvent(Topics.realTimeMetrics(organizationId), payload)
+       *
+       * The iterator cleans up (removes EventEmitter listener) when the client
+       * disconnects or the subscription is cancelled.
+       */
+      subscribe: (_: any, { organizationId }: { organizationId: string }, _context: any) => {
+        return getAsyncIterator(Topics.realTimeMetrics(organizationId));
       },
+      resolve: (payload: any) => payload,
+    },
+
+    deviceStatusChange: {
+      subscribe: (_: any, { organizationId }: { organizationId: string }, _context: any) => {
+        return getAsyncIterator(Topics.deviceStatus(organizationId));
+      },
+      resolve: (payload: any) => payload,
+    },
+
+    screenTimeUpdate: {
+      subscribe: (_: any, { organizationId }: { organizationId: string }, _context: any) => {
+        return getAsyncIterator(Topics.screenTime(organizationId));
+      },
+      resolve: (payload: any) => payload,
     },
   },
 };

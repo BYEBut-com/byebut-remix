@@ -12,7 +12,6 @@
 use super::{Subagent, Task, SubagentResult};
 use async_trait::async_trait;
 use std::fs;
-use std::path::Path;
 use regex::Regex;
 use walkdir::WalkDir;
 
@@ -79,7 +78,7 @@ struct CodeAnalysisResult {
 
 /// Análisis real de codebase usando pattern analysis (fallback cuando AST parsing no está disponible)
 async fn analyze_codebase_real(target_path: &str) -> CodeAnalysisResult {
-    let mut total_complexity = 0.0;
+    let mut _total_complexity = 0.0;
     let mut total_lines = 0;
     let mut function_count = 0;
     let mut long_functions = 0;

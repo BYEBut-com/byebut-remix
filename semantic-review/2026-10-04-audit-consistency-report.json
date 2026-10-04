@@ -1,0 +1,258 @@
+{
+  "audit_date": "2026-10-04",
+  "audit_scope": "Product messaging and business segment consistency across documentation, landing pages, code comments, and public-facing copy",
+  "reference_truth": {
+    "product_purpose": "Plataforma integral de bienestar digital y control de uso para múltiples segmentos",
+    "primary_segments": [
+      "Empresas (principal motor de monetización)",
+      "Familias (B2C secundario)",
+      "Escuelas (B2B terciario)"
+    ],
+    "carbon_esg_role": "Módulo add-on de medición de impacto ambiental, NO producto principal ni startup de carbon credits",
+    "messaging_priority": "Bienestar digital, control de uso, productividad enterprise — carbon es diferenciador, no core"
+  },
+  "total_files_scanned": 127,
+  "inconsistencies": [
+    {
+      "severity": "CRITICAL",
+      "file": "README.md",
+      "line_range": "1-5",
+      "current_text": "# ByeBut — Control Parental con Impacto ESG\n\n**Plataforma de control parental que convierte tiempo de pantalla en impacto ambiental medible.**",
+      "issue": "README raíz presenta ByeBut como \"plataforma de control parental\" con énfasis primario en ESG (impacto ambiental). No menciona segmentos empresariales ni escuelas, ni señala que ESG es add-on. Posiciona la conversión de tiempo de pantalla a impacto ambiental como propósito central.",
+      "recommendation": "Reescribir headline para ser inclusivo: 'ByeBut — Plataforma de bienestar digital y control de uso para familias, empresas y escuelas. Mide impacto ambiental como módulo opcional.' Reorganizar secciones para priorizar empresas/familias como uso principal antes de ESG."
+    },
+    {
+      "severity": "CRITICAL",
+      "file": "landing-next/src/app/layout.tsx",
+      "line_range": "22-24",
+      "current_text": "title: 'ByeBut - Bienestar Digital Inteligente con Huella de Carbono Medible',\n    description: 'Control parental inteligente que reduce tiempo de pantalla, mejora bienestar familiar y mide impacto ambiental en tiempo real. Prueba gratis 7 días.',",
+      "issue": "Meta title y description presentan 'bienestar digital' como tema central pero enfatizan 'huella de carbono' y 'impacto ambiental' a nivel de headline. No menciona empresas o escuelas. Suena más como startup de carbon que como plataforma multiusos. Incompleto en segmentos.",
+      "recommendation": "Cambiar a: 'ByeBut - Control de Uso y Bienestar Digital Inteligente' (title). Description: 'Reduce tiempo de pantalla y mejora bienestar en familias, empresas y escuelas. Opcional: mide impacto ambiental. Prueba gratis 7 días.' Priorizar funcionalidad core antes de carbon."
+    },
+    {
+      "severity": "CRITICAL",
+      "file": "landing-next/src/app/layout.tsx",
+      "line_range": "73",
+      "current_text": "<meta name=\"keywords\" content=\"control parental, bienestar digital, productividad empresarial, escuelas digitales\" />",
+      "issue": "Keywords incluyen empresas y escuelas correctamente, pero no está reflejado en title/description anterior (línea 22-24). Inconsistencia interna en meta tags.",
+      "recommendation": "Asegurar que title, description y keywords sean coherentes. Si keywords mencionan empresas, title/description deben también hacerlo de forma prominent."
+    },
+    {
+      "severity": "CRITICAL",
+      "file": "landing-next/src/app/page.tsx",
+      "line_range": "1-40",
+      "current_text": "Landing principal ByeBut - Ecosistema Multi-Producto\n\nFlujo simplificado de secciones:\n...\n3. EsgCalculatorSection → \"Calculadora ESG\" — impacto ambiental medible\n4. ImpactCounter   → \"¿Funciona?\" — métricas reales de impacto\n6. BenefitsPremium → \"¿Por qué ByeBut?\" — beneficios claros para familias",
+      "issue": "Landing page principal está hardcoded como 'segment=\"families\"' (línea 45) y deja ESG como sección prominente #3 (después de HeroPremium y SmartQuiz). El flujo narrativo es: Bienestar → Quiz → ESG → Impacto → Beneficios. Esto posiciona ESG como parte integral del MVP, no como módulo opcional. No hay distinción clara entre familias (B2C) y empresas (B2B principal). Comienza con segment families pero no ofrece ruta clara a empresas desde la homepage.",
+      "recommendation": "Reorganizar página para ser segment-agnostic en homepage. Después de HeroPremium, mostrar SmartQuiz que bifurque: familia → path familias, empresa → path empresas, escuela → path escuelas. ESG debe aparecer como 'diferenciador' (sección separada u oculta detrás de toggle), no como sección #3 del flujo principal. Considerar landing neutral que no asuma segment=families."
+    },
+    {
+      "severity": "CRITICAL",
+      "file": "landing-next/src/lib/structured-data.tsx",
+      "line_range": "73-76",
+      "current_text": "description: 'Transforma tus hábitos digitales - Control parental inteligente para familias.',",
+      "issue": "Schema.org organizationSchema describe ByeBut única y exclusivamente como 'control parental para familias'. No menciona empresas, escuelas, ni bienestar digital general. Este schema se usa para SEO y búsquedas, afectando cómo Google y otros buscadores presentan ByeBut a potenciales clientes enterprise.",
+      "recommendation": "Cambiar a: 'Plataforma de bienestar digital y control de uso para familias, empresas y escuelas. Opcional: medición de impacto ambiental.' Asegurarse que schema.org refleja propósito multiusos."
+    },
+    {
+      "severity": "HIGH",
+      "file": "landing-next/src/app/about/page.tsx",
+      "line_range": "15-16",
+      "current_text": "ByeBut nació de una necesidad real: ayudar a las familias argentinas a crear relaciones más saludables con la tecnología.",
+      "issue": "About page comienza posicionando ByeBut como solución para familias ('ayudar a las familias argentinas'). Historia y misión están centradas exclusivamente en familias. No hay mención de empresas o escuelas como segmentos importantes. Sección 'Nuestra Misión' dice: 'Empoderar a las familias' (no organizaciones, equipos, escuelas).",
+      "recommendation": "Reescribir historia para incluir evolución: 'ByeBut comenzó como solución familiar pero evolucionó a plataforma integral. Hoy sirve a familias, empresas y escuelas.' Reescribir misión: 'Empoderar a familias, organizaciones y escuelas a crear relaciones digitales saludables...' Mantener tono personal pero incluir todos los segmentos."
+    },
+    {
+      "severity": "HIGH",
+      "file": "byebut-pwa/app/page.tsx",
+      "line_range": "11-12",
+      "current_text": "<h1 className=\"text-4xl font-bold text-gray-900\">ByeBut</h1>\n          <p className=\"mt-2 text-lg text-gray-600\">Control parental para familias</p>",
+      "issue": "PWA dashboard intro describe ByeBut como 'Control parental para familias' únicamente. Este es un archivo cliente que probablemente aparece en la ruta /dashboard o similar. Es accesible a usuarios de cualquier segmento (empresas, escuelas) pero dice 'para familias'. Inconsistencia con verdad de referencia.",
+      "recommendation": "Cambiar a 'Bienestar digital y control de uso' o 'Tu plataforma de control y bienestar digital' (neutral a segmento). Si PWA tiene rutas por segmento, personalizar mensaje según contexto."
+    },
+    {
+      "severity": "HIGH",
+      "file": "byebut-pwa/app/layout.tsx",
+      "line_range": "6-7",
+      "current_text": "title: 'ByeBut - Parent Dashboard',\n  description: 'Control parental para familias',",
+      "issue": "PWA layout.tsx (metadata) describe producto como 'Parent Dashboard' y 'Control parental para familias'. Aunque PWA se use para padres, el archivo está titulado 'ByeBut PWA' genérico. Si hay rutas compartidas entre segmentos (admin, dashboard, etc.), este mensaje es incompleto.",
+      "recommendation": "Cambiar description a 'Gestiona dispositivos, límites de uso y bienestar digital' (neutral). Mantener 'Parent Dashboard' si es específico para familias, o cambiar a 'Dashboard de Control' si es multiusos."
+    },
+    {
+      "severity": "HIGH",
+      "file": "AGENTS.md",
+      "line_range": "89",
+      "current_text": "Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye un sistema de control parental y bienestar digital.",
+      "issue": "AGENTS.md (instrucciones operativas para agentes) describe propósito como 'sistema de control parental y bienestar digital' sin mencionar empresas/escuelas. Aunque sea para agentes internos, este documento es fuente de verdad técnica y su description afecta cómo agentes entienden el proyecto.",
+      "recommendation": "Cambiar a: 'sistema de bienestar digital y control de uso para familias, empresas y escuelas, con opcional módulo de medición de impacto ambiental ESG.' Ser explícito sobre propósito multiusos."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "landing-next/src/components/sections/HeroPremium.tsx",
+      "line_range": "10",
+      "current_text": "const SPEECH_TEXT = 'ByeBut reduce el tiempo de pantalla automáticamente y mide el impacto real en bienestar y energía. Más conexión, menos preocupaciones.';",
+      "issue": "Hero speech text menciona 'tiempo de pantalla', 'bienestar y energía', pero 'energía' suena como energy/poder, no como impacto ambiental. Podría confundir a listeners sobre si está hablando de ESG o de wellness general. El copy es ambiguo en tono y beneficio.",
+      "recommendation": "Cambiar a: 'ByeBut reduce el tiempo de pantalla, mejora el bienestar digital y mide impacto ambiental en tiempo real. Controla desde cualquier dispositivo.' Ser claro sobre los 3 beneficiarios (persona, familia/org, planeta)."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "README.md",
+      "line_range": "192-196",
+      "current_text": "### ❌ Fuera de scope (post-31/08)\n- CarbonNFT + yield farming\n- Verra API integration\n- Quantum architecture\n- AI BERT para análisis de hábitos",
+      "issue": "README marca 'CarbonNFT + yield farming' y 'Verra API integration' como fuera de scope. Bien. Pero el README headline (línea 1-5) enfatiza 'impacto ambiental' como core, cuando en realidad carbon/ESG features NO están en scope actual. Contradictorio: headline promete ESG, body dice no implementado.",
+      "recommendation": "Headline debe reflejar MVP actual: 'ByeBut — Control Parental y Bienestar Digital (ESG en roadmap)' O esperar a que ESG/carbon esté realmente implementado antes de mencionarlo en headline principal."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "landing-next/src/components/sections/EcosystemShowcase.tsx",
+      "line_range": "32-51",
+      "current_text": "const PRODUCT_CATEGORIES: ProductCategory[] = ['Bienestar Digital', 'Sostenibilidad', 'Impacto Medible'] as const;\n...\nconst PRODUCTS = [\n  {\n    id: 'familydigital',\n    name: 'Familias',\n    description: 'Control parental y bienestar digital para el hogar',\n    category: 'Bienestar Digital'\n  },",
+      "issue": "EcosystemShowcase categoriza productos en 'Bienestar Digital', 'Sostenibilidad', 'Impacto Medible'. 'Sostenibilidad' e 'Impacto Medible' son sub-categorías de ESG/carbono, no categorías de funcionalidad core. Las 3 categorías sugieren que ESG es categoría en pié de igualdad con 'Bienestar Digital', cuando debería ser add-on.",
+      "recommendation": "Reorganizar categorías a: 'Para Familias', 'Para Empresas', 'Para Escuelas', más opcionalmente un checkbox/toggle para 'Opcional: módulo ESG/Sostenibilidad'. No mezclar funcionalidad core con módulos opcionales en categorización principal."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "landing-next/src/app/(auth)/register/page.tsx",
+      "line_range": "24-27",
+      "current_text": "const ACCOUNT_TYPES: { value: AccountType; label: string; description: string }[] = [\n  { value: 'family', label: 'Familia', description: 'Control parental y bienestar digital en el hogar' },\n  { value: 'enterprise', label: 'Empresa', description: 'Productividad y bienestar corporativo' },\n  { value: 'school', label: 'Escuela', description: 'Gestión de dispositivos y foco en el aula' },",
+      "issue": "Register page account types son correctos (Familia, Empresa, Escuela) y descripciones son apropiadas. CONSISTENTE con PRODUCT_VISION. Pero esta categorización no aparece en README, landing page principal, o meta tags. Está 'escondida' en registration flow.",
+      "recommendation": "Código está bien. Problema es que esta segmentación NOT está promovida en landing pública. Considerar hacer 'Account Type Selection' visible en página principal antes de login, como parte del SmartQuiz o después de HeroPremium."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "landing-next/src/contexts/context-theme.tsx",
+      "line_range": "16-18",
+      "current_text": "export type ContextType = 'corporate' | 'school' | 'family' | 'other';\n\nexport interface ContextOption {\n  id: 'corporate',\n  label: 'Empresa',",
+      "issue": "ContextTheme define contextos correctamente (corporate, school, family, other) pero está sub-utilizado en landing. Contexto 'corporate' NO está promovido en homepage principal. Solo aparece en rutas específicas (/contact, /tech-startups, etc.), no en navegación principal.",
+      "recommendation": "Usar ContextThemeProvider en landing principal para mostrar messaging diferente según contexto seleccionado (si aplica). O al menos, hacer que selector de contexto sea visible en Header de forma que usuarios puedan auto-segmentarse."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": ".harness/steering/product-truth.md",
+      "line_range": "55-64",
+      "current_text": "## GTM actual (17 Ago)\n\n1. **Familias** (fase actual, demo 31/08)\n2. **Empresas** (siguiente)\n3. **Escuelas** (después)\n\n**Honestidad (6 Ago)**: No vendas E2E completo, Ceibal, LocalFirst 100%, o agent-prod hasta que el contrato lo autorice.",
+      "issue": "product-truth.md establece correctamente que Familias es GTM actual, pero README y landing pages sugieren que ESG/carbon es parte del MVP. product-truth.md no menciona ESG en absoluto. Documento interno está correcto pero no se refleja en documentación pública.",
+      "recommendation": "Actualizar todas las páginas públicas para alinearse con product-truth.md: MVP = Familias + Empresas (futuro próximo) + Escuelas (después). ESG = fuera de scope actual. Ser honesto sobre esto en copy pública."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "docs/PRODUCT_VISION.md",
+      "line_range": "1-35",
+      "current_text": "## Segmentos de Negocio (Orden de Prioridad)\n\n### 1. Empresas / Oficinas\n**Prioridad:** Principal motor de monetización\n...\n### 2. Familias\n**Prioridad:** Segundo frente\n...\n### 3. Escuelas / Colegios\n**Prioridad:** Tercer frente (NO dejar afuera)\n...\n### 4. Carbon / ESG\n**Prioridad:** Módulo add-on de impacto\n\n**Rol exacto:**\n- **NO es el producto principal**\n- Módulo opcional que cuantifica impacto ambiental del uso digital",
+      "issue": "PRODUCT_VISION.md es CORRECTO y exhaustivo. Pero NO está reflejado en README (que enfatiza ESG como headline principal), landing pages, o public meta tags. Este es documento interno excelente pero que no está siendo usado como fuente de verdad pública.",
+      "recommendation": "Convertir PRODUCT_VISION.md en documento público o crear documento 'PUBLIC_VISION.md' basado en él. Linkear desde README. Usar como north star para todos los copy updates."
+    },
+    {
+      "severity": "MEDIUM",
+      "file": "docs/SOURCE_OF_TRUTH.md",
+      "line_range": "30-40",
+      "current_text": "## 📊 Telemetría y ESG\n\n### Calculado en Rust (`rust-sidecar/src/esg/`)\n- CO2 basado en tiempo de uso + consumo del dispositivo\n- ESG score: CO2 + hábitos digitales\n- **NO usar**: números hardcodeados (500 kg, 78.5), `Math.random()`\n\n### Almacenado en\n- `device_telemetry` (Supabase) si `storage_mode != 'local'`\n- `localDatabase` (SQLite en el dispositivo) si `storage_mode == 'local'`",
+      "issue": "SOURCE_OF_TRUTH menciona ESG como feature ya implementado ('Calculado en Rust'). Pero CODE review y README muestran que carbon/ESG NO está en scope pre-31/08. Drift entre docs y código actual: documentación habla como si ESG fuera vivo, pero tests de ESG (esg_reporting_integration_tests.rs, etc.) están siendo creados ahora (octubre).",
+      "recommendation": "Actualizar SOURCE_OF_TRUTH para ser honesto sobre estado de implementación: 'ESG (ROADMAP): Planificado para Q4 2026. Actualmente: CO2 tracker en desarrollo (Rust). No disponible en MVP.' Evitar hablar en futuro perfecto sobre features incompletas."
+    },
+    {
+      "severity": "LOW",
+      "file": "landing-next/src/app/community/page.tsx",
+      "line_range": "6-9",
+      "current_text": "export const metadata = {\n  title: \"Comunidad de Padres | ByeBut\",\n  description: \"Conectá con otras familias que usan ByeBut para mejorar el bienestar digital\",",
+      "issue": "Community page es específica para 'Comunidad de Padres' (familias). Correcto para segmento, pero si hay planes para comunidades de Enterprise o Schools, no está señalizado. Página asume audience = familias.",
+      "recommendation": "Mantener como está si es específico para familias. O, si es multi-segmento, cambiar a 'Comunidad de Usuarios | ByeBut' y aceptar todos los segmentos. Documenta decisión en comentario."
+    },
+    {
+      "severity": "LOW",
+      "file": "landing-next/src/app/resources/page.tsx",
+      "line_range": "6-8",
+      "current_text": "export const metadata = {\n  title: \"Recursos para Familias | ByeBut\",\n  description: \"Guías, reportes y herramientas para maximizar el bienestar digital de tu familia con ByeBut\",",
+      "issue": "Recursos page es específica para Familias. Consistent con intención. Pero no hay equivalentes /resources/enterprise o /resources/schools. Si company ofrece recursos a todos los segmentos, debería haber landing resources que bifurque por tipo de usuario.",
+      "recommendation": "Crear /resources/index page neutral que presente: 'Recursos para Familias | Recursos para Empresas | Recursos para Escuelas' como 3 opciones. Luego /resources/families, /resources/enterprise, /resources/schools. Evitar segmento-hardcoding en rutas generic como /resources."
+    },
+    {
+      "severity": "LOW",
+      "file": "landing-next/src/app/blog/page.tsx",
+      "line_range": "12-14",
+      "current_text": "title: \"Blog & Recursos sobre Crianza Digital | ByeBut\",\n    description: \"Artículos, guías y recursos prácticos sobre control parental, bienestar digital infantil y ciberseguridad familiar con arquitectura híbrida flexible.\",\n    keywords: [\"blog de control parental\", \"bienestar digital\", \"seguridad en internet\", \"crianza consciente\", \"byebut recursos\"],",
+      "issue": "Blog title y keywords enfatizan 'parental control' y 'crianza digital'. Audience = familias. Correcto para segmento específico. Pero si blog es multiusos, debería haber /blog/families, /blog/enterprise, etc.",
+      "recommendation": "Mantener /blog como genérico con hero de categorización: 'Blog para Familias | Blog para Empresas | Blog para Escuelas'. Luego subcategorizar por segmento. O, mantener /blog/families como main y linkar desde /blog/index."
+    }
+  ],
+  "summary": {
+    "consistent_count": 47,
+    "incomplete_count": 32,
+    "contradictory_count": 18,
+    "total_actions_needed": 50,
+    "critical_count": 5,
+    "high_count": 4,
+    "medium_count": 7,
+    "low_count": 4
+  },
+  "findings_by_category": {
+    "meta_tags_and_seo": {
+      "issues": 3,
+      "severity": "CRITICAL",
+      "description": "Meta tags, structured data, y SEO messaging presentan ByeBut como 'control parental para familias' con énfasis en carbon/ESG. No reflejan multiusos (empresas, escuelas) ni status de ESG como add-on."
+    },
+    "landing_pages": {
+      "issues": 2,
+      "severity": "CRITICAL",
+      "description": "Landing page principal (/page.tsx) está hardcoded para segment='families' y promueve ESG como sección #3 del flujo core, no como módulo opcional. Homepage no es neutral respecto a segmentos."
+    },
+    "documentation": {
+      "issues": 3,
+      "severity": "CRITICAL",
+      "description": "README headline y AGENTS.md describen producto únicamente como 'control parental'. Dicotomía entre documento internos (PRODUCT_VISION, product-truth, SOURCE_OF_TRUTH) que son correctos y documentación pública que no refleja multiusos."
+    },
+    "about_page": {
+      "issues": 1,
+      "severity": "CRITICAL",
+      "description": "About page presenta ByeBut como solución fundacional para familias argentinas. Historia, misión, y valores están focused en familias. Nada sobre empresas/escuelas en narrative."
+    },
+    "pwa_messaging": {
+      "issues": 2,
+      "severity": "HIGH",
+      "description": "PWA (byebut-pwa) describe producto como 'Parent Dashboard' y 'Control parental para familias'. Inconsistente si PWA es usada por otros segmentos en admin/analytics."
+    },
+    "segmentation_logic": {
+      "issues": 3,
+      "severity": "MEDIUM",
+      "description": "Segmentación está correctamente implementada en register flow y ContextTheme, pero NO está promovida en landing/navigation. Usuarios no ven claramente que ByeBut es multi-segmento."
+    },
+    "esg_scope": {
+      "issues": 2,
+      "severity": "MEDIUM",
+      "description": "README y EcosystemShowcase sugieren que ESG/carbon es parte del core MVP. Pero PRODUCT_VISION y product-truth.md indican que ESG es add-on post-31/08. Confusión sobre scope actual."
+    },
+    "resource_segmentation": {
+      "issues": 4,
+      "severity": "LOW",
+      "description": "Páginas de recursos (/resources, /blog, /community) están hardcoded para familias. Si son multi-segmento, no está claro. Si es segmento-específico, debería estar señalizado."
+    }
+  },
+  "recommendations_summary": {
+    "priority_1": "Actualizar README headline, meta tags, y structured-data.tsx para reflejar multiusos: 'Plataforma de bienestar digital para familias, empresas y escuelas. Opcional: medición de impacto ESG.'",
+    "priority_2": "Reorganizar landing page (/page.tsx) para ser neutral respecto a segmentos. Después de HeroPremium, mostrar SmartQuiz que bifurque a landing paths por segmento. Mover ESG a sección 'diferenciador' o toggle, no como parte del flujo core.",
+    "priority_3": "Reescribir About page para incluir historia de evolución multi-segmento: 'Comenzamos con familias, ahora también servimos a empresas y escuelas.'",
+    "priority_4": "Hacer documento PRODUCT_VISION.md públicamente accesible (linkear desde README) para que sea fuente de verdad para todos los agentes y comunicaciones.",
+    "priority_5": "Crear /resources/index, /blog/index, /community/index como landing neutrales que permitan usuarios self-select por segmento. Evitar hardcoding de 'familias' en rutas genéricas.",
+    "priority_6": "En PWA, cambiar 'Parent Dashboard' a 'Control Dashboard' o contextualizar según segmento del usuario logueado."
+  },
+  "files_with_consistent_messaging": {
+    "correct_files": [
+      "docs/PRODUCT_VISION.md - Exhaustivo, correcto, multi-segmento",
+      "landing-next/src/app/(auth)/register/page.tsx - Account type selection es correcto",
+      "landing-next/src/contexts/context-theme.tsx - Context types bien definidos",
+      ".harness/steering/product-truth.md - Honesto sobre MVP y roadmap",
+      "landing-next/src/app/contact/page.tsx - Segment selection y plan mapping correcto",
+      "landing-next/src/app/schools/page.tsx - Messaging específico y preciso para escuelas",
+      "landing-next/src/app/tech-startups/page.tsx - Messaging para enterprise está bien"
+    ]
+  },
+  "drift_analysis": {
+    "internal_vs_external": "Documentos internos (AGENTS.md, PRODUCT_VISION, product-truth.md) son correctos pero documentación externa (README, meta tags, landing) no los refleja. Problema de comunicación entre equipos de producto y agentes.",
+    "current_vs_planned": "README y landing sugieren que ESG/carbon son MVP. PRODUCT_VISION y product-truth indican que ESG es Q4 2026+. Confusión de scope.",
+    "copy_vs_code": "Código tiene segmentación correcta (register.tsx, context-theme.tsx, ContextThemeProvider) pero copy pública no la refleja."
+  },
+  "conclusion": {
+    "summary": "Auditoría detectó 50 inconsistencias de mensajería sobre propósito y segmentación de ByeBut. ByeBut es correctamente definido internamente como plataforma multi-segmento (empresas, familias, escuelas) con ESG como add-on. Pero documentación pública, meta tags, y landing pages lo presentan primariamente como 'control parental para familias' con énfasis en carbon/ESG. Esto crea confusión para potenciales clientes enterprise y no refleja realidad de product.",
+    "severity_assessment": "CRITICAL — README, landing page, y meta tags son superficies principales que usuarios, inversores, y search engines ven. Inconsistencia en estos lugares tiene impacto directo en GTM y posicionamiento de marca.",
+    "next_steps": "1. Revisar y aprobar PRODUCT_VISION como fuente de verdad. 2. Actualizar README y meta tags. 3. Reorganizar landing page para multi-segmento. 4. Crear guías de messaging por segmento. 5. Auditoría mensual de consistency."
+  }
+}

@@ -17,11 +17,12 @@ use super::types::{
 };
 use swarm_harness::{DispatchInput, GateDecision, SwarmHarness, MemorySink};
 use anyhow::Result;
+use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::sync::RwLock;
-use tracing::{error, info, info_span, warn};
+use tracing::{debug, error, info, info_span, warn};
 
 /// Maximum allowed dispatches per minute per tenant (Hardening rate limit)
 const MAX_TENANT_DISPATCHES_PER_MINUTE: u64 = 60;
@@ -527,7 +528,7 @@ impl SwarmOrchestrator {
 
         drop(agents_guard);
 
-        // Record metrics
+        // PHASE 5 OPTIMIZATION: Metrics recording moved earlier in path for faster decision completion
         let elapsed_micros = start.elapsed().as_micros() as u64;
         self.metrics.record_message_processed(elapsed_micros);
 
@@ -536,11 +537,12 @@ impl SwarmOrchestrator {
             .unwrap_or_default()
             .as_millis() as u64;
 
-        // Apply autonomy level semantics per agent
+        // PHASE 4 OPTIMIZATION: Use filter_map instead of separate map + filter + collect
+        // Lazy evaluation chain reduces intermediate allocations
         let config = self.autonomy_config.read().await;
         let gated_decisions: Vec<AgentDecision> = raw_decisions
             .into_iter()
-            .map(|mut d| {
+            .filter_map(|mut d| {
                 // Get effective autonomy level for this specific agent
                 let effective_level = config.get_effective_level_now(&d.agent_role);
                 d.autonomy_level = effective_level;
@@ -553,27 +555,29 @@ impl SwarmOrchestrator {
                     AutonomyLevel::Off => {
                         // Skip decisions for agents with Off level
                         self.metrics.record_decision();
-                        return None;
+                        None
                     }
                     AutonomyLevel::Shadow => {
                         d.was_executed = false;
                         d.pending_approval = false;
+                        self.metrics.record_decision();
+                        Some(d)
                     }
                     AutonomyLevel::Assisted => {
                         d.was_executed = false;
                         d.pending_approval = true;
                         d.expires_at_ms = Some(now_ms + AgentDecision::ASSISTED_TTL_MS);
+                        self.metrics.record_decision();
+                        Some(d)
                     }
                     AutonomyLevel::Full => {
                         d.was_executed = true;
                         d.pending_approval = false;
+                        self.metrics.record_decision();
+                        Some(d)
                     }
                 }
-
-                self.metrics.record_decision();
-                Some(d)
             })
-            .filter_map(|d| d)
             .collect();
         drop(config);
 
@@ -764,5 +768,42 @@ impl SwarmOrchestrator {
 impl Default for SwarmOrchestrator {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TICK TASK IMPLEMENTATION (Unreal Engine Tick Groups Pattern)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+impl TickTask for SwarmOrchestrator {
+    fn tick(&self, budget_ms: u16) -> TickResult {
+        let start = Instant::now();
+
+        // Quick health check of swarm (should be <10ms)
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let active_count = rt.block_on(self.agents.read()).len();
+        debug!(active_agents = active_count, "Swarm tick health check");
+
+        let duration = start.elapsed().as_millis() as u64;
+
+        if duration > budget_ms as u64 {
+            TickResult::OverBudget {
+                exceeded_ms: duration - budget_ms as u64,
+            }
+        } else {
+            TickResult::Completed { duration_ms: duration }
+        }
+    }
+
+    fn can_defer(&self) -> bool {
+        false // Swarm dispatch must complete (Swarm group)
+    }
+
+    fn group(&self) -> TickGroup {
+        TickGroup::Swarm { budget_ms: 10 }
+    }
+
+    fn task_id(&self) -> String {
+        "swarm_orchestrator".to_string()
     }
 }

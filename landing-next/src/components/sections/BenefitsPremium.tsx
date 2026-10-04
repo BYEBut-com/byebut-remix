@@ -1,54 +1,174 @@
 "use client";
 
-// Performance optimization applied: Optimize maintainability in C:\Users\byebu\Desktop\ByeBut Remix\landing-next\src\components\sections\BenefitsPremium.tsx
-// Applied by ByeBut Prediction Engine - 2026-09-22 05:51:23 UTC
-
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { useScrollEffect } from '@/hooks/useScrollEffect';
-import { Shield, Lightbulb, TrendingUp } from 'lucide-react';
+import { Shield, Lightbulb, TrendingUp, Lock, Zap, CheckCircle } from 'lucide-react';
 import { COLORS } from '@/lib/design-constants';
+
+// Type definitions
+type SegmentType = 'families' | 'enterprise' | 'schools' | null;
+
+interface BenefitsPremiumProps {
+  segment?: SegmentType;
+}
+
+interface Benefit {
+  tag: string;
+  headline: string;
+  body: string;
+  stat: { value: string; label: string };
+  accent: string;
+  size: 'lg' | 'sm';
+  icon: any;
+  image?: string;
+}
 
 // Constants
 const SCROLL_THRESHOLD = 0.1;
-const DIFFERENTIALS = [
-  {
-    tag: 'Privacidad',
-    headline: 'Tus datos, tuyos.',
-    body: 'ByeBut trabaja con tiempo de uso y hábitos, no con mensajes ni pantallas grabadas. Cada modo deja claro qué datos se procesa y dónde. Cero tracking de contenido, total transparencia.',
-    stat: { value: '100%', label: 'privacidad garantizada' },
-    accent: COLORS.families.primary,
-    size: 'lg',
-    icon: Shield,
-    image: '/screenshots/privacy-dashboard.png', // Imagen más específica de privacidad
-  },
-  {
-    tag: 'Automatización',
-    headline: 'El sistema trabaja por vos.',
-    body: 'Configurá una vez y olvidate. ByeBut detecta patrones, sugiere mejoras y aplica ajustes automáticamente. Tú solo disfrutás los beneficios.',
-    stat: { value: '24/7', label: 'monitoreo inteligente' },
-    accent: COLORS.luxury,
-    size: 'sm',
-    icon: Lightbulb,
-    image: '/screenshots/automation-mobile.png',
-  },
-  {
-    tag: 'Impacto Ambiental',
-    headline: 'Tu uso se transforma en impacto positivo.',
-    body: 'Cada pausa de pantalla se convierte en CO₂ evitado medible. ByeBut genera reportes ESG automáticos y certificados de sostenibilidad auditables.',
-    stat: { value: 'CO₂', label: 'impacto medible y certificable' },
-    accent: COLORS.luxury,
-    size: 'sm',
-    icon: TrendingUp,
-    image: '/screenshots/carbon-impact-desktop.png',
-  },
-] as const;
 
-export function BenefitsPremium() {
+// Function to get benefits based on segment
+function getBenefitsBySegment(segment: SegmentType): Benefit[] {
+  const families: Benefit[] = [
+    {
+      tag: 'Privacidad',
+      headline: 'Tus datos, tuyos.',
+      body: 'ByeBut trabaja con tiempo de uso y hábitos, no con mensajes ni pantallas grabadas. Tu privacidad está garantizada.',
+      stat: { value: '100%', label: 'privacidad familiar' },
+      accent: COLORS.families.primary,
+      size: 'lg',
+      icon: Lock,
+    },
+    {
+      tag: 'Monitoreo Real-time',
+      headline: 'Sabe qué está pasando en el hogar.',
+      body: 'Alertas en tiempo real cuando los patrones cambian. Detecta fatiga digital, patrones de sueño y tendencias de bienestar.',
+      stat: { value: '24/7', label: 'vigilancia inteligente' },
+      accent: COLORS.families.primary,
+      size: 'sm',
+      icon: Zap,
+    },
+    {
+      tag: 'Bienestar Familiar',
+      headline: 'Armonía digital en el hogar.',
+      body: 'Negocia límites con tus hijos basado en datos. Menos conflictos, más confianza. Reportes semanales de bienestar familiar.',
+      stat: { value: '+80%', label: 'armonía familiar medida' },
+      accent: COLORS.families.primary,
+      size: 'sm',
+      icon: TrendingUp,
+    },
+  ];
+
+  const enterprise: Benefit[] = [
+    {
+      tag: 'Automatización Corporativa',
+      headline: 'El sistema trabaja por tu equipo.',
+      body: 'Políticas de uso configuradas una vez. ByeBut detecta patrones de burnout, sugiere rebalances y aplica controles automáticamente en toda la flota.',
+      stat: { value: '24/7', label: 'monitoreo empresarial' },
+      accent: COLORS.luxury,
+      size: 'lg',
+      icon: Lightbulb,
+    },
+    {
+      tag: 'ESG Reporting',
+      headline: 'Reportes ESG automáticos y certificados.',
+      body: 'Medición de CO₂ por dispositivo. Reportes mensuales listos para stakeholders. Cumplimiento automático de ESG frameworks internacionales.',
+      stat: { value: 'ISO', label: '14064 certificado' },
+      accent: COLORS.luxury,
+      size: 'sm',
+      icon: CheckCircle,
+    },
+    {
+      tag: 'Compliance',
+      headline: 'Cumplimiento integrado.',
+      body: 'Controles de seguridad integrados. Auditoría de acceso a datos corporativos. Sincronización con políticas de GDPR/COPPA/SOC2.',
+      stat: { value: '100%', label: 'compliance automatizado' },
+      accent: COLORS.luxury,
+      size: 'sm',
+      icon: Shield,
+    },
+  ];
+
+  const schools: Benefit[] = [
+    {
+      tag: 'Seguridad Digital',
+      headline: 'Aulas seguras, estudiantes protegidos.',
+      body: 'Control de acceso a contenido inapropiado. Prevención de cyberbullying. Auditoría de actividad de estudiantes con respeto a privacidad.',
+      stat: { value: '100%', label: 'protección estudiantil' },
+      accent: COLORS.families.primary,
+      size: 'lg',
+      icon: Shield,
+    },
+    {
+      tag: 'Control Institucional',
+      headline: 'Un panel para toda la escuela.',
+      body: 'Gestión centralizada de dispositivos por aula, grado o institución. Sincronización automática con sistemas escolares existentes (LMS, SIS).',
+      stat: { value: '1', label: 'panel para gestionar todo' },
+      accent: COLORS.families.primary,
+      size: 'sm',
+      icon: Lightbulb,
+    },
+    {
+      tag: 'Herramientas Educativas',
+      headline: 'Enseña buenos hábitos digitales.',
+      body: 'Reports para docentes sobre patrones de aprendizaje. Módulos educativos sobre ciudadanía digital integrados en el currículum.',
+      stat: { value: '+40%', label: 'enfoque estudiantil' },
+      accent: COLORS.families.primary,
+      size: 'sm',
+      icon: TrendingUp,
+    },
+  ];
+
+  const neutral: Benefit[] = [
+    {
+      tag: 'Privacidad',
+      headline: 'Tus datos, tuyos.',
+      body: 'ByeBut trabaja con tiempo de uso y hábitos, no con mensajes ni pantallas grabadas. Cada modo deja claro qué datos se procesa y dónde.',
+      stat: { value: '100%', label: 'privacidad garantizada' },
+      accent: COLORS.families.primary,
+      size: 'lg',
+      icon: Shield,
+    },
+    {
+      tag: 'Automatización',
+      headline: 'El sistema trabaja por vos.',
+      body: 'Configurá una vez y olvidate. ByeBut detecta patrones, sugiere mejoras y aplica ajustes automáticamente. Tú solo disfrutás los beneficios.',
+      stat: { value: '24/7', label: 'monitoreo inteligente' },
+      accent: COLORS.luxury,
+      size: 'sm',
+      icon: Lightbulb,
+    },
+    {
+      tag: 'Impacto Ambiental',
+      headline: 'Tu uso se transforma en impacto positivo.',
+      body: 'Cada pausa de pantalla se convierte en CO₂ evitado medible. ByeBut genera reportes ESG automáticos y certificados de sostenibilidad auditables.',
+      stat: { value: 'CO₂', label: 'impacto medible y certificable' },
+      accent: COLORS.luxury,
+      size: 'sm',
+      icon: TrendingUp,
+    },
+  ];
+
+  switch (segment) {
+    case 'families':
+      return families;
+    case 'enterprise':
+      return enterprise;
+    case 'schools':
+      return schools;
+    case null:
+    default:
+      return neutral;
+  }
+}
+
+export function BenefitsPremium({ segment }: BenefitsPremiumProps) {
   const [visibleItems, setVisibleItems] = useState<Set<number>>(new Set());
   const [hoveredItem, setHoveredItem] = useState<number | null>(null);
   const refs = useRef<(HTMLDivElement | null)[]>([]);
   const { elementRef: sectionRef, isVisible: sectionVisible } = useScrollEffect({ threshold: SCROLL_THRESHOLD });
+
+  const benefits = getBenefitsBySegment(segment);
 
   useEffect(() => {
     const observers = refs.current.map((el, idx) => {
@@ -90,7 +210,7 @@ export function BenefitsPremium() {
 
         {/* Grid equilibrado - mejor visual rhythm */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {DIFFERENTIALS.map((item, idx) => {
+          {benefits.map((item, idx) => {
             const Icon = item.icon;
             return (
               <div

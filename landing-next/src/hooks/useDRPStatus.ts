@@ -44,6 +44,14 @@ export function useDRPStatus(): UseDRPStatusResult {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isFirstFetch = useRef(true);
+  /**
+   * Guard that prevents the 30-second polling interval from launching a new
+   * fetch while a retry timer chain is already in-flight.  Without this guard,
+   * both the interval tick and a pending retry can call fetchStatus() at the
+   * same time and double-increment retryCountRef, exhausting MAX_RETRIES
+   * sooner than the back-off schedule implies.
+   */
+  const isFetchingRef = useRef(false);
 
   const clearIntervalSafe = () => {
     if (intervalRef.current !== null) {
@@ -60,12 +68,20 @@ export function useDRPStatus(): UseDRPStatusResult {
   };
 
   const fetchStatus = useCallback(async () => {
+    // Prevent the polling interval from launching a concurrent fetch while a
+    // retry chain is already in-flight.  The flag is cleared in both the
+    // success and the exhausted-retries paths; it stays true while retries are
+    // scheduled so that interval ticks skip silently.
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+
     try {
       const data = await drpClient.getStatus();
       setStatus(data);
       setLastUpdate(new Date());
       setError(null);
       retryCountRef.current = 0;
+      isFetchingRef.current = false;
       // Dismiss the skeleton on first successful fetch
       if (isFirstFetch.current) {
         isFirstFetch.current = false;
@@ -92,14 +108,16 @@ export function useDRPStatus(): UseDRPStatusResult {
       if (retryCountRef.current <= MAX_RETRIES) {
         // Schedule a retry; do not surface the error yet — the component
         // renders the error state only after all retries are exhausted.
+        // isFetchingRef stays true so the interval tick cannot interleave.
         const delay = RETRY_DELAYS_MS[retryCountRef.current - 1];
         clearRetryTimerSafe();
         retryTimerRef.current = setTimeout(() => {
           void fetchStatus();
         }, delay);
       } else {
-        // All retries exhausted — surface the error
+        // All retries exhausted — surface the error and release the guard
         setError(message);
+        isFetchingRef.current = false;
       }
     }
   }, []);
@@ -113,6 +131,7 @@ export function useDRPStatus(): UseDRPStatusResult {
 
   const refresh = useCallback(() => {
     retryCountRef.current = 0;
+    isFetchingRef.current = false; // release guard so fetchStatus can run
     setError(null);
     clearRetryTimerSafe();
     void fetchStatus();
@@ -128,6 +147,10 @@ export function useDRPStatus(): UseDRPStatusResult {
     const handleVisibilityChange = () => {
       if (document.hidden) {
         clearIntervalSafe();
+        clearRetryTimerSafe();
+        // Release the fetch guard so the next visibility-resume fetch is not
+        // blocked by a stale in-flight retry that was abandoned on hide.
+        isFetchingRef.current = false;
       } else {
         void fetchStatus();
         startPolling();

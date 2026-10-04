@@ -1,7 +1,7 @@
 //! DRP Orchestrator - Disaster Recovery & Test Recovery for ByeBut Rust Sidecar
 //!
 //! Basado en análisis del código vivo del Rust Agent:
-//! - Integra con `heartbeat.rs` existente (failure_count, status: degraded/critical)  
+//! - Integra con `heartbeat.rs` existente (failure_count, status: degraded/critical)
 //! - Opera en puerto sandbox aislado 3099 (NUNCA el 3002 de producción)
 //! - Fases de recuperación: Smoke (30s) → Core (2min) → Full (10min)
 //! - El CurfewAgent y WellnessEngine siguen funcionando en modo local durante outages
@@ -11,6 +11,10 @@
 //! - Level 1 (Warning):        3-5 fallos → modo intensivo 5s, alerta Slack
 //! - Level 2 (Critical):       6-10 fallos → fallback local activado, smoke tests
 //! - Level 3 (DisasterRecovery): 11+ fallos → DRP completo, sandbox aislado
+//!
+//! 🎮 UNREAL ENGINE TICK GROUPS INTEGRATION:
+//! - Implements TickTask for Nervio group (1ms budget, must complete)
+//! - DRP monitoring respects tick budget to ensure heartbeat always responds
 
 use std::sync::atomic::{AtomicU32, AtomicBool, Ordering};
 use std::sync::Arc;
@@ -19,6 +23,7 @@ use serde::{Deserialize, Serialize};
 use tracing::{info, warn, error};
 use tokio::time::sleep;
 use chrono::{DateTime, Utc};
+use crate::tick_scheduler::{TickGroup, TickResult, TickTask};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TIPOS PÚBLICOS
@@ -574,6 +579,54 @@ impl DrpOrchestrator {
             let interval = self.current_health().heartbeat_interval_secs();
             sleep(Duration::from_secs(interval)).await;
         }
+    }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TICK TASK IMPLEMENTATION (Unreal Engine Tick Groups Pattern)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+impl TickTask for DrpOrchestrator {
+    fn tick(&self, budget_ms: u16) -> TickResult {
+        let start = Instant::now();
+
+        // Quick health check (should be <1ms)
+        let snapshot = {
+            // Use blocking runtime for quick check in tick context
+            let rt = tokio::runtime::Runtime::new().unwrap();
+            rt.block_on(self.sensor.snapshot())
+        };
+
+        let score = snapshot.failure_score();
+        let duration = start.elapsed().as_millis() as u64;
+
+        if score > 0 {
+            // Log but don't take action in tick (action happens in separate monitoring loop)
+            warn!(
+                "DRP Tick: Fallo detectado (score={}) — logged in tick",
+                score
+            );
+        }
+
+        if duration > budget_ms as u64 {
+            TickResult::OverBudget {
+                exceeded_ms: duration - budget_ms as u64,
+            }
+        } else {
+            TickResult::Completed { duration_ms: duration }
+        }
+    }
+
+    fn can_defer(&self) -> bool {
+        false // DRP health check must complete (Nervio group)
+    }
+
+    fn group(&self) -> TickGroup {
+        TickGroup::Nervio { budget_ms: 1 }
+    }
+
+    fn task_id(&self) -> String {
+        "drp_orchestrator".to_string()
     }
 }
 

@@ -583,10 +583,16 @@ export class RustSidecarBridge {
   // ==========================================================================
 
   async healthCheck(): Promise<HealthCheckResponse> {
+    const startTime = Date.now();
     try {
+      this.trackRequest();
       const response = await this.client.get<HealthCheckResponse>('/api/health');
+      this.trackSuccess(Date.now() - startTime);
+      this.circuitBreaker.recordSuccess();
       return response.data;
     } catch (error) {
+      this.trackFailure();
+      this.circuitBreaker.recordFailure();
       throw this.handleError(error, 'Health check failed');
     }
   }

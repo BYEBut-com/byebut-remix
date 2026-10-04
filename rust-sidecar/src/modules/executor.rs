@@ -24,6 +24,9 @@ use crate::modules::performance_metrics::{PerformanceMetrics, ExecutionMetrics, 
 use crate::modules::learning_engine::LearningEngine;
 use crate::modules::code_generator::CodeGenerator;
 use crate::modules::goal_validator::GoalValidator;
+use crate::autonomous::review_orchestrator::ReviewOrchestrator;
+use crate::autonomous::review_types::Verdict;
+use crate::llm_integration::local_llama::LocalLlamaProvider;
 use crate::nervio_bridge::NervioBridge;
 use std::process::Command;
 use std::fs;
@@ -359,6 +362,59 @@ impl SevenStepExecutor {
                 }
             };
 
+            // ── SEMANTIC REVIEW (post-execute, pre-verify) ──────────────────
+            // Emitir evento de implementación y correr el review semántico.
+            // Si el review devuelve CHANGES_REQUESTED, alimentamos step6_iterate.
+            // Si el servicio de review no está disponible (error), continuamos
+            // igual — el review es best-effort en el loop del executor.
+            let semantic_issues: Vec<RiskSignal> = {
+                // Emitir señal NervioBridge
+                if let Some(nervio) = &self.nervio_bridge {
+                    let paths: Vec<String> = plan.target_files.clone();
+                    let _ = nervio.emit_implement_event(paths).await;
+                }
+
+                // Determinar workdir
+                let workdir = request.context
+                    .get("base_path")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(".");
+
+                let run_id = format!("exec-{}-attempt-{}", execution_id, attempt);
+                let provider = Arc::new(LocalLlamaProvider::from_env());
+                let orchestrator = ReviewOrchestrator::new(provider, None);
+
+                match orchestrator.run(workdir, &run_id, None).await {
+                    Ok(report_review) if report_review.verdict == Verdict::ChangesRequested => {
+                        tracing::warn!(
+                            "[Executor] Semantic review → CHANGES_REQUESTED ({} issues). Feeding step6.",
+                            report_review.issues.len()
+                        );
+                        // Convertir MergedIssue → RiskSignal para step6
+                        report_review.issues.iter().map(|mi| RiskSignal {
+                            category: RiskCategory::TypeMismatch,
+                            severity: RiskSeverity::High,
+                            description: format!("[{}:{}] {} — {}", mi.issue.file, mi.issue.line, mi.issue.title, mi.issue.why),
+                            mitigation: mi.issue.suggestion.clone(),
+                            confidence: 0.95,
+                        }).collect()
+                    }
+                    Ok(_) => {
+                        tracing::info!("[Executor] Semantic review → APPROVED.");
+                        vec![]
+                    }
+                    Err(crate::autonomous::review_orchestrator::OrchestratorError::EmptyDiff) => {
+                        tracing::info!("[Executor] Semantic review skipped — no diff yet.");
+                        vec![]
+                    }
+                    Err(e) => {
+                        tracing::warn!("[Executor] Semantic review unavailable (non-fatal): {}", e);
+                        vec![]
+                    }
+                }
+            };
+            // ────────────────────────────────────────────────────────────────
+
             // STEP 4: VERIFY - Test results
             let step4_start = now_ms();
             let verification = match self.step4_verify(&request, &exec_result).await {
@@ -419,8 +475,16 @@ impl SevenStepExecutor {
             }
 
             // STEP 6: ITERATE - Retry with fixes
+            // Combinar diagnosis de step5 con semantic_issues del review.
+            // step6 solo se dispara si hay issues (de cualquiera de las dos fuentes).
+            let combined_diagnosis: Vec<RiskSignal> = {
+                let mut combined = diagnosis.clone();
+                combined.extend(semantic_issues.clone());
+                combined
+            };
+
             let step6_start = now_ms();
-            match self.step6_iterate(&plan, &diagnosis).await {
+            match self.step6_iterate(&plan, &combined_diagnosis).await {
                 Ok(_new_plan) => {
                     report.step6_iterate = Some("Retrying with new plan".to_string());
                     step_metrics.push(StepMetric {

@@ -184,7 +184,9 @@ Si no haces nada, tu cuenta pasará a Plan Gratis (1 dispositivo).
 /**
  * Template: Trial expired
  */
-export function getTrialExpiredEmailTemplate(userName: string): EmailData {
+export function getTrialExpiredEmailTemplate(userName: string, checkoutLink?: string): EmailData {
+  const ctaLink = checkoutLink || 'https://www.byebut.com/dashboard';
+  
   return {
     to: '', // Set by caller
     subject: 'Tu trial ByeBut ha expirado - Cambia a Premium ahora',
@@ -211,7 +213,7 @@ export function getTrialExpiredEmailTemplate(userName: string): EmailData {
         </div>
 
         <p style="margin: 20px 0;">
-          <a href="https://www.byebut.com/dashboard" style="background: #059669; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
+          <a href="${ctaLink}" style="background: #059669; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; display: inline-block;">
             Suscribirse a Premium →
           </a>
         </p>
@@ -233,7 +235,7 @@ Hola ${userName},
 
 Tu trial de ${FAMILY_TRIAL_DAYS} días expiró. Tu cuenta está en Plan Gratis (1 dispositivo).
 
-Volver a Premium: https://www.byebut.com/dashboard
+Volver a Premium: ${ctaLink}
 
 Planes desde $9.99/mes, cancela cuando quieras.
     `,

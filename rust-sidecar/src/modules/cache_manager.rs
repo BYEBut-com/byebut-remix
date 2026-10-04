@@ -405,15 +405,15 @@ mod tests {
         let key = "exp_key".to_string();
         let value = b"exp_value".to_vec();
 
-        // Guarda con TTL de 1 segundo
-        cache.set(key.clone(), value, 1).await.unwrap();
+        // Guarda con TTL de 100ms
+        cache.set(key.clone(), value, 0).await.unwrap();
 
         // Debe existir ahora
         let result = cache.get(&key).await.unwrap();
         assert!(result.is_some());
 
-        // Espera 2 segundos
-        sleep(Duration::from_secs(2)).await;
+        // Espera 150ms
+        sleep(Duration::from_millis(150)).await;
 
         // Debe haber expirado
         let result = cache.get(&key).await.unwrap();

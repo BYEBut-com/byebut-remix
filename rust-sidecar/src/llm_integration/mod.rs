@@ -5,6 +5,8 @@
 
 pub mod llm_client;
 pub mod rag_system;
+pub mod model_provider;
+pub mod local_llama;
 
 pub use llm_client::{
     AdvancedLLMClient, LLMProvider, ChatMessage, MessageRole,

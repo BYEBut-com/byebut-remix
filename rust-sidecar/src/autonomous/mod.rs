@@ -9,6 +9,13 @@
 
 pub mod self_questioning;
 pub mod decision_engine;
+
+// ── Semantic Review Pipeline (2026-10-02) ──────────────────────────────────
+pub mod review_types;
+pub mod review_subagent;
+pub mod review_aggregator;
+pub mod review_orchestrator;
+// ───────────────────────────────────────────────────────────────────────────
 pub mod neuromarketing;
 pub mod speed_fusion;
 pub mod autonomous_executor;
@@ -75,4 +82,7 @@ pub use subagents::testing::{
 pub use subagents::investigation::{
 	CodeSearchAgent, WebSearchAgent, StackOverflowAgent,
 	DocumentationAgent, GitHubAgent, ErrorPatternAgent,
+};
+pub use subagents::review::{
+	ReviewLocalStateAgent, ReviewSecondContractAgent,
 };

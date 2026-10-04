@@ -14,9 +14,10 @@ const nextConfig: NextConfig = {
   // Prefijo de assets para CDN (opcional, dejar vacío para Vercel)
   assetPrefix: "",
 
-  turbopack: {
-    root: process.cwd(),
-  },
+  // Turbopack deshabilitado por incompatibilidad con RainbowKit CSS
+  // turbopack: {
+  //   root: process.cwd(),
+  // },
 
   // Allow dev origins for browser preview
   allowedDevOrigins: ['127.0.0.1'],

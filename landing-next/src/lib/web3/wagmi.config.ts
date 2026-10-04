@@ -15,7 +15,7 @@ const isProd = process.env.NODE_ENV === 'production';
 
 export const wagmiConfig = getDefaultConfig({
   appName: 'ByeBut Carbon NFT',
-  projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? 'byebut-carbon-nft-dev',
+  projectId: process.env.NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID ?? '4a5a54881d3c5d7a5b6f54ae4a1c834c',
   chains: isProd
     ? [polygon]
     : [polygonAmoy, polygon],

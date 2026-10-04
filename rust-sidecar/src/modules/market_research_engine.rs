@@ -146,11 +146,6 @@ impl MarketResearchEngine {
         ("Mandatory ESG reporting", "Regulatory requirements driving demand"),
     ];
     
-    const COMPETITOR_DATA: &'static [(&'static str, &'static str, &'static str, &'static str)] = &[
-        ("Qustodio", "Comprehensive parental control", "Premium tiered subscription", "AI-driven safety with real-time alerts"),
-        ("FamilyTime", "Parental control app", "Budget-friendly subscription", "Simple parental control for families"),
-    ];
-    
     pub fn new() -> Self {
         Self {
             research_history: Arc::new(RwLock::new(Vec::new())),

@@ -1,0 +1,21 @@
+# CI/CD Build Configuration Optimizations
+# 
+# This file is used for faster compilation in CI environments
+# Enables incremental builds and parallel compilation
+# 
+# Usage: CARGO_CONFIG=config.ci.toml cargo build --release
+
+[build]
+# Number of parallel jobs
+jobs = 8
+
+[profile.release]
+# Optimize for fast compilation in CI (less optimization)
+opt-level = 2
+
+# Enable incremental compilation for faster rebuilds
+[target.'x86_64-pc-windows-msvc']
+linker = "lld-link.exe"
+
+# Enable sccache for distributed compilation cache (if available)
+# rustc-wrapper = "sccache"

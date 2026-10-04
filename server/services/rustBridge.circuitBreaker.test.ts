@@ -261,6 +261,7 @@ describe('P0.3.2: Circuit Breaker Validation in rustBridge.ts', () => {
     it('should track failure count for retry decision', async () => {
       const testBridge = new RustSidecarBridge('http://localhost:9999', {
         timeout: 100,
+        metricsEnabled: true,
       });
 
       // Make several failing requests

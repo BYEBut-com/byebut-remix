@@ -6,6 +6,26 @@
 > Completamos los pendientes y avanzamos a ritmo sostenible.
 > Criterios de "listo" = funciona correctamente, no = entregado para una fecha.
 
+## 📚 Fuente de Verdad de Producto
+
+**Documento maestro**: `docs/PRODUCT_VISION.md`
+
+ByeBut es plataforma **multi-segmento** (no one-product-fits-all):
+- **Familias (PRIMARY)**: Control parental + bienestar digital familiar
+- **Empresas (SECONDARY)**: Productividad corporativa + wellness laboral + ESG reporting
+- **Escuelas (TERTIARY)**: Gestión de aulas + seguridad digital estudiantil + ahorro energético
+
+**ESG como módulo opcional**:
+- Roadmap Q4 2026 (no core en FASE 3)
+- Diferenciador para segmento enterprise
+- Calculado en Rust Sidecar (CO2, reportes, certificación)
+- Bonus para familias, no obligatorio para escuelas
+
+**Bifurcación en landing**:
+- Componentes dinámicos según segmento seleccionado: EcosystemShowcase, HeroPremium, BenefitsPremium
+- Categorías de productos reorganizadas: "Para Familias", "Para Empresas", "Para Escuelas", "Diferenciadores"
+- Páginas segment-específicas existentes: /families, /enterprise, /schools con meta tags optimizados
+
 ## 🏗️ Arquitectura
 
 ### Frontend

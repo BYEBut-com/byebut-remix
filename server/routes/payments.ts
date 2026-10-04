@@ -1279,5 +1279,241 @@ router.post('/change-enterprise-plan', optionalAuth, async (req: Request, res: R
   }
 });
 
+// ─── Invoice Endpoints ───────────────────────────────────────────────────────
+
+import {
+  generateInvoice,
+  getUserInvoices,
+  getInvoiceById,
+  regenerateInvoice,
+} from '../services/invoiceService.js';
+
+/**
+ * GET /api/payments/invoices
+ * Get all invoices for the authenticated user
+ */
+router.get('/invoices', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const queryUserId = req.query.user_id as string;
+
+    if (!userId && !queryUserId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'user_id is required (either from auth or query param)',
+      });
+    }
+
+    const targetUserId = userId || queryUserId;
+    const invoices = await getUserInvoices(targetUserId);
+
+    res.status(200).json({
+      success: true,
+      invoices,
+      total: invoices.length,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching invoices:', error);
+    res.status(500).json({
+      error: 'INVOICES_FETCH_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch invoices',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/invoices/generate
+ * Generate an invoice for a payment
+ */
+router.post('/invoices/generate', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { payment_id, user_id } = req.body;
+    const userId = req.user?.id;
+
+    if (!payment_id) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'payment_id is required',
+      });
+    }
+
+    const targetUserId = userId || user_id;
+    if (!targetUserId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'user_id is required',
+      });
+    }
+
+    const invoice = await generateInvoice(payment_id, targetUserId);
+
+    res.status(201).json({
+      success: true,
+      invoice,
+    });
+  } catch (error) {
+    console.error('[Payments] Error generating invoice:', error);
+    res.status(500).json({
+      error: 'INVOICE_GENERATION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to generate invoice',
+    });
+  }
+});
+
+/**
+ * GET /api/payments/invoices/:id
+ * Get invoice by ID
+ */
+router.get('/invoices/:id', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.id;
+
+    if (!id) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'invoice id is required',
+      });
+    }
+
+    const invoice = await getInvoiceById(id);
+
+    // Verify user owns the invoice
+    if (userId && invoice.user_id !== userId) {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to access this invoice',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      invoice,
+    });
+  } catch (error) {
+    console.error('[Payments] Error fetching invoice:', error);
+    res.status(500).json({
+      error: 'INVOICE_FETCH_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to fetch invoice',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/invoices/:id/regenerate
+ * Regenerate an existing invoice
+ */
+router.post('/invoices/:id/regenerate', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.id;
+
+    if (!id) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'invoice id is required',
+      });
+    }
+
+    const invoice = await getInvoiceById(id);
+
+    // Verify user owns the invoice
+    if (userId && invoice.user_id !== userId) {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to regenerate this invoice',
+      });
+    }
+
+    const regeneratedInvoice = await regenerateInvoice(id);
+
+    res.status(200).json({
+      success: true,
+      invoice: regeneratedInvoice,
+    });
+  } catch (error) {
+    console.error('[Payments] Error regenerating invoice:', error);
+    res.status(500).json({
+      error: 'INVOICE_REGENERATION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to regenerate invoice',
+    });
+  }
+});
+
+/**
+ * POST /api/payments/cancel-subscription
+ * Cancel a subscription (cancels at end of current period)
+ */
+router.post('/cancel-subscription', optionalAuth, async (req: Request, res: Response) => {
+  try {
+    const { subscriptionId, reason } = req.body;
+    const userId = req.user?.id;
+
+    if (!subscriptionId) {
+      return res.status(400).json({
+        error: 'VALIDATION_ERROR',
+        message: 'subscriptionId is required',
+      });
+    }
+
+    // Verify user owns the subscription
+    const { data: subscription } = await supabaseAdmin
+      .from('subscriptions')
+      .select('*')
+      .eq('id', subscriptionId)
+      .single();
+
+    if (!subscription) {
+      return res.status(404).json({
+        error: 'NOT_FOUND',
+        message: 'Subscription not found',
+      });
+    }
+
+    if (userId && subscription.user_id !== userId) {
+      return res.status(403).json({
+        error: 'FORBIDDEN',
+        message: 'You do not have permission to cancel this subscription',
+      });
+    }
+
+    // Update subscription status to cancelled
+    const { error: updateError } = await supabaseAdmin
+      .from('subscriptions')
+      .update({
+        status: 'cancelled',
+        cancelled_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', subscriptionId);
+
+    if (updateError) {
+      console.error('[Payments] Error cancelling subscription:', updateError);
+      throw updateError;
+    }
+
+    // Log cancellation
+    await supabaseAdmin.from('cancellation_log').insert({
+      user_id: userId || subscription.user_id,
+      subscription_id: subscriptionId,
+      reason: reason || 'Cliente solicitó cancelación',
+      cancelled_at: new Date().toISOString(),
+    });
+
+    console.log('[Payments] Subscription cancelled:', { subscriptionId, userId });
+
+    res.status(200).json({
+      success: true,
+      message: 'Subscription cancelled successfully',
+    });
+  } catch (error) {
+    console.error('[Payments] Error cancelling subscription:', error);
+    res.status(500).json({
+      error: 'CANCELLATION_FAILED',
+      message: error instanceof Error ? error.message : 'Failed to cancel subscription',
+    });
+  }
+});
+
 export default router;
 

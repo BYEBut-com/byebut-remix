@@ -37,6 +37,8 @@ import axios, { AxiosInstance } from 'axios'
 import { spawn, ChildProcess } from 'child_process'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import * as crypto from 'crypto'
+import jwt from 'jsonwebtoken'
 import { logger } from '../../server/services/logger.js'
 import type { LogContext } from '../../server/services/logger.js'
 
@@ -578,6 +580,165 @@ export class E2EHarness {
         error: String(err),
       }
     }
+  }
+
+  // ========================================================================
+  // HEARTBEAT-SPECIFIC METHODS (Task 3 additions)
+  // ========================================================================
+
+  /**
+   * Generate a valid Device JWT signed with DEVICE_JWT_SECRET.
+   * Tokens use the same issuer/audience as the real server (byebut-api / device-agent).
+   */
+  async generateDeviceJWT(
+    userId: string,
+    deviceId: string,
+    deviceUuid?: string,
+    secret?: string
+  ): Promise<string> {
+    const s = secret || process.env.DEVICE_JWT_SECRET || 'test-secret';
+    return jwt.sign(
+      {
+        device_id: deviceId,
+        user_id: userId,
+        device_uuid: deviceUuid || crypto.randomUUID(),
+      },
+      s,
+      {
+        algorithm: 'HS256',
+        expiresIn: '24h',
+        issuer: 'byebut-api',
+        audience: 'device-agent',
+      }
+    ) as string;
+  }
+
+  /**
+   * Query the device status from the backend.
+   * Uses GET /api/child-devices/:device_id with a service-role token.
+   * Returns { status, last_heartbeat } on success.
+   */
+  async checkDeviceStatus(deviceId: string): Promise<{
+    status: string;
+    last_heartbeat: string | null;
+    updated_at?: string | null;
+  }> {
+    try {
+      const response = await this.httpClient.get(
+        `/api/child-devices/${deviceId}`,
+        {
+          headers: {
+            Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY || ''}`,
+          },
+          timeout: 5_000,
+        }
+      );
+      const device = response.data?.device;
+      return {
+        status: device?.status ?? 'unknown',
+        last_heartbeat: device?.last_heartbeat ?? null,
+        updated_at: device?.updated_at ?? null,
+      };
+    } catch {
+      return { status: 'unknown', last_heartbeat: null };
+    }
+  }
+
+  /**
+   * Simulate a device going offline.
+   *
+   * The offline status is set by a background job that detects devices with
+   * last_heartbeat older than OFFLINE_THRESHOLD_SECONDS. Since that job is
+   * external to the HTTP layer, this method:
+   *   - For secondsInactive <= 5: waits in real time (suitable for quick tests)
+   *   - For secondsInactive > 5: logs a limitation warning (cannot fake long timeouts
+   *     without triggering the background job directly)
+   */
+  async simulateOfflineTimeout(deviceId: string, secondsInactive: number): Promise<void> {
+    if (secondsInactive > 5) {
+      logger.warn(
+        `[E2EHarness] simulateOfflineTimeout: ${secondsInactive}s requires background ` +
+        'job to mark device offline. This cannot be simulated via HTTP alone. ' +
+        'Test will verify last_heartbeat update instead.',
+        this.logContext
+      );
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, secondsInactive * 1_000));
+  }
+
+  /**
+   * Get DRP health status from the Rust sidecar.
+   * Returns { status: 'unavailable' } if the sidecar is not reachable.
+   */
+  async getDRPHealthStatus(): Promise<{
+    status: string;
+    heartbeat_failures?: any[];
+    critical_devices?: any[];
+  }> {
+    try {
+      const response = await this.httpClient.get('/api/v1/drp/status', {
+        timeout: 3_000,
+      });
+      return response.data as { status: string; heartbeat_failures?: any[]; critical_devices?: any[] };
+    } catch {
+      return { status: 'unavailable' };
+    }
+  }
+
+  /**
+   * Send N concurrent heartbeats for a device and return success/failure counts.
+   * Each heartbeat uses a unique timestamp and nonce to avoid replay rejection.
+   *
+   * @param deviceId - Target device ID
+   * @param deviceToken - Valid device JWT
+   * @param count - Number of concurrent requests
+   * @param publicKeyHex - 32-byte Ed25519 public key in hex (stored in device metadata)
+   * @param privateKeyDer - DER-encoded Ed25519 private key for signing
+   */
+  async sendConcurrentHeartbeats(
+    deviceId: string,
+    deviceToken: string,
+    count: number,
+    publicKeyHex: string,
+    privateKeyDer: Buffer
+  ): Promise<{ success: number; failures: number; errors: string[] }> {
+    const buildPayload = (index: number) => {
+      const timestamp = Date.now() + index; // Ensure unique timestamps
+      const nonce = crypto.randomBytes(32).toString('hex');
+      const telemetry = { agent_version: '1.0.0', pending_commands: 0, status: 'active' };
+      const telemetryJson = JSON.stringify({
+        agent_version: telemetry.agent_version,
+        pending_commands: telemetry.pending_commands,
+        status: telemetry.status,
+      });
+      const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
+      const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
+      // Wrap DER buffer in KeyObject for Ed25519 signing
+      const privateKeyObj = crypto.createPrivateKey({ key: privateKeyDer, format: 'der', type: 'pkcs8' });
+      const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj).toString('hex');
+      return { device_id: deviceId, timestamp, nonce, signature, telemetry };
+    };
+
+    const requests = Array.from({ length: count }, (_, i) =>
+      this.httpClient
+        .post(
+          `/api/child-devices/${deviceId}/heartbeat`,
+          buildPayload(i),
+          { headers: { Authorization: `Bearer ${deviceToken}` } }
+        )
+        .then((r) => ({ status: r.status, error: null as string | null }))
+        .catch((e) => ({ status: 0, error: String(e) }))
+    );
+
+    const results = await Promise.all(requests);
+    return {
+      success: results.filter((r) => r.status === 200).length,
+      failures: results.filter((r) => r.status !== 200).length,
+      errors: results
+        .filter((r) => r.status !== 200)
+        .map((r) => r.error || `HTTP ${r.status}`),
+    };
   }
 
   // ========================================================================

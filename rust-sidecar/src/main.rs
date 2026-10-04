@@ -42,6 +42,7 @@ use byebut_sidecar::autonomous::subagents::{
     CodeAnalysisAgent, PredictionsAgent, InsightsAgent, WorkflowAgent, CreativityAgent, TechnologyAgent, MarketAgent,
     UnitTestAgent, IntegrationTestAgent, E2ETestAgent, PerformanceTestAgent, SecurityTestAgent, AccessibilityTestAgent,
     CodeSearchAgent, WebSearchAgent, StackOverflowAgent, DocumentationAgent, GitHubAgent, ErrorPatternAgent,
+    ReviewLocalStateAgent, ReviewSecondContractAgent,
 };
 use std::sync::Arc;
 use byebut_sidecar::data_aggregation::LicenseManager;
@@ -61,6 +62,7 @@ use byebut_sidecar::nervio_bridge::NervioBridge;
 use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use byebut_sidecar::code_evolution::CodeEvolutionEngine;
 use byebut_sidecar::api::v1::apps_5::Apps5Container;
+use byebut_sidecar::tick_scheduler::TickScheduler;
 use sqlx::postgres::PgPoolOptions;
 use std::env;
 use std::sync::Mutex;
@@ -395,9 +397,12 @@ async fn main() -> std::io::Result<()> {
             .await
             .expect("Failed to initialize CurfewDatabase")
     );
-    
+
     // Initialize autonomous Swarm Orchestrator
     let swarm_orchestrator = Arc::new(byebut_sidecar::swarm::SwarmOrchestrator::new());
+
+    // Initialize Tick Scheduler (Unreal Engine Tick Groups Pattern)
+    let tick_scheduler = Arc::new(TickScheduler::with_interval(100)); // 100ms frame interval
 
     // Initialize Nervio-Swarm Interceptor (meta-coordinador, fire-and-forget)
     let nervio_swarm = Arc::new(NervioSwarmInterceptor::new(
@@ -488,7 +493,25 @@ async fn main() -> std::io::Result<()> {
     // Initialize Extraordinary Orchestrator for autonomous system management
     let project_root = env::current_dir().unwrap().to_string_lossy().to_string();
     let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(project_root.clone()));
-    
+
+    // ─── Register Tick Tasks (Unreal Engine Tick Groups Pattern) ─────────────────
+    // Register DRP Orchestrator (Nervio group - 1ms budget, must complete)
+    let drp_orchestrator = Arc::new(byebut_sidecar::modules::drp_orchestrator::DrpOrchestrator::new());
+    tick_scheduler.register_task(drp_orchestrator.clone()).await;
+
+    // Register Co2Tracker (EsgMerkle group - 50ms budget, can defer)
+    tick_scheduler.register_task(co2_tracker.clone()).await;
+
+    // Register SwarmOrchestrator (Swarm group - 10ms budget, must complete)
+    tick_scheduler.register_task(swarm_orchestrator.clone()).await;
+
+    // Start Tick Scheduler loop
+    let tick_scheduler_clone = tick_scheduler.clone();
+    tokio::spawn(async move {
+        tracing::info!("[TickScheduler] Starting tick loop with 100ms frame interval");
+        tick_scheduler_clone.run_loop().await;
+    });
+
     // Start extraordinary orchestrator background tasks
     let orchestrator_clone = extraordinary_orchestrator.clone();
     tokio::spawn(async move {
@@ -714,6 +737,10 @@ async fn main() -> std::io::Result<()> {
     subagent_orchestrator.register_subagent(Box::new(GitHubAgent)).await;
     subagent_orchestrator.register_subagent(Box::new(ErrorPatternAgent)).await;
 
+    // Register Semantic Review Subagents (2026-10-02)
+    subagent_orchestrator.register_subagent(Box::new(ReviewLocalStateAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(ReviewSecondContractAgent)).await;
+
     tracing::info!(
         "Subagent Orchestrator initialized with {} specialized subagents",
         subagent_orchestrator.registered_subagents_count().await
@@ -752,6 +779,8 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(landing_handler.clone()))
             .app_data(web::Data::new(dashboard_handler.clone()))
             .app_data(web::Data::new(orchestrator.clone()))
+            .app_data(web::Data::new(tick_scheduler.clone()))
+            .app_data(web::Data::new(drp_orchestrator.clone()))
             // TODO: Add broadcaster when autonomous development modules are stable
             // .app_data(web::Data::new(broadcaster.clone()))
             .app_data(web::Data::new(pricing_engine.clone()))
@@ -844,6 +873,11 @@ async fn main() -> std::io::Result<()> {
                     .service(
                         web::scope("/v1/autonomous")
                             .configure(api::autonomous::configure_autonomous_routes)
+                    )
+                    // Semantic Review routes (2026-10-02) — IDE internal only
+                    .service(
+                        web::scope("/v1/review")
+                            .configure(api::review_api::configure_review_routes)
                     )
                     // Biomimesis Simulator routes (2026-09-27)
                     .service(

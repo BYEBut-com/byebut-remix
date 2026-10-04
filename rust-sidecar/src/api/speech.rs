@@ -23,7 +23,7 @@ struct TranscribeResponse {
 }
 
 /// POST /api/speech/transcribe - Transcribe audio to text using Whisper
-pub async fn transcribe_endpoint(
+async fn transcribe_endpoint(
     req_body: web::Json<TranscribeRequest>,
 ) -> impl Responder {
     let audio_data = AudioData {
