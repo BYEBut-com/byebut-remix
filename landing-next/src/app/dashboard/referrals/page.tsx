@@ -146,8 +146,9 @@ export default function ReferralsPage() {
       if (!res.ok) throw new Error((await res.json()).message || 'Error al cargar referidos');
       const json = await res.json();
       setData(json);
-    } catch (err: any) {
-      setError(err?.message || 'No se pudieron cargar los datos de referidos');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'No se pudieron cargar los datos de referidos';
+      setError(message);
     } finally {
       setLoading(false);
     }

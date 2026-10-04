@@ -68,7 +68,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         setUser(currentUser);
         setSession(currentSession);
       } catch (err) {
-        console.error('Failed to initialize auth:', err);
         setError(err instanceof Error ? err : new Error('Auth initialization failed'));
       } finally {
         setIsLoading(false);
@@ -81,8 +80,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   // Subscribe to auth state changes
   useEffect(() => {
     const unsubscribe = onAuthStateChange((event, newSession) => {
-      console.log('Auth state changed:', event);
-      
       if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
         setSession(newSession);
         setUser(newSession?.user || null);

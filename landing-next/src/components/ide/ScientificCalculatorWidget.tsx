@@ -109,8 +109,9 @@ export function ScientificCalculatorWidget() {
         } else {
           setResult('Conectando a Rust Sidecar (8080)...');
         }
-      } catch (e: any) {
-        setError(e?.message || 'Error de sintaxis');
+      } catch (e) {
+        const message = e instanceof Error ? e.message : 'Error de sintaxis';
+        setError(message);
       }
     } finally {
       setLoading(false);

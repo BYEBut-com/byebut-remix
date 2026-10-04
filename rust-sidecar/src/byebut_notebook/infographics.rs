@@ -115,10 +115,51 @@ impl InfographicGenerator {
         })
     }
 
-    /// Export as PNG (placeholder - requires more complex image processing)
-    pub async fn export_png(&self, _infographic: &Infographic) -> Result<Vec<u8>> {
-        // TODO: Implement PNG export with image crate (requires more complex setup)
-        Ok(vec![])
+    /// Export as PNG using image crate
+    pub async fn export_png(&self, infographic: &Infographic) -> Result<Vec<u8>> {
+        use image::{ImageBuffer, Rgb, RgbImage};
+        use std::io::Cursor;
+
+        // Create a white background image (800x600)
+        let width = 800;
+        let height = 600;
+        let mut img: RgbImage = ImageBuffer::new(width, height);
+
+        // Fill with white background
+        for pixel in img.pixels_mut() {
+            *pixel = Rgb([255, 255, 255]);
+        }
+
+        // Draw data points as bars
+        let mut x = 50;
+        for (i, dp) in infographic.data_points.iter().enumerate() {
+            let bar_height = (dp.value * 2.0) as u32;
+            let bar_width = 80;
+            let y = height - bar_height - 50;
+
+            // Generate color based on index
+            let r = ((i * 60) % 255) as u8;
+            let g = 100;
+            let b = 200;
+
+            // Draw bar
+            for py in y..(y + bar_height) {
+                for px in x..(x + bar_width) {
+                    if px < width && py < height {
+                        img.put_pixel(px, py, Rgb([r, g, b]));
+                    }
+                }
+            }
+
+            x += 150;
+        }
+
+        // Convert to PNG bytes
+        let mut buffer = Cursor::new(Vec::new());
+        img.write_to(&mut buffer, image::ImageFormat::Png)
+            .map_err(|e| anyhow::anyhow!("Failed to write PNG: {}", e))?;
+
+        Ok(buffer.into_inner())
     }
 
     /// Export as SVG (simple text-based format)

@@ -52,7 +52,7 @@ export function DeviceDashboard({ deviceId }: { deviceId: string }) {
 
     // Handler for ESG updates
     const handleEsgUpdate = (data: any) => {
-      console.log('ESG update:', data);
+      // NOTE: ESG update received from server
     };
 
     // Register handlers

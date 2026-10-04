@@ -37,6 +37,18 @@ interface Payment {
   external_reference: string;
 }
 
+interface MetricCardProps {
+  title: string;
+  value: string | number;
+  icon: React.ComponentType<{ className?: string }>;
+  color: 'blue' | 'green' | 'red' | 'emerald';
+}
+
+interface StatusIconProps {
+  status: 'approved' | 'rejected' | 'pending' | 'in_process' | 'refunded';
+  className?: string;
+}
+
 export function PaymentsModule() {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [filteredPayments, setFilteredPayments] = useState<Payment[]>([]);
@@ -334,7 +346,7 @@ export function PaymentsModule() {
 }
 
 // Helper Components
-function MetricCard({ title, value, icon: Icon, color }: any) {
+function MetricCard({ title, value, icon: Icon, color }: MetricCardProps) {
   const colorClasses = {
     blue: 'text-blue-500',
     green: 'text-green-500',
@@ -353,7 +365,7 @@ function MetricCard({ title, value, icon: Icon, color }: any) {
   );
 }
 
-function StatusIcon({ status }: any) {
+function StatusIcon({ status, className }: StatusIconProps) {
   const icons = {
     approved: Check,
     rejected: X,

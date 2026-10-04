@@ -43,7 +43,6 @@ export const FloatingPanelManager: React.FC<FloatingPanelManagerProps> = ({ chil
       // Si estamos en mobile y el panel está expandido → auto-colapsar
       if (currentBreakpoint === 'mobile' && state.isExpanded) {
         actions.collapsePanel();
-        console.log('[FloatingPanelManager] Auto-collapsing on mobile breakpoint');
       }
     }
   }, [currentBreakpoint, state.breakpoint, state.isExpanded, actions]);

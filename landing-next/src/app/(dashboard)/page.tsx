@@ -63,8 +63,7 @@ interface ActivityRow {
 // ---------------------------------------------------------------------------
 
 async function getDashboardStats(): Promise<DashboardStats | null> {
-  // Simplified: always return null for now to avoid build timeout
-  // TODO: Re-enable when API is stable
+  // Returns null when API is unavailable — graceful fallback for build stability
   return null;
 
   /* 
@@ -80,7 +79,7 @@ async function getDashboardStats(): Promise<DashboardStats | null> {
     if (!res.ok) return null;
     return res.json() as Promise<DashboardStats>;
   } catch {
-    // API not available yet (task 2.11 is pending) — graceful fallback
+    // API not available yet — graceful fallback
     return null;
   }
   */

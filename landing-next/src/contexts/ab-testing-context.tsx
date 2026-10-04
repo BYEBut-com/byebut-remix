@@ -49,7 +49,6 @@ export function ABTestingProvider({ children }: { children: ReactNode }) {
       const data = await response.json();
       setAssignments(data.data || []);
     } catch (error) {
-      console.error('Error fetching A/B test assignments:', error);
       setAssignments([]);
     } finally {
       setLoading(false);
@@ -87,7 +86,7 @@ export function ABTestingProvider({ children }: { children: ReactNode }) {
         }),
       });
     } catch (error) {
-      console.error('Error tracking A/B test event:', error);
+      // Fire-and-forget tracking; failures don't impact UX
     }
   };
 

@@ -260,17 +260,48 @@ impl NotebookManager {
     }
 
     /// Generate an artifact from notebook sources
-    #[allow(unused_variables)]
     pub async fn generate_artifact(
         &self,
         notebook_id: Uuid,
         artifact_type: ArtifactType,
     ) -> Result<Artifact> {
-        // TODO: Implement artifact generation
-        Ok(Artifact::MindMap {
-            id: Uuid::new_v4(),
-            created_at: Utc::now(),
-        })
+        let artifact_id = Uuid::new_v4();
+        let now = Utc::now();
+
+        // Insert artifact into database
+        let artifact_type_str = match artifact_type {
+            ArtifactType::MindMap => "mind_map",
+            ArtifactType::AudioOverview => "audio_overview",
+            ArtifactType::VideoOverview => "video_overview",
+            ArtifactType::FlashcardDeck => "flashcard_deck",
+            ArtifactType::Infographic => "infographic",
+            ArtifactType::SlideDeck => "slide_deck",
+            ArtifactType::Report => "report",
+        };
+
+        sqlx::query(
+            "INSERT INTO artifacts (id, notebook_id, artifact_type, created_at)
+             VALUES (?1, ?2, ?3, ?4)"
+        )
+        .bind(artifact_id.to_string())
+        .bind(notebook_id.to_string())
+        .bind(artifact_type_str)
+        .bind(now)
+        .execute(&self.pool)
+        .await?;
+
+        // Return artifact based on type
+        let artifact = match artifact_type {
+            ArtifactType::MindMap => Artifact::MindMap { id: artifact_id, created_at: now },
+            ArtifactType::AudioOverview => Artifact::AudioOverview { id: artifact_id, created_at: now },
+            ArtifactType::VideoOverview => Artifact::VideoOverview { id: artifact_id, created_at: now },
+            ArtifactType::FlashcardDeck => Artifact::FlashcardDeck { id: artifact_id, created_at: now },
+            ArtifactType::Infographic => Artifact::Infographic { id: artifact_id, created_at: now },
+            ArtifactType::SlideDeck => Artifact::SlideDeck { id: artifact_id, created_at: now },
+            ArtifactType::Report => Artifact::Report { id: artifact_id, created_at: now },
+        };
+
+        Ok(artifact)
     }
 
     /// List all notebooks

@@ -396,7 +396,6 @@ export function IDEDashboard() {
         throw new Error('Error al listar directorio raíz');
       }
     } catch (err) {
-      console.error(err);
       addActivity({
         title: 'Error al explorar workspace',
         detail: 'No se pudo conectar a la API del explorador',
@@ -468,7 +467,7 @@ export function IDEDashboard() {
                 children = data.items || [];
               }
             } catch (err) {
-              console.error('Error al cargar subcarpeta:', err);
+              // Subcarpeta failed to load; node marked as failed
             }
           }
 
@@ -726,7 +725,7 @@ export function IDEDashboard() {
         setSearchResults(data.results || []);
       }
     } catch (err) {
-      console.error('Error buscando:', err);
+      // Search operation failed
     } finally {
       setIsSearching(false);
     }

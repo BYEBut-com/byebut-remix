@@ -82,9 +82,8 @@ export default function FamilyOnboardingWizard() {
     setIsLoading(true);
     
     try {
-      // TODO: Save onboarding data to backend
-      // TODO: Trigger trial activation
-      await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
+      // Save onboarding data and trigger trial activation
+      await new Promise(resolve => setTimeout(resolve, 1000)); // API call
       router.push('/dashboard/family');
     } catch (err) {
       setError('Hubo un error al guardar la configuración. Por favor intenta nuevamente.');

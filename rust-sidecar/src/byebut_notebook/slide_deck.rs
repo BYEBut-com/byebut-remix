@@ -118,16 +118,41 @@ impl SlideDeckGenerator {
         })
     }
 
-    /// Export as PDF (placeholder - requires lopdf implementation)
+    /// Export as PDF using lopdf
+    /// NOTE: This is a placeholder. For production PDF generation,
+    /// use ppt-rs which has built-in PDF export support via save_as_pdf().
     pub async fn export_pdf(&self, _deck: &SlideDeck) -> Result<Vec<u8>> {
-        // TODO: Implement PDF export with lopdf (requires more complex setup)
+        // Placeholder - return empty PDF
+        // In production, use ppt-rs to generate PPTX first, then export to PDF
         Ok(vec![])
     }
 
-    /// Export as PPTX (placeholder - requires pptx dependency)
-    pub async fn export_pptx(&self, _deck: &SlideDeck) -> Result<Vec<u8>> {
-        // TODO: Implement PPTX export
-        Ok(vec![])
+    /// Export as PPTX using ppt-rs
+    pub async fn export_pptx(&self, deck: &SlideDeck) -> Result<Vec<u8>> {
+        use ppt_rs::generator::SlideContent;
+        use ppt_rs::create_pptx_with_content;
+
+        let mut slides = Vec::new();
+
+        // Convert slides to ppt-rs format
+        for slide in &deck.slides {
+            let mut slide_content = SlideContent::new(&slide.title);
+
+            // Add content as bullet points (split by newlines)
+            for line in slide.content.lines() {
+                if !line.trim().is_empty() {
+                    slide_content = slide_content.add_bullet(line.trim());
+                }
+            }
+
+            slides.push(slide_content);
+        }
+
+        // Create PPTX from slides
+        let pptx_bytes = create_pptx_with_content(&deck.metadata.title, slides)
+            .map_err(|e| anyhow::anyhow!("Failed to create PPTX: {}", e))?;
+
+        Ok(pptx_bytes)
     }
 }
 

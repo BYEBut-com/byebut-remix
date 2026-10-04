@@ -142,7 +142,7 @@ diffy = "0.3"
 clap = { version = "4.5", features = ["derive"] }
 
 # Image processing for Media Generation
-image = "0.24"
+image = { version = "0.24", features = ["png", "jpeg"] }
 
 # Whisper for local Speech-to-Text (zero-egress)
 # whisper-rs = "0.11"  # Requiere librerías nativas, usando Candle en su lugar
@@ -150,13 +150,24 @@ candle-core = "0.11"
 candle-nn = "0.11"
 candle-transformers = "0.11"
 candle-examples = "0.11"
-symphonia = { version = "0.5", features = ["wav"] }
+symphonia = { version = "0.5", features = ["all"] }
 tokenizers = "0.15"
 
 # File analysis libraries
 pdf-extract = "0.7"
-docx-rust = "0.1"
+docx-rs = "0.4"
 lopdf = "0.32"
+zip = "0.6"
+
+# SVG rendering for mind maps
+resvg = "0.48"
+usvg = "0.48"
+
+# PPTX export for slide decks
+ppt-rs = "0.2"
+
+# Audio extraction from video (optional - requires FFmpeg)
+# unbundle = { version = "5", features = ["async"], optional = true }
 
 # Computer vision for image analysis
 # tch = "0.14"  # LibTorch bindings for PyTorch models - DISABLED (requires libtorch installation)

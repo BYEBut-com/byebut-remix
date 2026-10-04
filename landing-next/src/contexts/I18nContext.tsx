@@ -14,11 +14,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = (key: string) => {
     const keys = key.split('.');
-    let value: any = translations[language];
+    let value: Record<string, unknown> = translations[language];
     for (const k of keys) {
-      value = value?.[k];
+      value = (value?.[k] as Record<string, unknown>) || {};
     }
-    return value || key;
+    return (value as any) || key;
   };
 
   return (

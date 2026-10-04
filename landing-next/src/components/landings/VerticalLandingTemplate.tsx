@@ -24,6 +24,15 @@ interface SolutionFeature {
   description: string;
 }
 
+interface PricingTier {
+  name: string;
+  price: string | number;
+  description: string;
+  features: string[];
+  ctaText?: string;
+  ctaLink?: string;
+}
+
 interface VerticalLandingProps {
   segment: Segment;
   hero: {
@@ -57,7 +66,7 @@ interface VerticalLandingProps {
     };
   };
   pricing?: {
-    tiers: any[];
+    tiers: PricingTier[];
   };
   architecture?: {
     cloudFirst?: boolean;

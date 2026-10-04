@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use anyhow::Result;
 use crate::ml::{TopicModeler, TopicExtractionConfig};
+use sqlx::SqlitePool;
 
 /// A deck of flashcards
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,11 +61,13 @@ pub enum StudyResult {
 }
 
 /// Generator for flashcards
-pub struct FlashcardGenerator;
+pub struct FlashcardGenerator {
+    pool: SqlitePool,
+}
 
 impl FlashcardGenerator {
-    pub fn new() -> Self {
-        Self
+    pub fn new(pool: SqlitePool) -> Self {
+        Self { pool }
     }
 
     /// Generate flashcard deck from sources using topic modeling
@@ -106,12 +109,28 @@ impl FlashcardGenerator {
             })
             .collect();
 
+        let deck_id = Uuid::new_v4();
+        let total_cards = topics.len();
+
+        // Initialize progress in database
+        sqlx::query(
+            "INSERT INTO flashcard_progress (deck_id, total_cards, mastered, missed, last_studied)
+             VALUES (?1, ?2, ?3, ?4, ?5)"
+        )
+        .bind(deck_id.to_string())
+        .bind(total_cards as i32)
+        .bind(0)
+        .bind(0)
+        .bind(Utc::now())
+        .execute(&self.pool)
+        .await?;
+
         Ok(FlashcardDeck {
-            id: Uuid::new_v4(),
+            id: deck_id,
             cards,
             difficulty: config.difficulty,
             progress: FlashcardProgress {
-                total_cards: topics.len(),
+                total_cards,
                 mastered: 0,
                 missed: 0,
                 last_studied: Utc::now(),
@@ -119,14 +138,60 @@ impl FlashcardGenerator {
         })
     }
 
-    /// Update progress for a card
+    /// Update progress for a card with database persistence
     pub async fn update_progress(
         &self,
-        _deck_id: Uuid,
+        deck_id: Uuid,
         _card_id: Uuid,
-        _result: StudyResult,
+        result: StudyResult,
     ) -> Result<()> {
-        // TODO: Implement progress update with database
+        let now = Utc::now();
+
+        // Check if progress record exists
+        let existing = sqlx::query_as::<_, (i32, i32, i32)>(
+            "SELECT total_cards, mastered, missed FROM flashcard_progress WHERE deck_id = ?1"
+        )
+        .bind(deck_id.to_string())
+        .fetch_optional(&self.pool)
+        .await?;
+
+        match existing {
+            Some((_total_cards, mastered, missed)) => {
+                let (new_mastered, new_missed) = match result {
+                    StudyResult::GotIt => (mastered + 1, missed),
+                    StudyResult::MissedIt => (mastered, missed + 1),
+                };
+
+                sqlx::query(
+                    "UPDATE flashcard_progress SET mastered = ?1, missed = ?2, last_studied = ?3 WHERE deck_id = ?4"
+                )
+                .bind(new_mastered)
+                .bind(new_missed)
+                .bind(now)
+                .bind(deck_id.to_string())
+                .execute(&self.pool)
+                .await?;
+            }
+            None => {
+                let (mastered, missed) = match result {
+                    StudyResult::GotIt => (1, 0),
+                    StudyResult::MissedIt => (0, 1),
+                };
+
+                sqlx::query(
+                    "INSERT INTO flashcard_progress (deck_id, total_cards, mastered, missed, last_studied)
+                     VALUES (?1, ?2, ?3, ?4, ?5)"
+                )
+                .bind(deck_id.to_string())
+                .bind(0) // total_cards will be updated when deck is generated
+                .bind(mastered)
+                .bind(missed)
+                .bind(now)
+                .execute(&self.pool)
+                .await?;
+            }
+        }
+
         Ok(())
     }
 
@@ -150,8 +215,4 @@ impl FlashcardGenerator {
     }
 }
 
-impl Default for FlashcardGenerator {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+

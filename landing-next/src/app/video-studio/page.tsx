@@ -318,10 +318,10 @@ function SchedulerTabContent() {
     <div>
       <ScheduledVideoUploader
         onUpload={(video) => {
-          console.log('Video uploaded:', video);
+          // Handle video upload
         }}
         onSchedule={(video, scheduledAt) => {
-          console.log('Video scheduled for:', scheduledAt);
+          // Handle video scheduling
         }}
       />
     </div>

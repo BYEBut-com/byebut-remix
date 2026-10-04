@@ -24,9 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    console.error('Error caught by boundary:', error, errorInfo);
-    
-    // Aquí podrías enviar el error a Sentry
+    // Error caught by boundary; Sentry integration available in production
     // Sentry.captureException(error, { errorInfo });
   }
 

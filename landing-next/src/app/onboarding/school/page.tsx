@@ -6,6 +6,43 @@ import { Check, ChevronRight, ChevronLeft } from 'lucide-react';
 
 type Step = 'welcome' | 'institution' | 'teachers' | 'rules' | 'parentPortal' | 'features' | 'complete';
 
+interface SchoolOnboardingData {
+  priority: string;
+  institution: {
+    name: string;
+    students: number;
+    grades: string;
+  };
+  teachers: {
+    adminEmail: string;
+    teacherCount: number;
+  };
+  rules: {
+    screenTimeClass: number;
+    allowedAppsBreaks: string;
+    contentFilter: string;
+  };
+  parentPortal: {
+    enabled: boolean;
+    notifications: boolean;
+    parentPermissions: string;
+  };
+  features: {
+    esg?: boolean;
+    energy?: boolean;
+    energyTracking?: boolean;
+    esgReporting?: boolean;
+    studentWellbeing?: boolean;
+  };
+}
+
+interface StepProps<T = SchoolOnboardingData> {
+  data: T;
+  setData: (data: T) => void;
+  onNext: () => void;
+  onBack?: () => void;
+}
+
 export default function SchoolOnboardingWizard() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
@@ -110,7 +147,7 @@ export default function SchoolOnboardingWizard() {
   );
 }
 
-function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNext: () => void }) {
+function WelcomeStep({ data, setData, onNext }: StepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -157,7 +194,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNex
   );
 }
 
-function InstitutionStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function InstitutionStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -228,7 +265,7 @@ function InstitutionStep({ data, setData, onNext, onBack }: { data: any, setData
   );
 }
 
-function TeachersStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function TeachersStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -284,7 +321,7 @@ function TeachersStep({ data, setData, onNext, onBack }: { data: any, setData: a
   );
 }
 
-function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function RulesStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -357,7 +394,7 @@ function RulesStep({ data, setData, onNext, onBack }: { data: any, setData: any,
   );
 }
 
-function ParentPortalStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function ParentPortalStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -435,7 +472,7 @@ function ParentPortalStep({ data, setData, onNext, onBack }: { data: any, setDat
   );
 }
 
-function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function FeaturesStep({ data, setData, onNext, onBack }: StepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">
@@ -488,7 +525,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void }) {
+function CompleteStep({ data, onComplete }: { data: SchoolOnboardingData, onComplete: () => void }) {
   return (
     <div>
       <div className="text-center mb-8">

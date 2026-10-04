@@ -50,11 +50,8 @@ export class RustSidecarErrorBoundary extends Component<Props, State> {
       errorInfo,
     });
 
-    // Log error para debugging
-    console.error('[RustSidecarErrorBoundary] Error caught:', error);
-    console.error('[RustSidecarErrorBoundary] Component stack:', errorInfo.componentStack);
-
-    // Enviar a error monitoring si está configurado
+    // Error caught for Rust Sidecar component; Sentry integration available
+    // in production configuration
     if (typeof window !== 'undefined' && (window as any).Sentry) {
       (window as any).Sentry.captureException(error, {
         tags: {

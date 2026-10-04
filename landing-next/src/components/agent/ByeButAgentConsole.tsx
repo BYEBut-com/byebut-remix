@@ -94,6 +94,16 @@ interface AgentMessage {
   metadata?: MessageMetadata;
 }
 
+interface CodeFinding {
+  id: string;
+  file_path: string;
+  line_number?: number;
+  original_code: string;
+  suggested_fix?: string | null;
+  severity?: 'error' | 'warning' | 'info';
+  description?: string;
+}
+
 // Nuevo contrato del backend Rust
 interface AgentChatResponse {
   text: string;
@@ -987,7 +997,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
   );
 
   const handleApplyFix = useCallback(
-    async (finding: any) => {
+    async (finding: CodeFinding) => {
       if (!finding.suggested_fix || !finding.original_code) return;
 
       try {
@@ -1294,7 +1304,7 @@ Dependemos de window.SpeechRecognition / window.webkitSpeechRecognition que es u
   );
 
   const handleApplyAll = useCallback(
-    async (findings: any[]) => {
+    async (findings: CodeFinding[]) => {
       for (const finding of findings) {
         await handleApplyFix(finding);
       }

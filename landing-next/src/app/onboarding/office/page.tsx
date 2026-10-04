@@ -6,6 +6,39 @@ import { Check } from 'lucide-react';
 
 type Step = 'welcome' | 'office' | 'staffPolicies' | 'energyTracking' | 'features' | 'complete';
 
+interface OfficeOnboardingData {
+  priority: string;
+  office: {
+    name: string;
+    employees: number;
+    officeSize: number;
+    hybridWorkPolicy: string;
+  };
+  staffPolicies: {
+    devicePolicies: boolean;
+    breakScreenTime: number;
+    wellnessProgram: boolean;
+  };
+  energyTracking: {
+    deviceEnrollment: boolean;
+    meterIntegration: boolean;
+    baselineCalibration: boolean;
+  };
+  features: {
+    staffProductivity: boolean;
+    burnoutDetection: boolean;
+    energyTracking: boolean;
+    esgReporting: boolean;
+  };
+}
+
+interface OfficeStepProps {
+  data: OfficeOnboardingData;
+  setData: (data: OfficeOnboardingData) => void;
+  onNext: () => void;
+  onBack?: () => void;
+}
+
 export default function OfficeOnboardingWizard() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState<Step>('welcome');
@@ -53,7 +86,7 @@ export default function OfficeOnboardingWizard() {
   );
 }
 
-function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNext: () => void }) {
+function WelcomeStep({ data, setData, onNext }: OfficeStepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Mejora Productividad y Wellbeing en el Office</h1>
@@ -81,7 +114,7 @@ function WelcomeStep({ data, setData, onNext }: { data: any, setData: any, onNex
   );
 }
 
-function OfficeStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function OfficeStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Configura tu Office</h1>
@@ -102,7 +135,7 @@ function OfficeStep({ data, setData, onNext, onBack }: { data: any, setData: any
   );
 }
 
-function StaffPoliciesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function StaffPoliciesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Staff Policies</h1>
@@ -121,7 +154,7 @@ function StaffPoliciesStep({ data, setData, onNext, onBack }: { data: any, setDa
   );
 }
 
-function EnergyTrackingStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function EnergyTrackingStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Setup Energy Tracking</h1>
@@ -135,7 +168,7 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: { data: any, setD
         ].map((feature) => (
           <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="font-semibold text-gray-900">{feature.label}</div>
-            <button onClick={() => setData({ ...data, energyTracking: { ...data.energyTracking, [feature.key]: !data.energyTracking[feature.key] } })} className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+            <button onClick={() => setData({ ...data, energyTracking: { ...data.energyTracking, [feature.key as keyof typeof data.energyTracking]: !data.energyTracking[feature.key as keyof typeof data.energyTracking] } })} className={`w-12 h-6 rounded-full transition-colors ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'bg-indigo-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.energyTracking[feature.key as keyof typeof data.energyTracking] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
           </div>
         ))}
       </div>
@@ -148,7 +181,7 @@ function EnergyTrackingStep({ data, setData, onNext, onBack }: { data: any, setD
   );
 }
 
-function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: any, onNext: () => void, onBack: () => void }) {
+function FeaturesStep({ data, setData, onNext, onBack }: OfficeStepProps) {
   return (
     <div>
       <h1 className="text-3xl font-bold text-gray-900 mb-4">Habilita Features</h1>
@@ -163,7 +196,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
         ].map((feature) => (
           <div key={feature.key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
             <div className="font-semibold text-gray-900">{feature.label}</div>
-            <button onClick={() => setData({ ...data, features: { ...data.features, [feature.key]: !data.features[feature.key] } })} className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key] ? 'bg-indigo-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
+            <button onClick={() => setData({ ...data, features: { ...data.features, [feature.key as keyof typeof data.features]: !data.features[feature.key as keyof typeof data.features] } })} className={`w-12 h-6 rounded-full transition-colors ${data.features[feature.key as keyof typeof data.features] ? 'bg-indigo-600' : 'bg-gray-300'}`}><div className={`w-5 h-5 bg-white rounded-full transform transition-transform ${data.features[feature.key as keyof typeof data.features] ? 'translate-x-6' : 'translate-x-1'}`} /></button>
           </div>
         ))}
       </div>
@@ -176,7 +209,7 @@ function FeaturesStep({ data, setData, onNext, onBack }: { data: any, setData: a
   );
 }
 
-function CompleteStep({ data, onComplete }: { data: any, onComplete: () => void }) {
+function CompleteStep({ data, onComplete }: { data: OfficeOnboardingData, onComplete: () => void }) {
   return (
     <div>
       <div className="text-center mb-8">

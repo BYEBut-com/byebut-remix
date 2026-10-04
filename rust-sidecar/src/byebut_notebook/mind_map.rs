@@ -124,10 +124,75 @@ impl MindMapGenerator {
         })
     }
 
-    /// Export mind map as SVG (placeholder - requires resvg dependency)
-    pub async fn export_svg(&self, _mind_map: &MindMap) -> Result<String> {
-        // TODO: Implement SVG export with resvg (requires new dependency)
-        Ok(String::new())
+    /// Export mind map as SVG (direct SVG generation)
+    pub async fn export_svg(&self, mind_map: &MindMap) -> Result<String> {
+        // Generate SVG string directly
+        self.export_dot_to_svg(mind_map).await
+    }
+
+    /// Convert mind map to SVG string (direct SVG generation)
+    async fn export_dot_to_svg(&self, mind_map: &MindMap) -> Result<String> {
+        let mut svg = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+        svg.push_str("<svg width=\"1200\" height=\"800\" xmlns=\"http://www.w3.org/2000/svg\">\n");
+        svg.push_str("  <rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n");
+
+        // Draw edges first (so they appear behind nodes)
+        for edge in &mind_map.edges {
+            let source_node = mind_map.nodes.iter()
+                .find(|n| n.id == edge.source_id);
+            let target_node = mind_map.nodes.iter()
+                .find(|n| n.id == edge.target_id);
+
+            if let (Some(source), Some(target)) = (source_node, target_node) {
+                let x1 = (source.id.parse::<u64>().unwrap_or(0) % 1000 + 100) as i32;
+                let y1 = (source.id.parse::<u64>().unwrap_or(0) % 600 + 100) as i32;
+                let x2 = (target.id.parse::<u64>().unwrap_or(0) % 1000 + 100) as i32;
+                let y2 = (target.id.parse::<u64>().unwrap_or(0) % 600 + 100) as i32;
+
+                let color = match edge.association_type {
+                    AssociationType::Causal => "red",
+                    AssociationType::Hierarchical => "gray",
+                    AssociationType::Functional => "green",
+                    AssociationType::Semantic => "blue",
+                    _ => "black",
+                };
+
+                let width = (edge.strength * 3.0) as i32;
+
+                svg.push_str(&format!(
+                    "  <line x1=\"{}\" y1=\"{}\" x2=\"{}\" y2=\"{}\" stroke=\"{}\" stroke-width=\"{}\" opacity=\"0.6\"/>\n",
+                    x1, y1, x2, y2, color, width
+                ));
+            }
+        }
+
+        // Draw nodes
+        for node in &mind_map.nodes {
+            let x = (node.id.parse::<u64>().unwrap_or(0) % 1000 + 100) as i32;
+            let y = (node.id.parse::<u64>().unwrap_or(0) % 600 + 100) as i32;
+            let radius = (node.importance * 30.0) as i32 + 20;
+
+            // Node circle
+            svg.push_str(&format!(
+                "  <circle cx=\"{}\" cy=\"{}\" r=\"{}\" fill=\"lightblue\" stroke=\"darkblue\" stroke-width=\"2\"/>\n",
+                x, y, radius
+            ));
+
+            // Node label
+            let label = if node.content.len() > 20 {
+                &node.content[..20]
+            } else {
+                &node.content
+            };
+
+            svg.push_str(&format!(
+                "  <text x=\"{}\" y=\"{}\" font-size=\"12\" text-anchor=\"middle\" fill=\"black\">{}</text>\n",
+                x, y + 4, label
+            ));
+        }
+
+        svg.push_str("</svg>");
+        Ok(svg)
     }
 
     /// Export mind map as DOT (Graphviz)

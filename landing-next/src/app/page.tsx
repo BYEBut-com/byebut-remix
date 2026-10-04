@@ -24,20 +24,48 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
+import dynamic from "next/dynamic";
 import { HeaderSegmentedTheme } from "@/components/sections/HeaderSegmentedTheme";
 import { HeroPremium } from "@/components/sections/HeroPremium";
 import { SmartQuiz } from "@/components/sections/SmartQuiz";
-import { EsgCalculatorSection } from "@/components/sections/EsgCalculatorSection";
 import { ImpactCounter } from "@/components/sections/ImpactCounter";
 import { SocialProofReal } from "@/components/sections/SocialProofReal";
 import { BenefitsPremium } from "@/components/sections/BenefitsPremium";
 import { PricingReal } from "@/components/sections/PricingReal";
 import { FooterPremium } from "@/components/sections/FooterPremium";
 
-// Segment selector component
+// E1.1: Lazy-load EsgCalculatorSection with loading skeleton
+const EsgCalculatorSection = dynamic(
+  () => import("@/components/sections/EsgCalculatorSection").then(mod => ({ default: mod.EsgCalculatorSection })),
+  {
+    ssr: false,
+    loading: () => <EsgCalculatorSkeleton />
+  }
+);
+
+// E1.1: Minimal loading skeleton for EsgCalculatorSection
+function EsgCalculatorSkeleton() {
+  return (
+    <div 
+      className="h-96 animate-pulse bg-gradient-to-b from-slate-100 to-slate-50 rounded-lg"
+      aria-label="Cargando sección de impacto ambiental"
+    >
+      <div className="p-8 space-y-4">
+        <div className="h-8 bg-slate-200 rounded w-2/3" />
+        <div className="space-y-3">
+          <div className="h-4 bg-slate-200 rounded w-full" />
+          <div className="h-4 bg-slate-200 rounded w-5/6" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// E1.2: Segment selector with WCAG AA keyboard navigation and ARIA support
 function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => void }) {
   const [selected, setSelected] = useState<string | null>(null);
+  const segmentRefs = useRef<(HTMLButtonElement | null)[]>([]);
   
   const segments = [
     { id: "families", label: "👨‍👩‍👧‍👦 Familia", description: "Para padres y el bienestar digital de hijos" },
@@ -50,25 +78,53 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
     onSelect(segmentId);
   };
 
+  // E1.2: Keyboard navigation handler
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const currentIndex = segmentRefs.current.findIndex(ref => ref === document.activeElement);
+    if (currentIndex === -1) return;
+
+    if (["ArrowRight", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      const nextIndex = (currentIndex + 1) % segments.length;
+      segmentRefs.current[nextIndex]?.focus();
+    } else if (["ArrowLeft", "ArrowUp"].includes(e.key)) {
+      e.preventDefault();
+      const prevIndex = (currentIndex - 1 + segments.length) % segments.length;
+      segmentRefs.current[prevIndex]?.focus();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleSelect(segments[currentIndex].id);
+    }
+  };
+
   return (
     <section className="relative py-12 sm:py-16 bg-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
         <div className="text-center mb-12">
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">¿Cuál es tu segmento?</h2>
+          <h2 id="segment-heading" className="text-2xl sm:text-3xl font-bold text-slate-900 mb-3">¿Cuál es tu segmento?</h2>
           <p className="text-base sm:text-lg text-slate-600">Elige tu opción para ver funcionalidades específicas</p>
         </div>
         
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-          {segments.map((segment) => (
+        <div 
+          role="radiogroup"
+          aria-labelledby="segment-heading"
+          onKeyDown={handleKeyDown}
+          className="grid grid-cols-1 sm:grid-cols-3 gap-6"
+        >
+          {segments.map((segment, idx) => (
             <button
               key={segment.id}
+              ref={(el) => { segmentRefs.current[idx] = el; }}
               onClick={() => handleSelect(segment.id)}
-              className={`p-6 rounded-2xl border-2 transition-all duration-300 text-left ${
+              role="radio"
+              aria-checked={selected === segment.id}
+              aria-label={segment.description}
+              tabIndex={selected === segment.id ? 0 : -1}
+              className={`p-6 rounded-2xl border-2 transition-all duration-300 text-left focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:outline-none ${
                 selected === segment.id
                   ? "border-blue-600 bg-blue-50"
                   : "border-slate-200 bg-white hover:border-slate-300"
               }`}
-              aria-pressed={selected === segment.id}
             >
               <div className="text-3xl mb-3">{segment.label.split(" ")[0]}</div>
               <h3 className="text-lg font-semibold text-slate-900 mb-2">{segment.label.split(" ").slice(1).join(" ")}</h3>
@@ -83,7 +139,7 @@ function SegmentSelector({ onSelect }: { onSelect: (segment: string | null) => v
 
 // Forzar rendering dinámico para que los contadores de impacto
 // puedan usar datos frescos en cada request
-export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export default function LandingPage() {
   const [selectedSegment, setSelectedSegment] = useState<string | undefined>(undefined);

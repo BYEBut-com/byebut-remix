@@ -16,7 +16,7 @@ interface ContextType {
   headline: string;
   subheadline: string;
   description: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   color: string;
   gradient: string;
   stat1: { value: string; label: string };

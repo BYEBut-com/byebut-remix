@@ -40,6 +40,35 @@ interface ActivityItem {
   type: 'success' | 'warning' | 'error' | 'info';
 }
 
+interface KPICardProps {
+  title: string;
+  value: string | number;
+  change: string;
+  trend: 'up' | 'down';
+  icon: React.ComponentType<{ className?: string }>;
+  color: 'green' | 'blue' | 'purple' | 'emerald' | 'orange' | 'red';
+}
+
+interface QuickActionProps {
+  title: string;
+  description: string;
+  icon: React.ComponentType<{ className?: string }>;
+  color: 'blue' | 'red' | 'green';
+  onClick: () => void;
+}
+
+interface ActivityItemProps {
+  title: string;
+  time: string;
+  type: 'success' | 'warning' | 'error' | 'info';
+}
+
+interface AlertItemProps {
+  title: string;
+  description: string;
+  severity: 'high' | 'medium' | 'low';
+}
+
 export function OverviewModule() {
   const [kpiData, setKpiData] = useState<KPIData | null>(null);
   const [activity, setActivity] = useState<ActivityItem[]>([]);
@@ -293,7 +322,7 @@ export function OverviewModule() {
 }
 
 // Helper Components
-function KPICard({ title, value, change, trend, icon: Icon, color }: any) {
+function KPICard({ title, value, change, trend, icon: Icon, color }: KPICardProps) {
   const isPositive = trend === 'up';
   const colorClasses = {
     green: 'text-green-500',
@@ -319,7 +348,7 @@ function KPICard({ title, value, change, trend, icon: Icon, color }: any) {
   );
 }
 
-function QuickAction({ title, description, icon: Icon, color, onClick }: any) {
+function QuickAction({ title, description, icon: Icon, color, onClick }: QuickActionProps) {
   const colorClasses = {
     blue: 'bg-blue-600 hover:bg-blue-700',
     red: 'bg-red-600 hover:bg-red-700',
@@ -338,7 +367,7 @@ function QuickAction({ title, description, icon: Icon, color, onClick }: any) {
   );
 }
 
-function ActivityItem({ title, time, type }: any) {
+function ActivityItem({ title, time, type }: ActivityItemProps) {
   const typeColors: Record<string, string> = {
     success: 'bg-green-500',
     warning: 'bg-yellow-500',
@@ -357,7 +386,7 @@ function ActivityItem({ title, time, type }: any) {
   );
 }
 
-function AlertItem({ title, description, severity }: any) {
+function AlertItem({ title, description, severity }: AlertItemProps) {
   const severityColors: Record<string, string> = {
     high: 'border-red-700 bg-red-900/20',
     medium: 'border-yellow-700 bg-yellow-900/20',

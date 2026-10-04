@@ -70,7 +70,6 @@ export default function CheckoutContent() {
         throw new Error('No se recibió URL de checkout');
       }
     } catch (err) {
-      console.error('[Checkout] Error:', err);
       setError(err instanceof Error ? err.message : 'Error al procesar el pago');
     } finally {
       setLoading(false);
@@ -78,9 +77,7 @@ export default function CheckoutContent() {
   };
 
   const handleTokenGenerated = (token: string) => {
-    console.log('[Checkout] Card token generated:', token);
-    // Aquí se puede enviar el token al backend para procesar el pago
-    // sin redirección a Mercado Pago
+    // Token generated - send to backend for processing if needed
   };
 
   if (loading) {

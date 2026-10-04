@@ -3,12 +3,12 @@ import Link from 'next/link';
 interface PricingTier {
   name: string;
   description: string;
-  price: string;
+  price: string | number;
   period?: string;
   features: string[];
   popular?: boolean;
-  ctaText: string;
-  ctaLink: string;
+  ctaText?: string;
+  ctaLink?: string;
 }
 
 interface VerticalPricingCardsProps {
@@ -76,10 +76,10 @@ export default function VerticalPricingCards({
                 ))}
               </ul>
               <Link
-                href={tier.ctaLink}
+                href={tier.ctaLink || '#'}
                 className={`block text-center bg-gradient-to-r ${gradient} text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity`}
               >
-                {tier.ctaText}
+                {tier.ctaText || 'Get Started'}
               </Link>
             </div>
           ))}

@@ -49,6 +49,11 @@ import type {
 } from "./types";
 import * as RustAPI from "@/lib/rust-sidecar-api";
 
+interface PredictionAction {
+  type: "SET_LOADING" | "SET_SCAN_RESULT" | "SET_PREDICTIONS" | "SET_INSIGHTS" | "SET_VULNERABILITIES" | "SET_OPPORTUNITIES" | "SET_ERROR" | "SET_AGENT_STATUS" | "CLEAR_ERROR" | "RESET" | "SET_WORKFLOWS" | "SET_CREATIVITY" | "SET_TECHNOLOGY" | "SET_MARKET";
+  payload?: unknown;
+}
+
 // Constants
 const SEVERITY_COLORS: Record<SeverityLevel, string> = {
   critical: "bg-red-900 text-red-100 border-red-700",
@@ -100,62 +105,66 @@ const initialState: PredictionsPanelState = {
 // Reducer
 function predictionsReducer(
   state: PredictionsPanelState,
-  action: any
+  action: PredictionAction
 ): PredictionsPanelState {
   switch (action.type) {
     case "SET_LOADING":
       return {
         ...state,
-        loading: { ...state.loading, [action.payload]: true },
+        loading: { ...state.loading, [action.payload as string]: true },
       };
-    case "SET_SCAN_RESULT":
+    case "SET_SCAN_RESULT": {
+      const scanResult = action.payload as CodeScanResult;
       return {
         ...state,
-        scanResult: action.payload,
-        vulnerabilities: action.payload.vulnerabilities_found > 0 ? [] : state.vulnerabilities,
-        opportunities: action.payload.opportunities_found > 0 ? [] : state.opportunities,
+        scanResult,
+        vulnerabilities: scanResult.vulnerabilities_found > 0 ? [] : state.vulnerabilities,
+        opportunities: scanResult.opportunities_found > 0 ? [] : state.opportunities,
         loading: { ...state.loading, scan: false },
         lastUpdate: { ...state.lastUpdate, scan: new Date().toISOString() },
       };
+    }
     case "SET_PREDICTIONS":
       return {
         ...state,
-        predictions: action.payload,
+        predictions: (action.payload as OptimizationPrediction[]) || [],
         loading: { ...state.loading, predictions: false },
         lastUpdate: { ...state.lastUpdate, predictions: new Date().toISOString() },
       };
     case "SET_INSIGHTS":
       return {
         ...state,
-        insights: action.payload,
+        insights: (action.payload as ComprehensiveInsight[]) || [],
         loading: { ...state.loading, insights: false },
         lastUpdate: { ...state.lastUpdate, insights: new Date().toISOString() },
       };
     case "SET_VULNERABILITIES":
       return {
         ...state,
-        vulnerabilities: action.payload,
+        vulnerabilities: (action.payload as Vulnerability[]) || [],
       };
     case "SET_OPPORTUNITIES":
       return {
         ...state,
-        opportunities: action.payload,
+        opportunities: (action.payload as OptimizationOpportunity[]) || [],
       };
-    case "SET_ERROR":
+    case "SET_ERROR": {
+      const { key, msg } = action.payload as { key: string; msg: string };
       return {
         ...state,
-        errors: { ...state.errors, [action.payload.key]: action.payload.msg },
-        loading: { ...state.loading, [action.payload.key]: false },
+        errors: { ...state.errors, [key]: msg },
+        loading: { ...state.loading, [key]: false },
       };
+    }
     case "SET_AGENT_STATUS":
       return {
         ...state,
-        agentStatus: action.payload,
+        agentStatus: (action.payload as AgentStatusResponse) || undefined,
       };
     case "CLEAR_ERROR":
       return {
         ...state,
-        errors: { ...state.errors, [action.payload]: undefined },
+        errors: { ...state.errors, [action.payload as string]: undefined },
       };
     default:
       return state;

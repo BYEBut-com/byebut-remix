@@ -78,8 +78,9 @@ export const SecuritySentryBadge: React.FC<SecuritySentryBadgeProps> = ({
       } else {
         setError('Error al comunicar con el Kill-Switch');
       }
-    } catch (err: any) {
-      setError(err?.message || 'Error de red con Sidecar');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Error de red con Sidecar';
+      setError(message);
     } finally {
       setLoading(false);
     }

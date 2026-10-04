@@ -154,7 +154,7 @@ export default function ImageGenerator() {
               <label htmlFor="format" className="text-sm font-medium mb-2 block">Format</label>
               <Select
                 value={request.format}
-                onValueChange={(value: any) => setRequest({ ...request, format: value })}
+                onValueChange={(value: string) => setRequest({ ...request, format: value as 'square' | 'portrait' | 'landscape' | 'story' })}
               >
                 <SelectTrigger id="format">
                   <SelectValue />
@@ -172,7 +172,7 @@ export default function ImageGenerator() {
               <label htmlFor="quality" className="text-sm font-medium mb-2 block">Quality</label>
               <Select
                 value={request.quality}
-                onValueChange={(value: any) => setRequest({ ...request, quality: value })}
+                onValueChange={(value: string) => setRequest({ ...request, quality: value as 'standard' | 'hd' })}
               >
                 <SelectTrigger id="quality">
                   <SelectValue />
@@ -188,7 +188,7 @@ export default function ImageGenerator() {
               <label htmlFor="style" className="text-sm font-medium mb-2 block">Style</label>
               <Select
                 value={request.style_preset}
-                onValueChange={(value: any) => setRequest({ ...request, style_preset: value })}
+                onValueChange={(value: string) => setRequest({ ...request, style_preset: value as 'natural' | 'vivid' | 'dramatic' | 'cinematic' | 'marketing' })}
               >
                 <SelectTrigger id="style">
                   <SelectValue />
@@ -208,7 +208,7 @@ export default function ImageGenerator() {
             <label htmlFor="provider" className="text-sm font-medium mb-2 block">Provider</label>
             <Select
               value={request.provider}
-              onValueChange={(value: any) => setRequest({ ...request, provider: value })}
+              onValueChange={(value: string) => setRequest({ ...request, provider: value as 'openai' | 'auto' })}
             >
               <SelectTrigger id="provider">
                 <SelectValue />

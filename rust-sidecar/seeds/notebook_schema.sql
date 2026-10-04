@@ -69,3 +69,12 @@ CREATE INDEX IF NOT EXISTS idx_artifacts_notebook_id ON artifacts(notebook_id);
 CREATE INDEX IF NOT EXISTS idx_chat_sessions_notebook_id ON chat_sessions(notebook_id);
 CREATE INDEX IF NOT EXISTS idx_chat_messages_session_id ON chat_messages(session_id);
 CREATE INDEX IF NOT EXISTS idx_notebooks_created_at ON notebooks(created_at);
+
+-- Flashcard progress table
+CREATE TABLE IF NOT EXISTS flashcard_progress (
+    deck_id TEXT PRIMARY KEY,
+    total_cards INTEGER NOT NULL,
+    mastered INTEGER NOT NULL DEFAULT 0,
+    missed INTEGER NOT NULL DEFAULT 0,
+    last_studied TEXT NOT NULL
+);

@@ -119,7 +119,6 @@ function AuthCallbackContent() {
           setTimeout(() => router.push('/auth?mode=login'), 3000);
         }
       } catch (error) {
-        console.error('Auth callback error:', error);
         setStatus('error');
         setMessage('Error al procesar la autenticación');
         setTimeout(() => router.push('/auth?mode=login'), 3000);
