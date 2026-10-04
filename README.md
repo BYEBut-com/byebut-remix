@@ -1,6 +1,16 @@
-# ByeBut — Control Parental con Impacto ESG
+# ByeBut — Plataforma de Bienestar Digital y Control de Uso
 
-**Plataforma de control parental que convierte tiempo de pantalla en impacto ambiental medible.**
+**Solución integral de bienestar digital para familias, empresas y escuelas. Opcional: mide impacto ambiental.**
+
+---
+
+## 🎯 ¿Cuál es mi segmento?
+
+| Segmento | Caso de Uso | Comenzar |
+|----------|-----------|----------|
+| 👨‍👩‍👧‍👦 **Familia** | Gestionar tiempo de pantalla de hijos, bienestar digital familiar | [Ver planes familiares](/pricing?segment=families) |
+| 🏢 **Empresa** | Productividad digital de equipos, wellness corporativo, cumplimiento normativo | [Hablar con ventas](/contact?type=enterprise) |
+| 🏫 **Escuela** | Gestión de dispositivos en aula, seguridad digital estudiantil (En desarrollo) | [Solicitar demo](/contact?type=school) |
 
 ---
 
@@ -194,6 +204,7 @@ El arranque local no modifica el `storage_mode` de un dispositivo existente ni e
 - Quantum architecture
 - AI BERT para análisis de hábitos
 - 100% test coverage
+- ❌ Cálculo de CO2 real → **Roadmap Q4 2026** (módulo opcional)
 
 ---
 

@@ -17,10 +17,13 @@ import { I18nProvider } from "@/components/I18nProvider";
 // SEO: Enhanced metadata with structured data
 const enhancedMetadata: Metadata = {
   ...siteMetadata,
+  title: 'ByeBut - Control de Uso y Bienestar Digital',
+  description: 'Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Opcional: mide impacto ambiental. Prueba gratis 7 días.',
+  keywords: 'bienestar digital, control de uso, familias, empresas, escuelas, parental control',
   openGraph: {
     ...siteMetadata.openGraph,
-    title: 'ByeBut - Bienestar Digital Inteligente con Huella de Carbono Medible',
-    description: 'Control parental inteligente que reduce tiempo de pantalla, mejora bienestar familiar y mide impacto ambiental en tiempo real. Prueba gratis 7 días.',
+    title: 'ByeBut - Control de Uso y Bienestar Digital',
+    description: 'Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días.',
     images: [
       {
         url: '/og-image.jpg',
@@ -35,8 +38,8 @@ const enhancedMetadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'ByeBut - Bienestar Digital Inteligente',
-    description: 'Control parental que reduce tiempo de pantalla y mide impacto ambiental. Prueba gratis 7 días.',
+    title: 'ByeBut - Control de Uso y Bienestar Digital',
+    description: 'Gestiona dispositivos y bienestar digital en familias, empresas y escuelas. Prueba gratis 7 días.',
     images: ['/twitter-image.jpg'],
     creator: '@byebut'
   },
@@ -69,8 +72,8 @@ export default function RootLayout({
       <head>
         <meta name="theme-color" content="#0D1117" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5" />
-        <meta name="description" content="Soluciones digitales premium para bienestar familiar, escolar y empresarial" />
-        <meta name="keywords" content="control parental, bienestar digital, productividad empresarial, escuelas digitales" />
+        <meta name="description" content="Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Opcional: mide impacto ambiental." />
+        <meta name="keywords" content="bienestar digital, control de uso, familias, empresas, escuelas, parental control" />
       </head>
       <body>
         <I18nProvider>

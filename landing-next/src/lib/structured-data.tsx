@@ -71,7 +71,7 @@ export const defaultSchemas = {
     name: 'ByeBut',
     url: baseUrl,
     logo: `${baseUrl}/logo.png`,
-    description: 'Transforma tus hábitos digitales - Control parental inteligente para familias.',
+    description: 'Plataforma de bienestar digital y control de uso para familias, empresas y escuelas. Medición de impacto ambiental como módulo opcional.',
     sameAs: [
       'https://twitter.com/byebut',
       'https://facebook.com/byebut',
@@ -81,11 +81,11 @@ export const defaultSchemas = {
   website: generateWebSiteSchema({
     name: 'ByeBut',
     url: baseUrl,
-    description: 'La forma más inteligente de gestionar el tiempo de pantalla y construir hábitos digitales saludables para tu familia.',
+    description: 'Plataforma integral de bienestar digital para familias, empresas y escuelas. Gestiona dispositivos, límites de uso y medición opcional de impacto ambiental.',
   }),
   software: generateSoftwareApplicationSchema({
-    name: 'ByeBut - Control Parental',
-    description: 'Aplicación de control parental inteligente con IA para gestionar el tiempo de pantalla y construir hábitos digitales saludables.',
+    name: 'ByeBut - Control de Uso y Bienestar Digital',
+    description: 'Aplicación de control de uso y bienestar digital para familias, empresas y escuelas. Gestión de dispositivos y hábitos digitales saludables.',
     applicationCategory: 'ParentalControlApplication',
     operatingSystem: 'Android, iOS, Windows, macOS',
     offers: {
