@@ -1,6 +1,6 @@
 /**
  * Twilio Integration Test Script
- * 
+ *
  * This script tests the Twilio integration by:
  * 1. Verifying environment variables are set
  * 2. Testing Twilio client initialization
@@ -54,9 +54,9 @@ function logTest(testName: string, result: TestResult) {
 function testEnvironmentVariables(): TestResult {
   const requiredVars = [
     'TWILIO_ACCOUNT_SID',
-    'TWILIO_AUTH_TOKEN', 
+    'TWILIO_AUTH_TOKEN',
     'TWILIO_FROM_NUMBER',
-    'TWILIO_API_KEY'
+    'TWILIO_API_KEY',
   ];
 
   const missing: string[] = [];
@@ -75,14 +75,14 @@ function testEnvironmentVariables(): TestResult {
     return {
       success: false,
       message: `Missing environment variables: ${missing.join(', ')}`,
-      details: { missing, present }
+      details: { missing, present },
     };
   }
 
   return {
     success: true,
     message: 'All required environment variables are set',
-    details: present
+    details: present,
   };
 }
 
@@ -97,7 +97,7 @@ async function testTwilioClient(): Promise<TestResult> {
     if (!accountSid || !authToken) {
       return {
         success: false,
-        message: 'TWILIO_ACCOUNT_SID or TWILIO_AUTH_TOKEN not set'
+        message: 'TWILIO_ACCOUNT_SID or TWILIO_AUTH_TOKEN not set',
       };
     }
 
@@ -112,14 +112,14 @@ async function testTwilioClient(): Promise<TestResult> {
       details: {
         accountSid: account.sid,
         accountStatus: account.status,
-        accountType: account.type
-      }
+        accountType: account.type,
+      },
     };
   } catch (error: any) {
     return {
       success: false,
       message: error.message,
-      details: { error: error.code || 'UNKNOWN_ERROR' }
+      details: { error: error.code || 'UNKNOWN_ERROR' },
     };
   }
 }
@@ -137,7 +137,7 @@ async function testSendSMS(): Promise<TestResult> {
     if (!accountSid || !authToken || !fromNumber) {
       return {
         success: false,
-        message: 'Required Twilio credentials not set'
+        message: 'Required Twilio credentials not set',
       };
     }
 
@@ -145,7 +145,7 @@ async function testSendSMS(): Promise<TestResult> {
       return {
         success: false,
         message: 'TWILIO_TEST_PHONE_NUMBER not set - cannot send test SMS',
-        details: { hint: 'Set TWILIO_TEST_PHONE_NUMBER in .env.local to test SMS sending' }
+        details: { hint: 'Set TWILIO_TEST_PHONE_NUMBER in .env.local to test SMS sending' },
       };
     }
 
@@ -153,7 +153,7 @@ async function testSendSMS(): Promise<TestResult> {
 
     // First check account status
     const account = await client.api.accounts(accountSid).fetch();
-    
+
     if (account.type === 'Trial') {
       return {
         success: false,
@@ -162,15 +162,15 @@ async function testSendSMS(): Promise<TestResult> {
           accountType: account.type,
           accountStatus: account.status,
           hint: 'Upgrade to a paid Twilio account to send custom SMS messages',
-          workaround: 'Trial accounts can only use predefined SMS templates'
-        }
+          workaround: 'Trial accounts can only use predefined SMS templates',
+        },
       };
     }
 
     const message = await client.messages.create({
       body: '🧪 ByeBut Twilio Test - Integration verified successfully!',
       from: fromNumber,
-      to: testNumber
+      to: testNumber,
     });
 
     return {
@@ -180,8 +180,8 @@ async function testSendSMS(): Promise<TestResult> {
         messageSid: message.sid,
         status: message.status,
         to: message.to,
-        from: message.from
-      }
+        from: message.from,
+      },
     };
   } catch (error: any) {
     // Handle trial account specific error
@@ -193,18 +193,18 @@ async function testSendSMS(): Promise<TestResult> {
           error: error.code,
           hint: 'Upgrade to a paid Twilio account to send custom SMS messages',
           workaround: 'Trial accounts can only use predefined SMS templates',
-          note: 'Integration is correct, but account upgrade is needed for full functionality'
-        }
+          note: 'Integration is correct, but account upgrade is needed for full functionality',
+        },
       };
     }
 
     return {
       success: false,
       message: error.message,
-      details: { 
+      details: {
         error: error.code || 'UNKNOWN_ERROR',
-        hint: 'Check phone number format and Twilio account balance'
-      }
+        hint: 'Check phone number format and Twilio account balance',
+      },
     };
   }
 }
@@ -216,12 +216,12 @@ async function testNotificationService(): Promise<TestResult> {
   try {
     // Dynamic import to test if the service can be loaded
     const notificationsModule = await import('../services/notifications.js');
-    
+
     // Check if the sendSMS function exists
     if (typeof notificationsModule.sendSMS !== 'function') {
       return {
         success: false,
-        message: 'sendSMS function not found in notifications service'
+        message: 'sendSMS function not found in notifications service',
       };
     }
 
@@ -232,14 +232,14 @@ async function testNotificationService(): Promise<TestResult> {
       message: 'Notification service integration verified',
       details: {
         hasSendSMS: true,
-        hasSendConnectivityAlert: typeof notificationsModule.sendConnectivityAlert === 'function'
-      }
+        hasSendConnectivityAlert: typeof notificationsModule.sendConnectivityAlert === 'function',
+      },
     };
   } catch (error: any) {
     return {
       success: false,
       message: error.message,
-      details: { error: 'MODULE_IMPORT_ERROR' }
+      details: { error: 'MODULE_IMPORT_ERROR' },
     };
   }
 }
@@ -251,9 +251,9 @@ async function testMFAService(): Promise<TestResult> {
   try {
     // Dynamic import to test if the service can be loaded
     const mfaModule = await import('../services/mfaService.js');
-    
+
     // Check if the SMS functions exist
-    const hasSMSFunctions = 
+    const hasSMSFunctions =
       typeof mfaModule.sendSMSCode === 'function' &&
       typeof mfaModule.verifySMSCode === 'function' &&
       typeof mfaModule.enableSMS2FA === 'function';
@@ -261,7 +261,7 @@ async function testMFAService(): Promise<TestResult> {
     if (!hasSMSFunctions) {
       return {
         success: false,
-        message: 'SMS 2FA functions not found in MFA service'
+        message: 'SMS 2FA functions not found in MFA service',
       };
     }
 
@@ -271,14 +271,14 @@ async function testMFAService(): Promise<TestResult> {
       details: {
         hasSendSMSCode: true,
         hasVerifySMSCode: true,
-        hasEnableSMS2FA: true
-      }
+        hasEnableSMS2FA: true,
+      },
     };
   } catch (error: any) {
     return {
       success: false,
       message: error.message,
-      details: { error: 'MODULE_IMPORT_ERROR' }
+      details: { error: 'MODULE_IMPORT_ERROR' },
     };
   }
 }
@@ -313,12 +313,15 @@ async function runTests() {
       log('Running Test 3: Send Test SMS...', colors.yellow);
       const smsResult = await testSendSMS();
       results.push({ test: 'Send SMS', result: smsResult });
-      
+
       // If failure is due to trial account, log as warning instead of error
       if (!smsResult.success && smsResult.details?.accountType === 'Trial') {
         log(`⚠️ Send SMS (Trial Account Limitation)`, colors.yellow);
         log(`   Message: ${smsResult.message}`, colors.yellow);
-        log(`   Note: Integration is correct, but account upgrade needed for full functionality`, colors.blue);
+        log(
+          `   Note: Integration is correct, but account upgrade needed for full functionality`,
+          colors.blue
+        );
       } else {
         logTest('Send SMS', smsResult);
       }
@@ -345,21 +348,31 @@ async function runTests() {
   log('Test Summary', colors.blue);
   log('======================================\n', colors.blue);
 
-  const passed = results.filter(r => r.result.success).length;
-  const trialLimitations = results.filter(r => !r.result.success && r.result.details?.accountType === 'Trial').length;
-  const actualFailures = results.filter(r => !r.result.success && r.result.details?.accountType !== 'Trial').length;
+  const passed = results.filter((r) => r.result.success).length;
+  const trialLimitations = results.filter(
+    (r) => !r.result.success && r.result.details?.accountType === 'Trial'
+  ).length;
+  const actualFailures = results.filter(
+    (r) => !r.result.success && r.result.details?.accountType !== 'Trial'
+  ).length;
   const total = results.length;
 
   log(`Total Tests: ${total}`, colors.blue);
   log(`Passed: ${passed}`, colors.green);
-  log(`Trial Account Limitations: ${trialLimitations}`, trialLimitations > 0 ? colors.yellow : colors.green);
+  log(
+    `Trial Account Limitations: ${trialLimitations}`,
+    trialLimitations > 0 ? colors.yellow : colors.green
+  );
   log(`Actual Failures: ${actualFailures}`, actualFailures > 0 ? colors.red : colors.green);
   log(`Success Rate: ${((passed / total) * 100).toFixed(1)}%`, colors.blue);
 
   if (actualFailures === 0) {
     if (trialLimitations > 0) {
       log('\n✅ All technical tests passed! Integration is working correctly.', colors.green);
-      log('⚠️ Note: Some features limited due to Trial account. Upgrade to paid account for full functionality.', colors.yellow);
+      log(
+        '⚠️ Note: Some features limited due to Trial account. Upgrade to paid account for full functionality.',
+        colors.yellow
+      );
     } else {
       log('\n🎉 All tests passed! Twilio integration is working correctly.', colors.green);
     }
@@ -372,7 +385,7 @@ async function runTests() {
 }
 
 // Run tests
-runTests().catch(error => {
+runTests().catch((error) => {
   log(`\n💥 Fatal error running tests: ${error.message}`, colors.red);
   console.error(error);
   process.exit(1);

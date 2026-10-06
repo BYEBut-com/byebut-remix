@@ -22,8 +22,8 @@ async function runGeoRoutingMigration() {
     // Split by semicolon and execute each statement
     const statements = migrationSQL
       .split(';')
-      .map(s => s.trim())
-      .filter(s => s.length > 0 && !s.startsWith('--'));
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !s.startsWith('--'));
 
     for (const statement of statements) {
       try {
@@ -44,7 +44,9 @@ async function runGeoRoutingMigration() {
     }
 
     console.log('🎉 Geo-Routing Migration completed successfully');
-    console.log('📊 Tables created: regions, routing_decisions, cdn_cache_purges, db_replication_status, failover_events');
+    console.log(
+      '📊 Tables created: regions, routing_decisions, cdn_cache_purges, db_replication_status, failover_events'
+    );
   } catch (error) {
     console.error('❌ Geo-Routing Migration failed:', error);
     process.exit(1);

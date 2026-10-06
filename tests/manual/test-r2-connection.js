@@ -1,14 +1,19 @@
 /**
  * Test Script for Cloudflare R2 Connection
- * 
+ *
  * This script tests the R2 service connectivity and basic operations
  * using AWS SDK directly without importing TypeScript modules
- * 
+ *
  * Usage: node test-r2-connection.js
  */
 
 import dotenv from 'dotenv';
-import { S3Client, PutObjectCommand, ListObjectsV2Command, HeadObjectCommand } from '@aws-sdk/client-s3';
+import {
+  S3Client,
+  PutObjectCommand,
+  ListObjectsV2Command,
+  HeadObjectCommand,
+} from '@aws-sdk/client-s3';
 
 // Load environment variables
 dotenv.config();
@@ -29,7 +34,7 @@ async function testR2Connection() {
     // Check if credentials are set
     console.log('\n🔍 Step 1: Checking Credentials');
     console.log('-'.repeat(40));
-    
+
     if (!accountId || !accessKeyId || !secretAccessKey) {
       console.log('❌ R2 environment variables are not set');
       console.log('Please add the following to your .env file:');
@@ -49,7 +54,7 @@ async function testR2Connection() {
     // Initialize S3 Client
     console.log('\n🔍 Step 2: Initializing S3 Client');
     console.log('-'.repeat(40));
-    
+
     const s3Client = new S3Client({
       region: 'auto',
       endpoint: endpoint,
@@ -63,7 +68,7 @@ async function testR2Connection() {
     // Test 1: List Files (Health Check)
     console.log('\n🔍 Step 3: Listing Files in Bucket');
     console.log('-'.repeat(40));
-    
+
     try {
       const listCommand = new ListObjectsV2Command({
         Bucket: bucket,
@@ -72,10 +77,10 @@ async function testR2Connection() {
       const listResponse = await s3Client.send(listCommand);
       const files = listResponse.Contents || [];
       console.log(`✅ Found ${files.length} files in bucket`);
-      
+
       if (files.length > 0) {
         console.log('Sample files:');
-        files.slice(0, 3).forEach(file => {
+        files.slice(0, 3).forEach((file) => {
           console.log(`  - ${file.Key} (${file.Size} bytes)`);
         });
       }
@@ -89,10 +94,10 @@ async function testR2Connection() {
     // Test 2: Upload Test File
     console.log('\n🔍 Step 4: Uploading Test File');
     console.log('-'.repeat(40));
-    
+
     const testKey = `test/test-file-${Date.now()}.txt`;
     const testContent = 'Hello from ByeBut R2 test!';
-    
+
     try {
       const putCommand = new PutObjectCommand({
         Bucket: bucket,
@@ -114,7 +119,7 @@ async function testR2Connection() {
     // Test 3: Verify File Exists
     console.log('\n🔍 Step 5: Verifying File Exists');
     console.log('-'.repeat(40));
-    
+
     try {
       const headCommand = new HeadObjectCommand({
         Bucket: bucket,
@@ -130,7 +135,7 @@ async function testR2Connection() {
     // Test 4: List Test Files
     console.log('\n🔍 Step 6: Listing Test Files');
     console.log('-'.repeat(40));
-    
+
     try {
       const listTestCommand = new ListObjectsV2Command({
         Bucket: bucket,
@@ -140,7 +145,7 @@ async function testR2Connection() {
       const listTestResponse = await s3Client.send(listTestCommand);
       const testFiles = listTestResponse.Contents || [];
       console.log(`✅ Found ${testFiles.length} test files`);
-      testFiles.forEach(file => {
+      testFiles.forEach((file) => {
         console.log(`  - ${file.Key}`);
       });
     } catch (error) {
@@ -155,7 +160,6 @@ async function testR2Connection() {
     console.log('1. Configure CORS settings in Cloudflare Dashboard');
     console.log('2. Set up custom domain (optional)');
     console.log('3. Test binary upload workflow');
-
   } catch (error) {
     console.error('\n❌ TEST FAILED');
     console.error('Error:', error.message);

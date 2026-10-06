@@ -17,27 +17,27 @@ dotenv.config();
 
 const remainingMigrations = [
   '020_content_management.sql',
-  '021_community_features.sql', 
-  '022_privacy_storage_modes.sql'
+  '021_community_features.sql',
+  '022_privacy_storage_modes.sql',
 ];
 
 async function executeMigration(fileName: string) {
   console.log(`🔄 Ejecutando migración: ${fileName}`);
   console.log('='.repeat(60));
-  
+
   // Leer el archivo SQL
   const migrationPath = join(__dirname, '../../migrations', fileName);
   const sql = readFileSync(migrationPath, 'utf-8');
-  
+
   console.log('📄 Leyendo archivo:', migrationPath);
   console.log('📝 SQL leído (longitud):', sql.length);
-  
+
   // Ejecutar el SQL completo como un solo bloque
   console.log('🔄 Ejecutando migración completa...');
-  
+
   let successCount = 0;
   let errorCount = 0;
-  
+
   try {
     await pool.query(sql);
     console.log('✅ Migración ejecutada exitosamente');
@@ -45,29 +45,34 @@ async function executeMigration(fileName: string) {
   } catch (err: any) {
     // Si falla como bloque, intentar dividir en comandos individuales
     console.log('⚠️  Ejecución como bloque falló, intentando comandos individuales...');
-    
+
     const statements = sql
       .split(';')
-      .map(s => s.trim())
-      .filter(s => s.length > 0 && !s.startsWith('--'));
-    
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !s.startsWith('--'));
+
     console.log(`📝 Ejecutando ${statements.length} comandos SQL...`);
-    
+
     for (let i = 0; i < statements.length; i++) {
       const statement = statements[i];
       if (!statement) continue;
       if (!statement.trim()) continue;
-      
+
       console.log(`🔄 Ejecutando comando ${i + 1}/${statements.length}...`);
       console.log(`   ${statement.substring(0, 50)}...`);
-      
+
       try {
         await pool.query(statement);
         console.log(`✅ Comando ${i + 1} ejecutado`);
         successCount++;
       } catch (err: any) {
         // Ignorar errores de "ya existe"
-        if (err.message && (err.message.includes('already exists') || err.message.includes('already defined') || err.message.includes('duplicate key'))) {
+        if (
+          err.message &&
+          (err.message.includes('already exists') ||
+            err.message.includes('already defined') ||
+            err.message.includes('duplicate key'))
+        ) {
           console.log(`⚠️  Comando ${i + 1} ya existe (aceptable)`);
           successCount++;
         } else {
@@ -77,24 +82,26 @@ async function executeMigration(fileName: string) {
       }
     }
   }
-  
+
   console.log('============================================================');
-  console.log(`✅ Migración ${fileName} completada: ${successCount} comandos exitosos, ${errorCount} errores`);
-  
+  console.log(
+    `✅ Migración ${fileName} completada: ${successCount} comandos exitosos, ${errorCount} errores`
+  );
+
   return { successCount, errorCount };
 }
 
 async function executeAllRemainingMigrations() {
   console.log('🚀 Iniciando ejecución de migraciones restantes...');
   console.log('='.repeat(60));
-  
+
   try {
     // Inicializar pool de PostgreSQL una sola vez
     await initializePool();
-    
+
     let totalSuccess = 0;
     let totalErrors = 0;
-    
+
     for (const migration of remainingMigrations) {
       try {
         const result = await executeMigration(migration);
@@ -106,13 +113,13 @@ async function executeAllRemainingMigrations() {
       }
       console.log();
     }
-    
+
     console.log('============================================================');
     console.log(`🎉 TODAS LAS MIGRACIONES RESTANTES COMPLETADAS`);
     console.log(`Total comandos exitosos: ${totalSuccess}`);
     console.log(`Total errores: ${totalErrors}`);
     console.log('============================================================');
-    
+
     // Cerrar pool al final
     await pool.end();
   } catch (error) {
@@ -122,10 +129,12 @@ async function executeAllRemainingMigrations() {
   }
 }
 
-executeAllRemainingMigrations().then(() => {
-  console.log('🔌 Proceso completado');
-  process.exit(0);
-}).catch((error) => {
-  console.error('Error fatal:', error);
-  process.exit(1);
-});
+executeAllRemainingMigrations()
+  .then(() => {
+    console.log('🔌 Proceso completado');
+    process.exit(0);
+  })
+  .catch((error) => {
+    console.error('Error fatal:', error);
+    process.exit(1);
+  });

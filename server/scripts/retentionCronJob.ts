@@ -12,7 +12,11 @@
  */
 
 import cron from 'node-cron';
-import { processRetentionCampaigns, calculateChurnRisk, segmentUsersByRisk } from '../services/retentionService.js';
+import {
+  processRetentionCampaigns,
+  calculateChurnRisk,
+  segmentUsersByRisk,
+} from '../services/retentionService.js';
 import { logger } from '../services/logger.js';
 import { supabaseAdmin } from '../services/supabaseClient.js';
 
@@ -21,21 +25,21 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
  */
 async function runRetentionProcessing() {
   logger.info('[Retention Cron] Starting retention campaign processing');
-  
+
   try {
     // Step 1: Recalculate churn risk for active users
     logger.info('[Retention Cron] Calculating churn risk for active users');
-    
+
     const { data: activeUsers } = await supabaseAdmin
       .from('users')
       .select('id')
       .in('subscriptions.status', ['active', 'trial']);
-    
-    const userIds = activeUsers?.map(u => u.id) || [];
-    
+
+    const userIds = activeUsers?.map((u) => u.id) || [];
+
     let riskCalculated = 0;
     let riskErrors = 0;
-    
+
     for (const userId of userIds) {
       try {
         await calculateChurnRisk(userId);
@@ -45,32 +49,34 @@ async function runRetentionProcessing() {
         riskErrors++;
       }
     }
-    
-    logger.info(`[Retention Cron] Churn risk calculated: ${riskCalculated} users, ${riskErrors} errors`);
-    
+
+    logger.info(
+      `[Retention Cron] Churn risk calculated: ${riskCalculated} users, ${riskErrors} errors`
+    );
+
     // Step 2: Process retention campaigns
     logger.info('[Retention Cron] Processing retention email campaigns');
-    
+
     const campaignResult = await processRetentionCampaigns();
-    
+
     logger.info('[Retention Cron] Campaign processing completed', {
       processed: campaignResult.processed,
       successful: campaignResult.successful,
       failed: campaignResult.failed,
     });
-    
+
     // Step 3: Update user segments
     logger.info('[Retention Cron] Updating user segments');
-    
+
     const segments = await segmentUsersByRisk();
-    
+
     logger.info('[Retention Cron] User segments updated', {
       low: segments.low.length,
       medium: segments.medium.length,
       high: segments.high.length,
       critical: segments.critical.length,
     });
-    
+
     // Summary
     logger.info('[Retention Cron] Retention processing completed', {
       churnRiskCalculated: riskCalculated,
@@ -85,7 +91,7 @@ async function runRetentionProcessing() {
         critical: segments.critical.length,
       },
     });
-    
+
     return {
       success: true,
       churnRiskCalculated: riskCalculated,
@@ -104,7 +110,7 @@ async function runRetentionProcessing() {
     logger.error('[Retention Cron] Error in retention processing:', error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : 'Unknown error'
+      error: error instanceof Error ? error.message : 'Unknown error',
     };
   }
 }
@@ -116,9 +122,9 @@ async function runRetentionProcessing() {
  */
 export function startRetentionCron() {
   const schedule = process.env.RETENTION_SCHEDULE || '0 6 * * *'; // Default: 6 AM daily
-  
+
   logger.info(`[Retention Cron] Starting retention cron job with schedule: ${schedule}`);
-  
+
   // Schedule the retention processing
   cron.schedule(schedule, async () => {
     try {
@@ -127,7 +133,7 @@ export function startRetentionCron() {
       logger.error('[Retention Cron] Scheduled retention processing failed:', error);
     }
   });
-  
+
   logger.info('[Retention Cron] Retention cron job scheduled successfully');
 }
 

@@ -1,6 +1,6 @@
 /**
  * Verificar Migraciones en PostgreSQL
- * 
+ *
  * Este script verifica que todas las tablas se crearon correctamente
  */
 
@@ -13,14 +13,14 @@ dotenv.config();
 const { Client } = pg;
 
 // Configuración de la base de datos desde variables de entorno
-const DB_HOST = process.env.DB_HOST || "aws-0-sa-east-1.pooler.supabase.com";
-const DB_PORT = parseInt(process.env.DB_PORT || "5432");
-const DB_NAME = process.env.DB_NAME || "postgres";
-const DB_USER = process.env.DB_USER || "postgres.bcnlkieshcjseyyqnrwx";
+const DB_HOST = process.env.DB_HOST || 'aws-0-sa-east-1.pooler.supabase.com';
+const DB_PORT = parseInt(process.env.DB_PORT || '5432');
+const DB_NAME = process.env.DB_NAME || 'postgres';
+const DB_USER = process.env.DB_USER || 'postgres.bcnlkieshcjseyyqnrwx';
 const DB_PASSWORD = process.env.DB_PASSWORD || process.env.SUPABASE_DB_PASSWORD;
 
 if (!DB_PASSWORD) {
-  console.error("❌ Error: DB_PASSWORD o SUPABASE_DB_PASSWORD no está configurado en .env");
+  console.error('❌ Error: DB_PASSWORD o SUPABASE_DB_PASSWORD no está configurado en .env');
   process.exit(1);
 }
 
@@ -56,7 +56,7 @@ const expectedTables = [
 async function verifyMigrations() {
   console.log('🔍 Verificando migraciones en PostgreSQL');
   console.log('='.repeat(60));
-  
+
   const client = new Client({
     connectionString: DATABASE_URL,
   });
@@ -75,12 +75,12 @@ async function verifyMigrations() {
             AND table_name = '${table}'
           );
         `);
-        
+
         const exists = result.rows[0].exists;
-        
+
         if (exists) {
           console.log(`✅ ${table}`);
-          
+
           // Obtener número de registros
           const countResult = await client.query(`SELECT COUNT(*) FROM ${table}`);
           const count = countResult.rows[0].count;
@@ -92,11 +92,10 @@ async function verifyMigrations() {
         console.log(`❌ ${table} - Error: ${error.message}`);
       }
     }
-    
+
     console.log('\n' + '='.repeat(60));
     console.log('✅ Verificación completada');
     console.log('='.repeat(60));
-    
   } catch (error: any) {
     console.error('❌ Error verificando migraciones:', error.message);
     process.exit(1);

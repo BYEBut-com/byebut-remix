@@ -1,13 +1,13 @@
 /**
  * Script de Prueba para las 5 Fases Implementadas
- * 
+ *
  * Este script prueba los endpoints de:
  * - FASE 1: Dunning Management
  * - FASE 2: Google OAuth (probado en frontend)
  * - FASE 3: Upsell Prompts Contextuales
  * - FASE 4: Retention Campaigns
  * - FASE 5: A/B Testing Framework
- * 
+ *
  * Uso:
  * node --import tsx test_fases_implementation.ts
  */
@@ -54,7 +54,7 @@ function logError(message: string) {
 
 async function testDunningManagement() {
   logPhase('FASE 1: DUNNING MANAGEMENT');
-  
+
   try {
     // Test 1: Obtener suscripciones en riesgo
     logTest('GET /api/admin/subscriptions/at-risk');
@@ -81,14 +81,17 @@ async function testDunningManagement() {
     // Test 3: Ejecutar cron job de dunning
     logTest('POST /api/admin/subscriptions/process-dunning');
     try {
-      const response = await axios.post(`${API_BASE}/api/admin/subscriptions/process-dunning`, {}, {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
+      const response = await axios.post(
+        `${API_BASE}/api/admin/subscriptions/process-dunning`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${authToken}` },
+        }
+      );
       logSuccess(`Dunning procesado: ${JSON.stringify(response.data.data, null, 2)}`);
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
     }
-
   } catch (error: any) {
     logError(`Error general en FASE 1: ${error.message}`);
   }
@@ -98,7 +101,7 @@ async function testDunningManagement() {
 
 async function testGoogleOAuth() {
   logPhase('FASE 2: GOOGLE OAUTH');
-  
+
   try {
     // Test 1: Obtener URL de OAuth
     logTest('GET /api/auth/oauth/google');
@@ -130,7 +133,6 @@ async function testGoogleOAuth() {
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
     }
-
   } catch (error: any) {
     logError(`Error general en FASE 2: ${error.message}`);
   }
@@ -140,7 +142,7 @@ async function testGoogleOAuth() {
 
 async function testUpsellPrompts() {
   logPhase('FASE 3: UPSELL PROMPTS CONTEXTUALES');
-  
+
   try {
     // Test 1: Obtener oportunidades de upsell
     logTest('GET /api/upsell/opportunities');
@@ -170,13 +172,17 @@ async function testUpsellPrompts() {
     // Test 3: Track interacción de upsell
     logTest('POST /api/upsell/interaction');
     try {
-      const response = await axios.post(`${API_BASE}/api/upsell/interaction`, {
-        campaignId: 'device_limit_upgrade',
-        action: 'shown',
-        metadata: { source: 'test_script' },
-      }, {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
+      const response = await axios.post(
+        `${API_BASE}/api/upsell/interaction`,
+        {
+          campaignId: 'device_limit_upgrade',
+          action: 'shown',
+          metadata: { source: 'test_script' },
+        },
+        {
+          headers: { Authorization: `Bearer ${authToken}` },
+        }
+      );
       logSuccess(`Interacción trackeada: ${response.data.success}`);
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
@@ -192,7 +198,6 @@ async function testUpsellPrompts() {
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
     }
-
   } catch (error: any) {
     logError(`Error general en FASE 3: ${error.message}`);
   }
@@ -202,7 +207,7 @@ async function testUpsellPrompts() {
 
 async function testRetentionCampaigns() {
   logPhase('FASE 4: RETENTION CAMPAIGNS');
-  
+
   try {
     // Test 1: Obtener segmentos de churn
     logTest('GET /api/admin/retention/churn-segments');
@@ -232,9 +237,13 @@ async function testRetentionCampaigns() {
     // Test 3: Procesar campañas manualmente
     logTest('POST /api/admin/retention/process-campaigns');
     try {
-      const response = await axios.post(`${API_BASE}/api/admin/retention/process-campaigns`, {}, {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
+      const response = await axios.post(
+        `${API_BASE}/api/admin/retention/process-campaigns`,
+        {},
+        {
+          headers: { Authorization: `Bearer ${authToken}` },
+        }
+      );
       logSuccess(`Campañas procesadas: ${JSON.stringify(response.data.data, null, 2)}`);
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
@@ -250,7 +259,6 @@ async function testRetentionCampaigns() {
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
     }
-
   } catch (error: any) {
     logError(`Error general en FASE 4: ${error.message}`);
   }
@@ -260,7 +268,7 @@ async function testRetentionCampaigns() {
 
 async function testABTesting() {
   logPhase('FASE 5: A/B TESTING FRAMEWORK');
-  
+
   try {
     // Test 1: Obtener experimentos activos
     logTest('GET /api/ab-testing/active-experiments');
@@ -299,14 +307,18 @@ async function testABTesting() {
     // Test 4: Track evento de experimento
     logTest('POST /api/ab-testing/track-event');
     try {
-      const response = await axios.post(`${API_BASE}/api/ab-testing/track-event`, {
-        experimentId: 'signup_form_length',
-        eventType: 'view',
-        eventName: 'test_view',
-        metadata: { source: 'test_script' },
-      }, {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
+      const response = await axios.post(
+        `${API_BASE}/api/ab-testing/track-event`,
+        {
+          experimentId: 'signup_form_length',
+          eventType: 'view',
+          eventName: 'test_view',
+          metadata: { source: 'test_script' },
+        },
+        {
+          headers: { Authorization: `Bearer ${authToken}` },
+        }
+      );
       logSuccess(`Evento trackeado: ${response.data.success}`);
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
@@ -326,14 +338,16 @@ async function testABTesting() {
     // Test 6: Obtener resultados de experimento
     logTest('GET /api/admin/ab-testing/results/signup_form_length');
     try {
-      const response = await axios.get(`${API_BASE}/api/admin/ab-testing/results/signup_form_length`, {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
+      const response = await axios.get(
+        `${API_BASE}/api/admin/ab-testing/results/signup_form_length`,
+        {
+          headers: { Authorization: `Bearer ${authToken}` },
+        }
+      );
       logSuccess(`Resultados obtenidos`);
     } catch (error: any) {
       logError(`Error: ${error.response?.data?.error || error.message}`);
     }
-
   } catch (error: any) {
     logError(`Error general en FASE 5: ${error.message}`);
   }
@@ -344,42 +358,45 @@ async function testABTesting() {
 async function main() {
   log('🚀 Iniciando pruebas de las 5 Fases Implementadas', 'blue');
   log('📍 Servidor: http://localhost:3002', 'blue');
-  
-  // Nota: Las pruebas requieren autenticación. 
+
+  // Nota: Las pruebas requieren autenticación.
   // Sin un token válido, muchas pruebas fallarán con 401.
   log('\n⚠️  NOTA: Algunas pruebas requieren autenticación', 'yellow');
   log('   Sin un token válido, los endpoints protegidos fallarán con 401', 'yellow');
   log('   Para pruebas completas, inicia sesión primero y proporciona el token', 'yellow');
-  
+
   // Ejecutar pruebas de cada fase
   await testDunningManagement();
   await testGoogleOAuth();
   await testUpsellPrompts();
   await testRetentionCampaigns();
   await testABTesting();
-  
+
   log('\n' + '='.repeat(60), 'green');
   log('✅ Pruebas completadas', 'green');
   log('='.repeat(60), 'green');
-  
+
   log('\n📋 Resumen:', 'blue');
   log('   - FASE 1: Dunning Management implementado', 'green');
   log('   - FASE 2: Google OAuth implementado', 'green');
   log('   - FASE 3: Upsell Prompts Contextuales implementado', 'green');
   log('   - FASE 4: Retention Campaigns implementado', 'green');
   log('   - FASE 5: A/B Testing Framework implementado', 'green');
-  
+
   log('\n📝 Pasos pendientes:', 'yellow');
-  log('   1. Ejecutar migraciones SQL manualmente en Supabase (ver GUIA_MIGRACIONES_SUPABASE.md)', 'yellow');
+  log(
+    '   1. Ejecutar migraciones SQL manualmente en Supabase (ver GUIA_MIGRACIONES_SUPABASE.md)',
+    'yellow'
+  );
   log('   2. Configurar Google OAuth en Supabase', 'yellow');
   log('   3. Configurar SendGrid para emails', 'yellow');
   log('   4. Configurar PostHog para analytics', 'yellow');
   log('   5. Integrar providers en frontend (ABTestingProvider, UpsellProvider)', 'yellow');
-  
+
   process.exit(0);
 }
 
-main().catch(error => {
+main().catch((error) => {
   logError(`Error fatal: ${error.message}`);
   process.exit(1);
 });

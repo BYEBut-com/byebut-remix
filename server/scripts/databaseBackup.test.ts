@@ -140,10 +140,7 @@ describe('Database Backup', () => {
       const oldTime = Date.now() - 40 * 24 * 60 * 60 * 1000; // 40 days ago
       const recentTime = Date.now();
 
-      mockFs.readdirSync.mockReturnValue([
-        'old-backup.sql',
-        'recent-backup.sql',
-      ]);
+      mockFs.readdirSync.mockReturnValue(['old-backup.sql', 'recent-backup.sql']);
 
       mockFs.statSync
         .mockReturnValueOnce({ mtimeMs: oldTime, size: 1024 })

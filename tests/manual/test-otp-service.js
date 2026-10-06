@@ -1,8 +1,8 @@
 /**
  * Test Script for OTP Service
- * 
+ *
  * This script tests the OTP service functionality
- * 
+ *
  * Usage: node --import tsx test-otp-service.js
  */
 
@@ -21,11 +21,11 @@ async function testOtpService() {
     // Test 1: Send OTP
     console.log('\n🔍 Step 1: Sending OTP');
     console.log('-'.repeat(40));
-    
+
     const testPhone = process.env.TWILIO_TEST_PHONE_NUMBER || '+59899402936';
-    
+
     const sendResult = await sendOtp(testPhone, 'phone_verification');
-    
+
     if (sendResult.success) {
       console.log('✅ OTP sent successfully');
       console.log('Verification ID:', sendResult.verificationId);
@@ -41,16 +41,16 @@ async function testOtpService() {
     console.log('-'.repeat(40));
     console.log('⚠️  Note: This test requires the actual code from SMS');
     console.log('For development, check the console output for the code (trial account)');
-    
+
     // Skip actual verification for automated test
     console.log('ℹ️  Skipping actual verification (requires manual code input)');
-    
+
     // Test 3: Resend OTP (rate limited)
     console.log('\n🔍 Step 3: Testing Resend Rate Limit');
     console.log('-'.repeat(40));
-    
+
     const resendResult = await resendOtp(testPhone, 'phone_verification');
-    
+
     if (resendResult.success) {
       console.log('✅ Resend succeeded (no recent code)');
     } else {
@@ -67,7 +67,6 @@ async function testOtpService() {
     console.log('2. Integrate with frontend OTP input component');
     console.log('3. Add rate limiting middleware to routes');
     console.log('4. Test different OTP purposes (password_reset, device_pairing)');
-
   } catch (error) {
     console.error('\n❌ TEST FAILED');
     console.error('Error:', error.message);

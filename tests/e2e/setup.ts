@@ -24,8 +24,8 @@ export async function verifyBackendAvailable(timeoutMs = 5_000): Promise<void> {
   } catch {
     throw new Error(
       `[E2E Setup] Backend not available at ${BASE_URL}.\n` +
-      'Start it with: npm run dev:server\n' +
-      'E2E tests will be skipped.'
+        'Start it with: npm run dev:server\n' +
+        'E2E tests will be skipped.'
     );
   }
 }

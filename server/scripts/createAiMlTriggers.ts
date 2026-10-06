@@ -9,11 +9,11 @@ dotenv.config();
 
 const { Client } = pg;
 
-const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "bcnlkieshcjseyyqnrwx";
+const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'bcnlkieshcjseyyqnrwx';
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD;
 
 if (!DB_PASSWORD) {
-  console.error("❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env");
+  console.error('❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env');
   process.exit(1);
 }
 
@@ -37,7 +37,7 @@ async function main() {
     const triggers = [
       'update_user_preferences_updated_at',
       'update_user_segments_updated_at',
-      'update_user_segment_memberships_updated_at'
+      'update_user_segment_memberships_updated_at',
     ];
 
     for (const triggerName of triggers) {
@@ -65,7 +65,7 @@ async function main() {
       `CREATE TRIGGER update_user_segment_memberships_updated_at
        BEFORE UPDATE ON user_segment_memberships
        FOR EACH ROW
-       EXECUTE FUNCTION update_updated_at_column()`
+       EXECUTE FUNCTION update_updated_at_column()`,
     ];
 
     for (const triggerSql of createTriggers) {
@@ -94,7 +94,7 @@ async function main() {
       'CREATE INDEX IF NOT EXISTS idx_recommendations_type ON recommendations(recommendation_type)',
       'CREATE INDEX IF NOT EXISTS idx_recommendations_created_at ON recommendations(created_at DESC)',
       'CREATE INDEX IF NOT EXISTS idx_ml_model_history_model_id ON ml_model_history(model_id)',
-      'CREATE INDEX IF NOT EXISTS idx_ml_model_history_status ON ml_model_history(status)'
+      'CREATE INDEX IF NOT EXISTS idx_ml_model_history_status ON ml_model_history(status)',
     ];
 
     for (const indexSql of indexes) {
@@ -110,7 +110,6 @@ async function main() {
     console.log('\n' + '='.repeat(60));
     console.log('🎉 Triggers e índices completados exitosamente');
     console.log('='.repeat(60));
-
   } catch (error) {
     console.error('❌ Error general:', error);
   } finally {

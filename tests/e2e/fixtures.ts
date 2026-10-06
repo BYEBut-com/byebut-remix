@@ -22,9 +22,9 @@ export function createTestDeviceId(): string {
 // ── Ed25519 key utilities ──────────────────────────────────────────────────
 
 export interface Ed25519KeyPair {
-  publicKeyHex: string;    // raw 32-byte key as hex (stored in DB metadata.public_key)
-  publicKeyDer: Buffer;    // full DER/SPKI encoded public key
-  privateKeyDer: Buffer;   // full DER/PKCS8 encoded private key
+  publicKeyHex: string; // raw 32-byte key as hex (stored in DB metadata.public_key)
+  publicKeyDer: Buffer; // full DER/SPKI encoded public key
+  privateKeyDer: Buffer; // full DER/PKCS8 encoded private key
 }
 
 export function generateEd25519KeyPair(): Ed25519KeyPair {
@@ -61,7 +61,11 @@ export function signHeartbeat(
   const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
   const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
   // Wrap DER buffer in KeyObject before signing
-  const privateKeyObj = crypto.createPrivateKey({ key: privateKeyDer, format: 'der', type: 'pkcs8' });
+  const privateKeyObj = crypto.createPrivateKey({
+    key: privateKeyDer,
+    format: 'der',
+    type: 'pkcs8',
+  });
   return crypto.sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj).toString('hex');
 }
 

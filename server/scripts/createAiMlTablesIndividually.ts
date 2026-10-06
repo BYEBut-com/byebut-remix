@@ -9,11 +9,11 @@ dotenv.config();
 
 const { Client } = pg;
 
-const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "bcnlkieshcjseyyqnrwx";
+const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'bcnlkieshcjseyyqnrwx';
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD;
 
 if (!DB_PASSWORD) {
-  console.error("❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env");
+  console.error('❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env');
   process.exit(1);
 }
 
@@ -35,7 +35,7 @@ const tables = [
       learning_style TEXT CHECK (learning_style IN ('visual', 'textual', 'interactive')),
       created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );`
+    );`,
   },
   {
     name: 'churn_predictions',
@@ -50,7 +50,7 @@ const tables = [
       recommended_actions TEXT[],
       model_version TEXT NOT NULL,
       created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );`
+    );`,
   },
   {
     name: 'user_segments',
@@ -64,7 +64,7 @@ const tables = [
       lifetime_value DECIMAL(10, 2),
       created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-    );`
+    );`,
   },
   {
     name: 'user_segment_memberships',
@@ -76,7 +76,7 @@ const tables = [
       assigned_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
       updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
       UNIQUE(user_id, segment_id)
-    );`
+    );`,
   },
   {
     name: 'recommendations',
@@ -91,7 +91,7 @@ const tables = [
       clicked_at TIMESTAMP WITH TIME ZONE,
       converted_at TIMESTAMP WITH TIME ZONE,
       dismissed_at TIMESTAMP WITH TIME ZONE
-    );`
+    );`,
   },
   {
     name: 'ml_model_history',
@@ -112,8 +112,8 @@ const tables = [
       trained_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
       deployed_at TIMESTAMP WITH TIME ZONE,
       status TEXT NOT NULL CHECK (status IN ('training', 'trained', 'deployed', 'deprecated'))
-    );`
-  }
+    );`,
+  },
 ];
 
 async function main() {
@@ -196,7 +196,7 @@ async function main() {
     const triggers = [
       'CREATE TRIGGER IF NOT EXISTS update_user_preferences_updated_at BEFORE UPDATE ON user_preferences FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()',
       'CREATE TRIGGER IF NOT EXISTS update_user_segments_updated_at BEFORE UPDATE ON user_segments FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()',
-      'CREATE TRIGGER IF NOT EXISTS update_user_segment_memberships_updated_at BEFORE UPDATE ON user_segment_memberships FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()'
+      'CREATE TRIGGER IF NOT EXISTS update_user_segment_memberships_updated_at BEFORE UPDATE ON user_segment_memberships FOR EACH ROW EXECUTE FUNCTION update_updated_at_column()',
     ];
 
     for (const triggerSql of triggers) {
@@ -211,7 +211,6 @@ async function main() {
     console.log('\n' + '='.repeat(60));
     console.log('🎉 Proceso completado');
     console.log('='.repeat(60));
-
   } catch (error) {
     console.error('❌ Error general:', error);
   } finally {

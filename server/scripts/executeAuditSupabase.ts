@@ -29,36 +29,36 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 async function executeSQLScript(scriptPath: string, phaseName: string) {
   console.log(`\n🚀 Ejecutando ${phaseName}...`);
   console.log(`📄 Archivo: ${scriptPath}`);
-  
+
   try {
     const sqlContent = readFileSync(scriptPath, 'utf-8');
     console.log('✅ SQL cargado correctamente');
-    
+
     // Dividir el SQL en statements individuales (por ;)
     const statements = sqlContent
       .split(';')
-      .map(s => s.trim())
-      .filter(s => s.length > 0 && !s.startsWith('--') && !s.startsWith('\\'));
-    
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !s.startsWith('--') && !s.startsWith('\\'));
+
     console.log(`📊 Total de statements a ejecutar: ${statements.length}`);
-    
+
     let successCount = 0;
     let errorCount = 0;
-    
+
     for (let i = 0; i < statements.length; i++) {
       const statement = statements[i];
       if (!statement || statement.startsWith('--') || statement.startsWith('\\echo')) {
         continue;
       }
-      
+
       try {
         console.log(`  ⚙️ Ejecutando statement ${i + 1}/${statements.length}...`);
-        
+
         // Usar el endpoint RPC para ejecutar SQL
-        const { data, error } = await supabase.rpc('exec_sql', { 
-          sql: statement 
+        const { data, error } = await supabase.rpc('exec_sql', {
+          sql: statement,
         });
-        
+
         if (error) {
           console.error(`  ❌ Error en statement ${i + 1}:`, error.message);
           errorCount++;
@@ -72,19 +72,18 @@ async function executeSQLScript(scriptPath: string, phaseName: string) {
         errorCount++;
       }
     }
-    
+
     console.log(`\n📊 Resumen de ${phaseName}:`);
     console.log(`  ✅ Exitosos: ${successCount}`);
     console.log(`  ❌ Errores: ${errorCount}`);
-    
+
     if (errorCount > 0) {
       console.warn(`⚠️ ${phaseName} completado con ${errorCount} errores`);
       return false;
     }
-    
+
     console.log(`✅ ${phaseName} ejecutado exitosamente`);
     return true;
-    
   } catch (error) {
     console.error(`❌ Error ejecutando ${phaseName}:`, error);
     return false;
@@ -96,13 +95,13 @@ async function executeMasterScript() {
   console.log('📅 Proyecto: ByeBut Remix');
   console.log('🔗 URL Supabase:', supabaseUrl);
   console.log('⏱️ Tiempo estimado: ~1 hora\n');
-  
+
   const projectRoot = join(__dirname, '../..');
   const masterScriptPath = join(projectRoot, 'supabase', 'MASTER_EXECUTION_SCRIPT.sql');
-  
+
   try {
     const success = await executeSQLScript(masterScriptPath, 'MASTER EXECUTION SCRIPT (Fases 2-8)');
-    
+
     if (success) {
       console.log('\n🎉 ¡AUDITORÍA COMPLETADA EXITOSAMENTE!');
       console.log('✅ Todas las fases (2-8) han sido ejecutadas');
@@ -113,7 +112,6 @@ async function executeMasterScript() {
       console.log('💡 Por favor, revisa los errores arriba y corrige antes de continuar');
       process.exit(1);
     }
-    
   } catch (error) {
     console.error('❌ Error crítico:', error);
     process.exit(1);
@@ -131,20 +129,20 @@ if (phaseArg) {
     '5': 'PHASE5_critical_indexes.sql',
     '6': 'PHASE6_RLS_audit_hardening.sql',
     '7': 'PHASE7_data_retention_policies.sql',
-    '8': 'PHASE8_encrypt_sensitive_jsonb.sql'
+    '8': 'PHASE8_encrypt_sensitive_jsonb.sql',
   };
-  
+
   const scriptFile = phaseMap[phaseArg];
   if (!scriptFile) {
     console.error('❌ Fase inválida. Usa: 2, 3, 4, 5, 6, 7, 8');
     console.error('💡 O no pases argumentos para ejecutar el script master completo');
     process.exit(1);
   }
-  
+
   const projectRoot = join(__dirname, '../..');
   const scriptPath = join(projectRoot, 'supabase', scriptFile);
   executeSQLScript(scriptPath, `FASE ${phaseArg}`)
-    .then(success => process.exit(success ? 0 : 1))
+    .then((success) => process.exit(success ? 0 : 1))
     .catch(() => process.exit(1));
 } else {
   executeMasterScript()

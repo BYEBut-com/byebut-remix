@@ -1,6 +1,6 @@
 /**
  * Validación de Configuración del Sistema
- * 
+ *
  * Este script valida que todas las configuraciones necesarias estén correctas
  * y proporciona recomendaciones para mejoras
  */
@@ -39,34 +39,35 @@ function validateRequiredEnvVar(varName: string, category: string): ValidationRe
       valid: false,
       category,
       message: `${varName} is not configured`,
-      recommendation: `Set ${varName} in your .env file`
+      recommendation: `Set ${varName} in your .env file`,
     };
   }
 
   return {
     valid: true,
     category,
-    message: `${varName} is configured`
+    message: `${varName} is configured`,
   };
 }
 
 function validateOptionalEnvVar(varName: string, category: string): ValidationResult {
   const value = process.env[varName];
-  const isConfigured = value !== undefined && value !== '' && value !== 'your_' + varName.toLowerCase();
+  const isConfigured =
+    value !== undefined && value !== '' && value !== 'your_' + varName.toLowerCase();
 
   if (!isConfigured) {
     return {
       valid: true,
       category,
       message: `${varName} is not configured (optional)`,
-      recommendation: `Consider setting ${varName} for full functionality`
+      recommendation: `Consider setting ${varName} for full functionality`,
     };
   }
 
   return {
     valid: true,
     category,
-    message: `${varName} is configured`
+    message: `${varName} is configured`,
   };
 }
 
@@ -79,14 +80,14 @@ function validateFileExists(filePath: string, category: string): ValidationResul
       valid: false,
       category,
       message: `${filePath} does not exist`,
-      recommendation: `Create ${filePath} or ensure the path is correct`
+      recommendation: `Create ${filePath} or ensure the path is correct`,
     };
   }
 
   return {
     valid: true,
     category,
-    message: `${filePath} exists`
+    message: `${filePath} exists`,
   };
 }
 
@@ -102,7 +103,7 @@ function validateEnvFile(): ValidationResult {
       valid: false,
       category: 'Environment',
       message: '.env file does not exist',
-      recommendation: 'Copy .env.example to .env and configure your values'
+      recommendation: 'Copy .env.example to .env and configure your values',
     };
   }
 
@@ -111,14 +112,14 @@ function validateEnvFile(): ValidationResult {
       valid: true,
       category: 'Environment',
       message: '.env exists but .env.example is missing',
-      recommendation: 'Create .env.example for documentation purposes'
+      recommendation: 'Create .env.example for documentation purposes',
     };
   }
 
   return {
     valid: true,
     category: 'Environment',
-    message: '.env and .env.example both exist'
+    message: '.env and .env.example both exist',
   };
 }
 
@@ -131,7 +132,7 @@ function validatePortConfiguration(): ValidationResult {
       valid: false,
       category: 'Network',
       message: 'PORT and WS_PORT are the same',
-      recommendation: 'Use different ports for HTTP and WebSocket servers'
+      recommendation: 'Use different ports for HTTP and WebSocket servers',
     };
   }
 
@@ -140,52 +141,52 @@ function validatePortConfiguration(): ValidationResult {
       valid: false,
       category: 'Network',
       message: 'Invalid port numbers',
-      recommendation: 'Use ports between 1 and 65535'
+      recommendation: 'Use ports between 1 and 65535',
     };
   }
 
   return {
     valid: true,
     category: 'Network',
-    message: `PORT: ${port}, WS_PORT: ${wsPort} (valid)`
+    message: `PORT: ${port}, WS_PORT: ${wsPort} (valid)`,
   };
 }
 
 function validateDatabaseURL(): ValidationResult {
   const dbUrl = process.env.DATABASE_URL;
-  
+
   if (!dbUrl) {
     return {
       valid: false,
       category: 'Database',
       message: 'DATABASE_URL is not configured',
-      recommendation: 'Set DATABASE_URL in your .env file'
+      recommendation: 'Set DATABASE_URL in your .env file',
     };
   }
 
   try {
     const url = new URL(dbUrl);
-    
+
     if (url.protocol !== 'postgresql:' && url.protocol !== 'postgres:') {
       return {
         valid: false,
         category: 'Database',
         message: 'DATABASE_URL protocol is not postgresql',
-        recommendation: 'Use postgresql:// protocol for DATABASE_URL'
+        recommendation: 'Use postgresql:// protocol for DATABASE_URL',
       };
     }
 
     return {
       valid: true,
       category: 'Database',
-      message: 'DATABASE_URL format is valid'
+      message: 'DATABASE_URL format is valid',
     };
   } catch {
     return {
       valid: false,
       category: 'Database',
       message: 'DATABASE_URL format is invalid',
-      recommendation: 'Use format: postgresql://user:password@host:port/database'
+      recommendation: 'Use format: postgresql://user:password@host:port/database',
     };
   }
 }
@@ -198,7 +199,7 @@ function validateJWTSecret(): ValidationResult {
       valid: false,
       category: 'Security',
       message: 'JWT_SECRET is not configured',
-      recommendation: 'Set a strong JWT_SECRET in your .env file'
+      recommendation: 'Set a strong JWT_SECRET in your .env file',
     };
   }
 
@@ -207,7 +208,7 @@ function validateJWTSecret(): ValidationResult {
       valid: false,
       category: 'Security',
       message: 'JWT_SECRET is too weak (less than 32 characters)',
-      recommendation: 'Use a stronger JWT_SECRET (at least 32 characters)'
+      recommendation: 'Use a stronger JWT_SECRET (at least 32 characters)',
     };
   }
 
@@ -216,14 +217,14 @@ function validateJWTSecret(): ValidationResult {
       valid: false,
       category: 'Security',
       message: 'JWT_SECRET is using a default value',
-      recommendation: 'Use a unique, strong JWT_SECRET'
+      recommendation: 'Use a unique, strong JWT_SECRET',
     };
   }
 
   return {
     valid: true,
     category: 'Security',
-    message: 'JWT_SECRET is properly configured'
+    message: 'JWT_SECRET is properly configured',
   };
 }
 
@@ -279,8 +280,8 @@ function main() {
   console.log('📊 Validation Summary');
   console.log('='.repeat(60));
 
-  const valid = results.filter(r => r.valid).length;
-  const invalid = results.filter(r => !r.valid).length;
+  const valid = results.filter((r) => r.valid).length;
+  const invalid = results.filter((r) => !r.valid).length;
 
   console.log(`✅ Valid: ${valid}`);
   console.log(`❌ Invalid: ${invalid}`);

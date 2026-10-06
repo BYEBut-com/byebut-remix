@@ -11,31 +11,33 @@
 const alertHistory = new Map();
 
 const COOLDOWN_PERIODS = {
-  warning: 30 * 60 * 1000,    // 30 minutes
-  critical: 15 * 60 * 1000,   // 15 minutes
-  offline: 5 * 60 * 1000,     // 5 minutes
+  warning: 30 * 60 * 1000, // 30 minutes
+  critical: 15 * 60 * 1000, // 15 minutes
+  offline: 5 * 60 * 1000, // 5 minutes
 };
 
 function shouldSendAlert(deviceId, status) {
   const key = `${deviceId}:${status}`;
   const now = new Date();
   const cooldown = COOLDOWN_PERIODS[status];
-  
+
   const history = alertHistory.get(key);
-  
+
   if (!history) {
     console.log(`✅ First alert for ${deviceId} (${status})`);
     return true;
   }
-  
+
   const timeSinceLastAlert = now.getTime() - history.lastSentAt.getTime();
-  
+
   if (timeSinceLastAlert < cooldown) {
     const remaining = Math.round((cooldown - timeSinceLastAlert) / 1000 / 60);
-    console.log(`❌ Alert for ${deviceId} (${status}) in cooldown. ${remaining} minutes remaining.`);
+    console.log(
+      `❌ Alert for ${deviceId} (${status}) in cooldown. ${remaining} minutes remaining.`
+    );
     return false;
   }
-  
+
   console.log(`✅ Cooldown expired for ${deviceId} (${status})`);
   return true;
 }
@@ -43,15 +45,17 @@ function shouldSendAlert(deviceId, status) {
 function recordAlertSent(deviceId, status) {
   const key = `${deviceId}:${status}`;
   const history = alertHistory.get(key);
-  
+
   alertHistory.set(key, {
     deviceId,
     status,
     lastSentAt: new Date(),
     alertCount: (history?.alertCount || 0) + 1,
   });
-  
-  console.log(`📝 Recorded alert for ${deviceId} (${status}). Total: ${alertHistory.get(key).alertCount}`);
+
+  console.log(
+    `📝 Recorded alert for ${deviceId} (${status}). Total: ${alertHistory.get(key).alertCount}`
+  );
 }
 
 // Test scenarios

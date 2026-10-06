@@ -1,8 +1,8 @@
 /**
  * Test Script for Mercado Pago Integration
- * 
+ *
  * This script tests Mercado Pago sandbox connectivity and basic operations
- * 
+ *
  * Usage: node test-mercadopago.js
  */
 
@@ -21,10 +21,10 @@ async function testMercadoPago() {
     // Check if credentials are set
     console.log('\n🔍 Step 1: Checking Credentials');
     console.log('-'.repeat(40));
-    
+
     const accessToken = process.env.MERCADOPAGO_ACCESS_TOKEN;
     const publicKey = process.env.MERCADOPAGO_PUBLIC_KEY;
-    
+
     if (!accessToken || !publicKey) {
       console.log('❌ Mercado Pago credentials are not configured');
       console.log('Please add the following to your .env file:');
@@ -40,7 +40,7 @@ async function testMercadoPago() {
     // Configure Mercado Pago SDK v3
     console.log('\n🔍 Step 2: Configuring SDK');
     console.log('-'.repeat(40));
-    
+
     const client = new MercadoPagoConfig({ accessToken });
     const preference = new Preference(client);
     const payment = new Payment(client);
@@ -49,7 +49,7 @@ async function testMercadoPago() {
     // Test 1: Get User Info via Payment API
     console.log('\n🔍 Step 3: Verifying Account');
     console.log('-'.repeat(40));
-    
+
     try {
       await payment.get({ id: '1' });
       console.log('✅ API access verified');
@@ -65,7 +65,7 @@ async function testMercadoPago() {
     // Test 2: Create Test Preference
     console.log('\n🔍 Step 4: Creating Test Preference');
     console.log('-'.repeat(40));
-    
+
     try {
       const preferenceResult = await preference.create({
         body: {
@@ -75,7 +75,7 @@ async function testMercadoPago() {
               title: 'ByeBut Premium Subscription - Test',
               quantity: 1,
               currency_id: 'UYU',
-              unit_price: 500.00,
+              unit_price: 500.0,
             },
           ],
           back_urls: {
@@ -86,7 +86,7 @@ async function testMercadoPago() {
           external_reference: 'test-order-' + Date.now(),
         },
       });
-      
+
       console.log('✅ Test preference created successfully');
       console.log('Preference ID:', preferenceResult.id);
       console.log('Init Point:', preferenceResult.init_point);
@@ -99,26 +99,28 @@ async function testMercadoPago() {
     // Test 3: Get Payment Methods (using direct API call)
     console.log('\n🔍 Step 5: Getting Available Payment Methods');
     console.log('-'.repeat(40));
-    
+
     try {
       const response = await fetch('https://api.mercadopago.com/v1/payment_methods', {
         headers: {
-          'Authorization': `Bearer ${accessToken}`,
+          Authorization: `Bearer ${accessToken}`,
         },
       });
-      
+
       if (response.ok) {
         const methods = await response.json();
         console.log('✅ Payment methods retrieved');
         console.log(`Found ${methods.length} payment methods`);
-        
+
         // Show some common methods
-        const commonMethods = methods.filter(m => 
-          ['credit_card', 'debit_card', 'ticket', 'bank_transfer'].includes(m.payment_type_id)
-        ).slice(0, 5);
-        
+        const commonMethods = methods
+          .filter((m) =>
+            ['credit_card', 'debit_card', 'ticket', 'bank_transfer'].includes(m.payment_type_id)
+          )
+          .slice(0, 5);
+
         console.log('Common methods:');
-        commonMethods.forEach(m => {
+        commonMethods.forEach((m) => {
           console.log(`  - ${m.name} (${m.payment_type_id})`);
         });
       } else {
@@ -138,7 +140,6 @@ async function testMercadoPago() {
     console.log('3. Configure plan tiers and pricing');
     console.log('4. Test checkout flow in frontend');
     console.log('5. Set up subscription management');
-
   } catch (error) {
     console.error('\n❌ TEST FAILED');
     console.error('Error:', error.message);

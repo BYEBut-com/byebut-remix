@@ -18,7 +18,7 @@ const messages = {
       password: 'Password',
       rememberMe: 'Remember me',
       forgotPassword: 'Forgot password?',
-      noAccount: 'Don\'t have an account?',
+      noAccount: "Don't have an account?",
       haveAccount: 'Already have an account?',
     },
     dashboard: {
@@ -136,7 +136,7 @@ describe('i18n Configuration', () => {
 
     it('should have core translation keys (common, auth, dashboard, privacy)', () => {
       const requiredKeys = ['common', 'auth', 'dashboard', 'privacy'];
-      
+
       locales.forEach((locale) => {
         const locale_messages = messages[locale as keyof typeof messages];
         requiredKeys.forEach((key) => {

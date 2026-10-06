@@ -1,6 +1,6 @@
 /**
  * Backup Cron Job
- * 
+ *
  * Scheduled task for automated database backups
  * Runs automatically based on BACKUP_SCHEDULE environment variable
  */
@@ -22,20 +22,20 @@ const backupConfig = {
  */
 async function runBackupJob() {
   logger.info('[Backup Cron] Starting scheduled backup job...');
-  
+
   const backup = new DatabaseBackup(backupConfig);
 
   try {
     // Create backup
     const result = await backup.createBackup();
-    
+
     if (result.success) {
       logger.info(`[Backup Cron] Backup created successfully: ${result.backupPath}`);
-      
+
       // Verify backup
       if (result.backupPath) {
         const isValid = await backup.verifyBackup(result.backupPath);
-        
+
         if (isValid) {
           logger.info('[Backup Cron] Backup verification passed');
         } else {
@@ -44,10 +44,10 @@ async function runBackupJob() {
           await sendAlert('Backup verification failed', `Backup ${result.backupPath} is invalid`);
         }
       }
-      
+
       // Cleanup old backups
       await backup.cleanupOldBackups();
-      
+
       logger.info('[Backup Cron] Backup job completed successfully');
     } else {
       logger.error(`[Backup Cron] Backup creation failed: ${result.error}`);
@@ -62,12 +62,12 @@ async function runBackupJob() {
 async function sendAlert(subject: string, message: string) {
   // Send alerts via email and log
   logger.error(`[Backup Cron] ALERT: ${subject} - ${message}`);
-  
+
   // Send alert via email service
   try {
     const { sendEmail } = await import('../services/emailService.js');
     const alertEmails = process.env.ALERT_EMAIL_TO?.split(',') || [];
-    
+
     if (alertEmails.length > 0) {
       for (const email of alertEmails) {
         await sendEmail({
@@ -103,9 +103,9 @@ async function sendAlert(subject: string, message: string) {
  */
 export function startBackupCron() {
   const schedule = process.env.BACKUP_SCHEDULE || '0 3 * * *'; // Default: 3 AM daily
-  
+
   logger.info(`[Backup Cron] Starting backup cron job with schedule: ${schedule}`);
-  
+
   // Schedule the backup job
   cron.schedule(schedule, async () => {
     try {
@@ -114,7 +114,7 @@ export function startBackupCron() {
       logger.error('[Backup Cron] Scheduled backup failed:', error);
     }
   });
-  
+
   logger.info('[Backup Cron] Backup cron job scheduled successfully');
 }
 

@@ -22,14 +22,14 @@ if (!databaseUrl) {
 
 const pool = new Pool({
   connectionString: databaseUrl,
-  ssl: { rejectUnauthorized: false }
+  ssl: { rejectUnauthorized: false },
 });
 
 async function validateAudit() {
   console.log('🔍 VALIDANDO ESTADO DE AUDITORÍA\n');
-  
+
   const client = await pool.connect();
-  
+
   try {
     // 1. Verificar FKs creadas
     console.log('📊 Foreign Keys:');
@@ -39,7 +39,7 @@ async function validateAudit() {
       WHERE contype = 'f' AND connamespace = 'public'::regnamespace
     `);
     console.log(`   Total: ${fkResult.rows[0].count} (esperado: ~85+)`);
-    
+
     // 2. Verificar índices creados
     console.log('\n📊 Índices:');
     const indexResult = await client.query(`
@@ -48,22 +48,24 @@ async function validateAudit() {
       WHERE schemaname = 'public' AND indexname LIKE 'idx_%'
     `);
     console.log(`   Total: ${indexResult.rows[0].count} (esperado: ~27+)`);
-    
+
     // 3. Verificar data retention config
     console.log('\n📊 Data Retention Configs:');
-    const retentionResult = await client.query('SELECT COUNT(*) as count FROM data_retention_config');
+    const retentionResult = await client.query(
+      'SELECT COUNT(*) as count FROM data_retention_config'
+    );
     console.log(`   Total: ${retentionResult.rows[0].count} (esperado: ~5)`);
-    
+
     // 4. Verificar encryption keys
     console.log('\n📊 Encryption Keys:');
     const encryptionResult = await client.query('SELECT COUNT(*) as count FROM encryption_keys');
     console.log(`   Total: ${encryptionResult.rows[0].count} (esperado: 1)`);
-    
+
     // 5. Verificar RLS security decisions
     console.log('\n📊 RLS Security Decisions:');
     const rlsResult = await client.query('SELECT COUNT(*) as count FROM rls_security_decisions');
     console.log(`   Total: ${rlsResult.rows[0].count} (esperado: 1)`);
-    
+
     // 6. Listar FKs existentes
     console.log('\n📋 Foreign Keys Existentes:');
     const fkList = await client.query(`
@@ -82,10 +84,10 @@ async function validateAudit() {
       ORDER BY tc.table_name, tc.constraint_name
       LIMIT 20
     `);
-    fkList.rows.forEach(row => {
+    fkList.rows.forEach((row) => {
       console.log(`   ${row.table_name}.${row.column_name} → ${row.foreign_table_name}`);
     });
-    
+
     // 7. Listar índices existentes
     console.log('\n📋 Índices Existentes:');
     const indexList = await client.query(`
@@ -95,10 +97,9 @@ async function validateAudit() {
       ORDER BY indexname
       LIMIT 20
     `);
-    indexList.rows.forEach(row => {
+    indexList.rows.forEach((row) => {
       console.log(`   ${row.indexname} on ${row.tablename}`);
     });
-    
   } catch (error) {
     console.error('❌ Error validando:', error);
   } finally {

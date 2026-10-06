@@ -1,6 +1,6 @@
 /**
  * Integration Tests - Verification Code Flow
- * 
+ *
  * Tests the complete parental verification flow:
  * - Code generation
  * - Code verification
@@ -97,7 +97,7 @@ describe.skip('Verification Security Tests', () => {
     const lockoutEmail = testEmail + '-lockout';
 
     const lockoutStatus = await checkLockoutStatus(lockoutEmail, 'parental_verification');
-    
+
     expect(lockoutStatus).toBeDefined();
     expect(lockoutStatus).toHaveProperty('isLocked');
     expect(typeof lockoutStatus.isLocked).toBe('boolean');

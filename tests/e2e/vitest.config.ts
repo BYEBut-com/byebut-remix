@@ -5,8 +5,8 @@
  * Incluye mocks de Supabase, email service, y otras dependencias externas.
  */
 
-import { defineConfig } from 'vitest/config'
-import path from 'path'
+import { defineConfig } from 'vitest/config';
+import path from 'path';
 
 export default defineConfig({
   test: {
@@ -32,13 +32,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
       include: ['server/**/*.ts', 'device-agent/**/*.py'],
-      exclude: [
-        'node_modules/',
-        'dist/',
-        'server/dist/',
-        '**/*.test.ts',
-        '**/__tests__/**',
-      ],
+      exclude: ['node_modules/', 'dist/', 'server/dist/', '**/*.test.ts', '**/__tests__/**'],
     },
 
     // Reporters
@@ -50,13 +44,10 @@ export default defineConfig({
     // Environment variables
     env: {
       DATABASE_URL:
-        process.env.DATABASE_URL ||
-        'postgresql://postgres:postgres@localhost:5432/byebut_test',
+        process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/byebut_test',
       SUPABASE_URL: process.env.SUPABASE_URL || 'http://localhost:54321',
-      SUPABASE_ANON_KEY:
-        process.env.SUPABASE_ANON_KEY || 'test-anon-key',
-      SUPABASE_SERVICE_ROLE_KEY:
-        process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-service-key',
+      SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY || 'test-anon-key',
+      SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || 'test-service-key',
       JWT_SECRET: process.env.JWT_SECRET || 'test-secret',
       DEVICE_JWT_SECRET: process.env.DEVICE_JWT_SECRET || 'test-device-secret',
       NODE_ENV: 'test',
@@ -70,4 +61,4 @@ export default defineConfig({
       '@device-agent': path.resolve(__dirname, '../../device-agent'),
     },
   },
-})
+});

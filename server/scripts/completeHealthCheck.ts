@@ -1,6 +1,6 @@
 /**
  * Health Check Completo del Sistema
- * 
+ *
  * Este script verifica el estado de todos los componentes del sistema:
  * - Base de datos
  * - Servicios implementados (dunning, upsell, retention, abTesting)
@@ -35,11 +35,7 @@ function logResult(result: HealthCheckResult) {
 }
 
 async function checkEnvironmentVariables(): Promise<HealthCheckResult> {
-  const requiredVars = [
-    'SUPABASE_URL',
-    'SUPABASE_ANON_KEY',
-    'JWT_SECRET',
-  ];
+  const requiredVars = ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'JWT_SECRET'];
 
   const optionalVars = [
     'SENDGRID_API_KEY',
@@ -48,38 +44,38 @@ async function checkEnvironmentVariables(): Promise<HealthCheckResult> {
     'MERCADO_PAGO_ACCESS_TOKEN',
   ];
 
-  const missingRequired = requiredVars.filter(v => !process.env[v]);
-  const missingOptional = optionalVars.filter(v => !process.env[v]);
+  const missingRequired = requiredVars.filter((v) => !process.env[v]);
+  const missingOptional = optionalVars.filter((v) => !process.env[v]);
 
   if (missingRequired.length === 0) {
     return {
       component: 'Environment Variables',
       status: 'healthy',
       message: 'All required variables configured',
-      details: { missingOptional: missingOptional.length > 0 ? missingOptional : undefined }
+      details: { missingOptional: missingOptional.length > 0 ? missingOptional : undefined },
     };
   } else {
     return {
       component: 'Environment Variables',
       status: 'unhealthy',
       message: `Missing required variables: ${missingRequired.join(', ')}`,
-      details: { missingRequired, missingOptional }
+      details: { missingRequired, missingOptional },
     };
   }
 }
 
 async function checkDatabaseConnection(): Promise<HealthCheckResult> {
-  const DB_HOST = process.env.DB_HOST || "aws-0-sa-east-1.pooler.supabase.com";
-  const DB_PORT = parseInt(process.env.DB_PORT || "5432");
-  const DB_NAME = process.env.DB_NAME || "postgres";
-  const DB_USER = process.env.DB_USER || "postgres.bcnlkieshcjseyyqnrwx";
+  const DB_HOST = process.env.DB_HOST || 'aws-0-sa-east-1.pooler.supabase.com';
+  const DB_PORT = parseInt(process.env.DB_PORT || '5432');
+  const DB_NAME = process.env.DB_NAME || 'postgres';
+  const DB_USER = process.env.DB_USER || 'postgres.bcnlkieshcjseyyqnrwx';
   const DB_PASSWORD = process.env.DB_PASSWORD || process.env.SUPABASE_DB_PASSWORD;
 
   if (!DB_PASSWORD) {
     return {
       component: 'Database Connection',
       status: 'unhealthy',
-      message: 'Database password not configured'
+      message: 'Database password not configured',
     };
   }
 
@@ -89,7 +85,7 @@ async function checkDatabaseConnection(): Promise<HealthCheckResult> {
 
   try {
     await client.connect();
-    
+
     // Verificar tablas de migraciones
     const expectedTables = [
       'dunning_states',
@@ -116,7 +112,7 @@ async function checkDatabaseConnection(): Promise<HealthCheckResult> {
           AND table_name = '${table}'
         );
       `);
-      
+
       if (result.rows[0].exists) {
         existingTables.push(table);
       } else {
@@ -131,21 +127,21 @@ async function checkDatabaseConnection(): Promise<HealthCheckResult> {
         component: 'Database Connection',
         status: 'healthy',
         message: 'Connected and all migration tables present',
-        details: { tables: existingTables.length }
+        details: { tables: existingTables.length },
       };
     } else {
       return {
         component: 'Database Connection',
         status: 'degraded',
         message: `Connected but missing ${missingTables.length} migration tables`,
-        details: { existing: existingTables, missing: missingTables }
+        details: { existing: existingTables, missing: missingTables },
       };
     }
   } catch (error: any) {
     return {
       component: 'Database Connection',
       status: 'unhealthy',
-      message: `Connection failed: ${error.message}`
+      message: `Connection failed: ${error.message}`,
     };
   }
 }
@@ -158,30 +154,30 @@ async function checkSupabaseAPI(): Promise<HealthCheckResult> {
     return {
       component: 'Supabase API',
       status: 'unhealthy',
-      message: 'Supabase credentials not configured'
+      message: 'Supabase credentials not configured',
     };
   }
 
   try {
     const response = await fetch(`${SUPABASE_URL}/rest/v1/`, {
       headers: {
-        'apikey': SUPABASE_ANON_KEY,
-        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-      }
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
     });
 
     if (response.ok) {
       return {
         component: 'Supabase API',
         status: 'healthy',
-        message: 'Supabase API accessible'
+        message: 'Supabase API accessible',
       };
     } else {
       // API check failed but database connection works, so mark as degraded
       return {
         component: 'Supabase API',
         status: 'degraded',
-        message: `Supabase API returned status ${response.status} (database connection works)`
+        message: `Supabase API returned status ${response.status} (database connection works)`,
       };
     }
   } catch (error: any) {
@@ -189,7 +185,7 @@ async function checkSupabaseAPI(): Promise<HealthCheckResult> {
     return {
       component: 'Supabase API',
       status: 'degraded',
-      message: `Supabase API check failed: ${error.message} (database connection works)`
+      message: `Supabase API check failed: ${error.message} (database connection works)`,
     };
   }
 }
@@ -222,14 +218,14 @@ async function checkServiceFiles(): Promise<HealthCheckResult> {
       component: 'Service Files',
       status: 'healthy',
       message: 'All service files present',
-      details: { count: existingFiles.length }
+      details: { count: existingFiles.length },
     };
   } else {
     return {
       component: 'Service Files',
       status: 'degraded',
       message: `Missing ${missingFiles.length} service files`,
-      details: { existing: existingFiles, missing: missingFiles }
+      details: { existing: existingFiles, missing: missingFiles },
     };
   }
 }
@@ -263,14 +259,14 @@ async function checkRouteFiles(): Promise<HealthCheckResult> {
       component: 'Route Files',
       status: 'healthy',
       message: 'All route files present',
-      details: { count: existingFiles.length }
+      details: { count: existingFiles.length },
     };
   } else {
     return {
       component: 'Route Files',
       status: 'degraded',
       message: `Missing ${missingFiles.length} route files`,
-      details: { existing: existingFiles, missing: missingFiles }
+      details: { existing: existingFiles, missing: missingFiles },
     };
   }
 }
@@ -305,9 +301,9 @@ async function main() {
   console.log('📊 Health Check Summary');
   console.log('='.repeat(60));
 
-  const healthy = results.filter(r => r.status === 'healthy').length;
-  const degraded = results.filter(r => r.status === 'degraded').length;
-  const unhealthy = results.filter(r => r.status === 'unhealthy').length;
+  const healthy = results.filter((r) => r.status === 'healthy').length;
+  const degraded = results.filter((r) => r.status === 'degraded').length;
+  const unhealthy = results.filter((r) => r.status === 'unhealthy').length;
 
   console.log(`✅ Healthy: ${healthy}`);
   console.log(`⚠️  Degraded: ${degraded}`);

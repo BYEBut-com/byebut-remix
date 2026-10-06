@@ -1,6 +1,6 @@
 /**
  * Disaster Recovery Testing Script
- * 
+ *
  * Tests the backup and restore functionality to ensure
  * business continuity in case of data loss or corruption
  */
@@ -112,7 +112,7 @@ class DisasterRecoveryTest {
 
     try {
       const backups = this.backup.listBackups();
-      
+
       if (backups.length === 0) {
         this.results.push({
           testName: 'Backup Verification',
@@ -136,7 +136,9 @@ class DisasterRecoveryTest {
         testName: 'Backup Verification',
         success: isValid,
         duration: Date.now() - startTime,
-        details: isValid ? `Backup ${latestBackup.name} is valid` : `Backup ${latestBackup.name} is invalid`,
+        details: isValid
+          ? `Backup ${latestBackup.name} is valid`
+          : `Backup ${latestBackup.name} is invalid`,
       });
 
       if (isValid) {
@@ -164,10 +166,7 @@ class DisasterRecoveryTest {
 
     try {
       // Test database connectivity
-      const { data, error } = await this.supabase
-        .from('users')
-        .select('count')
-        .limit(1);
+      const { data, error } = await this.supabase.from('users').select('count').limit(1);
 
       if (error) {
         throw new Error(`Database connectivity failed: ${error.message}`);
@@ -178,10 +177,7 @@ class DisasterRecoveryTest {
       const tableChecks = await Promise.all(
         criticalTables.map(async (table) => {
           try {
-            const { error } = await this.supabase
-              .from(table)
-              .select('*')
-              .limit(1);
+            const { error } = await this.supabase.from(table).select('*').limit(1);
             return { table, valid: !error };
           } catch {
             return { table, valid: false };
@@ -189,15 +185,18 @@ class DisasterRecoveryTest {
         })
       );
 
-      const allValid = tableChecks.every(check => check.valid);
+      const allValid = tableChecks.every((check) => check.valid);
 
       this.results.push({
         testName: 'Backup Integrity',
         success: allValid,
         duration: Date.now() - startTime,
-        details: allValid 
-          ? 'All critical tables accessible' 
-          : `Failed tables: ${tableChecks.filter(c => !c.valid).map(c => c.table).join(', ')}`,
+        details: allValid
+          ? 'All critical tables accessible'
+          : `Failed tables: ${tableChecks
+              .filter((c) => !c.valid)
+              .map((c) => c.table)
+              .join(', ')}`,
       });
 
       if (allValid) {
@@ -225,7 +224,7 @@ class DisasterRecoveryTest {
 
     try {
       const backups = this.backup.listBackups();
-      
+
       if (backups.length === 0) {
         this.results.push({
           testName: 'Restore Simulation',
@@ -252,8 +251,8 @@ class DisasterRecoveryTest {
         testName: 'Restore Simulation',
         success: exists,
         duration: Date.now() - startTime,
-        details: exists 
-          ? `Backup ${latestBackup.name} is ready for restore` 
+        details: exists
+          ? `Backup ${latestBackup.name} is ready for restore`
           : `Backup ${latestBackup.name} is not accessible`,
       });
 
@@ -282,9 +281,9 @@ class DisasterRecoveryTest {
 
     try {
       const beforeCount = this.backup.listBackups().length;
-      
+
       await this.backup.cleanupOldBackups();
-      
+
       const afterCount = this.backup.listBackups().length;
       const cleanedUp = beforeCount - afterCount;
 
@@ -312,8 +311,8 @@ class DisasterRecoveryTest {
    */
   private generateTestReport(): void {
     logger.info('\n=== Disaster Recovery Test Report ===');
-    
-    const passedTests = this.results.filter(r => r.success).length;
+
+    const passedTests = this.results.filter((r) => r.success).length;
     const totalTests = this.results.length;
     const passRate = ((passedTests / totalTests) * 100).toFixed(1);
 
@@ -323,7 +322,7 @@ class DisasterRecoveryTest {
     logger.info(`Pass Rate: ${passRate}%`);
     logger.info('');
 
-    this.results.forEach(result => {
+    this.results.forEach((result) => {
       const status = result.success ? '✓' : '✗';
       const duration = `${result.duration}ms`;
       logger.info(`${status} ${result.testName} (${duration})`);
@@ -342,7 +341,8 @@ class DisasterRecoveryTest {
 // Run tests
 if (require.main === module) {
   const test = new DisasterRecoveryTest();
-  test.runAllTests()
+  test
+    .runAllTests()
     .then(() => {
       logger.info('Disaster recovery testing completed');
       process.exit(0);

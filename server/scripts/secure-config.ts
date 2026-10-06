@@ -40,18 +40,25 @@ export function getSecureSupabaseConfig(): SecureConfig {
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   console.log('[Secure Config] SUPABASE_URL:', supabaseUrl ? 'SET' : 'NOT SET');
-  console.log('[Secure Config] SUPABASE_SERVICE_ROLE_KEY:', supabaseKey ? `SET (${supabaseKey.length} chars)` : 'NOT SET');
+  console.log(
+    '[Secure Config] SUPABASE_SERVICE_ROLE_KEY:',
+    supabaseKey ? `SET (${supabaseKey.length} chars)` : 'NOT SET'
+  );
 
   // SECURITY: NO fallbacks en producción
   if (!supabaseUrl) {
     console.error('❌ SUPABASE_URL environment variable is required');
-    console.error('💡 Establecer con: railway variables set SUPABASE_URL=https://your-project.supabase.co');
+    console.error(
+      '💡 Establecer con: railway variables set SUPABASE_URL=https://your-project.supabase.co'
+    );
     process.exit(1);
   }
 
   if (!supabaseKey) {
     console.error('❌ SUPABASE_SERVICE_ROLE_KEY environment variable is required');
-    console.error('💡 Establecer con: railway variables set SUPABASE_SERVICE_ROLE_KEY=your_service_role_key');
+    console.error(
+      '💡 Establecer con: railway variables set SUPABASE_SERVICE_ROLE_KEY=your_service_role_key'
+    );
     process.exit(1);
   }
 
@@ -69,21 +76,18 @@ export function getSecureSupabaseConfig(): SecureConfig {
 
   return {
     supabaseUrl,
-    supabaseKey
+    supabaseKey,
   };
 }
 
 export function validateEnvironment(): void {
-  const requiredVars = [
-    'SUPABASE_URL',
-    'SUPABASE_SERVICE_ROLE_KEY'
-  ];
+  const requiredVars = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
 
-  const missing = requiredVars.filter(varName => !process.env[varName]);
-  
+  const missing = requiredVars.filter((varName) => !process.env[varName]);
+
   if (missing.length > 0) {
     console.error('❌ Missing required environment variables:');
-    missing.forEach(varName => {
+    missing.forEach((varName) => {
       console.error(`   - ${varName}`);
     });
     console.error('\n💡 Set them with:');

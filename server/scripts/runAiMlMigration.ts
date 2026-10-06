@@ -22,8 +22,8 @@ async function runAiMlMigration() {
     // Split by semicolon and execute each statement
     const statements = migrationSQL
       .split(';')
-      .map(s => s.trim())
-      .filter(s => s.length > 0 && !s.startsWith('--'));
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0 && !s.startsWith('--'));
 
     for (const statement of statements) {
       try {
@@ -44,7 +44,9 @@ async function runAiMlMigration() {
     }
 
     console.log('🎉 AI/ML Migration completed successfully');
-    console.log('📊 Tables created: user_preferences, churn_predictions, user_segments, user_segment_memberships, feature_usage_logs, recommendations, ml_model_history');
+    console.log(
+      '📊 Tables created: user_preferences, churn_predictions, user_segments, user_segment_memberships, feature_usage_logs, recommendations, ml_model_history'
+    );
   } catch (error) {
     console.error('❌ AI/ML Migration failed:', error);
     process.exit(1);

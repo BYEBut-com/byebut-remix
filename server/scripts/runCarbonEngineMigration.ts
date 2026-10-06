@@ -1,6 +1,6 @@
 /**
  * ByeBut - Carbon Engine Database Migration
- * 
+ *
  * Este script ejecuta la migración del schema del Carbon Engine
  * usando el cliente SQL directo de Supabase
  */
@@ -22,27 +22,26 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 async function executeCarbonEngineMigration() {
   console.log('🌍 Iniciando migración del Carbon Engine (modo simplificado)...');
-  
+
   try {
     // Leer el archivo SQL
     const schemaPath = join(__dirname, '../../migrations/carbon_engine_schema.sql');
     const schemaSQL = readFileSync(schemaPath, 'utf-8');
-    
+
     console.log('📄 Schema SQL cargado correctamente');
-    
+
     // Ejecutar usando Supabase SQL direct query
     const { data, error } = await supabase.rpc('exec_sql', { sql: schemaSQL });
-    
+
     if (error) {
       console.error('❌ Error ejecutando SQL:', error);
       console.log('📝 Sugerencia: Ejecutar el SQL manualmente en el dashboard de Supabase');
       console.log('� Archivo SQL:', schemaPath);
       return;
     }
-    
+
     console.log('✅ Migración completada exitosamente');
     console.log('📊 Resultado:', data);
-    
   } catch (error) {
     console.error('❌ Error crítico en la migración:', error);
     console.log('📝 Instrucciones alternativas:');

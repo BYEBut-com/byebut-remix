@@ -23,10 +23,10 @@ const requiredEnvVars = [
   'INTERNAL_API_KEY',
   'NODE_BACKEND_URL',
   'SENDGRID_API_KEY',
-  'SENDGRID_FROM_EMAIL'
+  'SENDGRID_FROM_EMAIL',
 ];
 
-const missingVars = requiredEnvVars.filter(varName => !process.env[varName]);
+const missingVars = requiredEnvVars.filter((varName) => !process.env[varName]);
 
 if (missingVars.length > 0) {
   console.log(`⚠️ Missing environment variables: ${missingVars.join(', ')}`);
@@ -58,7 +58,7 @@ const integrationPoints = [
   'Node.js notifications.ts → sendConnectivityAlert()',
   'Node.js → SendGrid/SES email service',
   'Dashboard → notification preferences persistence',
-  'Dashboard → native setup status tracking'
+  'Dashboard → native setup status tracking',
 ];
 
 integrationPoints.forEach((point, index) => {
@@ -74,7 +74,7 @@ const emailTemplate = {
   branding: '✅ ByeBut branding included',
   deviceInfo: '✅ Device name, ID, last seen included',
   actionLink: '✅ Dashboard link included',
-  severityColors: '✅ Color coding by status (amber/red/dark red)'
+  severityColors: '✅ Color coding by status (amber/red/dark red)',
 };
 
 Object.entries(emailTemplate).forEach(([key, value]) => {

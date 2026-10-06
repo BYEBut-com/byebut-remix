@@ -1,15 +1,11 @@
 /**
  * Unit Tests - Cryptography Utilities
- * 
+ *
  * Tests timing-safe comparison, Ed25519, SHA-256
  */
 
 import { describe, it, expect } from 'vitest';
-import {
-  timingSafeEqual,
-  sha256,
-  verifyChecksum,
-} from '../../server/utils/cryptoUtils.js';
+import { timingSafeEqual, sha256, verifyChecksum } from '../../server/utils/cryptoUtils.js';
 import {
   verifyEd25519Signature,
   generateKeyPair,
@@ -78,7 +74,7 @@ describe('Ed25519 Signature Verification', () => {
   it('should verify valid signatures', async () => {
     const keyPair = generateKeyPair();
     const message = 'test message';
-    
+
     const { signMessage } = await import('../../server/utils/ed25519.js');
     const signature = signMessage(keyPair.secretKey, message);
 
@@ -89,7 +85,7 @@ describe('Ed25519 Signature Verification', () => {
   it('should reject invalid signatures', async () => {
     const keyPair = generateKeyPair();
     const message = 'test message';
-    
+
     const { signMessage } = await import('../../server/utils/ed25519.js');
     const signature = signMessage(keyPair.secretKey, message);
 
@@ -105,7 +101,7 @@ describe('Ed25519 Signature Verification', () => {
 describe('Property-Based Tests', () => {
   it('timing-safe comparison should be symmetric', () => {
     const inputs = ['test', 'hello', '123', '', 'a'.repeat(100)];
-    
+
     for (const a of inputs) {
       for (const b of inputs) {
         expect(timingSafeEqual(a, b)).toBe(timingSafeEqual(b, a));
@@ -115,7 +111,7 @@ describe('Property-Based Tests', () => {
 
   it('SHA-256 should be deterministic', () => {
     const inputs = ['test', 'hello world', '123456', '', 'special!@#$%'];
-    
+
     for (const input of inputs) {
       const hash1 = sha256(input);
       const hash2 = sha256(input);
@@ -132,7 +128,7 @@ describe('Property-Based Tests', () => {
 
     for (const message of messages) {
       const signature = signMessage(keyPair.secretKey, message);
-      
+
       // Verify multiple times
       expect(verifyEd25519Signature(keyPair.publicKey, message, signature)).toBe(true);
       expect(verifyEd25519Signature(keyPair.publicKey, message, signature)).toBe(true);

@@ -1,6 +1,6 @@
 /**
  * ByeBut - Database Migration Runner
- * 
+ *
  * Applies all pending migrations to Supabase database
  * Run with: npx tsx server/scripts/runMigrations.ts
  */
@@ -38,9 +38,7 @@ interface Migration {
 async function getMigrationFiles(): Promise<Migration[]> {
   try {
     const files = fs.readdirSync(MIGRATIONS_DIR);
-    const sqlFiles = files
-      .filter((file) => file.endsWith('.sql'))
-      .sort(); // Sort alphabetically (timestamp-based filenames)
+    const sqlFiles = files.filter((file) => file.endsWith('.sql')).sort(); // Sort alphabetically (timestamp-based filenames)
 
     return sqlFiles.map((filename) => ({
       filename,
@@ -54,7 +52,7 @@ async function getMigrationFiles(): Promise<Migration[]> {
 
 async function createMigrationsTable(): Promise<void> {
   console.log('📋 Creating migrations tracking table...');
-  
+
   const { error } = await supabase.rpc('exec_sql', {
     sql: `
       CREATE TABLE IF NOT EXISTS _migrations (
@@ -74,7 +72,7 @@ async function createMigrationsTable(): Promise<void> {
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `;
-    
+
     console.log('⚠️  Using direct SQL execution...');
     console.log('Please run this SQL manually in Supabase SQL Editor:');
     console.log(createTableSQL);
@@ -84,9 +82,7 @@ async function createMigrationsTable(): Promise<void> {
 }
 
 async function getAppliedMigrations(): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('_migrations')
-    .select('filename');
+  const { data, error } = await supabase.from('_migrations').select('filename');
 
   if (error) {
     console.warn('⚠️  Could not fetch applied migrations, assuming none applied');
@@ -113,7 +109,7 @@ async function applyMigration(migration: Migration): Promise<boolean> {
       }
 
       const { error } = await supabase.rpc('exec_sql', { sql: statement });
-      
+
       if (error) {
         throw error;
       }
@@ -161,9 +157,7 @@ async function runMigrations(): Promise<void> {
   console.log(`✅ ${appliedMigrations.length} migration(s) already applied\n`);
 
   // Filter pending migrations
-  const pendingMigrations = migrations.filter(
-    (m) => !appliedMigrations.includes(m.filename)
-  );
+  const pendingMigrations = migrations.filter((m) => !appliedMigrations.includes(m.filename));
 
   if (pendingMigrations.length === 0) {
     console.log('✨ All migrations are up to date!');

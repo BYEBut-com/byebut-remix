@@ -1,6 +1,6 @@
 /**
  * Database Backup Script
- * 
+ *
  * Automated database backup system for Supabase PostgreSQL
  * Features:
  * - Scheduled automated backups
@@ -64,7 +64,7 @@ class DatabaseBackup {
 
       // Use pg_dump for PostgreSQL backup
       const command = `pg_dump ${dbUrl} > ${backupPath}`;
-      
+
       console.log(`Creating backup: ${backupFileName}`);
       await execAsync(command);
 
@@ -79,7 +79,9 @@ class DatabaseBackup {
         size = fs.statSync(compressedPath).size;
       }
 
-      console.log(`Backup created successfully: ${finalPath} (${(size / 1024 / 1024).toFixed(2)} MB)`);
+      console.log(
+        `Backup created successfully: ${finalPath} (${(size / 1024 / 1024).toFixed(2)} MB)`
+      );
 
       return {
         success: true,
@@ -121,7 +123,7 @@ class DatabaseBackup {
       if (backupPath.endsWith('.gz')) {
         const tempPath = backupPath.replace('.gz', '.temp');
         await execAsync(`gunzip -c ${backupPath} > ${tempPath}`);
-        
+
         // Check if decompressed file is valid SQL
         const content = fs.readFileSync(tempPath, 'utf-8');
         fs.unlinkSync(tempPath);
@@ -185,17 +187,19 @@ class DatabaseBackup {
   listBackups(): Array<{ name: string; size: number; date: Date }> {
     try {
       const files = fs.readdirSync(this.config.backupDir);
-      
-      return files.map(file => {
-        const filePath = path.join(this.config.backupDir, file);
-        const stats = fs.statSync(filePath);
-        
-        return {
-          name: file,
-          size: stats.size,
-          date: stats.mtime,
-        };
-      }).sort((a, b) => b.date.getTime() - a.date.getTime());
+
+      return files
+        .map((file) => {
+          const filePath = path.join(this.config.backupDir, file);
+          const stats = fs.statSync(filePath);
+
+          return {
+            name: file,
+            size: stats.size,
+            date: stats.mtime,
+          };
+        })
+        .sort((a, b) => b.date.getTime() - a.date.getTime());
     } catch (error) {
       console.error('Failed to list backups:', error);
       return [];
@@ -250,16 +254,15 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 
   switch (command) {
     case 'create':
-      backup.createBackup()
-        .then(result => {
-          if (result.success) {
-            console.log('Backup created successfully');
-            process.exit(0);
-          } else {
-            console.error('Backup failed:', result.error);
-            process.exit(1);
-          }
-        });
+      backup.createBackup().then((result) => {
+        if (result.success) {
+          console.log('Backup created successfully');
+          process.exit(0);
+        } else {
+          console.error('Backup failed:', result.error);
+          process.exit(1);
+        }
+      });
       break;
 
     case 'verify':
@@ -268,31 +271,31 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.error('Please provide backup path');
         process.exit(1);
       }
-      backup.verifyBackup(backupPath)
-        .then(valid => {
-          if (valid) {
-            console.log('Backup is valid');
-            process.exit(0);
-          } else {
-            console.error('Backup is invalid');
-            process.exit(1);
-          }
-        });
+      backup.verifyBackup(backupPath).then((valid) => {
+        if (valid) {
+          console.log('Backup is valid');
+          process.exit(0);
+        } else {
+          console.error('Backup is invalid');
+          process.exit(1);
+        }
+      });
       break;
 
     case 'cleanup':
-      backup.cleanupOldBackups()
-        .then(() => {
-          console.log('Cleanup completed');
-          process.exit(0);
-        });
+      backup.cleanupOldBackups().then(() => {
+        console.log('Cleanup completed');
+        process.exit(0);
+      });
       break;
 
     case 'list':
       const backups = backup.listBackups();
       console.log('Available backups:');
-      backups.forEach(b => {
-        console.log(`- ${b.name} (${(b.size / 1024 / 1024).toFixed(2)} MB) - ${b.date.toISOString()}`);
+      backups.forEach((b) => {
+        console.log(
+          `- ${b.name} (${(b.size / 1024 / 1024).toFixed(2)} MB) - ${b.date.toISOString()}`
+        );
       });
       process.exit(0);
       break;
@@ -303,20 +306,21 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         console.error('Please provide backup path');
         process.exit(1);
       }
-      backup.restoreBackup(restorePath)
-        .then(success => {
-          if (success) {
-            console.log('Restore completed successfully');
-            process.exit(0);
-          } else {
-            console.error('Restore failed');
-            process.exit(1);
-          }
-        });
+      backup.restoreBackup(restorePath).then((success) => {
+        if (success) {
+          console.log('Restore completed successfully');
+          process.exit(0);
+        } else {
+          console.error('Restore failed');
+          process.exit(1);
+        }
+      });
       break;
 
     default:
-      console.log('Usage: node databaseBackup.ts [create|verify|cleanup|list|restore] [backupPath]');
+      console.log(
+        'Usage: node databaseBackup.ts [create|verify|cleanup|list|restore] [backupPath]'
+      );
       process.exit(1);
   }
 }

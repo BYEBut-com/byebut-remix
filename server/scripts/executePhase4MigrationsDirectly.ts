@@ -15,11 +15,11 @@ dotenv.config();
 const { Client } = pg;
 
 // Configuración de la base de datos desde variables de entorno
-const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "bcnlkieshcjseyyqnrwx";
+const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'bcnlkieshcjseyyqnrwx';
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD;
 
 if (!DB_PASSWORD) {
-  console.error("❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env");
+  console.error('❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env');
   process.exit(1);
 }
 
@@ -54,10 +54,11 @@ async function executeMigration(sqlFile: string, migrationName: string) {
       await client.query('ROLLBACK');
 
       // Si es un error de objetos que ya existen, intentar ejecución individual
-      if (error.message.includes('already exists') ||
-          error.message.includes('duplicate') ||
-          error.message.includes('does not exist')) {
-
+      if (
+        error.message.includes('already exists') ||
+        error.message.includes('duplicate') ||
+        error.message.includes('does not exist')
+      ) {
         console.log('⚠️  Algunos objetos ya existen, intentando ejecución individual...');
 
         // Dividir el SQL pero preservando bloques $$ ... $$
@@ -73,8 +74,10 @@ async function executeMigration(sqlFile: string, migrationName: string) {
             await client.query(statement);
             successCount++;
           } catch (stmtError: any) {
-            if (stmtError.message.includes('already exists') ||
-                stmtError.message.includes('duplicate')) {
+            if (
+              stmtError.message.includes('already exists') ||
+              stmtError.message.includes('duplicate')
+            ) {
               console.log(`⚠️  Ignorado (ya existe): ${statement.substring(0, 40)}...`);
               successCount++;
             } else {
@@ -134,7 +137,7 @@ function splitPreservingBlocks(sql: string): string[] {
     statements.push(current.trim());
   }
 
-  return statements.filter(s => s.length > 0);
+  return statements.filter((s) => s.length > 0);
 }
 
 async function verifyTables(tableName: string, description: string) {

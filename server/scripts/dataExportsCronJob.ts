@@ -1,6 +1,6 @@
 /**
  * Data Exports Cleanup Cron Job
- * 
+ *
  * Purpose:
  * - Clean up expired data export files periodically
  * - Run daily to remove exports expired more than 7 days ago
@@ -17,18 +17,20 @@ const supabase = createClient(supabaseUrl, supabaseServiceKey);
 async function runCleanup() {
   try {
     logger.info('[DataExportsCron] Starting data exports cleanup...');
-    
+
     // Call the cleanup function from the database
     const { data, error } = await supabase.rpc('cleanup_expired_data_exports');
-    
+
     if (error) {
       logger.error(`[DataExportsCron] ❌ Cleanup failed: ${error.message}`);
       process.exit(1);
     }
-    
+
     const deletedCount = data || 0;
-    logger.info(`[DataExportsCron] ✅ Cleanup completed successfully. Deleted: ${deletedCount} exports`);
-    
+    logger.info(
+      `[DataExportsCron] ✅ Cleanup completed successfully. Deleted: ${deletedCount} exports`
+    );
+
     process.exit(0);
   } catch (error: any) {
     logger.error(`[DataExportsCron] ❌ Unexpected error: ${error.message}`);

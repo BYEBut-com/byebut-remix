@@ -1,6 +1,6 @@
 /**
  * Test All Agents Script
- * 
+ *
  * This script tests all automated agents and cron jobs to ensure they are properly configured
  * and functioning correctly.
  */
@@ -10,7 +10,10 @@ import { startOAuthTokenRefreshCron, manualTokenRefresh } from '../cron/oauthTok
 import { startBackupCron, manualBackup } from './backupCronJob.js';
 import { startRetentionCron, manualRetentionProcessing } from './retentionCronJob.js';
 import { startDunningCron, manualDunningProcessing } from './dunningCronJob.js';
-import { scheduleSupabaseProductionTasks, executeSupabaseProductionTasks } from '../cron/supabase-production-tasks.js';
+import {
+  scheduleSupabaseProductionTasks,
+  executeSupabaseProductionTasks,
+} from '../cron/supabase-production-tasks.js';
 
 interface TestResult {
   agent: string;
@@ -21,10 +24,7 @@ interface TestResult {
 
 const results: TestResult[] = [];
 
-async function testAgent(
-  agentName: string,
-  testFn: () => Promise<void>
-): Promise<void> {
+async function testAgent(agentName: string, testFn: () => Promise<void>): Promise<void> {
   const startTime = Date.now();
   try {
     logger.info(`[Test] Testing ${agentName}...`);
@@ -120,9 +120,13 @@ async function runAllTests() {
       logger.info('[Test] Manual retention processing completed successfully');
     } catch (error) {
       // This might fail if database is not accessible
-      logger.warn('[Test] Manual retention processing test skipped (database might not be accessible)');
+      logger.warn(
+        '[Test] Manual retention processing test skipped (database might not be accessible)'
+      );
       // Don't throw error for expected failures in dev environment
-      logger.info('[Test] Manual retention processing test skipped - this is expected in dev environment');
+      logger.info(
+        '[Test] Manual retention processing test skipped - this is expected in dev environment'
+      );
     }
   });
 
@@ -133,9 +137,13 @@ async function runAllTests() {
       logger.info('[Test] Manual dunning processing completed successfully');
     } catch (error) {
       // This might fail if database is not accessible
-      logger.warn('[Test] Manual dunning processing test skipped (database might not be accessible)');
+      logger.warn(
+        '[Test] Manual dunning processing test skipped (database might not be accessible)'
+      );
       // Don't throw error for expected failures in dev environment
-      logger.info('[Test] Manual dunning processing test skipped - this is expected in dev environment');
+      logger.info(
+        '[Test] Manual dunning processing test skipped - this is expected in dev environment'
+      );
     }
   });
 
@@ -144,8 +152,8 @@ async function runAllTests() {
   logger.info('📊 Test Results Summary');
   logger.info('========================================');
 
-  const successful = results.filter(r => r.status === 'success').length;
-  const failed = results.filter(r => r.status === 'error').length;
+  const successful = results.filter((r) => r.status === 'success').length;
+  const failed = results.filter((r) => r.status === 'error').length;
   const total = results.length;
 
   logger.info(`Total Tests: ${total}`);
@@ -154,7 +162,7 @@ async function runAllTests() {
   logger.info(`Success Rate: ${((successful / total) * 100).toFixed(1)}%`);
 
   logger.info('\nDetailed Results:');
-  results.forEach(result => {
+  results.forEach((result) => {
     const emoji = result.status === 'success' ? '✅' : '❌';
     logger.info(`${emoji} ${result.agent}: ${result.message} (${result.duration}ms)`);
   });
@@ -169,10 +177,12 @@ async function runAllTests() {
 }
 
 // Run the tests
-runAllTests().catch(error => {
-  logger.error('[Test] Fatal error during testing:', error);
-  process.exit(1);
-}).then(() => {
-  // Ensure process exits even if there are pending promises
-  setTimeout(() => process.exit(0), 1000);
-});
+runAllTests()
+  .catch((error) => {
+    logger.error('[Test] Fatal error during testing:', error);
+    process.exit(1);
+  })
+  .then(() => {
+    // Ensure process exits even if there are pending promises
+    setTimeout(() => process.exit(0), 1000);
+  });

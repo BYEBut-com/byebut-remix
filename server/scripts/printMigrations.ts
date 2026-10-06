@@ -1,6 +1,6 @@
 /**
  * ByeBut - Print Migrations Script
- * 
+ *
  * Prints migration SQL to console for manual execution in Supabase
  * Run with: npx tsx server/scripts/printMigrations.ts
  */
@@ -22,9 +22,7 @@ console.log('\n');
 
 try {
   const files = fs.readdirSync(MIGRATIONS_DIR);
-  const sqlFiles = files
-    .filter((file) => file.endsWith('.sql'))
-    .sort();
+  const sqlFiles = files.filter((file) => file.endsWith('.sql')).sort();
 
   if (sqlFiles.length === 0) {
     console.log('❌ No migration files found');
@@ -52,7 +50,6 @@ try {
   console.log('   4. Copy and paste the migration SQL above');
   console.log('   5. Click "Run" to execute');
   console.log('\n');
-
 } catch (error) {
   console.error('❌ Error reading migrations:', error);
   process.exit(1);

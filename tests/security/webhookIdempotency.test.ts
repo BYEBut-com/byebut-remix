@@ -1,6 +1,6 @@
 /**
  * Unit Tests - Webhook Idempotency Service
- * 
+ *
  * Tests for duplicate webhook detection and idempotent processing.
  * Ensures webhooks are processed exactly once despite retries/duplicates.
  */
@@ -40,12 +40,11 @@ describe('Webhook Idempotency Service', () => {
       expect(first.action).toBe('payment_processed');
 
       // Process duplicate webhook
-      const second = await service.processWithIdempotency(
-        eventId,
-        topic,
-        resource,
-        async () => ({ handled: true, action: 'payment_processed', payment: { id: '12345' } })
-      );
+      const second = await service.processWithIdempotency(eventId, topic, resource, async () => ({
+        handled: true,
+        action: 'payment_processed',
+        payment: { id: '12345' },
+      }));
 
       expect(second.handled).toBe(true);
       expect(second.idempotent).toBe(true); // Duplicate detected (cached result)
@@ -60,34 +59,31 @@ describe('Webhook Idempotency Service', () => {
       const eventId = 'evt-concurrent-001';
       const topic = 'payment';
       const resource = '/payments/concurrent-123';
-      
+
       let processCount = 0;
       const increment = () => ++processCount;
 
       // Send 5 concurrent requests for the same event
-      const promises = Array(5).fill(null).map(() =>
-        service.processWithIdempotency(
-          eventId,
-          topic,
-          resource,
-          async () => {
+      const promises = Array(5)
+        .fill(null)
+        .map(() =>
+          service.processWithIdempotency(eventId, topic, resource, async () => {
             increment();
             // Simulate async processing delay
-            await new Promise(resolve => setTimeout(resolve, 10));
+            await new Promise((resolve) => setTimeout(resolve, 10));
             return {
               handled: true,
               action: 'concurrent_payment_processed',
               payment: { id: 'concurrent-123' },
             };
-          }
-        )
-      );
+          })
+        );
 
       const results = await Promise.all(promises);
 
       // Only first should have idempotent=false, rest should be true
-      const nonIdempotent = results.filter(r => !r.idempotent);
-      const idempotent = results.filter(r => r.idempotent);
+      const nonIdempotent = results.filter((r) => !r.idempotent);
+      const idempotent = results.filter((r) => r.idempotent);
 
       expect(nonIdempotent.length).toBeGreaterThan(0);
       expect(idempotent.length).toBeGreaterThan(0);
@@ -95,7 +91,7 @@ describe('Webhook Idempotency Service', () => {
 
       // All should have same result
       const firstResult = results[0];
-      results.forEach(r => {
+      results.forEach((r) => {
         expect(r.handled).toBe(firstResult.handled);
         expect(r.action).toBe(firstResult.action);
         expect(r.payment).toEqual(firstResult.payment);
@@ -154,14 +150,9 @@ describe('Webhook Idempotency Service', () => {
       expect(first.idempotent).toBe(false);
 
       // Verify it's cached by checking with a processor that would throw
-      const second = await service.processWithIdempotency(
-        eventId,
-        topic,
-        resource,
-        async () => {
-          throw new Error('Should not be called - result should be cached');
-        }
-      );
+      const second = await service.processWithIdempotency(eventId, topic, resource, async () => {
+        throw new Error('Should not be called - result should be cached');
+      });
 
       expect(second).toEqual(expect.objectContaining(expectedResult));
       expect((second as any).idempotent).toBe(true);
@@ -182,12 +173,7 @@ describe('Webhook Idempotency Service', () => {
       expect(cached).toBeNull();
 
       // Process the webhook
-      await service.processWithIdempotency(
-        eventId,
-        topic,
-        resource,
-        async () => result
-      );
+      await service.processWithIdempotency(eventId, topic, resource, async () => result);
 
       // After processing - should be cached
       cached = await service.checkProcessed(eventId, topic, resource);
@@ -226,12 +212,7 @@ describe('Webhook Idempotency Service', () => {
       };
 
       // Process twice
-      await service.processWithIdempotency(
-        eventId,
-        topic,
-        resource,
-        async () => result
-      );
+      await service.processWithIdempotency(eventId, topic, resource, async () => result);
 
       const cached = await service.checkProcessed(eventId, topic, resource);
 
@@ -285,12 +266,10 @@ describe('Webhook Idempotency Service', () => {
       expect(first.idempotent).toBe(false);
 
       // Duplicate should return same error
-      const second = await service.processWithIdempotency(
-        eventId,
-        topic,
-        resource,
-        async () => ({ handled: true, action: 'should_not_process' })
-      );
+      const second = await service.processWithIdempotency(eventId, topic, resource, async () => ({
+        handled: true,
+        action: 'should_not_process',
+      }));
 
       expect(second.handled).toBe(false);
       expect((second as any).error).toBe('Payment declined');

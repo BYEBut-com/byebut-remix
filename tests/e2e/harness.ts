@@ -33,51 +33,51 @@
  *   })
  */
 
-import axios, { AxiosInstance } from 'axios'
-import { spawn, ChildProcess } from 'child_process'
-import path from 'path'
-import { fileURLToPath } from 'url'
-import * as crypto from 'crypto'
-import jwt from 'jsonwebtoken'
-import { logger } from '../../server/services/logger.js'
-import type { LogContext } from '../../server/services/logger.js'
+import axios, { AxiosInstance } from 'axios';
+import { spawn, ChildProcess } from 'child_process';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import * as crypto from 'crypto';
+import jwt from 'jsonwebtoken';
+import { logger } from '../../server/services/logger.js';
+import type { LogContext } from '../../server/services/logger.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
 interface DeviceRegistrationPayload {
-  device_name: string
-  platform: 'windows' | 'mac' | 'android' | 'ios'
-  parent_user_id: string
-  public_key?: string
+  device_name: string;
+  platform: 'windows' | 'mac' | 'android' | 'ios';
+  parent_user_id: string;
+  public_key?: string;
 }
 
 interface HeartbeatPayload {
-  device_id: string
-  timestamp: string
-  nonce: string
-  device_signature: string
+  device_id: string;
+  timestamp: string;
+  nonce: string;
+  device_signature: string;
   telemetry: {
-    cpu_usage: number
-    memory_usage: number
-    active_apps: string[]
-  }
+    cpu_usage: number;
+    memory_usage: number;
+    active_apps: string[];
+  };
 }
 
 interface E2ETestContext {
-  backend_url: string
-  backend_port: number
-  backend_process?: ChildProcess
+  backend_url: string;
+  backend_port: number;
+  backend_process?: ChildProcess;
   created_devices: Array<{
-    device_id: string
-    device_uuid: string
-    device_token: string
-    platform: string
-  }>
-  device_agent_processes: Map<string, ChildProcess>
+    device_id: string;
+    device_uuid: string;
+    device_token: string;
+    platform: string;
+  }>;
+  device_agent_processes: Map<string, ChildProcess>;
 }
 
 // ============================================================================
@@ -85,9 +85,9 @@ interface E2ETestContext {
 // ============================================================================
 
 export class E2EHarness {
-  private context: E2ETestContext
-  private httpClient: AxiosInstance
-  private logContext: LogContext
+  private context: E2ETestContext;
+  private httpClient: AxiosInstance;
+  private logContext: LogContext;
 
   constructor(backendPort: number = 3001) {
     this.context = {
@@ -95,19 +95,19 @@ export class E2EHarness {
       backend_port: backendPort,
       created_devices: [],
       device_agent_processes: new Map(),
-    }
+    };
 
     this.httpClient = axios.create({
       baseURL: this.context.backend_url,
       timeout: 10000,
       validateStatus: () => true, // No throw on any status
-    })
+    });
 
     this.logContext = {
       operation: 'E2E_HARNESS',
       session_id: this.generateSessionId(),
       timestamp: new Date().toISOString(),
-    }
+    };
   }
 
   // ========================================================================
@@ -118,19 +118,17 @@ export class E2EHarness {
    * Inicializa el harness: inicia servidor backend si es necesario
    */
   async setup(): Promise<void> {
-    logger.info('Setting up E2E harness...', this.logContext)
+    logger.info('Setting up E2E harness...', this.logContext);
 
     try {
       // Verificar que backend está corriendo
-      await this.waitForBackend(5000)
-      logger.info('Backend is running', this.logContext)
+      await this.waitForBackend(5000);
+      logger.info('Backend is running', this.logContext);
     } catch (err) {
-      logger.error('Backend not available, attempting to start...', this.logContext)
+      logger.error('Backend not available, attempting to start...', this.logContext);
       // Nota: En CI/CD el backend debería estar corriendo ya
       // En desarrollo local, el usuario debe ejecutar `npm run dev:server` primero
-      throw new Error(
-        'Backend not available. Please run: npm run dev:server'
-      )
+      throw new Error('Backend not available. Please run: npm run dev:server');
     }
   }
 
@@ -138,27 +136,27 @@ export class E2EHarness {
    * Limpia recursos: mata procesos, limpia devices creados
    */
   async teardown(): Promise<void> {
-    logger.info('Tearing down E2E harness...', this.logContext)
+    logger.info('Tearing down E2E harness...', this.logContext);
 
     // Mata todos los procesos de device agent
     for (const [deviceId, process] of this.context.device_agent_processes.entries()) {
       if (process && !process.killed) {
-        logger.info(`Killing device agent for ${deviceId}`, this.logContext)
-        process.kill('SIGTERM')
+        logger.info(`Killing device agent for ${deviceId}`, this.logContext);
+        process.kill('SIGTERM');
       }
     }
 
     // Limpia devices creados en la BD (si aplica)
     for (const device of this.context.created_devices) {
       try {
-        await this.deleteDevice(device.device_uuid)
-        logger.info(`Cleaned up device ${device.device_id}`, this.logContext)
+        await this.deleteDevice(device.device_uuid);
+        logger.info(`Cleaned up device ${device.device_id}`, this.logContext);
       } catch (err) {
-        logger.warn(`Failed to clean up device ${device.device_id}`, this.logContext)
+        logger.warn(`Failed to clean up device ${device.device_id}`, this.logContext);
       }
     }
 
-    logger.info('E2E harness teardown complete', this.logContext)
+    logger.info('E2E harness teardown complete', this.logContext);
   }
 
   // ========================================================================
@@ -173,28 +171,22 @@ export class E2EHarness {
     platform: 'windows' | 'mac' | 'android' | 'ios',
     registrationCode: string
   ): Promise<{
-    status: number
-    device_id?: string
-    device_uuid?: string
-    device_token?: string
-    error?: string
+    status: number;
+    device_id?: string;
+    device_uuid?: string;
+    device_token?: string;
+    error?: string;
   }> {
-    logger.info(
-      `Registering device: ${deviceName} (${platform})`,
-      this.logContext
-    )
+    logger.info(`Registering device: ${deviceName} (${platform})`, this.logContext);
 
     try {
       const payload: DeviceRegistrationPayload = {
         device_name: deviceName,
         platform,
         parent_user_id: 'test-parent-user-id', // Fixture for E2E tests
-      }
+      };
 
-      const response = await this.httpClient.post(
-        '/api/child-devices/register',
-        payload
-      )
+      const response = await this.httpClient.post('/api/child-devices/register', payload);
 
       if (response.status === 201) {
         const device = {
@@ -202,35 +194,29 @@ export class E2EHarness {
           device_uuid: response.data.device_uuid,
           device_token: response.data.device_token,
           platform,
-        }
-        this.context.created_devices.push(device)
+        };
+        this.context.created_devices.push(device);
 
-        logger.info(
-          `Device registered successfully: ${device.device_id}`,
-          this.logContext
-        )
+        logger.info(`Device registered successfully: ${device.device_id}`, this.logContext);
 
         return {
           status: response.status,
           device_id: device.device_id,
           device_uuid: device.device_uuid,
           device_token: device.device_token,
-        }
+        };
       }
 
       return {
         status: response.status,
         error: response.data?.message || 'Unknown error',
-      }
+      };
     } catch (err) {
-      logger.error(
-        `Device registration failed: ${String(err)}`,
-        this.logContext
-      )
+      logger.error(`Device registration failed: ${String(err)}`, this.logContext);
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -255,17 +241,17 @@ export class E2EHarness {
     nonce: string,
     signature: string,
     telemetry?: {
-      cpu_usage: number
-      memory_usage: number
-      active_apps: string[]
+      cpu_usage: number;
+      memory_usage: number;
+      active_apps: string[];
     }
   ): Promise<{
-    status: number
-    new_unlock_token?: string
-    heartbeat_id?: string
-    error?: string
+    status: number;
+    new_unlock_token?: string;
+    heartbeat_id?: string;
+    error?: string;
   }> {
-    logger.info(`Sending heartbeat for device: ${deviceId}`, this.logContext)
+    logger.info(`Sending heartbeat for device: ${deviceId}`, this.logContext);
 
     try {
       const payload: HeartbeatPayload = {
@@ -278,7 +264,7 @@ export class E2EHarness {
           memory_usage: Math.random() * 100,
           active_apps: [],
         },
-      }
+      };
 
       const response = await this.httpClient.post(
         `/api/child-devices/${deviceId}/heartbeat`,
@@ -288,30 +274,27 @@ export class E2EHarness {
             Authorization: `Bearer ${deviceToken}`,
           },
         }
-      )
+      );
 
       if (response.status === 200) {
-        logger.info(
-          `Heartbeat sent successfully for ${deviceId}`,
-          this.logContext
-        )
+        logger.info(`Heartbeat sent successfully for ${deviceId}`, this.logContext);
         return {
           status: response.status,
           new_unlock_token: response.data?.new_unlock_token,
           heartbeat_id: response.data?.heartbeat_id,
-        }
+        };
       }
 
       return {
         status: response.status,
         error: response.data?.message || 'Unknown error',
-      }
+      };
     } catch (err) {
-      logger.error(`Heartbeat failed: ${String(err)}`, this.logContext)
+      logger.error(`Heartbeat failed: ${String(err)}`, this.logContext);
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -326,29 +309,26 @@ export class E2EHarness {
     deviceId: string,
     deviceToken: string
   ): Promise<{
-    status: number
-    commands?: any[]
-    error?: string
+    status: number;
+    commands?: any[];
+    error?: string;
   }> {
     try {
-      const response = await this.httpClient.get(
-        `/api/child-devices/${deviceId}/commands`,
-        {
-          headers: {
-            Authorization: `Bearer ${deviceToken}`,
-          },
-        }
-      )
+      const response = await this.httpClient.get(`/api/child-devices/${deviceId}/commands`, {
+        headers: {
+          Authorization: `Bearer ${deviceToken}`,
+        },
+      });
 
       return {
         status: response.status,
         commands: response.data?.commands,
-      }
+      };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -362,8 +342,8 @@ export class E2EHarness {
     status: 'success' | 'failed',
     message?: string
   ): Promise<{
-    status: number
-    error?: string
+    status: number;
+    error?: string;
   }> {
     try {
       const response = await this.httpClient.post(
@@ -377,14 +357,14 @@ export class E2EHarness {
             Authorization: `Bearer ${deviceToken}`,
           },
         }
-      )
+      );
 
-      return { status: response.status }
+      return { status: response.status };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -396,56 +376,56 @@ export class E2EHarness {
    * Lista todos los dispositivos del usuario autenticado (requiere token padre)
    */
   async listDevices(parentToken: string): Promise<{
-    status: number
-    devices?: any[]
-    error?: string
+    status: number;
+    devices?: any[];
+    error?: string;
   }> {
     try {
       const response = await this.httpClient.get('/api/child-devices/list', {
         headers: {
           Authorization: `Bearer ${parentToken}`,
         },
-      })
+      });
 
       return {
         status: response.status,
         devices: response.data?.devices,
-      }
+      };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
   /**
    * Obtiene detalles de un dispositivo específico
    */
-  async getDevice(deviceId: string, parentToken: string): Promise<{
-    status: number
-    device?: any
-    error?: string
+  async getDevice(
+    deviceId: string,
+    parentToken: string
+  ): Promise<{
+    status: number;
+    device?: any;
+    error?: string;
   }> {
     try {
-      const response = await this.httpClient.get(
-        `/api/child-devices/${deviceId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${parentToken}`,
-          },
-        }
-      )
+      const response = await this.httpClient.get(`/api/child-devices/${deviceId}`, {
+        headers: {
+          Authorization: `Bearer ${parentToken}`,
+        },
+      });
 
       return {
         status: response.status,
         device: response.data?.device,
-      }
+      };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -461,8 +441,8 @@ export class E2EHarness {
     parentToken: string,
     reason?: string
   ): Promise<{
-    status: number
-    error?: string
+    status: number;
+    error?: string;
   }> {
     try {
       const response = await this.httpClient.post(
@@ -473,23 +453,26 @@ export class E2EHarness {
             Authorization: `Bearer ${parentToken}`,
           },
         }
-      )
+      );
 
-      return { status: response.status }
+      return { status: response.status };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
   /**
    * Reanuda el dispositivo (requiere autenticación de padre)
    */
-  async resumeDevice(deviceId: string, parentToken: string): Promise<{
-    status: number
-    error?: string
+  async resumeDevice(
+    deviceId: string,
+    parentToken: string
+  ): Promise<{
+    status: number;
+    error?: string;
   }> {
     try {
       const response = await this.httpClient.post(
@@ -500,14 +483,14 @@ export class E2EHarness {
             Authorization: `Bearer ${parentToken}`,
           },
         }
-      )
+      );
 
-      return { status: response.status }
+      return { status: response.status };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -522,31 +505,28 @@ export class E2EHarness {
     deviceId: string,
     parentToken?: string
   ): Promise<{
-    status: number
-    error?: string
+    status: number;
+    error?: string;
   }> {
     try {
-      const headers: any = {}
+      const headers: any = {};
       if (parentToken) {
-        headers.Authorization = `Bearer ${parentToken}`
+        headers.Authorization = `Bearer ${parentToken}`;
       }
 
-      const response = await this.httpClient.delete(
-        `/api/child-devices/${deviceId}`,
-        { headers }
-      )
+      const response = await this.httpClient.delete(`/api/child-devices/${deviceId}`, { headers });
 
       // Elimina del contexto si existe
       this.context.created_devices = this.context.created_devices.filter(
         (d) => d.device_uuid !== deviceId
-      )
+      );
 
-      return { status: response.status }
+      return { status: response.status };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -557,10 +537,13 @@ export class E2EHarness {
   /**
    * Obtiene las reglas de enforcement para un dispositivo
    */
-  async getEnforcementRules(deviceId: string, deviceToken: string): Promise<{
-    status: number
-    rules?: any[]
-    error?: string
+  async getEnforcementRules(
+    deviceId: string,
+    deviceToken: string
+  ): Promise<{
+    status: number;
+    rules?: any[];
+    error?: string;
   }> {
     try {
       const response = await this.httpClient.get('/api/enforcement/rules', {
@@ -568,17 +551,17 @@ export class E2EHarness {
           Authorization: `Bearer ${deviceToken}`,
         },
         params: { device_id: deviceId },
-      })
+      });
 
       return {
         status: response.status,
         rules: response.data?.rules,
-      }
+      };
     } catch (err) {
       return {
         status: 500,
         error: String(err),
-      }
+      };
     }
   }
 
@@ -624,15 +607,12 @@ export class E2EHarness {
     updated_at?: string | null;
   }> {
     try {
-      const response = await this.httpClient.get(
-        `/api/child-devices/${deviceId}`,
-        {
-          headers: {
-            Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY || ''}`,
-          },
-          timeout: 5_000,
-        }
-      );
+      const response = await this.httpClient.get(`/api/child-devices/${deviceId}`, {
+        headers: {
+          Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY || ''}`,
+        },
+        timeout: 5_000,
+      });
       const device = response.data?.device;
       return {
         status: device?.status ?? 'unknown',
@@ -658,8 +638,8 @@ export class E2EHarness {
     if (secondsInactive > 5) {
       logger.warn(
         `[E2EHarness] simulateOfflineTimeout: ${secondsInactive}s requires background ` +
-        'job to mark device offline. This cannot be simulated via HTTP alone. ' +
-        'Test will verify last_heartbeat update instead.',
+          'job to mark device offline. This cannot be simulated via HTTP alone. ' +
+          'Test will verify last_heartbeat update instead.',
         this.logContext
       );
       return;
@@ -680,7 +660,11 @@ export class E2EHarness {
       const response = await this.httpClient.get('/api/v1/drp/status', {
         timeout: 3_000,
       });
-      return response.data as { status: string; heartbeat_failures?: any[]; critical_devices?: any[] };
+      return response.data as {
+        status: string;
+        heartbeat_failures?: any[];
+        critical_devices?: any[];
+      };
     } catch {
       return { status: 'unavailable' };
     }
@@ -715,18 +699,22 @@ export class E2EHarness {
       const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
       const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
       // Wrap DER buffer in KeyObject for Ed25519 signing
-      const privateKeyObj = crypto.createPrivateKey({ key: privateKeyDer, format: 'der', type: 'pkcs8' });
-      const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj).toString('hex');
+      const privateKeyObj = crypto.createPrivateKey({
+        key: privateKeyDer,
+        format: 'der',
+        type: 'pkcs8',
+      });
+      const signature = crypto
+        .sign(null, Buffer.from(canonical, 'utf8'), privateKeyObj)
+        .toString('hex');
       return { device_id: deviceId, timestamp, nonce, signature, telemetry };
     };
 
     const requests = Array.from({ length: count }, (_, i) =>
       this.httpClient
-        .post(
-          `/api/child-devices/${deviceId}/heartbeat`,
-          buildPayload(i),
-          { headers: { Authorization: `Bearer ${deviceToken}` } }
-        )
+        .post(`/api/child-devices/${deviceId}/heartbeat`, buildPayload(i), {
+          headers: { Authorization: `Bearer ${deviceToken}` },
+        })
         .then((r) => ({ status: r.status, error: null as string | null }))
         .catch((e) => ({ status: 0, error: String(e) }))
     );
@@ -735,9 +723,7 @@ export class E2EHarness {
     return {
       success: results.filter((r) => r.status === 200).length,
       failures: results.filter((r) => r.status !== 200).length,
-      errors: results
-        .filter((r) => r.status !== 200)
-        .map((r) => r.error || `HTTP ${r.status}`),
+      errors: results.filter((r) => r.status !== 200).map((r) => r.error || `HTTP ${r.status}`),
     };
   }
 
@@ -749,32 +735,32 @@ export class E2EHarness {
    * Espera a que el backend esté disponible
    */
   private async waitForBackend(timeoutMs: number): Promise<void> {
-    const startTime = Date.now()
+    const startTime = Date.now();
 
     while (Date.now() - startTime < timeoutMs) {
       try {
-        await this.httpClient.get('/health')
-        return
+        await this.httpClient.get('/health');
+        return;
       } catch {
-        await new Promise((resolve) => setTimeout(resolve, 500))
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
     }
 
-    throw new Error('Backend health check timeout')
+    throw new Error('Backend health check timeout');
   }
 
   /**
    * Genera un ID único para la sesión
    */
   private generateSessionId(): string {
-    return `e2e_${Date.now()}_${Math.random().toString(36).substring(7)}`
+    return `e2e_${Date.now()}_${Math.random().toString(36).substring(7)}`;
   }
 
   /**
    * Retorna el contexto actual (para debug/testing)
    */
   getContext(): Readonly<E2ETestContext> {
-    return Object.freeze({ ...this.context })
+    return Object.freeze({ ...this.context });
   }
 }
 
@@ -782,4 +768,4 @@ export class E2EHarness {
 // EXPORTS
 // ============================================================================
 
-export default E2EHarness
+export default E2EHarness;

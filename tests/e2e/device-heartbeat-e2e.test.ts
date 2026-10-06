@@ -18,7 +18,12 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import E2EHarness from './harness.js';
 import { verifyBackendAvailable, cleanupTestDevices } from './setup.js';
-import { generateEd25519KeyPair, generateDeviceJWT, createTestDeviceId, createTestUserId } from './fixtures.js';
+import {
+  generateEd25519KeyPair,
+  generateDeviceJWT,
+  createTestDeviceId,
+  createTestUserId,
+} from './fixtures.js';
 import { BASE_URL, MAX_DB_UPDATE_DELAY_MS } from './constants.js';
 import * as crypto from 'crypto';
 import axios from 'axios';
@@ -88,7 +93,9 @@ describe('Bug Condition: Heartbeat E2E Missing', () => {
       });
       const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
       const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
-      const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), keyPair.privateKeyDer).toString('hex');
+      const signature = crypto
+        .sign(null, Buffer.from(canonical, 'utf8'), keyPair.privateKeyDer)
+        .toString('hex');
 
       const result = await harness.sendHeartbeat(
         deviceId,
@@ -105,17 +112,14 @@ describe('Bug Condition: Heartbeat E2E Missing', () => {
     }
   );
 
-  it.skipIf(!backendAvailable)(
-    'EXPLORE - DRP can detect heartbeat failure',
-    async () => {
-      const drpStatus = await harness.getDRPHealthStatus();
-      // DRP endpoint is either reachable (returns status object) or unavailable
-      expect(['available', 'healthy', 'degraded', 'unavailable']).toContain(
-        typeof drpStatus.status === 'string' ? 'available' : 'unavailable'
-      );
-      expect(drpStatus).toHaveProperty('status');
-    }
-  );
+  it.skipIf(!backendAvailable)('EXPLORE - DRP can detect heartbeat failure', async () => {
+    const drpStatus = await harness.getDRPHealthStatus();
+    // DRP endpoint is either reachable (returns status object) or unavailable
+    expect(['available', 'healthy', 'degraded', 'unavailable']).toContain(
+      typeof drpStatus.status === 'string' ? 'available' : 'unavailable'
+    );
+    expect(drpStatus).toHaveProperty('status');
+  });
 
   it.skipIf(!backendAvailable)(
     'EXPLORE - Concurrent heartbeats DB consistency (structure test)',
@@ -172,7 +176,9 @@ describe('E2E: Happy Path', () => {
       });
       const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
       const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
-      const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), keyPair.privateKeyDer).toString('hex');
+      const signature = crypto
+        .sign(null, Buffer.from(canonical, 'utf8'), keyPair.privateKeyDer)
+        .toString('hex');
 
       const result = await harness.sendHeartbeat(
         deviceId,
@@ -259,7 +265,9 @@ describe('E2E: Reconexión (Offline → Online)', () => {
       });
       const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
       const canonical = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
-      const signature = crypto.sign(null, Buffer.from(canonical, 'utf8'), keyPair.privateKeyDer).toString('hex');
+      const signature = crypto
+        .sign(null, Buffer.from(canonical, 'utf8'), keyPair.privateKeyDer)
+        .toString('hex');
 
       const result = await harness.sendHeartbeat(
         deviceId,

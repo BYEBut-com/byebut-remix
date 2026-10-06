@@ -1,8 +1,8 @@
 /**
  * E2E Testing - Complete Signup Flow
- * 
+ *
  * Test: Families Page → Signup → API → Dashboard
- * 
+ *
  * Run with: npm run test:e2e -- --grep "signup flow"
  */
 
@@ -41,8 +41,8 @@ test.describe('Signup Flow - E2E', () => {
     await submitButton.click();
 
     // Wait for API response
-    await page.waitForResponse((response) =>
-      response.url().includes('/api/v1/auth/signup') && response.status() === 201
+    await page.waitForResponse(
+      (response) => response.url().includes('/api/v1/auth/signup') && response.status() === 201
     );
 
     // Should redirect to dashboard
@@ -119,12 +119,12 @@ test.describe('Signup Flow - E2E', () => {
     await page.goto(`${BASE_URL}/families`);
 
     const pricingCards = page.locator('[data-testid="pricing-card"]');
-    
+
     // On mobile, cards should stack vertically
     for (let i = 0; i < (await pricingCards.count()); i++) {
       const card = pricingCards.nth(i);
       const box = await card.boundingBox();
-      
+
       // Card should take most of viewport width
       expect(box?.width).toBeGreaterThan(300);
     }
@@ -197,10 +197,10 @@ test.describe('Signup Flow - E2E', () => {
 /**
  * Run:
  * npm run test:e2e
- * 
+ *
  * Or specific test:
  * npm run test:e2e -- --grep "signup flow"
- * 
+ *
  * Expected results:
  * ✓ Signup flow complete
  * ✓ Validation working

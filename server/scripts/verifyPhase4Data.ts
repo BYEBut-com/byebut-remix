@@ -9,11 +9,11 @@ dotenv.config();
 
 const { Client } = pg;
 
-const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || "bcnlkieshcjseyyqnrwx";
+const SUPABASE_PROJECT_REF = process.env.SUPABASE_PROJECT_REF || 'bcnlkieshcjseyyqnrwx';
 const DB_PASSWORD = process.env.SUPABASE_DB_PASSWORD;
 
 if (!DB_PASSWORD) {
-  console.error("❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env");
+  console.error('❌ Error: SUPABASE_DB_PASSWORD no está configurado en .env');
   process.exit(1);
 }
 
@@ -35,7 +35,7 @@ async function main() {
     console.log('\n📍 Verificando regiones configuradas...');
     const regionsResult = await client.query('SELECT * FROM regions ORDER BY priority');
     console.log(`✅ ${regionsResult.rows.length} regiones configuradas:`);
-    regionsResult.rows.forEach(region => {
+    regionsResult.rows.forEach((region) => {
       console.log(`   - ${region.name} (${region.id}): ${region.endpoint}`);
     });
 
@@ -43,15 +43,17 @@ async function main() {
     console.log('\n👥 Verificando segmentos de usuarios...');
     const segmentsResult = await client.query('SELECT * FROM user_segments');
     console.log(`✅ ${segmentsResult.rows.length} segmentos configurados:`);
-    segmentsResult.rows.forEach(segment => {
-      console.log(`   - ${segment.name}: churn risk ${segment.churn_risk}%, LTV $${segment.lifetime_value}`);
+    segmentsResult.rows.forEach((segment) => {
+      console.log(
+        `   - ${segment.name}: churn risk ${segment.churn_risk}%, LTV $${segment.lifetime_value}`
+      );
     });
 
     // Verificar modelo ML
     console.log('\n🤖 Verificando modelo ML inicial...');
     const modelResult = await client.query('SELECT * FROM ml_model_history');
     console.log(`✅ ${modelResult.rows.length} modelo(s) ML configurado(s):`);
-    modelResult.rows.forEach(model => {
+    modelResult.rows.forEach((model) => {
       console.log(`   - ${model.model_name} v${model.version}: accuracy ${model.accuracy * 100}%`);
     });
 
@@ -64,7 +66,7 @@ async function main() {
       ORDER BY event_object_table
     `);
     console.log(`✅ ${triggersResult.rows.length} triggers activos:`);
-    triggersResult.rows.forEach(trigger => {
+    triggersResult.rows.forEach((trigger) => {
       console.log(`   - ${trigger.trigger_name} on ${trigger.event_object_table}`);
     });
 
@@ -88,7 +90,7 @@ async function main() {
       indexesByTable[index.tablename]!.push(index.indexname);
     });
 
-    Object.keys(indexesByTable).forEach(table => {
+    Object.keys(indexesByTable).forEach((table) => {
       console.log(`   - ${table}: ${indexesByTable[table]?.length ?? 0} índice(s)`);
     });
 
@@ -96,7 +98,6 @@ async function main() {
     console.log('🎉 VERIFICACIÓN COMPLETADA EXITOSAMENTE');
     console.log('✅ FASE 4: Bajos - 100% IMPLEMENTADA Y OPERATIVA');
     console.log('='.repeat(60));
-
   } catch (error) {
     console.error('❌ Error en verificación:', error);
   } finally {

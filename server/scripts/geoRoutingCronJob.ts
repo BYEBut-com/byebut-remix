@@ -1,7 +1,7 @@
 /**
  * Geo-Routing Cron Job
  * FASE 4.1: Multi-region deployment
- * 
+ *
  * Performs periodic health checks on all regions and updates routing decisions
  */
 
@@ -21,20 +21,20 @@ async function geoRoutingCronJob() {
     // 1. Perform health checks on all regions
     console.log('🏥 Performing health checks on all regions...');
     const regions = await geoRoutingService.performHealthChecks();
-    
+
     const healthyCount = Array.from(regions.values()).filter(
-      r => r.health.status === 'healthy'
-    ).length;
-    
-    const degradedCount = Array.from(regions.values()).filter(
-      r => r.health.status === 'degraded'
-    ).length;
-    
-    const downCount = Array.from(regions.values()).filter(
-      r => r.health.status === 'down'
+      (r) => r.health.status === 'healthy'
     ).length;
 
-    console.log(`✅ Health checks completed: ${healthyCount} healthy, ${degradedCount} degraded, ${downCount} down`);
+    const degradedCount = Array.from(regions.values()).filter(
+      (r) => r.health.status === 'degraded'
+    ).length;
+
+    const downCount = Array.from(regions.values()).filter((r) => r.health.status === 'down').length;
+
+    console.log(
+      `✅ Health checks completed: ${healthyCount} healthy, ${degradedCount} degraded, ${downCount} down`
+    );
 
     // 2. Update region health in database
     console.log('💾 Updating region health in database...');
@@ -63,15 +63,16 @@ async function geoRoutingCronJob() {
 
     // 3. Check for automatic failover conditions
     console.log('🔄 Checking failover conditions...');
-    const primaryRegion = Array.from(regions.values())
-      .filter(r => r.enabled && r.priority === 1)[0];
+    const primaryRegion = Array.from(regions.values()).filter(
+      (r) => r.enabled && r.priority === 1
+    )[0];
 
     if (primaryRegion && primaryRegion.health.status === 'down') {
       console.warn(`⚠️ Primary region ${primaryRegion.id} is down! Checking for failover...`);
-      
+
       // Find best alternative region
       const alternatives = Array.from(regions.values())
-        .filter(r => r.enabled && r.health.status === 'healthy' && r.priority !== 1)
+        .filter((r) => r.enabled && r.health.status === 'healthy' && r.priority !== 1)
         .sort((a, b) => a.priority - b.priority);
 
       if (alternatives.length > 0) {
@@ -80,7 +81,7 @@ async function geoRoutingCronJob() {
           throw new Error('Failover alternatives list became empty');
         }
         console.log(`🚨 Initiating failover to ${failoverTarget.id}...`);
-        
+
         // Log failover event
         try {
           await supabaseAdmin.from('failover_events').insert({
@@ -109,7 +110,7 @@ async function geoRoutingCronJob() {
     // 4. Cleanup old routing decision logs (keep last 30 days)
     console.log('🧹 Cleaning up old routing decision logs...');
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    
+
     const { error: cleanupError } = await supabaseAdmin
       .from('routing_decisions')
       .delete()
@@ -129,17 +130,18 @@ async function geoRoutingCronJob() {
     console.log(`   Healthy: ${healthyCount}`);
     console.log(`   Degraded: ${degradedCount}`);
     console.log(`   Down: ${downCount}`);
-    
+
     // Calculate average response time
-    const avgResponseTime = Array.from(regions.values())
-      .filter(r => r.health.responseTime > 0)
-      .reduce((sum, r) => sum + r.health.responseTime, 0) / 
-      Array.from(regions.values()).filter(r => r.health.responseTime > 0).length;
-    
+    const avgResponseTime =
+      Array.from(regions.values())
+        .filter((r) => r.health.responseTime > 0)
+        .reduce((sum, r) => sum + r.health.responseTime, 0) /
+      Array.from(regions.values()).filter((r) => r.health.responseTime > 0).length;
+
     console.log(`   Avg Response Time: ${avgResponseTime.toFixed(0)}ms`);
 
     console.log('🎉 Geo-Routing Cron Job completed successfully');
-    
+
     return {
       success: true,
       healthyCount,
@@ -150,7 +152,7 @@ async function geoRoutingCronJob() {
     };
   } catch (error) {
     console.error('❌ Geo-Routing Cron Job failed:', error);
-    
+
     // Log error to database for monitoring
     try {
       await supabaseAdmin.from('system_errors').insert({
@@ -162,7 +164,7 @@ async function geoRoutingCronJob() {
     } catch (logError) {
       console.error('Error logging cron job failure:', logError);
     }
-    
+
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error',
@@ -172,7 +174,7 @@ async function geoRoutingCronJob() {
 
 // Run the cron job
 geoRoutingCronJob()
-  .then(result => {
+  .then((result) => {
     if (result.success) {
       console.log('✅ Cron job completed successfully');
       process.exit(0);
@@ -181,7 +183,7 @@ geoRoutingCronJob()
       process.exit(1);
     }
   })
-  .catch(error => {
+  .catch((error) => {
     console.error('❌ Cron job crashed:', error);
     process.exit(1);
   });

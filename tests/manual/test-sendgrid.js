@@ -1,8 +1,8 @@
 /**
  * Test Script for SendGrid Email Service
- * 
+ *
  * This script tests SendGrid connectivity and basic email sending
- * 
+ *
  * Usage: node test-sendgrid.js
  */
 
@@ -21,9 +21,9 @@ async function testSendGrid() {
     // Check if API key is set
     console.log('\n🔍 Step 1: Checking API Key');
     console.log('-'.repeat(40));
-    
+
     const apiKey = process.env.SENDGRID_API_KEY;
-    
+
     if (!apiKey || apiKey === 'SG.your_sendgrid_api_key_here') {
       console.log('❌ SendGrid API key is not configured');
       console.log('Please add the following to your .env file:');
@@ -43,9 +43,9 @@ async function testSendGrid() {
     // Test 1: Send Test Email
     console.log('\n🔍 Step 2: Sending Test Email');
     console.log('-'.repeat(40));
-    
+
     const testEmail = process.env.E2E_TEST_EMAIL || 'test@example.com';
-    
+
     const msg = {
       to: testEmail,
       from: {
@@ -84,7 +84,6 @@ async function testSendGrid() {
     console.log('1. Verify email delivery in your inbox');
     console.log('2. Configure email templates in SendGrid Dashboard');
     console.log('3. Set up sender authentication (SPF/DKIM)');
-
   } catch (error) {
     console.error('\n❌ TEST FAILED');
     console.error('Error:', error.message);

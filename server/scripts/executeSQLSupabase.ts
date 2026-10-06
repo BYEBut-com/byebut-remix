@@ -16,34 +16,33 @@ const { supabaseUrl, supabaseKey } = getSecureSupabaseConfig();
 
 async function executeSQL() {
   console.log('🌍 Ejecutando SQL en Supabase...');
-  
+
   try {
     const schemaPath = join(__dirname, '../../migrations/carbon_engine_schema.sql');
     const schemaSQL = readFileSync(schemaPath, 'utf-8');
-    
+
     console.log('📄 SQL cargado');
-    
+
     // Usar el endpoint SQL de Supabase
     const response = await fetch(`${supabaseUrl}/sql`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`,
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
       },
-      body: JSON.stringify({ query: schemaSQL })
+      body: JSON.stringify({ query: schemaSQL }),
     });
-    
+
     if (!response.ok) {
       const error = await response.text();
       console.error('❌ Error:', response.status, error);
       return;
     }
-    
+
     const result = await response.json();
     console.log('✅ Ejecución exitosa');
     console.log('📊 Resultado:', result);
-    
   } catch (error) {
     console.error('❌ Error:', error);
   }
