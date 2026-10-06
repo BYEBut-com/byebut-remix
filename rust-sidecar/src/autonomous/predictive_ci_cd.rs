@@ -7,11 +7,11 @@
 //! - Resource optimization recommendations
 //! - Autonomous decision making
 
-use crate::error::{Result, SidecarError};
+use crate::error::Result;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use chrono::{DateTime, Utc, Duration};
-use std::time::{SystemTime, UNIX_EPOCH};
+use tracing::{info, error};
 
 /// Prediction confidence levels
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -73,13 +73,13 @@ pub struct ResourceUsage {
 /// Predictive CI/CD Engine
 pub struct PredictiveCICDEngine {
     historical_data: Vec<BuildContext>,
-    prediction_models: HashMap<String, PredictionModel>,
-    learning_rate: f64,
+    prediction_models: HashMap<String, Box<dyn PredictionModel>>,
+    _learning_rate: f64,
     accuracy_tracking: Vec<(DateTime<Utc>, bool, f64)>,
 }
 
 /// Prediction model interface
-trait PredictionModel {
+trait PredictionModel: Send + Sync {
     fn predict(&self, context: &BuildContext) -> Result<Prediction>;
     fn train(&mut self, data: &[BuildContext]) -> Result<()>;
     fn accuracy(&self) -> f64;
@@ -156,9 +156,9 @@ impl PredictionModel for BuildFailureModel {
         
         // Determine impact level
         let impact_level = match total_probability {
-            p if p < 30 => "low".to_string(),
-            p if p < 60 => "medium".to_string(),
-            p if p < 80 => "high".to_string(),
+            p if p < 30.0 => "low".to_string(),
+            p if p < 60.0 => "medium".to_string(),
+            p if p < 80.0 => "high".to_string(),
             _ => "critical".to_string(),
         };
         
@@ -242,20 +242,20 @@ impl PredictionModel for PerformanceModel {
         // Calculate probability of performance issues
         let probability = ((100.0 - performance_score) / 100.0) * 100.0;
         
-        let confidence = if probability < 30 {
+        let confidence = if probability < 30.0 {
             PredictionConfidence::Low
-        } else if probability < 60 {
+        } else if probability < 60.0 {
             PredictionConfidence::Medium
-        } else if probability < 80 {
+        } else if probability < 80.0 {
             PredictionConfidence::High
         } else {
             PredictionConfidence::VeryHigh
         };
         
         let impact_level = match probability {
-            p if p < 30 => "low".to_string(),
-            p if p < 60 => "medium".to_string(),
-            p if p < 80 => "high".to_string(),
+            p if p < 30.0 => "low".to_string(),
+            p if p < 60.0 => "medium".to_string(),
+            p if p < 80.0 => "high".to_string(),
             _ => "critical".to_string(),
         };
         
@@ -293,14 +293,14 @@ impl PredictionModel for PerformanceModel {
 
 /// Security vulnerability prediction model
 struct SecurityModel {
-    vulnerability_patterns: Vec<String>,
+    _vulnerability_patterns: Vec<String>,
     accuracy: f64,
 }
 
 impl SecurityModel {
     fn new() -> Self {
         Self {
-            vulnerability_patterns: vec![
+            _vulnerability_patterns: vec![
                 "unsafe".to_string(),
                 "unwrap".to_string(),
                 "expect".to_string(),
@@ -339,20 +339,20 @@ impl PredictionModel for SecurityModel {
         // Calculate probability
         let probability = (vulnerability_score as f64 / 100.0) * 100.0;
         
-        let confidence = if probability < 20 {
+        let confidence = if probability < 20.0 {
             PredictionConfidence::Low
-        } else if probability < 50 {
+        } else if probability < 50.0 {
             PredictionConfidence::Medium
-        } else if probability < 70 {
+        } else if probability < 70.0 {
             PredictionConfidence::High
         } else {
             PredictionConfidence::VeryHigh
         };
         
         let impact_level = match probability {
-            p if p < 20 => "low".to_string(),
-            p if p < 50 => "medium".to_string(),
-            p if p < 70 => "high".to_string(),
+            p if p < 20.0 => "low".to_string(),
+            p if p < 50.0 => "medium".to_string(),
+            p if p < 70.0 => "high".to_string(),
             _ => "critical".to_string(),
         };
         
@@ -404,7 +404,7 @@ impl PredictiveCICDEngine {
         Self {
             historical_data: Vec::new(),
             prediction_models,
-            learning_rate: 0.01,
+            _learning_rate: 0.01,
             accuracy_tracking: Vec::new(),
         }
     }
@@ -417,11 +417,11 @@ impl PredictiveCICDEngine {
         for (model_name, model) in &self.prediction_models {
             match model.predict(context) {
                 Ok(prediction) => {
-                    log::info!("Prediction from {}: {:?}", model_name, prediction.prediction_type);
+                    info!("Prediction from {}: {:?}", model_name, prediction.prediction_type);
                     predictions.push(prediction);
                 }
                 Err(e) => {
-                    log::error!("Prediction failed for {}: {}", model_name, e);
+                    error!("Prediction failed for {}: {}", model_name, e);
                 }
             }
         }

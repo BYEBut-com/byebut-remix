@@ -17,7 +17,7 @@ use super::investigation::*;
 /// Ejemplo: Registrar y ejecutar subagents
 pub async fn example_usage() {
     // Crear orquestador con máximo 4 tareas concurrentes
-    let orchestrator = SubagentOrchestrator::new(4).await;
+    let orchestrator = SubagentOrchestrator::new(4);
 
     // Crear cliente LLM (dummy para ejemplo)
     let llm_client = std::sync::Arc::new(crate::llm_integration::AdvancedLLMClient::new(

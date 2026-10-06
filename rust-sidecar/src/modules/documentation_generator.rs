@@ -1,246 +1,398 @@
-//! Documentation Generator Module
+//! Documentation Generator Module - Generate README, API docs, and architecture docs
 //!
-//! Genera y actualiza documentación automáticamente basada en código fuente.
-//! Escanea módulos, extrae funciones públicas, genera markdown documentado.
-//!
-//! **Uso**:
-//! - Generar documentación de módulos automáticamente
-//! - Mantener documentación sincronizada con código
-//! - Detectar desactualizaciones entre docs y código
+//! Provides automated documentation generation for generated apps:
+//! - README.md with comprehensive sections
+//! - OpenAPI/Swagger specification
+//! - Architecture documentation
+//! - API endpoint documentation
+//! - Getting started guides
 
-use std::fs;
-use std::path::Path;
-use tracing::{info, warn};
-use serde::{Serialize, Deserialize};
+use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
+use tracing::info;
 
-/// Documentation Generator
-///
-/// Escanea código fuente y genera documentación estructurada
-pub struct DocumentationGenerator {
-    project_root: String,
-    docs_path: String,
-}
-
-impl DocumentationGenerator {
-    /// Crear nuevo Documentation Generator
-    pub fn new(project_root: String, docs_path: String) -> Self {
-        Self {
-            project_root,
-            docs_path,
-        }
-    }
-
-    /// Generar documentación de un módulo específico
-    pub fn generate_module_docs(&self, module_name: &str) -> Result<String, String> {
-        info!("Generating documentation for module: {}", module_name);
-
-        let module_path = format!("{}/src/modules/{}.rs", self.project_root, module_name);
-        
-        if !Path::new(&module_path).exists() {
-            return Err(format!("Module file not found: {}", module_path));
-        }
-
-        let content = fs::read_to_string(&module_path)
-            .map_err(|e| format!("Failed to read module file: {}", e))?;
-
-        let docs = self.extract_docs_from_code(&content, module_name);
-
-        Ok(docs)
-    }
-
-    /// Extraer documentación desde código fuente
-    fn extract_docs_from_code(&self, content: &str, module_name: &str) -> String {
-        let mut docs = format!("# {} Module Documentation\n\n", module_name);
-        docs.push_str(&format!("**Generated**: {}\n\n", chrono::Utc::now().format("%Y-%m-%d %H:%M:%S UTC")));
-
-        // Extraer descripción del módulo (comentarios al inicio)
-        if let Some(first_line) = content.lines().next() {
-            if first_line.starts_with("//!") {
-                docs.push_str(&format!("{}\n\n", first_line.trim_start_matches("//! ")));
-            }
-        }
-
-        // Extraer funciones públicas
-        docs.push_str("## Public Functions\n\n");
-        
-        for line in content.lines() {
-            if line.starts_with("pub fn") || line.starts_with("pub async fn") {
-                let function_name = line
-                    .split_whitespace()
-                    .nth(2)
-                    .unwrap_or("unknown")
-                    .replace("(", "");
-                
-                docs.push_str(&format!("### `{}`\n\n", function_name));
-                
-                // Buscar documentación de la función (comentarios encima)
-                // En una implementación completa, buscaríamos los comentarios //!
-            }
-        }
-
-        // Extraer structs públicos
-        docs.push_str("## Public Structs\n\n");
-        
-        for line in content.lines() {
-            if line.starts_with("pub struct") {
-                let struct_name = line
-                    .split_whitespace()
-                    .nth(2)
-                    .unwrap_or("unknown")
-                    .replace("{", "");
-                
-                docs.push_str(&format!("### `{}`\n\n", struct_name));
-            }
-        }
-
-        docs
-    }
-
-    /// Actualizar archivo de documentación
-    pub fn update_docs(&self, module_name: &str) -> Result<(), String> {
-        info!("Updating documentation for module: {}", module_name);
-
-        let docs = self.generate_module_docs(module_name)?;
-        
-        let docs_file_path = format!("{}/{}.md", self.docs_path, module_name);
-        
-        fs::write(&docs_file_path, docs)
-            .map_err(|e| format!("Failed to write docs file: {}", e))?;
-
-        info!("Documentation updated: {}", docs_file_path);
-        Ok(())
-    }
-
-    /// Actualizar documentación de todos los módulos
-    pub fn update_all_docs(&self) -> Result<(), String> {
-        info!("Updating documentation for all modules");
-
-        let modules_dir = format!("{}/src/modules", self.project_root);
-        
-        if !Path::new(&modules_dir).exists() {
-            return Err(format!("Modules directory not found: {}", modules_dir));
-        }
-
-        let entries = fs::read_dir(&modules_dir)
-            .map_err(|e| format!("Failed to read modules directory: {}", e))?;
-
-        let mut updated_count = 0;
-        let mut error_count = 0;
-
-        for entry in entries {
-            if let Ok(entry) = entry {
-                let path = entry.path();
-                if path.extension().and_then(|s| s.to_str()) == Some("rs") {
-                    if let Some(module_name) = path.file_stem().and_then(|s| s.to_str()) {
-                        match self.update_docs(module_name) {
-                            Ok(_) => {
-                                updated_count += 1;
-                                info!("Updated docs for: {}", module_name);
-                            }
-                            Err(e) => {
-                                error_count += 1;
-                                warn!("Failed to update docs for {}: {}", module_name, e);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        info!("Documentation update complete: {} updated, {} errors", updated_count, error_count);
-        Ok(())
-    }
-
-    /// Generar reporte de estado de documentación
-    pub fn generate_status_report(&self) -> DocumentationStatus {
-        let modules_dir = format!("{}/src/modules", self.project_root);
-        let docs_dir = &self.docs_path;
-
-        let mut total_modules = 0;
-        let mut documented_modules = 0;
-        let mut outdated_modules = 0;
-        let mut missing_docs = Vec::new();
-
-        if let Ok(entries) = fs::read_dir(&modules_dir) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().and_then(|s| s.to_str()) == Some("rs") {
-                    total_modules += 1;
-                    
-                    if let Some(module_name) = path.file_stem().and_then(|s| s.to_str()) {
-                        let docs_file = format!("{}/{}.md", docs_dir, module_name);
-                        
-                        if Path::new(&docs_file).exists() {
-                            documented_modules += 1;
-                            
-                            // Verificar si está desactualizado (comparar timestamps)
-                            if let Ok(module_time) = fs::metadata(&path).and_then(|m| m.modified()) {
-                                if let Ok(docs_time) = fs::metadata(&docs_file).and_then(|m| m.modified()) {
-                                    if docs_time < module_time {
-                                        outdated_modules += 1;
-                                    }
-                                }
-                            }
-                        } else {
-                            missing_docs.push(module_name.to_string());
-                        }
-                    }
-                }
-            }
-        }
-
-        DocumentationStatus {
-            total_modules,
-            documented_modules,
-            outdated_modules,
-            missing_docs,
-            last_update: chrono::Utc::now(),
-        }
-    }
-}
-
-/// Estado de documentación
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DocumentationStatus {
-    pub total_modules: usize,
-    pub documented_modules: usize,
-    pub outdated_modules: usize,
-    pub missing_docs: Vec<String>,
-    pub last_update: chrono::DateTime<chrono::Utc>,
+pub struct DocumentationConfig {
+    pub app_name: String,
+    pub app_description: String,
+    pub app_type: String,
+    pub author: String,
+    pub license: String,
+    pub enable_openapi: bool,
+    pub enable_architecture: bool,
 }
 
-impl DocumentationStatus {
-    /// Porcentaje de módulos documentados
-    pub fn documentation_percentage(&self) -> f64 {
-        if self.total_modules == 0 {
-            0.0
-        } else {
-            (self.documented_modules as f64 / self.total_modules as f64) * 100.0
+impl Default for DocumentationConfig {
+    fn default() -> Self {
+        Self {
+            app_name: "generated-app".to_string(),
+            app_description: "A generated application".to_string(),
+            app_type: "nodejs".to_string(),
+            author: "ByeBut".to_string(),
+            license: "MIT".to_string(),
+            enable_openapi: true,
+            enable_architecture: true,
         }
     }
+}
 
-    /// Generar reporte en formato Markdown
-    pub fn to_markdown(&self) -> String {
-        let mut report = String::new();
-        
-        report.push_str("# Documentation Status Report\n\n");
-        report.push_str(&format!("**Generated**: {}\n\n", self.last_update.format("%Y-%m-%d %H:%M:%S UTC")));
-        
-        report.push_str("## Summary\n\n");
-        report.push_str(&format!("- Total Modules: {}\n", self.total_modules));
-        report.push_str(&format!("- Documented Modules: {} ({:.1}%)\n", self.documented_modules, self.documentation_percentage()));
-        report.push_str(&format!("- Outdated Modules: {}\n", self.outdated_modules));
-        report.push_str(&format!("- Missing Documentation: {}\n", self.missing_docs.len()));
-        
-        if !self.missing_docs.is_empty() {
-            report.push_str("\n## Missing Documentation\n\n");
-            for module in &self.missing_docs {
-                report.push_str(&format!("- {}\n", module));
-            }
-        }
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DocumentationOutput {
+    pub readme: String,
+    pub openapi_spec: Option<String>,
+    pub architecture_doc: Option<String>,
+    pub api_doc: Option<String>,
+}
 
-        report
+/// Generate documentation
+pub fn generate_documentation(config: &DocumentationConfig, files: &HashMap<String, String>) -> DocumentationOutput {
+    info!("Generating documentation for {}", config.app_name);
+
+    let readme = generate_readme(config, files);
+    let openapi_spec = if config.enable_openapi {
+        Some(generate_openapi_spec(config, files))
+    } else {
+        None
+    };
+    let architecture_doc = if config.enable_architecture {
+        Some(generate_architecture_doc(config))
+    } else {
+        None
+    };
+    let api_doc = if config.enable_openapi {
+        Some(generate_api_doc(config, files))
+    } else {
+        None
+    };
+
+    DocumentationOutput {
+        readme,
+        openapi_spec,
+        architecture_doc,
+        api_doc,
     }
+}
+
+/// Generate comprehensive README.md
+fn generate_readme(config: &DocumentationConfig, _files: &HashMap<String, String>) -> String {
+    format!(
+r#"# {}
+
+{}
+
+## Description
+
+{}
+
+## Features
+
+- Modern {} application
+- RESTful API
+- Secure authentication
+- Responsive design
+- Comprehensive testing
+
+## Installation
+
+### Prerequisites
+
+- Node.js 20 or higher
+- npm or yarn
+- PostgreSQL (optional)
+
+### Setup
+
+```bash
+# Clone the repository
+git clone <repository-url>
+cd {}
+
+# Install dependencies
+npm install
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your configuration
+
+# Run database migrations (if applicable)
+npm run migrate
+
+# Start development server
+npm run dev
+```
+
+## Usage
+
+### Development
+
+```bash
+npm run dev
+```
+
+### Production
+
+```bash
+npm run build
+npm start
+```
+
+### Testing
+
+```bash
+npm test
+```
+
+## API Documentation
+
+See [API.md](./API.md) for detailed API documentation.
+
+## Architecture
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for system architecture details.
+
+## Contributing
+
+Contributions are welcome! Please follow these guidelines:
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests
+5. Submit a pull request
+
+## License
+
+This project is licensed under the {} License.
+
+## Author
+
+{}
+
+## Support
+
+For support, please open an issue or contact {}.
+"#,
+        config.app_name,
+        config.app_description,
+        config.app_description,
+        config.app_type,
+        config.app_name,
+        config.license,
+        config.author,
+        config.author
+    )
+}
+
+/// Generate OpenAPI/Swagger specification
+fn generate_openapi_spec(config: &DocumentationConfig, _files: &HashMap<String, String>) -> String {
+    format!(
+r#"openapi: 3.0.0
+info:
+  title: {} API
+  description: {}
+  version: 1.0.0
+  contact:
+    name: {}
+    email: support@example.com
+  license:
+    name: {}
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://api.example.com
+    description: Production server
+
+paths:
+  /health:
+    get:
+      summary: Health check endpoint
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /api/v1/data:
+    get:
+      summary: Get data
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+security:
+  - bearerAuth: []
+"#,
+        config.app_name,
+        config.app_description,
+        config.author,
+        config.license
+    )
+}
+
+/// Generate architecture documentation
+fn generate_architecture_doc(config: &DocumentationConfig) -> String {
+    format!(
+r#"# Architecture Documentation for {}
+
+## Overview
+
+This document describes the architecture of {}.
+
+## System Components
+
+### Frontend
+- Framework: {}
+- State Management: Local state + Context API
+- UI Components: Custom components
+
+### Backend
+- Runtime: Node.js
+- Framework: Express
+- Database: PostgreSQL (optional)
+- Cache: Redis (optional)
+
+### API Layer
+- RESTful API design
+- JSON request/response format
+- JWT authentication
+- Rate limiting
+
+## Data Flow
+
+1. Client makes HTTP request
+2. API Gateway validates request
+3. Business logic processes request
+4. Database operations (if needed)
+5. Response returned to client
+
+## Security
+
+- JWT-based authentication
+- Input validation
+- SQL injection prevention
+- XSS protection
+- CORS configuration
+
+## Deployment
+
+- Containerized with Docker
+- CI/CD pipeline automation
+- Environment-specific configurations
+- Health checks and monitoring
+
+## Scalability
+
+- Horizontal scaling support
+- Load balancing ready
+- Database connection pooling
+- Caching strategy
+"#,
+        config.app_name,
+        config.app_name,
+        config.app_type
+    )
+}
+
+/// Generate API documentation
+fn generate_api_doc(config: &DocumentationConfig, _files: &HashMap<String, String>) -> String {
+    format!(
+r#"# API Documentation for {}
+
+## Base URL
+
+- Development: `http://localhost:3000`
+- Production: `https://api.example.com`
+
+## Authentication
+
+All API endpoints require JWT authentication in the Authorization header:
+
+```
+Authorization: Bearer <token>
+```
+
+## Endpoints
+
+### Health Check
+
+**GET** `/health`
+
+Check if the API is running.
+
+**Response:**
+```json
+{{
+  "status": "ok"
+}}
+```
+
+### Get Data
+
+**GET** `/api/v1/data`
+
+Retrieve data from the system.
+
+**Query Parameters:**
+- `page` (optional): Page number for pagination
+- `limit` (optional): Items per page
+
+**Response:**
+```json
+{{
+  "data": [],
+  "meta": {{
+    "page": 1,
+    "limit": 10,
+    "total": 100
+  }}
+}}
+```
+
+## Error Handling
+
+All errors follow this format:
+
+```json
+{{
+  "error": {{
+    "code": "ERROR_CODE",
+    "message": "Human-readable error message",
+    "details": {{}}
+  }}
+}}
+```
+
+## Rate Limiting
+
+- 100 requests per minute per IP
+- Exceeding limits returns 429 status code
+
+## Versioning
+
+API version is included in the URL path: `/api/v1/`
+"#,
+        config.app_name
+    )
 }
 
 #[cfg(test)]
@@ -248,31 +400,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_documentation_status_percentage() {
-        let status = DocumentationStatus {
-            total_modules: 10,
-            documented_modules: 8,
-            outdated_modules: 2,
-            missing_docs: vec!["module1".to_string(), "module2".to_string()],
-            last_update: chrono::Utc::now(),
+    fn test_generate_readme() {
+        let config = DocumentationConfig {
+            app_name: "test-app".to_string(),
+            ..Default::default()
         };
+        let files = HashMap::new();
+        let readme = generate_readme(&config, &files);
 
-        assert_eq!(status.documentation_percentage(), 80.0);
+        assert!(readme.contains("# test-app"));
+        assert!(readme.contains("## Installation"));
     }
 
     #[test]
-    fn test_documentation_status_to_markdown() {
-        let status = DocumentationStatus {
-            total_modules: 5,
-            documented_modules: 3,
-            outdated_modules: 1,
-            missing_docs: vec!["module1".to_string()],
-            last_update: chrono::Utc::now(),
-        };
+    fn test_generate_openapi_spec() {
+        let config = DocumentationConfig::default();
+        let files = HashMap::new();
+        let spec = generate_openapi_spec(&config, &files);
 
-        let markdown = status.to_markdown();
-        assert!(markdown.contains("Total Modules: 5"));
-        assert!(markdown.contains("Documented Modules: 3"));
-        assert!(markdown.contains("60.0%"));
+        assert!(spec.contains("openapi: 3.0.0"));
+        assert!(spec.contains("paths:"));
     }
 }

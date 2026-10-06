@@ -9,6 +9,9 @@
 
 pub mod self_questioning;
 pub mod decision_engine;
+pub mod predictive_ci_cd;
+pub mod self_healing_orchestrator;
+pub mod continuous_learning;
 
 // ── Semantic Review Pipeline (2026-10-02) ──────────────────────────────────
 pub mod review_types;

@@ -53,6 +53,12 @@ pub mod tenant_router;
 pub mod imperial_intelligence_engine;
 pub mod market_research_engine;
 pub mod prediction_engine;
+pub mod business_context;
+pub mod general_knowledge;
+pub mod prediction_learning;
+pub mod domain_prediction_engines;
+pub mod prediction_metrics;
+pub mod prediction_orchestrator;
 pub mod legal_compliance_engine;
 pub mod security_middleware;
 pub mod security_sentry;  // Sovereign Guardian with Kill-Switch & Path Auditing
@@ -76,6 +82,7 @@ pub mod perf_profiler; // Performance profiling and analysis
 pub mod metrics_dashboard; // Real-time metrics aggregation
 pub mod task_executor; // Autonomous task execution
 pub mod document_analyzer; // Document analysis and extraction
+pub mod telemetry; // OpenTelemetry distributed tracing
 
 // Autonomous Development Modules
 pub mod web_browser;
@@ -96,6 +103,21 @@ pub mod documentation_generator;
 // pub mod activation_report_generator; // Fusionado: PredictionEngine + Subagents + DocumentationGenerator - TEMPORALMENTE DESACTIVADO POR ERRORES DE COMPILACIÓN
 pub mod state_tracker;
 pub mod file_organizer;
+
+// Generator Modules (2026-10-06)
+pub mod code_quality;
+pub mod security_scanner;
+pub mod docker_generator;
+pub mod cicd_generator;
+pub mod test_generator;
+pub mod logging_generator;
+
+// ========== AUTOMATION SYSTEM (2026-10-06) ==========
+pub mod console_alert_system;   // Colored console alerts with severity levels
+pub mod automation_config;      // Centralized automation configuration
+pub mod dead_code_detector;     // Dead code detection for quality scanning
+pub mod git_hook;               // Git pre-push hook for CI/CD validation
+pub mod health_monitor;         // Real-time health monitoring for deployments
 
 // Autonomous Agent Modules (Week 1 - 2026-09-28)
 pub mod anticipation;    // Predictive risk detection engine

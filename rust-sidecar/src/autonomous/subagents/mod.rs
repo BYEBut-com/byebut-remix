@@ -30,7 +30,7 @@
 //!
 //! #[tokio::main]
 //! async fn main() {
-//!     let orchestrator = SubagentOrchestrator::new(4).await;
+//!     let orchestrator = SubagentOrchestrator::new(4);
 //!     orchestrator.register_subagent(Box::new(MySubagent::new())).await;
 //!
 //!     let task = Task::new("Mi tarea", serde_json::json!({}), 1);
@@ -50,9 +50,19 @@ pub mod review;  // Semantic Review subagents (2026-10-02)
 pub mod autodiscovery;  // Auto-Discovery subagent (2026-10-04)
 pub mod debt_tracker;  // Technical Debt Tracker subagent (2026-10-04)
 
+// ========== AUTOMATION SUBAGENTS (2026-10-06) ==========
+pub mod documentation_agent;  // Documentation automation subagent
+pub mod code_quality_agent;   // Code quality automation subagent
+pub mod security_agent;       // Security automation subagent
+pub mod cicd_prediction_agent;  // CI/CD prediction automation subagent
+
 pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
 pub use autodiscovery::AutoDiscoveryAgent;
 pub use debt_tracker::DebtTrackerAgent;
+pub use documentation_agent::AutomationDocumentationAgent;
+pub use code_quality_agent::CodeQualityAgent;
+pub use security_agent::SecurityAgent;
+pub use cicd_prediction_agent::CICDPredictionAgent;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
@@ -348,9 +358,9 @@ impl SubagentOrchestrator {
     /// # Ejemplo
     ///
     /// ```rust
-    /// let orchestrator = SubagentOrchestrator::new(4).await;
+    /// let orchestrator = SubagentOrchestrator::new(4);
     /// ```
-    pub async fn new(max_concurrent_tasks: usize) -> Self {
+    pub fn new(max_concurrent_tasks: usize) -> Self {
         let (result_sender, _) = mpsc::unbounded_channel();
 
         Self {
@@ -769,7 +779,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_orchestrator_creation() {
-        let orchestrator = SubagentOrchestrator::new(4).await;
+        let orchestrator = SubagentOrchestrator::new(4);
         
         assert_eq!(orchestrator.queue_depth().await, 0);
         assert_eq!(orchestrator.registered_subagents_count().await, 0);
@@ -777,7 +787,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_subagent_registration() {
-        let orchestrator = SubagentOrchestrator::new(4).await;
+        let orchestrator = SubagentOrchestrator::new(4);
         
         let subagent = TestSubagent::new("test_agent", vec!["test_capability".to_string()], 1);
         orchestrator.register_subagent(Box::new(subagent)).await;
@@ -787,7 +797,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_task_submission() {
-        let orchestrator = SubagentOrchestrator::new(4).await;
+        let orchestrator = SubagentOrchestrator::new(4);
         
         let task = Task::new("Test task", serde_json::json!({}), 1);
         orchestrator.submit_task(task).await;
@@ -797,7 +807,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_queue_clear() {
-        let orchestrator = SubagentOrchestrator::new(4).await;
+        let orchestrator = SubagentOrchestrator::new(4);
         
         for i in 0..5 {
             let task = Task::new(format!("Task {}", i), serde_json::json!({}), 1);
@@ -812,7 +822,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_metrics_initialization() {
-        let orchestrator = SubagentOrchestrator::new(4).await;
+        let orchestrator = SubagentOrchestrator::new(4);
         let metrics = orchestrator.get_metrics().await;
         
         assert_eq!(metrics.registered_subagents, 0);

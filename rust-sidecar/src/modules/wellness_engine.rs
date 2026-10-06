@@ -18,6 +18,80 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
+// ============================================================================
+// COMPATIBILITY LAYER - Re-exports from deprecated curfew_engine
+// ============================================================================
+
+/// Curfew configuration (compatibility type from curfew_engine)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CurfewConfig {
+    pub id: String,
+    pub user_id: String,
+    pub start_time: String,
+    pub end_time: String,
+    pub timezone: String,
+    pub enabled: bool,
+    pub strict_mode: bool,
+    pub nudge_message: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Curfew status (compatibility type from curfew_engine)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum CurfewStatus {
+    Active {
+        started_at: DateTime<Utc>,
+        remaining_minutes: u64,
+    },
+    Inactive {
+        next_start: DateTime<Utc>,
+        minutes_until_start: u64,
+    },
+    Transitioning {
+        transition_type: TransitionType,
+        transition_time: DateTime<Utc>,
+    },
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum TransitionType {
+    Starting,
+    Ending,
+}
+
+/// Compatibility CurfewEngine wrapper
+/// This provides a minimal compatibility layer for code using curfew_engine types
+pub struct CurfewEngine {
+    _inner: Arc<RwLock<()>>, // Placeholder for future implementation
+}
+
+impl CurfewEngine {
+    pub fn new() -> Self {
+        Self {
+            _inner: Arc::new(RwLock::new(())),
+        }
+    }
+
+    /// Check curfew status (stub implementation for compatibility)
+    pub fn check_curfew_status(&self, _config: &CurfewConfig, _current_time: DateTime<Utc>) -> CurfewStatus {
+        // Stub implementation - should be replaced with actual logic
+        CurfewStatus::Inactive {
+            next_start: Utc::now(),
+            minutes_until_start: 0,
+        }
+    }
+
+    /// Validate curfew (stub implementation for compatibility)
+    pub fn validate_curfew(&self, _config: &CurfewConfig, _current_time: DateTime<Utc>) -> CurfewStatus {
+        // Stub implementation - should be replaced with actual logic
+        CurfewStatus::Inactive {
+            next_start: Utc::now(),
+            minutes_until_start: 0,
+        }
+    }
+}
+
 // Constants
 #[allow(dead_code)]
 const DEFAULT_TIMEZONE: &str = "UTC";

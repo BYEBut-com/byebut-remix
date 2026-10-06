@@ -105,7 +105,7 @@ impl WalletAddress {
     pub fn generate() -> Self {
         let rng = SystemRandom::new();
         let mut bytes = [0u8; 32];
-        rng.fill(&mut bytes).expect("Failed to generate random bytes");
+        rng.fill(&mut bytes).expect("RNG failure");
         WalletAddress(hex::encode(bytes))
     }
     
@@ -165,48 +165,48 @@ impl Wallet {
         // Derive wallet key from master seed using HKDF
         let hkdf_salt = b"BYE_WALLET_DERIVATION";
         let hkdf_info = user_id.as_bytes();
-        
+
         let hkdf = hkdf::Hkdf::<Sha256>::new(Some(hkdf_salt), master_seed);
         let mut wallet_key = [0u8; 32];
         hkdf.expand(hkdf_info, &mut wallet_key)
             .map_err(|e| Layer2Error::CryptoError(format!("HKDF expansion failed: {}", e)))?;
-        
+
         // Generate Ed25519 key pair using ring API
         let rng = SystemRandom::new();
         let key_pair = Ed25519KeyPair::generate_pkcs8(&rng)
             .map_err(|e| Layer2Error::CryptoError(format!("Ed25519 key generation failed: {}", e)))?;
-        
+
         let key_pair_der = key_pair.as_ref();
         let private_key = key_pair_der.to_vec();
-        
+
         // Extract public key from key pair
         let public_key = Ed25519KeyPair::from_pkcs8(key_pair_der)
             .map_err(|e| Layer2Error::CryptoError(format!("Ed25519 key pair parsing failed: {}", e)))?
             .public_key()
             .as_ref()
             .to_vec();
-        
+
         // Address is hash of public key
         let mut hasher = Sha256::new();
         hasher.update(&public_key);
         let address_bytes = hasher.finalize();
         let address = WalletAddress(hex::encode(address_bytes));
-        
+
         // Encrypt private key with ring::aead (AES-GCM) - using modern API
         let unbound_key = UnboundKey::new(&AES_256_GCM, &wallet_key)
             .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM key creation failed: {}", e)))?;
-        
+
         let nonce_bytes = [0u8; 12]; // In production, use random nonce
         let nonce = Nonce::assume_unique_for_key(nonce_bytes);
-        
+
         let sealing_key = LessSafeKey::new(unbound_key);
         let mut private_key_encrypted = private_key.clone();
         private_key_encrypted.extend_from_slice(&[0u8; 16]); // AES-256-GCM tag is 16 bytes
-        
+
         let aad = Aad::empty();
         let _encrypted_len = sealing_key.seal_in_place_append_tag(nonce, aad, &mut private_key_encrypted)
             .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM encryption failed: {}", e)))?;
-        
+
         let encryption_nonce = nonce_bytes.to_vec();
         
         Ok(Wallet {
@@ -226,36 +226,36 @@ impl Wallet {
         // Decrypt private key with ring::aead (AES-GCM) - using modern API
         let unbound_key = UnboundKey::new(&AES_256_GCM, master_seed)
             .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM key creation failed: {}", e)))?;
-        
+
         let nonce = Nonce::assume_unique_for_key(
             self._encryption_nonce[..12].try_into()
                 .map_err(|e| Layer2Error::CryptoError(format!("Invalid nonce length: {}", e)))?
         );
-        
+
         let opening_key = LessSafeKey::new(unbound_key);
-        
+
         let mut private_key_decrypted = self.private_key_encrypted.clone();
-        
+
         let aad = Aad::empty();
         let decrypted_len = opening_key.open_in_place(nonce, aad, &mut private_key_decrypted)
             .map_err(|e| Layer2Error::CryptoError(format!("AES-GCM decryption failed: {}", e)))?
             .len();
-        
+
         private_key_decrypted.truncate(decrypted_len);
-        
+
         Ok(private_key_decrypted)
     }
     
     /// Sign a message with wallet private key
     pub fn sign(&self, message: &[u8], master_seed: &[u8]) -> Result<Vec<u8>> {
         let private_key = self.decrypt_private_key(master_seed)?;
-        
+
         // Sign message with Ed25519 using ring API
-        let key_pair = Ed25519KeyPair::from_pkcs8(&private_key)
+        let key_pair = Ed25519KeyPair::from_pkcs8_maybe_unchecked(&private_key)
             .map_err(|e| Layer2Error::CryptoError(format!("Ed25519 key pair parsing failed: {}", e)))?;
-        
+
         let signature = key_pair.sign(message);
-        
+
         Ok(signature.as_ref().to_vec())
     }
 }

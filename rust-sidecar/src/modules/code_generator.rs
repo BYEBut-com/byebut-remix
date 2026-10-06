@@ -310,6 +310,20 @@ pub struct CodeGenerator {
     learned_patterns: Arc<RwLock<HashMap<String, Vec<String>>>>,
 }
 
+/// Global singleton for CodeGenerator (for API access)
+static CODE_GENERATOR: once_cell::sync::OnceCell<Arc<CodeGenerator>> = once_cell::sync::OnceCell::new();
+
+/// Initialize the global CodeGenerator singleton
+pub fn init_global_code_generator(generator: Arc<CodeGenerator>) -> Result<(), String> {
+    CODE_GENERATOR.set(generator)
+        .map_err(|_| "CodeGenerator already initialized".to_string())
+}
+
+/// Get the global CodeGenerator singleton
+pub fn get_global_code_generator() -> Option<Arc<CodeGenerator>> {
+    CODE_GENERATOR.get().cloned()
+}
+
 #[derive(Clone)]
 #[allow(dead_code)]
 struct CachedResponse {

@@ -14,6 +14,9 @@ use tracing::{info, warn, error};
 
 use super::imperial_intelligence_engine::{OptimizationOpportunity, Complexity, ImpactEstimate};
 use super::market_research_engine::{MarketOpportunity, DemandLevel, CompetitionLevel};
+use super::general_knowledge::{GeneralKnowledgeEngine, KnowledgeCategory};
+use super::business_context::BusinessContext;
+use super::prediction_learning::PredictionLearningEngine;
 
 /// Predicción de optimización
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -35,9 +38,203 @@ pub struct OptimizationPrediction {
     pub implementation_steps: Vec<String>,
 }
 
+// ============================================================================
+// PREDICTIVE FORECAST TYPES (Fase 4)
+// ============================================================================
+
+/// Horizonte temporal para predicciones
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TimeHorizon {
+    ShortTerm,  // 1-3 meses
+    MediumTerm, // 3-12 meses
+    LongTerm,   // 1-3 años
+}
+
+/// Predicción de escalabilidad
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScalabilityForecast {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub current_users: u64,
+    pub projected_users: u64,
+    pub growth_rate_pct: f64,
+    pub bottleneck: String,
+    pub recommended_scaling: String,
+    pub estimated_cost_usd: f64,
+    pub confidence_pct: f64,
+    pub assumptions: Vec<String>,
+    pub evidence_sources: Vec<String>,
+}
+
+/// Acumulación de deuda técnica
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DebtAccumulation {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub current_debt_score: f64, // 0-100
+    pub projected_debt_score: f64,
+    pub debt_categories: Vec<String>,
+    pub impact_on_velocity: f64, // % de reducción en velocidad
+    pub recommended_actions: Vec<String>,
+    pub estimated_cost_to_fix_usd: f64,
+    pub confidence_pct: f64,
+}
+
+/// Riesgo de dependencias
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DependencyRisk {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub dependency_name: String,
+    pub current_version: String,
+    pub risk_level: RiskLevel,
+    pub maintenance_status: String,
+    pub security_vulnerabilities: u32,
+    pub recommended_action: String,
+    pub migration_cost_usd: f64,
+    pub confidence_pct: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum RiskLevel {
+    Critical,
+    High,
+    Medium,
+    Low,
+}
+
+/// Impacto de feature
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct FeatureImpact {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub feature_name: String,
+    pub estimated_adoption_rate: f64, // % de usuarios
+    pub impact_on_revenue_usd: f64,
+    pub impact_on_user_retention: f64, // % de mejora
+    pub technical_risk: f64, // 0-100
+    pub implementation_cost_usd: f64,
+    pub time_to_market_months: f64,
+    pub confidence_pct: f64,
+    pub assumptions: Vec<String>,
+}
+
+/// Planificación de capacidad
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CapacityPlanning {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub resource_type: String, // "cpu", "memory", "storage", "bandwidth"
+    pub current_capacity: f64,
+    pub projected_demand: f64,
+    pub buffer_capacity_pct: f64,
+    pub recommended_upgrade: String,
+    pub estimated_cost_usd: f64,
+    pub confidence_pct: f64,
+}
+
+/// Comportamiento de usuario
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct UserBehavior {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub behavior_type: String, // "engagement", "churn", "feature_usage"
+    pub current_metric: f64,
+    pub projected_metric: f64,
+    pub influencing_factors: Vec<String>,
+    pub recommended_interventions: Vec<String>,
+    pub confidence_pct: f64,
+}
+
+/// Proyección de costos
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CostProjection {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub cost_category: String, // "infrastructure", "licensing", "personnel"
+    pub current_monthly_cost_usd: f64,
+    pub projected_monthly_cost_usd: f64,
+    pub cost_drivers: Vec<String>,
+    pub optimization_opportunities: Vec<String>,
+    pub estimated_savings_usd: f64,
+    pub confidence_pct: f64,
+}
+
+/// Riesgo de compliance
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ComplianceRisk {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub regulatory_framework: String, // "COPPA", "GDPR-K", "HIPAA"
+    pub current_compliance_score: f64, // 0-100
+    pub risk_factors: Vec<String>,
+    pub potential_fines_usd: f64,
+    pub required_actions: Vec<String>,
+    pub estimated_cost_to_comply_usd: f64,
+    pub confidence_pct: f64,
+}
+
+/// Vulnerabilidad de seguridad predictiva
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SecurityVulnerability {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub vulnerability_type: String,
+    pub likelihood: f64, // 0-100
+    pub potential_impact: f64, // 0-100
+    pub attack_vector: String,
+    pub recommended_mitigation: String,
+    pub estimated_cost_to_mitigate_usd: f64,
+    pub confidence_pct: f64,
+}
+
+/// Degradación de performance
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PerformanceDegradation {
+    pub id: Uuid,
+    pub timestamp: DateTime<Utc>,
+    pub horizon: TimeHorizon,
+    pub metric_name: String, // "latency", "throughput", "error_rate"
+    pub current_value: f64,
+    pub projected_value: f64,
+    pub degradation_rate_pct: f64,
+    pub root_causes: Vec<String>,
+    pub recommended_optimizations: Vec<String>,
+    pub estimated_cost_to_optimize_usd: f64,
+    pub confidence_pct: f64,
+}
+
+/// Tipo unificado de predicción (reactiva o predictiva)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "prediction_type", rename_all = "snake_case")]
+pub enum UnifiedPrediction {
+    Optimization(OptimizationPrediction),
+    Scalability(ScalabilityForecast),
+    Debt(DebtAccumulation),
+    Dependency(DependencyRisk),
+    Feature(FeatureImpact),
+    Capacity(CapacityPlanning),
+    Behavior(UserBehavior),
+    Cost(CostProjection),
+    Compliance(ComplianceRisk),
+    Security(SecurityVulnerability),
+    Performance(PerformanceDegradation),
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PredictionCategory {
+    // Existentes
     Performance,
     Security,
     Cost,
@@ -46,6 +243,34 @@ pub enum PredictionCategory {
     TechnologyUpgrade,
     RegulatoryCompliance,
     Innovation,
+    
+    // Nuevas - Negocio
+    RevenueGrowth,
+    CustomerRetention,
+    MarketPenetration,
+    CompetitiveAdvantage,
+    
+    // Nuevas - Técnico
+    Scalability,
+    Reliability,
+    Observability,
+    TestCoverage,
+    Documentation,
+    
+    // Nuevas - Dominio ByeBut
+    COPPACompliance,
+    GDPRKCompliance,
+    ESGReporting,
+    ParentalControlSafety,
+    DigitalWellnessImpact,
+    CarbonFootprint,
+    DeviceAgentSecurity,
+    
+    // Nuevas - Infraestructura
+    CloudCostOptimization,
+    DatabasePerformance,
+    CDNOptimization,
+    EdgeComputing,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -97,6 +322,11 @@ pub struct PredictionEngine {
     predictions: Arc<RwLock<HashMap<Uuid, OptimizationPrediction>>>,
     execution_history: Arc<RwLock<HashMap<Uuid, PredictionExecutionResult>>>,
     batches: Arc<RwLock<HashMap<Uuid, PredictionBatch>>>,
+    
+    // NUEVOS: Integración con conocimiento general y contexto de negocio
+    general_knowledge: Arc<GeneralKnowledgeEngine>,
+    business_context: Option<BusinessContext>,
+    learning_engine: Arc<PredictionLearningEngine>,
 }
 
 impl PredictionEngine {
@@ -105,7 +335,27 @@ impl PredictionEngine {
             predictions: Arc::new(RwLock::new(HashMap::new())),
             execution_history: Arc::new(RwLock::new(HashMap::new())),
             batches: Arc::new(RwLock::new(HashMap::new())),
+            general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
+            business_context: None,
+            learning_engine: Arc::new(PredictionLearningEngine::new()),
         }
+    }
+    
+    pub fn with_knowledge_integration(
+        business_context: Option<BusinessContext>,
+    ) -> Self {
+        Self {
+            predictions: Arc::new(RwLock::new(HashMap::new())),
+            execution_history: Arc::new(RwLock::new(HashMap::new())),
+            batches: Arc::new(RwLock::new(HashMap::new())),
+            general_knowledge: Arc::new(GeneralKnowledgeEngine::new()),
+            business_context,
+            learning_engine: Arc::new(PredictionLearningEngine::new()),
+        }
+    }
+    
+    pub fn set_business_context(&mut self, context: BusinessContext) {
+        self.business_context = Some(context);
     }
 
     /// Generar predicciones desde oportunidades de código
@@ -721,6 +971,644 @@ impl PredictionEngine {
         sorted.truncate(limit);
         
         Ok(sorted)
+    }
+    
+    /// Mapear categoría de predicción a categoría de conocimiento general
+    fn map_to_knowledge_category(&self, prediction_category: &PredictionCategory) -> KnowledgeCategory {
+        match prediction_category {
+            PredictionCategory::Performance => KnowledgeCategory::PerformanceOptimization,
+            PredictionCategory::Security => KnowledgeCategory::SecurityBestPractices,
+            PredictionCategory::Scalability => KnowledgeCategory::ScalabilityPatterns,
+            PredictionCategory::TestCoverage => KnowledgeCategory::TestingStrategies,
+            PredictionCategory::Documentation => KnowledgeCategory::RustBestPractices,
+            PredictionCategory::Observability => KnowledgeCategory::MonitoringObservability,
+            PredictionCategory::DatabasePerformance => KnowledgeCategory::DatabaseOptimization,
+            PredictionCategory::CloudCostOptimization => KnowledgeCategory::CloudArchitecture,
+            _ => KnowledgeCategory::ArchitecturePatterns,
+        }
+    }
+    
+    /// Convertir chunk de conocimiento a predicción
+    fn knowledge_to_prediction(&self, chunk: &crate::modules::general_knowledge::GeneralKnowledgeChunk, category: &PredictionCategory) -> Result<OptimizationPrediction, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+        
+        let confidence = self.learning_engine.calibrate_confidence(chunk.confidence);
+        
+        Ok(OptimizationPrediction {
+            id,
+            timestamp,
+            title: chunk.title.clone(),
+            description: format!("{}: {}", chunk.best_practice, chunk.content),
+            category: category.clone(),
+            impact_score: chunk.confidence,
+            risk_score: if chunk.anti_pattern.is_some() { 50.0 } else { 20.0 },
+            effort_score: 40.0,
+            priority_score: chunk.confidence * 0.8,
+            estimated_cost_usd: 500.0,
+            estimated_time_hours: 2.0,
+            roi_months: 3.0,
+            confidence_pct: confidence,
+            source: PredictionSource::Manual,
+            implementation_steps: vec![
+                "Research best practice".to_string(),
+                "Apply to codebase".to_string(),
+                "Verify with tests".to_string(),
+            ],
+        })
+    }
+    
+    /// Generar predicciones adicionales desde conocimiento general
+    pub fn generate_predictions_from_knowledge(&self, base_category: &PredictionCategory) -> Result<Vec<OptimizationPrediction>, String> {
+        let knowledge_category = self.map_to_knowledge_category(base_category);
+        let knowledge_chunks = self.general_knowledge.search_by_category(knowledge_category);
+        
+        let mut predictions = Vec::with_capacity(knowledge_chunks.len());
+        
+        for chunk in knowledge_chunks {
+            let prediction = self.knowledge_to_prediction(chunk, base_category)?;
+            predictions.push(prediction);
+        }
+        
+        self.store_predictions_batch(predictions.clone())?;
+        
+        Ok(predictions)
+    }
+    
+    /// Generar predicciones comprehensivas con conocimiento general
+    pub fn generate_comprehensive_predictions(&self, opportunities: Vec<OptimizationOpportunity>) -> Result<Vec<OptimizationPrediction>, String> {
+        let mut predictions = Vec::with_capacity(opportunities.len() * 2);
+        
+        // 1. Generar predicciones base desde oportunidades
+        for opportunity in opportunities.clone() {
+            let base_prediction = self.opportunity_to_prediction(opportunity)?;
+            predictions.push(base_prediction);
+        }
+        
+        // 2. Generar predicciones adicionales desde conocimiento general
+        if !predictions.is_empty() {
+            let general_knowledge_preds = self.generate_predictions_from_knowledge(&predictions[0].category)?;
+            predictions.extend(general_knowledge_preds);
+        }
+        
+        // 3. Calibrar confianzas con learning engine
+        for prediction in &mut predictions {
+            prediction.confidence_pct = self.learning_engine.calibrate_confidence(prediction.confidence_pct);
+        }
+        
+        // 4. Ordenar por prioridad
+        predictions.sort_by(|a, b| {
+            let score_a = a.priority_score * (a.confidence_pct / 100.0);
+            let score_b = b.priority_score * (b.confidence_pct / 100.0);
+            score_b.partial_cmp(&score_a).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        
+        self.store_predictions_batch(predictions.clone())?;
+        
+        Ok(predictions)
+    }
+
+    // ============================================================================
+    // PREDICTIVE FORECASTING METHODS (Fase 4)
+    // ============================================================================
+
+    /// Generar forecast de escalabilidad
+    pub fn generate_scalability_forecast(
+        &self,
+        current_users: u64,
+        growth_rate_pct: f64,
+        horizon: TimeHorizon,
+    ) -> Result<ScalabilityForecast, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let months = match horizon {
+            TimeHorizon::ShortTerm => 3,
+            TimeHorizon::MediumTerm => 12,
+            TimeHorizon::LongTerm => 36,
+        };
+
+        let projected_users = (current_users as f64 * (1.0 + (growth_rate_pct / 100.0) * (months as f64 / 12.0))) as u64;
+
+        let (bottleneck, recommended_scaling, estimated_cost) = if projected_users > current_users * 2 {
+            ("Database connection pool", "Add read replicas + connection pooling", 15000.0)
+        } else if projected_users > current_users * 3 {
+            ("Single-region deployment", "Implement multi-region with load balancing", 50000.0)
+        } else {
+            ("Current architecture near limits", "Add horizontal scaling with Kubernetes", 25000.0)
+        };
+
+        Ok(ScalabilityForecast {
+            id,
+            timestamp,
+            horizon,
+            current_users,
+            projected_users,
+            growth_rate_pct,
+            bottleneck: bottleneck.to_string(),
+            recommended_scaling: recommended_scaling.to_string(),
+            estimated_cost_usd: estimated_cost,
+            confidence_pct: 80.0,
+            assumptions: vec![
+                format!("Growth rate of {}% continues", growth_rate_pct),
+                "No major architectural changes".to_string(),
+                "Infrastructure scales linearly".to_string(),
+            ],
+            evidence_sources: vec![
+                "Historical growth data".to_string(),
+                "Industry benchmarks".to_string(),
+            ],
+        })
+    }
+
+    /// Generar análisis de acumulación de deuda técnica
+    pub fn generate_debt_accumulation(
+        &self,
+        current_debt_score: f64,
+        horizon: TimeHorizon,
+    ) -> Result<DebtAccumulation, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let months = match horizon {
+            TimeHorizon::ShortTerm => 3,
+            TimeHorizon::MediumTerm => 12,
+            TimeHorizon::LongTerm => 36,
+        };
+
+        let projected_debt_score = (current_debt_score + (months as f64 * 2.5)).min(100.0);
+        let impact_on_velocity = projected_debt_score * 0.4; // 40% velocity reduction at max debt
+
+        let debt_categories = vec![
+            "Code complexity".to_string(),
+            "Test coverage gaps".to_string(),
+            "Documentation debt".to_string(),
+            "Technical architecture mismatches".to_string(),
+        ];
+
+        let recommended_actions = vec![
+            "Implement automated refactoring".to_string(),
+            "Increase test coverage to 80%+".to_string(),
+            "Update documentation continuously".to_string(),
+            "Schedule quarterly debt sprints".to_string(),
+        ];
+
+        let estimated_cost_to_fix = projected_debt_score * 500.0; // $500 per debt point
+
+        Ok(DebtAccumulation {
+            id,
+            timestamp,
+            horizon,
+            current_debt_score,
+            projected_debt_score,
+            debt_categories,
+            impact_on_velocity,
+            recommended_actions,
+            estimated_cost_to_fix_usd: estimated_cost_to_fix,
+            confidence_pct: 75.0,
+        })
+    }
+
+    /// Generar análisis de riesgo de dependencias
+    pub fn generate_dependency_risk(
+        &self,
+        dependency_name: String,
+        current_version: String,
+        security_vulnerabilities: u32,
+    ) -> Result<DependencyRisk, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let risk_level = if security_vulnerabilities > 5 {
+            RiskLevel::Critical
+        } else if security_vulnerabilities > 2 {
+            RiskLevel::High
+        } else if security_vulnerabilities > 0 {
+            RiskLevel::Medium
+        } else {
+            RiskLevel::Low
+        };
+
+        let maintenance_status = if risk_level == RiskLevel::Critical {
+            "Abandoned or severely outdated".to_string()
+        } else if risk_level == RiskLevel::High {
+            "Minimal maintenance".to_string()
+        } else {
+            "Active maintenance".to_string()
+        };
+
+        let recommended_action = match risk_level {
+            RiskLevel::Critical => "Immediate upgrade required - block deployment",
+            RiskLevel::High => "Plan upgrade within 2 weeks",
+            RiskLevel::Medium => "Schedule upgrade next sprint",
+            RiskLevel::Low => "Monitor for updates",
+        }.to_string();
+
+        let migration_cost = match risk_level {
+            RiskLevel::Critical => 15000.0,
+            RiskLevel::High => 8000.0,
+            RiskLevel::Medium => 3000.0,
+            RiskLevel::Low => 500.0,
+        };
+
+        Ok(DependencyRisk {
+            id,
+            timestamp,
+            horizon: TimeHorizon::ShortTerm,
+            dependency_name,
+            current_version,
+            risk_level,
+            maintenance_status,
+            security_vulnerabilities,
+            recommended_action,
+            migration_cost_usd: migration_cost,
+            confidence_pct: 85.0,
+        })
+    }
+
+    /// Generar análisis de impacto de feature
+    pub fn generate_feature_impact(
+        &self,
+        feature_name: String,
+        estimated_adoption_rate: f64,
+        technical_risk: f64,
+        implementation_cost_usd: f64,
+    ) -> Result<FeatureImpact, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let impact_on_revenue_usd = estimated_adoption_rate * 50.0; // $50 revenue per adopting user
+        let impact_on_user_retention = estimated_adoption_rate * 0.15; // 15% retention improvement
+        let time_to_market_months = match technical_risk {
+            r if r > 70.0 => 6.0,
+            r if r > 40.0 => 4.0,
+            _ => 2.0,
+        };
+
+        Ok(FeatureImpact {
+            id,
+            timestamp,
+            feature_name,
+            estimated_adoption_rate,
+            impact_on_revenue_usd,
+            impact_on_user_retention,
+            technical_risk,
+            implementation_cost_usd,
+            time_to_market_months,
+            confidence_pct: 70.0,
+            assumptions: vec![
+                "Adoption based on similar features".to_string(),
+                "No major market changes".to_string(),
+                "Marketing execution meets targets".to_string(),
+            ],
+        })
+    }
+
+    /// Generar planificación de capacidad
+    pub fn generate_capacity_planning(
+        &self,
+        resource_type: String,
+        current_capacity: f64,
+        projected_demand: f64,
+        horizon: TimeHorizon,
+    ) -> Result<CapacityPlanning, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let buffer_capacity_pct = 20.0; // 20% buffer
+        let (recommended_upgrade, estimated_cost) = if projected_demand > current_capacity * 1.5 {
+            ("Upgrade to 2x capacity + auto-scaling", 30000.0)
+        } else if projected_demand > current_capacity * 1.2 {
+            ("Upgrade to 1.5x capacity", 15000.0)
+        } else {
+            ("Monitor current capacity", 0.0)
+        };
+
+        Ok(CapacityPlanning {
+            id,
+            timestamp,
+            horizon,
+            resource_type,
+            current_capacity,
+            projected_demand,
+            buffer_capacity_pct,
+            recommended_upgrade: recommended_upgrade.to_string(),
+            estimated_cost_usd: estimated_cost,
+            confidence_pct: 80.0,
+        })
+    }
+
+    /// Generar análisis de comportamiento de usuario
+    pub fn generate_user_behavior(
+        &self,
+        behavior_type: String,
+        current_metric: f64,
+        projected_metric: f64,
+        horizon: TimeHorizon,
+    ) -> Result<UserBehavior, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let (influencing_factors, recommended_interventions) = match behavior_type.as_str() {
+            "engagement" => (
+                vec![
+                    "Feature freshness".to_string(),
+                    "Personalization quality".to_string(),
+                    "UI/UX experience".to_string(),
+                ],
+                vec![
+                    "Add gamification elements".to_string(),
+                    "Improve onboarding flow".to_string(),
+                    "Personalize content recommendations".to_string(),
+                ],
+            ),
+            "churn" => (
+                vec![
+                    "Feature value proposition".to_string(),
+                    "Competitor alternatives".to_string(),
+                    "Pricing sensitivity".to_string(),
+                ],
+                vec![
+                    "Implement retention campaigns".to_string(),
+                    "Add premium features".to_string(),
+                    "Improve customer support".to_string(),
+                ],
+            ),
+            _ => (
+                vec!["User feedback".to_string(), "Usage patterns".to_string()],
+                vec!["Analyze user journeys".to_string(), "A/B test variations".to_string()],
+            ),
+        };
+
+        Ok(UserBehavior {
+            id,
+            timestamp,
+            horizon,
+            behavior_type,
+            current_metric,
+            projected_metric,
+            influencing_factors,
+            recommended_interventions,
+            confidence_pct: 75.0,
+        })
+    }
+
+    /// Generar proyección de costos
+    pub fn generate_cost_projection(
+        &self,
+        cost_category: String,
+        current_monthly_cost_usd: f64,
+        horizon: TimeHorizon,
+    ) -> Result<CostProjection, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let months = match horizon {
+            TimeHorizon::ShortTerm => 3,
+            TimeHorizon::MediumTerm => 12,
+            TimeHorizon::LongTerm => 36,
+        };
+
+        let growth_factor: f64 = match cost_category.as_str() {
+            "infrastructure" => 1.15, // 15% growth
+            "licensing" => 1.05, // 5% growth
+            "personnel" => 1.10, // 10% growth
+            _ => 1.08, // 8% growth default
+        };
+
+        let projected_monthly_cost_usd = current_monthly_cost_usd * growth_factor.powf(months as f64 / 12.0);
+
+        let (cost_drivers, optimization_opportunities, estimated_savings) = match cost_category.as_str() {
+            "infrastructure" => (
+                vec![
+                    "Increased user base".to_string(),
+                    "Storage growth".to_string(),
+                    "Bandwidth usage".to_string(),
+                ],
+                vec![
+                    "Implement auto-scaling".to_string(),
+                    "Optimize data retention policies".to_string(),
+                    "Use reserved instances".to_string(),
+                ],
+                projected_monthly_cost_usd * 0.20, // 20% savings
+            ),
+            "licensing" => (
+                vec![
+                    "Seat count growth".to_string(),
+                    "Feature additions".to_string(),
+                ],
+                vec![
+                    "Review license utilization".to_string(),
+                    "Negotiate volume discounts".to_string(),
+                    "Consider open-source alternatives".to_string(),
+                ],
+                projected_monthly_cost_usd * 0.15, // 15% savings
+            ),
+            _ => (
+                vec!["Business growth".to_string()],
+                vec!["Process optimization".to_string()],
+                projected_monthly_cost_usd * 0.10, // 10% savings
+            ),
+        };
+
+        Ok(CostProjection {
+            id,
+            timestamp,
+            horizon,
+            cost_category,
+            current_monthly_cost_usd,
+            projected_monthly_cost_usd,
+            cost_drivers,
+            optimization_opportunities,
+            estimated_savings_usd: estimated_savings,
+            confidence_pct: 70.0,
+        })
+    }
+
+    /// Generar análisis de riesgo de compliance
+    pub fn generate_compliance_risk(
+        &self,
+        regulatory_framework: String,
+        current_compliance_score: f64,
+        horizon: TimeHorizon,
+    ) -> Result<ComplianceRisk, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let risk_factors = match regulatory_framework.as_str() {
+            "COPPA" => vec![
+                "Age verification gaps".to_string(),
+                "Data collection practices".to_string(),
+                "Parental consent process".to_string(),
+            ],
+            "GDPR-K" => vec![
+                "Data minimization".to_string(),
+                "Right to be forgotten".to_string(),
+                "Data transfer mechanisms".to_string(),
+            ],
+            "HIPAA" => vec![
+                "PHI encryption".to_string(),
+                "Access controls".to_string(),
+                "Audit trail completeness".to_string(),
+            ],
+            _ => vec!["General compliance gaps".to_string()],
+        };
+
+        let potential_fines = match regulatory_framework.as_str() {
+            "COPPA" => 50000.0,
+            "GDPR-K" => 100000.0,
+            "HIPAA" => 250000.0,
+            _ => 50000.0,
+        };
+
+        let required_actions = vec![
+            "Conduct compliance audit".to_string(),
+            "Implement required controls".to_string(),
+            "Document compliance measures".to_string(),
+            "Train staff on requirements".to_string(),
+        ];
+
+        let estimated_cost_to_comply = potential_fines * 0.5; // 50% of potential fine
+
+        Ok(ComplianceRisk {
+            id,
+            timestamp,
+            horizon,
+            regulatory_framework,
+            current_compliance_score,
+            risk_factors,
+            potential_fines_usd: potential_fines,
+            required_actions,
+            estimated_cost_to_comply_usd: estimated_cost_to_comply,
+            confidence_pct: 80.0,
+        })
+    }
+
+    /// Generar análisis de vulnerabilidad de seguridad predictiva
+    pub fn generate_security_vulnerability(
+        &self,
+        vulnerability_type: String,
+        likelihood: f64,
+        potential_impact: f64,
+        horizon: TimeHorizon,
+    ) -> Result<SecurityVulnerability, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let (attack_vector, recommended_mitigation, estimated_cost) = match vulnerability_type.as_str() {
+            "sql_injection" => (
+                "Unsanitized user input in database queries",
+                "Implement parameterized queries + input validation",
+                5000.0,
+            ),
+            "xss" => (
+                "Unescaped user content in web pages",
+                "Implement Content Security Policy + output encoding",
+                3000.0,
+            ),
+            "authentication" => (
+                "Weak password policies or session management",
+                "Implement MFA + secure session handling",
+                8000.0,
+            ),
+            _ => (
+                "Generic security vulnerability",
+                "Conduct security audit + implement OWASP controls",
+                10000.0,
+            ),
+        };
+
+        Ok(SecurityVulnerability {
+            id,
+            timestamp,
+            horizon,
+            vulnerability_type,
+            likelihood,
+            potential_impact,
+            attack_vector: attack_vector.to_string(),
+            recommended_mitigation: recommended_mitigation.to_string(),
+            estimated_cost_to_mitigate_usd: estimated_cost,
+            confidence_pct: 75.0,
+        })
+    }
+
+    /// Generar análisis de degradación de performance
+    pub fn generate_performance_degradation(
+        &self,
+        metric_name: String,
+        current_value: f64,
+        projected_value: f64,
+        horizon: TimeHorizon,
+    ) -> Result<PerformanceDegradation, String> {
+        let id = Uuid::new_v4();
+        let timestamp = Utc::now();
+
+        let degradation_rate_pct = if current_value > 0.0 {
+            ((projected_value - current_value) / current_value) * 100.0
+        } else {
+            0.0
+        };
+
+        let (root_causes, recommended_optimizations, estimated_cost) = match metric_name.as_str() {
+            "latency" => (
+                vec![
+                    "Database query complexity".to_string(),
+                    "Network latency".to_string(),
+                    "Inefficient algorithms".to_string(),
+                ],
+                vec![
+                    "Add database indexes".to_string(),
+                    "Implement caching".to_string(),
+                    "Optimize critical paths".to_string(),
+                ],
+                8000.0,
+            ),
+            "throughput" => (
+                vec![
+                    "Resource bottlenecks".to_string(),
+                    "Concurrency limits".to_string(),
+                    "I/O blocking".to_string(),
+                ],
+                vec![
+                    "Add horizontal scaling".to_string(),
+                    "Implement async processing".to_string(),
+                    "Optimize database connection pooling".to_string(),
+                ],
+                12000.0,
+            ),
+            "error_rate" => (
+                vec![
+                    "Unhandled edge cases".to_string(),
+                    "External service failures".to_string(),
+                    "Resource exhaustion".to_string(),
+                ],
+                vec![
+                    "Add comprehensive error handling".to_string(),
+                    "Implement circuit breakers".to_string(),
+                    "Add retry logic with backoff".to_string(),
+                ],
+                6000.0,
+            ),
+            _ => (
+                vec!["General performance issues".to_string()],
+                vec!["Conduct performance profiling".to_string()],
+                10000.0,
+            ),
+        };
+
+        Ok(PerformanceDegradation {
+            id,
+            timestamp,
+            horizon,
+            metric_name,
+            current_value,
+            projected_value,
+            degradation_rate_pct,
+            root_causes,
+            recommended_optimizations,
+            estimated_cost_to_optimize_usd: estimated_cost,
+            confidence_pct: 75.0,
+        })
     }
 }
 

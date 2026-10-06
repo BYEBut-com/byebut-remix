@@ -14,6 +14,22 @@ use serde_json::json;
 use std::collections::HashMap;
 
 // ============================================================================
+// COMPATIBILITY LAYER - Re-exports from deprecated local_ai and rule_engine
+// ============================================================================
+
+// Re-export LocalAiConfig for compatibility
+#[allow(deprecated)]
+pub use crate::modules::local_ai::LocalAiConfig;
+#[allow(deprecated)]
+pub use crate::modules::local_ai::LocalAiClassifier;
+#[allow(deprecated)]
+pub use crate::modules::local_ai::RiskSeverity;
+
+// Re-export RuleEngine for compatibility
+#[allow(deprecated)]
+pub use crate::modules::rule_engine::RuleEngine;
+
+// ============================================================================
 // LOCAL AI COMPONENT
 // ============================================================================
 

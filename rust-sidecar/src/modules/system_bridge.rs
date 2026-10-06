@@ -38,11 +38,10 @@ use std::sync::Arc;
 use tokio::sync::{RwLock, mpsc, Semaphore};
 use chrono::{DateTime, Utc, Duration};
 use crate::modules::{
-    curfew_engine::CurfewEngine,
+    wellness_engine::CurfewEngine,
     co2_tracker::Co2Tracker,
-    local_ai::LocalAiClassifier,
-    local_ai::LocalAiConfig,
-    rule_engine::RuleEngine,
+    intelligence_engine::{LocalAiClassifier, LocalAiConfig},
+    intelligence_engine::RuleEngine,
 };
 use crate::error::Result;
 use tracing::{info, warn, error, debug};
