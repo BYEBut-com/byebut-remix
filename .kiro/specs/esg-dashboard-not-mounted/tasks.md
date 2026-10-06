@@ -3,7 +3,7 @@
 **Spec**: esg-dashboard-not-mounted  
 **Workflow Type**: Bugfix Requirements-First  
 **Created**: 2026-01-15  
-**Status**: Ready for Implementation  
+**Status**: Ready for Implementation
 
 ---
 
@@ -54,7 +54,7 @@ Implementation plan for fixing the missing `/dashboard/esg` route. Tasks follow 
     ```typescript
     // landing-next/__tests__/e2e/esg-dashboard-bug.test.ts
     // Use Playwright or Jest + jsdom
-    
+
     describe('Bug: ESG Dashboard Not Mounted', () => {
       it('SHOULD fail: navigating to /dashboard/esg returns 404', async ({ page }) => {
         // This test confirms the bug exists on unfixed code
@@ -78,7 +78,7 @@ Implementation plan for fixing the missing `/dashboard/esg` route. Tasks follow 
     });
     ```
   - **Expected Outcome on Unfixed Code**: FAIL (this is correct - confirms bug exists)
-  - **Documentation**: 
+  - **Documentation**:
     - Counterexample found: Route `/dashboard/esg` not mounted in Next.js
     - Root cause: Directory `landing-next/src/app/dashboard/esg/` and `page.tsx` do not exist
     - Backend data is complete and auditable, but unreachable from UI
@@ -103,7 +103,7 @@ Implementation plan for fixing the missing `/dashboard/esg` route. Tasks follow 
   - **Implementation**:
     ```typescript
     // landing-next/__tests__/e2e/dashboard-preservation.test.ts
-    
+
     describe('Preservation: Existing Dashboard Routes Unaffected', () => {
       const existingRoutes = [
         '/dashboard/devices',
@@ -902,14 +902,14 @@ Implementation plan for fixing the missing `/dashboard/esg` route. Tasks follow 
 
 ### Task Count and Estimation
 
-| Phase | Task Count | Duration | Task IDs |
-|-------|-----------|----------|----------|
-| **Phase 0: Setup** | 1 | 15 min | 0.1 |
-| **Phase 1: Exploratory Tests** | 2 | 75 min | 1.1, 1.2 |
-| **Phase 2: Implementation** | 11 | 420 min (7h) | 2.1-2.12 |
-| **Phase 3: Verification** | 7 | 270 min (4.5h) | 3.1-3.7 |
-| **Phase 4: Closure** | 2 | 35 min | 4.1, 4.2 |
-| **TOTAL** | **15** | **815 min (13.5h)** | — |
+| Phase                          | Task Count | Duration            | Task IDs |
+| ------------------------------ | ---------- | ------------------- | -------- |
+| **Phase 0: Setup**             | 1          | 15 min              | 0.1      |
+| **Phase 1: Exploratory Tests** | 2          | 75 min              | 1.1, 1.2 |
+| **Phase 2: Implementation**    | 11         | 420 min (7h)        | 2.1-2.12 |
+| **Phase 3: Verification**      | 7          | 270 min (4.5h)      | 3.1-3.7  |
+| **Phase 4: Closure**           | 2          | 35 min              | 4.1, 4.2 |
+| **TOTAL**                      | **15**     | **815 min (13.5h)** | —        |
 
 ### Critical Path
 
@@ -955,6 +955,7 @@ Implementation plan for fixing the missing `/dashboard/esg` route. Tasks follow 
 ### Parallelization Opportunities
 
 **Can run in parallel with Phase 2.2-2.9** (all independent):
+
 - Task 2.2: useEsgData hook
 - Task 2.3: Co2TrendChart
 - Task 2.4: MetricsComparisonChart
@@ -974,17 +975,17 @@ Implementation plan for fixing the missing `/dashboard/esg` route. Tasks follow 
 
 ### Handled Edge Cases
 
-| Edge Case | Mitigation |
-|-----------|-----------|
-| **Network Error** | Retry button + fallback message |
-| **Slow Network (3G)** | Skeleton loader + graceful degradation |
-| **Empty Data** | Empty state message |
-| **Missing Merkle Root** | Show "Verification data unavailable" |
-| **Chart Render Error** | Show raw metrics instead |
-| **Mobile Viewport** | Single-column responsive layout |
+| Edge Case                | Mitigation                                      |
+| ------------------------ | ----------------------------------------------- |
+| **Network Error**        | Retry button + fallback message                 |
+| **Slow Network (3G)**    | Skeleton loader + graceful degradation          |
+| **Empty Data**           | Empty state message                             |
+| **Missing Merkle Root**  | Show "Verification data unavailable"            |
+| **Chart Render Error**   | Show raw metrics instead                        |
+| **Mobile Viewport**      | Single-column responsive layout                 |
 | **Unauthenticated User** | Redirect to `/auth` (handled by DashboardShell) |
-| **Session Expiry** | Redirect on 401 response |
-| **Stale Backend** | Cache with 1-hour TTL in Redis |
+| **Session Expiry**       | Redirect on 401 response                        |
+| **Stale Backend**        | Cache with 1-hour TTL in Redis                  |
 
 ### Testing Strategy for Edge Cases
 

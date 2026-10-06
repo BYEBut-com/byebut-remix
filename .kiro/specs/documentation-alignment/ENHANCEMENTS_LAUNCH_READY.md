@@ -7,22 +7,24 @@
 ## 🚀 Trigger Condition
 
 **Auto-lanzar CUANDO**:
+
 1. ✅ FASE 3 semantic_reviewer veredicto = APPROVED
 2. ✅ VALIDATION workflow completado
 3. ✅ 0 bloqueadores pendientes
 
 **Auto-lanzar COMANDO**:
-```
+
+````
 run_workflow(
   runLabel: "doc-alignment-enhancements-tier1",
   workflowPath: "agent://wf-coder",
   prompt: """
   ENHANCEMENTS TIER 1 — Optimizaciones Post-Validación (Performance, A11y, Cleanup)
-  
+
   Contexto: FASES 1-3 completadas y validadas. Docs alineadas 100%. Ahora optimizar para "extraordinaria funcionalidad".
-  
+
   5 Tareas (en orden):
-  
+
   ### Task E1.1: Lazy-load ESG Section (Performance)
   Objetivo: Reducir bundle size ~30KB
   Cambios:
@@ -30,7 +32,7 @@ run_workflow(
   - Implementar: const EsgSection = dynamic(() => import('@/components/sections/EsgSection'), { ssr: false })
   - Agregar loading skeleton mientras carga
   Validación: npm run build --profile | grep EsgSection (debe mostrar chunk separado)
-  
+
   ### Task E1.2: SegmentSelector A11y (Accessibility)
   Objetivo: WCAG AA compliance
   Cambios:
@@ -43,7 +45,7 @@ run_workflow(
     - Manual keyboard test (Tab, Arrow, Enter)
     - Screen reader test (NVDA/JAWS/VoiceOver)
     - npm run lint (sin warnings)
-  
+
   ### Task E1.3: Remove Debug Code & TODOs (Cleanup)
   Objetivo: 0 console.log, 0 TODOs sin owner
   Cambios:
@@ -54,7 +56,7 @@ run_workflow(
   Validación:
     - grep -r "console\." landing-next/src --include="*.tsx" | grep -v test | wc -l # MUST be 0
     - grep -r "TODO\|FIXME" landing-next/src --include="*.tsx" | wc -l # MUST be 0
-  
+
   ### Task E1.4: Document/Fix `any` Types (Type-safety)
   Objetivo: 0 unjustified `any` types
   Cambios:
@@ -65,7 +67,7 @@ run_workflow(
   Validación:
     - grep -r ": any" landing-next/src --include="*.tsx" (debe retornar solo items justificados)
     - npm run type-check (sin errors)
-  
+
   ### Task E1.5: Bundle Size Audit (Performance)
   Objetivo: Landing bundle <500KB gzipped
   Cambios:
@@ -79,7 +81,7 @@ run_workflow(
     - npm run build --profile
     - Medir bundle antes/después
     - Report: bundle size actual (ej: 425KB gzipped)
-  
+
   ## Acceptance Criteria
   - [x] AC-E1.1: ESG section lazy-loaded (separate chunk visible en build profile)
   - [x] AC-E1.2: SegmentSelector accessible (keyboard nav works, aria labels present)
@@ -89,7 +91,7 @@ run_workflow(
   - [x] AC-E1.6: npm run type-check PASS (sin errors)
   - [x] AC-E1.7: npm run lint PASS (sin critical warnings)
   - [x] AC-E1.8: npm run build PASS (landing-next)
-  
+
   ## Validación Final
   ```bash
   npm run build --profile
@@ -97,25 +99,28 @@ run_workflow(
   npm run lint
   grep -r "console\\." landing-next/src --include="*.tsx" | grep -v test | wc -l  # MUST be 0
   grep -r ": any" landing-next/src --include="*.tsx" | wc -l  # MUST be minimal
-  ```
-  
-  ## Notas
-  - Zero breaking changes (solo optimizaciones)
-  - Backward compatible 100%
-  - Sin new technical debt
-  - Documentar decisiones si no obvias
-  - Commit: 'feat(enhancements): TIER 1 optimizations (lazy-load ESG, A11y, cleanup)'
-  
-  ## Timeline Esperado
-  - E1.1: ~20 min
-  - E1.2: ~25 min
-  - E1.3: ~20 min
-  - E1.4: ~25 min
-  - E1.5: ~20 min
-  - Total: ~2h
+````
+
+## Notas
+
+- Zero breaking changes (solo optimizaciones)
+- Backward compatible 100%
+- Sin new technical debt
+- Documentar decisiones si no obvias
+- Commit: 'feat(enhancements): TIER 1 optimizations (lazy-load ESG, A11y, cleanup)'
+
+## Timeline Esperado
+
+- E1.1: ~20 min
+- E1.2: ~25 min
+- E1.3: ~20 min
+- E1.4: ~25 min
+- E1.5: ~20 min
+- Total: ~2h
   """,
-)
-```
+  )
+
+````
 
 ---
 
@@ -127,7 +132,7 @@ $prompt = @"
 [copy full prompt from above, removing backticks]
 "@
 run_workflow(runLabel: "doc-alignment-enhancements-tier1", workflowPath: "agent://wf-coder", prompt: $prompt)
-```
+````
 
 ---
 
@@ -143,13 +148,13 @@ run_workflow(runLabel: "doc-alignment-enhancements-tier1", workflowPath: "agent:
 
 ## 📊 Métricas Post-ENHANCEMENTS
 
-| Métrica | Antes | Después |
-|---------|-------|---------|
-| Bundle Size (gzipped) | ~475KB | <500KB ✅ |
-| console.log occurrences | ~3-5 | 0 ✅ |
-| TODO/FIXME without owner | ~2-3 | 0 ✅ |
-| Unjustified `any` types | ~5-7 | 0 ✅ |
-| A11y: SegmentSelector | Basic | WCAG AA ✅ |
+| Métrica                  | Antes  | Después    |
+| ------------------------ | ------ | ---------- |
+| Bundle Size (gzipped)    | ~475KB | <500KB ✅  |
+| console.log occurrences  | ~3-5   | 0 ✅       |
+| TODO/FIXME without owner | ~2-3   | 0 ✅       |
+| Unjustified `any` types  | ~5-7   | 0 ✅       |
+| A11y: SegmentSelector    | Basic  | WCAG AA ✅ |
 
 ---
 

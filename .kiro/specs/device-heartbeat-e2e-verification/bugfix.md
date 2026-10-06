@@ -5,6 +5,7 @@
 Device heartbeat routes (`POST /devices/heartbeat`, `POST /api/v1/devices/heartbeat`) are implemented and functional in development. The backend receives heartbeats, updates device status in Redis, and (asynchronously) writes to Postgres. However, **no comprehensive E2E tests verify the complete flow** from device agent registration through heartbeat transmission, database persistence, timeout detection, and reconnection scenarios. This creates a gap in verification and leaves DRP (Disaster Recovery Protocol) unable to detect when critical heartbeat flows fail.
 
 The bugfix ensures E2E test coverage for:
+
 - Device registration → heartbeat → DB update lifecycle
 - Offline detection when device fails to send heartbeat (60s timeout)
 - Device reconnection restoring online status

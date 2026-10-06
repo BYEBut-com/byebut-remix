@@ -5,6 +5,7 @@
 El Dashboard IDE experimentará una transformación UI/UX donde el actual panel de Agente Rust (fijo en el layout) se convertirá en un **panel flotante adaptativo** tipo Kiro. Este diseño mejora la ergonomía del desarrollador permitiendo máxima flexibilidad: el agente puede colapsarse a un botón de 48x48px (Floating Action Button), expandirse a un layout 50/50, redimensionarse fluidamente, y moverse libremente. El estado persiste en localStorage entre sesiones.
 
 **Objetivos clave:**
+
 - Maximizar espacio del editor cuando no se necesita agente
 - Permitir agente visible pero no invasivo (flotante)
 - Flujo natural: FAB → Expandir → Redimensionar → Colapsar
@@ -19,6 +20,7 @@ El Dashboard IDE experimentará una transformación UI/UX donde el actual panel 
 ### 1.1 Componentes Principales
 
 #### **FloatingAgentPanel** (Componente Principal)
+
 ```
 Responsabilidad: Renderizar el panel flotante expandido con contenido del agente
 Props:
@@ -35,7 +37,7 @@ Estado Local:
   - isDragging: boolean (resize handle drag)
   - isMoving: boolean (FAB drag)
   - dragStart: { x, y } (para cálculos de delta)
-  
+
 Estructura:
   <div className="floating-agent-panel">
     {isExpanded ? (
@@ -55,6 +57,7 @@ Estructura:
 ---
 
 #### **FloatingPanelManager** (Gestor de Estado Global)
+
 ```
 Responsabilidad: Centralizar estado del panel, persistencia y sincronización
 Ubicación: Context + Hook personalizado
@@ -86,6 +89,7 @@ Triggers de Persistencia:
 ---
 
 #### **useFloatingPanel** (Hook Personalizado)
+
 ```typescript
 // Propósito: Consumir FloatingPanelManager desde cualquier componente
 // Retorna: { isExpanded, position, widths, breakpoint, actions: {...} }
@@ -108,6 +112,7 @@ const MyComponent = () => {
 ---
 
 #### **usePanelPersistence** (Hook de Persistencia)
+
 ```typescript
 // Propósito: Abstracción de localStorage con validación y error handling
 
@@ -162,6 +167,7 @@ const usePanelPersistence = () => {
 ### 1.2 Modificaciones a Componentes Existentes
 
 #### **IDEDashboard** (Componente Padre)
+
 ```
 Cambios:
 1. Wrappear contenido con FloatingPanelProvider en la raíz
@@ -170,7 +176,7 @@ Cambios:
      <EditorArea />
      <AgentPanel /> {/* fijo *}
    </div>
-   
+
    A:
    <FloatingPanelProvider>
      <div className="dashboard">
@@ -199,6 +205,7 @@ Hooks usados en IDEDashboard:
 ---
 
 #### **ByeButAgentConsole** (Sin Cambios Estructurales)
+
 ```
 El componente existente funciona como antes, pero ahora es:
 - Contenido dentro de FloatingAgentPanel (no contenedor)
@@ -220,7 +227,7 @@ Cambios menores:
     <div className="ide-container">
       {/* Conditional: en mobile, editor + overlay; en desktop, side-by-side */}
       <EditorArea widthPercentage={widths.editor} />
-      
+
       <FloatingAgentPanel
         isExpanded={isExpanded}
         position={position}
@@ -255,31 +262,31 @@ Cambios menores:
 interface FloatingPanelState {
   // Expansión
   isExpanded: boolean;
-  
+
   // Posición del FAB (cuando colapsado)
   position: {
-    x: number;        // px from left
-    y: number;        // px from top
+    x: number; // px from left
+    y: number; // px from top
   };
-  
+
   // Anchos (cuando expandido)
   widths: {
-    editor: number;   // 0-100 %
-    agent: number;    // 0-100 %
+    editor: number; // 0-100 %
+    agent: number; // 0-100 %
   };
-  
+
   // Breakpoint actual
   breakpoint: 'mobile' | 'tablet' | 'desktop';
-  
+
   // Estado de transición
   isTransitioning: boolean;
-  
+
   // Error handling
   error: null | {
     code: string;
     message: string;
   };
-  
+
   // Metadata
   lastUpdated: number;
   sessionId: string;
@@ -288,7 +295,7 @@ interface FloatingPanelState {
 // Defaults
 const PANEL_DEFAULTS: FloatingPanelState = {
   isExpanded: false,
-  position: { x: 20, y: 'bottom', offset: 20 },  // bottom-right
+  position: { x: 20, y: 'bottom', offset: 20 }, // bottom-right
   widths: { editor: 50, agent: 50 },
   breakpoint: 'desktop',
   isTransitioning: false,
@@ -352,18 +359,18 @@ const getBreakpoint = (width: number): Breakpoint => {
 const BREAKPOINT_RULES = {
   mobile: {
     forceCollapsed: true,
-    panelMode: 'overlay',      // Cubre editor
-    panelWidth: '80%',           // Max 80% width
-    panelHeight: '60%',          // Max 60% height
+    panelMode: 'overlay', // Cubre editor
+    panelWidth: '80%', // Max 80% width
+    panelHeight: '60%', // Max 60% height
     fabVisible: true,
     resizeHandle: false,
-    editor: { minWidth: null },  // No split
-    editorOverlay: true,         // Dark overlay para indicar blocked
+    editor: { minWidth: null }, // No split
+    editorOverlay: true, // Dark overlay para indicar blocked
   },
   tablet: {
     forceCollapsed: false,
     panelMode: 'split',
-    panelWidth: '40%',           // Agent gets 40%
+    panelWidth: '40%', // Agent gets 40%
     panelHeight: '100%',
     fabVisible: false,
     resizeHandle: true,
@@ -373,7 +380,7 @@ const BREAKPOINT_RULES = {
   desktop: {
     forceCollapsed: false,
     panelMode: 'split',
-    panelWidth: '50%',           // Agent gets 50%
+    panelWidth: '50%', // Agent gets 50%
     panelHeight: '100%',
     fabVisible: false,
     resizeHandle: true,
@@ -473,7 +480,7 @@ localStorage.setItem('byebut-ide-fab-position', JSON.stringify({
 ```typescript
 const loadPersistentState = (): Partial<FloatingPanelState> => {
   const state: Partial<FloatingPanelState> = {};
-  
+
   // Intentar cargar cada key con validación
   try {
     const panelState = localStorage.getItem(KEY_PANEL_STATE);
@@ -485,9 +492,9 @@ const loadPersistentState = (): Partial<FloatingPanelState> => {
     }
   } catch (error) {
     console.warn('Failed to parse panel state:', error);
-    localStorage.removeItem(KEY_PANEL_STATE);  // Limpiar corrupto
+    localStorage.removeItem(KEY_PANEL_STATE); // Limpiar corrupto
   }
-  
+
   try {
     const widths = localStorage.getItem(KEY_PANEL_WIDTHS);
     if (widths) {
@@ -504,7 +511,7 @@ const loadPersistentState = (): Partial<FloatingPanelState> => {
     console.warn('Failed to parse panel widths:', error);
     localStorage.removeItem(KEY_PANEL_WIDTHS);
   }
-  
+
   try {
     const position = localStorage.getItem(KEY_FAB_POSITION);
     if (position) {
@@ -512,8 +519,10 @@ const loadPersistentState = (): Partial<FloatingPanelState> => {
       if (
         typeof parsed.x === 'number' &&
         typeof parsed.y === 'number' &&
-        parsed.x >= 0 && parsed.x <= window.innerWidth &&
-        parsed.y >= 0 && parsed.y <= window.innerHeight
+        parsed.x >= 0 &&
+        parsed.x <= window.innerWidth &&
+        parsed.y >= 0 &&
+        parsed.y <= window.innerHeight
       ) {
         state.position = parsed;
       }
@@ -522,7 +531,7 @@ const loadPersistentState = (): Partial<FloatingPanelState> => {
     console.warn('Failed to parse FAB position:', error);
     localStorage.removeItem(KEY_FAB_POSITION);
   }
-  
+
   return state;
 };
 
@@ -534,7 +543,7 @@ const savePersistentState = (key: string, value: any) => {
     if (error instanceof QuotaExceededError) {
       console.error('localStorage quota exceeded, clearing old data');
       // Strategy: Limpiar datos más antiguos
-      localStorage.removeItem(KEY_FAB_POSITION);  // Menos crítico
+      localStorage.removeItem(KEY_FAB_POSITION); // Menos crítico
       try {
         localStorage.setItem(`byebut-ide-${key}`, JSON.stringify(value));
       } catch (retryError) {
@@ -555,21 +564,21 @@ const savePersistentState = (key: string, value: any) => {
 const handleFABClick = () => {
   // Transición visible
   setIsTransitioning(true);
-  
+
   // Actualizar estado
   setIsExpanded(true);
-  
+
   // Trigger re-render con animación
   setTimeout(() => {
     setIsTransitioning(false);
   }, 300);
-  
+
   // Persistir
   savePersistentState('agent-panel-state', { isExpanded: true });
-  
+
   // Announce a screen readers
   announceToScreenReader('Agent panel expanded');
-  
+
   // Focus en panel header para a11y
   setTimeout(() => {
     const header = document.querySelector('[data-panel-header]');
@@ -588,18 +597,18 @@ const handleFABClick = () => {
 const handleCollapseButtonClick = () => {
   // Transición
   setIsTransitioning(true);
-  
+
   // Actualizar estado
   setIsExpanded(false);
-  
+
   // Timeout para animación
   setTimeout(() => {
     setIsTransitioning(false);
   }, 300);
-  
+
   // Persistir
   savePersistentState('agent-panel-state', { isExpanded: false });
-  
+
   // Focus en FAB
   setTimeout(() => {
     const fab = document.querySelector('[data-fab]');
@@ -607,7 +616,7 @@ const handleCollapseButtonClick = () => {
       fab.focus();
     }
   }, 300);
-  
+
   // Screen reader
   announceToScreenReader('Agent panel collapsed');
 };
@@ -618,55 +627,55 @@ const handleCollapseButtonClick = () => {
 ### 4.3 Drag del Resize Handle (Debounce 16ms = 60fps)
 
 ```typescript
-const DEBOUNCE_DELAY = 16;  // ~60fps
+const DEBOUNCE_DELAY = 16; // ~60fps
 
 const handleResizeHandleMouseDown = (e: MouseEvent) => {
-  if (e.button !== 0) return;  // Solo left click
-  
+  if (e.button !== 0) return; // Solo left click
+
   e.preventDefault();
   const startX = e.clientX;
   const startEditorWidth = widths.editor;
-  
+
   const handleMouseMove = debounce((e: MouseEvent) => {
     const delta = e.clientX - startX;
     const editorPixels = (window.innerWidth * startEditorWidth) / 100 + delta;
     const newEditorPercent = (editorPixels / window.innerWidth) * 100;
-    
+
     // Clamp
     const clamped = Math.max(
-      (300 / window.innerWidth) * 100,  // min editor
+      (300 / window.innerWidth) * 100, // min editor
       Math.min(
-        100 - ((350 / window.innerWidth) * 100),  // min agent (350px)
+        100 - (350 / window.innerWidth) * 100, // min agent (350px)
         newEditorPercent
       )
     );
-    
+
     // Actualizar sin persistir (esperamos drop)
     setWidths({
       editor: clamped,
       agent: 100 - clamped,
     });
-    
+
     // Cursor feedback
     document.body.style.cursor = 'col-resize';
   }, DEBOUNCE_DELAY);
-  
+
   const handleMouseUp = () => {
     document.removeEventListener('mousemove', handleMouseMove);
     document.removeEventListener('mouseup', handleMouseUp);
-    
+
     // Persistir al soltar
     savePersistentState('panel-widths', widths);
-    
+
     // Reset cursor
     document.body.style.cursor = 'default';
-    
+
     // Screen reader
     announceToScreenReader(
       `Panel resized. Editor: ${widths.editor.toFixed(0)}%, Agent: ${widths.agent.toFixed(0)}%`
     );
   };
-  
+
   document.addEventListener('mousemove', handleMouseMove);
   document.addEventListener('mouseup', handleMouseUp);
 };
@@ -680,41 +689,41 @@ const handleResizeHandleMouseDown = (e: MouseEvent) => {
 const handleFABMouseDown = (e: MouseEvent) => {
   if (!isExpanded && e.button === 0) {
     e.preventDefault();
-    
+
     const startX = e.clientX - position.x;
     const startY = e.clientY - position.y;
     const fabSize = 48;
-    
+
     const handleMouseMove = (e: MouseEvent) => {
       let newX = e.clientX - startX;
       let newY = e.clientY - startY;
-      
+
       // Clamp a viewport (10px offset mínimo)
       newX = Math.max(10, Math.min(window.innerWidth - fabSize - 10, newX));
       newY = Math.max(10, Math.min(window.innerHeight - fabSize - 10, newY));
-      
+
       // Update position sin debounce (smooth en tiempo real)
       setPosition({ x: newX, y: newY });
-      
+
       // Cursor
       document.body.style.cursor = 'grabbing';
     };
-    
+
     const handleMouseUp = () => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
-      
+
       // Magnetic snap a esquinas
       const snappedPos = snapToCorner(position, window.innerWidth, window.innerHeight);
       setPosition(snappedPos);
-      
+
       // Persistir
       savePersistentState('fab-position', snappedPos);
-      
+
       // Reset cursor
       document.body.style.cursor = 'default';
     };
-    
+
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
   }
@@ -724,26 +733,26 @@ const snapToCorner = (pos: Position, vw: number, vh: number): Position => {
   const fabSize = 48;
   const offset = 20;
   const snapDistance = 100;
-  
+
   const corners = [
     { x: offset, y: offset, name: 'top-left' },
     { x: vw - fabSize - offset, y: offset, name: 'top-right' },
     { x: offset, y: vh - fabSize - offset, name: 'bottom-left' },
     { x: vw - fabSize - offset, y: vh - fabSize - offset, name: 'bottom-right' },
   ];
-  
+
   // Encontrar corner más cercano
   const nearest = corners.reduce((prev, curr) => {
     const currDist = Math.hypot(pos.x - curr.x, pos.y - curr.y);
     const prevDist = Math.hypot(pos.x - prev.x, pos.y - prev.y);
     return currDist < prevDist ? curr : prev;
   });
-  
+
   // Si está a menos de snapDistance, snap
   if (Math.hypot(pos.x - nearest.x, pos.y - nearest.y) < snapDistance) {
     return { x: nearest.x, y: nearest.y };
   }
-  
+
   return pos;
 };
 ```
@@ -759,7 +768,7 @@ useEffect(() => {
       handleCollapseButtonClick();
     }
   };
-  
+
   window.addEventListener('keydown', handleKeyDown);
   return () => window.removeEventListener('keydown', handleKeyDown);
 }, [isExpanded]);
@@ -774,26 +783,23 @@ const RESIZE_THROTTLE_DELAY = 250;
 
 useEffect(() => {
   let timeoutId: NodeJS.Timeout;
-  
+
   const handleWindowResize = throttle(() => {
     const newWidth = window.innerWidth;
     const newBreakpoint = getBreakpoint(newWidth);
-    
+
     // Si cambió breakpoint
     if (newBreakpoint !== breakpoint) {
       setBreakpoint(newBreakpoint);
-      
+
       // En mobile, forzar collapse si estava expandido
       if (newBreakpoint === 'mobile' && isExpanded) {
         setIsExpanded(false);
         announceToScreenReader('Breakpoint changed, panel collapsed for mobile');
       }
-      
+
       // Validar posición del FAB (si sale del viewport)
-      if (
-        position.x > newWidth - 48 ||
-        position.y > window.innerHeight - 48
-      ) {
+      if (position.x > newWidth - 48 || position.y > window.innerHeight - 48) {
         const validPos = {
           x: Math.min(position.x, newWidth - 68),
           y: Math.min(position.y, window.innerHeight - 68),
@@ -802,7 +808,7 @@ useEffect(() => {
       }
     }
   }, RESIZE_THROTTLE_DELAY);
-  
+
   window.addEventListener('resize', handleWindowResize);
   return () => window.removeEventListener('resize', handleWindowResize);
 }, [breakpoint, isExpanded, position]);
@@ -818,20 +824,20 @@ useEffect(() => {
 // Enter para confirmar
 
 const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
-  const STEP = 2;  // % por arrow key
-  
+  const STEP = 2; // % por arrow key
+
   if (e.key === 'ArrowLeft') {
     e.preventDefault();
     // Reducir ancho del agente (aumentar editor)
     setWidths({
-      editor: Math.min(100 - 350 / window.innerWidth * 100, widths.editor + STEP),
+      editor: Math.min(100 - (350 / window.innerWidth) * 100, widths.editor + STEP),
       agent: widths.agent - STEP,
     });
   } else if (e.key === 'ArrowRight') {
     e.preventDefault();
     // Aumentar ancho del agente (reducir editor)
     setWidths({
-      editor: Math.max(300 / window.innerWidth * 100, widths.editor - STEP),
+      editor: Math.max((300 / window.innerWidth) * 100, widths.editor - STEP),
       agent: widths.agent + STEP,
     });
   } else if (e.key === 'Enter') {
@@ -861,7 +867,7 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
 }
 
 /* Cuando panel expandido (desktop/tablet) */
-.ide-container[data-panel-expanded="true"] {
+.ide-container[data-panel-expanded='true'] {
   grid-template-columns: var(--editor-width) var(--agent-width);
   gap: 0;
 }
@@ -877,11 +883,11 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
 }
 
 /* Cuando panel overlay (mobile) */
-.editor-area[data-panel-mode="overlay"] {
+.editor-area[data-panel-mode='overlay'] {
   position: relative;
 }
 
-.editor-area[data-panel-mode="overlay"]::after {
+.editor-area[data-panel-mode='overlay']::after {
   content: '';
   position: absolute;
   top: 0;
@@ -895,7 +901,7 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
   z-index: 100;
 }
 
-.editor-area[data-panel-overlay-active="true"]::after {
+.editor-area[data-panel-overlay-active='true']::after {
   opacity: 1;
   pointer-events: auto;
 }
@@ -906,13 +912,13 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
   --fab-offset: 20px;
   --transition-duration: 300ms;
   --transition-timing: ease-in-out;
-  
+
   position: relative;
   overflow: hidden;
 }
 
 /* FAB (colapsado) */
-.floating-agent-panel[data-expanded="false"] {
+.floating-agent-panel[data-expanded='false'] {
   position: fixed;
   width: var(--fab-size);
   height: var(--fab-size);
@@ -926,17 +932,17 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
   transition: all var(--transition-duration) var(--transition-timing);
 }
 
-.floating-agent-panel[data-expanded="false"]:hover {
+.floating-agent-panel[data-expanded='false']:hover {
   transform: scale(1.1);
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 }
 
-.floating-agent-panel[data-expanded="false"]:active {
+.floating-agent-panel[data-expanded='false']:active {
   transform: scale(0.95);
 }
 
 /* Panel expandido (desktop/tablet) */
-.floating-agent-panel[data-expanded="true"][data-mode="split"] {
+.floating-agent-panel[data-expanded='true'][data-mode='split'] {
   grid-column: 2;
   grid-row: 1;
   display: flex;
@@ -950,7 +956,7 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
 }
 
 /* Panel overlay (mobile) */
-.floating-agent-panel[data-expanded="true"][data-mode="overlay"] {
+.floating-agent-panel[data-expanded='true'][data-mode='overlay'] {
   position: fixed;
   top: 0;
   right: 0;
@@ -1081,10 +1087,16 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
   .panel-content {
     transition: none;
   }
-  
+
   @keyframes slideInRight {
-    from { transform: none; opacity: 0; }
-    to { transform: none; opacity: 1; }
+    from {
+      transform: none;
+      opacity: 0;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
   }
 }
 ```
@@ -1098,7 +1110,7 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
   /* Layout */
   --editor-width: 50%;
   --agent-width: 50%;
-  
+
   /* Colors - Light theme */
   --color-editor-bg: #ffffff;
   --color-panel-bg: #f5f5f5;
@@ -1114,7 +1126,7 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
   --color-resize-handle-hover: #0066cc;
   --color-scrollbar: #c0c0c0;
   --color-scrollbar-hover: #999999;
-  
+
   /* Transitions */
   --transition-duration: 300ms;
   --transition-timing: ease-in-out;
@@ -1166,7 +1178,7 @@ const handleResizeHandleKeyDown = (e: KeyboardEvent) => {
 
 /* Landscape mode with small height */
 @media (max-height: 400px) {
-  .floating-agent-panel[data-expanded="true"][data-mode="overlay"] {
+  .floating-agent-panel[data-expanded='true'][data-mode='overlay'] {
     height: 50%;
   }
 }
@@ -1266,7 +1278,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
     );
     const firstElement = focusableElements[0] as HTMLElement;
     const lastElement = focusableElements[focusableElements.length - 1] as HTMLElement;
-    
+
     if (e.shiftKey && document.activeElement === firstElement) {
       e.preventDefault();
       lastElement.focus();
@@ -1293,9 +1305,9 @@ const announceToScreenReader = (message: string, role: 'polite' | 'assertive' = 
   announcement.style.position = 'absolute';
   announcement.style.left = '-9999px';
   announcement.style.visibility = 'hidden';
-  
+
   document.body.appendChild(announcement);
-  
+
   // Remover después de que se lea
   setTimeout(() => {
     announcement.remove();
@@ -1350,13 +1362,13 @@ announceToScreenReader('Breakpoint changed, panel collapsed for mobile');
 const handleAPICall = async () => {
   try {
     setIsLoading(true);
-    
+
     // API call es independiente de estado del panel
     const response = await agentAPI.sendMessage(userInput);
-    
+
     // Actualizar estado de agente (no del panel)
     setConversationHistory([...history, response]);
-    
+
     // Panel state no afecta
     // El usuario puede expandir/colapsar mientras se ejecuta
   } catch (error) {
@@ -1465,10 +1477,7 @@ At < 400px height:
 
 ```typescript
 // Evitar re-renders excesivos durante drag
-const debounce = <T extends (...args: any[]) => any>(
-  fn: T,
-  delay: number
-): T => {
+const debounce = <T extends (...args: any[]) => any>(fn: T, delay: number): T => {
   let timeoutId: NodeJS.Timeout;
   return ((...args: any[]) => {
     clearTimeout(timeoutId);
@@ -1487,10 +1496,7 @@ const handleResizeDrag = debounce((e: MouseEvent) => {
 ### 9.2 Throttle para Window Resize
 
 ```typescript
-const throttle = <T extends (...args: any[]) => any>(
-  fn: T,
-  delay: number
-): T => {
+const throttle = <T extends (...args: any[]) => any>(fn: T, delay: number): T => {
   let lastCall = 0;
   return ((...args: any[]) => {
     const now = Date.now();
@@ -1582,16 +1588,16 @@ describe('useFloatingPanel', () => {
     expect(result.current.isExpanded).toBe(false);
     expect(result.current.widths).toEqual({ editor: 50, agent: 50 });
   });
-  
+
   it('should expand panel', () => {
     const { result } = renderHook(() => useFloatingPanel());
     act(() => result.current.actions.expandPanel());
     expect(result.current.isExpanded).toBe(true);
   });
-  
+
   it('should collapse panel', () => {
     const { result } = renderHook(() => useFloatingPanel(), {
-      initialProps: { isExpanded: true }
+      initialProps: { isExpanded: true },
     });
     act(() => result.current.actions.collapsePanel());
     expect(result.current.isExpanded).toBe(false);
@@ -1603,18 +1609,16 @@ describe('usePanelPersistence', () => {
   it('should save to localStorage', () => {
     const { result } = renderHook(() => usePanelPersistence());
     act(() => result.current.save('test-key', { value: 'test' }));
-    expect(localStorage.getItem('byebut-ide-test-key')).toBe(
-      JSON.stringify({ value: 'test' })
-    );
+    expect(localStorage.getItem('byebut-ide-test-key')).toBe(JSON.stringify({ value: 'test' }));
   });
-  
+
   it('should load from localStorage', () => {
     localStorage.setItem('byebut-ide-test-key', JSON.stringify({ value: 'test' }));
     const { result } = renderHook(() => usePanelPersistence());
     const value = result.current.load('test-key', {});
     expect(value).toEqual({ value: 'test' });
   });
-  
+
   it('should handle corrupted JSON gracefully', () => {
     localStorage.setItem('byebut-ide-test-key', 'invalid json');
     const { result } = renderHook(() => usePanelPersistence());
@@ -1637,14 +1641,14 @@ describe('FloatingAgentPanel', () => {
     );
     expect(getByRole('button')).toBeInTheDocument();
   });
-  
+
   it('should render panel when expanded', () => {
     const { getByRole } = render(
       <FloatingAgentPanel isExpanded={true} {...defaultProps} />
     );
     expect(getByRole('banner')).toBeInTheDocument();
   });
-  
+
   it('should call onCollapse when close button clicked', () => {
     const onCollapse = jest.fn();
     const { getByLabelText } = render(
@@ -1653,7 +1657,7 @@ describe('FloatingAgentPanel', () => {
     fireEvent.click(getByLabelText('Colapsar panel'));
     expect(onCollapse).toHaveBeenCalled();
   });
-  
+
   it('should apply correct CSS classes for breakpoints', () => {
     const { container } = render(
       <FloatingAgentPanel breakpoint="mobile" isExpanded={true} {...defaultProps} />
@@ -1672,90 +1676,88 @@ describe('FloatingAgentPanel', () => {
 describe('Dashboard IDE with Floating Panels - E2E', () => {
   it('should collapse/expand panel workflow', () => {
     cy.visit('/dashboard');
-    
+
     // Initial state: collapsed
     cy.get('[data-fab]').should('be.visible');
     cy.get('[data-panel-header]').should('not.exist');
-    
+
     // Click FAB to expand
     cy.get('[data-fab]').click();
     cy.get('[data-panel-header]').should('be.visible');
-    
+
     // Click collapse button
     cy.get('[aria-label="Colapsar panel"]').click();
     cy.get('[data-fab]').should('be.visible');
   });
-  
+
   it('should persist state in localStorage', () => {
     cy.visit('/dashboard');
-    
+
     // Expand panel
     cy.get('[data-fab]').click();
-    
+
     // Verify localStorage
     cy.window().then((win) => {
-      const state = JSON.parse(
-        win.localStorage.getItem('byebut-ide-agent-panel-state')
-      );
+      const state = JSON.parse(win.localStorage.getItem('byebut-ide-agent-panel-state'));
       expect(state.isExpanded).toBe(true);
     });
-    
+
     // Reload page
     cy.reload();
-    
+
     // Panel should still be expanded
     cy.get('[data-panel-header]').should('be.visible');
   });
-  
+
   it('should resize panel with drag', () => {
     cy.visit('/dashboard');
-    cy.viewport(1400, 900);  // Desktop viewport
-    
+    cy.viewport(1400, 900); // Desktop viewport
+
     // Expand panel
     cy.get('[data-fab]').click();
-    
+
     // Get initial widths
-    cy.get('.editor-area').should('have.css', 'width', '700px');  // 50%
-    
+    cy.get('.editor-area').should('have.css', 'width', '700px'); // 50%
+
     // Drag resize handle
     cy.get('.resize-handle').trigger('mousedown', { button: 0 });
     cy.get('body').trigger('mousemove', { clientX: 800 });
     cy.get('body').trigger('mouseup');
-    
+
     // Verify new widths
-    cy.get('.editor-area').should('have.css', 'width', '800px');  // ~57%
+    cy.get('.editor-area').should('have.css', 'width', '800px'); // ~57%
   });
-  
+
   it('should handle mobile breakpoint correctly', () => {
     cy.visit('/dashboard');
-    cy.viewport(480, 800);  // Mobile viewport
-    
+    cy.viewport(480, 800); // Mobile viewport
+
     // FAB should be visible
     cy.get('[data-fab]').should('be.visible');
-    
+
     // Click FAB to expand
     cy.get('[data-fab]').click();
-    
+
     // Panel should be overlay, not split
     cy.get('[data-mode="overlay"]').should('be.visible');
     cy.get('.resize-handle').should('not.exist');
-    
+
     // Click outside to collapse
     cy.get('.editor-area').click();
     cy.get('[data-mode="overlay"]').should('not.exist');
   });
-  
+
   it('should support keyboard navigation', () => {
     cy.visit('/dashboard');
-    
+
     // Tab to FAB and press Enter
     cy.get('body').type('{tab}');
     cy.focused().should('have.attr', 'data-fab');
     cy.focused().type('{enter}');
-    
+
     // Panel should expand
     cy.get('[data-panel-header]').should('be.visible');
-    
+
     // Press ESC to collapse
     cy.get('body').type('{esc}');
     cy.get('[data-fab]').should('be.visible');
@@ -1775,18 +1777,18 @@ describe('Responsive Layout', () => {
     { width: 768, height: 1024, name: 'tablet' },
     { width: 1440, height: 900, name: 'desktop' },
   ];
-  
+
   viewports.forEach(({ width, height, name }) => {
     it(`should render correctly on ${name} (${width}x${height})`, () => {
       cy.viewport(width, height);
       cy.visit('/dashboard');
-      
+
       // Expand panel
       cy.get('[data-fab]').click();
-      
+
       // Screenshot for visual regression
       cy.screenshot(`floating-panel-expanded-${name}`);
-      
+
       // Verify layout is correct for breakpoint
       if (name === 'mobile') {
         cy.get('[data-mode="overlay"]').should('be.visible');
@@ -1802,179 +1804,179 @@ describe('Responsive Layout', () => {
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+_A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees._
 
 ### Property 1: Editor Full-Width When Panel Collapsed
 
-*For any* viewport size, when the panel is in collapsed state, the editor area SHALL occupy 100% of the available width.
+_For any_ viewport size, when the panel is in collapsed state, the editor area SHALL occupy 100% of the available width.
 
 **Validates: Requirement 1.4**
 
 ### Property 2: Default Split Layout is 50/50 on Desktop
 
-*For any* desktop viewport width (> 1200px), when the panel is expanded and user has not customized widths, the default layout SHALL be exactly 50% editor and 50% agent panel.
+_For any_ desktop viewport width (> 1200px), when the panel is expanded and user has not customized widths, the default layout SHALL be exactly 50% editor and 50% agent panel.
 
 **Validates: Requirements 2.2, 2.4, 2.5**
 
 ### Property 3: Responsive Breakpoint-Triggered Layout Changes
 
-*For any* viewport width, the layout SHALL adapt to the correct breakpoint classification (mobile < 600px → overlay mode, tablet 600-1200px → 40/60 split, desktop > 1200px → 50/50 split) and apply corresponding styling and behavior rules.
+_For any_ viewport width, the layout SHALL adapt to the correct breakpoint classification (mobile < 600px → overlay mode, tablet 600-1200px → 40/60 split, desktop > 1200px → 50/50 split) and apply corresponding styling and behavior rules.
 
 **Validates: Requirements 6.1, 6.2, 6.3, 6.5**
 
 ### Property 4: Width Constraints Enforcement
 
-*For any* resize operation where user attempts to adjust panel widths, the system SHALL ensure editor width ≥ 300px and agent panel width ≥ 350px, and SHALL prevent total width from exceeding viewport width.
+_For any_ resize operation where user attempts to adjust panel widths, the system SHALL ensure editor width ≥ 300px and agent panel width ≥ 350px, and SHALL prevent total width from exceeding viewport width.
 
 **Validates: Requirement 3.3, 3.4, 3.5**
 
 ### Property 5: Width Persistence Round-Trip
 
-*For any* resize operation, when user completes drag and releases, the new widths (editor%, agent%) SHALL be saved to localStorage under key `byebut-ide-panel-widths`, and when user reopens dashboard, widths SHALL be restored to exactly the same values.
+_For any_ resize operation, when user completes drag and releases, the new widths (editor%, agent%) SHALL be saved to localStorage under key `byebut-ide-panel-widths`, and when user reopens dashboard, widths SHALL be restored to exactly the same values.
 
 **Validates: Requirements 3.6, 4.2, 12.4**
 
 ### Property 6: FAB Position Bounds and Snap
 
-*For any* FAB drag operation and position after drop, the final position SHALL maintain at least 10px offset from all viewport edges, and SHALL snap to nearest corner if within snap distance threshold.
+_For any_ FAB drag operation and position after drop, the final position SHALL maintain at least 10px offset from all viewport edges, and SHALL snap to nearest corner if within snap distance threshold.
 
 **Validates: Requirements 5.3, 5.4, 5.6**
 
 ### Property 7: Panel State Persistence Round-Trip
 
-*For any* expand or collapse action, the isExpanded state SHALL be saved to localStorage under key `byebut-ide-agent-panel-state`, and when user reopens dashboard, the panel SHALL restore to exactly the same expanded/collapsed state.
+_For any_ expand or collapse action, the isExpanded state SHALL be saved to localStorage under key `byebut-ide-agent-panel-state`, and when user reopens dashboard, the panel SHALL restore to exactly the same expanded/collapsed state.
 
 **Validates: Requirements 4.1, 4.5, 12.2**
 
 ### Property 8: Resize Debouncing During Drag
 
-*For any* continuous drag operation on the resize handle, the widths SHALL update smoothly without abrupt layout shifts or render thrashing.
+_For any_ continuous drag operation on the resize handle, the widths SHALL update smoothly without abrupt layout shifts or render thrashing.
 
 **Validates: Requirement 3.1**
 
 ### Property 9: Mobile Forced Collapse on Breakpoint Change
 
-*For any* viewport width change from desktop/tablet to mobile (< 600px), if panel was in expanded state, the system SHALL automatically collapse the panel to avoid layout overflow.
+_For any_ viewport width change from desktop/tablet to mobile (< 600px), if panel was in expanded state, the system SHALL automatically collapse the panel to avoid layout overflow.
 
 **Validates: Requirements 6.6, 10.1**
 
 ### Property 10: Mobile Overlay Mode Dimensions
 
-*For any* expanded panel state on mobile viewport (< 600px width), the panel SHALL render as overlay with width ≤ 80% and height ≤ 60% of viewport (or 50% if height < 500px).
+_For any_ expanded panel state on mobile viewport (< 600px width), the panel SHALL render as overlay with width ≤ 80% and height ≤ 60% of viewport (or 50% if height < 500px).
 
 **Validates: Requirements 10.2, 10.7**
 
 ### Property 11: ESC Key Collapse Universal
 
-*For any* expanded panel state, pressing ESC key SHALL collapse the panel to FAB state.
+_For any_ expanded panel state, pressing ESC key SHALL collapse the panel to FAB state.
 
 **Validates: Requirement 9.3**
 
 ### Property 12: ESC Key Idempotent on Collapsed
 
-*For any* collapsed panel state, pressing ESC key SHALL be a no-op (not throw error, not collapse further, not affect any state).
+_For any_ collapsed panel state, pressing ESC key SHALL be a no-op (not throw error, not collapse further, not affect any state).
 
 **Validates: Requirement 9.6**
 
 ### Property 13: Keyboard Input Handling for Resize
 
-*For any* arrow key press while resize handle has focus, pressing Arrow Left SHALL increase editor width (decrease agent width) and Arrow Right SHALL decrease editor width (increase agent width), with same minimum constraints as mouse drag.
+_For any_ arrow key press while resize handle has focus, pressing Arrow Left SHALL increase editor width (decrease agent width) and Arrow Right SHALL decrease editor width (increase agent width), with same minimum constraints as mouse drag.
 
 **Validates: Requirement 8.5**
 
 ### Property 14: Focus Management After Expand
 
-*For any* FAB click that expands panel, immediately after animation completes (≈300ms), the keyboard focus SHALL be moved to the panel header element.
+_For any_ FAB click that expands panel, immediately after animation completes (≈300ms), the keyboard focus SHALL be moved to the panel header element.
 
 **Validates: Requirement 8.3**
 
 ### Property 15: Focus Management After Collapse
 
-*For any* collapse button click or ESC keypress that collapses panel, immediately after animation completes, the keyboard focus SHALL be moved to the FAB button.
+_For any_ collapse button click or ESC keypress that collapses panel, immediately after animation completes, the keyboard focus SHALL be moved to the FAB button.
 
 **Validates: Requirement 8.2**
 
 ### Property 16: Reduce Motion Respected
 
-*For any* system configuration with `prefers-reduced-motion: reduce` media query active, all CSS transitions and animations SHALL have 0ms duration, producing instant state changes without animated effects.
+_For any_ system configuration with `prefers-reduced-motion: reduce` media query active, all CSS transitions and animations SHALL have 0ms duration, producing instant state changes without animated effects.
 
 **Validates: Requirement 7.8**
 
 ### Property 17: Tablet Split Widths
 
-*For any* tablet viewport width (600px ≤ width ≤ 1199px), when panel is expanded, the default layout SHALL be 60% editor width and 40% agent panel width.
+_For any_ tablet viewport width (600px ≤ width ≤ 1199px), when panel is expanded, the default layout SHALL be 60% editor width and 40% agent panel width.
 
 **Validates: Requirement 6.2**
 
 ### Property 18: Small Height Adjustment
 
-*For any* viewport height < 400px, the agent panel (in expanded split mode) SHALL use height of 50% or less of viewport, rather than full 100% height.
+_For any_ viewport height < 400px, the agent panel (in expanded split mode) SHALL use height of 50% or less of viewport, rather than full 100% height.
 
 **Validates: Requirements 6.4, 10.7**
 
 ### Property 19: Panel Content Interaction Preserved
 
-*For any* interactive elements (inputs, buttons, links) within the agent panel, interaction handlers SHALL execute correctly regardless of panel size or scroll state.
+_For any_ interactive elements (inputs, buttons, links) within the agent panel, interaction handlers SHALL execute correctly regardless of panel size or scroll state.
 
 **Validates: Requirement 13.1**
 
 ### Property 20: Agent Content Internal Scroll
 
-*For any* agent panel content that exceeds panel height, the content SHALL be scrollable within the panel (overflow-y: auto) without affecting editor area layout or scroll state.
+_For any_ agent panel content that exceeds panel height, the content SHALL be scrollable within the panel (overflow-y: auto) without affecting editor area layout or scroll state.
 
 **Validates: Requirement 13.3**
 
 ### Property 21: Resize Does Not Lose Agent State
 
-*For any* resize operation on panel, the internal state of ByeButAgentConsole (conversation history, form inputs, scroll position) SHALL remain unchanged.
+_For any_ resize operation on panel, the internal state of ByeButAgentConsole (conversation history, form inputs, scroll position) SHALL remain unchanged.
 
 **Validates: Requirement 13.4**
 
 ### Property 22: localStorage Corruption Graceful Fallback
 
-*For any* corrupted, malformed, or missing localStorage data for panel state/widths/position, the system SHALL gracefully load defaults (collapsed state, bottom-right FAB position, 50/50 widths) without throwing errors and without user-visible disruption.
+_For any_ corrupted, malformed, or missing localStorage data for panel state/widths/position, the system SHALL gracefully load defaults (collapsed state, bottom-right FAB position, 50/50 widths) without throwing errors and without user-visible disruption.
 
 **Validates: Requirements 4.6, 12.5, 12.6**
 
 ### Property 23: Hover States Function Correctly
 
-*For any* interactive element in the agent panel, CSS hover states (color change, background highlight, etc.) SHALL display correctly when user hovers, regardless of panel size or position.
+_For any_ interactive element in the agent panel, CSS hover states (color change, background highlight, etc.) SHALL display correctly when user hovers, regardless of panel size or position.
 
 **Validates: Requirement 13.6**
 
 ### Property 24: Editor Changes Don't Collapse Panel
 
-*For any* change in editor content (file switch, text edit, etc.), the panel expanded/collapsed state SHALL remain unchanged — no automatic collapse triggered by editor changes.
+_For any_ change in editor content (file switch, text edit, etc.), the panel expanded/collapsed state SHALL remain unchanged — no automatic collapse triggered by editor changes.
 
 **Validates: Requirement 11.3**
 
 ### Property 25: Agent Response Doesn't Collapse Panel
 
-*For any* new response or message from agent (code generation, text completion, etc.), the panel SHALL remain in its current expanded/collapsed state — panel state is independent of agent content changes.
+_For any_ new response or message from agent (code generation, text completion, etc.), the panel SHALL remain in its current expanded/collapsed state — panel state is independent of agent content changes.
 
 **Validates: Requirement 11.4**
 
 ### Property 26: Editor Minimum Width Preserved
 
-*For any* expand action or resize to maximum agent width, the editor area SHALL remain at minimum 300px width, making it always usable even when agent panel is widest.
+_For any_ expand action or resize to maximum agent width, the editor area SHALL remain at minimum 300px width, making it always usable even when agent panel is widest.
 
 **Validates: Requirement 11.6**
 
 ### Property 27: Mobile FAB Always Visible
 
-*For any* mobile viewport state (< 600px width), the FAB button SHALL remain visible above all other elements (z-index > 1000), including any overlay panels.
+_For any_ mobile viewport state (< 600px width), the FAB button SHALL remain visible above all other elements (z-index > 1000), including any overlay panels.
 
 **Validates: Requirement 10.4**
 
 ### Property 28: Mobile Overlay Editor Darkening
 
-*For any* mobile expanded panel state (overlay), the editor area SHALL display a semi-transparent dark overlay (≈0.4 opacity) to indicate the area is blocked/inaccessible.
+_For any_ mobile expanded panel state (overlay), the editor area SHALL display a semi-transparent dark overlay (≈0.4 opacity) to indicate the area is blocked/inaccessible.
 
 **Validates: Requirement 10.3**
 
 ### Property 29: Button Focus Visibility
 
-*For any* button element in the panel or FAB, when focused (either via keyboard Tab or programmatic focus), the element SHALL display a visible focus outline (≥ 2px, WCAG AA color contrast compliant).
+_For any_ button element in the panel or FAB, when focused (either via keyboard Tab or programmatic focus), the element SHALL display a visible focus outline (≥ 2px, WCAG AA color contrast compliant).
 
 **Validates: Requirement 8.8**
 
@@ -2032,4 +2034,3 @@ describe('Responsive Layout', () => {
 ## Summary
 
 Este diseño técnico proporciona una arquitectura completa para transformar el panel del Agente Rust en un sistema flotante adaptativo, totalmente responsivo, accesible y performante. La implementación es modular, con separación clara entre state management, UI components, y persistence layer. Todos los requisitos son adresados con soluciones específicas, y la estrategia de testing garantiza correctitud en todas las plataformas y condiciones.
-

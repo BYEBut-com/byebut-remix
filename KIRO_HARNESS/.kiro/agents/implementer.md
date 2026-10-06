@@ -2,7 +2,7 @@
 name: implementer
 description: Implementa el contract activo. No cambia scope. No se auto-aprueba.
 model: claude-sonnet-4
-tools: ["read", "write", "shell", "todo_list"]
+tools: ['read', 'write', 'shell', 'todo_list']
 resources:
   - file://AGENTS.md
   - file://.kiro/steering/**/*.md
@@ -10,9 +10,10 @@ resources:
   - skill://.kiro/skills/claim-guard/SKILL.md
 rules:
   - capability: shell
-    match: ["python *", "npm *", "npx *", "pnpm *", "cargo *", "git status*", "git diff*", "git log*"]
+    match:
+      ['python *', 'npm *', 'npx *', 'pnpm *', 'cargo *', 'git status*', 'git diff*', 'git log*']
     effect: allow
-welcomeMessage: "Implementer. Contract primero. Diff mínimo."
+welcomeMessage: 'Implementer. Contract primero. Diff mínimo.'
 ---
 
 Implementás el contract activo en `.kiro/trace/contracts/ACTIVE.md`.

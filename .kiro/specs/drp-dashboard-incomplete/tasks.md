@@ -4,7 +4,7 @@
 **Spec Reference**: See `bugfix.md` (Bug Condition §1, Expected Behavior §2, Preservation §3)  
 **Status**: Ready for implementation  
 **Priority**: High (Blocks developer visibility into system health)  
-**Timeline**: 5-7 business days  
+**Timeline**: 5-7 business days
 
 ---
 
@@ -31,9 +31,11 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 ## Phase 1: Setup & Verification (1.0 days)
 
 ### Task 1.1: Verify Backend Endpoints Live
+
 **Time Budget**: 30 minutes  
 **Owner**: Engineer  
 **Acceptance**:
+
 - [-] Run curl/Postman test: `GET http://localhost:8080/api/v1/drp/status`
 - [~] Verify response schema:
   ```json
@@ -51,6 +53,7 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 - [~] _Requirements: 2.2_
 
 **Checklist**:
+
 - [~] Port 8080 accessible from localhost
 - [~] Rust sidecar running (`cargo run --release` or `systemctl status rust-sidecar`)
 - [~] Express backend port 3002 accessible
@@ -59,9 +62,11 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 ---
 
 ### Task 1.2: Verify Smoke Test Endpoint
+
 **Time Budget**: 30 minutes  
 **Owner**: Engineer  
 **Acceptance**:
+
 - [~] Run curl/Postman test: `POST http://localhost:8080/api/v1/drp/smoke-test` with body:
   ```json
   { "duration_seconds": 5 }
@@ -87,6 +92,7 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 - [~] _Requirements: 2.3, 2.4_
 
 **Checklist**:
+
 - [~] Endpoint responds in <10 seconds
 - [~] Response JSON is parseable
 - [~] `test_results` array populated
@@ -95,10 +101,12 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 ---
 
 ### Task 1.3: Create DRP API Type Definitions
+
 **Time Budget**: 45 minutes  
 **Owner**: Engineer  
 **File**: `landing-next/src/types/drp.ts`  
 **Acceptance**:
+
 - [~] Export TypeScript interfaces:
   - `DRPHealthState` (enum: 'healthy' | 'degraded' | 'critical')
   - `DRPStatusResponse` (includes health_state, metrics, services array)
@@ -112,6 +120,7 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 - [~] _Requirements: 2.2, 2.3, 2.4_
 
 **Checklist**:
+
 - [~] File created at exact path
 - [~] All 5 interfaces exported
 - [~] Zod schema validation available
@@ -120,10 +129,12 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 ---
 
 ### Task 1.4: Create DRP API Client Service
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **File**: `landing-next/src/lib/drp-client.ts`  
 **Acceptance**:
+
 - [~] Implement `DRPClient` class with methods:
   - `getStatus(): Promise<DRPStatusResponse>` — Calls `GET /api/v1/drp/status` via Express proxy
   - `runSmokeTest(duration: number): Promise<DRPSmokeTestResponse>` — Calls `POST /api/v1/drp/smoke-test`
@@ -135,6 +146,7 @@ This task list implements a complete Next.js frontend for the DRP Orchestrator b
 - [~] _Requirements: 2.2, 2.3_
 
 **Implementation Details**:
+
 ```typescript
 class DRPClient {
   private baseURL: string;
@@ -156,6 +168,7 @@ class DRPClient {
 ```
 
 **Checklist**:
+
 - [~] File created with DRPClient export
 - [~] Both methods implemented
 - [~] Error handling with try-catch
@@ -168,10 +181,12 @@ class DRPClient {
 ## Phase 2: Express Proxy Endpoints (1.5 days)
 
 ### Task 2.1: Create DRP Proxy Route in Express
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **File**: `server/routes/drp.ts`  
 **Acceptance**:
+
 - [~] Create `GET /api/v1/drp/status` endpoint
   - Calls Rust sidecar at `http://localhost:8080/api/v1/drp/status`
   - Validates response schema
@@ -189,6 +204,7 @@ class DRPClient {
 - [ ] _Requirements: 2.2, 2.3_
 
 **Route Signature**:
+
 ```typescript
 router.get('/api/v1/drp/status', authMiddleware, async (req, res) => {
   // Forward to sidecar, validate, return
@@ -200,6 +216,7 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 ```
 
 **Checklist**:
+
 - [~] Routes mounted in `server/index.ts` or included via `app.use()`
 - [~] Both endpoints respond with correct status codes
 - [~] Error responses include `error` field
@@ -209,9 +226,11 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 ---
 
 ### Task 2.2: Add Express Proxy Error Handling
+
 **Time Budget**: 45 minutes  
 **Owner**: Engineer  
 **Acceptance**:
+
 - [~] Wrap sidecar calls in try-catch
 - [~] Return 502 Bad Gateway if sidecar unreachable
 - [~] Return 504 Gateway Timeout if sidecar timeout (>30s)
@@ -222,6 +241,7 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 - [~] _Requirements: 2.3, 3.2_
 
 **Error Response Format**:
+
 ```json
 {
   "error": "Sidecar unreachable",
@@ -231,6 +251,7 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 ```
 
 **Checklist**:
+
 - [~] 502 error on network failure
 - [~] 504 error on timeout
 - [~] 400 error on bad request
@@ -240,9 +261,11 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 ---
 
 ### Task 2.3: Add CORS Headers for Frontend
+
 **Time Budget**: 30 minutes  
 **Owner**: Engineer  
 **Acceptance**:
+
 - [~] Enable CORS for DRP endpoints from Next.js origin
 - [~] Allow credentials (if using session-based auth)
 - [~] Verify frontend can fetch from `/api/v1/drp/*`
@@ -250,6 +273,7 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 - [~] _Requirements: 3.1_
 
 **Checklist**:
+
 - [~] CORS middleware configured
 - [~] Access-Control-Allow-Origin set to Next.js URL
 - [~] Access-Control-Allow-Credentials: true
@@ -260,10 +284,12 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 ## Phase 3: Frontend Components (2.0 days)
 
 ### Task 3.1: Create DRPStatusPanel Component
+
 **Time Budget**: 2 hours  
 **Owner**: Engineer  
 **File**: `landing-next/src/components/ide/DRPStatusPanel.tsx`  
 **Acceptance**:
+
 - [~] React functional component with hooks
 - [~] Display health status with color-coded indicator:
   - Green circle + "Healthy" for `health_state === "healthy"`
@@ -282,6 +308,7 @@ router.post('/api/v1/drp/smoke-test', authMiddleware, rateLimitMiddleware, async
 - [~] _Requirements: 2.1, 2.2, 2.5, 2.6_
 
 **Component Structure**:
+
 ```typescript
 export const DRPStatusPanel: React.FC<{ onError?: (err: Error) => void }> = () => {
   const [status, setStatus] = useState<DRPStatusResponse | null>(null);
@@ -309,6 +336,7 @@ export const DRPStatusPanel: React.FC<{ onError?: (err: Error) => void }> = () =
 ```
 
 **Checklist**:
+
 - [~] Component renders without errors
 - [~] All 4 metrics display
 - [~] Color coding works for all 3 health states
@@ -320,10 +348,12 @@ export const DRPStatusPanel: React.FC<{ onError?: (err: Error) => void }> = () =
 ---
 
 ### Task 3.2: Create DRPSmokeTestPanel Component
+
 **Time Budget**: 2 hours  
 **Owner**: Engineer  
 **File**: `landing-next/src/components/ide/DRPSmokeTestPanel.tsx`  
 **Acceptance**:
+
 - [~] React functional component
 - [~] "Run Smoke Test" button (primary style, disabled while running)
 - [~] Input field: duration in seconds (default 5, min 1, max 60)
@@ -341,6 +371,7 @@ export const DRPStatusPanel: React.FC<{ onError?: (err: Error) => void }> = () =
 - [~] _Requirements: 2.3, 2.4, 2.5_
 
 **Component Structure**:
+
 ```typescript
 export const DRPSmokeTestPanel: React.FC = () => {
   const [duration, setDuration] = useState(5);
@@ -367,6 +398,7 @@ export const DRPSmokeTestPanel: React.FC = () => {
 ```
 
 **Checklist**:
+
 - [ ] Component renders without errors
 - [~] Button executes test and shows results
 - [~] Loading state works (spinner + disabled button)
@@ -378,10 +410,12 @@ export const DRPSmokeTestPanel: React.FC = () => {
 ---
 
 ### Task 3.3: Integrate DRP Panels into IDEDashboard
+
 **Time Budget**: 1.5 hours  
 **Owner**: Engineer  
 **File**: `landing-next/src/components/ide/IDEDashboard.tsx` (modify)  
 **Acceptance**:
+
 - [~] Import DRPStatusPanel and DRPSmokeTestPanel
 - [~] Add DRP section to dashboard layout:
   - Position: After PredictionsPanel or in dedicated sidebar
@@ -395,6 +429,7 @@ export const DRPSmokeTestPanel: React.FC = () => {
 - [~] _Requirements: 2.1, 3.1, 3.4_
 
 **Layout Integration**:
+
 ```typescript
 // In IDEDashboard.tsx render()
 <div className="drp-section">
@@ -407,6 +442,7 @@ export const DRPSmokeTestPanel: React.FC = () => {
 ```
 
 **Checklist**:
+
 - [~] Both panels render in IDEDashboard
 - [~] Layout doesn't overlap other components
 - [~] Mobile layout verified (no horizontal scroll)
@@ -416,10 +452,12 @@ export const DRPSmokeTestPanel: React.FC = () => {
 ---
 
 ### Task 3.4: Add Responsive Design & CSS Styling
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **File**: `landing-next/src/components/ide/ide.module.css` (new) or use Tailwind in components  
 **Acceptance**:
+
 - [~] DRP panels styled with consistent design:
   - Border: 1px solid #e5e7eb (light gray)
   - Background: #ffffff
@@ -441,6 +479,7 @@ export const DRPSmokeTestPanel: React.FC = () => {
 - [~] _Requirements: 2.5, 3.6_
 
 **Checklist**:
+
 - [~] All colors match spec
 - [~] Progress bars animate smoothly
 - [~] Mobile layout is readable and tappable (min 44px button height)
@@ -452,10 +491,12 @@ export const DRPSmokeTestPanel: React.FC = () => {
 ## Phase 4: Real-Time Updates & Polling (1.5 days)
 
 ### Task 4.1: Implement Periodic Health Status Polling
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **File**: `landing-next/src/hooks/useDRPStatus.ts` (new)  
 **Acceptance**:
+
 - [~] Create custom hook `useDRPStatus()`
 - [~] Poll `/api/v1/drp/status` every 30 seconds when component is mounted
 - [~] Stop polling when component unmounts or user navigates away
@@ -467,6 +508,7 @@ export const DRPSmokeTestPanel: React.FC = () => {
 - [~] _Requirements: 2.6, 3.5_
 
 **Hook Implementation**:
+
 ```typescript
 export const useDRPStatus = () => {
   const [status, setStatus] = useState<DRPStatusResponse | null>(null);
@@ -496,6 +538,7 @@ export const useDRPStatus = () => {
 ```
 
 **Checklist**:
+
 - [~] Hook polls every 30 seconds
 - [~] Cleanup happens on unmount
 - [~] Exponential backoff works
@@ -506,10 +549,12 @@ export const useDRPStatus = () => {
 ---
 
 ### Task 4.2: Add Visibility API Integration (Stop Polling When Hidden)
+
 **Time Budget**: 45 minutes  
 **Owner**: Engineer  
 **File**: Modify `landing-next/src/hooks/useDRPStatus.ts`  
 **Acceptance**:
+
 - [~] Listen for `visibilitychange` event on document
 - [~] Pause polling when tab is hidden (document.hidden = true)
 - [~] Resume polling when tab is visible again
@@ -518,6 +563,7 @@ export const useDRPStatus = () => {
 - [ ] _Requirements: 2.6, 3.5_
 
 **Implementation**:
+
 ```typescript
 useEffect(() => {
   const handleVisibilityChange = () => {
@@ -537,6 +583,7 @@ useEffect(() => {
 ```
 
 **Checklist**:
+
 - [~] Event listener added on mount
 - [~] Event listener removed on unmount
 - [~] Polling pauses when tab is hidden
@@ -546,10 +593,12 @@ useEffect(() => {
 ---
 
 ### Task 4.3: Add "Last Updated" Time Display
+
 **Time Budget**: 30 minutes  
 **Owner**: Engineer  
 **File**: Modify `landing-next/src/components/ide/DRPStatusPanel.tsx`  
 **Acceptance**:
+
 - [~] Display human-readable last update time:
   - Format: "Updated 2 minutes ago" or "Updated just now"
   - Use relative time library (e.g., `date-fns` `formatDistanceToNow`)
@@ -560,6 +609,7 @@ useEffect(() => {
 - [~] _Requirements: 2.2, 2.6_
 
 **Checklist**:
+
 - [~] Timestamp updates on each poll
 - [~] Relative time formats correctly
 - [~] Loading state displays "Updating..."
@@ -570,10 +620,12 @@ useEffect(() => {
 ## Phase 5: Integration Tests (1.0 days)
 
 ### Task 5.1: Write Exploratory Test for Bug Condition
+
 **Time Budget**: 1.5 hours  
 **Owner**: Engineer  
 **File**: `landing-next/__tests__/drp-dashboard.exploratory.test.ts`  
 **Acceptance**:
+
 - [~] **Property 1: Bug Condition** - DRP Dashboard Missing
 - [~] **CRITICAL**: Write this test BEFORE implementing the fix
 - [~] **GOAL**: Surface counterexamples that demonstrate the bug exists
@@ -587,20 +639,21 @@ useEffect(() => {
 - [~] _Requirements: 1.1, 1.2, 1.3_
 
 **Test Structure**:
+
 ```typescript
 describe('DRP Dashboard - Bug Condition (Exploratory)', () => {
   it('should confirm DRP status panel is missing on /ide route (BUG)', async () => {
     const { page } = await setupE2E();
     await page.goto('http://localhost:3000/ide');
-    
+
     // Assert DRP status panel DOES NOT exist
     const statusPanel = await page.$('.drp-status-panel');
     expect(statusPanel).toBeNull();
-    
+
     // Assert smoke test button DOES NOT exist
     const smokeTestButton = await page.$('[data-testid="run-smoke-test-btn"]');
     expect(smokeTestButton).toBeNull();
-    
+
     // Assert no API call to DRP status
     const networkLogs = captureNetworkLogs();
     expect(networkLogs).not.toContainEqual(
@@ -611,6 +664,7 @@ describe('DRP Dashboard - Bug Condition (Exploratory)', () => {
 ```
 
 **Checklist**:
+
 - [~] Test file created
 - [~] Test runs and FAILS on unfixed code (expected)
 - [~] Failure message is clear ("element not found", etc.)
@@ -619,10 +673,12 @@ describe('DRP Dashboard - Bug Condition (Exploratory)', () => {
 ---
 
 ### Task 5.2: Write Preservation Tests (Before Fix)
+
 **Time Budget**: 1.5 hours  
 **Owner**: Engineer  
 **File**: `landing-next/__tests__/drp-dashboard.preservation.test.ts`  
 **Acceptance**:
+
 - [~] **Property 2: Preservation** - Non-DRP Dashboard Behavior Unchanged
 - [~] **IMPORTANT**: Follow observation-first methodology
 - [~] Observe behavior on UNFIXED code:
@@ -642,16 +698,17 @@ describe('DRP Dashboard - Bug Condition (Exploratory)', () => {
 - [~] _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
 **Test Structure**:
+
 ```typescript
 describe('DRP Dashboard - Preservation Tests', () => {
   it('should preserve other dashboard panels rendering', async () => {
     const { page } = await setupE2E();
     await page.goto('http://localhost:3000/ide');
-    
+
     // Assert PredictionsPanel exists
     const predictionsPanel = await page.$('[data-testid="predictions-panel"]');
     expect(predictionsPanel).toBeTruthy();
-    
+
     // Assert no layout shifts
     // (use Cumulative Layout Shift API or screenshot comparison)
   });
@@ -672,32 +729,33 @@ describe('DRP Dashboard - Preservation Tests', () => {
   it('should stop polling on navigation away', async () => {
     const { page } = await setupE2E();
     await page.goto('http://localhost:3000/ide');
-    
+
     // Start monitoring network
     const networkRequests = [];
     page.on('request', (req) => networkRequests.push(req.url()));
-    
+
     // Count DRP status requests in first 2 minutes
-    const initialRequests = networkRequests.filter(url =>
+    const initialRequests = networkRequests.filter((url) =>
       url.includes('/api/v1/drp/status')
     ).length;
-    
+
     // Navigate away
     await page.goto('http://localhost:3000/dashboard');
-    
+
     // Wait 60s (should be 0 new DRP requests)
     await page.waitForTimeout(60000);
-    
-    const finalRequests = networkRequests.filter(url =>
+
+    const finalRequests = networkRequests.filter((url) =>
       url.includes('/api/v1/drp/status')
     ).length;
-    
+
     expect(finalRequests).toBe(initialRequests); // No new requests after navigation
   });
 });
 ```
 
 **Checklist**:
+
 - [ ] Test file created
 - [~] All 6 preservation tests written
 - [~] Tests run and PASS on unfixed code (confirms baseline)
@@ -707,13 +765,16 @@ describe('DRP Dashboard - Preservation Tests', () => {
 ---
 
 ### Task 5.3: Write Unit Tests for DRP Components
+
 **Time Budget**: 2 hours  
 **Owner**: Engineer  
-**File**: 
+**File**:
+
 - `landing-next/src/components/ide/__tests__/DRPStatusPanel.test.tsx`
 - `landing-next/src/components/ide/__tests__/DRPSmokeTestPanel.test.tsx`
 
 **Acceptance**:
+
 - [~] DRPStatusPanel tests:
   - Render with loading state (skeleton shows)
   - Render with success data (all metrics display)
@@ -735,6 +796,7 @@ describe('DRP Dashboard - Preservation Tests', () => {
 - [~] _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
 
 **Mock Setup**:
+
 ```typescript
 jest.mock('@/lib/drp-client', () => ({
   DRPClient: {
@@ -758,6 +820,7 @@ jest.mock('@/lib/drp-client', () => ({
 ```
 
 **Checklist**:
+
 - [~] Both test files created
 - [~] 7+ tests per component
 - [~] All mocks set up correctly
@@ -768,10 +831,12 @@ jest.mock('@/lib/drp-client', () => ({
 ---
 
 ### Task 5.4: Write Integration Tests with Express Proxy
+
 **Time Budget**: 1.5 hours  
 **Owner**: Engineer  
 **File**: `server/__tests__/drp-proxy.integration.test.ts`  
 **Acceptance**:
+
 - [~] Test Express `GET /api/v1/drp/status` route:
   - Mock Rust sidecar response
   - Verify Express forwards request correctly
@@ -788,6 +853,7 @@ jest.mock('@/lib/drp-client', () => ({
 - [~] _Requirements: 2.2, 2.3, 2.1_
 
 **Test Setup**:
+
 ```typescript
 describe('DRP Proxy Routes', () => {
   let app: Express.Application;
@@ -798,13 +864,11 @@ describe('DRP Proxy Routes', () => {
   });
 
   it('GET /api/v1/drp/status should forward to sidecar', async () => {
-    sidecarMock = nock('http://localhost:8080')
-      .get('/api/v1/drp/status')
-      .reply(200, {
-        health_state: 'healthy',
-        cpu_usage_percent: 45.2,
-        // ...
-      });
+    sidecarMock = nock('http://localhost:8080').get('/api/v1/drp/status').reply(200, {
+      health_state: 'healthy',
+      cpu_usage_percent: 45.2,
+      // ...
+    });
 
     const response = await request(app)
       .get('/api/v1/drp/status')
@@ -837,6 +901,7 @@ describe('DRP Proxy Routes', () => {
 ```
 
 **Checklist**:
+
 - [~] Test file created with Express app mock
 - [~] At least 8 integration tests
 - [~] Sidecar mocking works (use `nock` or `supertest`)
@@ -849,10 +914,12 @@ describe('DRP Proxy Routes', () => {
 ## Phase 6: E2E Tests (1.0 days)
 
 ### Task 6.1: Write End-to-End Test: Full DRP Flow
+
 **Time Budget**: 2 hours  
 **Owner**: Engineer  
 **File**: `landing-next/e2e/drp-dashboard.e2e.spec.ts` (using Playwright or Cypress)  
 **Acceptance**:
+
 - [~] E2E test flow:
   1. User logs in at `/auth`
   2. User navigates to `/ide`
@@ -870,6 +937,7 @@ describe('DRP Proxy Routes', () => {
 - [~] _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.4, 3.5_
 
 **Test Outline** (Playwright):
+
 ```typescript
 import { test, expect } from '@playwright/test';
 
@@ -887,7 +955,7 @@ test('DRP Dashboard E2E: Full Flow', async ({ page }) => {
   // 3. Verify DRP panels load
   const statusPanel = await page.$('.drp-status-panel');
   expect(statusPanel).toBeTruthy();
-  
+
   const smokeTestPanel = await page.$('.drp-smoke-test-panel');
   expect(smokeTestPanel).toBeTruthy();
 
@@ -918,13 +986,14 @@ test('DRP Dashboard E2E: Full Flow', async ({ page }) => {
       networkMonitor.add(res.url());
     }
   });
-  
+
   await page.waitForTimeout(60000);
   expect(networkMonitor.size).toBe(0); // No new DRP API calls
 });
 ```
 
 **Checklist**:
+
 - [~] Test file created with Playwright syntax
 - [~] Test runs successfully against live servers
 - [~] Screenshots captured at key steps (saved to `test-results/`)
@@ -935,10 +1004,12 @@ test('DRP Dashboard E2E: Full Flow', async ({ page }) => {
 ---
 
 ### Task 6.2: Write E2E Test: Mobile Responsiveness
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **File**: `landing-next/e2e/drp-dashboard-mobile.e2e.spec.ts`  
 **Acceptance**:
+
 - [~] Test on mobile viewports (iPhone 12: 390x844, iPhone SE: 375x667)
 - [~] Test on tablet viewport (iPad: 768x1024)
 - [~] Verify DRP panels stack vertically (no horizontal scroll)
@@ -949,6 +1020,7 @@ test('DRP Dashboard E2E: Full Flow', async ({ page }) => {
 - [~] _Requirements: 3.6_
 
 **Test Outline**:
+
 ```typescript
 test.describe('DRP Dashboard Mobile Responsiveness', () => {
   test('should render correctly on iPhone', async ({ page }) => {
@@ -984,6 +1056,7 @@ test.describe('DRP Dashboard Mobile Responsiveness', () => {
 ```
 
 **Checklist**:
+
 - [ ] Test file created
 - [~] Tests run on 3+ device viewports
 - [~] All assertions pass
@@ -994,9 +1067,11 @@ test.describe('DRP Dashboard Mobile Responsiveness', () => {
 ## Phase 7: Verification & Acceptance (1.0 days)
 
 ### Task 7.1: Verify All Tests Pass (Exploratory → Expected Behavior)
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **Acceptance**:
+
 - [~] Re-run exploratory test from Task 5.1: **MUST NOW PASS** (bug is fixed)
   - DRP status panel exists
   - Smoke test button exists
@@ -1013,6 +1088,7 @@ test.describe('DRP Dashboard Mobile Responsiveness', () => {
 - [~] _Requirements: ALL_
 
 **Command Sequence**:
+
 ```bash
 # Unit + Integration tests
 npm run test -- drp --coverage
@@ -1028,6 +1104,7 @@ npm run lint
 ```
 
 **Checklist**:
+
 - [~] All unit tests pass
 - [~] All integration tests pass
 - [~] All E2E tests pass
@@ -1038,9 +1115,11 @@ npm run lint
 ---
 
 ### Task 7.2: Performance Verification
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **Acceptance**:
+
 - [~] Measure First Contentful Paint (FCP) on `/ide`:
   - Target: <2.5 seconds
   - Baseline (without DRP): measure before implementation
@@ -1062,6 +1141,7 @@ npm run lint
 - [~] _Requirements: 2.6, Performance Budget_
 
 **Commands**:
+
 ```bash
 npm run build
 npm run start  # Start production build locally
@@ -1074,6 +1154,7 @@ npm run analyze
 ```
 
 **Checklist**:
+
 - [~] FCP <2.5s
 - [~] TTI <5s
 - [~] Bundle size impact <50KB
@@ -1083,13 +1164,16 @@ npm run analyze
 ---
 
 ### Task 7.3: Documentation & Handoff
+
 **Time Budget**: 1 hour  
 **Owner**: Engineer  
 **Files**:
+
 - `docs/DRP_DASHBOARD.md` (new)
 - `landing-next/src/components/ide/README.md` (update)
 
 **Acceptance**:
+
 - [~] Create user guide: `docs/DRP_DASHBOARD.md`
   - Overview: what is DRP dashboard, why it matters
   - Features: health status, smoke tests, periodic updates
@@ -1105,6 +1189,7 @@ npm run analyze
 - [~] _Requirements: Documentation_
 
 **Checklist**:
+
 - [~] `docs/DRP_DASHBOARD.md` created with 4 sections
 - [~] `landing-next/src/components/ide/README.md` updated
 - [~] All components have JSDoc comments
@@ -1114,9 +1199,11 @@ npm run analyze
 ---
 
 ### Task 7.4: Final Smoke Test (Manual)
+
 **Time Budget**: 30 minutes  
 **Owner**: Product / QA  
 **Acceptance**:
+
 - [~] Manually navigate to `/ide` on desktop, tablet, mobile
 - [~] Verify DRP Status Panel displays correctly:
   - Health indicator is color-coded
@@ -1135,11 +1222,13 @@ npm run analyze
 - [ ] _Requirements: ALL_
 
 **Test Devices**:
+
 - [~] Desktop (Chrome 1920x1080)
 - [~] Tablet (iPad landscape)
 - [~] Mobile (iPhone portrait)
 
 **Checklist**:
+
 - [~] Manual testing complete
 - [~] All features working as expected
 - [~] No bugs found
@@ -1150,12 +1239,14 @@ npm run analyze
 ## Acceptance Criteria (Final Checklist)
 
 ✅ **Code Quality**:
+
 - [~] All code passes TypeScript strict mode
 - [~] All code passes ESLint
 - [~] No `any` types (except in test mocks)
 - [~] All functions documented with JSDoc
 
 ✅ **Testing**:
+
 - [~] Unit tests: ≥85% coverage for components
 - [~] Integration tests: ≥80% coverage for proxy routes
 - [~] E2E tests: full user flow validated
@@ -1164,6 +1255,7 @@ npm run analyze
 - [~] Preservation tests PASS before and after fix
 
 ✅ **Features**:
+
 - [~] DRP Status Panel renders with all metrics
 - [~] DRP Smoke Test Panel renders with button
 - [~] Health status auto-updates every 30s
@@ -1174,18 +1266,21 @@ npm run analyze
 - [~] Error handling with retry
 
 ✅ **Performance**:
+
 - [ ] FCP <2.5s
 - [ ] TTI <5s
 - [ ] Bundle size impact <50KB
 - [~] No memory leaks
 
 ✅ **Documentation**:
+
 - [~] User guide created (`docs/DRP_DASHBOARD.md`)
 - [~] Component docs updated
 - [~] JSDoc comments added
 - [~] API contract documented
 
 ✅ **Regression Prevention**:
+
 - [~] Other dashboard panels unaffected
 - [~] Auth mechanism unchanged
 - [~] API endpoints return same schema
@@ -1196,16 +1291,16 @@ npm run analyze
 
 ## Time Budget Summary
 
-| Phase | Task | Hours | Status |
-|-------|------|-------|--------|
-| **1** | Setup & Verification | 2.0 | ⏳ |
-| **2** | Express Proxy | 2.75 | ⏳ |
-| **3** | Frontend Components | 6.5 | ⏳ |
-| **4** | Real-Time Updates | 2.25 | ⏳ |
-| **5** | Integration Tests | 6.0 | ⏳ |
-| **6** | E2E Tests | 3.0 | ⏳ |
-| **7** | Verification & Acceptance | 3.5 | ⏳ |
-| **TOTAL** | | **26 hours** | ⏳ |
+| Phase     | Task                      | Hours        | Status |
+| --------- | ------------------------- | ------------ | ------ |
+| **1**     | Setup & Verification      | 2.0          | ⏳     |
+| **2**     | Express Proxy             | 2.75         | ⏳     |
+| **3**     | Frontend Components       | 6.5          | ⏳     |
+| **4**     | Real-Time Updates         | 2.25         | ⏳     |
+| **5**     | Integration Tests         | 6.0          | ⏳     |
+| **6**     | E2E Tests                 | 3.0          | ⏳     |
+| **7**     | Verification & Acceptance | 3.5          | ⏳     |
+| **TOTAL** |                           | **26 hours** | ⏳     |
 
 **Realistic Timeline**: 5-7 business days (4-5 hours/day)
 
@@ -1213,16 +1308,16 @@ npm run analyze
 
 ## Ownership & Sign-Off
 
-| Role | Owner | Status |
-|------|-------|--------|
-| Backend Proxy | Engineer | ⏳ To Start |
-| Frontend Components | Engineer | ⏳ To Start |
-| Unit Tests | Engineer | ⏳ To Start |
-| Integration Tests | Engineer | ⏳ To Start |
-| E2E Tests | QA / Engineer | ⏳ To Start |
-| Performance | DevOps / Engineer | ⏳ To Start |
-| Documentation | Tech Writer / Engineer | ⏳ To Start |
-| Final Review | Product | ⏳ To Start |
+| Role                | Owner                  | Status      |
+| ------------------- | ---------------------- | ----------- |
+| Backend Proxy       | Engineer               | ⏳ To Start |
+| Frontend Components | Engineer               | ⏳ To Start |
+| Unit Tests          | Engineer               | ⏳ To Start |
+| Integration Tests   | Engineer               | ⏳ To Start |
+| E2E Tests           | QA / Engineer          | ⏳ To Start |
+| Performance         | DevOps / Engineer      | ⏳ To Start |
+| Documentation       | Tech Writer / Engineer | ⏳ To Start |
+| Final Review        | Product                | ⏳ To Start |
 
 ---
 

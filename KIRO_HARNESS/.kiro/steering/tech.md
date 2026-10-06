@@ -26,11 +26,11 @@ Fuente de verdad: código + este archivo. Docs viejos mienten. Validá en repo a
 
 ## Device Agent
 
-| Componente | Estado | Regla |
-|---|---|---|
-| Python Device Agent | PRODUCTION | Único agent que se trata como shipped |
-| Rust Device Agent | FUTURE / EXPERIMENTAL | No lo vendás ni lo uses como default |
-| Rust Sidecar | Backend service | No confundir con el agent de dispositivo |
+| Componente          | Estado                | Regla                                    |
+| ------------------- | --------------------- | ---------------------------------------- |
+| Python Device Agent | PRODUCTION            | Único agent que se trata como shipped    |
+| Rust Device Agent   | FUTURE / EXPERIMENTAL | No lo vendás ni lo uses como default     |
+| Rust Sidecar        | Backend service       | No confundir con el agent de dispositivo |
 
 Principios del agent (cualquier lenguaje):
 

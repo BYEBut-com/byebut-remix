@@ -5,6 +5,7 @@
 GraphQL subscriptions are defined in the schema but throw "Subscriptions not yet implemented" errors when called. The critical subscription `realTimeMetricsUpdated` needs to deliver live updates for device status changes and screen time metrics over WebSocket with sub-500ms latency.
 
 The existing codebase has:
+
 - A functional WebSocket server (`websocketServer.ts`) running on port 8082 with message routing infrastructure
 - A complete GraphQL schema with subscription type definitions
 - Empty subscription resolvers that throw NotImplemented errors
@@ -44,6 +45,7 @@ subscription {
 ```
 
 Currently, the subscription resolver at `server/graphql/resolvers.ts:281` immediately throws:
+
 ```typescript
 throw new Error('Subscriptions not yet implemented');
 ```
@@ -56,7 +58,7 @@ Additionally, the GraphQL handler in `server/graphql/handler.ts` only supports Q
 FUNCTION isBugCondition(input)
   INPUT: input of type GraphQLSubscriptionRequest
   OUTPUT: boolean
-  
+
   RETURN input.operationType == "subscription"
          AND input.fieldName IN ["realTimeMetricsUpdated", "deviceStatusChange", "screenTimeUpdate"]
          AND input.connectionProtocol == "websocket"
@@ -67,22 +69,26 @@ END FUNCTION
 ### Examples
 
 **Example 1: deviceStatusChange Subscription**
+
 - User subscribes: `subscription { deviceStatusChange(organizationId: "org-1") { deviceId, isActive, timestamp } }`
 - Expected: Connection accepted, client receives real-time device status updates
 - Actual: Immediate error "Subscriptions not yet implemented"
 
 **Example 2: screenTimeUpdate Subscription**
+
 - User subscribes: `subscription { screenTimeUpdate(organizationId: "org-1", userId: "user-1") { appName, minutesAdded, timestamp } }`
 - Expected: Connection accepted, client receives screen time events <500ms after mutations record new events
 - Actual: Immediate error "Subscriptions not yet implemented"
 
 **Example 3: realTimeMetricsUpdated with Pending Mutation**
+
 - User subscribes to `realTimeMetricsUpdated(organizationId: "org-1")`
 - Meanwhile, a mutation (`invalidateOrganizationCache`) triggers new metrics calculation
 - Expected: Subscription receives updated metrics payload within 500ms
 - Actual: Subscription never established; mutation has no way to notify subscribers
 
 **Edge Case: Multiple Simultaneous Subscribers**
+
 - 10 clients subscribe to `realTimeMetricsUpdated` for the same organization
 - Expected: All 10 receive the same event payload within 500ms of mutation trigger
 - Actual: Only HTTP-based queries work; subscriptions fail
@@ -92,6 +98,7 @@ END FUNCTION
 ### Preservation Requirements
 
 **Unchanged Behaviors:**
+
 - Query resolvers (`productivityMetrics`, `burnoutMetrics`, `esgMetrics`, `realTimeMetrics`, `organization`, `user`, `device`, etc.) continue to work exactly as before via HTTP POST
 - Mutation resolvers (`invalidateOrganizationCache`, `invalidateUserCache`) continue to work exactly as before via HTTP POST
 - WebSocket server for family chat messages (`websocketServer.ts` with message types: `message`, `typing`, `read_receipt`, `presence`, `storage_migration`, `metrics_update`, `burnout_alert`, `esg_update`) continues to function unchanged
@@ -99,6 +106,7 @@ END FUNCTION
 
 **Scope:**
 All inputs that are NOT GraphQL subscriptions should be completely unaffected by this fix. This includes:
+
 - HTTP POST queries and mutations to `/graphql`
 - WebSocket-based family chat connections
 - Device registration and management flows
@@ -291,12 +299,14 @@ The testing strategy follows a two-phase approach: first, surface counterexample
 **Test Plan**: Write tests that connect to GraphQL subscription endpoint and attempt to subscribe to each of the three subscription types. Run these tests on the UNFIXED code to observe the NotImplemented error and understand the failure mode.
 
 **Test Cases**:
+
 1. **deviceStatusChange Subscription Test**: Subscribe to `deviceStatusChange(organizationId: "test-org")` over WebSocket (will fail on unfixed code with NotImplemented error)
 2. **screenTimeUpdate Subscription Test**: Subscribe to `screenTimeUpdate(organizationId: "test-org", userId: "test-user")` over WebSocket (will fail on unfixed code with NotImplemented error)
 3. **realTimeMetricsUpdated Subscription Test**: Subscribe to `realTimeMetricsUpdated(organizationId: "test-org")` over WebSocket (will fail on unfixed code with NotImplemented error)
 4. **Subscription Persistence Test**: Keep subscription open for 10 seconds and trigger a mutation, expect to receive no updates (will fail on unfixed code as subscription fails to connect)
 
 **Expected Counterexamples on Unfixed Code**:
+
 - WebSocket connection is accepted but subscription immediately returns error: "Subscriptions not yet implemented"
 - Client receives GraphQL error response and connection closes
 - Mutations continue to execute but have no way to notify subscribers of changes
@@ -306,16 +316,17 @@ The testing strategy follows a two-phase approach: first, surface counterexample
 **Goal**: Verify that for all inputs where the bug condition holds (subscription requests), the fixed code produces the expected behavior (subscriptions connect and receive events).
 
 **Pseudocode:**
+
 ```
 FOR ALL subscription_request IN {deviceStatusChange, screenTimeUpdate, realTimeMetricsUpdated} DO
   connection := subscribeToGraphQL(subscription_request)
   ASSERT connection.status == "connected"
-  
+
   trigger_mutation()
   event := awaitEventWithTimeout(500ms)
   ASSERT event IS NOT NULL
   ASSERT event.timestamp <= 500ms_after_mutation_trigger
-  
+
   connection.close()
   ASSERT connection.status == "closed"
 END FOR
@@ -326,17 +337,19 @@ END FOR
 **Goal**: Verify that for all inputs where the bug condition does NOT hold (Query/Mutation requests), the fixed code produces the same result as the original code.
 
 **Pseudocode:**
+
 ```
 FOR ALL query_or_mutation IN {Query.*, Mutation.*} DO
   result_original := executeGraphQL_original(query_or_mutation)
   result_fixed := executeGraphQL_fixed(query_or_mutation)
-  
+
   ASSERT result_original == result_fixed
   ASSERT query_or_mutation_latency < 200ms
 END FOR
 ```
 
 **Testing Approach**: Property-based testing is recommended for preservation checking because:
+
 - It generates many query/mutation combinations automatically
 - It catches edge cases (missing args, wrong types) that manual tests might miss
 - It provides strong guarantees that HTTP POST queries/mutations are unaffected
@@ -374,4 +387,3 @@ END FOR
 - Cross-organization isolation: org A subscriber does not receive org B events
 - Error handling: disconnect on invalid organization, reconnect succeeds
 - Latency validation: publish time stamps, measure wall-clock time from mutation to client
-

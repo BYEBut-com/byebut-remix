@@ -10,6 +10,7 @@
 ## Overview
 
 This task plan implements the 3-layer architecture for autonomous app creation:
+
 1. **Layer 1 – Hybrid Checklist** (8 verification steps)
 2. **Layer 2 – Decision Tree** (error diagnosis + auto-fix)
 3. **Layer 3 – Embedded Tests** (unit + E2E + smoke)
@@ -26,8 +27,9 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Stub all test files with empty test blocks
   - Create helper modules: `test-runner.ts`, `diagnostic-reporter.ts`
   - _Requirements: 3.1, 3.3_
-  
+
   **Files to create/modify**:
+
   ```
   tests/app-creator/                           (create)
   ├── landing.test.ts                          (create)
@@ -40,31 +42,33 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   ├── e2e-integration.test.ts                  (create)
   └── fixtures/
       └── test-app-config.json                 (create)
-  
+
   scripts/
   ├── verify-app.ts                            (create)
   ├── auto-fix.ts                              (create)
   └── diagnose.ts                              (create)
-  
+
   server/services/autonomous/                  (create)
   ├── checklist-executor.ts                    (create)
   ├── decision-tree.ts                         (create)
   └── error-diagnosis.ts                       (create)
-  
+
   .kiro/specs/autonomous-app-creator/
   └── checklist-schema.json                    (create)
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   find tests/app-creator -name "*.test.ts" | wc -l
   # Should output: 8
-  
+
   ls -la scripts/verify-app.ts scripts/auto-fix.ts scripts/diagnose.ts
   # All three files should exist
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -rf tests/app-creator/ scripts/verify-app.ts scripts/auto-fix.ts scripts/diagnose.ts
   rm -rf server/services/autonomous/
@@ -79,10 +83,11 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Each step has: id, title, verification_command, auto_fix (if applicable), test_file, dependencies
   - Implement step sequencing: linear core (steps 1-8 in order), abort on failure
   - _Requirements: 3.1, 3.4_
-  
+
   **Step-by-step implementation**:
-  
+
   **2.1 Create checklist schema**:
+
   ```bash
   cat > .kiro/specs/autonomous-app-creator/checklist-schema.json << 'EOF'
   {
@@ -118,15 +123,16 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   }
   EOF
   ```
-  
+
   **2.2 Create ChecklistExecutor class**:
+
   ```typescript
   // server/services/autonomous/checklist-executor.ts
-  
+
   import { execSync } from 'child_process';
   import fs from 'fs';
   import path from 'path';
-  
+
   interface ChecklistStep {
     step_id: number;
     title: string;
@@ -138,27 +144,27 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     error?: string;
     test_file: string;
   }
-  
+
   interface Checklist {
     template_name: string;
     created_at: string;
     status: 'pending' | 'in_progress' | 'passed' | 'failed';
     steps: ChecklistStep[];
   }
-  
+
   export class ChecklistExecutor {
     private checklist: Checklist;
     private maxRetries = 3;
-  
+
     constructor(templateName: string) {
       this.checklist = {
         template_name: templateName,
         created_at: new Date().toISOString(),
         status: 'pending',
-        steps: this.initializeSteps(templateName)
+        steps: this.initializeSteps(templateName),
       };
     }
-  
+
     private initializeSteps(templateName: string): ChecklistStep[] {
       return [
         {
@@ -169,7 +175,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 5,
           status: 'pending',
           test_file: 'tests/app-creator/landing.test.ts',
-          auto_fix: { enabled: false }
+          auto_fix: { enabled: false },
         },
         {
           step_id: 2,
@@ -179,7 +185,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 5,
           status: 'pending',
           test_file: 'tests/app-creator/template-registration.test.ts',
-          auto_fix: { enabled: true, script: 'npm run generate:template-config' }
+          auto_fix: { enabled: true, script: 'npm run generate:template-config' },
         },
         {
           step_id: 3,
@@ -189,7 +195,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 30,
           status: 'pending',
           test_file: 'tests/app-creator/scaffolding.test.ts',
-          auto_fix: { enabled: true, script: `npm run generate:app -- --template ${templateName}` }
+          auto_fix: { enabled: true, script: `npm run generate:app -- --template ${templateName}` },
         },
         {
           step_id: 4,
@@ -199,7 +205,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 10,
           status: 'pending',
           test_file: 'tests/app-creator/api-endpoints.test.ts',
-          auto_fix: { enabled: true, script: 'npm run dev:server &' }
+          auto_fix: { enabled: true, script: 'npm run dev:server &' },
         },
         {
           step_id: 5,
@@ -209,7 +215,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 10,
           status: 'pending',
           test_file: 'tests/app-creator/database-migration.test.ts',
-          auto_fix: { enabled: true, script: 'npm run db:migrate -- --latest' }
+          auto_fix: { enabled: true, script: 'npm run db:migrate -- --latest' },
         },
         {
           step_id: 6,
@@ -219,7 +225,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 15,
           status: 'pending',
           test_file: 'tests/app-creator/dashboard-ui.test.ts',
-          auto_fix: { enabled: true, script: 'npm run dev:frontend &' }
+          auto_fix: { enabled: true, script: 'npm run dev:frontend &' },
         },
         {
           step_id: 7,
@@ -229,7 +235,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 60,
           status: 'pending',
           test_file: 'tests/app-creator/type-safety-lint.test.ts',
-          auto_fix: { enabled: true, script: 'npm run lint -- --fix && npm run type-check' }
+          auto_fix: { enabled: true, script: 'npm run lint -- --fix && npm run type-check' },
         },
         {
           step_id: 8,
@@ -239,20 +245,24 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           timeout_seconds: 120,
           status: 'pending',
           test_file: 'tests/app-creator/e2e-integration.test.ts',
-          auto_fix: { enabled: false }
-        }
+          auto_fix: { enabled: false },
+        },
       ];
     }
-  
-    async execute(): Promise<{ success: boolean; results: ChecklistStep[]; failed_step?: ChecklistStep }> {
+
+    async execute(): Promise<{
+      success: boolean;
+      results: ChecklistStep[];
+      failed_step?: ChecklistStep;
+    }> {
       this.checklist.status = 'in_progress';
-  
+
       for (const step of this.checklist.steps) {
         console.log(`\n[Step ${step.step_id}] ${step.title}`);
-  
+
         let success = false;
         let lastError: Error | undefined;
-  
+
         // Retry logic: up to maxRetries attempts
         for (let attempt = 1; attempt <= this.maxRetries; attempt++) {
           try {
@@ -260,9 +270,9 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
             const result = execSync(step.verification_command, {
               timeout: step.timeout_seconds * 1000,
               encoding: 'utf-8',
-              stdio: ['pipe', 'pipe', 'pipe']
+              stdio: ['pipe', 'pipe', 'pipe'],
             });
-  
+
             console.log(`  ✓ Passed`);
             step.status = 'passed';
             success = true;
@@ -270,9 +280,9 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           } catch (error: any) {
             lastError = error;
             step.error = error.message;
-  
+
             console.log(`  ✗ Attempt ${attempt} failed: ${error.message}`);
-  
+
             // Attempt auto-fix if available and not on last retry
             if (step.auto_fix?.enabled && attempt < this.maxRetries) {
               console.log(`  [Auto-fix] Running: ${step.auto_fix.script}`);
@@ -285,46 +295,50 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
             }
           }
         }
-  
+
         if (!success) {
           step.status = 'failed';
           this.checklist.status = 'failed';
-          console.error(`\n❌ Fatal: Step ${step.step_id} failed after ${this.maxRetries} attempts`);
+          console.error(
+            `\n❌ Fatal: Step ${step.step_id} failed after ${this.maxRetries} attempts`
+          );
           return {
             success: false,
             results: this.checklist.steps,
-            failed_step: step
+            failed_step: step,
           };
         }
       }
-  
+
       this.checklist.status = 'passed';
       console.log(`\n✅ All steps passed!`);
       return { success: true, results: this.checklist.steps };
     }
-  
+
     getChecklist(): Checklist {
       return this.checklist;
     }
-  
+
     saveChecklist(outputPath: string): void {
       fs.writeFileSync(outputPath, JSON.stringify(this.checklist, null, 2));
     }
   }
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   # Test the executor with a dry run
   npx ts-node scripts/verify-app.ts --template wellness --dry-run
-  
+
   # Should output:
   # [Step 1] Landing Copy Exists
   # [Step 2] Template Mounted in Generator Config
   # ... etc
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f server/services/autonomous/checklist-executor.ts
   rm -f .kiro/specs/autonomous-app-creator/checklist-schema.json
@@ -338,20 +352,21 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Use Vitest for test runner
   - Properties: landing copy valid JSON, API responds 200, DB schema correct, no TS errors
   - _Requirements: 3.2, 3.3_
-  
+
   **3.1 Create tests/app-creator/landing.test.ts**:
+
   ```typescript
   import { describe, it, expect, beforeAll } from 'vitest';
   import { readdirSync, readFileSync } from 'fs';
   import { join } from 'path';
-  
+
   describe('Step 1: Landing Copy Exists', () => {
     let contentPath: string;
-  
+
     beforeAll(() => {
       contentPath = join(process.cwd(), 'landing-next', 'content', 'templates');
     });
-  
+
     /**
      * Property 1: Landing copy file exists
      * For template "wellness", file wellness.json must exist
@@ -361,7 +376,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       const files = readdirSync(contentPath);
       expect(files).toContain('wellness.json');
     });
-  
+
     /**
      * Property 2: Landing copy is valid JSON
      * For any landing copy file, JSON.parse() should not throw
@@ -371,7 +386,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       const content = readFileSync(join(contentPath, 'wellness.json'), 'utf-8');
       expect(() => JSON.parse(content)).not.toThrow();
     });
-  
+
     /**
      * Property 3: Required fields present
      * For any landing copy object, fields title, description, features, cta must exist
@@ -380,13 +395,13 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     it('should contain required fields: title, description, features, cta', () => {
       const content = readFileSync(join(contentPath, 'wellness.json'), 'utf-8');
       const landing = JSON.parse(content);
-  
+
       expect(landing).toHaveProperty('title');
       expect(landing).toHaveProperty('description');
       expect(landing).toHaveProperty('features');
       expect(landing).toHaveProperty('cta');
     });
-  
+
     /**
      * Property 4: No hardcoded secrets
      * For any landing copy text, API keys, tokens, passwords should not appear
@@ -396,21 +411,22 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       const content = readFileSync(join(contentPath, 'wellness.json'), 'utf-8');
       const landing = JSON.parse(content);
       const fullText = JSON.stringify(landing).toLowerCase();
-  
+
       expect(fullText).not.toMatch(/sk_live|sk_test|api[_-]?key|secret|password|token/i);
       expect(fullText).not.toMatch(/test|mock|fake|dummy/i);
     });
   });
   ```
-  
+
   **3.2 Create tests/app-creator/api-endpoints.test.ts**:
+
   ```typescript
   import { describe, it, expect, beforeAll } from 'vitest';
-  
+
   describe('Step 4: Backend Endpoints Live', () => {
     const backendUrl = 'http://localhost:3002';
     const timeout = 10000;
-  
+
     beforeAll(async () => {
       // Wait for backend readiness
       let retries = 10;
@@ -420,11 +436,11 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           if (response.ok) break;
         } catch {
           retries--;
-          if (retries > 0) await new Promise(r => setTimeout(r, 500));
+          if (retries > 0) await new Promise((r) => setTimeout(r, 500));
         }
       }
     });
-  
+
     /**
      * Property 1: Health endpoint returns 200 OK
      * For GET /api/v1/health, response status must be 200 and body include status: "ok"
@@ -433,11 +449,11 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     it('should have health endpoint returning 200 OK', async () => {
       const response = await fetch(`${backendUrl}/api/v1/health`);
       expect(response.status).toBe(200);
-  
+
       const data = await response.json();
       expect(data).toHaveProperty('status', 'ok');
     });
-  
+
     /**
      * Property 2: Generator status endpoint responds
      * For GET /api/v1/generator/status, response must include templates array
@@ -446,13 +462,13 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     it('should have generator status endpoint with templates list', async () => {
       const response = await fetch(`${backendUrl}/api/v1/generator/status`);
       expect(response.status).toBe(200);
-  
+
       const data = await response.json();
       expect(data).toHaveProperty('templates');
       expect(Array.isArray(data.templates)).toBe(true);
       expect(data.templates.length).toBeGreaterThan(0);
     });
-  
+
     /**
      * Property 3: Endpoints do not return 500
      * For health and status endpoints, status must never be 500
@@ -460,7 +476,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
      */
     it('should not return 500 Internal Server Error', async () => {
       const endpoints = ['/api/v1/health', '/api/v1/generator/status'];
-  
+
       for (const endpoint of endpoints) {
         const response = await fetch(`${backendUrl}${endpoint}`);
         expect(response.status).not.toBe(500);
@@ -468,40 +484,38 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     });
   });
   ```
-  
+
   **3.3 Create tests/app-creator/database-migration.test.ts**:
+
   ```typescript
   import { describe, it, expect, beforeAll } from 'vitest';
   import { createClient } from '@supabase/supabase-js';
-  
+
   describe('Step 5: Database Migration Applied', () => {
     let db: any;
-  
+
     beforeAll(() => {
       const url = process.env.SUPABASE_URL || '';
       const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
       db = createClient(url, key);
     });
-  
+
     /**
      * Property 1: generated_apps table exists
      * For database query, SELECT on generated_apps must not error with table-not-found
      * **Validates: Requirements 3.1, 3.3**
      */
     it('should have generated_apps table in database', async () => {
-      const { data, error } = await db
-        .from('generated_apps')
-        .select('id')
-        .limit(1);
-  
+      const { data, error } = await db.from('generated_apps').select('id').limit(1);
+
       // If table doesn't exist, error code is PGRST116
       if (error && error.code === 'PGRST116') {
         throw new Error('Table generated_apps does not exist');
       }
-  
+
       expect(error).toBeNull();
     });
-  
+
     /**
      * Property 2: Required columns exist
      * For generated_apps table, columns id, user_id, template, status, created_at must exist
@@ -509,11 +523,11 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
      */
     it('should have all required columns', async () => {
       const { data: columns, error } = await db.rpc('get_table_columns', {
-        table_name: 'generated_apps'
+        table_name: 'generated_apps',
       });
-  
+
       if (error) throw error;
-  
+
       const columnNames = columns.map((col: any) => col.column_name);
       expect(columnNames).toContain('id');
       expect(columnNames).toContain('user_id');
@@ -521,7 +535,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       expect(columnNames).toContain('status');
       expect(columnNames).toContain('created_at');
     });
-  
+
     /**
      * Property 3: RLS policies enforced
      * For generated_apps table, row-level security must be enabled
@@ -529,21 +543,22 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
      */
     it('should have RLS policies enforced', async () => {
       const { data: rlsEnabled, error } = await db.rpc('check_rls_enabled', {
-        table_name: 'generated_apps'
+        table_name: 'generated_apps',
       });
-  
+
       if (error) throw error;
-  
+
       expect(rlsEnabled).toBe(true);
     });
   });
   ```
-  
+
   **3.4 Create tests/app-creator/type-safety-lint.test.ts**:
+
   ```typescript
   import { describe, it, expect } from 'vitest';
   import { execSync } from 'child_process';
-  
+
   describe('Step 7: Type Safety & Linting Pass', () => {
     /**
      * Property 1: TypeScript compilation succeeds
@@ -555,7 +570,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         execSync('npm run type-check', { stdio: 'pipe' });
       }).not.toThrow();
     });
-  
+
     /**
      * Property 2: ESLint passes with zero violations
      * For npm run lint, exit code must be 0 (no lint violations)
@@ -566,7 +581,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         execSync('npm run lint -- --max-warnings 0', { stdio: 'pipe' });
       }).not.toThrow();
     });
-  
+
     /**
      * Property 3: No dead imports detected
      * For all source files, unused imports should not exist
@@ -580,11 +595,12 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     });
   });
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   npx vitest run tests/app-creator/
-  
+
   # Should output:
   # ✓ tests/app-creator/landing.test.ts (4 tests)
   # ✓ tests/app-creator/api-endpoints.test.ts (3 tests)
@@ -592,8 +608,9 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   # ✓ tests/app-creator/type-safety-lint.test.ts (3 tests)
   # ... 8 test files total
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -rf tests/app-creator/
   ```
@@ -606,14 +623,16 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Create decision flowchart in code: if error matches X pattern → apply Y fix
   - Max 3 retries per error
   - _Requirements: 3.2, 3.3_
-  
+
   **4.1 Create server/services/autonomous/error-diagnosis.ts**:
+
   ```typescript
   export interface ErrorDiagnosis {
     error_id: string;
     timestamp: string;
     step_id: number;
-    error_type: 'import-missing' | 'type-error' | 'endpoint-500' | 'schema-mismatch' | 'config-missing';
+    error_type:
+      'import-missing' | 'type-error' | 'endpoint-500' | 'schema-mismatch' | 'config-missing';
     severity: 'critical' | 'warning';
     error_message: string;
     stack_trace?: string;
@@ -638,11 +657,15 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     severity_emoji: string;
     human_summary: string;
   }
-  
+
   export class DiagnosisEngine {
-    classifyError(errorMessage: string, errorCode: number, stepId: number): Partial<ErrorDiagnosis> {
+    classifyError(
+      errorMessage: string,
+      errorCode: number,
+      stepId: number
+    ): Partial<ErrorDiagnosis> {
       // Pattern matching for error classification
-  
+
       if (errorMessage.match(/Cannot find module|ENOENT.*node_modules/i)) {
         return {
           error_type: 'import-missing',
@@ -654,12 +677,12 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
               fix_id: 'install-deps',
               description: 'Run npm install to fetch missing dependencies',
               command: 'npm install',
-              estimated_time_seconds: 30
-            }
-          ]
+              estimated_time_seconds: 30,
+            },
+          ],
         };
       }
-  
+
       if (errorMessage.match(/Property.*does not exist|Type.*not assignable/i)) {
         return {
           error_type: 'type-error',
@@ -671,13 +694,16 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
               fix_id: 'lint-fix',
               description: 'Run ESLint auto-fix to resolve type issues',
               command: 'npm run lint -- --fix',
-              estimated_time_seconds: 10
-            }
-          ]
+              estimated_time_seconds: 10,
+            },
+          ],
         };
       }
-  
-      if (errorMessage.match(/Cannot GET|Cannot POST.*500|Internal Server Error/i) || errorCode === 500) {
+
+      if (
+        errorMessage.match(/Cannot GET|Cannot POST.*500|Internal Server Error/i) ||
+        errorCode === 500
+      ) {
         return {
           error_type: 'endpoint-500',
           is_recoverable: false, // May need service restart
@@ -688,18 +714,18 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
               fix_id: 'restart-server',
               description: 'Restart Express backend service',
               command: 'npm run dev:server',
-              estimated_time_seconds: 10
+              estimated_time_seconds: 10,
             },
             {
               fix_id: 'check-logs',
               description: 'Check server logs for root cause',
               command: 'tail -f server.log | grep ERROR',
-              estimated_time_seconds: 5
-            }
-          ]
+              estimated_time_seconds: 5,
+            },
+          ],
         };
       }
-  
+
       if (errorMessage.match(/Column.*not found|table.*does not exist|PGRST/i)) {
         return {
           error_type: 'schema-mismatch',
@@ -711,12 +737,12 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
               fix_id: 'run-migrations',
               description: 'Apply pending Supabase migrations',
               command: 'npm run db:migrate -- --latest',
-              estimated_time_seconds: 20
-            }
-          ]
+              estimated_time_seconds: 20,
+            },
+          ],
         };
       }
-  
+
       if (errorMessage.match(/config|not found in|not registered/i)) {
         return {
           error_type: 'config-missing',
@@ -728,22 +754,22 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
               fix_id: 'register-config',
               description: 'Register template in generator config',
               command: 'npm run generate:template-config',
-              estimated_time_seconds: 5
-            }
-          ]
+              estimated_time_seconds: 5,
+            },
+          ],
         };
       }
-  
+
       // Unknown error
       return {
         error_type: undefined as any,
         is_recoverable: false,
         is_mechanical: false,
         root_cause: 'Unknown error type',
-        suggested_fixes: []
+        suggested_fixes: [],
       };
     }
-  
+
     createDiagnosis(
       errorMessage: string,
       errorCode: number,
@@ -753,7 +779,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     ): ErrorDiagnosis {
       const classified = this.classifyError(errorMessage, errorCode, stepId);
       const isRetryable = classified.is_mechanical || classified.is_recoverable;
-  
+
       return {
         error_id: `err-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         timestamp: new Date().toISOString(),
@@ -764,7 +790,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         context: {
           file_path: filePath,
           command_executed: command,
-          exit_code: errorCode
+          exit_code: errorCode,
         },
         root_cause: classified.root_cause || 'Unknown',
         is_recoverable: classified.is_recoverable || false,
@@ -774,34 +800,37 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         max_retries: isRetryable ? 3 : 1,
         can_retry: isRetryable,
         severity_emoji: classified.is_recoverable ? '🟡' : '🔴',
-        human_summary: this.generateHumanSummary(classified)
+        human_summary: this.generateHumanSummary(classified),
       };
     }
-  
+
     private generateHumanSummary(classified: any): string {
       const summaries: { [key: string]: string } = {
         'import-missing': 'A required npm package is missing. Run npm install to fix.',
         'type-error': 'TypeScript type errors detected. Running auto-fix...',
         'endpoint-500': 'Backend service returned an error. Check logs or restart service.',
         'schema-mismatch': 'Database schema mismatch. Apply pending migrations.',
-        'config-missing': 'Configuration not found. Auto-registering...'
+        'config-missing': 'Configuration not found. Auto-registering...',
       };
-      return summaries[classified.error_type] || 'An error occurred. Manual investigation required.';
+      return (
+        summaries[classified.error_type] || 'An error occurred. Manual investigation required.'
+      );
     }
   }
   ```
-  
+
   **4.2 Create server/services/autonomous/decision-tree.ts**:
+
   ```typescript
   import { ErrorDiagnosis, DiagnosisEngine } from './error-diagnosis';
-  
+
   export class DecisionTree {
     private diagnosisEngine: DiagnosisEngine;
-  
+
     constructor() {
       this.diagnosisEngine = new DiagnosisEngine();
     }
-  
+
     async diagnoseAndRecover(
       errorMessage: string,
       errorCode: number,
@@ -816,7 +845,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         filePath,
         command
       );
-  
+
       // Decision tree logic
       if (diagnosis.error_type === 'import-missing') {
         // Can auto-fix: install deps
@@ -825,19 +854,19 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
             fix_id: 'install',
             description: 'npm install',
             command: 'npm install',
-            estimated_time_seconds: 30
-          }
+            estimated_time_seconds: 30,
+          },
         ];
         diagnosis.can_retry = true;
         return { diagnosis, should_retry: true };
       }
-  
+
       if (diagnosis.error_type === 'type-error') {
         // Can auto-fix: lint --fix
         diagnosis.can_retry = true;
         return { diagnosis, should_retry: true };
       }
-  
+
       if (diagnosis.error_type === 'endpoint-500') {
         // Try restart once, then abort
         if (diagnosis.retry_count < 2) {
@@ -846,37 +875,39 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         }
         return { diagnosis, should_retry: false };
       }
-  
+
       if (diagnosis.error_type === 'schema-mismatch') {
         // Architectural: no auto-fix
         diagnosis.can_retry = false;
         return { diagnosis, should_retry: false };
       }
-  
+
       if (diagnosis.error_type === 'config-missing') {
         // Can auto-fix: register config
         diagnosis.can_retry = true;
         return { diagnosis, should_retry: true };
       }
-  
+
       // Unknown: no retry
       return { diagnosis, should_retry: false };
     }
   }
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   npx ts-node scripts/diagnose.ts --error "Cannot find module 'lodash'" --step 1
-  
+
   # Should output:
   # Error Type: import-missing
   # Is Recoverable: true
   # Suggested Fix: npm install
   # Can Retry: true (max 3 attempts)
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f server/services/autonomous/error-diagnosis.ts
   rm -f server/services/autonomous/decision-tree.ts
@@ -890,65 +921,68 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - On step success: run corresponding test file
   - Output: JSON checklist + human summary
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  
+
   **5.1 Create scripts/verify-app.ts**:
+
   ```typescript
   #!/usr/bin/env npx ts-node
-  
+
   import { ChecklistExecutor } from '../server/services/autonomous/checklist-executor';
   import { DecisionTree } from '../server/services/autonomous/decision-tree';
   import { execSync } from 'child_process';
   import fs from 'fs';
   import path from 'path';
-  
+
   interface Args {
     template: string;
     output?: string;
     verbose?: boolean;
   }
-  
+
   function parseArgs(): Args {
     const args = process.argv.slice(2);
     const result: Args = { template: '' };
-  
+
     for (let i = 0; i < args.length; i++) {
       if (args[i] === '--template') result.template = args[++i];
       if (args[i] === '--output') result.output = args[++i];
       if (args[i] === '-v' || args[i] === '--verbose') result.verbose = true;
     }
-  
+
     if (!result.template) {
       console.error('Usage: verify-app.ts --template <name> [--output <path>] [-v]');
       process.exit(1);
     }
-  
+
     return result;
   }
-  
+
   async function runVerification() {
     const args = parseArgs();
     const executor = new ChecklistExecutor(args.template);
     const decisionTree = new DecisionTree();
-  
+
     console.log(`\n🚀 Autonomous App Verification`);
     console.log(`Template: ${args.template}`);
     console.log(`Started: ${new Date().toISOString()}\n`);
-  
+
     let result: any;
-  
+
     try {
       result = await executor.execute();
-  
+
       if (result.success) {
         console.log(`\n✅ All verification passed!`);
         console.log(`\nSummary:`);
-        console.log(`- Steps completed: ${result.results.filter((s: any) => s.status === 'passed').length}/8`);
+        console.log(
+          `- Steps completed: ${result.results.filter((s: any) => s.status === 'passed').length}/8`
+        );
         console.log(`- Time: ${new Date().toISOString()}`);
       } else {
         const failedStep = result.failed_step;
         console.log(`\n❌ Verification failed at Step ${failedStep.step_id}: ${failedStep.title}`);
         console.log(`Error: ${failedStep.error}`);
-  
+
         // Diagnose error
         const { diagnosis, should_retry } = await decisionTree.diagnoseAndRecover(
           failedStep.error,
@@ -957,13 +991,13 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           'checklist-executor',
           failedStep.verification_command
         );
-  
+
         console.log(`\n📊 Diagnosis:`);
         console.log(`- Error Type: ${diagnosis.error_type}`);
         console.log(`- Root Cause: ${diagnosis.root_cause}`);
         console.log(`- Recoverable: ${diagnosis.is_recoverable}`);
         console.log(`- Mechanical: ${diagnosis.is_mechanical}`);
-  
+
         if (diagnosis.suggested_fixes.length > 0) {
           console.log(`\nSuggested Fixes:`);
           diagnosis.suggested_fixes.forEach((fix, idx) => {
@@ -971,7 +1005,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
             console.log(`     Command: ${fix.command}`);
           });
         }
-  
+
         if (args.output) {
           const reportPath = args.output;
           fs.writeFileSync(reportPath, JSON.stringify({ result, diagnosis }, null, 2));
@@ -983,26 +1017,28 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       if (args.verbose) console.error(error.stack);
       process.exit(1);
     }
-  
+
     // Save checklist
     const outputPath = args.output || `checklist-${args.template}-${Date.now()}.json`;
     executor.saveChecklist(outputPath);
     console.log(`\nChecklist saved: ${outputPath}`);
-  
+
     process.exit(result.success ? 0 : 1);
   }
-  
+
   runVerification();
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   npm run verify:app -- --template wellness --output /tmp/wellness-report.json -v
-  
+
   # Should output full verification flow and save JSON report
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f scripts/verify-app.ts
   ```
@@ -1015,13 +1051,14 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Test that auto-fix is only applied to mechanical errors
   - Use fast-check for property generation
   - _Requirements: 3.2, 3.3_
-  
+
   **6.1 Create tests/app-creator/checklist-properties.test.ts**:
+
   ```typescript
   import { describe, it, expect } from 'vitest';
   import fc from 'fast-check';
   import { ChecklistExecutor } from '../../server/services/autonomous/checklist-executor';
-  
+
   describe('Property Tests: Checklist Atomicity', () => {
     /**
      * Property 1: Checklist execution is atomic
@@ -1035,14 +1072,14 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           const executor = new ChecklistExecutor(template);
           // Note: would need to mock execution; this is pseudocode
           const result = await executor.execute();
-  
+
           // Atomicity: either success=true (all steps passed) or
           // success=false (identified failure with failed_step)
           expect(result.success || result.failed_step).toBeTruthy();
         })
       );
     });
-  
+
     /**
      * Property 2: Retry limit is never exceeded
      * For any step, retry_count should never exceed max_retries (3)
@@ -1058,7 +1095,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         })
       );
     });
-  
+
     /**
      * Property 3: Auto-fix is only applied to mechanical errors
      * For any error classified as non-mechanical, auto_fix.enabled is false
@@ -1087,15 +1124,17 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     });
   });
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   npx vitest run tests/app-creator/checklist-properties.test.ts
-  
+
   # Should pass all property tests
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f tests/app-creator/checklist-properties.test.ts
   ```
@@ -1107,32 +1146,33 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Test happy path (wellness app created successfully)
   - Test error handling (invalid template rejected, schema error reported)
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  
+
   **7.1 Create tests/app-creator/e2e-full-workflow.test.ts**:
+
   ```typescript
   import { describe, it, expect, beforeAll, afterAll } from 'vitest';
   import { ChecklistExecutor } from '../../server/services/autonomous/checklist-executor';
   import fetch from 'node-fetch';
-  
+
   describe('E2E: Full App Creation Workflow', () => {
     const backendUrl = 'http://localhost:3002';
     let createdAppId: string | null = null;
     let authToken: string = '';
-  
+
     beforeAll(async () => {
       authToken = process.env.TEST_AUTH_TOKEN || 'test-token';
     });
-  
+
     afterAll(async () => {
       // Cleanup
       if (createdAppId) {
         await fetch(`${backendUrl}/api/v1/generator/apps/${createdAppId}`, {
           method: 'DELETE',
-          headers: { Authorization: `Bearer ${authToken}` }
+          headers: { Authorization: `Bearer ${authToken}` },
         });
       }
     });
-  
+
     /**
      * Property 1: Happy Path - Create wellness app successfully
      * For valid create-app request (template: wellness), app should be created, verified, downloadable
@@ -1144,37 +1184,40 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
+          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
           template: 'wellness',
           name: 'E2E-Test-Wellness',
-          customization: {}
-        })
+          customization: {},
+        }),
       });
-  
+
       expect(createResponse.status).toBe(200);
-      const createData = await createResponse.json() as any;
+      const createData = (await createResponse.json()) as any;
       createdAppId = createData.app_id;
       expect(createdAppId).toBeDefined();
-  
+
       // 2. Run checklist verification
       const executor = new ChecklistExecutor('wellness');
       const result = await executor.execute();
-  
+
       // Checklist should pass
       expect(result.success).toBe(true);
       expect(result.results.every((s: any) => s.status === 'passed')).toBe(true);
-  
+
       // 3. Download package
-      const downloadResponse = await fetch(`${backendUrl}/api/v1/generator/apps/${createdAppId}/download`, {
-        headers: { Authorization: `Bearer ${authToken}` }
-      });
-  
+      const downloadResponse = await fetch(
+        `${backendUrl}/api/v1/generator/apps/${createdAppId}/download`,
+        {
+          headers: { Authorization: `Bearer ${authToken}` },
+        }
+      );
+
       expect(downloadResponse.status).toBe(200);
       expect(downloadResponse.headers.get('content-type')).toContain('zip');
     });
-  
+
     /**
      * Property 2: Error Handling - Invalid template rejected
      * For create-app with invalid template, response should be 400 with error message
@@ -1185,30 +1228,32 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${authToken}`
+          Authorization: `Bearer ${authToken}`,
         },
         body: JSON.stringify({
           template: 'invalid-xyz',
           name: 'Test',
-          customization: {}
-        })
+          customization: {},
+        }),
       });
-  
+
       expect(response.status).toBe(400);
-      const data = await response.json() as any;
+      const data = (await response.json()) as any;
       expect(data.error).toBeDefined();
     });
   });
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   npx vitest run tests/app-creator/e2e-full-workflow.test.ts
-  
+
   # Should pass both property tests
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f tests/app-creator/e2e-full-workflow.test.ts
   ```
@@ -1221,32 +1266,34 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Rust Agent can call: `POST /api/v1/autonomous/verify-app` with { template, output_format }
   - Response: { success, checklist, diagnosis (if failed) }
   - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  
+
   **8.1 Add to package.json**:
+
   ```bash
   npm pkg set scripts.verify:app="ts-node scripts/verify-app.ts"
   ```
-  
+
   **8.2 Create server/routes/autonomous.ts**:
+
   ```typescript
   import { Router } from 'express';
   import { ChecklistExecutor } from '../services/autonomous/checklist-executor';
-  
+
   const router = Router();
-  
+
   /**
    * POST /api/v1/autonomous/verify-app
    * Verifies that an app is production-ready
    */
   router.post('/verify-app', async (req, res) => {
     const { template } = req.body;
-  
+
     if (!template) {
       return res.status(400).json({ error: 'Missing template parameter' });
     }
-  
+
     const executor = new ChecklistExecutor(template);
-  
+
     try {
       const result = await executor.execute();
       res.json({
@@ -1255,37 +1302,40 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         total_steps: result.results.length,
         passed_steps: result.results.filter((s: any) => s.status === 'passed').length,
         results: result.results,
-        failed_step: result.failed_step || null
+        failed_step: result.failed_step || null,
       });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
-  
+
   export default router;
   ```
-  
+
   **8.3 Wire route in server/index.ts**:
+
   ```typescript
   import autonomousRoutes from './routes/autonomous';
-  
+
   app.use('/api/v1/autonomous', autonomousRoutes);
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   # Test the endpoint
   curl -X POST http://localhost:3002/api/v1/autonomous/verify-app \
     -H "Content-Type: application/json" \
     -d '{"template": "wellness"}'
-  
+
   # Should respond with full checklist JSON
-  
+
   # Also test the CLI
   npm run verify:app -- --template wellness
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f server/routes/autonomous.ts
   # Remove import from server/index.ts
@@ -1301,23 +1351,24 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Verify: `npm run verify:app -- --template wellness` completes with success
   - Ensure all tests pass, ask the user if questions arise.
   - _Requirements: 3.3, 3.5_
-  
+
   **Acceptance Command**:
+
   ```bash
   npm run type-check && npm run lint && npm test -- tests/app-creator/
-  
+
   # Should output:
   # ✓ All tests pass
   # ✓ No lint violations
   # ✓ No TypeScript errors
-  
+
   npm run verify:app -- --template wellness --verbose
-  
+
   # Should complete with:
   # ✅ All verification passed!
   # Checklist saved: checklist-wellness-*.json
   ```
-  
+
   **Rollback**: N/A (checkpoint only)
 
 ---
@@ -1331,66 +1382,70 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     - Auto-fix behaviors & when they're triggered
   - Create inline JSDoc comments in all classes
   - _Requirements: 3.1, 3.4_
-  
+
   **10.1 Create docs/AUTONOMOUS_APP_CREATOR.md**:
+
   ```markdown
   # Autonomous App Creator: Architecture & Operations
-  
+
   ## Overview
-  
+
   The Autonomous App Creator is a 3-layer system for verifying that newly generated apps are production-ready:
-  
+
   - **Layer 1: Checklist** – 8 sequential verification steps
   - **Layer 2: Decision Tree** – Diagnoses errors & attempts auto-fix
   - **Layer 3: Tests** – Embedded unit, E2E, and property-based tests
-  
+
   ## Layer 1: Checklist (8 Steps)
-  
-  | Step | Title | Category | Verification | Auto-fix |
-  |------|-------|----------|--------------|----------|
-  | 1 | Landing Copy Exists | Core | grep landing content | N/A |
-  | 2 | Template Mounted | Core | grep generator config | Yes |
-  | 3 | Files Scaffolded (43-47) | Core | find + wc | Yes |
-  | 4 | Backend Endpoints Live | Core | curl health + status | Yes |
-  | 5 | DB Migration Applied | Core | psql query | Yes |
-  | 6 | Dashboard UI Renders | Core | curl dashboard | Yes |
-  | 7 | Type Safety & Lint | Core | npm run type-check && lint | Yes |
-  | 8 | E2E Tests Pass | Core | npm run test:e2e | No |
-  
+
+  | Step | Title                    | Category | Verification               | Auto-fix |
+  | ---- | ------------------------ | -------- | -------------------------- | -------- |
+  | 1    | Landing Copy Exists      | Core     | grep landing content       | N/A      |
+  | 2    | Template Mounted         | Core     | grep generator config      | Yes      |
+  | 3    | Files Scaffolded (43-47) | Core     | find + wc                  | Yes      |
+  | 4    | Backend Endpoints Live   | Core     | curl health + status       | Yes      |
+  | 5    | DB Migration Applied     | Core     | psql query                 | Yes      |
+  | 6    | Dashboard UI Renders     | Core     | curl dashboard             | Yes      |
+  | 7    | Type Safety & Lint       | Core     | npm run type-check && lint | Yes      |
+  | 8    | E2E Tests Pass           | Core     | npm run test:e2e           | No       |
+
   ## Layer 2: Decision Tree
-  
+
   When a step fails, the decision tree classifies the error:
-  
   ```
+
   Error → Classify (type: import-missing, type-error, endpoint-500, schema-mismatch, config-missing)
-       → Is mechanical? → Yes → Apply auto-fix + retry (max 3)
-       →                → No  → Report diagnosis + abort
-  ```
-  
+  → Is mechanical? → Yes → Apply auto-fix + retry (max 3)
+  → → No → Report diagnosis + abort
+
+  ````
+
   ## Layer 3: Tests
-  
+
   Tests verify each step's completion:
   - **Unit tests**: File structure, JSON validity, no secrets
   - **API tests**: Endpoints respond with 200, no 500 errors
   - **DB tests**: Tables exist, RLS enabled, required columns present
   - **E2E tests**: Happy path (create→verify→download), error handling
   - **Property tests**: Atomicity, retry limits, auto-fix scope
-  
+
   ## Usage
-  
+
   ### CLI Command
   ```bash
   npm run verify:app -- --template wellness --output report.json -v
-  ```
-  
+  ````
+
   ### HTTP API
+
   ```bash
   curl -X POST http://localhost:3002/api/v1/autonomous/verify-app \\
     -H "Content-Type: application/json" \\
     -d '{"template": "wellness"}'
   ```
-  
+
   ### Response
+
   ```json
   {
     "success": true,
@@ -1403,19 +1458,19 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     ]
   }
   ```
-  
+
   ## Error Codes & Recovery
-  
-  | Error Type | Cause | Recovery | Auto-fixable |
-  |------------|-------|----------|--------------|
-  | `import-missing` | npm package missing | npm install | ✅ Yes |
-  | `type-error` | TypeScript mismatch | npm run lint --fix | ✅ Yes |
-  | `endpoint-500` | Service error | Restart service | ⚠️ Partial |
-  | `schema-mismatch` | DB not migrated | npm run db:migrate | ⚠️ Partial |
-  | `config-missing` | Template not registered | Auto-register | ✅ Yes |
-  
+
+  | Error Type        | Cause                   | Recovery           | Auto-fixable |
+  | ----------------- | ----------------------- | ------------------ | ------------ |
+  | `import-missing`  | npm package missing     | npm install        | ✅ Yes       |
+  | `type-error`      | TypeScript mismatch     | npm run lint --fix | ✅ Yes       |
+  | `endpoint-500`    | Service error           | Restart service    | ⚠️ Partial   |
+  | `schema-mismatch` | DB not migrated         | npm run db:migrate | ⚠️ Partial   |
+  | `config-missing`  | Template not registered | Auto-register      | ✅ Yes       |
+
   ## Architecture Diagram
-  
+
   ```
   Rust Agent
       │
@@ -1439,43 +1494,47 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       │
       └─← Response: { success, checklist, diagnosis }
   ```
-  
+
   ## Development
-  
+
   ### Running Tests
+
   ```bash
   # All app-creator tests
   npm test -- tests/app-creator/
-  
+
   # Specific test file
   npm test -- tests/app-creator/landing.test.ts
-  
+
   # With coverage
   npm test -- tests/app-creator/ --coverage
   ```
-  
+
   ### Debugging
+
   ```bash
   # Verbose output
   npm run verify:app -- --template wellness -v
-  
+
   # Check specific step
   npm test -- tests/app-creator/api-endpoints.test.ts
-  
+
   # View server logs
   tail -f server.log | grep AUTONOMOUS
   ```
-  ```
-  
+
+  ````
+
   **Acceptance Command**:
   ```bash
   test -f docs/AUTONOMOUS_APP_CREATOR.md && echo "Documentation created"
-  
+
   # Verify JSDoc in all classes
   grep -r "@class\|@param\|@returns" server/services/autonomous/
-  ```
-  
+  ````
+
   **Rollback**:
+
   ```bash
   rm -f docs/AUTONOMOUS_APP_CREATOR.md
   ```
@@ -1488,15 +1547,16 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Verify all 3 pass type-check + lint
   - Verify dashboard displays all 3
   - _Requirements: 3.1, 3.3_
-  
+
   **Acceptance Command**:
+
   ```bash
   for template in wellness parental co2; do
     echo "Testing $template..."
     npm run verify:app -- --template "$template" --output "/tmp/$template-report.json" || exit 1
     echo "✓ $template verified"
   done
-  
+
   # Should output:
   # Testing wellness...
   # ✓ wellness verified
@@ -1505,7 +1565,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   # Testing co2...
   # ✓ co2 verified
   ```
-  
+
   **Rollback**: N/A (validation only)
 
 ---
@@ -1516,15 +1576,16 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Verify retry count never exceeds max 3
   - Generate report: success rate > 90%
   - _Requirements: 3.2, 3.3_
-  
+
   **12.1 Create tests/app-creator/auto-fix-recovery.test.ts**:
+
   ```typescript
   import { describe, it, expect } from 'vitest';
   import { DecisionTree } from '../../server/services/autonomous/decision-tree';
-  
+
   describe('Auto-Fix Recovery Stress Test', () => {
     const decisionTree = new DecisionTree();
-  
+
     /**
      * Property 1: Missing import auto-fixed within 1 retry
      * For error "Cannot find module 'lodash'", auto-fix suggests npm install
@@ -1538,13 +1599,13 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         'src/index.ts',
         'npm run build'
       );
-  
+
       expect(diagnosis.error_type).toBe('import-missing');
       expect(diagnosis.is_mechanical).toBe(true);
       expect(should_retry).toBe(true);
       expect(diagnosis.suggested_fixes[0].command).toContain('npm install');
     });
-  
+
     /**
      * Property 2: Type error auto-fixed within 1 retry
      * For error "Property 'name' does not exist", auto-fix suggests lint --fix
@@ -1558,12 +1619,12 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         'src/user.ts',
         'npm run type-check'
       );
-  
+
       expect(diagnosis.error_type).toBe('type-error');
       expect(diagnosis.is_mechanical).toBe(true);
       expect(should_retry).toBe(true);
     });
-  
+
     /**
      * Property 3: Config missing auto-fixed within 1 retry
      * For error "Template not found in config", auto-fix suggests register
@@ -1577,12 +1638,12 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         'server/services/generatorEngine.ts',
         'npm run generate:app'
       );
-  
+
       expect(diagnosis.error_type).toBe('config-missing');
       expect(diagnosis.is_mechanical).toBe(true);
       expect(should_retry).toBe(true);
     });
-  
+
     /**
      * Property 4: Endpoint 500 not auto-fixable architecturally
      * For error "Internal Server Error", auto-fix should attempt restart
@@ -1597,7 +1658,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
         'server/routes/api.ts',
         'curl http://localhost:3002/health'
       );
-  
+
       expect(diagnosis.error_type).toBe('endpoint-500');
       expect(diagnosis.is_mechanical).toBe(false);
       // May retry once (restart service) but not auto-fixed
@@ -1605,15 +1666,17 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
     });
   });
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   npx vitest run tests/app-creator/auto-fix-recovery.test.ts
-  
+
   # Should pass all 4 property tests
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f tests/app-creator/auto-fix-recovery.test.ts
   ```
@@ -1627,13 +1690,14 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
   - Parses JSON response into Rust struct
   - Returns success or diagnostic report
   - _Requirements: 3.1, 3.2, 3.4_
-  
+
   **13.1 Create rust-sidecar/src/modules/autonomous_app_creator.rs**:
+
   ```rust
   use serde::{Deserialize, Serialize};
   use reqwest::Client;
   use std::time::Duration;
-  
+
   #[derive(Debug, Clone, Serialize, Deserialize)]
   pub struct ChecklistResult {
       pub success: bool,
@@ -1643,7 +1707,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       pub results: Vec<StepResult>,
       pub failed_step: Option<StepResult>,
   }
-  
+
   #[derive(Debug, Clone, Serialize, Deserialize)]
   pub struct StepResult {
       pub step_id: usize,
@@ -1651,14 +1715,14 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       pub status: String, // "passed" or "failed"
       pub error: Option<String>,
   }
-  
+
   pub async fn verify_app_async(template: &str) -> Result<ChecklistResult, String> {
       let client = Client::new();
       let backend_url = std::env::var("BACKEND_URL").unwrap_or_else(|_| "http://localhost:3002".to_string());
       let url = format!("{}/api/v1/autonomous/verify-app", backend_url);
-  
+
       let payload = serde_json::json!({ "template": template });
-  
+
       let response = client
           .post(&url)
           .json(&payload)
@@ -1666,17 +1730,17 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
           .send()
           .await
           .map_err(|e| format!("Request failed: {}", e))?;
-  
+
       let status = response.status();
       if !status.is_success() {
           return Err(format!("HTTP {}: verification failed", status));
       }
-  
+
       let result: ChecklistResult = response
           .json()
           .await
           .map_err(|e| format!("Failed to parse response: {}", e))?;
-  
+
       if !result.success && result.failed_step.is_some() {
           let failed = result.failed_step.as_ref().unwrap();
           return Err(format!(
@@ -1686,16 +1750,16 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
               failed.error.as_deref().unwrap_or("Unknown error")
           ));
       }
-  
+
       Ok(result)
   }
-  
+
   pub fn format_checklist_report(result: &ChecklistResult) -> String {
       let mut report = format!(
           "📋 Checklist Report: {}\n{}/{} steps passed\n\n",
           result.template, result.passed_steps, result.total_steps
       );
-  
+
       for step in &result.results {
           let icon = if step.status == "passed" { "✅" } else { "❌" };
           report.push_str(&format!("{} Step {}: {}\n", icon, step.step_id, step.title));
@@ -1703,14 +1767,14 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
               report.push_str(&format!("   Error: {}\n", error));
           }
       }
-  
+
       report
   }
-  
+
   #[cfg(test)]
   mod tests {
       use super::*;
-  
+
       #[tokio::test]
       async fn test_verify_app_async() {
           // Mock test (requires mock HTTP server)
@@ -1720,16 +1784,17 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       }
   }
   ```
-  
+
   **13.2 Add to rust-sidecar/src/main.rs**:
+
   ```rust
   mod modules {
       pub mod autonomous_app_creator;
       // ... other modules
   }
-  
+
   use modules::autonomous_app_creator;
-  
+
   // In your route handler or main function:
   async fn handle_verify_app(template: &str) -> Result<String, String> {
       match autonomous_app_creator::verify_app_async(template).await {
@@ -1741,19 +1806,21 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
       }
   }
   ```
-  
+
   **Acceptance Command**:
+
   ```bash
   cd rust-sidecar
   cargo build --release
-  
+
   # Test the Rust module
   cargo test --lib modules::autonomous_app_creator
-  
+
   # Should compile without errors
   ```
-  
+
   **Rollback**:
+
   ```bash
   rm -f rust-sidecar/src/modules/autonomous_app_creator.rs
   # Remove import from main.rs
@@ -1788,6 +1855,7 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
 ```
 
 **Wave Explanation**:
+
 - **Wave 0**: Infrastructure setup (directories, configs)
 - **Wave 1**: Layer 1 (checklist) + Layer 3 (unit tests) in parallel
 - **Wave 2**: Layer 2 (decision tree) + optional property tests
@@ -1795,9 +1863,10 @@ Each task is self-contained, completable in 1-2 hours, with clear acceptance cri
 - **Wave 4**: Integration with Express + validation checkpoint
 - **Wave 5**: Documentation + multi-template validation
 - **Wave 6**: Optional stress tests + Rust integration
-```
 
-**Acceptance**: 
+````
+
+**Acceptance**:
 - JSON is valid, no syntax errors
 - All 8 steps defined with required fields
 - Each step has check_command + test_file reference
@@ -1829,9 +1898,10 @@ describe('Template Registration', () => {
     expect(generatorCode).toMatch(/id:\s*['"']wellness['"][^}]*name:/);
   });
 });
-```
+````
 
 **Acceptance**:
+
 - Tests compile (no TypeScript errors)
 - Tests run with `npm test -- landing.test.ts`
 - PASS/FAIL is clear
@@ -1854,7 +1924,7 @@ import { rmSync } from 'fs';
 
 describe('File Generation', () => {
   const tempDir = path.join(__dirname, '../../.test-output');
-  
+
   beforeAll(() => {
     // Ensure temp dir exists
     if (!existsSync(tempDir)) mkdirSync(tempDir, { recursive: true });
@@ -1872,9 +1942,9 @@ describe('File Generation', () => {
       appName: 'TestWellness',
       description: 'Test app',
       features: [],
-      customization: { primaryColor: '#3b82f6' }
+      customization: { primaryColor: '#3b82f6' },
     });
-    
+
     expect(result.files.length).toBeGreaterThanOrEqual(43);
     expect(result.manifest).toBeDefined();
     expect(result.manifest.name).toBe('TestWellness');
@@ -1882,9 +1952,9 @@ describe('File Generation', () => {
 
   test('Generated files include required structure', async () => {
     const engine = new GeneratorEngine();
-    const result = await engine.createApp({ /* ... */ });
-    
-    const fileNames = result.files.map(f => f.name);
+    const result = await engine.createApp({/* ... */});
+
+    const fileNames = result.files.map((f) => f.name);
     expect(fileNames).toContain('package.json');
     expect(fileNames).toContain('backend/src/index.ts');
     expect(fileNames).toContain('app/layout.tsx');
@@ -1893,6 +1963,7 @@ describe('File Generation', () => {
 ```
 
 **Acceptance**:
+
 - Tests compile and run
 - Returns file count ≥43
 - Manifest structure is valid
@@ -1920,11 +1991,8 @@ describe('API Endpoints', () => {
   });
 
   test('No endpoint returns 500', async () => {
-    const endpoints = [
-      '/api/v1/health',
-      '/api/v1/generator/templates'
-    ];
-    
+    const endpoints = ['/api/v1/health', '/api/v1/generator/templates'];
+
     for (const endpoint of endpoints) {
       const res = await fetch(`${baseUrl}${endpoint}`);
       expect(res.status).not.toBe(500);
@@ -1959,6 +2027,7 @@ describe('Database', () => {
 ```
 
 **Acceptance**:
+
 - API endpoint tests pass
 - Database connectivity confirmed
 - RLS test is defined (can be complex)
@@ -1980,9 +2049,9 @@ import { execSync } from 'child_process';
 describe('Code Quality', () => {
   test('TypeScript type-check passes', () => {
     try {
-      const result = execSync('npm run type-check', { 
+      const result = execSync('npm run type-check', {
         cwd: process.cwd(),
-        encoding: 'utf-8'
+        encoding: 'utf-8',
       });
       expect(true).toBe(true); // If no error, test passes
     } catch (e) {
@@ -1992,9 +2061,9 @@ describe('Code Quality', () => {
 
   test('ESLint passes', () => {
     try {
-      const result = execSync('npm run lint', { 
+      const result = execSync('npm run lint', {
         cwd: process.cwd(),
-        encoding: 'utf-8'
+        encoding: 'utf-8',
       });
       expect(true).toBe(true);
     } catch (e) {
@@ -2019,6 +2088,7 @@ describe('Dashboard UI', () => {
 ```
 
 **Acceptance**:
+
 - Quality checks run and report results
 - Tests compile without errors
 
@@ -2061,7 +2131,7 @@ export async function diagnose(obstacle: Obstacle): Promise<DiagnosisResult> {
         obstacle,
         isMechanical: false,
         suggestedFix: 'Unknown error; manual investigation required',
-        nextStep: 'report'
+        nextStep: 'report',
       };
   }
 }
@@ -2074,7 +2144,7 @@ async function diagnoseEndpoint500(obstacle: Obstacle): Promise<DiagnosisResult>
       obstacle,
       isMechanical: true,
       suggestedFix: 'Start Express: npm run dev:server',
-      nextStep: 'retry'
+      nextStep: 'retry',
     };
   }
 
@@ -2086,7 +2156,7 @@ async function diagnoseEndpoint500(obstacle: Obstacle): Promise<DiagnosisResult>
       obstacle,
       isMechanical: true,
       suggestedFix: `Add route to server/routes/loader.ts`,
-      nextStep: 'retry'
+      nextStep: 'retry',
     };
   }
 
@@ -2095,7 +2165,7 @@ async function diagnoseEndpoint500(obstacle: Obstacle): Promise<DiagnosisResult>
     obstacle,
     isMechanical: false,
     suggestedFix: 'Endpoint logic error; inspect logs',
-    nextStep: 'report'
+    nextStep: 'report',
   };
 }
 
@@ -2108,7 +2178,7 @@ async function diagnoseImportMissing(obstacle: Obstacle): Promise<DiagnosisResul
       obstacle,
       isMechanical: true,
       suggestedFix: `File not found: ${filePath}; check import path`,
-      nextStep: 'retry'
+      nextStep: 'retry',
     };
   }
   // ... more checks
@@ -2135,6 +2205,7 @@ async function checkRouteMounted(route: string): Promise<boolean> {
 ```
 
 **Acceptance**:
+
 - Decision tree module compiles
 - Returns DiagnosisResult with clear suggestions
 - Logic covers 5+ error types
@@ -2181,7 +2252,9 @@ export async function autoFix(
   }
 }
 
-async function fixImportMissing(obstacle: Obstacle): Promise<{ success: boolean; message: string }> {
+async function fixImportMissing(
+  obstacle: Obstacle
+): Promise<{ success: boolean; message: string }> {
   const { filePath, importName } = obstacle.context || {};
   // 1. Find where importName is exported
   // 2. Add import statement to filePath
@@ -2196,7 +2269,9 @@ async function fixTypeError(obstacle: Obstacle): Promise<{ success: boolean; mes
   return { success: true, message: 'Ran eslint --fix' };
 }
 
-async function fixRouteNotMounted(obstacle: Obstacle): Promise<{ success: boolean; message: string }> {
+async function fixRouteNotMounted(
+  obstacle: Obstacle
+): Promise<{ success: boolean; message: string }> {
   const { route, routeFile } = obstacle.context || {};
   // Add route registration to server/routes/loader.ts
   const loaderPath = 'server/routes/loader.ts';
@@ -2209,16 +2284,19 @@ async function fixRouteNotMounted(obstacle: Obstacle): Promise<{ success: boolea
   return { success: true, message: `Added route ${route} to loader.ts` };
 }
 
-async function fixMigrationNotApplied(obstacle: Obstacle): Promise<{ success: boolean; message: string }> {
+async function fixMigrationNotApplied(
+  obstacle: Obstacle
+): Promise<{ success: boolean; message: string }> {
   // Run: npm run migrate:db
   execSync('npm run migrate:db', { cwd: process.cwd() });
   // Wait 5s for DB to settle
-  await new Promise(r => setTimeout(r, 5000));
+  await new Promise((r) => setTimeout(r, 5000));
   return { success: true, message: 'Migration applied; DB ready' };
 }
 ```
 
 **Acceptance**:
+
 - Auto-fix module compiles
 - Fixes 4+ error types
 - Respects retry limit (max 3)
@@ -2262,7 +2340,7 @@ export async function verifyApp(options: VerifyOptions): Promise<{
 }> {
   const { template, verbose = false, maxRetries = 3 } = options;
   const results: StepResult[] = [];
-  
+
   // Load checklist
   const checklistPath = `.kiro/specs/autonomous-app-creator/checklist.json`;
   const checklist = JSON.parse(readFileSync(checklistPath, 'utf-8'));
@@ -2277,14 +2355,14 @@ export async function verifyApp(options: VerifyOptions): Promise<{
       if (verbose) console.log(`\n❌ BLOCKED: ${result.title}`);
       return {
         steps: results,
-        overallStatus: 'FAIL'
+        overallStatus: 'FAIL',
       };
     }
   }
 
   // Determine overall status
-  const hasFailures = results.some(r => r.status === 'FAIL' && r.blocking);
-  const hasWarnings = results.some(r => r.status === 'WARN');
+  const hasFailures = results.some((r) => r.status === 'FAIL' && r.blocking);
+  const hasWarnings = results.some((r) => r.status === 'WARN');
   const overallStatus = hasFailures ? 'FAIL' : hasWarnings ? 'WARN' : 'PASS';
 
   return { steps: results, overallStatus };
@@ -2298,13 +2376,13 @@ async function executeStep(
     // Run test
     const testFile = step.test_file;
     const testName = step.test_name;
-    
+
     if (options.verbose) console.log(`\n➜ ${step.title}...`);
 
     const testCommand = `npm test -- ${testFile} -t "${testName}"`;
-    const { status } = execSync(testCommand, { 
+    const { status } = execSync(testCommand, {
       cwd: process.cwd(),
-      stdio: options.verbose ? 'inherit' : 'pipe'
+      stdio: options.verbose ? 'inherit' : 'pipe',
     });
 
     if (status === 0) {
@@ -2313,7 +2391,7 @@ async function executeStep(
         title: step.title,
         status: 'PASS',
         message: 'Verified',
-        blocking: step.blocking
+        blocking: step.blocking,
       };
     }
   } catch (error) {
@@ -2322,7 +2400,7 @@ async function executeStep(
       step: step.id,
       errorType: inferErrorType(step, error),
       errorMessage: error.message,
-      context: { step }
+      context: { step },
     };
 
     const diagnosis = await diagnose(obstacle);
@@ -2348,7 +2426,7 @@ async function executeStep(
               message: `Verified (auto-fixed)`,
               blocking: step.blocking,
               autoFixApplied: true,
-              retryCount: retry
+              retryCount: retry,
             };
           } catch (retestError) {
             // Continue to next retry
@@ -2361,12 +2439,12 @@ async function executeStep(
       step: step.id,
       title: step.title,
       status: step.blocking ? 'FAIL' : 'WARN',
-      message: diagnosis.isMechanical 
+      message: diagnosis.isMechanical
         ? `Auto-fix failed after ${options.maxRetries} retries: ${diagnosis.suggestedFix}`
         : `Architectural issue: ${diagnosis.suggestedFix}`,
       blocking: step.blocking,
       autoFixApplied: false,
-      retryCount: options.maxRetries
+      retryCount: options.maxRetries,
     };
   }
 }
@@ -2388,7 +2466,7 @@ if (require.main === module) {
 
   verifyApp({ template, verbose }).then(({ steps, overallStatus }) => {
     console.log('\n' + '='.repeat(60));
-    steps.forEach(s => {
+    steps.forEach((s) => {
       const icon = s.status === 'PASS' ? '✓' : s.status === 'WARN' ? '⚠' : '✗';
       console.log(`${icon} Step ${s.step}: ${s.title}`);
       if (s.message) console.log(`  ${s.message}`);
@@ -2401,6 +2479,7 @@ if (require.main === module) {
 ```
 
 **Acceptance**:
+
 - Script compiles and runs
 - `npm run verify:app -- --template wellness` executes all steps
 - Output shows PASS/FAIL/WARN per step
@@ -2416,7 +2495,7 @@ if (require.main === module) {
 
 **File**: `.kiro/specs/autonomous-app-creator/USAGE.md`
 
-```markdown
+````markdown
 # Autonomous App Creator Usage Guide
 
 ## For Rust Agent
@@ -2429,9 +2508,11 @@ if (require.main === module) {
    ```bash
    npm run verify:app -- --template wellness --verbose
    ```
-   - Runs all 8 tests sequentially
-   - Applies auto-fixes for mechanical errors
-   - Reports results in structured JSON
+````
+
+- Runs all 8 tests sequentially
+- Applies auto-fixes for mechanical errors
+- Reports results in structured JSON
 
 3. **Consult decision tree** (Layer 2) if test fails
    - File: `scripts/diagnose.ts`
@@ -2461,6 +2542,7 @@ A: Check `scripts/diagnose.ts` → decision tree for "endpoint-500"
 
 Q: RLS broken  
 A: Reapply migration: `npm run migrate:db`
+
 ```
 
 **Acceptance**:
@@ -2491,14 +2573,15 @@ A: Reapply migration: `npm run migrate:db`
 
 ## Acceptance for Full Spec
 
-✓ All tasks completed  
-✓ `npm run verify:app -- --template wellness` works  
-✓ At least 1 app type can be verified end-to-end  
-✓ Auto-fixes succeed for ≥3 mechanical error types  
-✓ Decision tree covers ≥5 error patterns  
-✓ Documentation is clear and complete  
-✓ Rust Agent can read spec + follow checklist  
+✓ All tasks completed
+✓ `npm run verify:app -- --template wellness` works
+✓ At least 1 app type can be verified end-to-end
+✓ Auto-fixes succeed for ≥3 mechanical error types
+✓ Decision tree covers ≥5 error patterns
+✓ Documentation is clear and complete
+✓ Rust Agent can read spec + follow checklist
 
 ---
 
 **Next Phase**: Review (with user) → Deployment to production
+```

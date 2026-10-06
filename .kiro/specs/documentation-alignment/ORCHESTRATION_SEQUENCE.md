@@ -35,6 +35,7 @@ FINAL VALIDATION (Zero Technical Debt Check)
 **Trigger**: Cuando `wf_c56334f166f611b9` status = "completed"
 
 **Prompt**:
+
 ```
 Ejecutá FASES 2-4 del Spec de Alineación de Documentación ByeBut.
 
@@ -98,27 +99,32 @@ Empezá con FASE 2 inmediatamente.
 **Trigger**: Cuando se completan FASES 2-4 + VALIDATION + DOC
 
 **Prompt**:
-```
+
+````
 Ejecutá ENHANCEMENTS TIER 1 del Spec de Alineación de ByeBut.
 
 CORE SPEC completada. Procede con 4 optimizaciones críticas para funcionalidad extraordinaria:
 
 ### ENHANCEMENT 1.1: Lazy-load ESG section (30 min)
 **File**: landing-next/src/app/page.tsx, landing-next/src/components/sections/EsgSection.tsx
-**Change**: 
+**Change**:
 ```typescript
 import dynamic from 'next/dynamic';
 const EsgSection = dynamic(() => import('./EsgSection'), { ssr: false, loading: () => null });
-```
+````
+
 **Benefit**: Reduce bundle size ~30KB. ESG only loads if user interacts with toggle.
 **Validation**:
+
 ```bash
 npm run build -- --profile | grep EsgSection  # Should show separate chunk
 ```
 
 ### ENHANCEMENT 1.2: A11y SegmentSelector (45 min)
+
 **File**: landing-next/src/components/sections/SegmentSelector.tsx
 **Changes**:
+
 - Add keyboard navigation (Tab, Arrow keys, Enter)
 - ARIA labels: role="radiogroup", aria-label per option
 - Focus visible styles (:focus-visible)
@@ -127,20 +133,26 @@ npm run build -- --profile | grep EsgSection  # Should show separate chunk
 **Validation**: Manual keyboard + screen reader testing
 
 ### ENHANCEMENT 1.3: Remove debug code + TODOs (20 min)
+
 **Search Patterns**:
+
 ```bash
 grep -r "console\." landing-next/src --include="*.tsx" | grep -v test  # MUST be 0
 grep -r "TODO\|FIXME" landing-next/src --include="*.tsx"  # MUST be 0
 grep -r "console\." server --include="*.ts"  # MUST be 0 (o solo en test)
 ```
+
 **Action**: Delete or move to logging framework
 
 ### ENHANCEMENT 1.4: Type-safety (45 min)
+
 **Pattern**: Find `: any`
+
 ```bash
 grep -r ": any" landing-next/src --include="*.tsx"
 grep -r ": any" server --include="*.ts"
 ```
+
 **Action**: Change to concrete type OR add comment: `// @ts-expect-error - <reason>`
 **Target**: <5 justified any types remaining
 
@@ -155,6 +167,7 @@ grep -r ": any" server --include="*.ts"
 **Timeline**: ~2 hours
 
 Ejecuta las 4 enhancements en orden.
+
 ```
 
 ### DELEGACIÓN POST-TIER-1: ENHANCEMENTS TIER 2
@@ -163,15 +176,18 @@ Ejecuta las 4 enhancements en orden.
 
 **Prompt**:
 ```
+
 Ejecutá ENHANCEMENTS TIER 2 del Spec de Alineación de ByeBut.
 
 TIER 1 completado. Procede con 4 enhancements de HIGH impact:
 
 ### ENHANCEMENT 2.1: E2E Landing Bifurcation Test (1h)
+
 **File**: landing-next/e2e/landing.spec.ts (CREATE)
 **Tool**: Playwright
 
 **Test Cases**:
+
 1. Landing loads (/), no errors in console
 2. SegmentSelector visible
 3. Select 'Familia' → Hero/Benefits update for families
@@ -184,13 +200,17 @@ TIER 1 completado. Procede con 4 enhancements de HIGH impact:
 **Validation**: npm run e2e PASS (all 8 test cases)
 
 ### ENHANCEMENT 2.2: Structured Logging (1h)
+
 **Areas**:
+
 1. landing-next: Log segment selection
+
 ```typescript
 logger.info('SEGMENT_SELECTED', { segment: 'enterprise', referrer, timestamp });
 ```
 
 2. Express server: Log endpoint usage by segment
+
 ```typescript
 logger.info('ENDPOINT_BY_SEGMENT', { endpoint, segment, responseTime });
 ```
@@ -198,13 +218,16 @@ logger.info('ENDPOINT_BY_SEGMENT', { endpoint, segment, responseTime });
 **Target**: Rastrear conversión por segmento en observability tool
 
 ### ENHANCEMENT 2.3: JSDoc en Nuevos Componentes (45 min)
+
 **Files**:
+
 - SegmentSelector.tsx (describe props, return)
 - HeroPremium.tsx (document segment prop)
 - BenefitsPremium.tsx (document conditional rendering)
 - EsgSection.tsx (document toggle behavior)
 
 **Format**:
+
 ```typescript
 /**
  * SegmentSelector - User context selection (familia, empresa, escuela)
@@ -215,8 +238,10 @@ logger.info('ENDPOINT_BY_SEGMENT', { endpoint, segment, responseTime });
 ```
 
 ### ENHANCEMENT 2.4: README Arquitectura Segment-Based (30 min)
+
 **File**: landing-next/README.md (CREATE or UPDATE)
 **Content**:
+
 - How multi-segment landing works
 - How to add new segment
 - Shared props/patterns
@@ -234,6 +259,7 @@ logger.info('ENDPOINT_BY_SEGMENT', { endpoint, segment, responseTime });
 **Timeline**: ~3.5 hours
 
 Ejecuta TIER 2 enhancements en orden.
+
 ```
 
 ---
@@ -243,18 +269,23 @@ Ejecuta TIER 2 enhancements en orden.
 ### Trigger: If time remaining & budget
 
 ```
+
 ENHANCEMENT 3.1: Color Contrast A11y Validation (20 min)
+
 - Validate WCAG AA (4.5:1 for text, 3:1 for UI)
 - Tool: WebAIM Contrast Checker
 
 ENHANCEMENT 3.2: Web Vitals Tracking (1h)
+
 - Add Core Web Vitals (LCP, FID, CLS) monitoring
 - Hook: useWebVitals.ts
 
 ENHANCEMENT 3.3: Smoke Test Script (30 min)
+
 - Pre-deployment validation
 - Checks: Landing 200, meta tags, segment selector, API health
-```
+
+````
 
 ---
 
@@ -281,9 +312,10 @@ npm run test  # PASS (unit tests, if exist)
 test -f .harness/trace/decisions/doc-alignment-audit-resolution.md && echo "✅ Decisions doc exists"
 test -f scripts/audit-consistency.sh && echo "✅ Audit script exists"
 grep "PRODUCT_VISION.md" README.md && echo "✅ PRODUCT_VISION linked"
-```
+````
 
 **Success Criteria**:
+
 - ✅ Zero console.log in production code
 - ✅ Zero TODO/FIXME
 - ✅ <5 justified any types
@@ -298,18 +330,18 @@ grep "PRODUCT_VISION.md" README.md && echo "✅ PRODUCT_VISION linked"
 
 ## 📊 Timeline Completo
 
-| Fase/Enhancement | Duration | Cumulative |
-|------------------|----------|------------|
-| FASE 1 (CRITICAL) | 2h | 2h |
-| FASE 2 (HIGH) | 1h | 3h |
-| FASE 3 (MEDIUM) | 1.5h | 4.5h |
-| FASE 4 (LOW) | 1h | 5.5h |
-| VALIDATION | 1h | 6.5h |
-| DOCUMENTATION | 0.5h | 7h |
-| TIER 1 Enhancements | 2h | 9h |
-| TIER 2 Enhancements | 3.5h | 12.5h |
-| TIER 3 Enhancements | 1.5h | 14h (OPCIONAL) |
-| Final Validation | 0.5h | 14.5h |
+| Fase/Enhancement    | Duration | Cumulative     |
+| ------------------- | -------- | -------------- |
+| FASE 1 (CRITICAL)   | 2h       | 2h             |
+| FASE 2 (HIGH)       | 1h       | 3h             |
+| FASE 3 (MEDIUM)     | 1.5h     | 4.5h           |
+| FASE 4 (LOW)        | 1h       | 5.5h           |
+| VALIDATION          | 1h       | 6.5h           |
+| DOCUMENTATION       | 0.5h     | 7h             |
+| TIER 1 Enhancements | 2h       | 9h             |
+| TIER 2 Enhancements | 3.5h     | 12.5h          |
+| TIER 3 Enhancements | 1.5h     | 14h (OPCIONAL) |
+| Final Validation    | 0.5h     | 14.5h          |
 
 **Critical Path** (Mandatory): ~7 hours  
 **With TIER 1 + 2**: ~12.5 hours  

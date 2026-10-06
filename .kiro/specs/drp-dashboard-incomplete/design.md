@@ -5,6 +5,7 @@
 This design document formalizes the implementation of a complete DRP (Disaster Recovery Protocol) Dashboard UI for the `/ide` development dashboard. The DRP Orchestrator module is fully implemented in Rust (700 lines, compiled and live) with functional REST endpoints (`GET /api/v1/drp/status` and `POST /api/v1/drp/smoke-test`). However, the frontend integration is incomplete or stubbed, preventing developers from visualizing system health status, smoke test results, and recovery orchestration state through the dashboard UI.
 
 The fix involves creating React components that:
+
 1. Consume `/api/v1/drp/status` for real-time health metrics
 2. Execute smoke tests via `POST /api/v1/drp/smoke-test`
 3. Display health indicators with color-coded status (green/yellow/red)
@@ -38,6 +39,7 @@ The fix involves creating React components that:
 ### Bug Condition
 
 The bug manifests when a developer navigates to the `/ide` route and attempts to:
+
 1. View the DRP status section (missing or stubbed UI)
 2. Access real-time system health metrics (CPU, memory, service status not rendered)
 3. Execute a smoke test (button does not exist or does not work)
@@ -47,14 +49,15 @@ The bug manifests when a developer navigates to the `/ide` route and attempts to
 The `IDEDashboard` component currently does not include DRP-specific panel tabs, data fetching, or UI components to consume the `/api/v1/drp/status` and `/api/v1/drp/smoke-test` endpoints.
 
 **Formal Specification:**
+
 ```
 FUNCTION isBugCondition(input)
   INPUT: input of type DashboardNavigationEvent
   OUTPUT: boolean
-  
-  RETURN input.route = "/ide" AND 
-         (input.action = "view_drp_status" OR 
-          input.action = "run_smoke_test" OR 
+
+  RETURN input.route = "/ide" AND
+         (input.action = "view_drp_status" OR
+          input.action = "run_smoke_test" OR
           input.action = "refresh_health_metrics")
          AND componentExists("DRPStatusPanel") = false
          AND componentExists("SmokeTestExecutor") = false
@@ -64,26 +67,31 @@ END FUNCTION
 ### Examples
 
 **Example 1: Missing DRP Panel**
+
 - Developer navigates to `http://localhost:3000/ide`
 - Expected: DRP status panel rendered alongside Predictions panel with health indicator
 - Actual: No DRP panel tab; only explorer, search, git, problems, activity, predictions tabs exist
 
 **Example 2: No Smoke Test UI**
+
 - Developer needs to run smoke tests to validate system
 - Expected: "Run Smoke Test" button in DRP panel executes tests and displays results (pass/fail, duration, failures)
 - Actual: No button or UI to execute smoke tests from dashboard
 
 **Example 3: No Real-Time Health Updates**
+
 - System health changes (CPU spike, service degradation)
 - Expected: Health indicator in DRP panel updates to reflect new status (color change, metric update)
 - Actual: No polling, no UI updates; developer must manually refresh or use backend API directly
 
 **Example 4: No Integration with IDE Layout**
+
 - Autonomous Development Agent panel is visible alongside other panels
 - Expected: DRP panel integrates into same tab bar and layout system without CSS conflicts or overlapping
 - Actual: N/A — panel doesn't exist, so layout integration not possible
 
 **Example 5: Mobile Responsiveness Not Tested**
+
 - Developer uses tablet/mobile device to access `/ide`
 - Expected: DRP panel adapts to smaller viewport; health metrics and buttons remain usable
 - Actual: N/A — panel doesn't exist, but layout patterns must be preserved
@@ -107,6 +115,7 @@ END FUNCTION
 
 **Scope:**
 All inputs that do NOT involve viewing/interacting with the DRP dashboard should be completely unaffected by this fix. This includes:
+
 - Editing files in the editor
 - Navigating git history
 - Viewing activity log
@@ -315,7 +324,8 @@ The testing strategy follows three phases: first, demonstrate the bug on the unf
 
 **Goal**: Surface counterexamples that demonstrate the bug BEFORE implementing the fix. Confirm that DRP panel UI is missing or non-functional on current code.
 
-**Test Plan**: 
+**Test Plan**:
+
 - Navigate to `/ide` route in development environment
 - Inspect DOM for DRP panel tab in sidebar
 - Attempt to click on DRP panel tab (should not exist or have no effect)
@@ -324,7 +334,7 @@ The testing strategy follows three phases: first, demonstrate the bug on the unf
 
 **Test Cases**:
 
-1. **DRP Panel Tab Missing Test**: 
+1. **DRP Panel Tab Missing Test**:
    - Load `/ide` in browser
    - Count visible panel tabs in sidebar (explorer, search, git, problems, activity, predictions)
    - Assert that "drp" tab does not exist
@@ -351,6 +361,7 @@ The testing strategy follows three phases: first, demonstrate the bug on the unf
    - Will FAIL on unfixed code (no requests)
 
 **Expected Counterexamples**:
+
 - DOM queries for DRP panel elements return null/undefined
 - No network requests to `/api/v1/drp/status` are visible in Network tab
 - No DRP-related state or props in IDEDashboard component
@@ -360,6 +371,7 @@ The testing strategy follows three phases: first, demonstrate the bug on the unf
 **Goal**: Verify that for all inputs where the bug condition holds, the fixed components render correctly and poll for updates.
 
 **Pseudocode:**
+
 ```
 FOR ALL input WHERE isBugCondition(input) DO
   mount(IDEDashboard)
@@ -368,7 +380,7 @@ FOR ALL input WHERE isBugCondition(input) DO
   ASSERT visible(HealthIndicator) = true
   ASSERT visible(MetricsDisplay) = true
   ASSERT visible("Run Smoke Test" button) = true
-  
+
   waitForPoll(30 seconds)
   ASSERT networkRequest("/api/v1/drp/status") was made
   ASSERT uiState.lastUpdate is recent
@@ -429,6 +441,7 @@ END FOR
 **Goal**: Verify that for all inputs where the bug condition does NOT hold, the fixed code produces the same behavior as the original (no regression).
 
 **Pseudocode:**
+
 ```
 FOR ALL input WHERE NOT isBugCondition(input) DO
   ASSERT originalBehavior(input) = fixedBehavior(input)
@@ -523,6 +536,7 @@ END FOR
 ### API Response Mapping
 
 **GET /api/v1/drp/status Response** (from rust-sidecar/src/api/esg_drp.rs):
+
 ```json
 {
   "health_level": "Nominal|Warning|Critical|DisasterRecovery",
@@ -538,6 +552,7 @@ END FOR
 ```
 
 **POST /api/v1/drp/smoke-test Response** (from rust-sidecar/src/api/esg_drp.rs):
+
 ```json
 {
   "passed": true,
@@ -553,12 +568,12 @@ END FOR
 
 ### Color Mapping
 
-| SystemHealth | Tailwind Color | RGB | Display |
-|---|---|---|---|
-| Nominal | `bg-green-500` | #10b981 | ✅ Green |
-| Warning | `bg-yellow-500` | #eab308 | ⚠️ Yellow |
-| Critical | `bg-red-500` | #ef4444 | ❌ Red |
-| DisasterRecovery | `bg-red-700` | #b91c1c | 🚨 Dark Red |
+| SystemHealth     | Tailwind Color  | RGB     | Display     |
+| ---------------- | --------------- | ------- | ----------- |
+| Nominal          | `bg-green-500`  | #10b981 | ✅ Green    |
+| Warning          | `bg-yellow-500` | #eab308 | ⚠️ Yellow   |
+| Critical         | `bg-red-500`    | #ef4444 | ❌ Red      |
+| DisasterRecovery | `bg-red-700`    | #b91c1c | 🚨 Dark Red |
 
 ### Polling Strategy
 
@@ -581,4 +596,3 @@ END FOR
 ## Conclusion
 
 This design formalizes the DRP Dashboard UI bugfix using the bug condition methodology. The fix is targeted (new components in ide/ directory), minimal (no API schema changes), and preserves existing dashboard functionality. Implementation follows React and TypeScript best practices with comprehensive testing strategy covering bugfix validation, preservation checking, and E2E integration.
-

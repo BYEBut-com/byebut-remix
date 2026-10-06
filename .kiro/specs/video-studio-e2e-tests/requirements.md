@@ -258,13 +258,13 @@ Este documento especifica los requisitos funcionales y no funcionales para la im
 
 ## 4. Non-Functional Requirements
 
-| Aspecto | Requisito | Justificación |
-|---------|-----------|---------------|
-| **Performance** | Tests ejecutan en < 30s (suite completa) | Feedback rápido para developers |
-| **Stability** | 0 flaky tests (100% determinísticos) | CI confiable |
-| **Maintainability** | Page Object Model o similar | Fácil actualizar si UI cambia |
-| **Coverage** | ≥ 80% de flujos críticos | Confianza en cambios futuros |
-| **Reproducibility** | Tests pasan en múltiples ejecuciones | Evitar falsos positivos |
+| Aspecto             | Requisito                                | Justificación                   |
+| ------------------- | ---------------------------------------- | ------------------------------- |
+| **Performance**     | Tests ejecutan en < 30s (suite completa) | Feedback rápido para developers |
+| **Stability**       | 0 flaky tests (100% determinísticos)     | CI confiable                    |
+| **Maintainability** | Page Object Model o similar              | Fácil actualizar si UI cambia   |
+| **Coverage**        | ≥ 80% de flujos críticos                 | Confianza en cambios futuros    |
+| **Reproducibility** | Tests pasan en múltiples ejecuciones     | Evitar falsos positivos         |
 
 ---
 
@@ -282,6 +282,7 @@ Este documento especifica los requisitos funcionales y no funcionales para la im
 ## 6. Success Criteria
 
 ✅ **Definition of Done**:
+
 1. Todos los tests pasan localmente (yarn/npm run test:e2e)
 2. Todos los tests pasan en CI (GitHub Actions)
 3. Reporte HTML generado y funcional
@@ -297,27 +298,29 @@ Este documento especifica los requisitos funcionales y no funcionales para la im
 
 ### Test Scenarios
 
-| Escenario | Steps | Expected Result | Priority |
-|-----------|-------|-----------------|----------|
-| Navigate to Video Studio | Click sidebar link → Check URL | URL = /dashboard/video-studio | P0 |
-| View video library | Open Library tab → Check gallery | ≥ 4 thumbnails visible | P0 |
-| Open preview modal | Click thumbnail → Open modal | Modal appears, counter 1/4 | P0 |
-| Add video clip | Click "Add Video Clip" → Upload file | File appears in list | P0 |
-| Schedule video | Fill form → Click Schedule → Verify list | Video en lista scheduled | P0 |
-| Mobile responsive | Change viewport 375x812 → Interact | All interactable elements work | P1 |
-| Error handling | Try invalid input → Check message | Error displayed, no crash | P1 |
+| Escenario                | Steps                                    | Expected Result                | Priority |
+| ------------------------ | ---------------------------------------- | ------------------------------ | -------- |
+| Navigate to Video Studio | Click sidebar link → Check URL           | URL = /dashboard/video-studio  | P0       |
+| View video library       | Open Library tab → Check gallery         | ≥ 4 thumbnails visible         | P0       |
+| Open preview modal       | Click thumbnail → Open modal             | Modal appears, counter 1/4     | P0       |
+| Add video clip           | Click "Add Video Clip" → Upload file     | File appears in list           | P0       |
+| Schedule video           | Fill form → Click Schedule → Verify list | Video en lista scheduled       | P0       |
+| Mobile responsive        | Change viewport 375x812 → Interact       | All interactable elements work | P1       |
+| Error handling           | Try invalid input → Check message        | Error displayed, no crash      | P1       |
 
 ---
 
 ## 8. Test Data Requirements
 
 **Mock Videos** (4 videos de prueba):
+
 - video-1.mp4 (10 seconds, title: "Demo Video 1")
 - video-2.mp4 (15 seconds, title: "Demo Video 2")
 - video-3.mp4 (8 seconds, title: "Demo Video 3")
 - video-4.mp4 (12 seconds, title: "Demo Video 4")
 
 **Mock Scheduled Videos**:
+
 - Previous scheduled videos (for UI testing)
 
 ---

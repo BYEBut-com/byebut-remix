@@ -68,7 +68,7 @@ FUNCTION isBugCondition(X)
     transportMode: "websocket"
   }
   OUTPUT: boolean
-  
+
   RETURN (
     subscriptionType ∈ {"deviceStatusChange", "screenTimeUpdate"} AND
     transportMode = "websocket" AND
@@ -83,7 +83,7 @@ END FUNCTION
 // Property: Buggy Subscriptions Now Resolve
 FOR ALL X WHERE isBugCondition(X) DO
   result ← F'(X)  // Fixed resolver implementation
-  
+
   ASSERT result.status = "established"
   ASSERT result.errorMessage = null
   ASSERT subscriptionIsActive(X.clientId, X.subscriptionType) = true
@@ -109,13 +109,12 @@ END FOR
 
 ## Key Definitions
 
-| Term | Definition |
-|------|-----------|
-| **WebSocket Connection** | Bidirectional persistent connection for real-time event delivery |
-| **Subscription Resolver** | GraphQL resolver function that registers a client to receive events |
-| **Event Publisher** | Backend service that broadcasts events to all registered subscribers |
-| **F** | Original (unfixed) resolver code - throws "not implemented" |
-| **F'** | Fixed resolver code - properly handles subscriptions and publishes events |
-| **isBugCondition(X)** | Identifies subscription requests that trigger the bug |
-| **Real-time Latency Budget** | Maximum 500ms from event publication to client reception |
-
+| Term                         | Definition                                                                |
+| ---------------------------- | ------------------------------------------------------------------------- |
+| **WebSocket Connection**     | Bidirectional persistent connection for real-time event delivery          |
+| **Subscription Resolver**    | GraphQL resolver function that registers a client to receive events       |
+| **Event Publisher**          | Backend service that broadcasts events to all registered subscribers      |
+| **F**                        | Original (unfixed) resolver code - throws "not implemented"               |
+| **F'**                       | Fixed resolver code - properly handles subscriptions and publishes events |
+| **isBugCondition(X)**        | Identifies subscription requests that trigger the bug                     |
+| **Real-time Latency Budget** | Maximum 500ms from event publication to client reception                  |

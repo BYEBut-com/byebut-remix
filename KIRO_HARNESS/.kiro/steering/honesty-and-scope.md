@@ -8,14 +8,14 @@ La auditoría 6 Ago 2026 marcó honestidad 2/10 por claims que el código no res
 
 ## Claims bloqueadas salvo evidencia en contract
 
-| Claim | Solo permitido si |
-|---|---|
+| Claim                                               | Solo permitido si                               |
+| --------------------------------------------------- | ----------------------------------------------- |
 | E2E encryption “completo / en features principales” | Test + archivo citados, feature flag ON en prod |
-| LocalFirst “listo / shipped” | Flujo core funciona offline con test |
-| Device Agent Rust production | Decisión humana explícita + binario shipped |
-| “Usado por N familias / empresas” | Número real, fuente |
-| Compliance GDPR/LPDP “certificado” | Documento legal vigente, no un markdown interno |
-| Token / miner / $BYE “rendimiento / ganancia” | Disclaimers legales publicados |
+| LocalFirst “listo / shipped”                        | Flujo core funciona offline con test            |
+| Device Agent Rust production                        | Decisión humana explícita + binario shipped     |
+| “Usado por N familias / empresas”                   | Número real, fuente                             |
+| Compliance GDPR/LPDP “certificado”                  | Documento legal vigente, no un markdown interno |
+| Token / miner / $BYE “rendimiento / ganancia”       | Disclaimers legales publicados                  |
 
 Si no hay evidencia, el copy dice el estado real: “en desarrollo”, “experimental”, “parcial”.
 

@@ -3,6 +3,7 @@
 ## Overview
 
 Completar la integración del Design System v2 en landing-next refactorizando:
+
 1. **Paso 3**: Tailwind config (ya integrado con COLORS, agregar TYPOGRAPHY, SPACING, ANIMATIONS)
 2. **Paso 4**: globals.css (remover CSS vars deprecated, inyectar KEYFRAMES de design-system-v2)
 3. **Paso 5**: HeroPremium.tsx (aplicar tokens de design-system: COLORS, TYPOGRAPHY, SPACING, ANIMATIONS)
@@ -10,6 +11,7 @@ Completar la integración del Design System v2 en landing-next refactorizando:
 5. **Paso 7**: Verificación final (type-check, lint, visual check)
 
 Este documento es **PRODUCTION READY** porque:
+
 - Tailwind ya está integrado con COLORS
 - design-system-v2.ts ya define todos los tokens (TYPOGRAPHY, SPACING, ANIMATIONS, KEYFRAMES, CTA_BUTTONS, GRADIENTS)
 - Componentes ya usan design-system v2 pero no totalmente
@@ -68,46 +70,57 @@ Components (React)
 **File**: `src/lib/design-system-v2.ts`
 
 **Type System**:
+
 ```typescript
 // Color tokens
-export type ColorToken = 'primary' | 'accent' | 'cta' | 'luxury' | 'dark' | 'white' | 'light-gray' | 'text-primary' | 'text-secondary'
+export type ColorToken =
+  | 'primary'
+  | 'accent'
+  | 'cta'
+  | 'luxury'
+  | 'dark'
+  | 'white'
+  | 'light-gray'
+  | 'text-primary'
+  | 'text-secondary';
 
 // Typography scales
-export type TypographyScale = 'h1' | 'h2' | 'h3' | 'body-lg' | 'body' | 'caption' | 'small'
+export type TypographyScale = 'h1' | 'h2' | 'h3' | 'body-lg' | 'body' | 'caption' | 'small';
 
 // Spacing units (4px base grid)
-export type SpacingUnit = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl'
+export type SpacingUnit = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl';
 
 // Motion speeds
-export type MotionSpeed = 'fast' | 'standard' | 'slow'
+export type MotionSpeed = 'fast' | 'standard' | 'slow';
 
 // Button variants
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'urgency'
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'urgency';
 
 // Gradients
-export type GradientType = 'hero' | 'light' | 'accent' | 'luxury'
+export type GradientType = 'hero' | 'light' | 'accent' | 'luxury';
 ```
 
 **Key Exports**:
+
 ```typescript
 // Constant objects (single source of truth)
-export const COLORS: Record<ColorToken, string>
-export const TYPOGRAPHY: Record<TypographyScale, ResponsiveTypography>
-export const SPACING: Record<SpacingUnit, string>
-export const MOTION: Record<MotionSpeed, { duration, durationMs }>
-export const ANIMATIONS: Record<AnimationName, CSSProperties>
-export const SHADOWS: Record<ShadowLevel, string>
-export const Z_INDEX: Record<ElevationLevel, number>
-export const BORDER_RADIUS: Record<BorderRadiusSize, string>
-export const CTA_BUTTONS: Record<ButtonVariant, ButtonStyle>
-export const GRADIENTS: Record<GradientType, { css, tailwind }>
-export const KEYFRAMES: string  // CSS keyframes para inyectar en globals.css
+export const COLORS: Record<ColorToken, string>;
+export const TYPOGRAPHY: Record<TypographyScale, ResponsiveTypography>;
+export const SPACING: Record<SpacingUnit, string>;
+export const MOTION: Record<MotionSpeed, { duration; durationMs }>;
+export const ANIMATIONS: Record<AnimationName, CSSProperties>;
+export const SHADOWS: Record<ShadowLevel, string>;
+export const Z_INDEX: Record<ElevationLevel, number>;
+export const BORDER_RADIUS: Record<BorderRadiusSize, string>;
+export const CTA_BUTTONS: Record<ButtonVariant, ButtonStyle>;
+export const GRADIENTS: Record<GradientType, { css; tailwind }>;
+export const KEYFRAMES: string; // CSS keyframes para inyectar en globals.css
 
 // Utility functions
-export function getButtonClasses(variant: ButtonVariant, includeActive?: boolean): string
-export function getColor(token: ColorToken): string
-export function getSpacing(unit: SpacingUnit): string
-export function getTypography(scale: TypographyScale): ResponsiveTypography
+export function getButtonClasses(variant: ButtonVariant, includeActive?: boolean): string;
+export function getColor(token: ColorToken): string;
+export function getSpacing(unit: SpacingUnit): string;
+export function getTypography(scale: TypographyScale): ResponsiveTypography;
 // ... más funciones de utilidad
 ```
 
@@ -120,11 +133,13 @@ export function getTypography(scale: TypographyScale): ResponsiveTypography
 **File**: `tailwind.config.ts`
 
 **Current State** (PASO 3 - Partial):
+
 - ✅ COLORS extendidos en theme.extend.colors
 - ✅ SPACING extendido en theme.extend.spacing
 - ✅ KEYFRAMES y ANIMATIONS ya incluidos
 
 **Required Changes**:
+
 ```typescript
 // Asegurar que TYPOGRAPHY esté completamente integrado (ya lo está en design-system-v2)
 // Verificar que KEYFRAMES de design-system-v2 estén en tailwind.config.ts
@@ -140,11 +155,13 @@ export function getTypography(scale: TypographyScale): ResponsiveTypography
 **File**: `src/app/globals.css`
 
 **Current State** (PASO 4 - ANTES):
-- ❌ CSS vars deprecated (:root --public-*, --color-*)
+
+- ❌ CSS vars deprecated (:root --public-_, --color-_)
 - ❌ Keyframes duplicados (pueden refactorizarse)
 - ✅ Tailwind imports presentes
 
 **Required Changes**:
+
 ```css
 /* REMOVER: */
 /* - :root variables deprecated (--public-shadow, --public-radius, --public-motion-*) */
@@ -165,10 +182,12 @@ export function getTypography(scale: TypographyScale): ResponsiveTypography
 **File**: `src/components/sections/HeroPremium.tsx`
 
 **Current State** (PASO 5 - ANTES):
+
 - ✅ Ya usa COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses()
 - ⚠️ Algunos estilos inline todavía pueden optimizarse
 
 **Required Changes**:
+
 ```typescript
 // Ya está principalmente refactorizado
 // Verificar que:
@@ -179,7 +198,7 @@ export function getTypography(scale: TypographyScale): ResponsiveTypography
 // 5. getButtonClasses() se usa para CTA buttons
 
 // Ejemplo de estado actual:
-import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/design-system-v2'
+import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/design-system-v2';
 
 // Componente usaa: style={{ background: COLORS.dark, color: COLORS.primary, ... }}
 ```
@@ -193,10 +212,12 @@ import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/des
 **File**: `src/components/sections/HeaderSegmentedTheme.tsx`
 
 **Current State** (PASO 6 - ANTES):
+
 - ✅ Ya usa COLORS del design-system
 - ⚠️ Los colores por segmento (schools: blue, enterprise: teal) pueden refactorizarse
 
 **Required Changes**:
+
 ```typescript
 // Aplicar design-system completamente:
 // 1. Usar COLORS.primary, COLORS.accent, COLORS.cta consistentemente
@@ -207,19 +228,19 @@ import { COLORS, TYPOGRAPHY, SPACING, MOTION, getButtonClasses } from '@/lib/des
 // Map de segmentos mejorado:
 const segmentColors = {
   families: {
-    primary: COLORS.primary,       // Emerald-600
-    secondary: COLORS.accent,      // Teal
-    cta: COLORS.cta,               // Orange-500
+    primary: COLORS.primary, // Emerald-600
+    secondary: COLORS.accent, // Teal
+    cta: COLORS.cta, // Orange-500
   },
   schools: {
-    primary: COLORS.accent,        // Teal (más corporativo que azul)
-    secondary: COLORS.primary,     // Emerald
-    cta: COLORS.cta,               // Orange-500
+    primary: COLORS.accent, // Teal (más corporativo que azul)
+    secondary: COLORS.primary, // Emerald
+    cta: COLORS.cta, // Orange-500
   },
   enterprise: {
-    primary: COLORS.accent,        // Teal (corporativo)
-    secondary: COLORS.primary,     // Emerald
-    cta: COLORS.cta,               // Orange-500
+    primary: COLORS.accent, // Teal (corporativo)
+    secondary: COLORS.primary, // Emerald
+    cta: COLORS.cta, // Orange-500
   },
 };
 ```
@@ -234,22 +255,22 @@ const segmentColors = {
 
 ```typescript
 interface TypographyStyle extends CSSProperties {
-  fontSize: string
-  lineHeight: number | string
-  fontWeight: number
-  letterSpacing?: string
+  fontSize: string;
+  lineHeight: number | string;
+  fontWeight: number;
+  letterSpacing?: string;
 }
 
 interface ResponsiveTypography {
-  mobile: TypographyStyle
-  desktop: TypographyStyle
+  mobile: TypographyStyle;
+  desktop: TypographyStyle;
 }
 
 interface ButtonStyle {
-  base: string          // Tailwind classes
-  hover: string         // Hover state
-  active: string        // Active/pressed state
-  disabled: string      // Disabled state
+  base: string; // Tailwind classes
+  hover: string; // Hover state
+  active: string; // Active/pressed state
+  disabled: string; // Disabled state
 }
 ```
 
@@ -284,6 +305,7 @@ Text Secondary:#64748b (Slate-500)    → Secondary text
 ## Correctness Properties
 
 Property-based testing applies to:
+
 1. **Tailwind Color Integration**: For any ColorToken, getColor(token) matches COLORS constant
 2. **Typography Responsive**: For any TypographyScale, desktop fontSize >= mobile fontSize
 3. **Spacing Grid**: For any SpacingUnit, spacing increments consistently (4px base)
@@ -325,6 +347,7 @@ Property-based testing applies to:
 ### Unit Testing Approach
 
 Test each component after refactoring:
+
 ```bash
 # HeroPremium.tsx
 npm test -- src/components/sections/HeroPremium.tsx
@@ -334,6 +357,7 @@ npm test -- src/components/sections/HeaderSegmentedTheme.tsx
 ```
 
 **Test Cases**:
+
 1. ✅ Component renders without errors
 2. ✅ All COLORS are applied (background, text, borders)
 3. ✅ All SPACING values are applied (margins, paddings)
@@ -344,6 +368,7 @@ npm test -- src/components/sections/HeaderSegmentedTheme.tsx
 ### Integration Testing Approach
 
 Test the complete landing page:
+
 ```bash
 # Type check
 npm run type-check
@@ -383,17 +408,20 @@ Not applicable for UI components (use snapshot tests for visual regression inste
 ## Dependencies
 
 ### External Dependencies
+
 - **next**: ^14.0.0 (Next.js 14+, App Router)
 - **tailwindcss**: Latest (CSS utility framework)
 - **tailwindcss-animate**: Latest (animation plugin)
 - **lucide-react**: Latest (icons library)
 
 ### Internal Dependencies
+
 - `@/lib/design-system-v2.ts`: Single source of truth for design tokens
 - `@/components/brand/brand/Logo`: Used in HeroPremium badge
 - `@/components/sections/Header`: Used in HeaderSegmentedTheme wrapper
 
 ### No New Dependencies Required
+
 All refactoring uses existing dependencies and design-system-v2 library.
 
 ---
@@ -401,17 +429,20 @@ All refactoring uses existing dependencies and design-system-v2 library.
 ## Summary
 
 **Design System v2 Integration** is a **maintenance and consolidation task**:
+
 - ✅ Design system already created (design-system-v2.ts)
 - ✅ Tailwind already partially integrated
 - ⏳ Remaining work: Remove deprecated CSS vars, complete component refactoring, verify everything works
 
 **Key Decisions**:
+
 1. Keep inline styles for dynamic colors (performance acceptable for landing page)
 2. Use TypeScript type system for design token safety
 3. Maintain Tailwind utilities for responsive classes and hover states
 4. Single source of truth: design-system-v2.ts (all colors, typography, spacing, animations)
 
 **Success Criteria**:
+
 - `npm run type-check` passes with zero errors
 - `npm run lint` passes with zero warnings
 - Visual check: Landing page renders correctly with all colors, spacing, animations

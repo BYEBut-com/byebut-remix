@@ -18,6 +18,7 @@ The Rust Sidecar must autonomously create **complete, production-ready ByeBut ap
 ## 2. Problem Statement
 
 **Current State**:
+
 - App Generator (generatorEngine.ts) creates 43-47 files per app
 - User must manually verify:
   - Landing copy exists
@@ -29,12 +30,14 @@ The Rust Sidecar must autonomously create **complete, production-ready ByeBut ap
   - No validation gaps
 
 **Gap**:
+
 - No single source of truth for "what makes an app complete"
 - No automated diagnostic for obstáculo detection
 - No embedded tests to verify end-to-end flow
 - Rust Agent lacks checklist to work autonomously
 
 **Desired State**:
+
 - Rust Agent receives "Create Wellness App" request
 - Agent follows checklist → diagnoses issues → auto-fixes mechanical errors → reports architectural issues → validates with tests
 - Result: Zero dead flags, zero 500s, zero missing imports, zero broken DB schema
@@ -44,7 +47,9 @@ The Rust Sidecar must autonomously create **complete, production-ready ByeBut ap
 ## 3. Acceptance Criteria
 
 ### 3.1 Core: Checklist is Complete
+
 The spec must define **every step** required for an app to be production-ready:
+
 - Landing page copy (public marketing)
 - Template definition (generator config)
 - Template scaffolding (43-47 files)
@@ -54,26 +59,33 @@ The spec must define **every step** required for an app to be production-ready:
 - E2E validation (no 500s, no broken imports)
 
 ### 3.2 Core: Obstacles are Diagnosed Automatically
+
 When the Rust Agent encounters an error:
+
 - **Mechanical errors** (missing import, typo, syntax): Auto-fix attempted + reinit
 - **Architectural issues** (endpoint mismatch, schema incompatible): Report with diagnosis
 - **Up to 3 retries** before reporting failure
 - **Fallback**: Graceful abort + user report (not silent fail)
 
 ### 3.3 Core: Verification is Embedded
+
 Tests accompany each critical step:
+
 - Unit tests: Types correct, imports resolve, exports exist
 - E2E tests: Frontend renders, API responds, DB queries return data
 - Smoke tests: No 500s, no console errors, no linting failures
 
 ### 3.4 Core: Workflow is Hybrid (Core-Linear + Modular Details)
+
 - **Linear core**: Landing → Generator Mount → Backend Live → DB Migration → Dashboard Render
 - **Modular details**: UI polish, tests, docs run in parallel or after core
 - **If core fails**: Agent aborts and reports which module is broken
 - **If details fail**: Agent continues; warns user about incomplete quality
 
 ### 3.5 Core: No Deuda Técnica
+
 Every generated app must pass:
+
 - `npm run type-check` (zero TypeScript errors)
 - `npm run lint` (zero linting violations)
 - No console errors (browser + server)
@@ -86,6 +98,7 @@ Every generated app must pass:
 ## 4. Scope (In)
 
 ✅ **In Scope**:
+
 - Checklist for creating ONE new app type (template)
 - Diagnostic flowchart (decision tree for common errors)
 - Unit + E2E test suite embedded in spec
@@ -95,6 +108,7 @@ Every generated app must pass:
 - Verification command: `npm run verify:app -- --template wellness`
 
 ❌ **Out of Scope**:
+
 - Actual app generation (already done by generatorEngine.ts)
 - CI/CD integration (user configures)
 - Deployment automation (user deploys to Vercel/Railway)
@@ -105,25 +119,25 @@ Every generated app must pass:
 
 ## 5. Non-Functional Requirements
 
-| Requirement | Target | Rationale |
-|-------------|--------|-----------|
-| **Checklist execution time** | <2 min | Agent must complete verification quickly |
-| **Diagnostic accuracy** | >95% | Must catch real issues; <5% false positives |
-| **Auto-fix success rate** | >90% for mechanical errors | Reinit should resolve most import/type issues |
-| **Test coverage** | >80% of critical paths | Tests must cover landing, API, DB, UI |
-| **Zero manual intervention** | For happy path | Agent must not ask user for mechanical fixes |
+| Requirement                  | Target                     | Rationale                                     |
+| ---------------------------- | -------------------------- | --------------------------------------------- |
+| **Checklist execution time** | <2 min                     | Agent must complete verification quickly      |
+| **Diagnostic accuracy**      | >95%                       | Must catch real issues; <5% false positives   |
+| **Auto-fix success rate**    | >90% for mechanical errors | Reinit should resolve most import/type issues |
+| **Test coverage**            | >80% of critical paths     | Tests must cover landing, API, DB, UI         |
+| **Zero manual intervention** | For happy path             | Agent must not ask user for mechanical fixes  |
 
 ---
 
 ## 6. Constraints
 
-| Constraint | Impact | Why |
-|-----------|--------|-----|
-| Must not break existing apps | Critical | Running apps continue working |
-| Must use same tech stack | Critical | Consistency with existing 5 apps |
-| Must respect RLS policies | Critical | User isolation in Supabase |
+| Constraint                           | Impact    | Why                                           |
+| ------------------------------------ | --------- | --------------------------------------------- |
+| Must not break existing apps         | Critical  | Running apps continue working                 |
+| Must use same tech stack             | Critical  | Consistency with existing 5 apps              |
+| Must respect RLS policies            | Critical  | User isolation in Supabase                    |
 | Must auto-fix only mechanical errors | Important | Architecture decisions require human judgment |
-| Tests must be runnable offline | Important | No external API dependency required |
+| Tests must be runnable offline       | Important | No external API dependency required           |
 
 ---
 
@@ -142,16 +156,16 @@ Every generated app must pass:
 
 ## 8. Key Terminology
 
-| Term | Definition |
-|------|-----------|
-| **App** | A generated fullstack instance (Wellness, Parental, etc.) |
-| **Template** | The type/category of app (wellness, parental, co2, etc.) |
-| **Checklist** | Step-by-step list of validations required for app to be complete |
-| **Obstacle** | Error preventing app from being production-ready |
-| **Mechanical Error** | Import missing, typo, syntax error → auto-fixable |
+| Term                    | Definition                                                        |
+| ----------------------- | ----------------------------------------------------------------- |
+| **App**                 | A generated fullstack instance (Wellness, Parental, etc.)         |
+| **Template**            | The type/category of app (wellness, parental, co2, etc.)          |
+| **Checklist**           | Step-by-step list of validations required for app to be complete  |
+| **Obstacle**            | Error preventing app from being production-ready                  |
+| **Mechanical Error**    | Import missing, typo, syntax error → auto-fixable                 |
 | **Architectural Issue** | Design mismatch, schema incompatibility → requires human decision |
-| **Embedded Test** | Test included in spec → demonstrates step completion |
-| **Verification** | Running all tests and checks to confirm app is done |
+| **Embedded Test**       | Test included in spec → demonstrates step completion              |
+| **Verification**        | Running all tests and checks to confirm app is done               |
 
 ---
 

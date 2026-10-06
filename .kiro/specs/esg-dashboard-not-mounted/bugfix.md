@@ -5,6 +5,7 @@
 The ESG Reporting Engine backend is fully functional and serves ESG metrics data via `GET /api/v1/esg/report/demo`, including CO2 savings, kWh avoided, Merkle Root verification, and tree equivalence calculations. However, there is no Next.js page mounted at `/dashboard/esg` to consume and visualize this data. Users attempting to access the ESG dashboard receive a 404 or blank page, while the backend data is complete and auditable with SHA-256 Merkle proofs.
 
 This bugfix addresses the missing UI layer by creating a new dashboard page that:
+
 - Consumes the `/api/v1/esg/report/demo` endpoint
 - Renders real-time ESG metrics (CO2 saved, kWh avoided, equivalent trees planted)
 - Displays the Merkle Root for verification

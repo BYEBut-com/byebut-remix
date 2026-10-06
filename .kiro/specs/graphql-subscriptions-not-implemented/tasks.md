@@ -382,6 +382,7 @@
 ## Summary
 
 **Total Tasks**: 29 granular tasks spanning:
+
 - **Phase 1**: Bug exploration (2 tasks - Property-based tests)
 - **Phase 2**: Event infrastructure (3 tasks)
 - **Phase 3**: WebSocket handler (3 tasks)
@@ -395,6 +396,7 @@
 - **Phase 11**: Final checkpoint (1 task)
 
 **Key Properties**:
+
 - **Property 1: Bug Condition** - Subscriptions throw NotImplemented on unfixed code; connect and receive events on fixed code
 - **Property 2: Preservation** - Queries and Mutations work identically before/after fix
 

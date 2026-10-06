@@ -19,13 +19,13 @@ Suites definidas en `.kiro/harness/benchmarks/suites.json`.
 
 ## Suites
 
-| Suite | Qué prueba | Cuándo |
-|---|---|---|
-| smoke | python sensores + contract ACTIVE existe + git disponible | toda tarea |
-| claims | claim_scan sobre landings/README/T&C | copy, header, footer, blog |
-| harness | scripts del harness corren y escriben trace | cambios al harness |
-| web | comando del repo si existe (lint/typecheck/test) — skip si no hay runner | app web |
-| agent | compile/test device agent si el contract lo tocó — skip si no | device agent |
+| Suite   | Qué prueba                                                               | Cuándo                     |
+| ------- | ------------------------------------------------------------------------ | -------------------------- |
+| smoke   | python sensores + contract ACTIVE existe + git disponible                | toda tarea                 |
+| claims  | claim_scan sobre landings/README/T&C                                     | copy, header, footer, blog |
+| harness | scripts del harness corren y escriben trace                              | cambios al harness         |
+| web     | comando del repo si existe (lint/typecheck/test) — skip si no hay runner | app web                    |
+| agent   | compile/test device agent si el contract lo tocó — skip si no            | device agent               |
 
 Skip ≠ pass. El JSON marca `"status": "skip"` con razón. El reviewer decide si el skip es aceptable según el contract.
 

@@ -12,11 +12,13 @@
 Este plan describe la implementación de la evaluación estratégica de ingeniería (SED) para el sistema ByeBut. El objetivo es identificar qué componentes están LIVE y operativos, qué funcionalidades faltan, y qué código es obsoleto o problemático.
 
 **Enfoque**: 3 capas de análisis:
+
 1. **Estático**: Revisión de código fuente (TODOs, deprecated, patterns)
 2. **Dinámico**: Pruebas runtime (endpoints, circuit breakers, tests)
 3. **Reporte**: Generación de reporte ejecutivo con priorización
 
 **Fuentes de verdad**:
+
 - `rust-sidecar/src/modules/` (módulos Rust LIVE)
 - `rust-sidecar/src/main.rs` (entrypoint)
 - `server/routes/analysis_sed.ts` (endpoint Express)
@@ -251,7 +253,7 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
   - Categoría: Severity (LOW / MEDIUM / HIGH)
   - **Resultado**: **29 items identificados** (no 104 como estimado)
   - **Severidad**: HIGH (4), MEDIUM (6), LOW (19)
-  - **Recomendación**: 
+  - **Recomendación**:
     - HIGH: Fix immediately (policy_validator)
     - MEDIUM: Fix next sprint (layer2_token_engine, market_research_engine)
     - LOW: Fix in debt sprint (sentiment_analyzer, otros)
@@ -265,7 +267,7 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
   - Path: `docs/SED_EVALUATION_REPORT_2026-09-29.md`
   - Contenido: Hallazgos, priorización SED, recomendaciones, plan de acción
   - **Secciones**: Executive Summary, 5 Superpoderes Validados, Consolidación de Módulos, TODOs Críticos, Deuda Técnica, Recomendaciones, Roadmap
-  - **Hallazgos clave**: 
+  - **Hallazgos clave**:
     - 5 Superpoderes LIVE (100%)
     - Consolidación completada (wellness_engine, intelligence_engine)
     - 12 TODOs en main.rs (todos deferidos hasta estabilidad)
@@ -296,7 +298,7 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
     - Línea ~1172-1176: Agregado conditional render `{activePanel === 'predictions' && (<PredictionsPanel />)}`
     - Wrapper: `<div className="flex flex-col h-full overflow-hidden">`
     - Resize handle intacto (preservado)
-  - **Validación**: 
+  - **Validación**:
     - ✅ Import correcto: `import PredictionsPanel from './PredictionsPanel'` (línea 7)
     - ✅ Botón en navbar: `onClick={() => setActivePanel('predictions')}` (línea ~910)
     - ✅ Lint sin errores: `npm run lint src/components/ide/IDEDashboard.tsx` → Exit 0
@@ -436,12 +438,12 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
 
 ## Priority Summary
 
-| Priority | Description | Items | Total Tasks |
-|----------|-------------|-------|-------------|
-| P0 | Crítico - LIVE validation y endpoints | 5 Superpoderes + endpoint Express + consolidation | 8 tasks |
-| P1 | Importante - TODOs críticos y vacíos | Autonomous Agent + Training Engine + deprecated engines | 3 tasks |
-| P2 | Deuda técnica - Documentación y reporte | Deuda técnica + reporte ejecutivo + verificación | 11 tasks |
-| **Total** | | 3 categories | **22 tasks** |
+| Priority  | Description                             | Items                                                   | Total Tasks  |
+| --------- | --------------------------------------- | ------------------------------------------------------- | ------------ |
+| P0        | Crítico - LIVE validation y endpoints   | 5 Superpoderes + endpoint Express + consolidation       | 8 tasks      |
+| P1        | Importante - TODOs críticos y vacíos    | Autonomous Agent + Training Engine + deprecated engines | 3 tasks      |
+| P2        | Deuda técnica - Documentación y reporte | Deuda técnica + reporte ejecutivo + verificación        | 11 tasks     |
+| **Total** |                                         | 3 categories                                            | **22 tasks** |
 
 ---
 
@@ -466,11 +468,11 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
 
 ### Priorización de Deuda Técnica
 
-| Severity | Description | Items | Acción |
-|----------|-------------|-------|--------|
-| HIGH | Impacta seguridad o performance | ~20 | FIX immediately |
-| MEDIUM | Afecta DX o mantenibilidad | ~50 | FIX en next sprint |
-| LOW | Cosmético o minor bugs | ~34 | FIX en debt sprint |
+| Severity | Description                     | Items | Acción             |
+| -------- | ------------------------------- | ----- | ------------------ |
+| HIGH     | Impacta seguridad o performance | ~20   | FIX immediately    |
+| MEDIUM   | Afecta DX o mantenibilidad      | ~50   | FIX en next sprint |
+| LOW      | Cosmético o minor bugs          | ~34   | FIX en debt sprint |
 
 ### Recomendaciones
 
@@ -598,6 +600,7 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
 ### Progreso Total: 26 + 14 = 40 tareas (100%)
 
 #### Wave 8 - Testing (7/7 completadas ✅)
+
 - ✅ P2.9.1: Unit tests hooks
 - ✅ P2.9.2: Component tests
 - ✅ P2.9.3: Handler tests
@@ -607,6 +610,7 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
 - ✅ P2.9.7: Coverage report
 
 #### Wave 9 - Documentation (7/7 completadas ✅)
+
 - ✅ P2.10.1: JSDoc comments
 - ✅ P2.10.2: README
 - ✅ P2.10.3: Integration guide
@@ -622,6 +626,7 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
 ### Progreso Total: 26/26 tareas (100%)
 
 #### P0 - Críticas (8/8 completadas ✅)
+
 - ✅ P0.1.1: Motor análisis SED Rust
 - ✅ P0.1.2: SedAnalysisReport structure
 - ✅ P0.1.3: SedAnalysisEngine
@@ -636,11 +641,13 @@ Este plan describe la implementación de la evaluación estratégica de ingenier
 - ✅ P0.4.2: Intelligence Engine consolidation
 
 #### P1 - Importantes (3/3 completadas ✅)
+
 - ✅ P1.5.1: Identificar TODOs en autonomous development agent modules
 - ✅ P1.5.2: Identificar TODOs en training_engine y documentation_automation
 - ✅ P1.5.3: Identificar engines deprecated (scrapping, documentation, learning)
 
 #### P2 - Deuda Técnica (15/15 completadas ✅)
+
 - ✅ P2.6.1: Revisar 12 TODOs en main.rs comment blocks
 - ✅ P2.6.2: Identificar 29 items pendientes en comment blocks
 - ✅ P2.7.1: Generar reporte ejecutivo en Markdown

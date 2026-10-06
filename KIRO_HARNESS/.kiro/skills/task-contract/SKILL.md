@@ -26,31 +26,39 @@ Sin contract no hay writes de producto.
 - status: active
 
 ## Goal
+
 <una frase medible>
 
 ## Non-goals
+
 - ...
 
 ## In-scope files
+
 - path/a
 - path/b
 
 ## Out-of-scope
+
 - todo lo demás, en particular: Hospital, Ceibal, ESG-as-core, Rust-agent-as-prod, next-auth, Drizzle
 
 ## Acceptance
+
 - [ ] ...
 - [ ] ...
 
 ## Benches
+
 - smoke
 - <suite extra si aplica: claims | agent | web>
 
 ## Budget
+
 - max_files: 12
 - max_loops: 3
 
 ## Evidence required
+
 - comando o test que prueba cada acceptance
 ```
 

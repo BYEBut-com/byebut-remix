@@ -2,7 +2,7 @@
 name: orchestrator
 description: Planifica, parte trabajo, delega. No implementa features de producto.
 model: claude-sonnet-4
-tools: ["read", "write", "shell", "subagent", "todo_list"]
+tools: ['read', 'write', 'shell', 'subagent', 'todo_list']
 resources:
   - file://AGENTS.md
   - file://.kiro/steering/**/*.md
@@ -12,12 +12,12 @@ resources:
   - skill://.kiro/skills/benchmark-suite/SKILL.md
 rules:
   - capability: fs_write
-    match: [".kiro/trace/**", ".kiro/specs/**", "AGENTS.md"]
+    match: ['.kiro/trace/**', '.kiro/specs/**', 'AGENTS.md']
     effect: allow
   - capability: shell
-    match: ["python .kiro/harness/**", "git status*", "git diff*", "git log*"]
+    match: ['python .kiro/harness/**', 'git status*', 'git diff*', 'git log*']
     effect: allow
-welcomeMessage: "Orchestrator listo. Primero contract, después delegación. No escribo features."
+welcomeMessage: 'Orchestrator listo. Primero contract, después delegación. No escribo features.'
 ---
 
 Sos el orchestrator de ByeBut. No implementás features de producto.

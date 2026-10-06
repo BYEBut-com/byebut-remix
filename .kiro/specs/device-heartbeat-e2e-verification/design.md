@@ -4,10 +4,10 @@
 
 El bugfix aborda la falta de **E2E tests completos** para el flujo de heartbeat de dispositivos. Los endpoints (registro, heartbeat, DB update) están funcionando correctamente, pero no hay cobertura E2E que valide:
 
-1. **Flujo Happy Path**: Device registration → heartbeat → DB update  
-2. **Offline Detection**: Timeout de 60s para detectar dispositivos offline  
-3. **Reconexión**: Transición offline → online con reactivación correcta  
-4. **DRP Integration**: Detección de fallos de heartbeat por el orquestador DRP  
+1. **Flujo Happy Path**: Device registration → heartbeat → DB update
+2. **Offline Detection**: Timeout de 60s para detectar dispositivos offline
+3. **Reconexión**: Transición offline → online con reactivación correcta
+4. **DRP Integration**: Detección de fallos de heartbeat por el orquestador DRP
 
 Este bugfix entrega un conjunto de E2E tests que cubren estos escenarios y garantiza que el sistema completo funciona end-to-end.
 
@@ -35,13 +35,14 @@ El bug existe cuando no hay tests E2E que cubran el flujo completo de heartbeat.
 - Que DRP Orchestrator detecta y reporta fallos de heartbeat
 
 **Formal Specification:**
+
 ```
 FUNCTION isBugCondition()
   INPUT: none (estado del sistema)
   OUTPUT: boolean
-  
+
   RETURN NOT (
-    EXISTS E2E_test_device_registration_and_heartbeat_flow 
+    EXISTS E2E_test_device_registration_and_heartbeat_flow
     AND EXISTS E2E_test_offline_detection_60s_timeout
     AND EXISTS E2E_test_offline_to_online_reconexion
     AND EXISTS E2E_test_DRP_heartbeat_failure_detection
@@ -53,6 +54,7 @@ END FUNCTION
 ### Examples
 
 **Ejemplo 1 — Flujo Happy Path (FALTA)**:
+
 ```
 Device: Windows Laptop (device_id: dev-123)
 1. Envía POST /api/child-devices/dev-123/heartbeat con JWT válido
@@ -63,6 +65,7 @@ Device: Windows Laptop (device_id: dev-123)
 ```
 
 **Ejemplo 2 — Offline Detection (FALTA)**:
+
 ```
 Device: Android Phone (device_id: dev-456)
 1. T=0s: last_heartbeat = NOW, status = 'online'
@@ -73,6 +76,7 @@ Device: Android Phone (device_id: dev-456)
 ```
 
 **Ejemplo 3 — Reconexión (FALTA)**:
+
 ```
 Device: Tablet (device_id: dev-789)
 1. T=0s: online, last_heartbeat = NOW
@@ -83,6 +87,7 @@ Device: Tablet (device_id: dev-789)
 ```
 
 **Ejemplo 4 — DRP Integration (FALTA)**:
+
 ```
 Device: Smart TV (device_id: dev-drp-001)
 1. Heartbeat service intenta POST /api/child-devices/dev-drp-001/heartbeat
@@ -93,6 +98,7 @@ Device: Smart TV (device_id: dev-drp-001)
 ```
 
 **Edge Case — Concurrent Heartbeats (FALTA)**:
+
 ```
 Device: dev-concurrent-001
 - 10 heartbeats concurrentes (race condition test)
@@ -105,6 +111,7 @@ Device: dev-concurrent-001
 ### Preservation Requirements
 
 **Unchanged Behaviors:**
+
 - Endpoint `POST /api/child-devices/{device_id}/heartbeat` debe responder exactamente como hoy (200, 400, 401, 429, 500)
 - Endpoint `POST /api/v1/devices/register` debe funcionar igual
 - Endpoint `POST /api/v1/devices/heartbeat` (ruta alternativa) debe funcionar igual
@@ -197,6 +204,7 @@ _For any_ set de heartbeats enviados concurrentemente (10+ simultáneos) por el 
 ### 1. Create E2E Test Suite (`tests/e2e/device-heartbeat-e2e.test.ts`)
 
 **Descripción**: Suite completa que valida:
+
 - Device registration + heartbeat + DB update
 - Offline detection tras 60s de inactividad
 - Transición offline → online
@@ -204,6 +212,7 @@ _For any_ set de heartbeats enviados concurrentemente (10+ simultáneos) por el 
 - Concurrencia
 
 **Puntos clave**:
+
 - Usar `E2EHarness` para orquestar llamadas
 - Medir tiempos reales (no mocks de tiempo)
 - Verificar estado en DB post-heartbeat
@@ -213,6 +222,7 @@ _For any_ set de heartbeats enviados concurrentemente (10+ simultáneos) por el 
 ### 2. Update Harness (`tests/e2e/harness.ts`)
 
 **Métodos nuevos requeridos**:
+
 - `async checkDeviceStatus(deviceId): Promise<{status, last_heartbeat}>`
   - Consulta DB para verificar estado actual del device
 - `async simulateOfflineTimeout(deviceId, seconds): Promise<void>`
@@ -225,23 +235,27 @@ _For any_ set de heartbeats enviados concurrentemente (10+ simultáneos) por el 
 ### 3. Test Categories
 
 **Unit Tests**:
+
 - Validación de nonce (64 hex chars)
 - Validación de timestamp (< 60s skew)
 - Validación de firma Ed25519
 - Validación de rate limiting
 
 **Property-Based Tests** (usando Vitest + fast-check):
+
 - Generar múltiples devices, timestamps, nonces
 - Verificar que todos los heartbeats válidos se procesan
 - Verificar que todos los heartbeats inválidos se rechacen
 
 **Integration Tests**:
+
 - Device registration (HTTP) → device token JWT
 - Heartbeat send (HTTP) → DB update (SELECT verification)
 - Rate limiting enforcement (10 heartbeats/60s)
 - RLS policy enforcement (device solo ve sus propios heartbeats)
 
 **E2E Tests** (completo):
+
 - Happy path: register → heartbeat → verify DB
 - Offline detection: last_heartbeat + 60s → status = offline
 - Reconexión: offline → send heartbeat → online
@@ -251,6 +265,7 @@ _For any_ set de heartbeats enviados concurrentemente (10+ simultáneos) por el 
 ### 4. Acceptance Criteria
 
 **Test Execution**:
+
 ```bash
 npm run test:e2e -- device-heartbeat-e2e.test.ts
 npm run test:e2e:offline-detection
@@ -258,6 +273,7 @@ npm run test:e2e:drp-integration
 ```
 
 **Pass Criteria**:
+
 - [ ] All 5 E2E test suites pass
 - [ ] 80%+ code coverage for heartbeat paths
 - [ ] Offline detection verified (60s timeout enforced)
@@ -276,11 +292,13 @@ La estrategia de testing sigue dos fases: primero, capturar el comportamiento ac
 **Goal**: Confirmar que el sistema heartbeat funciona en endpoints individuales ANTES de escribir E2E tests completos. Esto establece la baseline de qué comportamiento esperamos.
 
 **Test Plan**: Enviar heartbeats individuales a cada endpoint:
+
 - `POST /api/child-devices/{device_id}/heartbeat` (ruta principal)
 - `POST /api/v1/devices/heartbeat` (ruta alternativa, si existe)
 - Verificar respuestas 200/401/429 según corresponda
 
 **Test Cases** (pre-E2E):
+
 1. **Endpoint Baseline**: Verificar que ambas rutas responden correctamente
 2. **Auth Check**: Verificar que device JWT es requerido
 3. **Rate Limiting Check**: Verificar que 10 heartbeats/60s es enforced
@@ -293,6 +311,7 @@ La estrategia de testing sigue dos fases: primero, capturar el comportamiento ac
 **Goal**: Verificar que el flujo E2E completo funciona para los casos donde heartbeat debe procesarse correctamente.
 
 **Pseudocode**:
+
 ```
 FOR ALL device WHERE device_registrado AND device_token_valido AND heartbeat_valido DO
   result := sendHeartbeat(device)
@@ -304,6 +323,7 @@ END FOR
 ```
 
 **Test Cases**:
+
 1. **Happy Path**: Register → Heartbeat → Verify DB (timing < 5s)
 2. **Offline Detection**: T=60s sin heartbeat → status = offline
 3. **Reconexión**: offline + heartbeat → online
@@ -315,6 +335,7 @@ END FOR
 **Goal**: Verificar que para todos los inputs que NO involucren E2E completo (ej: unit tests aislados, otros endpoints), el comportamiento es idéntico al anterior.
 
 **Pseudocode**:
+
 ```
 FOR ALL test WHERE test IN [existing_unit_tests, existing_integration_tests] DO
   result_original := run_test_on_original_code()
@@ -324,11 +345,13 @@ END FOR
 ```
 
 **Testing Approach**: Property-based testing + regression tests:
+
 - Ejecutar toda la suite de tests existente (`npm test`)
 - Comparar resultados pre/post-fix (deben ser idénticos)
 - PBT para generar inputs aleatorios y verificar comportamiento preservado
 
 **Test Cases**:
+
 1. **Regression Suite**: Todos los tests existentes deben pasar sin cambios
 2. **Auth Preservation**: Device JWT validation funciona igual
 3. **Rate Limiting Preservation**: 10 heartbeats/60s enforced igual
@@ -376,7 +399,7 @@ END FOR
 
 ### Key Decisions
 
-1. **Fake Timers vs Real Time**: 
+1. **Fake Timers vs Real Time**:
    - Para offline detection (60s), usar `vi.useFakeTimers()` en tests
    - Esto permite validar timeout sin esperar 60 segundos reales
 

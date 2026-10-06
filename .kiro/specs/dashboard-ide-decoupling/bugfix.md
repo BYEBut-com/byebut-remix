@@ -37,4 +37,3 @@ El IDE (File Explorer, Code Editor, Terminal) está actualmente anidado como com
 **3.3** WHEN la ruta `/dashboard/ide/` se accede THEN la funcionalidad del IDE (cargar archivos, editar código, ejecutar terminal, abrir tabs, ver git changes, etc.) permanece ídentica a antes, solo el contexto visual es desacoplado
 
 **3.4** WHEN el usuario navega entre rutas del dashboard THEN DashboardShell continúa proporcionando navegación lateral y contexto visual para todas las rutas excepto `/dashboard/ide/`, que renderiza el IDE de forma independiente
-

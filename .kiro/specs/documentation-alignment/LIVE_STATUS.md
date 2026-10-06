@@ -6,20 +6,21 @@
 █████████░ 46% Completado (9/19 core tasks)
 ```
 
-| Métrica | Progress | Status |
-|---------|----------|--------|
-| Fases Completadas | 2/5 | ✅ DONE (FASE 1, 2) |
-| Tasks Completadas | 9/19 | ✅ Core (36%) |
-| Hallazgos Resueltos | 9/50 | 18% (expanding post-FASE-3) |
-| Errores Críticos | 0 | ✅ ZERO |
-| Deuda Técnica | 0 | ✅ ZERO |
-| Build Validation | ⏳ Pending | Post-FASE-3 |
+| Métrica             | Progress   | Status                      |
+| ------------------- | ---------- | --------------------------- |
+| Fases Completadas   | 2/5        | ✅ DONE (FASE 1, 2)         |
+| Tasks Completadas   | 9/19       | ✅ Core (36%)               |
+| Hallazgos Resueltos | 9/50       | 18% (expanding post-FASE-3) |
+| Errores Críticos    | 0          | ✅ ZERO                     |
+| Deuda Técnica       | 0          | ✅ ZERO                     |
+| Build Validation    | ⏳ Pending | Post-FASE-3                 |
 
 ---
 
 ## 🟢 COMPLETADAS
 
 ### ✅ FASE 1: CRITICAL (5/5 tasks)
+
 - README.md → Multi-segmento headline
 - landing-next/src/app/layout.tsx → Meta tags
 - landing-next/src/lib/structured-data.tsx → Schema.org
@@ -29,6 +30,7 @@
 - **Commits**: cde7d49
 
 ### ✅ FASE 2: HIGH (4/4 tasks)
+
 - byebut-pwa/app/layout.tsx → PWA meta tags
 - AGENTS.md → Propósito multi-segmento
 - server/README.md → Tabla de segmentos
@@ -41,11 +43,13 @@
 ## 🟡 EN EJECUCIÓN
 
 ### 🟡 FASE 3: MEDIUM (wf_64cb3ce9e8078ad4)
+
 **Status**: BUILD LOOP ACTIVO (Coder implementando)
 
 **Plan Documentado**: ✅ `.agents/tasks/fase3-plan.md` (1300+ líneas, 7 tasks detalladas)
 
 **Tasks en Progreso**:
+
 1. ✅ **Task 3.1**: EcosystemShowcase.tsx → categorías dinámicas
 2. ✅ **Task 3.2**: HeroPremium.tsx → copy/CTA dinámico
 3. ✅ **Task 3.3**: BenefitsPremium.tsx → benefits contextuales
@@ -61,9 +65,11 @@
 ---
 
 ### 🟡 FASE 4: LOW (wf_86d8206f86658594) — OPCIONAL
+
 **Status**: QUEUED (ejecutará post-FASE-3 si hay tiempo)
 
 **Tasks**:
+
 - Task 4.1: /resources bifurcation
 - Task 4.2: /blog bifurcation
 - Task 4.3: /community bifurcation
@@ -73,9 +79,11 @@
 ---
 
 ### 🟡 VALIDATION & DOC (wf_7049065618b2411f)
+
 **Status**: QUEUED (ejecutará post-FASE-3)
 
 **Tasks**:
+
 - Task V.1: npm run build + type-check + lint (landing-next, byebut-pwa, server)
 - Task V.2: E2E landing bifurcation (manual/Playwright)
 - Task V.3: SEO validation (meta tags, structured data, sitemap)
@@ -89,9 +97,11 @@
 ## ⏳ PENDIENTES
 
 ### ⏳ ENHANCEMENTS TIER 1 (wf_enhancements_tier1)
+
 **Status**: QUEUED (ejecutará post-VALIDATION si TODO pasa)
 
 **Optimizaciones Críticas**:
+
 1. Lazy-load ESG section (performance: -30KB bundle)
 2. SegmentSelector A11y (keyboard nav, ARIA labels)
 3. Remove debug code + TODOs (cleanup: ZERO TODOs without owner)
@@ -131,12 +141,12 @@
 
 ## 📈 Métricas Esperadas (Post-FASE-3)
 
-| Métrica | Actual | Target |
-|---------|--------|--------|
-| Hallazgos Resueltos | 9/50 (18%) | 35/50 (70%) post-FASE-3 |
-| Tasks Completadas | 9/19 (47%) | 16/19 (84%) post-FASE-3 |
-| Componentes Dinámicos | 0 | 3 (HeroPremium, BenefitsPremium, EcosystemShowcase) |
-| Documentación | 2 archivos | +3 (decisions, PRODUCT_VISION referenced) |
+| Métrica               | Actual     | Target                                              |
+| --------------------- | ---------- | --------------------------------------------------- |
+| Hallazgos Resueltos   | 9/50 (18%) | 35/50 (70%) post-FASE-3                             |
+| Tasks Completadas     | 9/19 (47%) | 16/19 (84%) post-FASE-3                             |
+| Componentes Dinámicos | 0          | 3 (HeroPremium, BenefitsPremium, EcosystemShowcase) |
+| Documentación         | 2 archivos | +3 (decisions, PRODUCT_VISION referenced)           |
 
 ---
 

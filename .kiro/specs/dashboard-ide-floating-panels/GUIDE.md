@@ -6,34 +6,37 @@
 
 **Requirements**: 13 (all in `requirements.md`)  
 **Design**: Complete technical design in `design.md`  
-**Tasks**: 47 leaf tasks organized in 10 waves, ~200 story points, ~40h estimated  
+**Tasks**: 47 leaf tasks organized in 10 waves, ~200 story points, ~40h estimated
 
 ---
 
 ## Quick Navigation
 
-| Document | Purpose | Read When |
-|----------|---------|-----------|
-| `requirements.md` | 13 acceptance criteria (user stories) | Starting, clarifying scope |
-| `design.md` | Component architecture, state, styling | Understanding structure |
-| `tasks.md` | 47 concrete tasks in dependency order | Executing, planning |
-| `GUIDE.md` | This file - quick reference | Quick lookups |
+| Document          | Purpose                                | Read When                  |
+| ----------------- | -------------------------------------- | -------------------------- |
+| `requirements.md` | 13 acceptance criteria (user stories)  | Starting, clarifying scope |
+| `design.md`       | Component architecture, state, styling | Understanding structure    |
+| `tasks.md`        | 47 concrete tasks in dependency order  | Executing, planning        |
+| `GUIDE.md`        | This file - quick reference            | Quick lookups              |
 
 ---
 
 ## Key Concepts
 
 ### States
+
 - **Collapsed**: FAB only (48x48px, bottom-right)
 - **Expanded**: Split layout or overlay (responsive)
 - **Transitioning**: 300ms animation between states
 
 ### Breakpoints
+
 - **Mobile** (<600px): FAB + overlay mode (80% width, 60% height)
 - **Tablet** (600-1199px): Split 60% editor / 40% agent
 - **Desktop** (≥1200px): Split 50/50 (user-resizable)
 
 ### Persistence
+
 - `byebut-ide-agent-panel-state`: isExpanded boolean
 - `byebut-ide-panel-widths`: editor%, agent%
 - `byebut-ide-fab-position`: x, y coordinates
@@ -80,52 +83,63 @@ landing-next/app/components/IDEDashboard/
 ## Implementation Waves (Order Matters!)
 
 ### Wave 0: Foundation
+
 - `1.1`: Types definitions
 - `1.2`: Constants (debounce, FAB size, breakpoints)
 - `1.3`: Context provider
-→ **Verify**: `npm run type-check` passes
+  → **Verify**: `npm run type-check` passes
 
 ### Wave 1: Hooks
+
 - `2.1-2.5`: useFloatingPanel, usePanelPersistence, useBreakpoint, useReducedMotion, useWindowResize
-→ **Verify**: `npm test -- hooks.test.ts` passes
+  → **Verify**: `npm test -- hooks.test.ts` passes
 
 ### Wave 2: Manager
+
 - `3.1-3.3`: FloatingPanelManager, responsive logic, snapshot (optional)
-→ **Verify**: `npm test -- FloatingPanelManager.test.tsx` passes
+  → **Verify**: `npm test -- FloatingPanelManager.test.tsx` passes
 
 ### Wave 3: Components
+
 - `4.1-4.5`: FAB, PanelHeader, ResizeHandle, PanelContent, FloatingAgentPanel
-→ **Verify**: `npm test -- components.test.tsx` passes
+  → **Verify**: `npm test -- components.test.tsx` passes
 
 ### Wave 4: Event Handlers
+
 - `5.1-5.6`: Click, collapse, resize drag, FAB drag, keyboard, window resize
-→ **Verify**: Manual testing or `npm run dev` + visual inspection
+  → **Verify**: Manual testing or `npm run dev` + visual inspection
 
 ### Wave 5: Styling
+
 - `6.1-6.5`: Main CSS, responsive breakpoints, theme colors, animations, integration
-→ **Verify**: Browser DevTools, visual inspection, responsive design mode
+  → **Verify**: Browser DevTools, visual inspection, responsive design mode
 
 ### Wave 6: Integration
+
 - `7.1-7.4`: Modify IDEDashboard, EditorArea, verify ByeButAgentConsole, demo page
-→ **Verify**: `npm run dev` + visit `/ide-demo`
+  → **Verify**: `npm run dev` + visit `/ide-demo`
 
 ### Wave 7: Accessibility
+
 - `8.1-8.5`: ARIA labels, focus management, keyboard navigation, screen reader, validation
-→ **Verify**: Keyboard-only navigation, screen reader test
+  → **Verify**: Keyboard-only navigation, screen reader test
 
 ### Wave 8: Testing
+
 - `9.1-9.7`: Unit tests, component tests, handler tests, integration tests, E2E, performance
-→ **Verify**: `npm test` + `npm run e2e`
+  → **Verify**: `npm test` + `npm run e2e`
 
 ### Wave 9: Documentation
+
 - `10.1-10.7`: Comments, README, integration guide, device validation, dark theme, lint, merge
-→ **Verify**: `npm run lint && npm run type-check`, PR review, merge
+  → **Verify**: `npm run lint && npm run type-check`, PR review, merge
 
 ---
 
 ## Critical Constraints
 
 ### Dimensions
+
 - **FAB**: 48x48px
 - **FAB offset**: 20px from viewport edge
 - **Minimum editor width**: 300px (don't squeeze too small)
@@ -134,6 +148,7 @@ landing-next/app/components/IDEDashboard/
 - **Mobile panel height**: 60% max (or 50% in landscape)
 
 ### Performance
+
 - **Resize debounce**: 16ms (60fps target)
 - **Window resize throttle**: 250ms
 - **Expand/collapse transition**: 300ms
@@ -141,25 +156,27 @@ landing-next/app/components/IDEDashboard/
 - **No frame drops** on drag
 
 ### Storage (localStorage)
+
 - **Max per key**: ~5KB (stop if exceeds)
 - **Keys**: 3 total (state, widths, position)
 - **Fallback strategy**: Clear old FAB position first if quota exceeded
 - **Error handling**: Corrupted data → use defaults, don't throw
 
 ### Responsive (Breakpoints)
+
 - **Mobile** (<600px width):
   - Force collapsed
   - Overlay mode (not split)
   - FAB always visible
   - No resize handle
   - Dark overlay on editor when panel open
-  
+
 - **Tablet** (600-1199px width):
   - Can expand
   - Split mode: 60% editor / 40% agent
   - Resize handle visible
   - FAB hidden
-  
+
 - **Desktop** (≥1200px width):
   - Can expand
   - Split mode: 50/50 (user-configurable)
@@ -167,6 +184,7 @@ landing-next/app/components/IDEDashboard/
   - FAB hidden
 
 ### Accessibility (WCAG 2.1 AA)
+
 - ✅ Keyboard: All features via keyboard (TAB, arrows, ENTER, ESC)
 - ✅ Focus: Visible outline 2px, high contrast
 - ✅ Screen reader: ARIA labels, live region announcements
@@ -178,6 +196,7 @@ landing-next/app/components/IDEDashboard/
 ## Handler Key Logic
 
 ### Click FAB → Expand
+
 1. Set transitioning = true
 2. Set isExpanded = true
 3. Persist to localStorage
@@ -186,29 +205,35 @@ landing-next/app/components/IDEDashboard/
 6. Set transitioning = false
 
 ### Click Close → Collapse
+
 1. Same as expand, but isExpanded = false
 2. Focus returns to FAB (after 300ms)
 
 ### Drag Resize Handle
+
 1. **Move**: Debounce 16ms, update widths in real-time
 2. **Clamp**: editor [300px min, ∞ max], agent [350px min, ∞ max]
 3. **Release**: Persist to localStorage, announce change, reset cursor
 
 ### Drag FAB
+
 1. **Move**: NO debounce, smooth in real-time
 2. **Clamp**: Keep 10px offset from viewport edges
 3. **Release**: Snap to corner if within 100px, persist, reset cursor
 
 ### Window Resize
+
 1. **Throttle**: 250ms
 2. **Detect breakpoint change**
 3. **If mobile + expanded**: Auto-collapse + announce
 4. **Validate FAB position**: Ensure still visible after resize
 
 ### ESC Key
+
 - If expanded → collapse panel
 
 ### Arrow Keys (on ResizeHandle focus)
+
 - **Left**: Increase editor width (-2%)
 - **Right**: Decrease editor width (+2%)
 - **Enter**: Persist changes
@@ -238,15 +263,18 @@ landing-next/app/components/IDEDashboard/
 ## Testing Strategy
 
 ### Unit Tests
+
 - **Hooks**: Verify return types, side effects
 - **Components**: Render, props, events
 - **Handlers**: State transitions, persistence calls
 
 ### Integration Tests
+
 - **FloatingPanelManager**: Load state, persist, breakpoint changes
 - **IDEDashboard**: Provider wrapping, editor reflow
 
 ### E2E Tests (Cypress/Playwright)
+
 - FAB click → panel expands
 - Resize smooth, clamps work
 - localStorage persists across reload
@@ -255,6 +283,7 @@ landing-next/app/components/IDEDashboard/
 - Dark theme toggle
 
 ### Performance Tests
+
 - No frame drops on drag (60fps)
 - localStorage ops < 5ms
 - No memory leaks
@@ -264,6 +293,7 @@ landing-next/app/components/IDEDashboard/
 ## Verification Commands
 
 ### Per Wave
+
 ```bash
 # After Wave 0 (Foundation)
 npm run type-check
@@ -301,6 +331,7 @@ npm run e2e
 ```
 
 ### Full Pipeline
+
 ```bash
 npm run lint && npm run type-check && npm test && npm run e2e && npm run build
 ```
@@ -309,15 +340,15 @@ npm run lint && npm run type-check && npm test && npm run e2e && npm run build
 
 ## Common Pitfalls & Fixes
 
-| Issue | Fix |
-|-------|-----|
-| Panel doesn't persist | Check localStorage keys: `byebut-ide-agent-panel-state`, `byebut-ide-panel-widths`, `byebut-ide-fab-position` |
-| Resize feels janky | Verify debounce is 16ms, not higher. Check 60fps in DevTools |
-| Mobile doesn't auto-collapse on resize | Check `useWindowResize` is calling `handleWindowResize` and detecting breakpoint < 600px |
-| Focus not visible | Add outline: 2px solid in focus state, check contrast >= 4.5:1 |
-| Animations jerky on old hardware | Respect `prefers-reduced-motion`, use will-change CSS, avoid heavy transforms |
-| localStorage quota error | Clear FAB position first (least critical), then retry |
-| Screen reader not announcing | Check `aria-live="polite"` div, verify text updates after state change |
+| Issue                                  | Fix                                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Panel doesn't persist                  | Check localStorage keys: `byebut-ide-agent-panel-state`, `byebut-ide-panel-widths`, `byebut-ide-fab-position` |
+| Resize feels janky                     | Verify debounce is 16ms, not higher. Check 60fps in DevTools                                                  |
+| Mobile doesn't auto-collapse on resize | Check `useWindowResize` is calling `handleWindowResize` and detecting breakpoint < 600px                      |
+| Focus not visible                      | Add outline: 2px solid in focus state, check contrast >= 4.5:1                                                |
+| Animations jerky on old hardware       | Respect `prefers-reduced-motion`, use will-change CSS, avoid heavy transforms                                 |
+| localStorage quota error               | Clear FAB position first (least critical), then retry                                                         |
+| Screen reader not announcing           | Check `aria-live="polite"` div, verify text updates after state change                                        |
 
 ---
 

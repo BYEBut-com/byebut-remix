@@ -200,4 +200,3 @@ Este documento especifica los requisitos funcionales y no funcionales para trans
 4. WHILE redimensiono, THE contenido del agente SHALL reflow sin perder estado
 5. WHERE el agente panel tiene scrollbar, THE scrollbar SHALL tener visual styling consistente con tema
 6. WHEN hago hover sobre elementos del agente, THE hover states SHALL verse correctamente
-

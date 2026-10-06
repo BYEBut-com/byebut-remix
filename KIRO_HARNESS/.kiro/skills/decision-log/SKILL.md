@@ -17,23 +17,29 @@ Escribí `.kiro/trace/decisions/<contract-id>.md`. Una decisión no obvia por ar
 - status: accepted
 
 ## Context
+
 Qué problema había. Qué constraint (tech.md, honesty, tiempo).
 
 ## Options
+
 1. ...
 2. ...
 3. ...
 
 ## Decision
+
 La opción elegida, en una frase.
 
 ## Why
+
 Criterio (riesgo, tiempo, honestidad de claim, reversibilidad). No “porque sí”.
 
 ## Discarded
+
 Qué no se eligió y por qué. Esto evita que el próximo agente reabra el debate.
 
 ## Revert
+
 Cómo se deshace (archivos, flag, migrate).
 ```
 

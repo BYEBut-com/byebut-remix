@@ -38,19 +38,19 @@ O usa el agente `orchestrator`.
 
 ## Qué queda commiteado vs local
 
-| Path | Git |
-|---|---|
-| `.kiro/steering/**` | SÍ |
-| `.kiro/hooks/**` | SÍ |
-| `.kiro/agents/**` | SÍ |
-| `.kiro/skills/**` | SÍ |
-| `.kiro/harness/**` | SÍ |
-| `AGENTS.md` | SÍ |
-| `.kiro/trace/contracts/**` | SÍ |
-| `.kiro/trace/decisions/**` | SÍ |
-| `.kiro/trace/deviations/**` | SÍ |
-| `.kiro/trace/benches/latest.json` | SÍ |
-| `.kiro/trace/sessions/**` | NO (ruido) |
+| Path                              | Git        |
+| --------------------------------- | ---------- |
+| `.kiro/steering/**`               | SÍ         |
+| `.kiro/hooks/**`                  | SÍ         |
+| `.kiro/agents/**`                 | SÍ         |
+| `.kiro/skills/**`                 | SÍ         |
+| `.kiro/harness/**`                | SÍ         |
+| `AGENTS.md`                       | SÍ         |
+| `.kiro/trace/contracts/**`        | SÍ         |
+| `.kiro/trace/decisions/**`        | SÍ         |
+| `.kiro/trace/deviations/**`       | SÍ         |
+| `.kiro/trace/benches/latest.json` | SÍ         |
+| `.kiro/trace/sessions/**`         | NO (ruido) |
 
 Añadí al `.gitignore` del repo:
 

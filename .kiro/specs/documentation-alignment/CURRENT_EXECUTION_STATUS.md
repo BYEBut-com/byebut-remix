@@ -2,13 +2,13 @@
 
 ## 📊 Progreso Global
 
-| Métrica | Progreso |
-|---------|----------|
-| **Fases Completadas** | 2 / 5 (40%) |
-| **Tasks Completadas** | 9 / 19 (47%) |
+| Métrica                 | Progreso     |
+| ----------------------- | ------------ |
+| **Fases Completadas**   | 2 / 5 (40%)  |
+| **Tasks Completadas**   | 9 / 19 (47%) |
 | **Hallazgos Resueltos** | 9 / 50 (18%) |
-| **Errores** | 0 ✅ |
-| **Deuda Técnica** | 0 ✅ |
+| **Errores**             | 0 ✅         |
+| **Deuda Técnica**       | 0 ✅         |
 
 ---
 

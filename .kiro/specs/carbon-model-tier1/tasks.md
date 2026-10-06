@@ -4,7 +4,7 @@
 **Tipo de Documento**: Tareas  
 **Creado**: 2026-10-04  
 **Estado**: Listo para Implementación  
-**Dependencias**: requirements.md, design.md  
+**Dependencias**: requirements.md, design.md
 
 ---
 
@@ -12,18 +12,18 @@
 
 \\\mermaid
 graph TD
-  T1[Tarea 1: Migración Base de Datos] --> T2[Tarea 2: Motor Carbono Rust]
-  T2 --> T3[Tarea 3: Endpoints API Rust]
-  T3 --> T4[Tarea 4: Rutas API Express]
-  T4 --> T5[Tarea 5: Widget Dashboard]
-  T4 --> T6[Tarea 6: Gráfico Lenguajes]
-  T5 --> T8[Tarea 8: Tests E2E]
-  T6 --> T8
-  T4 --> T7[Tarea 7: Integración Facturación]
-  T7 --> T9[Tarea 9: Pruebas Merkle]
-  T9 --> T10[Tarea 10: PDF Certificado]
-  T8 --> T11[Tarea 11: Despliegue]
-  T10 --> T11
+T1[Tarea 1: Migración Base de Datos] --> T2[Tarea 2: Motor Carbono Rust]
+T2 --> T3[Tarea 3: Endpoints API Rust]
+T3 --> T4[Tarea 4: Rutas API Express]
+T4 --> T5[Tarea 5: Widget Dashboard]
+T4 --> T6[Tarea 6: Gráfico Lenguajes]
+T5 --> T8[Tarea 8: Tests E2E]
+T6 --> T8
+T4 --> T7[Tarea 7: Integración Facturación]
+T7 --> T9[Tarea 9: Pruebas Merkle]
+T9 --> T10[Tarea 10: PDF Certificado]
+T8 --> T11[Tarea 11: Despliegue]
+T10 --> T11
 \\\
 
 ---
@@ -35,7 +35,7 @@ graph TD
 **Tipo**: Requerida  
 **Tiempo Estimado**: 2 horas  
 **Prioridad**: P0 (Bloqueante)  
-**Dependencias**: Ninguna  
+**Dependencias**: Ninguna
 
 ### Descripción
 
@@ -54,16 +54,21 @@ Crear migración Supabase con tablas: \carbon_events\, \carbon_billing\, \carbon
 ### Comando de Verificación
 
 \\\ash
+
 # Ejecutar migración
+
 npx supabase db push
 
 # Verificar que las tablas existen
+
 psql -h db.bcnlkieshcjseyyqnrwx.supabase.co -U postgres -d postgres -c "\dt carbon_*"
 
 # Verificar políticas RLS
+
 psql ... -c "SELECT tablename, policyname FROM pg_policies WHERE tablename LIKE 'carbon_%';"
 
 # Probar función de agregación
+
 psql ... -c "SELECT aggregate_monthly_carbon();"
 \\\
 
@@ -80,7 +85,7 @@ psql ... -c "SELECT aggregate_monthly_carbon();"
 **Tipo**: Requerida  
 **Tiempo Estimado**: 4 horas  
 **Prioridad**: P0 (Bloqueante)  
-**Dependencias**: Ninguna  
+**Dependencias**: Ninguna
 
 ### Descripción
 
@@ -88,7 +93,8 @@ Crear módulo Rust con struct \CarbonModel\, métodos \calculate()\, \calculate_
 
 ### Criterios de Aceptación
 
-- [ ] Módulo creado en \ust-sidecar/src/modules/carbon_model.rs\
+- [ ] Módulo creado en \
+      ust-sidecar/src/modules/carbon_model.rs\
 - [ ] \CarbonModel::new()\ inicializa tablas de búsqueda
 - [ ] \calculate()\ devuelve \CarbonFootprint\ en <10ms (P99)
 - [ ] \calculate_batch()\ procesa 100 eventos en <50ms
@@ -103,19 +109,24 @@ Crear módulo Rust con struct \CarbonModel\, métodos \calculate()\, \calculate_
 cd rust-sidecar
 
 # Ejecutar tests unitarios
+
 cargo test --lib carbon_model -- --nocapture
 
 # Ejecutar benchmarks
+
 cargo bench --bench carbon_bench
 
 # Verificar cobertura
+
 cargo tarpaulin --out Html --output-dir coverage
 \\\
 
 ### Archivos a Crear/Modificar
 
-- \ust-sidecar/src/modules/carbon_model.rs\ (nuevo)
-- \ust-sidecar/src/modules/mod.rs\ (agregar \pub mod carbon_model;\)
+- \
+  ust-sidecar/src/modules/carbon_model.rs\ (nuevo)
+- \
+  ust-sidecar/src/modules/mod.rs\ (agregar \pub mod carbon_model;\)
 
 ---
 
@@ -126,7 +137,7 @@ cargo tarpaulin --out Html --output-dir coverage
 **Tipo**: Requerida  
 **Tiempo Estimado**: 2 horas  
 **Prioridad**: P0 (Bloqueante)  
-**Dependencias**: CM-002  
+**Dependencias**: CM-002
 
 ### Descripción
 
@@ -134,40 +145,49 @@ Crear rutas Actix-Web: \POST /carbon/calc\, \POST /carbon/calc_batch\, \POST /ca
 
 ### Criterios de Aceptación
 
-- [ ] Archivo creado en \ust-sidecar/src/api/carbon.rs\
+- [ ] Archivo creado en \
+      ust-sidecar/src/api/carbon.rs\
 - [ ] \POST /carbon/calc\ acepta JSON \CarbonCalculationRequest\
 - [ ] \POST /carbon/calc_batch\ acepta array de solicitudes
 - [ ] \POST /carbon/merkle_proof\ acepta array de eventos
-- [ ] Rutas montadas en \ust-sidecar/src/main.rs\
+- [ ] Rutas montadas en \
+      ust-sidecar/src/main.rs\
 - [ ] Tests de integración pasan (usando \ctix-web::test\)
 - [ ] Test manual con curl exitoso
 
 ### Comando de Verificación
 
 \\\ash
+
 # Iniciar Rust sidecar
+
 cargo run --bin byebut-sidecar
 
 # Probar endpoint
+
 curl -X POST http://localhost:8080/carbon/calc \
-  -H "Content-Type: application/json" \
-  -d '{
-    "event_type": "code_generation",
-    "lines_generated": 50,
-    "language": "typescript",
-    "tokens_input": 1200,
-    "tokens_output": 1500,
-    "region": "argentina"
-  }'
+-H "Content-Type: application/json" \
+-d '{
+"event_type": "code_generation",
+"lines_generated": 50,
+"language": "typescript",
+"tokens_input": 1200,
+"tokens_output": 1500,
+"region": "argentina"
+}'
 
 # Esperado: 201 Created con JSON CarbonFootprint
+
 \\\
 
 ### Archivos a Crear/Modificar
 
-- \ust-sidecar/src/api/carbon.rs\ (nuevo)
-- \ust-sidecar/src/api/mod.rs\ (agregar \pub mod carbon;\)
-- \ust-sidecar/src/main.rs\ (montar rutas)
+- \
+  ust-sidecar/src/api/carbon.rs\ (nuevo)
+- \
+  ust-sidecar/src/api/mod.rs\ (agregar \pub mod carbon;\)
+- \
+  ust-sidecar/src/main.rs\ (montar rutas)
 
 ---
 
@@ -178,7 +198,7 @@ curl -X POST http://localhost:8080/carbon/calc \
 **Tipo**: Requerida  
 **Tiempo Estimado**: 6 horas  
 **Prioridad**: P0 (Bloqueante)  
-**Dependencias**: CM-003, CM-001  
+**Dependencias**: CM-003, CM-001
 
 ### Descripción
 
@@ -200,33 +220,39 @@ Crear rutas Express: \POST /api/v1/carbon/event\, \GET /api/v1/carbon/billing/:m
 ### Comando de Verificación
 
 \\\ash
+
 # Iniciar servidores
-npm run dev:server  # Express en 3002
-cargo run --bin byebut-sidecar  # Rust en 8080
+
+npm run dev:server # Express en 3002
+cargo run --bin byebut-sidecar # Rust en 8080
 
 # Probar POST /event
+
 curl -X POST http://localhost:3002/api/v1/carbon/event \
-  -H "Authorization: Bearer TU_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "event_type": "code_generation",
-    "lines_generated": 50,
-    "language": "typescript",
-    "tokens_input": 1200,
-    "tokens_output": 1500
-  }'
+-H "Authorization: Bearer TU_JWT" \
+-H "Content-Type: application/json" \
+-d '{
+"event_type": "code_generation",
+"lines_generated": 50,
+"language": "typescript",
+"tokens_input": 1200,
+"tokens_output": 1500
+}'
 
 # Esperado: 201 Created con event_id, co2_grams, cost_usd
 
 # Probar GET /billing/2026-10
+
 curl -X GET http://localhost:3002/api/v1/carbon/billing/2026-10 \
-  -H "Authorization: Bearer TU_JWT"
+-H "Authorization: Bearer TU_JWT"
 
 # Probar GET /analytics
+
 curl -X GET "http://localhost:3002/api/v1/carbon/analytics?range=6m" \
-  -H "Authorization: Bearer TU_JWT"
+-H "Authorization: Bearer TU_JWT"
 
 # Ejecutar tests de integración
+
 npm test -- server/routes/carbon.test.ts
 \\\
 
@@ -245,7 +271,7 @@ npm test -- server/routes/carbon.test.ts
 **Tipo**: Requerida  
 **Tiempo Estimado**: 4 horas  
 **Prioridad**: P1 (Alta)  
-**Dependencias**: CM-004  
+**Dependencias**: CM-004
 
 ### Descripción
 
@@ -267,22 +293,27 @@ Construir componente React \CarbonDashboardWidget.tsx\ que muestre CO2, costo, e
 ### Comando de Verificación
 
 \\\ash
+
 # Iniciar servidor dev Next.js
+
 cd landing-next
-npm run dev  # Puerto 3000
+npm run dev # Puerto 3000
 
 # Abrir navegador: http://localhost:3000/dashboard
+
 # Verificar que widget renderiza con métricas
 
 # Disparar evento via API
+
 curl -X POST http://localhost:3002/api/v1/carbon/event \
-  -H "Authorization: Bearer TU_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{"event_type":"code_generation","lines_generated":10,"language":"rust","tokens_input":100,"tokens_output":200}'
+-H "Authorization: Bearer TU_JWT" \
+-H "Content-Type: application/json" \
+-d '{"event_type":"code_generation","lines_generated":10,"language":"rust","tokens_input":100,"tokens_output":200}'
 
 # Verificar dashboard actualiza en tiempo real (sin refresh)
 
 # Ejecutar auditoría de accesibilidad Lighthouse
+
 npm run lighthouse -- --url=http://localhost:3000/dashboard
 \\\
 
@@ -301,7 +332,7 @@ npm run lighthouse -- --url=http://localhost:3000/dashboard
 **Tipo**: Opcional  
 **Tiempo Estimado**: 3 horas  
 **Prioridad**: P2 (Media)  
-**Dependencias**: CM-004  
+**Dependencias**: CM-004
 
 ### Descripción
 
@@ -321,16 +352,21 @@ Construir componente React \LanguageBreakdownChart.tsx\ usando librería Rechart
 ### Comando de Verificación
 
 \\\ash
+
 # Iniciar servidor dev Next.js
+
 npm run dev
 
 # Abrir navegador: http://localhost:3000/dashboard
+
 # Verificar que gráfico renderiza con datos de lenguajes
 
 # Hover sobre barras → verificar tooltips
+
 # Click barra → verificar filtrado de eventos (si existe tabla de eventos)
 
 # Ejecutar auditoría de rendimiento Lighthouse
+
 npm run lighthouse -- --url=http://localhost:3000/dashboard
 \\\
 
@@ -338,7 +374,8 @@ npm run lighthouse -- --url=http://localhost:3000/dashboard
 
 - \landing-next/src/components/LanguageBreakdownChart.tsx\ (nuevo)
 - \landing-next/src/app/dashboard/page.tsx\ (agregar gráfico)
-- \landing-next/package.json\ (agregar dependencia \echarts\)
+- \landing-next/package.json\ (agregar dependencia \
+  echarts\)
 
 ---
 
@@ -349,7 +386,7 @@ npm run lighthouse -- --url=http://localhost:3000/dashboard
 **Tipo**: Requerida  
 **Tiempo Estimado**: 5 horas  
 **Prioridad**: P1 (Alta)  
-**Dependencias**: CM-004, CM-001  
+**Dependencias**: CM-004, CM-001
 
 ### Descripción
 
@@ -371,28 +408,36 @@ Crear módulo de servicio Stripe, implementar creación de facturas, manejadores
 ### Comando de Verificación
 
 \\\ash
+
 # Establecer claves modo test Stripe en .env
+
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 
 # Iniciar servidor Express
+
 npm run dev:server
 
 # Disparar cron manualmente (testing)
+
 curl -X POST http://localhost:3002/api/v1/cron/monthly_billing \
-  -H "Authorization: Bearer CRON_SECRET"
+-H "Authorization: Bearer CRON_SECRET"
 
 # Verificar registros de facturación creados
+
 psql ... -c "SELECT * FROM carbon_billing WHERE status = 'charged';"
 
 # Verificar factura Stripe creada
+
 stripe invoices list --limit 5
 
 # Probar webhook (usar CLI Stripe)
+
 stripe listen --forward-to localhost:3002/api/v1/webhooks/stripe
 stripe trigger invoice.paid
 
 # Verificar email enviado (revisar logs)
+
 \\\
 
 ### Archivos a Crear/Modificar
@@ -411,7 +456,7 @@ stripe trigger invoice.paid
 **Tipo**: Requerida  
 **Tiempo Estimado**: 4 horas  
 **Prioridad**: P1 (Alta)  
-**Dependencias**: CM-005, CM-006  
+**Dependencias**: CM-005, CM-006
 
 ### Descripción
 
@@ -430,16 +475,21 @@ Crear tests E2E Playwright cubriendo: (1) Crear evento carbono → verificar act
 ### Comando de Verificación
 
 \\\ash
+
 # Instalar Playwright
+
 npx playwright install
 
 # Ejecutar tests E2E
+
 npm run test:e2e -- carbon-tracking
 
 # Ejecutar con UI
+
 npm run test:e2e -- --ui
 
 # Generar reporte
+
 npm run test:e2e -- --reporter=html
 \\\
 
@@ -457,7 +507,7 @@ npm run test:e2e -- --reporter=html
 **Tipo**: Requerida  
 **Tiempo Estimado**: 3 horas  
 **Prioridad**: P1 (Alta)  
-**Dependencias**: CM-002, CM-004  
+**Dependencias**: CM-002, CM-004
 
 ### Descripción
 
@@ -477,24 +527,31 @@ Crear endpoint Express \POST /api/v1/carbon/certificate/generate\ que consulta e
 ### Comando de Verificación
 
 \\\ash
+
 # Iniciar servidores
+
 npm run dev:server
 cargo run --bin byebut-sidecar
 
 # Generar certificado
+
 curl -X POST http://localhost:3002/api/v1/carbon/certificate/generate \
-  -H "Authorization: Bearer TU_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{"month": "2026-10"}'
+-H "Authorization: Bearer TU_JWT" \
+-H "Content-Type: application/json" \
+-d '{"month": "2026-10"}'
 
 # Esperado: 201 Created con certificate_id, merkle_root
 
 # Verificar en DB
+
 psql ... -c "SELECT * FROM esg_certificates WHERE user_id = 'USER_UUID';"
 
 # Verificar merkle_root es 32 bytes
+
 psql ... -c "SELECT length(merkle_root) FROM esg_certificates;"
+
 # Esperado: 32
+
 \\\
 
 ### Archivos a Crear/Modificar
@@ -511,7 +568,7 @@ psql ... -c "SELECT length(merkle_root) FROM esg_certificates;"
 **Tipo**: Opcional  
 **Tiempo Estimado**: 4 horas  
 **Prioridad**: P2 (Media)  
-**Dependencias**: CM-009  
+**Dependencias**: CM-009
 
 ### Descripción
 
@@ -531,19 +588,24 @@ Crear endpoint Express \GET /api/v1/carbon/certificate/download/:id\ que genera 
 ### Comando de Verificación
 
 \\\ash
+
 # Descargar certificado
+
 curl -X GET http://localhost:3002/api/v1/carbon/certificate/download/CERT_UUID \
-  -H "Authorization: Bearer TU_JWT" \
-  --output certificate.pdf
+-H "Authorization: Bearer TU_JWT" \
+--output certificate.pdf
 
 # Verificar PDF es válido
+
 file certificate.pdf
+
 # Esperado: PDF document, version 1.4
 
 # Abrir en navegador
-open certificate.pdf  # macOS
-start certificate.pdf  # Windows
-xdg-open certificate.pdf  # Linux
+
+open certificate.pdf # macOS
+start certificate.pdf # Windows
+xdg-open certificate.pdf # Linux
 \\\
 
 ### Archivos a Crear/Modificar
@@ -561,7 +623,7 @@ xdg-open certificate.pdf  # Linux
 **Tipo**: Requerida  
 **Tiempo Estimado**: 3 horas  
 **Prioridad**: P0 (Bloqueante)  
-**Dependencias**: CM-008, CM-010  
+**Dependencias**: CM-008, CM-010
 
 ### Descripción
 
@@ -583,36 +645,45 @@ Desplegar backend Express a Railway, Rust sidecar a Railway, frontend Next.js a 
 ### Comando de Verificación
 
 \\\ash
+
 # Desplegar Express + Rust a Railway
+
 railway up --service express-backend
 railway up --service rust-sidecar
 
 # Desplegar Next.js a Vercel
+
 vercel --prod
 
 # Ejecutar migraciones en producción
+
 npx supabase db push --db-url=postgresql://postgres:PASSWORD@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres
 
 # Test smoke API producción
+
 curl -X POST https://api.byebut.com/api/v1/carbon/event \
-  -H "Authorization: Bearer PROD_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{"event_type":"code_generation","lines_generated":10,"language":"rust","tokens_input":100,"tokens_output":200}'
+-H "Authorization: Bearer PROD_JWT" \
+-H "Content-Type: application/json" \
+-d '{"event_type":"code_generation","lines_generated":10,"language":"rust","tokens_input":100,"tokens_output":200}'
 
 # Esperado: 201 Created
 
 # Verificar dashboard carga
+
 curl -I https://byebut.com/dashboard
+
 # Esperado: 200 OK
 
 # Revisar métricas Grafana
+
 open https://grafana.byebut.com/d/carbon-model
 \\\
 
 ### Archivos a Crear/Modificar
 
 - \.github/workflows/deploy-production.yml\ (pipeline CI/CD)
-- \ailway.json\ (configuración despliegue Railway)
+- \
+  ailway.json\ (configuración despliegue Railway)
 - \docs/DEPLOYMENT.md\ (runbook despliegue)
 
 ---
@@ -622,14 +693,14 @@ open https://grafana.byebut.com/d/carbon-model
 **Total Tareas**: 11  
 **Tareas Requeridas**: 9  
 **Tareas Opcionales**: 2  
-**Tiempo Total Estimado**: 40 horas (2 semanas, 1 desarrollador)  
+**Tiempo Total Estimado**: 40 horas (2 semanas, 1 desarrollador)
 
 **Ruta Crítica**:  
 CM-001 → CM-002 → CM-003 → CM-004 → CM-007 → CM-011  
 (~22 horas)
 
 **Paralelizables**:  
-CM-005 (Widget Dashboard) + CM-006 (Gráfico Lenguajes) pueden correr en paralelo con CM-007 (Stripe)  
+CM-005 (Widget Dashboard) + CM-006 (Gráfico Lenguajes) pueden correr en paralelo con CM-007 (Stripe)
 
 ---
 
@@ -648,9 +719,9 @@ CM-005 (Widget Dashboard) + CM-006 (Gráfico Lenguajes) pueden correr en paralel
 
 ---
 
-**Próximos Pasos**:  
-1. Asignar tareas a desarrolladores  
-2. Crear issues GitHub para cada tarea  
-3. Configurar tablero de proyecto (Kanban)  
-4. Comenzar Sprint 1 (Semana 1: Tareas 1-3)
+**Próximos Pasos**:
 
+1. Asignar tareas a desarrolladores
+2. Crear issues GitHub para cada tarea
+3. Configurar tablero de proyecto (Kanban)
+4. Comenzar Sprint 1 (Semana 1: Tareas 1-3)

@@ -17,6 +17,7 @@ Este diseño especifica una evaluación estratégica de ingeniería (SED) del es
 4. **Documentar Estado**: Crear reporte ejecutivo con hallazgos y recomendaciones
 
 **Key Outcomes**:
+
 - SedAnalysisReport JSON con status de 5 Superpoderes
 - Endpoint Express `/api/v1/analysis/sed` funcional
 - Módulos consolidados identificados y documentados
@@ -56,11 +57,11 @@ Este diseño especifica una evaluación estratégica de ingeniería (SED) del es
 
 ### 1.2 Motivación del Diseño
 
-| Capa | Por qué | Beneficio |
-|------|---------|-----------|
+| Capa         | Por qué                              | Beneficio                                       |
+| ------------ | ------------------------------------ | ----------------------------------------------- |
 | **Estática** | Revisión exhaustiva de código fuente | Identifica TODOs, deprecated, módulos faltantes |
-| **Dinámica** | Verificación runtime real | Confirma qué está LIVE vs comentado |
-| **Reporte** | Consolidación de hallazgos | Decisiones informadas para próxima iteración |
+| **Dinámica** | Verificación runtime real            | Confirma qué está LIVE vs comentado             |
+| **Reporte**  | Consolidación de hallazgos           | Decisiones informadas para próxima iteración    |
 
 ---
 
@@ -88,6 +89,7 @@ SedAnalysisEngine
 ### Key Interfaces
 
 **Core Interfaces**:
+
 - `SedAnalysisReport`: Main output structure
 - `SuperpowerStatus`: Status of each superpower
 - `CircuitBreakerState`: CLOSED/OPEN/HALF_OPEN
@@ -114,7 +116,7 @@ interface SedAnalysisReport {
 
 ```typescript
 interface RustSidecarAnalysis {
-  five_superpowers: SuperpowerStatus[];      // [Local AI, Crypto, Rules, CO2, Security]
+  five_superpowers: SuperpowerStatus[]; // [Local AI, Crypto, Rules, CO2, Security]
   modules_consolidation: ModuleConsolidationStatus[];
   deprecated_modules: DeprecatedModule[];
   TODO_items: TODOItem[];
@@ -123,12 +125,12 @@ interface RustSidecarAnalysis {
 interface SuperpowerStatus {
   name: 'LocalAI' | 'CryptoEnvelope' | 'RuleEngine' | 'CO2Tracker' | 'SecuritySentry';
   status: 'live' | 'partial' | 'missing';
-  confidence: number;  // 0.0 - 1.0
+  confidence: number; // 0.0 - 1.0
   evidence: string[];
 }
 
 interface ModuleConsolidationStatus {
-  consolidated_module: string;  // wellness_engine, intelligence_engine
+  consolidated_module: string; // wellness_engine, intelligence_engine
   deprecated_modules: string[];
   migration_status: 'complete' | 'pending' | 'partial';
   evidence: string[];
@@ -199,13 +201,13 @@ interface Recommendation {
 
 ### Error Scenarios and Recovery
 
-| Scenario | Handling | Result |
-|----------|----------|--------|
-| Rust Sidecar DOWN | Return cached analysis | HTTP 200 with degraded status |
-| File read error | Continue with partial results | Report includes error note |
-| Circuit breaker OPEN | Skip runtime checks | Report based on static analysis only |
-| Timeout | Retry 3x, then fallback | Return timeout_exceeded in report |
-| Invalid TODO format | Skip and log | Continue analysis |
+| Scenario             | Handling                      | Result                               |
+| -------------------- | ----------------------------- | ------------------------------------ |
+| Rust Sidecar DOWN    | Return cached analysis        | HTTP 200 with degraded status        |
+| File read error      | Continue with partial results | Report includes error note           |
+| Circuit breaker OPEN | Skip runtime checks           | Report based on static analysis only |
+| Timeout              | Retry 3x, then fallback       | Return timeout_exceeded in report    |
+| Invalid TODO format  | Skip and log                  | Continue analysis                    |
 
 ### Error Types
 
@@ -263,6 +265,7 @@ impl std::fmt::Display for SedAnalysisError {
 **Target**: ≥80% line coverage, ≥75% branch coverage
 
 **Files**:
+
 - `rust-sidecar/src/analysis/analysis_sed.rs`
 - `rust-sidecar/src/analysis/sed_report.rs`
 - `server/routes/analysis_sed.ts`
@@ -272,22 +275,22 @@ impl std::fmt::Display for SedAnalysisError {
 
 ### 2.1 Módulos a Revisar
 
-| Categoría | Archivos Clave | Objetivo |
-|-----------|----------------|----------|
-| **5 Superpoderes** | `local_ai.rs`, `crypto_envelope.rs`, `rule_engine.rs`, `co2_tracker.rs`, `security_sentry.rs` | Verificar implementación completa |
-| **Módulos Consolidados** | `wellness_engine.rs`, `intelligence_engine.rs` | Verificar consolidación de módulos |
-| **Módulos Deprecated** | `local_ai.rs`, `rule_engine.rs`, `curfew_engine.rs`, `habit_tracker.rs` | Identificar deprecación |
-| **Autonomous Agent** | `code_generator.rs`, `debugger.rs`, `iterative_refinement.rs`, etc. | Identificar implementación pendiente |
-| **Engines Deprecated** | `scrapping_engine.rs`, `documentation_engine.rs`, `learning_engine.rs` | Evaluar si deben eliminarse |
+| Categoría                | Archivos Clave                                                                                | Objetivo                             |
+| ------------------------ | --------------------------------------------------------------------------------------------- | ------------------------------------ |
+| **5 Superpoderes**       | `local_ai.rs`, `crypto_envelope.rs`, `rule_engine.rs`, `co2_tracker.rs`, `security_sentry.rs` | Verificar implementación completa    |
+| **Módulos Consolidados** | `wellness_engine.rs`, `intelligence_engine.rs`                                                | Verificar consolidación de módulos   |
+| **Módulos Deprecated**   | `local_ai.rs`, `rule_engine.rs`, `curfew_engine.rs`, `habit_tracker.rs`                       | Identificar deprecación              |
+| **Autonomous Agent**     | `code_generator.rs`, `debugger.rs`, `iterative_refinement.rs`, etc.                           | Identificar implementación pendiente |
+| **Engines Deprecated**   | `scrapping_engine.rs`, `documentation_engine.rs`, `learning_engine.rs`                        | Evaluar si deben eliminarse          |
 
 ### 2.2 Patrones de Búsqueda
 
-| Patrón | Significado | Acción |
-|--------|-------------|--------|
-| `TODO: Initialize` | Funcionalidad pendiente de inicializar | Priorizar según criticidad |
-| `#[deprecated]` | Módulo obsoleto | Revisar reemplazo |
-| `user-123` hardcoded | Pattern problemático (salvo tests) | Reportar como issue |
-| `#\[allow(unused)]` | Código no usado | Evaluar si eliminar |
+| Patrón               | Significado                            | Acción                     |
+| -------------------- | -------------------------------------- | -------------------------- |
+| `TODO: Initialize`   | Funcionalidad pendiente de inicializar | Priorizar según criticidad |
+| `#[deprecated]`      | Módulo obsoleto                        | Revisar reemplazo          |
+| `user-123` hardcoded | Pattern problemático (salvo tests)     | Reportar como issue        |
+| `#\[allow(unused)]`  | Código no usado                        | Evaluar si eliminar        |
 
 ### 2.3 Checklist de Análisis Estático
 
@@ -313,6 +316,7 @@ impl std::fmt::Display for SedAnalysisError {
 **Response**: `SedAnalysisReport`
 
 **Response Structure**:
+
 ```typescript
 interface SedAnalysisReport {
   timestamp: string;
@@ -376,11 +380,11 @@ interface Recommendation {
 
 ### 3.2 Circuit Breaker States
 
-| State | Description | Action |
-|-------|-------------|--------|
-| `CLOSED` | Rust Sidecar operational | Continue normal operations |
-| `OPEN` | Rust Sidecar down | Use fallback, log error |
-| `HALF_OPEN` | Testing recovery | Retry operations |
+| State       | Description              | Action                     |
+| ----------- | ------------------------ | -------------------------- |
+| `CLOSED`    | Rust Sidecar operational | Continue normal operations |
+| `OPEN`      | Rust Sidecar down        | Use fallback, log error    |
+| `HALF_OPEN` | Testing recovery         | Retry operations           |
 
 ### 3.3 Fallback Strategy
 
@@ -453,10 +457,10 @@ impl SedAnalysisEngine {
     pub async fn analyze(&self) -> SedAnalysisReport {
         // 1. Static analysis (TODOs, deprecated, etc.)
         let static_analysis = self.analyze_static().await;
-        
+
         // 2. Dynamic analysis (runtime checks)
         let dynamic_analysis = self.analyze_dynamic().await;
-        
+
         // 3. Consolidate report
         Self::consolidate_report(static_analysis, dynamic_analysis)
     }
@@ -491,7 +495,7 @@ const router = Router();
 
 /**
  * GET /api/v1/analysis/sed
- * 
+ *
  * Returns comprehensive SED analysis report for ByeBut system.
  * Includes:
  * - 5 Superpoderes Rust status
@@ -505,7 +509,7 @@ router.get('/api/v1/analysis/sed', async (req: Request, res: Response) => {
   try {
     const engine = new SedAnalysisEngine();
     const report: SedAnalysisReport = await engine.analyze();
-    
+
     res.status(200).json(report);
   } catch (error) {
     // Return degraded response if analysis fails
@@ -549,12 +553,14 @@ export default router;
 **File**: `rust-sidecar/src/modules/local_ai.rs`
 
 **Checks**:
+
 - [ ] Clasificador NLP determinístico
 - [ ] >50.000 evals/seg
 - [ ] 100% COPPA/GDPR-K
 - [ ] Tests implementados
 
 **Signature**:
+
 ```rust
 pub struct LocalAiClassifier {
     rules: Vec<Rule>,
@@ -571,12 +577,14 @@ impl LocalAiClassifier {
 **File**: `rust-sidecar/src/modules/crypto_envelope.rs`
 
 **Checks**:
+
 - [ ] Zero-Knowledge encryption
 - [ ] Anti-replay validation
 - [ ] SHA-256 payload validation
 - [ ] Tests implementados
 
 **Signature**:
+
 ```rust
 pub struct CryptoEnvelope {
     secret_key: Vec<u8>,
@@ -593,12 +601,14 @@ impl CryptoEnvelope {
 **File**: `rust-sidecar/src/modules/rule_engine.rs`
 
 **Checks**:
+
 - [ ] AST deterministic engine
 - [ ] Idempotent suppression
 - [ ] Microsecond processing
 - [ ] Tests implementados
 
 **Signature**:
+
 ```rust
 pub struct RuleEngine {
     rules: Vec<Rule>,
@@ -614,12 +624,14 @@ impl RuleEngine {
 **File**: `rust-sidecar/src/modules/co2_tracker.rs`
 
 **Checks**:
+
 - [ ] Batch processing
 - [ ] Merkle certificate sealing
 - [ ] ESG reporting
 - [ ] Tests implementados
 
 **Signature**:
+
 ```rust
 pub struct Co2Tracker {
     batch_size: usize,
@@ -636,6 +648,7 @@ impl Co2Tracker {
 **File**: `rust-sidecar/src/agent_interface/security_sentry.rs`
 
 **Checks**:
+
 - [ ] Atomic Kill-Switch (AtomicBool)
 - [ ] Path validation (blacklist)
 - [ ] SHA-256 file auditing
@@ -643,6 +656,7 @@ impl Co2Tracker {
 - [ ] Tests implementados
 
 **Signature**:
+
 ```rust
 pub struct SecuritySentry {
     kill_switch: Arc<AtomicBool>,
@@ -666,6 +680,7 @@ impl SecuritySentry {
 **Location**: `rust-sidecar/src/modules/wellness_engine.rs`
 
 **Checks**:
+
 - [ ] Export `wellness_engine` in `mod.rs`
 - [ ] Comments deprecation en `curfew_engine` y `habit_tracker`
 - [ ] `mod.rs` indica reemplazo
@@ -676,6 +691,7 @@ impl SecuritySentry {
 **Location**: `rust-sidecar/src/modules/intelligence_engine.rs`
 
 **Checks**:
+
 - [ ] Export `intelligence_engine` in `mod.rs`
 - [ ] Comments deprecation en `local_ai` y `rule_engine`
 - [ ] `mod.rs` indica reemplazo
@@ -689,6 +705,7 @@ impl SecuritySentry {
 **Location**: `server/services/rustBridge.ts`
 
 **Methods Required**:
+
 - [ ] `analyzeLocalAi(text: string): Promise<ClassificationResult>`
 - [ ] `verifyCryptoEnvelope(envelope: Envelope): Promise<ValidationResult>`
 - [ ] `processBatchEsg(emissions: Emission[]): Promise<Certificate>`
@@ -696,11 +713,13 @@ impl SecuritySentry {
 - [ ] `getSentryStatus(): Promise<SentryStatus>`
 
 **Circuit Breaker States**:
+
 - [ ] `CLOSED`: Rust Sidecar operational
 - [ ] `OPEN`: Rust Sidecar down
 - [ ] `HALF_OPEN`: Testing recovery
 
 **Fallback**:
+
 - [ ] `SidecarUnavailableError`
 - [ ] `SidecarTimeoutError`
 - [ ] `CircuitBreakerOpenError`
@@ -714,6 +733,7 @@ impl SecuritySentry {
 **Path**: `landing-next/`
 
 **Components**:
+
 - [ ] Superpoderes Rust (public UI)
 - [ ] Swarm Orchestrator (public UI)
 - [ ] Control parental (public UI)
@@ -725,6 +745,7 @@ impl SecuritySentry {
 **Path**: `landing-next/src/components/agent/`
 
 **Components**:
+
 - [ ] CodeInspector
 - [ ] SecuritySentryBadge
 - [ ] Autonomous Development Agent tools (INTERNAL ONLY)
@@ -737,22 +758,22 @@ impl SecuritySentry {
 
 ### 9.1 Funcionales
 
-| ID | Criterio | Cómo verificar |
-|----|----------|----------------|
-| AC1 | 5 Superpoderes validados | Reporte incluye status LIVE/partial/missing |
-| AC2 | Módulos consolidados identificados | Reporte incluye consolidación status |
-| AC3 | TODOs prioritizados | Reporte incluye TODOs con P0-P2 |
-| AC4 | Express Bridge verificado | Reporte incluye circuit breaker status |
-| AC5 | Arquitectura dual verificada | Reporte incluye components distribution |
+| ID  | Criterio                           | Cómo verificar                              |
+| --- | ---------------------------------- | ------------------------------------------- |
+| AC1 | 5 Superpoderes validados           | Reporte incluye status LIVE/partial/missing |
+| AC2 | Módulos consolidados identificados | Reporte incluye consolidación status        |
+| AC3 | TODOs prioritizados                | Reporte incluye TODOs con P0-P2             |
+| AC4 | Express Bridge verificado          | Reporte incluye circuit breaker status      |
+| AC5 | Arquitectura dual verificada       | Reporte incluye components distribution     |
 
 ### 9.2 No Funcionales
 
-| ID | Criterio | Cómo verificar |
-|----|----------|----------------|
-| NFA1 | Endpoint responde en < 5s | Medir tiempo de respuesta |
-| NFA2 | Error handling robusto | Endpoint devuelve HTTP 200 con degraded status |
-| NFA3 | Reporte completo | Reporte incluye todas las secciones |
-| NFA4 | Sin deuda técnica nueva | No agregar TODOs sin justificación |
+| ID   | Criterio                  | Cómo verificar                                 |
+| ---- | ------------------------- | ---------------------------------------------- |
+| NFA1 | Endpoint responde en < 5s | Medir tiempo de respuesta                      |
+| NFA2 | Error handling robusto    | Endpoint devuelve HTTP 200 con degraded status |
+| NFA3 | Reporte completo          | Reporte incluye todas las secciones            |
+| NFA4 | Sin deuda técnica nueva   | No agregar TODOs sin justificación             |
 
 ---
 
@@ -804,12 +825,12 @@ docs/SED_EVALUATION_REPORT_2026-09-05.md
 
 ## 11. Risk Assessment
 
-| Risk | Probability | Impact | Mitigation |
-|------|-------------|--------|------------|
-| Rust Sidecar down | Medium | High | Circuit breaker + fallback |
-| Express Bridge timeout | Low | Medium | Retry logic + 3 retries limit |
-| TODOs misprioritized | Medium | Medium | Cross-check with team |
-| Deprecated modules still used | Low | High | Audit usage before removal |
+| Risk                          | Probability | Impact | Mitigation                    |
+| ----------------------------- | ----------- | ------ | ----------------------------- |
+| Rust Sidecar down             | Medium      | High   | Circuit breaker + fallback    |
+| Express Bridge timeout        | Low         | Medium | Retry logic + 3 retries limit |
+| TODOs misprioritized          | Medium      | Medium | Cross-check with team         |
+| Deprecated modules still used | Low         | High   | Audit usage before removal    |
 
 ---
 

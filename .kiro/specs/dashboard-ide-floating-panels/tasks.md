@@ -508,6 +508,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 ## Priorities
 
 ### Must-Have (MVP) ✅
+
 - Panel colapsable a FAB (Requirement 1)
 - Expandir a split 50/50 (Requirement 2)
 - Redimensionamiento fluido (Requirement 3)
@@ -516,12 +517,14 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Transiciones suaves (Requirement 7)
 
 ### Should-Have
+
 - Movimiento FAB (Requirement 5)
 - Accesibilidad completa (Requirement 8)
 - Múltiples formas de toggle (Requirement 9)
 - Mobile responsivo avanzado (Requirement 10)
 
 ### Nice-to-Have
+
 - Animaciones sofisticadas (smooth spring physics)
 - Temas customizables (más que light/dark)
 - Shortcuts configurables por usuario
@@ -532,57 +535,57 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 ## Story Points / T-Shirt Sizing
 
 | Task | Size | Points | Estimate |
-|------|------|--------|----------|
-| 1.1 | S | 3 | 30min |
-| 1.2 | XS | 1 | 15min |
-| 1.3 | S | 3 | 30min |
-| 2.1 | S | 3 | 30min |
-| 2.2 | M | 5 | 1h |
-| 2.3 | S | 3 | 30min |
-| 2.4 | S | 3 | 30min |
-| 2.5 | M | 5 | 1h |
-| 3.1 | L | 8 | 2h |
-| 3.2 | M | 5 | 1h |
-| 3.3 | S | 3 | 30min |
-| 4.1 | M | 5 | 1h |
-| 4.2 | S | 3 | 30min |
-| 4.3 | S | 3 | 30min |
-| 4.4 | S | 3 | 30min |
-| 4.5 | L | 8 | 2h |
-| 5.1 | M | 5 | 1h |
-| 5.2 | M | 5 | 1h |
-| 5.3 | L | 8 | 2h |
-| 5.4 | L | 8 | 2h |
-| 5.5 | M | 5 | 1h |
-| 5.6 | M | 5 | 1h |
-| 6.1 | L | 8 | 2h |
-| 6.2 | L | 8 | 2h |
-| 6.3 | L | 8 | 2h |
-| 6.4 | M | 5 | 1h |
-| 6.5 | M | 5 | 1h |
-| 7.1 | M | 5 | 1h |
-| 7.2 | S | 3 | 30min |
-| 7.3 | S | 3 | 30min |
-| 7.4 | M | 5 | 1h |
-| 8.1 | M | 5 | 1h |
-| 8.2 | M | 5 | 1h |
-| 8.3 | M | 5 | 1h |
-| 8.4 | M | 5 | 1h |
-| 8.5 | S | 3 | 30min |
-| 9.1 | M | 5 | 1h |
-| 9.2 | L | 8 | 2h |
-| 9.3 | L | 8 | 2h |
-| 9.4 | M | 5 | 1h |
-| 9.5 | M | 5 | 1h |
-| 9.6 | L | 8 | 2h |
-| 9.7* | M | 5 | 1h |
-| 10.1 | S | 3 | 30min |
-| 10.2 | M | 5 | 1h |
-| 10.3 | S | 3 | 30min |
-| 10.4 | M | 5 | 1h |
-| 10.5 | M | 5 | 1h |
-| 10.6 | S | 3 | 30min |
-| 10.7 | S | 3 | 30min |
+| ---- | ---- | ------ | -------- |
+| 1.1  | S    | 3      | 30min    |
+| 1.2  | XS   | 1      | 15min    |
+| 1.3  | S    | 3      | 30min    |
+| 2.1  | S    | 3      | 30min    |
+| 2.2  | M    | 5      | 1h       |
+| 2.3  | S    | 3      | 30min    |
+| 2.4  | S    | 3      | 30min    |
+| 2.5  | M    | 5      | 1h       |
+| 3.1  | L    | 8      | 2h       |
+| 3.2  | M    | 5      | 1h       |
+| 3.3  | S    | 3      | 30min    |
+| 4.1  | M    | 5      | 1h       |
+| 4.2  | S    | 3      | 30min    |
+| 4.3  | S    | 3      | 30min    |
+| 4.4  | S    | 3      | 30min    |
+| 4.5  | L    | 8      | 2h       |
+| 5.1  | M    | 5      | 1h       |
+| 5.2  | M    | 5      | 1h       |
+| 5.3  | L    | 8      | 2h       |
+| 5.4  | L    | 8      | 2h       |
+| 5.5  | M    | 5      | 1h       |
+| 5.6  | M    | 5      | 1h       |
+| 6.1  | L    | 8      | 2h       |
+| 6.2  | L    | 8      | 2h       |
+| 6.3  | L    | 8      | 2h       |
+| 6.4  | M    | 5      | 1h       |
+| 6.5  | M    | 5      | 1h       |
+| 7.1  | M    | 5      | 1h       |
+| 7.2  | S    | 3      | 30min    |
+| 7.3  | S    | 3      | 30min    |
+| 7.4  | M    | 5      | 1h       |
+| 8.1  | M    | 5      | 1h       |
+| 8.2  | M    | 5      | 1h       |
+| 8.3  | M    | 5      | 1h       |
+| 8.4  | M    | 5      | 1h       |
+| 8.5  | S    | 3      | 30min    |
+| 9.1  | M    | 5      | 1h       |
+| 9.2  | L    | 8      | 2h       |
+| 9.3  | L    | 8      | 2h       |
+| 9.4  | M    | 5      | 1h       |
+| 9.5  | M    | 5      | 1h       |
+| 9.6  | L    | 8      | 2h       |
+| 9.7* | M    | 5      | 1h       |
+| 10.1 | S    | 3      | 30min    |
+| 10.2 | M    | 5      | 1h       |
+| 10.3 | S    | 3      | 30min    |
+| 10.4 | M    | 5      | 1h       |
+| 10.5 | M    | 5      | 1h       |
+| 10.6 | S    | 3      | 30min    |
+| 10.7 | S    | 3      | 30min    |
 
 **Total sin opcionalesL ~200 points (~40h)**  
 **Total con opcionalesL ~210 points (~42h)**
@@ -592,12 +595,14 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 ## Verification Checklist por Fase
 
 ### Fase 1: Foundation ✓
+
 - [~] Types compilan sin errores
 - [~] Constants usadas en todo el codebase
 - [~] Context provee estado inicial correcto
 - Command: `npm run type-check`
 
 ### Fase 2: Hooks ✓
+
 - [~] Todos los hooks retornan tipos esperados
 - [~] useFloatingPanel accede a context correctamente
 - [~] usePanelPersistence carga/guarda localStorage
@@ -605,6 +610,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: `npm test -- hooks.test.ts`
 
 ### Fase 3: Manager ✓
+
 - [~] FloatingPanelManager centraliza estado
 - [~] Watchers persisten cambios
 - [~] Auto-collapse en mobile funciona
@@ -612,6 +618,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: `npm test -- FloatingPanelManager.test.tsx`
 
 ### Fase 4: Components ✓
+
 - [~] FAB renderiza y es clickeable
 - [~] PanelHeader + close button
 - [~] ResizeHandle draggable
@@ -620,6 +627,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: `npm test -- components.test.tsx`
 
 ### Fase 5: Event Handlers ✓
+
 - [~] Click FAB expande panel
 - [~] Click close colapsa panel
 - [~] Drag resize clampa correctamente
@@ -629,6 +637,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: `npm run dev` + manual testing
 
 ### Fase 6: Styling ✓
+
 - [~] Desktop split 50/50
 - [~] Mobile overlay 80%
 - [~] Tablet split 60/40
@@ -638,6 +647,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: Browser DevTools + visual inspection
 
 ### Fase 7: Integration ✓
+
 - [~] IDEDashboard usa FloatingPanel
 - [~] EditorArea reflow fluido
 - [~] ByeButAgentConsole scrollable
@@ -645,6 +655,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: `npm run dev` + visit `/ide-demo`
 
 ### Fase 8: A11y ✓
+
 - [~] ARIA labels presentes
 - [~] Focus visible en todos elementos
 - [~] Keyboard-only navigation completa
@@ -652,6 +663,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: Use keyboard + screen reader (NVDA/JAWS)
 
 ### Fase 9: Testing ✓
+
 - [~] Unit tests pasan
 - [~] Integration tests pasan
 - [~] E2E tests pasan
@@ -659,6 +671,7 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 - Command: `npm test` + `npm run e2e`
 
 ### Fase 10: Polish ✓
+
 - [~] Código con comentarios
 - [~] README completo
 - [~] Integración guía creada
@@ -672,15 +685,15 @@ Transformar el panel fijo del Agente Rust en un **panel flotante adaptativo** co
 
 ## Blockers & Mitigations
 
-| Blocker | Probability | Mitigation |
-|---------|-------------|-----------|
-| Monaco Editor no reflow smooth | Medium | Usar ResizeObserver en editor, force repaint |
-| localStorage quota exceeded | Low | Clean old FAB position, prioritize essential data |
-| Browser no soporta matchMedia | Low | Polyfill with debounced resize listener |
-| Mobile device lag en drag | Medium | Use `will-change` CSS, debounce más agresivo |
-| Screen reader no anuncia cambios | Low | Usar ARIA live region, test con NVDA/JAWS |
-| Breakpoint change durante drag | Low | Cancel drag en progress, queue new state after |
-| SSR hydration mismatch | Medium | useEffects para client-only state, suppress hydration warnings gracefully |
+| Blocker                          | Probability | Mitigation                                                                |
+| -------------------------------- | ----------- | ------------------------------------------------------------------------- |
+| Monaco Editor no reflow smooth   | Medium      | Usar ResizeObserver en editor, force repaint                              |
+| localStorage quota exceeded      | Low         | Clean old FAB position, prioritize essential data                         |
+| Browser no soporta matchMedia    | Low         | Polyfill with debounced resize listener                                   |
+| Mobile device lag en drag        | Medium      | Use `will-change` CSS, debounce más agresivo                              |
+| Screen reader no anuncia cambios | Low         | Usar ARIA live region, test con NVDA/JAWS                                 |
+| Breakpoint change durante drag   | Low         | Cancel drag en progress, queue new state after                            |
+| SSR hydration mismatch           | Medium      | useEffects para client-only state, suppress hydration warnings gracefully |
 
 ---
 

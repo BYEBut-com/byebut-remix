@@ -12,14 +12,14 @@ Este documento mapea cada uno de los **13 requisitos** con sus **criterios de ac
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 1.1 | WHEN dashboard carga, THEN FAB visible (no panel) | `npm run dev` → visit `/ide-demo` → panel no existe en DOM | [ ] |
-| 1.2 | FAB dimensions: 48x48px | Inspect element: `width: 48px; height: 48px;` | [ ] |
-| 1.3 | FAB posición: bottom-right con 20px offset | Inspect element: `right: 20px; bottom: 20px;` | [ ] |
-| 1.4 | Editor ocupa 100% width cuando colapsado | DevTools: editor width = window.innerWidth | [ ] |
-| 1.5 | FAB z-index > 999 | Inspect CSS: `z-index: 999;` | [ ] |
-| 1.6 | Usando defaults si no hay localStorage | Clear localStorage, reload, FAB appears bottom-right | [ ] |
+| AC # | Criterion                                         | Verification                                               | Status |
+| ---- | ------------------------------------------------- | ---------------------------------------------------------- | ------ |
+| 1.1  | WHEN dashboard carga, THEN FAB visible (no panel) | `npm run dev` → visit `/ide-demo` → panel no existe en DOM | [ ]    |
+| 1.2  | FAB dimensions: 48x48px                           | Inspect element: `width: 48px; height: 48px;`              | [ ]    |
+| 1.3  | FAB posición: bottom-right con 20px offset        | Inspect element: `right: 20px; bottom: 20px;`              | [ ]    |
+| 1.4  | Editor ocupa 100% width cuando colapsado          | DevTools: editor width = window.innerWidth                 | [ ]    |
+| 1.5  | FAB z-index > 999                                 | Inspect CSS: `z-index: 999;`                               | [ ]    |
+| 1.6  | Usando defaults si no hay localStorage            | Clear localStorage, reload, FAB appears bottom-right       | [ ]    |
 
 ### Verification Steps
 
@@ -45,14 +45,14 @@ npm run type-check  # TypeScript compiles
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 2.1 | Click FAB → panel expands (transition 300ms) | Measure: performance.now() diff | [ ] |
-| 2.2 | Layout cambia a 50/50 split | DevTools: editor width=50%, agent width=50% | [ ] |
-| 2.3 | FAB se oculta, botón close aparece | Inspector: FAB display=none, close button visible | [ ] |
-| 2.4 | Editor ajusta a 50% width | CSS var `--editor-width: 50%` applied | [ ] |
-| 2.5 | Agent panel: 50% width, 100% height | Inspector: width=50vw, height=100vh | [ ] |
-| 2.6 | Mobile (<800px): comportamiento especial | Emulate 375px, expand → overlay mode (not split) | [ ] |
+| AC # | Criterion                                    | Verification                                      | Status |
+| ---- | -------------------------------------------- | ------------------------------------------------- | ------ |
+| 2.1  | Click FAB → panel expands (transition 300ms) | Measure: performance.now() diff                   | [ ]    |
+| 2.2  | Layout cambia a 50/50 split                  | DevTools: editor width=50%, agent width=50%       | [ ]    |
+| 2.3  | FAB se oculta, botón close aparece           | Inspector: FAB display=none, close button visible | [ ]    |
+| 2.4  | Editor ajusta a 50% width                    | CSS var `--editor-width: 50%` applied             | [ ]    |
+| 2.5  | Agent panel: 50% width, 100% height          | Inspector: width=50vw, height=100vh               | [ ]    |
+| 2.6  | Mobile (<800px): comportamiento especial     | Emulate 375px, expand → overlay mode (not split)  | [ ]    |
 
 ### Verification Steps
 
@@ -78,15 +78,15 @@ npm run e2e -- --spec="cypress/e2e/floating-panel.cy.ts"
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 3.1 | ResizeHandle visible, cursor=col-resize | Inspector: cursor: col-resize; | [ ] |
-| 3.2 | Drag suave sin reflow abrupt (60fps) | DevTools Performance: frame rate ≥ 60fps | [ ] |
-| 3.3 | Debounce 16ms | Code inspection: debounce delay = 16 | [ ] |
-| 3.4 | Editor min width 300px | Drag → width can't go below 300px | [ ] |
-| 3.5 | Agent min width 350px | Drag → width can't go below 350px | [ ] |
-| 3.6 | Clamp a viewport max | Drag → width can't exceed viewport | [ ] |
-| 3.7 | On release, persist to localStorage | localStorage.getItem('byebut-ide-panel-widths') = {editor: X, agent: Y} | [ ] |
+| AC # | Criterion                               | Verification                                                            | Status |
+| ---- | --------------------------------------- | ----------------------------------------------------------------------- | ------ |
+| 3.1  | ResizeHandle visible, cursor=col-resize | Inspector: cursor: col-resize;                                          | [ ]    |
+| 3.2  | Drag suave sin reflow abrupt (60fps)    | DevTools Performance: frame rate ≥ 60fps                                | [ ]    |
+| 3.3  | Debounce 16ms                           | Code inspection: debounce delay = 16                                    | [ ]    |
+| 3.4  | Editor min width 300px                  | Drag → width can't go below 300px                                       | [ ]    |
+| 3.5  | Agent min width 350px                   | Drag → width can't go below 350px                                       | [ ]    |
+| 3.6  | Clamp a viewport max                    | Drag → width can't exceed viewport                                      | [ ]    |
+| 3.7  | On release, persist to localStorage     | localStorage.getItem('byebut-ide-panel-widths') = {editor: X, agent: Y} | [ ]    |
 
 ### Verification Steps
 
@@ -117,14 +117,14 @@ npm run e2e -- --spec="cypress/e2e/resize.cy.ts"
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 4.1 | Expand/collapse guardado en state key | localStorage.getItem('byebut-ide-agent-panel-state') | [ ] |
-| 4.2 | Widths guardados en widths key | localStorage.getItem('byebut-ide-panel-widths') | [ ] |
-| 4.3 | FAB position guardada en position key | localStorage.getItem('byebut-ide-fab-position') | [ ] |
-| 4.4 | Data persiste entre sesiones | Reload page → state recovered | [ ] |
-| 4.5 | Nuevo session recupera estado | Cerrar tab, abrir nueva → estado igual | [ ] |
-| 4.6 | Defaults si localStorage vacío/corrupto | Clear localStorage → reload → defaults OK | [ ] |
+| AC # | Criterion                               | Verification                                         | Status |
+| ---- | --------------------------------------- | ---------------------------------------------------- | ------ |
+| 4.1  | Expand/collapse guardado en state key   | localStorage.getItem('byebut-ide-agent-panel-state') | [ ]    |
+| 4.2  | Widths guardados en widths key          | localStorage.getItem('byebut-ide-panel-widths')      | [ ]    |
+| 4.3  | FAB position guardada en position key   | localStorage.getItem('byebut-ide-fab-position')      | [ ]    |
+| 4.4  | Data persiste entre sesiones            | Reload page → state recovered                        | [ ]    |
+| 4.5  | Nuevo session recupera estado           | Cerrar tab, abrir nueva → estado igual               | [ ]    |
+| 4.6  | Defaults si localStorage vacío/corrupto | Clear localStorage → reload → defaults OK            | [ ]    |
 
 ### Verification Steps
 
@@ -151,14 +151,14 @@ npm run e2e -- --spec="cypress/e2e/resize.cy.ts"
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 5.1 | FAB draggable cuando colapsado | Drag FAB → position changes in real-time | [ ] |
-| 5.2 | Movement fluido (no jerky) | DevTools Performance: 60fps | [ ] |
-| 5.3 | Magnetic snap a esquinas (< 100px) | Drag near corner → snap automatic | [ ] |
-| 5.4 | Min offset 10px desde edges | FAB no puede ir más cerca que 10px de viewport edge | [ ] |
-| 5.5 | Cursor feedback (grab/grabbing) | Hover: cursor=grab, drag: cursor=grabbing | [ ] |
-| 5.6 | On drop, posición guardada | localStorage.getItem('byebut-ide-fab-position') updated | [ ] |
+| AC # | Criterion                          | Verification                                            | Status |
+| ---- | ---------------------------------- | ------------------------------------------------------- | ------ |
+| 5.1  | FAB draggable cuando colapsado     | Drag FAB → position changes in real-time                | [ ]    |
+| 5.2  | Movement fluido (no jerky)         | DevTools Performance: 60fps                             | [ ]    |
+| 5.3  | Magnetic snap a esquinas (< 100px) | Drag near corner → snap automatic                       | [ ]    |
+| 5.4  | Min offset 10px desde edges        | FAB no puede ir más cerca que 10px de viewport edge     | [ ]    |
+| 5.5  | Cursor feedback (grab/grabbing)    | Hover: cursor=grab, drag: cursor=grabbing               | [ ]    |
+| 5.6  | On drop, posición guardada         | localStorage.getItem('byebut-ide-fab-position') updated | [ ]    |
 
 ### Verification Steps
 
@@ -187,14 +187,14 @@ npm run e2e -- --spec="cypress/e2e/resize.cy.ts"
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 6.1 | Mobile (<600px): STACKED (overlay mode) | DevTools emulate 375px → panel overlay | [ ] |
-| 6.2 | Tablet (600-1199px): 40/60 split | DevTools emulate 800px → split 60% editor / 40% agent | [ ] |
-| 6.3 | Desktop (≥1200px): 50/50 split | DevTools emulate 1920px → split 50/50 | [ ] |
-| 6.4 | Landscape mode (<400px height): 50% height | DevTools emulate landscape → agent height = 50% | [ ] |
-| 6.5 | Window resize reflows automáticamente | Resize browser → layout changes correctly | [ ] |
-| 6.6 | Mobile: auto-collapse si expandido | Expand panel on desktop, resize to mobile → auto-collapse | [ ] |
+| AC # | Criterion                                  | Verification                                              | Status |
+| ---- | ------------------------------------------ | --------------------------------------------------------- | ------ |
+| 6.1  | Mobile (<600px): STACKED (overlay mode)    | DevTools emulate 375px → panel overlay                    | [ ]    |
+| 6.2  | Tablet (600-1199px): 40/60 split           | DevTools emulate 800px → split 60% editor / 40% agent     | [ ]    |
+| 6.3  | Desktop (≥1200px): 50/50 split             | DevTools emulate 1920px → split 50/50                     | [ ]    |
+| 6.4  | Landscape mode (<400px height): 50% height | DevTools emulate landscape → agent height = 50%           | [ ]    |
+| 6.5  | Window resize reflows automáticamente      | Resize browser → layout changes correctly                 | [ ]    |
+| 6.6  | Mobile: auto-collapse si expandido         | Expand panel on desktop, resize to mobile → auto-collapse | [ ]    |
 
 ### Verification Steps
 
@@ -228,15 +228,15 @@ npm run e2e -- --spec="cypress/e2e/resize.cy.ts"
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 7.1 | Expand/collapse transition 300ms ease-in-out | Code: transition-duration: 300ms; transition-timing-function: ease-in-out; | [ ] |
-| 7.2 | Opacity fade in/out | CSS: opacity 0→1 when expanding | [ ] |
-| 7.3 | Resize NO tiene animación (pero smooth) | Drag: no delay, real-time updates | [ ] |
-| 7.4 | FAB hover effect: scale 1.1, shadow | Hover on FAB: visibly scales up | [ ] |
-| 7.5 | FAB active effect: scale 0.95 | Click/press FAB: visibly scales down | [ ] |
-| 7.6 | ResizeHandle hover: highlight/color change | Hover on resize handle: color changes | [ ] |
-| 7.7 | prefers-reduced-motion: animations = 0ms | DevTools emulate prefers-reduced-motion → animations instant | [ ] |
+| AC # | Criterion                                    | Verification                                                               | Status |
+| ---- | -------------------------------------------- | -------------------------------------------------------------------------- | ------ |
+| 7.1  | Expand/collapse transition 300ms ease-in-out | Code: transition-duration: 300ms; transition-timing-function: ease-in-out; | [ ]    |
+| 7.2  | Opacity fade in/out                          | CSS: opacity 0→1 when expanding                                            | [ ]    |
+| 7.3  | Resize NO tiene animación (pero smooth)      | Drag: no delay, real-time updates                                          | [ ]    |
+| 7.4  | FAB hover effect: scale 1.1, shadow          | Hover on FAB: visibly scales up                                            | [ ]    |
+| 7.5  | FAB active effect: scale 0.95                | Click/press FAB: visibly scales down                                       | [ ]    |
+| 7.6  | ResizeHandle hover: highlight/color change   | Hover on resize handle: color changes                                      | [ ]    |
+| 7.7  | prefers-reduced-motion: animations = 0ms     | DevTools emulate prefers-reduced-motion → animations instant               | [ ]    |
 
 ### Verification Steps
 
@@ -263,16 +263,16 @@ npm run e2e -- --spec="cypress/e2e/resize.cy.ts"
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 8.1 | FAB: role="button", aria-label, aria-expanded | Inspector: attributes present | [ ] |
-| 8.2 | FAB focusable, ENTER/SPACE expand/collapse | Tab → focus FAB, press ENTER/SPACE → expands | [ ] |
-| 8.3 | Panel expand: focus → panel header | Expand panel → focus moves to header (visible outline) | [ ] |
-| 8.4 | ResizeHandle: role="separator", aria-orientation | Inspector: attributes present | [ ] |
-| 8.5 | ResizeHandle keyboard accessible (arrows) | Focus ResizeHandle, press arrows → width changes | [ ] |
-| 8.6 | Screen reader announces state change | NVDA/JAWS: announces "Panel expandido" | [ ] |
-| 8.7 | Panel header: h2 tag with title | Inspector: <h2>Agente Rust</h2> | [ ] |
-| 8.8 | All buttons: visible focus outline (2px) | Inspector: focus { outline: 2px solid; } | [ ] |
+| AC # | Criterion                                        | Verification                                           | Status |
+| ---- | ------------------------------------------------ | ------------------------------------------------------ | ------ |
+| 8.1  | FAB: role="button", aria-label, aria-expanded    | Inspector: attributes present                          | [ ]    |
+| 8.2  | FAB focusable, ENTER/SPACE expand/collapse       | Tab → focus FAB, press ENTER/SPACE → expands           | [ ]    |
+| 8.3  | Panel expand: focus → panel header               | Expand panel → focus moves to header (visible outline) | [ ]    |
+| 8.4  | ResizeHandle: role="separator", aria-orientation | Inspector: attributes present                          | [ ]    |
+| 8.5  | ResizeHandle keyboard accessible (arrows)        | Focus ResizeHandle, press arrows → width changes       | [ ]    |
+| 8.6  | Screen reader announces state change             | NVDA/JAWS: announces "Panel expandido"                 | [ ]    |
+| 8.7  | Panel header: h2 tag with title                  | Inspector: <h2>Agente Rust</h2>                        | [ ]    |
+| 8.8  | All buttons: visible focus outline (2px)         | Inspector: focus { outline: 2px solid; }               | [ ]    |
 
 ### Verification Steps
 
@@ -310,15 +310,15 @@ npm run test:a11y  # Axe, Lighthouse, etc.
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 9.1 | Click FAB → panel expands (if collapsed) | Click FAB → panel appears | [ ] |
-| 9.2 | Click close button → panel collapses (if expanded) | Click close → panel hides | [ ] |
-| 9.3 | Press ESC → panel collapses (if expanded) | Press ESC key → panel hides | [ ] |
-| 9.4 | Click outside panel → collapses (optional, UX preference) | Click editor → panel hides (if configured) | [ ] |
-| 9.5 | Window resize to mobile → auto-collapse | Resize to <600px while expanded → auto-collapse | [ ] |
-| 9.6 | ESC on collapsed panel → no error (ignored) | Focus FAB (collapsed), press ESC → nothing happens (silent) | [ ] |
-| 9.7 | Collapse is fast (~100ms) | Click close → panel gone quickly (not 300ms full transition) | [ ] |
+| AC # | Criterion                                                 | Verification                                                 | Status |
+| ---- | --------------------------------------------------------- | ------------------------------------------------------------ | ------ |
+| 9.1  | Click FAB → panel expands (if collapsed)                  | Click FAB → panel appears                                    | [ ]    |
+| 9.2  | Click close button → panel collapses (if expanded)        | Click close → panel hides                                    | [ ]    |
+| 9.3  | Press ESC → panel collapses (if expanded)                 | Press ESC key → panel hides                                  | [ ]    |
+| 9.4  | Click outside panel → collapses (optional, UX preference) | Click editor → panel hides (if configured)                   | [ ]    |
+| 9.5  | Window resize to mobile → auto-collapse                   | Resize to <600px while expanded → auto-collapse              | [ ]    |
+| 9.6  | ESC on collapsed panel → no error (ignored)               | Focus FAB (collapsed), press ESC → nothing happens (silent)  | [ ]    |
+| 9.7  | Collapse is fast (~100ms)                                 | Click close → panel gone quickly (not 300ms full transition) | [ ]    |
 
 ### Verification Steps
 
@@ -349,15 +349,15 @@ npm run test:a11y  # Axe, Lighthouse, etc.
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 10.1 | Mobile (<600px): panel debe comenzar colapsado | Emulate 375px, load page → FAB visible (no panel) | [ ] |
-| 10.2 | Expand: OVERLAY mode (z-index > 1000) | Expand → panel overlays editor, high z-index | [ ] |
-| 10.3 | Editor: dark overlay (opacity 0.4) cuando panel visible | Panel visible → semi-transparent dark overlay on editor | [ ] |
-| 10.4 | FAB siempre visible (no ocultado por overlay) | Panel overlay visible → FAB still visible | [ ] |
-| 10.5 | Click fuera del panel → auto-collapse | Mobile, panel visible, click editor → panel collapses | [ ] |
-| 10.6 | No resize handle en mobile | Mobile with panel expanded → no resize handle visible | [ ] |
-| 10.7 | Panel height máximo 60% viewport (< 500px height: max 60%) | Landscape (<500px height) → panel max height = 60% | [ ] |
+| AC # | Criterion                                                  | Verification                                            | Status |
+| ---- | ---------------------------------------------------------- | ------------------------------------------------------- | ------ |
+| 10.1 | Mobile (<600px): panel debe comenzar colapsado             | Emulate 375px, load page → FAB visible (no panel)       | [ ]    |
+| 10.2 | Expand: OVERLAY mode (z-index > 1000)                      | Expand → panel overlays editor, high z-index            | [ ]    |
+| 10.3 | Editor: dark overlay (opacity 0.4) cuando panel visible    | Panel visible → semi-transparent dark overlay on editor | [ ]    |
+| 10.4 | FAB siempre visible (no ocultado por overlay)              | Panel overlay visible → FAB still visible               | [ ]    |
+| 10.5 | Click fuera del panel → auto-collapse                      | Mobile, panel visible, click editor → panel collapses   | [ ]    |
+| 10.6 | No resize handle en mobile                                 | Mobile with panel expanded → no resize handle visible   | [ ]    |
+| 10.7 | Panel height máximo 60% viewport (< 500px height: max 60%) | Landscape (<500px height) → panel max height = 60%      | [ ]    |
 
 ### Verification Steps
 
@@ -388,15 +388,15 @@ npm run test:a11y  # Axe, Lighthouse, etc.
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 11.1 | Editor visible > 85% of previous | Compare old (panel fixed 30% width) to new (collapsed 100%) | [ ] |
-| 11.2 | Panel expandido: editor claramente visible al lado | Split 50/50: editor no oculto, content legible | [ ] |
-| 11.3 | Panel persiste durante cambios de archivo | Open file A, change file to B, panel estado igual | [ ] |
-| 11.4 | Agente response: panel no colapsa automáticamente | Agent responds → panel stays expanded | [ ] |
-| 11.5 | Fácil minimizar FAB para solo editor (100% space) | Collapse FAB → editor takes 100% | [ ] |
-| 11.6 | Fácil expandir para casi 100% panel | Expand, resize to min editor (300px) → panel ≈ 100% | [ ] |
-| 11.7 | Workflow más cómodo que anterior (user feedback) | User survey or subjective assessment | [ ] |
+| AC # | Criterion                                          | Verification                                                | Status |
+| ---- | -------------------------------------------------- | ----------------------------------------------------------- | ------ |
+| 11.1 | Editor visible > 85% of previous                   | Compare old (panel fixed 30% width) to new (collapsed 100%) | [ ]    |
+| 11.2 | Panel expandido: editor claramente visible al lado | Split 50/50: editor no oculto, content legible              | [ ]    |
+| 11.3 | Panel persiste durante cambios de archivo          | Open file A, change file to B, panel estado igual           | [ ]    |
+| 11.4 | Agente response: panel no colapsa automáticamente  | Agent responds → panel stays expanded                       | [ ]    |
+| 11.5 | Fácil minimizar FAB para solo editor (100% space)  | Collapse FAB → editor takes 100%                            | [ ]    |
+| 11.6 | Fácil expandir para casi 100% panel                | Expand, resize to min editor (300px) → panel ≈ 100%         | [ ]    |
+| 11.7 | Workflow más cómodo que anterior (user feedback)   | User survey or subjective assessment                        | [ ]    |
 
 ### Verification Steps
 
@@ -436,14 +436,14 @@ npm run test:a11y  # Axe, Lighthouse, etc.
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 12.1 | localStorage keys persisten indefinidamente | localStorage items don't expire | [ ] |
-| 12.2 | Reload: panel estado igual (expandido/colapsado) | Expand, reload, verify still expanded | [ ] |
-| 12.3 | Reload: panel posición igual | Move FAB, reload, verify in same position | [ ] |
-| 12.4 | Reload: panel widths igual | Resize to 70% editor, reload, verify 70% | [ ] |
-| 12.5 | Manual localStorage clear: defaults used | localStorage.clear(), reload, defaults OK | [ ] |
-| 12.6 | Corrupted localStorage: graceful fallback | Corrupt JSON in localStorage, reload, defaults used | [ ] |
+| AC # | Criterion                                        | Verification                                        | Status |
+| ---- | ------------------------------------------------ | --------------------------------------------------- | ------ |
+| 12.1 | localStorage keys persisten indefinidamente      | localStorage items don't expire                     | [ ]    |
+| 12.2 | Reload: panel estado igual (expandido/colapsado) | Expand, reload, verify still expanded               | [ ]    |
+| 12.3 | Reload: panel posición igual                     | Move FAB, reload, verify in same position           | [ ]    |
+| 12.4 | Reload: panel widths igual                       | Resize to 70% editor, reload, verify 70%            | [ ]    |
+| 12.5 | Manual localStorage clear: defaults used         | localStorage.clear(), reload, defaults OK           | [ ]    |
+| 12.6 | Corrupted localStorage: graceful fallback        | Corrupt JSON in localStorage, reload, defaults used | [ ]    |
 
 ### Verification Steps
 
@@ -480,14 +480,14 @@ npm run test:a11y  # Axe, Lighthouse, etc.
 
 ### Acceptance Criteria (AC)
 
-| AC # | Criterion | Verification | Status |
-|------|-----------|--------------|--------|
-| 13.1 | Inputs/buttons/elements en agent funciona | Type in agent input, click agent button | [ ] |
-| 13.2 | Text input no limitado por tamaño panel | Type long text in agent input → wraps, not hidden | [ ] |
-| 13.3 | Output largo: scrollable internamente | Agent output > panel height → scroll bars appear | [ ] |
-| 13.4 | Resize: contenido reflow sin perder estado | Drag resize → agent content reflows, no data loss | [ ] |
-| 13.5 | Scrollbar styling consistente con tema | Scrollbar visible, styled per theme (light/dark) | [ ] |
-| 13.6 | Hover states en agent elementos visible | Hover over agent buttons → hover state visible | [ ] |
+| AC # | Criterion                                  | Verification                                      | Status |
+| ---- | ------------------------------------------ | ------------------------------------------------- | ------ |
+| 13.1 | Inputs/buttons/elements en agent funciona  | Type in agent input, click agent button           | [ ]    |
+| 13.2 | Text input no limitado por tamaño panel    | Type long text in agent input → wraps, not hidden | [ ]    |
+| 13.3 | Output largo: scrollable internamente      | Agent output > panel height → scroll bars appear  | [ ]    |
+| 13.4 | Resize: contenido reflow sin perder estado | Drag resize → agent content reflows, no data loss | [ ]    |
+| 13.5 | Scrollbar styling consistente con tema     | Scrollbar visible, styled per theme (light/dark)  | [ ]    |
+| 13.6 | Hover states en agent elementos visible    | Hover over agent buttons → hover state visible    | [ ]    |
 
 ### Verification Steps
 
@@ -519,17 +519,20 @@ npm run test:a11y  # Axe, Lighthouse, etc.
 ## Summary Checklist
 
 ### Before Implementation
+
 - [ ] Read all 13 requirements
 - [ ] Review acceptance criteria (this document)
 - [ ] Review design document
 - [ ] Review tasks document
 
 ### After Each Wave
+
 - [ ] Run automated tests (npm test)
 - [ ] Manual verification for that wave (see AC steps above)
 - [ ] No regressions in previous waves
 
 ### Before Merge
+
 - [ ] All 13 requirements satisfied
 - [ ] All acceptance criteria verified (AC # 1.1 - 13.6)
 - [ ] npm run type-check (0 errors)

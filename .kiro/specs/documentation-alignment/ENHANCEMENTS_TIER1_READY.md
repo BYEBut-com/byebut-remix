@@ -15,6 +15,7 @@ Elevar funcionalidad de "bien documentada" a "extraordinariamente optimizada" si
 ## 📋 Optimizaciones TIER 1 (Prioritarias)
 
 ### 1.1: Lazy-load ESG Section (Performance)
+
 **Benefit**: -30KB bundle size  
 **Time**: ~20 min  
 **File**: landing-next/src/app/page.tsx
@@ -24,7 +25,7 @@ Elevar funcionalidad de "bien documentada" a "extraordinariamente optimizada" si
 <EsgSection visible={showEsg} />
 
 // AFTER
-const EsgSection = dynamic(() => import('@/components/sections/EsgSection'), { 
+const EsgSection = dynamic(() => import('@/components/sections/EsgSection'), {
   ssr: false,
   loading: () => <div className="h-96 bg-gray-100 animate-pulse" />
 });
@@ -35,11 +36,13 @@ const EsgSection = dynamic(() => import('@/components/sections/EsgSection'), {
 ---
 
 ### 1.2: SegmentSelector A11y (Accessibility)
+
 **Target**: WCAG AA compliance  
 **Time**: ~25 min  
 **File**: landing-next/src/components/sections/SegmentSelector.tsx
 
 **Checklist**:
+
 - [ ] `role="radiogroup"` en container
 - [ ] `aria-label` en cada option
 - [ ] Keyboard: Tab, Arrow, Enter
@@ -51,9 +54,11 @@ const EsgSection = dynamic(() => import('@/components/sections/EsgSection'), {
 ---
 
 ### 1.3: Remove Debug Code + TODOs (Technical Debt Cleanup)
+
 **Target**: 0 console.log, 0 TODOs sin owner  
 **Time**: ~20 min  
 **Command**:
+
 ```bash
 grep -r "console\." landing-next/src --include="*.tsx" | grep -v test | wc -l  # MUST be 0
 grep -r "TODO\|FIXME" landing-next/src --include="*.tsx" | wc -l  # MUST be 0
@@ -62,9 +67,11 @@ grep -r "TODO\|FIXME" landing-next/src --include="*.tsx" | wc -l  # MUST be 0
 ---
 
 ### 1.4: Type-safety: Document/Fix `any` Types
+
 **Target**: Minimal `any`, all justified  
 **Time**: ~25 min  
 **Command**:
+
 ```bash
 grep -r ": any" landing-next/src --include="*.tsx"
 ```
@@ -74,9 +81,11 @@ grep -r ": any" landing-next/src --include="*.tsx"
 ---
 
 ### 1.5: Bundle Size Audit
+
 **Target**: Landing bundle <500KB gzipped  
 **Time**: ~20 min  
 **Command**:
+
 ```bash
 cd landing-next && npm run build -- --profile
 # Inspect .next/static/chunks/
@@ -84,6 +93,7 @@ cd landing-next && npm run build -- --profile
 ```
 
 **Optimization Ideas**:
+
 - Lazy-load non-critical sections
 - Tree-shake unused utilities
 - Compress images if any
@@ -106,6 +116,7 @@ cd landing-next && npm run build -- --profile
 ## 🚀 Launch Condition
 
 ✅ **Ejecutar SOLO si**:
+
 1. FASE 3 completed (build loop approved)
 2. VALIDATION completed (build + E2E + SEO all PASS)
 3. 0 critical issues pending
@@ -121,14 +132,14 @@ run_workflow(
   runLabel: "doc-alignment-enhancements-tier1",
   prompt: """
   ENHANCEMENTS TIER 1: Performance, Accessibility, Cleanup, Type-safety
-  
+
   5 tasks (priority order):
   1. Lazy-load ESG section (dynamic import, separate chunk)
   2. SegmentSelector A11y (role, aria-label, keyboard nav, focus-visible)
   3. Remove debug code (0 console.log, 0 TODOs without owner)
   4. Document/fix `any` types (concrete types or @ts-expect-error)
   5. Bundle size audit (landing-next <500KB gzipped)
-  
+
   Validation: npm run build --profile, type-check, manual A11y test
   No breaking changes. Zero new technical debt.
   """,

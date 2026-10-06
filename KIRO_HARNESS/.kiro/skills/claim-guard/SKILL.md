@@ -17,11 +17,11 @@ description: Auditar copy, landings, README y T y C contra claims que el  no res
 
 4. Reemplazos honestos por defecto:
 
-| Evitar | Preferir |
-|---|---|
-| Cifrado E2E completo | Sincronización cifrada en desarrollo / parcial (citar qué sí) |
-| LocalFirst listo | Funciona offline para X; Y requiere cloud |
-| Agent Rust en producción | Agent de producción en Python. Rust experimental |
-| Compliance certificado | Alineado a LPDP Uruguay — ver documento interno |
+| Evitar                   | Preferir                                                      |
+| ------------------------ | ------------------------------------------------------------- |
+| Cifrado E2E completo     | Sincronización cifrada en desarrollo / parcial (citar qué sí) |
+| LocalFirst listo         | Funciona offline para X; Y requiere cloud                     |
+| Agent Rust en producción | Agent de producción en Python. Rust experimental              |
+| Compliance certificado   | Alineado a LPDP Uruguay — ver documento interno               |
 
 El scan no reemplaza juicio. Un falso positivo se marca en el decision log, no se ignora en silencio.

@@ -29,6 +29,7 @@ Then:
 **Decision**: Use React Context + custom hooks for state management.
 
 **Rationale**:
+
 - Scope is small (7 state vars, ~10 actions)
 - No complex derived state or time-travel debugging needed
 - Reduced bundle size (no external lib)
@@ -43,12 +44,14 @@ Then:
 **Decision**: Use localStorage for persistence.
 
 **Rationale**:
+
 - Data is tiny (~200 bytes): isExpanded, widths, position
 - No complex queries needed
 - Simpler API, fewer edge cases
 - 5KB quota is sufficient
 
 **Limits**:
+
 - Max 5KB per key
 - Synchronous (blocks UI for ~5ms, acceptable)
 - No transactions (OK for simple key-value)
@@ -60,14 +63,17 @@ Then:
 ### 3. Why Debounce 16ms (Resize), Throttle 250ms (Window Resize)?
 
 **Decision**:
+
 - Resize drag: debounce 16ms (~60fps)
 - Window resize: throttle 250ms
 
 **Rationale**:
+
 - **Resize drag (16ms)**: Target 60fps, update smoothly without lag
 - **Window resize (250ms)**: Breakpoint detection doesn't need to be instant, but responsive enough
 
 **Performance**:
+
 - Drag: ~16ms debounce = 0-2 updates per frame = smooth
 - Window: ~250ms throttle = safe, detects breakpoint quickly
 
@@ -78,14 +84,17 @@ Then:
 ### 4. Why Clamp Editor Min 300px, Agent Min 350px?
 
 **Decision**:
+
 - Editor cannot go below 300px (too small to edit)
 - Agent cannot go below 350px (too small to read content)
 
 **Rationale**:
+
 - **300px editor**: Monaco/most editors need ~250-300px width to be usable
 - **350px agent**: Agent console needs width for scrollbars + content
 
 **Validation**:
+
 - User tries to drag resize beyond clamp: drag stops at limit
 - No error message (silent clamp), smooth UX
 
@@ -96,6 +105,7 @@ Then:
 **Decision**: When FAB dropped within 100px of corner, snap automatically.
 
 **Rationale**:
+
 - **100px**: Large enough that accidental snaps are unlikely
 - **Small enough**: Doesn't interfere with intentional positioning
 - **UX benefit**: Users often want FAB in corner, snap feels helpful
@@ -117,7 +127,7 @@ const FloatingPanelManager = {
     isTransitioning: boolean,
     error: null | Error,
   },
-  
+
   actions: {
     expandPanel: () => void,
     collapsePanel: () => void,
@@ -127,7 +137,7 @@ const FloatingPanelManager = {
     setBreakpoint: (breakpoint) => void,
     resetToDefaults: () => void,
   },
-  
+
   watchers: {
     onStateChange: (key, value) => save to localStorage (debounce 500ms),
     onBreakpointChange: (newBp) => auto-collapse if mobile && isExpanded,
@@ -137,7 +147,7 @@ const FloatingPanelManager = {
 // Consumption
 const MyComponent = () => {
   const { isExpanded, position, widths, breakpoint, actions } = useFloatingPanel();
-  
+
   return (
     <button onClick={actions.togglePanel}>
       {isExpanded ? 'Collapse' : 'Expand'}
@@ -208,20 +218,20 @@ describe('useFloatingPanel', () => {
     const { result } = renderHook(() => useFloatingPanel(), {
       wrapper: FloatingPanelProvider,
     });
-    
+
     expect(result.current).toHaveProperty('isExpanded');
     expect(result.current).toHaveProperty('actions');
   });
-  
+
   it('should expand panel on action call', () => {
     const { result } = renderHook(() => useFloatingPanel(), {
       wrapper: FloatingPanelProvider,
     });
-    
+
     act(() => {
       result.current.actions.expandPanel();
     });
-    
+
     expect(result.current.isExpanded).toBe(true);
   });
 });
@@ -231,9 +241,9 @@ describe('Event Handlers', () => {
   it('handleFABClick should expand panel and persist', () => {
     const manager = { setIsExpanded: jest.fn() };
     const announcer = { announce: jest.fn() };
-    
+
     handleFABClick(manager, announcer);
-    
+
     expect(manager.setIsExpanded).toHaveBeenCalledWith(true);
     expect(localStorage.getItem('byebut-ide-agent-panel-state')).toBeTruthy();
   });
@@ -251,17 +261,17 @@ describe('FloatingAgentPanel Integration', () => {
         <FloatingAgentPanel>Test Content</FloatingAgentPanel>
       </FloatingPanelProvider>
     );
-    
+
     // Initial state: collapsed, FAB visible
     expect(screen.getByRole('button', { name: /expandir/i })).toBeInTheDocument();
-    
+
     // Click FAB to expand
     fireEvent.click(screen.getByRole('button', { name: /expandir/i }));
-    
+
     // Content visible, close button visible
     expect(screen.getByText('Test Content')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /colapsar/i })).toBeInTheDocument();
-    
+
     // localStorage updated
     expect(localStorage.getItem('byebut-ide-agent-panel-state')).toEqual('{"isExpanded":true}');
   });
@@ -277,48 +287,48 @@ describe('Floating Panel E2E', () => {
     cy.visit('/ide-demo');
     cy.clearLocalStorage();
   });
-  
+
   it('should collapse by default, expand on click, and persist', () => {
     // Initially collapsed
     cy.get('[data-fab]').should('be.visible');
     cy.get('[data-panel]').should('not.be.visible');
-    
+
     // Click FAB
     cy.get('[data-fab]').click();
-    
+
     // Panel expands
     cy.get('[data-panel]').should('be.visible');
     cy.get('[data-panel-header]').should('be.visible');
-    
+
     // Reload
     cy.reload();
-    
+
     // State persisted
     cy.get('[data-panel]').should('be.visible');
   });
-  
+
   it('should resize smoothly', () => {
     cy.get('[data-fab]').click();  // Expand
-    
+
     const resizeHandle = cy.get('[data-resize-handle]');
-    
+
     resizeHandle.trigger('mousedown');
     cy.get('body').trigger('mousemove', { clientX: 1000, clientY: 0 });
     cy.get('body').trigger('mouseup');
-    
+
     // Widths changed
     cy.get('[data-editor-area]').should('have.css', 'width', ...);
   });
-  
+
   it('should be keyboard accessible', () => {
     // Tab to FAB
     cy.realPress('Tab');
     cy.focused().should('have.attr', 'aria-label', /expandir/i);
-    
+
     // ENTER to expand
     cy.realPress('Enter');
     cy.get('[data-panel]').should('be.visible');
-    
+
     // ESC to collapse
     cy.realPress('Escape');
     cy.get('[data-panel]').should('not.be.visible');
@@ -385,12 +395,14 @@ const handleWindowResize = throttle(() => {
 
 ```typescript
 useEffect(() => {
-  const handleClick = () => { /* ... */ };
-  
+  const handleClick = () => {
+    /* ... */
+  };
+
   window.addEventListener('click', handleClick);
-  
+
   return () => {
-    window.removeEventListener('click', handleClick);  // Cleanup!
+    window.removeEventListener('click', handleClick); // Cleanup!
   };
 }, []);
 ```
@@ -411,7 +423,7 @@ const handleFABClick = () => {
   setTimeout(() => {
     const header = document.querySelector('[data-panel-header]');
     if (header instanceof HTMLElement) header.focus();
-  }, 300);  // After CSS transition
+  }, 300); // After CSS transition
 };
 ```
 
@@ -451,7 +463,7 @@ const handleFABClick = () => {
 
 .panel {
   will-change: transform;
-  transform: translate3d(0, 0, 0);  /* GPU */
+  transform: translate3d(0, 0, 0); /* GPU */
 }
 ```
 

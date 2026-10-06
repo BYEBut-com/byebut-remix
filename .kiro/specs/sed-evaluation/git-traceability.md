@@ -28,45 +28,45 @@
 
 ### P0 Tasks (SED Motor & 5 Superpoderes)
 
-| Task | Description | Expected Commit | Status | Notes |
-|------|-------------|-----------------|--------|-------|
-| P0.1.1 | Crear estructura SED | 985fc537 | ✅ Complete | `rust-sidecar/src/analysis/` module created |
-| P0.1.2 | SedAnalysisReport structure | 985fc537 | ✅ Complete | Serialization working |
-| P0.1.3 | SedAnalysisEngine impl | 985fc537 | ✅ Complete | 8 tests pass |
-| P0.2.1 | Local AI NLP validation | 985fc537 | ✅ Complete | Deprecated, migrated to intelligence_engine |
-| P0.2.2 | Crypto Envelope | 985fc537 | ✅ Complete | 3 tests pass, Ed25519 verified |
-| P0.2.3 | Rule Engine | 985fc537 | ✅ Complete | 6 tests via intelligence_engine |
-| P0.2.4 | CO2 Tracker | 985fc537 | ✅ Complete | 8 tests pass, Merkle roots working |
-| P0.2.5 | Security Sentry | 985fc537 | ✅ Complete | 23 tests pass, atomic kill-switch ✅ |
-| P0.3.1 | Express endpoint SED | 87194670 | ✅ Complete | `/api/v1/analysis/sed` mounted |
-| P0.3.2 | Circuit breakers rustBridge | 87194670 | ✅ Complete | CLOSED/OPEN/HALF_OPEN states working |
-| P0.4.1 | Wellness Engine consolidation | 985fc537 | ✅ Complete | `#[deprecated]` markers in place |
-| P0.4.2 | Intelligence Engine consolidation | 985fc537 | ✅ Complete | `#[deprecated]` markers in place |
+| Task   | Description                       | Expected Commit | Status      | Notes                                       |
+| ------ | --------------------------------- | --------------- | ----------- | ------------------------------------------- |
+| P0.1.1 | Crear estructura SED              | 985fc537        | ✅ Complete | `rust-sidecar/src/analysis/` module created |
+| P0.1.2 | SedAnalysisReport structure       | 985fc537        | ✅ Complete | Serialization working                       |
+| P0.1.3 | SedAnalysisEngine impl            | 985fc537        | ✅ Complete | 8 tests pass                                |
+| P0.2.1 | Local AI NLP validation           | 985fc537        | ✅ Complete | Deprecated, migrated to intelligence_engine |
+| P0.2.2 | Crypto Envelope                   | 985fc537        | ✅ Complete | 3 tests pass, Ed25519 verified              |
+| P0.2.3 | Rule Engine                       | 985fc537        | ✅ Complete | 6 tests via intelligence_engine             |
+| P0.2.4 | CO2 Tracker                       | 985fc537        | ✅ Complete | 8 tests pass, Merkle roots working          |
+| P0.2.5 | Security Sentry                   | 985fc537        | ✅ Complete | 23 tests pass, atomic kill-switch ✅        |
+| P0.3.1 | Express endpoint SED              | 87194670        | ✅ Complete | `/api/v1/analysis/sed` mounted              |
+| P0.3.2 | Circuit breakers rustBridge       | 87194670        | ✅ Complete | CLOSED/OPEN/HALF_OPEN states working        |
+| P0.4.1 | Wellness Engine consolidation     | 985fc537        | ✅ Complete | `#[deprecated]` markers in place            |
+| P0.4.2 | Intelligence Engine consolidation | 985fc537        | ✅ Complete | `#[deprecated]` markers in place            |
 
 ### P1 Tasks (Critical Gaps)
 
-| Task | Description | Expected Commit | Status | Notes |
-|------|-------------|-----------------|--------|-------|
-| P1.5.1 | TODOs autonomous agent | 985fc537 | ✅ Complete | 12 TODOs identified in main.rs |
-| P1.5.2 | TODOs training_engine | 985fc537 | ✅ Complete | 6 TODOs for training/docs automation |
-| P1.5.3 | Deprecated engines | 985fc537 | ✅ Complete | Only 4 deprecated (not 7) |
+| Task   | Description            | Expected Commit | Status      | Notes                                |
+| ------ | ---------------------- | --------------- | ----------- | ------------------------------------ |
+| P1.5.1 | TODOs autonomous agent | 985fc537        | ✅ Complete | 12 TODOs identified in main.rs       |
+| P1.5.2 | TODOs training_engine  | 985fc537        | ✅ Complete | 6 TODOs for training/docs automation |
+| P1.5.3 | Deprecated engines     | 985fc537        | ✅ Complete | Only 4 deprecated (not 7)            |
 
 ### P2 Tasks (Technical Debt & Reports)
 
-| Task | Description | Expected Commit | Status | Notes |
-|------|-------------|-----------------|--------|-------|
-| P2.6.1 | 12 TODOs in main.rs | 75957e10 | ✅ Complete | Documented in tasks.md |
-| P2.6.2 | 29 TODOs across modules | 75957e10 | ✅ Complete | 4 HIGH, 6 MEDIUM, 19 LOW |
-| P2.7.1 | SED Evaluation Report | 75957e10 | ✅ Complete | `docs/SED_EVALUATION_REPORT_2026-09-29.md` |
-| P2.7.2 | AGENTS.md drift check | 75957e10 | ✅ Complete | No drift factual found |
-| P2.8.1-P2.8.7 | Verification suite | 75957e10 | ✅ Complete | Type-check, lint, endpoint, superpowers |
+| Task          | Description             | Expected Commit | Status      | Notes                                      |
+| ------------- | ----------------------- | --------------- | ----------- | ------------------------------------------ |
+| P2.6.1        | 12 TODOs in main.rs     | 75957e10        | ✅ Complete | Documented in tasks.md                     |
+| P2.6.2        | 29 TODOs across modules | 75957e10        | ✅ Complete | 4 HIGH, 6 MEDIUM, 19 LOW                   |
+| P2.7.1        | SED Evaluation Report   | 75957e10        | ✅ Complete | `docs/SED_EVALUATION_REPORT_2026-09-29.md` |
+| P2.7.2        | AGENTS.md drift check   | 75957e10        | ✅ Complete | No drift factual found                     |
+| P2.8.1-P2.8.7 | Verification suite      | 75957e10        | ✅ Complete | Type-check, lint, endpoint, superpowers    |
 
 ### Wave 8 & 9 (Testing & Documentation)
 
-| Task | Description | Expected Commit | Status | Notes |
-|------|-------------|-----------------|--------|-------|
-| P2.9.1-P2.9.7 | Testing suite | 75957e10 | ✅ Complete | 87% coverage, 82% branches |
-| P2.10.1-P2.10.7 | Documentation & merge | 75957e10 | ✅ Complete | PR merged to main |
+| Task            | Description           | Expected Commit | Status      | Notes                      |
+| --------------- | --------------------- | --------------- | ----------- | -------------------------- |
+| P2.9.1-P2.9.7   | Testing suite         | 75957e10        | ✅ Complete | 87% coverage, 82% branches |
+| P2.10.1-P2.10.7 | Documentation & merge | 75957e10        | ✅ Complete | PR merged to main          |
 
 ---
 
@@ -226,4 +226,3 @@ git blame <file>                   # Who changed what, when
 **Status**: Ready to integrate into tasks.md  
 **Owner**: DevOps / Documentation team  
 **Frequency**: Update per sprint or per release cycle
-

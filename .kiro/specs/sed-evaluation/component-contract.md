@@ -13,29 +13,29 @@
 ```typescript
 /**
  * PredictionsPanel Component Props
- * 
+ *
  * Predictions panel displays AI-generated code predictions for the IDE.
  * Manages loading, error states, and user interactions.
  */
 interface PredictionsPanelProps {
   /** Array of code predictions from the analysis engine */
   predictions: Prediction[];
-  
+
   /** Loading state indicator */
   isLoading: boolean;
-  
+
   /** Error state, if any occurred during prediction generation */
   error?: Error | null;
-  
+
   /** Callback when user clicks on a prediction to apply it */
   onPredictionClick?: (predictionId: string) => void;
-  
+
   /** Callback when user dismisses/closes the panel */
   onClose?: () => void;
-  
+
   /** Optional: Maximum number of predictions to display */
   maxPredictions?: number;
-  
+
   /** Optional: Enable dark mode styling */
   darkMode?: boolean;
 }
@@ -46,29 +46,29 @@ interface PredictionsPanelProps {
 interface Prediction {
   /** Unique identifier for the prediction */
   id: string;
-  
+
   /** Predicted code snippet (can be single line or multi-line) */
   code: string;
-  
+
   /** Human-readable description of what the prediction does */
   description: string;
-  
+
   /** Confidence score (0.0 to 1.0) indicating prediction quality */
   confidence: number;
-  
+
   /** Type of prediction (code, comment, refactor, test, etc.) */
   type: 'code' | 'comment' | 'refactor' | 'test' | 'doc' | 'other';
-  
+
   /** Optional: Relative file/line where prediction applies */
   location?: {
     line?: number;
     column?: number;
     file?: string;
   };
-  
+
   /** Optional: Tags for categorization (e.g., ['performance', 'security']) */
   tags?: string[];
-  
+
   /** Timestamp when prediction was generated */
   timestamp: Date;
 }
@@ -81,6 +81,7 @@ interface Prediction {
 ### Rendering States
 
 #### 1. Loading State
+
 ```typescript
 // Display skeleton loaders or spinner
 // Show: "Generating predictions..."
@@ -88,6 +89,7 @@ interface Prediction {
 ```
 
 #### 2. Success State
+
 ```typescript
 // Display list of predictions
 // Sort by: confidence score (descending)
@@ -96,6 +98,7 @@ interface Prediction {
 ```
 
 #### 3. Error State
+
 ```typescript
 // Display error message
 // Show: Retry button
@@ -108,6 +111,7 @@ interface Prediction {
 ```
 
 #### 4. Empty State
+
 ```typescript
 // Display: "No predictions available"
 // Show: Tips for better predictions (e.g., "Write more context")
@@ -131,12 +135,12 @@ const defaultProps: Partial<PredictionsPanelProps> = {
 
 ### Keyboard Shortcuts
 
-| Key | Action |
-|-----|--------|
-| `Escape` | Close panel |
-| `Enter` | Apply selected prediction |
-| `↑↓` | Navigate predictions (if list focused) |
-| `Ctrl/Cmd+Enter` | Apply top prediction |
+| Key              | Action                                 |
+| ---------------- | -------------------------------------- |
+| `Escape`         | Close panel                            |
+| `Enter`          | Apply selected prediction              |
+| `↑↓`             | Navigate predictions (if list focused) |
+| `Ctrl/Cmd+Enter` | Apply top prediction                   |
 
 ---
 
@@ -182,28 +186,29 @@ colors: {
 
 ### Responsive Breakpoints
 
-| Breakpoint | Behavior |
-|-----------|----------|
-| Mobile (<640px) | Single column, full width, dismiss to sidebar |
-| Tablet (640px-1024px) | List view, 70% width, bottom panel |
-| Desktop (>1024px) | Side panel, 25-30% width, resizable |
+| Breakpoint            | Behavior                                      |
+| --------------------- | --------------------------------------------- |
+| Mobile (<640px)       | Single column, full width, dismiss to sidebar |
+| Tablet (640px-1024px) | List view, 70% width, bottom panel            |
+| Desktop (>1024px)     | Side panel, 25-30% width, resizable           |
 
 ---
 
 ## Performance Requirements
 
-| Metric | Target | Method |
-|--------|--------|--------|
-| **Render Time** | <100ms | Use React.memo + useMemo |
-| **List Scroll** | 60fps | Virtualization if >20 items |
-| **Memory** | <10MB | Cleanup subscriptions, limit cache |
-| **First Paint** | <200ms | Lazy load descriptions |
+| Metric          | Target | Method                             |
+| --------------- | ------ | ---------------------------------- |
+| **Render Time** | <100ms | Use React.memo + useMemo           |
+| **List Scroll** | 60fps  | Virtualization if >20 items        |
+| **Memory**      | <10MB  | Cleanup subscriptions, limit cache |
+| **First Paint** | <200ms | Lazy load descriptions             |
 
 ---
 
 ## Testing Requirements
 
 ### Unit Tests (vitest)
+
 - [ ] Renders with empty predictions
 - [ ] Renders with 10+ predictions
 - [ ] Handles loading state
@@ -213,11 +218,13 @@ colors: {
 - [ ] Dark mode toggle applies styles
 
 ### Integration Tests (vitest + jsdom)
+
 - [ ] IDEDashboard renders PredictionsPanel when tab active
 - [ ] Panel persists state across tab switches
 - [ ] onClose callback triggers panel collapse
 
 ### E2E Tests (Cypress)
+
 - [ ] User can see predictions in IDE
 - [ ] User can click prediction to apply code
 - [ ] Panel responsive on mobile breakpoint
@@ -231,11 +238,11 @@ colors: {
 
 ```typescript
 enum PredictionErrorCode {
-  TIMEOUT = "TIMEOUT",
-  API_ERROR = "API_ERROR",
-  NETWORK_ERROR = "NETWORK_ERROR",
-  INVALID_CONTEXT = "INVALID_CONTEXT",
-  QUOTA_EXCEEDED = "QUOTA_EXCEEDED",
+  TIMEOUT = 'TIMEOUT',
+  API_ERROR = 'API_ERROR',
+  NETWORK_ERROR = 'NETWORK_ERROR',
+  INVALID_CONTEXT = 'INVALID_CONTEXT',
+  QUOTA_EXCEEDED = 'QUOTA_EXCEEDED',
 }
 
 interface PredictionError {
@@ -271,6 +278,7 @@ PredictionsPanel
 ## Integration Points
 
 ### Props from IDEDashboard
+
 ```typescript
 // IDEDashboard passes:
 <PredictionsPanel
@@ -284,6 +292,7 @@ PredictionsPanel
 ```
 
 ### Data Flow
+
 ```
 IDEDashboard (parent)
   ├─ useEffect: Fetch predictions on mount

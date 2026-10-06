@@ -6,7 +6,7 @@ inclusion: always
 
 ## Regla 0
 
-Sin ` .kiro/trace/contracts/ACTIVE.md ` no hay writes de código de producto. Solo se permiten writes al contract, al decision log, o a tests de harness.
+Sin `.kiro/trace/contracts/ACTIVE.md` no hay writes de código de producto. Solo se permiten writes al contract, al decision log, o a tests de harness.
 
 ## Forma del contract
 

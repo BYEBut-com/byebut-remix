@@ -45,15 +45,15 @@ landing-next/
 
 ### 1.3 Test Categories
 
-| Categoría | Cantidad | Duración | Prioridad |
-|-----------|----------|----------|-----------|
-| Navigation | 4 tests | ~2s | P0 |
-| Library | 6 tests | ~4s | P0 |
-| Composer | 5 tests | ~5s | P0 |
-| Scheduler | 6 tests | ~6s | P0 |
-| Mobile | 2 tests | ~3s | P1 |
-| Accessibility | 3 tests | ~2s | P1 |
-| **TOTAL** | **26 tests** | **~22s** | - |
+| Categoría     | Cantidad     | Duración | Prioridad |
+| ------------- | ------------ | -------- | --------- |
+| Navigation    | 4 tests      | ~2s      | P0        |
+| Library       | 6 tests      | ~4s      | P0        |
+| Composer      | 5 tests      | ~5s      | P0        |
+| Scheduler     | 6 tests      | ~6s      | P0        |
+| Mobile        | 2 tests      | ~3s      | P1        |
+| Accessibility | 3 tests      | ~2s      | P1        |
+| **TOTAL**     | **26 tests** | **~22s** | -         |
 
 ---
 
@@ -71,13 +71,13 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
-  
+
   use: {
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
   },
-  
+
   projects: [
     {
       name: 'chromium',
@@ -92,7 +92,7 @@ export default defineConfig({
       use: { ...devices['Desktop Safari'] },
     },
   ],
-  
+
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
@@ -103,14 +103,14 @@ export default defineConfig({
 
 ### 2.2 Key Configuration Points
 
-| Setting | Value | Justificación |
-|---------|-------|---------------|
-| `testDir` | `./tests/e2e` | Ubicación estándar |
-| `fullyParallel` | `true` | Ejecución rápida |
-| `retries` | 2 en CI | Evita flaky tests |
-| `reporter` | `html` | Visualización resultados |
-| `trace` | `on-first-retry` | Debug automático |
-| `screenshot` | `only-on-failure` | Storage eficiente |
+| Setting         | Value             | Justificación            |
+| --------------- | ----------------- | ------------------------ |
+| `testDir`       | `./tests/e2e`     | Ubicación estándar       |
+| `fullyParallel` | `true`            | Ejecución rápida         |
+| `retries`       | 2 en CI           | Evita flaky tests        |
+| `reporter`      | `html`            | Visualización resultados |
+| `trace`         | `on-first-retry`  | Debug automático         |
+| `screenshot`    | `only-on-failure` | Storage eficiente        |
 
 ---
 
@@ -166,13 +166,14 @@ test.describe('Video Studio E2E Tests', () => {
 ### 3.2 Test Patterns
 
 #### Pattern 1: Navigation Test
+
 ```typescript
 test('should navigate to video studio page when clicking sidebar link', async ({ page }) => {
   // Arrange: User is on dashboard
-  
+
   // Act: Click navigation link
   await page.click('a:has-text("Video Studio")');
-  
+
   // Assert: URL changed and page loaded
   await expect(page).toHaveURL('/dashboard/video-studio');
   await page.waitForLoadState('networkidle');
@@ -180,15 +181,16 @@ test('should navigate to video studio page when clicking sidebar link', async ({
 ```
 
 #### Pattern 2: Modal Interaction
+
 ```typescript
 test('should open preview modal when clicking thumbnail', async ({ page }) => {
   // Arrange: Navigate to library tab
   await page.click('button:has-text("Video Library")');
-  
+
   // Act: Click first thumbnail
   const firstThumb = page.locator('img[alt]').first();
   await firstThumb.click();
-  
+
   // Assert: Modal visible with counter
   const modal = page.locator('role=dialog');
   await expect(modal).toBeVisible();
@@ -197,14 +199,15 @@ test('should open preview modal when clicking thumbnail', async ({ page }) => {
 ```
 
 #### Pattern 3: Form Validation
+
 ```typescript
 test('should require title field (validation)', async ({ page }) => {
   // Arrange: Open Scheduler tab
   await page.click('button:has-text("Schedule Publishing")');
-  
+
   // Act: Try to publish without title
   await page.click('button:has-text("Publish Now")');
-  
+
   // Assert: Error message shown
   const errorMsg = page.locator('text=Please enter a video title');
   await expect(errorMsg).toBeVisible();
@@ -225,13 +228,13 @@ test('should require title field (validation)', async ({ page }) => {
 
 ### 4.2 Common Selectors
 
-| Elemento | Selector | Fallback |
-|----------|----------|----------|
-| Tab buttons | `button:has-text("Tab Name")` | `role=tab` |
-| Modal | `role=dialog` | `[class*="modal"]` |
-| Close button | `button[aria-label*="Close"]` | `button:has-text("Close")` |
+| Elemento      | Selector                       | Fallback                    |
+| ------------- | ------------------------------ | --------------------------- |
+| Tab buttons   | `button:has-text("Tab Name")`  | `role=tab`                  |
+| Modal         | `role=dialog`                  | `[class*="modal"]`          |
+| Close button  | `button[aria-label*="Close"]`  | `button:has-text("Close")`  |
 | Delete button | `button[aria-label*="delete"]` | `button:has-text("Delete")` |
-| Forms | `role=textbox` | `input[type="text"]` |
+| Forms         | `role=textbox`                 | `input[type="text"]`        |
 
 ---
 
@@ -240,6 +243,7 @@ test('should require title field (validation)', async ({ page }) => {
 ### 5.1 Mock Data Files
 
 **fixtures/mock-videos.ts**:
+
 ```typescript
 export const MOCK_VIDEOS = [
   {
@@ -381,16 +385,16 @@ jobs:
       - uses: actions/setup-node@v3
         with:
           node-version: '18'
-      
+
       - name: Install dependencies
         run: npm ci
-      
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps
-      
+
       - name: Run E2E tests
         run: npm run test:e2e
-      
+
       - name: Upload test report
         if: always()
         uses: actions/upload-artifact@v3
@@ -427,12 +431,12 @@ npx playwright test --verbose
 
 ### 10.2 Common Issues & Fixes
 
-| Issue | Causa | Solución |
-|-------|-------|----------|
-| Test timeout | Elemento no encontrado | Verificar selector, aumentar timeout |
-| Flaky test | Race condition | Usar `waitForLoadState('networkidle')` |
-| Modal no abre | Click incorrecto | Verificar selector del botón |
-| File upload falla | Tipo MIME incorrecto | Usar `setInputFiles()` con mime type |
+| Issue             | Causa                  | Solución                               |
+| ----------------- | ---------------------- | -------------------------------------- |
+| Test timeout      | Elemento no encontrado | Verificar selector, aumentar timeout   |
+| Flaky test        | Race condition         | Usar `waitForLoadState('networkidle')` |
+| Modal no abre     | Click incorrecto       | Verificar selector del botón           |
+| File upload falla | Tipo MIME incorrecto   | Usar `setInputFiles()` con mime type   |
 
 ---
 
@@ -459,25 +463,25 @@ npm run test:e2e:report
 
 ### 11.2 Acceptance Criteria per Test
 
-| Test | Expected Result | Timeout |
-|------|-----------------|---------|
-| Navigation | URL changed, page loaded | 5s |
-| Gallery | ≥ 4 thumbnails visible | 3s |
-| Modal | Abierto con contador | 3s |
-| Upload | Archivo en lista | 5s |
-| Schedule | Video en lista | 3s |
-| Mobile | Todos elementos interactivos | 3s |
+| Test       | Expected Result              | Timeout |
+| ---------- | ---------------------------- | ------- |
+| Navigation | URL changed, page loaded     | 5s      |
+| Gallery    | ≥ 4 thumbnails visible       | 3s      |
+| Modal      | Abierto con contador         | 3s      |
+| Upload     | Archivo en lista             | 5s      |
+| Schedule   | Video en lista               | 3s      |
+| Mobile     | Todos elementos interactivos | 3s      |
 
 ---
 
 ## 12. Performance Targets
 
-| Métrica | Target | Justificación |
-|---------|--------|---------------|
-| Test suite duration | < 30s | Feedback rápido |
-| Single test | < 2s | Carga rápida |
-| Modal open | < 500ms | UX responsivo |
-| Form submit | < 1s | UX responsivo |
+| Métrica             | Target  | Justificación   |
+| ------------------- | ------- | --------------- |
+| Test suite duration | < 30s   | Feedback rápido |
+| Single test         | < 2s    | Carga rápida    |
+| Modal open          | < 500ms | UX responsivo   |
+| Form submit         | < 1s    | UX responsivo   |
 
 ---
 
@@ -503,18 +507,19 @@ test('should have proper aria labels', async ({ page }) => {
 
 ## 14. Risk Assessment
 
-| Risk | Probability | Impact | Mitigation |
-|------|-------------|--------|------------|
-| Flaky tests | Medium | High | Use deterministic waits |
-| Slow tests | Low | Medium | Optimize selectors |
-| Browser incompatibility | Low | High | Test en 3 browsers |
-| Element not found | Medium | High | Verify selectors |
+| Risk                    | Probability | Impact | Mitigation              |
+| ----------------------- | ----------- | ------ | ----------------------- |
+| Flaky tests             | Medium      | High   | Use deterministic waits |
+| Slow tests              | Low         | Medium | Optimize selectors      |
+| Browser incompatibility | Low         | High   | Test en 3 browsers      |
+| Element not found       | Medium      | High   | Verify selectors        |
 
 ---
 
 ## 15. Success Metrics
 
 ✅ **Definition of Done**:
+
 - 26 tests ejecutados
 - 100% tests passing
 - 0 flaky tests

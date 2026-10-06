@@ -13,6 +13,7 @@
 Implementar arquitectura de testing exhaustiva para EsgReportingEngine (Rust motor de 500 líneas con 4 métodos generadores de reportes ESG verificables). El motor tiene endpoints LIVE pero carece completamente de tests en CI/CD, exponiendo riesgos críticos en Merkle Roots, cálculos CO2 e integridad de certificados SASB/TCFD.
 
 **Aceptación**:
+
 - ✅ ≥80% coverage (GRI305: 90%, SASB: 85%, TCFD: 80%, Consolidated: 85%)
 - ✅ 100 iteraciones de property-based tests (merkle determinism, co2 monotonicity, demo events)
 - ✅ <500ms latency en respuestas HTTP (E2E pytest)
@@ -133,7 +134,7 @@ Implementar arquitectura de testing exhaustiva para EsgReportingEngine (Rust mot
   - Crear test `test_demo_events_preservation_count_invariant()` en `esg_reporting_engine_unit_tests.rs`
   - Usar proptest para generar (user_count, days) pares válidos: user_count ∈ [1, 500], days ∈ [1, 365]
   - Llamar `generate_demo_events(user_count, days)` dos veces
-  - **Assertion**: 
+  - **Assertion**:
     - `assert_eq!(events1.len(), user_count * days, "Event count mismatch")`
     - `assert_eq!(events1, events2, "Demo events should be deterministic")`
   - **Time**: 20 min
@@ -208,7 +209,7 @@ Implementar arquitectura de testing exhaustiva para EsgReportingEngine (Rust mot
   - Serializar a JSON: `serde_json::to_string(&report)`
   - Deserializar de vuelta: `serde_json::from_str::<Gri305Report>(&json)`
   - Validar que no hay campos null en required fields
-  - **Assertion**: 
+  - **Assertion**:
     - `assert!(deserialized.is_ok())`
     - `assert!(!report.merkle_root.is_empty())`
     - `assert!(!report.period_label.is_empty())`
@@ -346,7 +347,7 @@ Implementar arquitectura de testing exhaustiva para EsgReportingEngine (Rust mot
   - Query: `?users=100&days=5`
   - **Assertions**:
     - `assert_eq!(response.status(), 200)`
-    - `assert_eq!(response_json["events"].len(), 500)`  // 100 * 5
+    - `assert_eq!(response_json["events"].len(), 500)` // 100 * 5
     - Validar que eventos tienen estructura válida (user_id, device_type, timestamp)
   - **Time**: 15 min
   - _Requirements: 3.3_
@@ -566,40 +567,40 @@ Implementar arquitectura de testing exhaustiva para EsgReportingEngine (Rust mot
 
 ## Acceptance Criteria Validation
 
-| Criterion | Expected | Validated |
-|-----------|----------|-----------|
-| Coverage ≥80% (GRI305 90%) | ≥80% | [ ] Phase 10.3 |
-| Coverage ≥80% (SASB 85%) | ≥85% | [ ] Phase 10.3 |
-| Coverage ≥80% (TCFD 80%) | ≥80% | [ ] Phase 10.3 |
-| Coverage ≥80% (Consolidated 85%) | ≥85% | [ ] Phase 10.3 |
-| Property-based tests 100 iter (merkle) | PASS 100 | [ ] Phase 6 |
-| Property-based tests 100 iter (co2) | PASS 100 | [ ] Phase 6 |
-| Property-based tests 100 iter (demo) | PASS 100 | [ ] Phase 6 |
-| HTTP response latency <500ms | <500ms | [ ] Phase 10.4 |
-| Integration tests (POST /esg/report) | PASS | [ ] Phase 7.2 |
-| Integration tests (GET /esg/demo) | PASS | [ ] Phase 7.4 |
-| CI job tarpaulin coverage | CONFIGURED | [ ] Phase 9.2 |
-| CI job benchmark | CONFIGURED | [ ] Phase 9.3 |
-| Bug condition tests PASS (after fix) | PASS | [ ] Phase 10.1 |
-| Preservation tests PASS (no regressions) | PASS | [ ] Phase 10.2 |
+| Criterion                                | Expected   | Validated      |
+| ---------------------------------------- | ---------- | -------------- |
+| Coverage ≥80% (GRI305 90%)               | ≥80%       | [ ] Phase 10.3 |
+| Coverage ≥80% (SASB 85%)                 | ≥85%       | [ ] Phase 10.3 |
+| Coverage ≥80% (TCFD 80%)                 | ≥80%       | [ ] Phase 10.3 |
+| Coverage ≥80% (Consolidated 85%)         | ≥85%       | [ ] Phase 10.3 |
+| Property-based tests 100 iter (merkle)   | PASS 100   | [ ] Phase 6    |
+| Property-based tests 100 iter (co2)      | PASS 100   | [ ] Phase 6    |
+| Property-based tests 100 iter (demo)     | PASS 100   | [ ] Phase 6    |
+| HTTP response latency <500ms             | <500ms     | [ ] Phase 10.4 |
+| Integration tests (POST /esg/report)     | PASS       | [ ] Phase 7.2  |
+| Integration tests (GET /esg/demo)        | PASS       | [ ] Phase 7.4  |
+| CI job tarpaulin coverage                | CONFIGURED | [ ] Phase 9.2  |
+| CI job benchmark                         | CONFIGURED | [ ] Phase 9.3  |
+| Bug condition tests PASS (after fix)     | PASS       | [ ] Phase 10.1 |
+| Preservation tests PASS (no regressions) | PASS       | [ ] Phase 10.2 |
 
 ---
 
 ## Time Allocation Summary
 
-| Phase | Description | Time |
-|-------|-------------|------|
-| 1 | Setup & Verification | 1.0-1.5h |
-| 2 | Bug Condition Exploration | 1.0-1.5h |
-| 3 | Preservation Property Tests | 1.5-2.0h |
-| 4 | GRI 305 Unit Tests | 1.5h |
-| 5 | SASB/TCFD/Consolidated Tests | 1.5h |
-| 6 | Property-Based Tests (PBT) | 1.0-1.5h |
-| 7 | Integration Tests HTTP | 1.0h |
-| 8 | E2E Tests pytest | 1.0h |
-| 9 | CI/CD Integration | 1.0-1.5h |
-| 10 | Verification & Checkpoint | 1.0-1.5h |
-| **TOTAL** | | **10.5-12.5h** |
+| Phase     | Description                  | Time           |
+| --------- | ---------------------------- | -------------- |
+| 1         | Setup & Verification         | 1.0-1.5h       |
+| 2         | Bug Condition Exploration    | 1.0-1.5h       |
+| 3         | Preservation Property Tests  | 1.5-2.0h       |
+| 4         | GRI 305 Unit Tests           | 1.5h           |
+| 5         | SASB/TCFD/Consolidated Tests | 1.5h           |
+| 6         | Property-Based Tests (PBT)   | 1.0-1.5h       |
+| 7         | Integration Tests HTTP       | 1.0h           |
+| 8         | E2E Tests pytest             | 1.0h           |
+| 9         | CI/CD Integration            | 1.0-1.5h       |
+| 10        | Verification & Checkpoint    | 1.0-1.5h       |
+| **TOTAL** |                              | **10.5-12.5h** |
 
 **Optimized Budget**: 8-10h con paralelización de tasks 7-8 (HTTP + E2E)
 

@@ -11,11 +11,13 @@
 **Síntoma**: Workflow reporta `npm run type-check: FAIL`
 
 **Causa probable**:
+
 - Props no tipadas correctamente en HeroPremium, BenefitsPremium
 - Imports faltantes
 - Union types inconsistentes (`'families' | 'enterprise'` vs `'family' | 'companies'`)
 
 **Acción**:
+
 1. Leer error exacto del workflow output
 2. Si es typo/syntax → Coder puede auto-fix
 3. Si es architectural → Stop y pedir clarificación
@@ -28,11 +30,13 @@
 **Síntoma**: Reviewer mantiene rechazando cambios (CHANGES_REQUESTED repeating)
 
 **Causa probable**:
+
 - AC no alcanzan estándar (ambigüedad en requirement)
 - Reviewer encontró issue genuine (e.g., missing null check)
 - Diferencia de interpretación entre coder y reviewer
 
 **Acción**:
+
 1. After 2 rejections → Escalate a human
 2. Si issue es legítimo → Coder fix + retry (max 3 total)
 3. Si es ambigüedad → Human decide AC final
@@ -46,6 +50,7 @@
 **Causa probable**: FASE 3 tomó más de lo esperado
 
 **Acción**:
+
 1. SKIP FASE 4 (es LOW priority, opcional)
 2. Proceed directamente a VALIDATION
 3. Documentar en CHANGELOG que FASE 4 fue omitida
@@ -57,11 +62,13 @@
 **Síntoma**: `npm run build` falla con error crítico
 
 **Causa probable**:
+
 - FASE 3 introdujo breaking change
 - Missing dependency
 - Compilation error
 
 **Acción**:
+
 1. Leer build error exacto
 2. Si es fácil fix (<5 min) → Coder fix inmediatamente
 3. Si es complex → Pause VALIDATION, restart FASE 3 fix
@@ -74,11 +81,13 @@
 **Síntoma**: E2E test falla (selector visible pero no funciona)
 
 **Causa probable**:
+
 - onClick handler no wired
 - State management issue (useContext not propagating)
 - CSS hiding selector
 
 **Acción**:
+
 1. Check if component renders at all
 2. Check browser console for JS errors
 3. If rendering but not interactive → Debug event handlers
@@ -91,11 +100,13 @@
 **Síntoma**: Meta tags no encontradas o inválidas
 
 **Causa probable**:
+
 - FASE 2 no fue aplicado completamente
 - Next.js not exporting meta correctly
 - Grep regex wrong
 
 **Acción**:
+
 1. Manual check: DevTools → Elements → Head
 2. Verify meta tags manually
 3. If missing → Restart FASE 2 spot-fix
@@ -128,27 +139,29 @@ rm -rf landing-next/.next byebut-pwa/.next server/dist
 
 ## ⏰ Time Budget Allocation
 
-| Phase | Allocated | Actual | Buffer |
-|-------|-----------|--------|--------|
-| FASE 1 | 2h | ~2h ✅ | 0h |
-| FASE 2 | 1h | ~1h ✅ | 0h |
-| FASE 3 | 1.5h | ⏳ in progress | +0.5h available |
-| FASE 4 | 1h | ⏳ queued | Optional (can skip) |
-| VALIDATION | 1.5h | ⏳ queued | Available |
-| ENHANCEMENTS | 2h | ⏳ queued | Available |
-| **TOTAL** | **9h** | In progress | +0.5h buffer |
+| Phase        | Allocated | Actual         | Buffer              |
+| ------------ | --------- | -------------- | ------------------- |
+| FASE 1       | 2h        | ~2h ✅         | 0h                  |
+| FASE 2       | 1h        | ~1h ✅         | 0h                  |
+| FASE 3       | 1.5h      | ⏳ in progress | +0.5h available     |
+| FASE 4       | 1h        | ⏳ queued      | Optional (can skip) |
+| VALIDATION   | 1.5h      | ⏳ queued      | Available           |
+| ENHANCEMENTS | 2h        | ⏳ queued      | Available           |
+| **TOTAL**    | **9h**    | In progress    | +0.5h buffer        |
 
 ---
 
 ## 🎯 Decisiones de Go/No-Go
 
 ### Go Ahead IF:
+
 - ✅ All AC in FASES 1-3 pass
 - ✅ npm run build succeeds
 - ✅ npm run type-check succeeds
 - ✅ No critical security issues found
 
 ### No-Go / Escalate IF:
+
 - ❌ >2 breaking changes introduced
 - ❌ Build fails and unfixable within 15 min
 - ❌ Hallazgos nuevos emergen (not in original 50)

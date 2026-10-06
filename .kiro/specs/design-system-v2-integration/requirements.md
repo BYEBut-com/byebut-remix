@@ -5,6 +5,7 @@
 Esta especificación documenta los requisitos para completar la integración del Design System v2 en landing-next, consolidando todos los tokens de diseño (colores, tipografía, espaciado, animaciones) en una única fuente de verdad.
 
 Los requisitos cubren:
+
 1. **Paso 3**: Actualizar tailwind.config.ts con tokens completos de design-system-v2
 2. **Paso 4**: Simplificar globals.css removiendo CSS vars deprecated e inyectando KEYFRAMES
 3. **Paso 5**: Refactorizar HeroPremium.tsx para aplicar design tokens completamente
@@ -19,7 +20,7 @@ Los requisitos cubren:
 - **Design System v2**: Archivo `src/lib/design-system-v2.ts` que contiene todos los tokens como constantes y funciones
 - **Tailwind Config**: Archivo `tailwind.config.ts` que extiende la configuración de Tailwind con colores, espaciados, etc.
 - **Globals CSS**: Archivo `src/app/globals.css` que define estilos base, componentes y keyframes globales
-- **Deprecated CSS Var**: Variable CSS antigua (--public-*, --color-*) que ya no se debe usar
+- **Deprecated CSS Var**: Variable CSS antigua (--public-_, --color-_) que ya no se debe usar
 - **COLORS**: Objeto constante en design-system-v2 con la paleta oficial de ByeBut
 - **TYPOGRAPHY**: Objeto constante en design-system-v2 con escalas tipográficas (h1, h2, body, etc.)
 - **SPACING**: Objeto constante en design-system-v2 con unidades de espaciado (xs, sm, md, lg, etc.)
@@ -53,7 +54,7 @@ Los requisitos cubren:
 
 ### Requirement 2: Remove Deprecated CSS Variables from Global Styles
 
-**User Story:** As a developer, I want to remove deprecated CSS variables (--public-*, --color-*) from globals.css, so that the codebase uses only Design System v2 tokens as the single source of truth.
+**User Story:** As a developer, I want to remove deprecated CSS variables (--public-_, --color-_) from globals.css, so that the codebase uses only Design System v2 tokens as the single source of truth.
 
 #### Acceptance Criteria
 

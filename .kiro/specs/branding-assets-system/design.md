@@ -13,7 +13,7 @@ graph TD
     C -->|Serves| D[Frontend Components]
     D -->|Logo.tsx| E[UI Rendering]
     D -->|Icon Components| E
-    
+
     F[Config: Asset Variants] -->|Defines| B
     B -->|Validates| G[Asset Quality]
     G -->|Size < 2KB| C
@@ -28,7 +28,7 @@ sequenceDiagram
     participant AssetSys as Asset System
     participant SVGGen as SVG Generator
     participant Disk as Public Directory
-    
+
     Frontend->>AssetSys: Request asset variant
     AssetSys->>SVGGen: Generate SVG with colors
     SVGGen->>SVGGen: Apply design-system colors
@@ -45,44 +45,45 @@ sequenceDiagram
 **Purpose**: Define all asset variants, their color specifications, and generation rules
 
 **Interface**:
+
 ```typescript
 interface AssetVariant {
-  id: string                    // Unique identifier (e.g., "byebut-logo-white")
-  name: string                  // Display name
-  background: 'gradient' | 'solid' | 'none'
-  backgroundColorStart?: string // Hex color (design-system colors)
-  backgroundColorEnd?: string   // For gradients
-  strokeColor: string           // Hex color for strokes
-  fillColor?: string            // Hex color for fills
-  accentColor?: string          // Secondary color
-  format: 'svg'                 // Currently SVG only
-  width: number                 // Default 100
-  height: number                // Default 100
-  viewBox: string               // SVG viewBox value
-  accessibilityTitle: string    // SVG <title>
-  accessibilityDesc: string     // SVG <desc>
+  id: string; // Unique identifier (e.g., "byebut-logo-white")
+  name: string; // Display name
+  background: 'gradient' | 'solid' | 'none';
+  backgroundColorStart?: string; // Hex color (design-system colors)
+  backgroundColorEnd?: string; // For gradients
+  strokeColor: string; // Hex color for strokes
+  fillColor?: string; // Hex color for fills
+  accentColor?: string; // Secondary color
+  format: 'svg'; // Currently SVG only
+  width: number; // Default 100
+  height: number; // Default 100
+  viewBox: string; // SVG viewBox value
+  accessibilityTitle: string; // SVG <title>
+  accessibilityDesc: string; // SVG <desc>
 }
 
 interface AssetDefinition {
-  id: string                    // Asset identifier (e.g., "byebut-logo")
-  name: string                  // Asset name
-  description: string           // What this asset depicts
-  components: SVGComponent[]    // Hand, atom, etc.
-  variants: AssetVariant[]      // All color variants
+  id: string; // Asset identifier (e.g., "byebut-logo")
+  name: string; // Asset name
+  description: string; // What this asset depicts
+  components: SVGComponent[]; // Hand, atom, etc.
+  variants: AssetVariant[]; // All color variants
   metadata: {
-    maxFileSize: number         // 2000 bytes default
-    targetFormat: 'svg'
-    createdAt: string
-    version: string
-  }
+    maxFileSize: number; // 2000 bytes default
+    targetFormat: 'svg';
+    createdAt: string;
+    version: string;
+  };
 }
 
 interface SVGComponent {
-  id: string                    // "hand", "atom", "background"
-  type: 'path' | 'circle' | 'ellipse' | 'group'
-  attributes: Record<string, string | number>
-  content?: string              // SVG path data or XML
-  children?: SVGComponent[]
+  id: string; // "hand", "atom", "background"
+  type: 'path' | 'circle' | 'ellipse' | 'group';
+  attributes: Record<string, string | number>;
+  content?: string; // SVG path data or XML
+  children?: SVGComponent[];
 }
 ```
 
@@ -91,6 +92,7 @@ interface SVGComponent {
 **Purpose**: Generate SVG files from asset definitions with specified color variants
 
 **Responsibilities**:
+
 - Parse asset definition and component specifications
 - Apply color values from design system
 - Generate valid XML/SVG output
@@ -98,25 +100,26 @@ interface SVGComponent {
 - Write SVG to public directory
 
 **Interface**:
+
 ```typescript
 interface SVGGenerator {
-  generate(asset: AssetDefinition, variant: AssetVariant): string
-  validate(svg: string): ValidationResult
-  write(filename: string, content: string): Promise<void>
-  getFileSize(content: string): number
-  generateAllVariants(asset: AssetDefinition): Promise<Map<string, string>>
+  generate(asset: AssetDefinition, variant: AssetVariant): string;
+  validate(svg: string): ValidationResult;
+  write(filename: string, content: string): Promise<void>;
+  getFileSize(content: string): number;
+  generateAllVariants(asset: AssetDefinition): Promise<Map<string, string>>;
 }
 
 interface ValidationResult {
-  isValid: boolean
-  errors: string[]
-  warnings: string[]
-  fileSize: number
+  isValid: boolean;
+  errors: string[];
+  warnings: string[];
+  fileSize: number;
   accessibility: {
-    hasTitle: boolean
-    hasDesc: boolean
-    hasProperLabels: boolean
-  }
+    hasTitle: boolean;
+    hasDesc: boolean;
+    hasProperLabels: boolean;
+  };
 }
 ```
 
@@ -125,20 +128,22 @@ interface ValidationResult {
 **Purpose**: Maintain a catalog of all available assets and their variants
 
 **Responsibilities**:
+
 - Index all generated assets
 - Track variant availability
 - Provide asset lookup by ID
 - Support dynamic variant query
 
 **Interface**:
+
 ```typescript
 interface AssetRegistry {
-  register(asset: AssetDefinition): void
-  getAsset(id: string): AssetDefinition | null
-  getVariant(assetId: string, variantId: string): AssetVariant | null
-  listAssets(): AssetDefinition[]
-  listVariants(assetId: string): AssetVariant[]
-  export(): Record<string, AssetDefinition>
+  register(asset: AssetDefinition): void;
+  getAsset(id: string): AssetDefinition | null;
+  getVariant(assetId: string, variantId: string): AssetVariant | null;
+  listAssets(): AssetDefinition[];
+  listVariants(assetId: string): AssetVariant[];
+  export(): Record<string, AssetDefinition>;
 }
 ```
 
@@ -147,19 +152,21 @@ interface AssetRegistry {
 **Purpose**: Render branded logos in the UI using generated SVG assets
 
 **Responsibilities**:
+
 - Accept variant prop (default, white, dark, icon)
 - Lazy-load SVG assets
 - Handle missing assets gracefully
 - Support alt text and accessibility
 
 **Interface**:
+
 ```typescript
 interface LogoProps {
-  variant?: 'default' | 'white' | 'dark' | 'icon'
-  size?: number
-  className?: string
-  alt?: string
-  loading?: 'lazy' | 'eager'
+  variant?: 'default' | 'white' | 'dark' | 'icon';
+  size?: number;
+  className?: string;
+  alt?: string;
+  loading?: 'lazy' | 'eager';
 }
 
 interface Logo extends React.FC<LogoProps> {}
@@ -187,6 +194,7 @@ interface ByeBut_Logo_Asset extends AssetDefinition {
 ```
 
 **Validation Rules**:
+
 - All color values must be valid hex codes (#RRGGBB format)
 - All color values must reference design-system-v2.ts palette
 - File size must be < 2KB per asset
@@ -197,15 +205,15 @@ interface ByeBut_Logo_Asset extends AssetDefinition {
 
 ```typescript
 interface DesignSystemMapping {
-  primary: '#059669'        // Emerald-600 (Wellbeing)
-  accent: '#0d9488'         // Teal (Technology)
-  gold: '#fbbf24'           // Gold (Energy/Accents)
-  white: '#ffffff'          // White (Neutrals)
-  dark: '#0f172a'           // Slate-900 (Backgrounds)
+  primary: '#059669'; // Emerald-600 (Wellbeing)
+  accent: '#0d9488'; // Teal (Technology)
+  gold: '#fbbf24'; // Gold (Energy/Accents)
+  white: '#ffffff'; // White (Neutrals)
+  dark: '#0f172a'; // Slate-900 (Backgrounds)
   gradient: {
-    heroStart: '#059669'    // Emerald → Teal
-    heroEnd: '#0d9488'
-  }
+    heroStart: '#059669'; // Emerald → Teal
+    heroEnd: '#0d9488';
+  };
 }
 ```
 
@@ -251,6 +259,7 @@ interface DesignSystemMapping {
 **Property Test Library**: fast-check (JavaScript)
 
 **Property Tests**:
+
 1. For any valid asset definition, generated SVG must parse as valid XML
 2. For any design-system color, substituted color in SVG must match exact hex value
 3. For any SVG variant, file size must be <= 2000 bytes
@@ -291,40 +300,40 @@ interface DesignSystemMapping {
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system.*
+_A property is a characteristic or behavior that should hold true across all valid executions of a system._
 
 ### Property 1: SVG Generation Produces Valid XML
 
-*For any* valid AssetDefinition and AssetVariant combination, the generated SVG string SHALL parse as valid XML without errors.
+_For any_ valid AssetDefinition and AssetVariant combination, the generated SVG string SHALL parse as valid XML without errors.
 
 **Validates: Requirements 2.1, 2.2**
 
 ### Property 2: Design System Colors Correctly Substituted
 
-*For any* design system color value (primary, accent, gold, white, dark), when substituted into an SVG variant, the resulting hex code in the SVG SHALL exactly match the specified design system color.
+_For any_ design system color value (primary, accent, gold, white, dark), when substituted into an SVG variant, the resulting hex code in the SVG SHALL exactly match the specified design system color.
 
 **Validates: Requirements 1.3, 2.3**
 
 ### Property 3: File Size Within Threshold
 
-*For any* generated SVG asset variant, the file size in bytes SHALL be less than or equal to 2000 bytes.
+_For any_ generated SVG asset variant, the file size in bytes SHALL be less than or equal to 2000 bytes.
 
 **Validates: Requirements 2.4**
 
 ### Property 4: Accessibility Elements Present
 
-*For any* SVG asset generated with accessibility enabled, the resulting XML string SHALL contain exactly one `<title>` element and at least one `<desc>` element.
+_For any_ SVG asset generated with accessibility enabled, the resulting XML string SHALL contain exactly one `<title>` element and at least one `<desc>` element.
 
 **Validates: Requirements 2.5, 3.1**
 
 ### Property 5: Asset Registry Lookup Idempotence
 
-*For any* asset ID registered in the AssetRegistry, multiple sequential lookups by ID SHALL return equivalent AssetDefinition objects (same properties, same values).
+_For any_ asset ID registered in the AssetRegistry, multiple sequential lookups by ID SHALL return equivalent AssetDefinition objects (same properties, same values).
 
 **Validates: Requirements 1.2, 3.2**
 
 ### Property 6: Variant Color Isolation
 
-*For any* two different asset variants, changes to one variant's color configuration SHALL not affect the other variant's color values in the registry.
+_For any_ two different asset variants, changes to one variant's color configuration SHALL not affect the other variant's color values in the registry.
 
 **Validates: Requirements 1.1, 3.3**

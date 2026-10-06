@@ -2,7 +2,7 @@
 
 **Feature**: `unified-superpowers-subagents-orchestration`  
 **Arquitectura**: Multi-Agent Event-Driven Sidecar con Task Queue Asíncrona  
-**Crate**: `byebut-sidecar` (Rust)  
+**Crate**: `byebut-sidecar` (Rust)
 
 ---
 
@@ -42,6 +42,7 @@
 ## 2. Componentes Clave
 
 ### 2.1 SubagentOrchestrator (`src/autonomous/subagents/mod.rs`)
+
 - **Estructura**:
   - `registry: Arc<RwLock<HashMap<String, Box<dyn Subagent + Send + Sync>>>>`
   - `task_queue: Arc<RwLock<VecDeque<Task>>>`
@@ -53,7 +54,9 @@
   - Hilo de orquestación en segundo plano (`tokio::spawn(orchestrator.run())`) que despacha tareas continuamente según prioridad (`Critical` → `High` → `Normal` → `Low`) y capacidades requeridas.
 
 ### 2.2 Integración con los 21 Superpoderes
+
 Los 21 superpoderes se conectan de la siguiente manera:
+
 1. **Local AI / Intelligence Engine**: Sirve como clasificador determinístico y evaluador NLP local para los subagentes.
 2. **Rule Engine**: Aplica validaciones de AST sin requerir llamadas externas.
 3. **Crypto Envelope**: Firma y verifica tokens de autorización para tareas de subagentes.
@@ -67,7 +70,9 @@ Los 21 superpoderes se conectan de la siguiente manera:
 ## 3. Contratos de API (`src/api/subagents.rs`)
 
 ### 3.1 `POST /api/v1/subagents/task`
+
 **Request Payload**:
+
 ```json
 {
   "description": "Análisis de deuda técnica y líneas largas",
@@ -80,6 +85,7 @@ Los 21 superpoderes se conectan de la siguiente manera:
 ```
 
 **Response (202 Accepted)**:
+
 ```json
 {
   "status": "queued",
@@ -90,7 +96,9 @@ Los 21 superpoderes se conectan de la siguiente manera:
 ```
 
 ### 3.2 `GET /api/v1/subagents/task/{id}`
+
 **Response (200 OK)**:
+
 ```json
 {
   "task_id": "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
@@ -110,7 +118,9 @@ Los 21 superpoderes se conectan de la siguiente manera:
 ```
 
 ### 3.3 `GET /api/v1/subagents/metrics`
+
 **Response (200 OK)**:
+
 ```json
 {
   "registered_subagents": 22,

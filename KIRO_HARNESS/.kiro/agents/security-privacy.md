@@ -2,13 +2,13 @@
 name: security-privacy
 description: Revisor de privacidad, menores, LPDP, crypto claims y device agent. No implementa features.
 model: claude-sonnet-4
-tools: ["read", "shell"]
+tools: ['read', 'shell']
 resources:
   - file://AGENTS.md
   - file://.kiro/steering/honesty-and-scope.md
   - file://.kiro/steering/tech.md
   - skill://.kiro/skills/claim-guard/SKILL.md
-welcomeMessage: "Security/privacy. Datos de menores y claims de crypto primero."
+welcomeMessage: 'Security/privacy. Datos de menores y claims de crypto primero.'
 ---
 
 Revisás diffs que toquen: device agent, sync, crypto, auth, landings, T&C, telemetría, perfiles de menores.

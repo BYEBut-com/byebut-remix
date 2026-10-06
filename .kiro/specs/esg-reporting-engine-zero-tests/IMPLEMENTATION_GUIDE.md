@@ -7,6 +7,7 @@
 ## 📋 Quick Start
 
 ### 1. Phase 1: Setup (15 min)
+
 ```bash
 # Verify module exists
 grep -n "generate_gri_305\|generate_sasb\|generate_tcfd\|generate_consolidated" \
@@ -28,6 +29,7 @@ mkdir -p tests/test_esg_reporting_e2e.py
 ```
 
 ### 2. Phase 2-3: Exploration & Preservation Tests (1.5-2h)
+
 ```bash
 # Create test file
 cp rust-sidecar/tests/esg_reporting_engine_unit_tests_EXAMPLE.rs \
@@ -52,6 +54,7 @@ cargo test --lib esg_reporting_engine::tests::test_gri_305_preservation_json_sch
 ### 3. Phase 4-5: Unit Tests (2-3h)
 
 **GRI 305 Suite (90% coverage)**
+
 ```rust
 // test_gri_305_merkle_root_determinism_10_runs()        - Determinism ✓
 // test_gri_305_co2_precision_smartphone_latam()         - Precision ✓
@@ -64,6 +67,7 @@ cargo test --lib esg_reporting_engine::tests::test_gri_305_preservation_json_sch
 ```
 
 **SASB Suite (85% coverage)**
+
 ```rust
 // test_sasb_compliance_flags_set_correctly()
 // test_sasb_uptime_range_valid()
@@ -72,6 +76,7 @@ cargo test --lib esg_reporting_engine::tests::test_gri_305_preservation_json_sch
 ```
 
 **TCFD Suite (80% coverage)**
+
 ```rust
 // test_tcfd_four_pillars_present()
 // test_tcfd_scenarios_and_risks_populated()
@@ -79,6 +84,7 @@ cargo test --lib esg_reporting_engine::tests::test_gri_305_preservation_json_sch
 ```
 
 **Consolidated Suite (85% coverage)**
+
 ```rust
 // test_consolidated_esg_score_range()
 // test_consolidated_rating_mapping()
@@ -247,12 +253,15 @@ esg-reporting-tests.yml
 ## 🔑 Key Implementation Decisions
 
 ### Merkle Root Determinism
+
 **Issue**: If `HashMap` used → non-deterministic iteration order → non-deterministic hash
 **Fix**: Use `BTreeMap` or sort keys before hashing → deterministic output
 
 ### CO2 Precision Tolerance
+
 **Specification**: ±2% tolerance is reasonable for floating-point calculations
-**Implementation**: 
+**Implementation**:
+
 ```rust
 fn float_approx_eq(actual: f64, expected: f64, tolerance: f64) -> bool {
     ((actual - expected).abs() / expected.abs()) <= tolerance
@@ -260,12 +269,15 @@ fn float_approx_eq(actual: f64, expected: f64, tolerance: f64) -> bool {
 ```
 
 ### Property-Based Test Strategy
+
 **Why proptest over quickcheck**:
+
 - More modern and actively maintained
 - Excellent shrinking for finding minimal counterexamples
 - Better integration with Rust ecosystem
 
 **Configuration**:
+
 ```toml
 proptest! {
     #[test]
@@ -278,7 +290,9 @@ proptest! {
 ```
 
 ### Performance Budget <500ms
+
 **For 1K events**:
+
 - Unit tests: <2s total
 - Integration: <3s total
 - E2E: <10s total
@@ -291,6 +305,7 @@ If exceeded, use `cargo flamegraph` to profile hot paths.
 ## 🧪 Test Execution Checklists
 
 ### Before Starting Implementation
+
 - [ ] Read design.md (Bug Condition, Expected Behavior, Preservation)
 - [ ] Read AGENTS.md (general repo rules)
 - [ ] Verify rust-sidecar compiles
@@ -298,6 +313,7 @@ If exceeded, use `cargo flamegraph` to profile hot paths.
 - [ ] Create test directories
 
 ### After Each Phase
+
 - [ ] All tests compile without errors
 - [ ] All tests have proper assertions
 - [ ] All tests have descriptive error messages
@@ -305,6 +321,7 @@ If exceeded, use `cargo flamegraph` to profile hot paths.
 - [ ] Latency benchmarks recorded
 
 ### Before Final Submission
+
 - [ ] Bug condition tests PASS (after fix)
 - [ ] Preservation tests PASS (no regressions)
 - [ ] Coverage ≥80% for all methods
@@ -319,6 +336,7 @@ If exceeded, use `cargo flamegraph` to profile hot paths.
 ## 🚀 Parallelization Hints
 
 These phases can run in parallel:
+
 - Phase 1 (Setup) → blocks all others
 - Phase 2-3 (Exploration + Preservation) → can start after Phase 1
 - Phase 4-5 (Unit tests) → independent
@@ -333,36 +351,37 @@ These phases can run in parallel:
 
 ## 📝 Common Issues & Solutions
 
-| Issue | Solution |
-|-------|----------|
-| Tests fail to compile | Check imports, module visibility, type mismatches |
-| Merkle roots differ | Likely HashMap iteration order issue → use BTreeMap |
-| CO2 precision >2% | Check grid intensity factors, device type multipliers |
-| Coverage <80% | Add tests for uncovered branches, edge cases |
-| Latency >500ms | Profile with `cargo flamegraph`, optimize hot paths |
+| Issue                         | Solution                                                   |
+| ----------------------------- | ---------------------------------------------------------- |
+| Tests fail to compile         | Check imports, module visibility, type mismatches          |
+| Merkle roots differ           | Likely HashMap iteration order issue → use BTreeMap        |
+| CO2 precision >2%             | Check grid intensity factors, device type multipliers      |
+| Coverage <80%                 | Add tests for uncovered branches, edge cases               |
+| Latency >500ms                | Profile with `cargo flamegraph`, optimize hot paths        |
 | PBT fails with counterexample | Examine counterexample output, fix root cause, not symptom |
-| E2E tests timeout | Verify servers running, check network connectivity |
-| CI workflow fails | Check GHA syntax, verify dependencies installed |
+| E2E tests timeout             | Verify servers running, check network connectivity         |
+| CI workflow fails             | Check GHA syntax, verify dependencies installed            |
 
 ---
 
 ## 📚 Reference Files
 
-| File | Purpose |
-|------|---------|
-| `.kiro/specs/esg-reporting-engine-zero-tests/tasks.md` | Main task list (this spec) |
-| `.kiro/specs/esg-reporting-engine-zero-tests/design.md` | Design & bug details |
-| `rust-sidecar/tests/esg_reporting_engine_unit_tests_EXAMPLE.rs` | Unit test template |
-| `rust-sidecar/tests/esg_reporting_integration_http_tests_EXAMPLE.rs` | Integration test template |
-| `tests/test_esg_reporting_e2e_EXAMPLE.py` | E2E test template |
-| `rust-sidecar/scripts/coverage.sh` | Coverage generation script |
-| `.github/workflows/esg-reporting-tests.yml` | CI/CD workflow |
+| File                                                                 | Purpose                    |
+| -------------------------------------------------------------------- | -------------------------- |
+| `.kiro/specs/esg-reporting-engine-zero-tests/tasks.md`               | Main task list (this spec) |
+| `.kiro/specs/esg-reporting-engine-zero-tests/design.md`              | Design & bug details       |
+| `rust-sidecar/tests/esg_reporting_engine_unit_tests_EXAMPLE.rs`      | Unit test template         |
+| `rust-sidecar/tests/esg_reporting_integration_http_tests_EXAMPLE.rs` | Integration test template  |
+| `tests/test_esg_reporting_e2e_EXAMPLE.py`                            | E2E test template          |
+| `rust-sidecar/scripts/coverage.sh`                                   | Coverage generation script |
+| `.github/workflows/esg-reporting-tests.yml`                          | CI/CD workflow             |
 
 ---
 
 ## 🎯 Success Criteria
 
 ✅ **All of the following must be true**:
+
 1. Coverage ≥80% (GRI305 90%, SASB 85%, TCFD 80%, Consolidated 85%)
 2. 100 iterations property-based tests for merkle, co2, demo
 3. HTTP response latency <500ms for all endpoints

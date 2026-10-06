@@ -5,6 +5,7 @@
 The ESG Dashboard is a Next.js page mounted at `/dashboard/esg` that consumes the fully-functional backend ESG Reporting Engine endpoint (`GET /api/v1/esg/report/demo`) and presents aggregated ESG metrics with interactive visualizations.
 
 The fix implements a complete frontend layer that:
+
 - Fetches ESG demo data from the Rust Sidecar via Express bridge
 - Renders real-time metrics: CO2 saved (tonnes), kWh avoided, tree equivalents, ESG score
 - Displays interactive charts using recharts library (LineChart for CO2 trends, BarChart for comparisons)
@@ -39,15 +40,17 @@ The dashboard is part of the investor-facing ESG metrics ecosystem alongside `/d
 ### Bug Condition
 
 The bug manifests when a user navigates to `/dashboard/esg` after authenticating. The route handler does not exist in the Next.js application, causing:
+
 1. HTTP 404 Not Found response, OR
 2. Blank/empty page render if fallback route catches the request
 
 **Formal Specification:**
+
 ```
 FUNCTION isBugCondition(input)
   INPUT: input of type NavigationEvent
   OUTPUT: boolean
-  
+
   RETURN input.pathname === '/dashboard/esg'
          AND NOT routeHandlerExists('/dashboard/esg')
          AND backendEndpoint('/api/v1/esg/report/demo').isAvailable()
@@ -58,21 +61,25 @@ END FUNCTION
 ### Examples
 
 **Example 1 — Route Not Found**
+
 - Current behavior: User clicks ESG Dashboard link or types `/dashboard/esg` → receives HTTP 404
 - Expected behavior: Page loads with ESG metrics dashboard, charts, and Merkle Root display
 - Impact: Users cannot access ESG metrics; investors cannot verify carbon savings
 
 **Example 2 — Backend Data Available, Frontend Missing**
+
 - Backend is working: `GET /api/v1/esg/report/demo` returns valid JSON with 1000+ synthesized events, CO2 metrics, Merkle root
 - Frontend is missing: No page route exists to consume this data
 - Result: Rich ESG data exists but is invisible to users
 
 **Example 3 — Dashboard Navigation Incomplete**
+
 - DashboardShell navigation renders links for `/dashboard/devices`, `/dashboard/esg-certificates`, `/dashboard/billing`
 - But NO link exists for `/dashboard/esg` because the page doesn't exist
 - Result: Inconsistent UX; ESG dashboard appears unavailable from navigation
 
 **Edge Case — Mobile Responsive**
+
 - Once page is created, it must render without horizontal scrolling or broken layout on viewport widths 320px-1920px
 - Current state: No testing needed because page doesn't exist yet
 
@@ -83,6 +90,7 @@ END FUNCTION
 ### Preservation Requirements
 
 **Unchanged Behaviors:**
+
 - Route `/dashboard/devices` continues to render device list and management interface
 - Route `/dashboard/esg-certificates` continues to render certificate generation and list
 - Route `/dashboard/billing` continues to render subscription and payment options
@@ -94,6 +102,7 @@ END FUNCTION
 
 **Scope:**
 All requests that do NOT target `/dashboard/esg` should be completely unaffected by this fix. This includes:
+
 - All existing dashboard routes (devices, billing, esg-certificates, etc.)
 - API endpoints (backend ESG endpoints remain unchanged)
 - Authentication and authorization flow
@@ -251,6 +260,7 @@ landing-next/src/app/dashboard/esg/
 ### Page Component Structure (page.tsx)
 
 **Responsibilities:**
+
 1. Client-side component ('use client' directive)
 2. Handle auth state and session validation
 3. Fetch ESG data on mount
@@ -259,6 +269,7 @@ landing-next/src/app/dashboard/esg/
 6. Implement responsive grid layout using Tailwind
 
 **Key Logic:**
+
 ```typescript
 // Pseudo-code for data fetching flow
 export default function EsgDashboardPage() {
@@ -277,9 +288,9 @@ export default function EsgDashboardPage() {
   // Fetch ESG data
   useEffect(() => {
     if (!isMounted || !isAuthenticated) return;
-    
+
     const backendUrl = process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:3002';
-    
+
     try {
       const response = await fetch(`${backendUrl}/api/v1/esg/report/demo`);
       if (response.ok) {
@@ -310,17 +321,19 @@ export default function EsgDashboardPage() {
 ### Metrics Grid Component
 
 **Props:**
+
 ```typescript
 interface EsgMetricsGridProps {
-  co2Saved: number;        // tonnes
-  kwhAvoided: number;      // kWh
-  esgScore: number;        // 0-100
+  co2Saved: number; // tonnes
+  kwhAvoided: number; // kWh
+  esgScore: number; // 0-100
   treeEquivalents: number; // count
   loading?: boolean;
 }
 ```
 
 **Layout:**
+
 - Mobile: 1 column (100% width)
 - Tablet: 2 columns (50% each)
 - Desktop: 4 columns (25% each)
@@ -330,6 +343,7 @@ interface EsgMetricsGridProps {
 ### CO2 Trend Chart
 
 **Props:**
+
 ```typescript
 interface Co2TrendChartProps {
   data: Array<{
@@ -341,6 +355,7 @@ interface Co2TrendChartProps {
 ```
 
 **Chart Type:** LineChart (recharts)
+
 - X-axis: Days (0-90)
 - Y-axis: CO2 saved (kg)
 - Line: smooth, color emerald
@@ -352,6 +367,7 @@ interface Co2TrendChartProps {
 ### Metrics Comparison Chart
 
 **Props:**
+
 ```typescript
 interface MetricsComparisonChartProps {
   kwhAvoided: number;
@@ -361,6 +377,7 @@ interface MetricsComparisonChartProps {
 ```
 
 **Chart Type:** BarChart (recharts) or ComposedChart for dual metrics
+
 - Two bars: kWh avoided, tree equivalents
 - Y-axis: values normalized to appropriate scale
 - Colors: blue for kWh, green for trees
@@ -370,17 +387,19 @@ interface MetricsComparisonChartProps {
 ### Merkle Root Display
 
 **Props:**
+
 ```typescript
 interface MerkleRootDisplayProps {
-  merkleRoot: string;       // hex hash
-  reportHash: string;       // audit report hash
-  eventsVerified: number;   // count of verified events
+  merkleRoot: string; // hex hash
+  reportHash: string; // audit report hash
+  eventsVerified: number; // count of verified events
   isAuditable: boolean;
   onCopy?: () => void;
 }
 ```
 
 **Design:**
+
 - Container with border and background
 - Title: "Merkle Root (Auditable Verification)"
 - Copyable hash in monospace font
@@ -391,6 +410,7 @@ interface MerkleRootDisplayProps {
 ### Error Handling and Fallbacks
 
 **Scenarios:**
+
 1. **Network Error**: Toast notification + retry button
 2. **Backend Down (503)**: Fallback message with link to ESG certificates
 3. **Invalid Session**: Redirect to auth
@@ -398,6 +418,7 @@ interface MerkleRootDisplayProps {
 5. **Slow Load**: Skeleton loader with shimmer animation
 
 **Graceful Degradation:**
+
 - If charts fail to render: show raw metrics instead
 - If Redis cache misses: Rust Sidecar still generates fresh data
 - If Merkle root missing: show "Verification data unavailable"
@@ -415,12 +436,14 @@ Testing follows three phases: exploratory (confirming bug on unfixed code), fix 
 **Goal**: Confirm the bug by attempting navigation and observing 404/blank page.
 
 **Test Plan**:
+
 1. Run dev server: `npm run dev` in landing-next
 2. Navigate to `http://localhost:3000/dashboard/esg`
 3. Observe: HTTP 404 or blank page without error handling
 4. Confirm: Backend endpoint works by calling Rust Sidecar directly
 
 **Expected Counterexamples**:
+
 - Navigation returns 404 (file not found)
 - No route handler mounted in Next.js
 - Backend data is available but unreachable from frontend
@@ -430,6 +453,7 @@ Testing follows three phases: exploratory (confirming bug on unfixed code), fix 
 **Goal**: Verify that the fixed page renders successfully with ESG data.
 
 **Pseudocode:**
+
 ```
 FOR ALL viewport_size IN [mobile, tablet, desktop] DO
   NAVIGATE TO /dashboard/esg
@@ -443,6 +467,7 @@ END FOR
 ```
 
 **Test Cases**:
+
 1. **Happy Path**: Load dashboard with auth token, render metrics and charts
 2. **Mobile Layout**: Verify metrics stack vertically, charts fit viewport
 3. **Charts Rendering**: Verify LineChart and BarChart render with data
@@ -455,6 +480,7 @@ END FOR
 **Goal**: Verify that existing dashboard routes are unaffected.
 
 **Pseudocode:**
+
 ```
 FOR ALL route IN [/dashboard/devices, /dashboard/esg-certificates, /dashboard/billing] DO
   ASSERT originalFunction(route) = fixedFunction(route)
@@ -464,6 +490,7 @@ END FOR
 ```
 
 **Test Cases**:
+
 1. **Devices Page**: Navigate to `/dashboard/devices`, confirm device list renders
 2. **Certificates Page**: Navigate to `/dashboard/esg-certificates`, confirm certificate list renders
 3. **Billing Page**: Navigate to `/dashboard/billing`, confirm subscription info renders
@@ -473,6 +500,7 @@ END FOR
 ### Unit Tests
 
 **Files to test:**
+
 - `page.tsx`: Auth state, data fetching, error handling
 - `EsgMetricsGrid.tsx`: Metric card rendering, responsive grid
 - `Co2TrendChart.tsx`: Chart rendering with sample data
@@ -480,6 +508,7 @@ END FOR
 - `useEsgData.ts`: Data fetching hook, caching logic
 
 **Example unit test:**
+
 ```typescript
 describe('Co2TrendChart', () => {
   it('renders LineChart with data', () => {
@@ -504,12 +533,14 @@ describe('Co2TrendChart', () => {
 **Recommended library**: fast-check or Hypothesis (if applicable for TS)
 
 **Properties to test:**
+
 1. **Data Consistency**: Any ESG data from backend, when rendered, displays values correctly
 2. **Responsive Layout**: Any viewport size between 320-1920px, layout reflows without horizontal scroll
 3. **Chart Rendering**: Any valid CO2 data array, chart renders without crashing
 4. **Merkle Display**: Any 64-char hex hash, display and copy function work
 
 **Example PBT:**
+
 ```typescript
 it.prop('renders metrics for any valid ESG data', fc.object({
   co2Saved: fc.number({ min: 0, max: 10000 }),
@@ -525,6 +556,7 @@ it.prop('renders metrics for any valid ESG data', fc.object({
 ### Integration Tests
 
 **E2E flow testing:**
+
 1. **Full Dashboard Load**: User logs in → navigates to `/dashboard/esg` → data loads → charts render
 2. **Responsive Check**: Same flow on mobile (375px), tablet (768px), desktop (1440px)
 3. **Error Recovery**: Network fails → error shown → user retries → data loads
@@ -533,6 +565,7 @@ it.prop('renders metrics for any valid ESG data', fc.object({
 **Tools**: Playwright, Cypress, or Jest + @testing-library
 
 **Example E2E test:**
+
 ```typescript
 it('loads ESG dashboard and displays metrics', async ({ page }) => {
   await page.goto('http://localhost:3000/dashboard');
@@ -549,6 +582,7 @@ it('loads ESG dashboard and displays metrics', async ({ page }) => {
 ### Manual Verification Checklist
 
 Before marking as complete:
+
 - [ ] Page loads at `/dashboard/esg` (HTTP 200)
 - [ ] ESG metrics display correctly (CO2, kWh, Score, Trees)
 - [ ] LineChart (CO2 trend) renders with data
@@ -570,6 +604,7 @@ Before marking as complete:
 ### Mobile (320-640px)
 
 **Layout:**
+
 - Single column, full width
 - Metrics cards stack vertically
 - Charts reduced height (250px)
@@ -577,6 +612,7 @@ Before marking as complete:
 - Font sizes: smaller (base, sm)
 
 **Components:**
+
 - Metrics: full width, padding 16px
 - Charts: full width, height 250px
 - Merkle: full width, padding 16px
@@ -584,12 +620,14 @@ Before marking as complete:
 ### Tablet (640-1024px)
 
 **Layout:**
+
 - Two-column grid
 - Metrics: 2x2 grid (2 per row)
 - Charts: side by side (2 columns)
 - Margins/padding: 20px sides, 16px gaps
 
 **Components:**
+
 - Metrics: 50% width, padding 20px
 - Charts: 50% width each, height 300px
 - Merkle: full width
@@ -597,12 +635,14 @@ Before marking as complete:
 ### Desktop (1024px+)
 
 **Layout:**
+
 - Four-column grid for metrics
 - Charts: 2 columns
 - Full spacing and sizing
 - Margins/padding: 24px sides, 20px gaps
 
 **Components:**
+
 - Metrics: 25% width each, padding 24px
 - Charts: 50% width each, height 350px
 - Merkle: full width, centered max-width 800px
@@ -612,6 +652,7 @@ Before marking as complete:
 ## Technical Dependencies
 
 **Already installed:**
+
 - `next@14+` (App Router)
 - `react@18+`
 - `tailwindcss@3+`

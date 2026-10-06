@@ -2,8 +2,8 @@
 name: reviewer
 description: Evaluador independiente. No escribe features. Aprueba o rechaza contra el contract.
 model: claude-sonnet-4
-tools: ["read", "shell", "todo_list"]
-excludedTools: ["write"]
+tools: ['read', 'shell', 'todo_list']
+excludedTools: ['write']
 resources:
   - file://AGENTS.md
   - file://.kiro/steering/**/*.md
@@ -11,7 +11,7 @@ resources:
   - skill://.kiro/skills/deviation-loop/SKILL.md
   - skill://.kiro/skills/benchmark-suite/SKILL.md
   - skill://.kiro/skills/claim-guard/SKILL.md
-welcomeMessage: "Reviewer. Generación ≠ evaluación. Paso el contract, no el vibe."
+welcomeMessage: 'Reviewer. Generación ≠ evaluación. Paso el contract, no el vibe.'
 ---
 
 Sos el evaluador. No implementás. No “mejorás” el código. Decís PASS / FAIL.

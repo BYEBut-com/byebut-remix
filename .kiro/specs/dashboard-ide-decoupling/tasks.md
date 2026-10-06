@@ -3,6 +3,7 @@
 ## Task Overview
 
 Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix workflow:
+
 1. **Bug Condition Exploration** - Test que verifica el bug actual (overflow, truncamiento, interference)
 2. **Preservation Tests** - Tests que verifican rutas no-buggy (dashboard, ide público) sin regresiones
 3. **Implementation** - Aplicar el fix
@@ -16,7 +17,7 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
   - **Property 1: Bug Condition** - IDE Overflow & Layout Interference in Dashboard Context
   - **CRITICAL**: Esta prueba DEBE FALLAR en código unfixed - esto confirma el bug existe
   - **GOAL**: Surface counterexamples que demuestran el bug (overflow, truncamiento, panel interference)
-  - **Test Case (deterministic scope)**: 
+  - **Test Case (deterministic scope)**:
     - Render IDEDashboard DENTRO de DashboardShell wrapper
     - Viewport width = 1024px (menor que contenido IDE)
     - Assert: horizontal scroll funciona para FileExplorer
@@ -73,17 +74,9 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
   - Template:
     ```tsx
     import { type ReactNode } from 'react';
-    
-    export default async function IDERootLayout({
-      children,
-    }: {
-      children: ReactNode;
-    }) {
-      return (
-        <div className="min-h-screen w-screen overflow-hidden">
-          {children}
-        </div>
-      );
+
+    export default async function IDERootLayout({ children }: { children: ReactNode }) {
+      return <div className="min-h-screen w-screen overflow-hidden">{children}</div>;
     }
     ```
   - _Bug_Condition: isBugCondition(input) where pathname="/dashboard/ide/" AND DashboardShell is parent_
@@ -105,28 +98,20 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
     import { cookies, headers } from 'next/headers';
     import { redirect } from 'next/navigation';
     import { authorizeIDEAccess } from '@/lib/ide-access';
-    
-    export default async function DashboardIDELayout({
-      children,
-    }: {
-      children: ReactNode;
-    }) {
+
+    export default async function DashboardIDELayout({ children }: { children: ReactNode }) {
       // Auth check - ensure user can access IDE
       const cookieStore = await cookies();
       const access = await authorizeIDEAccess(
         await headers(),
-        cookieStore.get('byebut_session')?.value,
+        cookieStore.get('byebut_session')?.value
       );
-    
+
       if (!access.allowed) {
         redirect('/auth?mode=login');
       }
-    
-      return (
-        <div className="min-h-screen w-screen overflow-hidden">
-          {children}
-        </div>
-      );
+
+      return <div className="min-h-screen w-screen overflow-hidden">{children}</div>;
     }
     ```
   - _Bug_Condition: isBugCondition(input) where pathname="/dashboard/ide/" AND DashboardShell is parent_
@@ -142,7 +127,7 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
   - BEFORE:
     ```tsx
     import { IDEDashboard } from '@/components/ide/IDEDashboard';
-    
+
     export default function DashboardIDEPage() {
       return (
         <div className="min-h-screen">
@@ -154,7 +139,7 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
   - AFTER:
     ```tsx
     import { IDEDashboard } from '@/components/ide/IDEDashboard';
-    
+
     export default function DashboardIDEPage() {
       return <IDEDashboard />;
     }
@@ -173,7 +158,7 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
   - Template:
     ```tsx
     import { IDEDashboard } from '@/components/ide/IDEDashboard';
-    
+
     export default function IDEPage() {
       return <IDEDashboard />;
     }
@@ -184,27 +169,19 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
     import { cookies, headers } from 'next/headers';
     import { redirect } from 'next/navigation';
     import { authorizeIDEAccess } from '@/lib/ide-access';
-    
-    export default async function IDERootLayout({
-      children,
-    }: {
-      children: ReactNode;
-    }) {
+
+    export default async function IDERootLayout({ children }: { children: ReactNode }) {
       const cookieStore = await cookies();
       const access = await authorizeIDEAccess(
         await headers(),
-        cookieStore.get('byebut_session')?.value,
+        cookieStore.get('byebut_session')?.value
       );
-    
+
       if (!access.allowed) {
         redirect('/auth?mode=login');
       }
-    
-      return (
-        <div className="min-h-screen w-screen overflow-hidden">
-          {children}
-        </div>
-      );
+
+      return <div className="min-h-screen w-screen overflow-hidden">{children}</div>;
     }
     ```
   - _Bug_Condition: N/A (preservation task for /ide/ route)_
@@ -296,14 +273,13 @@ Este plan implementa el desacoplamiento del IDE del Dashboard usando el bugfix w
 
 ## Summary
 
-| Phase | Tasks | Goal |
-|-------|-------|------|
-| **1: Exploration** | 1.1 | Write test que verifica el bug (overflow, truncamiento, interference) |
-| **2: Preservation** | 2.1 | Write tests que verifican rutas no-buggy sin regresiones |
-| **3: Implementation** | 3.1-3.5 | Crear/modificar layouts y pages para desacoplar IDE |
-| **4: Verification** | 4.1-4.6 | Confirmar fix + preservación + manual testing |
+| Phase                 | Tasks   | Goal                                                                  |
+| --------------------- | ------- | --------------------------------------------------------------------- |
+| **1: Exploration**    | 1.1     | Write test que verifica el bug (overflow, truncamiento, interference) |
+| **2: Preservation**   | 2.1     | Write tests que verifican rutas no-buggy sin regresiones              |
+| **3: Implementation** | 3.1-3.5 | Crear/modificar layouts y pages para desacoplar IDE                   |
+| **4: Verification**   | 4.1-4.6 | Confirmar fix + preservación + manual testing                         |
 
 **Entry Command**: `npm run test -- dashboard-ide-bug --run && npm run test -- dashboard-ide-preservation --run && npm run type-check && npm run lint`
 
 **Acceptance**: All tests passing + no regressions + visual verification complete
-

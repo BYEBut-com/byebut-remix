@@ -45,11 +45,11 @@ The workflow is **atomic**: Either the app is fully production-ready (all tests 
 
 ### 1.2 Design Rationale: Why 3 Layers?
 
-| Layer | Why | Benefit |
-|-------|-----|---------|
-| **Checklist** | Single source of truth for app completeness | Clear definition of "production-ready" |
-| **Decision Tree** | Automates diagnosis + auto-fix logic | Rust Agent resolves 90%+ of errors without human help |
-| **Tests** | Embedded verification after each step | Immediate feedback; prevents hidden failures |
+| Layer             | Why                                         | Benefit                                               |
+| ----------------- | ------------------------------------------- | ----------------------------------------------------- |
+| **Checklist**     | Single source of truth for app completeness | Clear definition of "production-ready"                |
+| **Decision Tree** | Automates diagnosis + auto-fix logic        | Rust Agent resolves 90%+ of errors without human help |
+| **Tests**         | Embedded verification after each step       | Immediate feedback; prevents hidden failures          |
 
 ---
 
@@ -252,16 +252,16 @@ Each checklist is represented as a structured JSON file: `checklist-{template}.j
 
 Each step needs these data inputs:
 
-| Step | Requires | Source |
-|------|----------|--------|
-| 1 (Landing) | Template slug (`wellness`), content paths | User request |
-| 2 (Mount) | Template name, config file path | Auto-derived from Step 1 |
-| 3 (Scaffold) | Generator command, file count range | generatorEngine.ts docs |
-| 4 (Backend) | Port (3002), endpoints list | .env or hardcoded |
-| 5 (DB) | Database URL, migration path | DATABASE_URL env var |
-| 6 (Dashboard) | Port (3000), dashboard route | .env or hardcoded |
-| 7 (Lint) | Config files (eslint, tsconfig) | Repo root files |
-| 8 (E2E) | Test suite path, template flag | tests/step-*.test.ts |
+| Step          | Requires                                  | Source                   |
+| ------------- | ----------------------------------------- | ------------------------ |
+| 1 (Landing)   | Template slug (`wellness`), content paths | User request             |
+| 2 (Mount)     | Template name, config file path           | Auto-derived from Step 1 |
+| 3 (Scaffold)  | Generator command, file count range       | generatorEngine.ts docs  |
+| 4 (Backend)   | Port (3002), endpoints list               | .env or hardcoded        |
+| 5 (DB)        | Database URL, migration path              | DATABASE_URL env var     |
+| 6 (Dashboard) | Port (3000), dashboard route              | .env or hardcoded        |
+| 7 (Lint)      | Config files (eslint, tsconfig)           | Repo root files          |
+| 8 (E2E)       | Test suite path, template flag            | tests/step-*.test.ts     |
 
 ### 2.4 Checklist Execution Model
 
@@ -270,11 +270,11 @@ Each step needs these data inputs:
 
 async function executeChecklist(checklistPath: string) {
   const checklist = loadChecklist(checklistPath);
-  
+
   for (const step of checklist.steps) {
     if (step.status === 'pending') {
       console.log(`[${step.step_id}] ${step.title}`);
-      
+
       let success = false;
       for (let retry = 0; retry < step.retry_limit; retry++) {
         try {
@@ -287,7 +287,7 @@ async function executeChecklist(checklistPath: string) {
           }
         } catch (error) {
           step.error = error.message;
-          
+
           // Attempt auto-fix if enabled
           if (step.auto_fix.enabled && retry < step.retry_limit - 1) {
             console.log(`  [Auto-fix] ${step.auto_fix.description}`);
@@ -297,7 +297,7 @@ async function executeChecklist(checklistPath: string) {
           }
         }
       }
-      
+
       if (!success) {
         step.status = 'failed';
         // Call Decision Tree (Layer 2)
@@ -313,7 +313,7 @@ async function executeChecklist(checklistPath: string) {
       }
     }
   }
-  
+
   return { success: true, checklist };
 }
 ```
@@ -326,13 +326,13 @@ async function executeChecklist(checklistPath: string) {
 
 The Decision Tree classifies errors into **5 primary types**:
 
-| Error Type | Example | Auto-fixable? | Action |
-|------------|---------|---------------|--------|
-| **Import-Missing** | `Cannot find module 'lodash'` | ✅ Yes | Run `npm install --save` + reinit |
-| **Type-Error** | `Property 'name' does not exist on type 'User'` | ✅ Yes | Run `npm run lint -- --fix` + recheck |
-| **Endpoint-500** | `POST /api/v1/generator/create-app` returns 500 | ⚠️ Partial | Check logs; restart service; if fails → diagnostic report |
-| **Schema-Mismatch** | `Column 'app_type' not found in table 'generated_apps'` | ❌ No | Report: migration not applied or schema incompatible |
-| **Config-Missing** | Template not found in generator config | ✅ Yes | Auto-register template; reinit |
+| Error Type          | Example                                                 | Auto-fixable? | Action                                                    |
+| ------------------- | ------------------------------------------------------- | ------------- | --------------------------------------------------------- |
+| **Import-Missing**  | `Cannot find module 'lodash'`                           | ✅ Yes        | Run `npm install --save` + reinit                         |
+| **Type-Error**      | `Property 'name' does not exist on type 'User'`         | ✅ Yes        | Run `npm run lint -- --fix` + recheck                     |
+| **Endpoint-500**    | `POST /api/v1/generator/create-app` returns 500         | ⚠️ Partial    | Check logs; restart service; if fails → diagnostic report |
+| **Schema-Mismatch** | `Column 'app_type' not found in table 'generated_apps'` | ❌ No         | Report: migration not applied or schema incompatible      |
+| **Config-Missing**  | Template not found in generator config                  | ✅ Yes        | Auto-register template; reinit                            |
 
 ### 3.2 Decision Tree Flowchart
 
@@ -390,29 +390,30 @@ Each error gets a diagnostic object:
 ```typescript
 interface ErrorDiagnosis {
   // Identification
-  error_id: string;                    // Unique identifier
-  timestamp: string;                   // When error occurred
-  step_id: number;                     // Which step failed
-  
+  error_id: string; // Unique identifier
+  timestamp: string; // When error occurred
+  step_id: number; // Which step failed
+
   // Classification
-  error_type: 'import-missing' | 'type-error' | 'endpoint-500' | 'schema-mismatch' | 'config-missing';
+  error_type:
+    'import-missing' | 'type-error' | 'endpoint-500' | 'schema-mismatch' | 'config-missing';
   severity: 'critical' | 'warning';
-  
+
   // Evidence
-  error_message: string;               // Full error text
-  stack_trace?: string;                // If available
+  error_message: string; // Full error text
+  stack_trace?: string; // If available
   context: {
     file_path: string;
     line_number?: number;
     command_executed: string;
     exit_code: number;
   };
-  
+
   // Diagnosis
-  root_cause: string;                  // What caused the error
-  is_recoverable: boolean;             // Can Rust Agent fix it?
-  is_mechanical: boolean;              // Auto-fixable vs architectural
-  
+  root_cause: string; // What caused the error
+  is_recoverable: boolean; // Can Rust Agent fix it?
+  is_mechanical: boolean; // Auto-fixable vs architectural
+
   // Remediation
   suggested_fixes: {
     fix_id: string;
@@ -421,32 +422,33 @@ interface ErrorDiagnosis {
     estimated_time_seconds: number;
     success_criteria: string;
   }[];
-  
+
   // Retry logic
   retry_count: number;
   max_retries: number;
   can_retry: boolean;
-  
+
   // Report
-  severity_emoji: string;              // 🔴 🟡 🟢
-  human_summary: string;               // For user display
+  severity_emoji: string; // 🔴 🟡 🟢
+  human_summary: string; // For user display
 }
 ```
 
 ### 3.4 Auto-Fix Logic for Mechanical Errors
 
 **For IMPORT_MISSING**:
+
 ```typescript
 async function fixImportMissing(diagnosis: ErrorDiagnosis) {
   // Extract package name from error
   const packageMatch = diagnosis.error_message.match(/Cannot find module '([^']+)'/);
   if (!packageMatch) return null;
-  
+
   const packageName = packageMatch[1];
-  
+
   // Run npm install
   await execCommand(`npm install --save ${packageName}`);
-  
+
   // Clear require cache (if Node.js)
   // Re-run verification
   return await runVerification(step);
@@ -454,45 +456,47 @@ async function fixImportMissing(diagnosis: ErrorDiagnosis) {
 ```
 
 **For TYPE_ERROR**:
+
 ```typescript
 async function fixTypeError(diagnosis: ErrorDiagnosis) {
   // Run ESLint auto-fix
   await execCommand(`npm run lint -- --fix`);
-  
+
   // Re-run type-check
   const typeCheckResult = await execCommand(`npm run type-check`);
-  
+
   if (typeCheckResult.exitCode !== 0) {
     // Some errors can't be auto-fixed; report them
     return {
       success: false,
       remaining_errors: parseTypeCheckOutput(typeCheckResult.stdout),
-      requires_manual_fix: true
+      requires_manual_fix: true,
     };
   }
-  
+
   return await runVerification(step);
 }
 ```
 
 **For CONFIG_MISSING**:
+
 ```typescript
 async function fixConfigMissing(diagnosis: ErrorDiagnosis) {
   // Auto-register template in generatorEngine.ts
   const generatorConfig = require('server/services/generatorEngine.ts');
-  
+
   const templateName = extractTemplateNameFromError(diagnosis.error_message);
-  
+
   // Add to config (append to templates array)
   generatorConfig.templates[templateName] = {
     files: 43,
     paths: [/* ... */],
     // ... other config
   };
-  
+
   // Write config back
   await writeGeneratorConfig(generatorConfig);
-  
+
   // Retry generator scaffold
   return await runVerification(step);
 }
@@ -500,12 +504,12 @@ async function fixConfigMissing(diagnosis: ErrorDiagnosis) {
 
 ### 3.5 Max 3 Retries Rationale
 
-| Retry | Action | Why |
-|-------|--------|-----|
-| **1** | Auto-fix (mechanical) + retry | Catches typos, missing deps, simple config issues |
-| **2** | Restart service (if applicable) + retry | Catches transient failures (service down, port conflict) |
-| **3** | Advanced diagnostics + last attempt | One final chance to resolve via logging/inspection |
-| **After 3** | Escalate to user with diagnosis | Architectural issues need human judgment |
+| Retry       | Action                                  | Why                                                      |
+| ----------- | --------------------------------------- | -------------------------------------------------------- |
+| **1**       | Auto-fix (mechanical) + retry           | Catches typos, missing deps, simple config issues        |
+| **2**       | Restart service (if applicable) + retry | Catches transient failures (service down, port conflict) |
+| **3**       | Advanced diagnostics + last attempt     | One final chance to resolve via logging/inspection       |
+| **After 3** | Escalate to user with diagnosis         | Architectural issues need human judgment                 |
 
 **Rationale**: 3 retries balances safety (doesn't loop forever) with thoroughness (catches flaky services, eventual consistency issues).
 
@@ -550,12 +554,12 @@ import { join } from 'path';
 
 describe('Step 1: Landing Copy Exists', () => {
   let landingPath: string;
-  
+
   beforeAll(() => {
     // Locate landing content directory
     landingPath = join(process.cwd(), 'landing-next', 'content', 'templates');
   });
-  
+
   /**
    * Property 1: Landing copy file exists
    * For any template name (wellness, parental, co2),
@@ -566,7 +570,7 @@ describe('Step 1: Landing Copy Exists', () => {
     const files = readdirSync(landingPath);
     expect(files).toContain('wellness.json');
   });
-  
+
   /**
    * Property 2: Landing copy is valid JSON
    * For any template's landing copy file,
@@ -577,7 +581,7 @@ describe('Step 1: Landing Copy Exists', () => {
     const content = readFileSync(join(landingPath, 'wellness.json'), 'utf-8');
     expect(() => JSON.parse(content)).not.toThrow();
   });
-  
+
   /**
    * Property 3: Landing copy contains required fields
    * For any landing copy object,
@@ -587,13 +591,13 @@ describe('Step 1: Landing Copy Exists', () => {
   it('should contain required fields', () => {
     const content = readFileSync(join(landingPath, 'wellness.json'), 'utf-8');
     const landing = JSON.parse(content);
-    
+
     expect(landing).toHaveProperty('title');
     expect(landing).toHaveProperty('description');
     expect(landing).toHaveProperty('features');
     expect(landing).toHaveProperty('cta');
   });
-  
+
   /**
    * Property 4: Landing copy does not contain sensitive data
    * For any landing copy text (title, description, features),
@@ -604,7 +608,7 @@ describe('Step 1: Landing Copy Exists', () => {
     const content = readFileSync(join(landingPath, 'wellness.json'), 'utf-8');
     const landing = JSON.parse(content);
     const landingText = JSON.stringify(landing).toLowerCase();
-    
+
     expect(landingText).not.toMatch(/sk_live|sk_test|api[_-]?key|secret|password/i);
   });
 });
@@ -621,7 +625,7 @@ import fetch from 'node-fetch';
 describe('Step 4: Backend Endpoints Live', () => {
   const backendUrl = 'http://localhost:3002';
   const timeout = 10000; // 10 seconds
-  
+
   beforeAll(async () => {
     // Wait for backend to be ready
     let retries = 10;
@@ -631,11 +635,11 @@ describe('Step 4: Backend Endpoints Live', () => {
         if (response.ok) break;
       } catch {
         retries--;
-        await new Promise(r => setTimeout(r, 500));
+        await new Promise((r) => setTimeout(r, 500));
       }
     }
   });
-  
+
   /**
    * Property 1: Health endpoint responds with 200 OK
    * For any request to /api/v1/health,
@@ -645,11 +649,11 @@ describe('Step 4: Backend Endpoints Live', () => {
   it('should have health endpoint returning 200', async () => {
     const response = await fetch(`${backendUrl}/api/v1/health`, { timeout });
     expect(response.status).toBe(200);
-    
+
     const data = await response.json();
     expect(data).toHaveProperty('status', 'ok');
   });
-  
+
   /**
    * Property 2: Generator status endpoint responds
    * For any request to /api/v1/generator/status,
@@ -659,12 +663,12 @@ describe('Step 4: Backend Endpoints Live', () => {
   it('should have generator status endpoint', async () => {
     const response = await fetch(`${backendUrl}/api/v1/generator/status`, { timeout });
     expect(response.status).toBe(200);
-    
+
     const data = await response.json();
     expect(data).toHaveProperty('templates');
     expect(Array.isArray(data.templates)).toBe(true);
   });
-  
+
   /**
    * Property 3: App creation endpoint is mounted
    * For any request to /api/v1/generator/create-app,
@@ -674,13 +678,13 @@ describe('Step 4: Backend Endpoints Live', () => {
   it('should have app creation endpoint', async () => {
     const response = await fetch(`${backendUrl}/api/v1/generator/create-app`, {
       method: 'OPTIONS', // Just check if endpoint exists
-      timeout
+      timeout,
     });
     // Accept 200 (CORS preflight) or 405 (method not allowed) or 400 (bad request)
     expect([200, 405, 400, 501]).toContain(response.status);
     expect(response.status).not.toBe(404);
   });
-  
+
   /**
    * Property 4: No endpoint returns 500 Internal Server Error
    * For any critical endpoint (health, status, auth),
@@ -704,13 +708,13 @@ import { createClient } from '@supabase/supabase-js';
 
 describe('Step 5: Database Migration Applied', () => {
   let db: any;
-  
+
   beforeAll(() => {
     const url = process.env.SUPABASE_URL || '';
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
     db = createClient(url, key);
   });
-  
+
   /**
    * Property 1: generated_apps table exists
    * For any database connection,
@@ -718,20 +722,17 @@ describe('Step 5: Database Migration Applied', () => {
    * **Validates: Requirements 3.1, 3.3**
    */
   it('should have generated_apps table', async () => {
-    const { data, error } = await db
-      .from('generated_apps')
-      .select('id')
-      .limit(1);
-    
+    const { data, error } = await db.from('generated_apps').select('id').limit(1);
+
     // If table doesn't exist, Supabase returns an error with code "PGRST116"
     if (error && error.code === 'PGRST116') {
       throw new Error('Table generated_apps does not exist');
     }
-    
+
     // Success: table exists (even if empty)
     expect(error).toBeNull();
   });
-  
+
   /**
    * Property 2: generated_apps has required columns
    * For any newly created generated_apps table,
@@ -741,11 +742,11 @@ describe('Step 5: Database Migration Applied', () => {
   it('should have required columns', async () => {
     // Query information_schema
     const { data, error } = await db.rpc('get_table_columns', {
-      table_name: 'generated_apps'
+      table_name: 'generated_apps',
     });
-    
+
     if (error) throw error;
-    
+
     const columnNames = data.map((col: any) => col.column_name);
     expect(columnNames).toContain('id');
     expect(columnNames).toContain('user_id');
@@ -753,7 +754,7 @@ describe('Step 5: Database Migration Applied', () => {
     expect(columnNames).toContain('status');
     expect(columnNames).toContain('created_at');
   });
-  
+
   /**
    * Property 3: RLS policies are enforced
    * For any select/insert/update on generated_apps,
@@ -763,11 +764,11 @@ describe('Step 5: Database Migration Applied', () => {
   it('should enforce RLS policies', async () => {
     // Check RLS is enabled
     const { data, error } = await db.rpc('check_rls_enabled', {
-      table_name: 'generated_apps'
+      table_name: 'generated_apps',
     });
-    
+
     if (error) throw error;
-    
+
     expect(data).toBe(true);
   });
 });
@@ -786,22 +787,22 @@ describe('Step 8: E2E Flow - Create & Verify Wellness App', () => {
   const frontendUrl = 'http://localhost:3000';
   let appId: string | null = null;
   let authToken: string = '';
-  
+
   beforeAll(async () => {
     // Mock auth (in real scenario, get JWT from auth provider)
     authToken = process.env.TEST_AUTH_TOKEN || 'test-token-123';
   });
-  
+
   afterAll(async () => {
     // Cleanup: delete test app
     if (appId) {
       await fetch(`${backendUrl}/api/v1/generator/apps/${appId}`, {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${authToken}` }
+        headers: { Authorization: `Bearer ${authToken}` },
       });
     }
   });
-  
+
   /**
    * Property 1: Happy Path - Create app, verify it exists, download package
    * For any valid create-app request (template: wellness, name: TestApp),
@@ -814,40 +815,40 @@ describe('Step 8: E2E Flow - Create & Verify Wellness App', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authToken}`
+        Authorization: `Bearer ${authToken}`,
       },
       body: JSON.stringify({
         template: 'wellness',
         name: 'E2E-Test-App',
-        customization: {}
-      })
+        customization: {},
+      }),
     });
-    
+
     expect(createResponse.status).toBe(200);
     const createData = await createResponse.json();
     appId = createData.app_id;
     expect(appId).toBeDefined();
-    
+
     // 2. Verify app was stored
     const listResponse = await fetch(`${backendUrl}/api/v1/generator/apps`, {
-      headers: { Authorization: `Bearer ${authToken}` }
+      headers: { Authorization: `Bearer ${authToken}` },
     });
-    
+
     expect(listResponse.status).toBe(200);
     const listData = await listResponse.json();
     const app = listData.apps.find((a: any) => a.id === appId);
     expect(app).toBeDefined();
     expect(app.status).toBe('ready');
-    
+
     // 3. Download package
     const downloadResponse = await fetch(`${backendUrl}/api/v1/generator/apps/${appId}/download`, {
-      headers: { Authorization: `Bearer ${authToken}` }
+      headers: { Authorization: `Bearer ${authToken}` },
     });
-    
+
     expect(downloadResponse.status).toBe(200);
     expect(downloadResponse.headers.get('content-type')).toContain('zip');
   });
-  
+
   /**
    * Property 2: Error Handling - Invalid template returns 400
    * For any create-app request with invalid template name,
@@ -859,21 +860,21 @@ describe('Step 8: E2E Flow - Create & Verify Wellness App', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authToken}`
+        Authorization: `Bearer ${authToken}`,
       },
       body: JSON.stringify({
         template: 'invalid-template-xyz',
         name: 'Test',
-        customization: {}
-      })
+        customization: {},
+      }),
     });
-    
+
     expect(response.status).toBe(400);
     const data = await response.json();
     expect(data.error).toBeDefined();
     expect(data.error.message).toMatch(/template|invalid/i);
   });
-  
+
   /**
    * Property 3: Dashboard UI displays created apps
    * For any created app that was successfully saved,
@@ -886,30 +887,30 @@ describe('Step 8: E2E Flow - Create & Verify Wellness App', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authToken}`
+        Authorization: `Bearer ${authToken}`,
       },
       body: JSON.stringify({
         template: 'wellness',
         name: 'Dashboard-Test-App',
-        customization: {}
-      })
+        customization: {},
+      }),
     });
-    
+
     const createData = await createResponse.json();
     const testAppId = createData.app_id;
-    
+
     // Navigate to dashboard and check if app is visible
     // (In real scenario, use browser automation tool like Playwright)
     const dashboardResponse = await fetch(`${frontendUrl}/dashboard/apps`);
     expect(dashboardResponse.status).toBe(200);
-    
+
     const html = await dashboardResponse.text();
     expect(html).toContain('Dashboard-Test-App');
-    
+
     // Cleanup
     await fetch(`${backendUrl}/api/v1/generator/apps/${testAppId}`, {
       method: 'DELETE',
-      headers: { Authorization: `Bearer ${authToken}` }
+      headers: { Authorization: `Bearer ${authToken}` },
     });
   });
 });
@@ -985,16 +986,16 @@ interface VerifyResult {
 
 async function verifyApp(options: VerifyOptions): Promise<VerifyResult> {
   const checklistPath = `.kiro/specs/autonomous-app-creator/checklists/checklist-${options.template}.json`;
-  
+
   if (!fs.existsSync(checklistPath)) {
     throw new Error(`Checklist not found: ${checklistPath}`);
   }
-  
+
   const checklist = JSON.parse(fs.readFileSync(checklistPath, 'utf-8'));
-  
+
   console.log(chalk.cyan(`\n🚀 Starting verification for template: ${options.template}`));
   console.log(chalk.cyan(`📋 Checklist path: ${checklistPath}\n`));
-  
+
   const result: VerifyResult = {
     success: true,
     template: options.template,
@@ -1003,106 +1004,104 @@ async function verifyApp(options: VerifyOptions): Promise<VerifyResult> {
     steps_failed: 0,
     total_steps: checklist.steps.length,
     checklist_path,
-    errors: []
+    errors: [],
   };
-  
+
   // Execute each step
   for (const step of checklist.steps) {
     console.log(chalk.blue(`\n[Step ${step.step_id}] ${step.title}`));
     console.log(chalk.gray(`   ${step.description}`));
-    
+
     try {
       // Run verification command
       if (options.verbose) {
         console.log(chalk.gray(`   Command: ${step.verification_command}`));
       }
-      
+
       const output = execSync(step.verification_command, {
         timeout: step.timeout_seconds * 1000,
-        stdio: ['ignore', 'pipe', 'pipe']
+        stdio: ['ignore', 'pipe', 'pipe'],
       });
-      
+
       if (options.verbose) {
         console.log(chalk.gray(`   Output: ${output.toString().slice(0, 100)}`));
       }
-      
+
       // Run associated test
       console.log(chalk.gray(`   Running test: ${step.test_file}`));
       execSync(`npm run test -- ${step.test_file}`, {
         timeout: 60000,
-        stdio: 'inherit'
+        stdio: 'inherit',
       });
-      
+
       step.status = 'passed';
       result.steps_passed++;
       console.log(chalk.green(`   ✓ PASS`));
-      
     } catch (error: any) {
       step.status = 'failed';
       step.error = error.message;
       result.steps_failed++;
       result.success = false;
-      
+
       console.log(chalk.red(`   ✗ FAIL`));
       console.log(chalk.red(`   Error: ${error.message.slice(0, 200)}`));
-      
+
       // Try auto-fix if enabled
       if (step.auto_fix.enabled && step.retry_limit > 0) {
         console.log(chalk.yellow(`   [Auto-fix] Attempting: ${step.auto_fix.script}`));
-        
+
         try {
           execSync(step.auto_fix.script, { timeout: 60000 });
-          
+
           // Retry verification
           console.log(chalk.yellow(`   [Retry] Re-running verification...`));
           execSync(step.verification_command, {
-            timeout: step.timeout_seconds * 1000
+            timeout: step.timeout_seconds * 1000,
           });
-          
+
           step.status = 'passed';
           step.error = null;
           result.steps_passed++;
           result.steps_failed--;
           result.success = result.steps_failed === 0;
           console.log(chalk.green(`   ✓ PASS (after auto-fix)`));
-          
         } catch (fixError: any) {
           console.log(chalk.red(`   [Auto-fix] Failed: ${fixError.message.slice(0, 100)}`));
           result.errors.push({
             step_id: step.step_id,
             error_type: 'auto-fix-failed',
             original_error: error.message,
-            fix_error: fixError.message
+            fix_error: fixError.message,
           });
         }
       } else {
         result.errors.push({
           step_id: step.step_id,
           error_type: 'verification-failed',
-          error: error.message
+          error: error.message,
         });
       }
     }
   }
-  
+
   // Summary
   console.log(chalk.cyan(`\n\n📊 Verification Summary`));
   console.log(chalk.cyan(`   Passed: ${result.steps_passed}/${result.total_steps}`));
   console.log(chalk.cyan(`   Failed: ${result.steps_failed}/${result.total_steps}`));
-  
+
   if (result.success) {
     console.log(chalk.green(`\n✅ All steps passed! App is production-ready.`));
   } else {
     console.log(chalk.red(`\n❌ Verification failed. Review errors above.`));
   }
-  
+
   // Save report
   if (options.reportFile) {
     fs.writeFileSync(options.reportFile, JSON.stringify(result, null, 2));
     console.log(chalk.gray(`\n📄 Report saved: ${options.reportFile}`));
     result.report_url = options.reportFile;
   }
-  
+
   return result;
 }
 
@@ -1111,14 +1110,14 @@ const args = process.argv.slice(2);
 const options: VerifyOptions = {
   template: args[args.indexOf('--template') + 1] || 'wellness',
   verbose: args.includes('--verbose'),
-  reportFile: args[args.indexOf('--report-file') + 1]
+  reportFile: args[args.indexOf('--report-file') + 1],
 };
 
 verifyApp(options)
-  .then(result => {
+  .then((result) => {
     process.exit(result.success ? 0 : 1);
   })
-  .catch(error => {
+  .catch((error) => {
     console.error(chalk.red(`Fatal: ${error.message}`));
     process.exit(1);
   });
@@ -1178,20 +1177,20 @@ The Rust Sidecar (Autonomous Development Agent) follows this workflow:
 ```
 1. User/API Request arrives: "Create Wellness App"
    └─ Input: template name, customization params
-   
+
 2. Rust Agent loads checklist
    └─ File: .kiro/specs/autonomous-app-creator/checklists/checklist-{template}.json
-   
+
 3. For each step in checklist:
    a) Execute verification command
    b) Parse output; classify errors (Layer 2)
    c) If error: attempt auto-fix; retry (max 3 times)
    d) If success: run embedded test
    e) Record step status + logs
-   
+
 4. If all steps pass:
    └─ Return { success: true, app_id, download_url }
-   
+
 5. If any step fails (after 3 retries):
    └─ Compile diagnosis report + logs
    └─ Return { success: false, failed_step, diagnosis, recommendations }
@@ -1225,16 +1224,16 @@ pub async fn verify_app(template: &str, verbose: bool) -> Result<VerificationRes
         .arg(format!("report-{}-{}.json", template, chrono::Local::now().format("%Y%m%d_%H%M%S")))
         .output()
         .map_err(|e| format!("Failed to run verify-app: {}", e))?;
-    
+
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).to_string());
     }
-    
+
     // Parse report
     let report_content = String::from_utf8_lossy(&output.stdout);
     let result: VerificationResult = serde_json::from_str(&report_content)
         .map_err(|e| format!("Failed to parse verification report: {}", e))?;
-    
+
     Ok(result)
 }
 ```
@@ -1248,23 +1247,23 @@ pub async fn verify_app(template: &str, verbose: bool) -> Result<VerificationRes
 router.post('/verify-app', authenticateUser, async (req, res) => {
   try {
     const { template } = req.body;
-    
+
     if (!template) {
       return res.status(400).json({ error: 'template is required' });
     }
-    
+
     console.log(`[Generator] Verifying app: ${template}`);
-    
+
     // Call Rust Agent via subprocess or HTTP
     const result = await rustAgent.verifyApp(template, { verbose: true });
-    
+
     if (result.success) {
       res.json({
         success: true,
         message: 'App verification passed',
         template,
         steps_passed: result.steps_passed,
-        report_url: result.report_url
+        report_url: result.report_url,
       });
     } else {
       res.status(422).json({
@@ -1274,7 +1273,7 @@ router.post('/verify-app', authenticateUser, async (req, res) => {
         failed_step: result.failed_step,
         diagnosis: result.diagnosis,
         recommendations: result.recommendations,
-        report_url: result.report_url
+        report_url: result.report_url,
       });
     }
   } catch (error: any) {
@@ -1290,21 +1289,23 @@ router.post('/verify-app', authenticateUser, async (req, res) => {
 
 ### 7.1 Why 3 Layers?
 
-| Design Choice | Alternative | Trade-off |
-|---------------|-------------|-----------|
+| Design Choice       | Alternative                     | Trade-off                                |
+| ------------------- | ------------------------------- | ---------------------------------------- |
 | **Checklist Layer** | Implicit verification (no spec) | Clarity + reproducibility vs flexibility |
-| **Decision Tree** | Random retry (no logic) | Efficient debugging vs simple code |
-| **Tests Layer** | Post-deployment validation | Fast feedback vs production surprises |
+| **Decision Tree**   | Random retry (no logic)         | Efficient debugging vs simple code       |
+| **Tests Layer**     | Post-deployment validation      | Fast feedback vs production surprises    |
 
 **Decision**: 3 layers provide **clarity** (what needs to be done), **efficiency** (diagnose + fix automatically), and **safety** (tests before claiming success).
 
 ### 7.2 Why Hybrid (Core + Modular)?
 
 **Hybrid Model**:
+
 - Linear core (Steps 1–7): Must complete in order; all critical
 - Modular details (Step 8+): Can run in parallel; non-blocking
 
 **Rationale**:
+
 - Core ensures app is functional (endpoints live, DB synced, no crashes)
 - Details ensure quality (tests pass, code clean, docs ready)
 - If core fails: app is broken; agent aborts
@@ -1314,23 +1315,23 @@ router.post('/verify-app', authenticateUser, async (req, res) => {
 
 ### 7.3 Why Max 3 Retries?
 
-| Retry | Purpose | Example Fix Time |
-|-------|---------|------------------|
-| 1 | Mechanical auto-fix | 5–10 sec (npm install, lint fix) |
-| 2 | Service restart | 10–30 sec (kill & restart Express) |
-| 3 | Advanced diagnostics | 30–60 sec (check logs, inspect config) |
+| Retry | Purpose              | Example Fix Time                       |
+| ----- | -------------------- | -------------------------------------- |
+| 1     | Mechanical auto-fix  | 5–10 sec (npm install, lint fix)       |
+| 2     | Service restart      | 10–30 sec (kill & restart Express)     |
+| 3     | Advanced diagnostics | 30–60 sec (check logs, inspect config) |
 
 After 3 retries (approx. 2–3 minutes), if still failing, the issue is likely architectural and needs human review. Prevents infinite loops.
 
 ### 7.4 Why Auto-Fix Only Mechanical Errors?
 
-| Error Type | Auto-fixable? | Why |
-|------------|---------------|-----|
-| Missing import | ✅ Yes | Deterministic: npm install + retry |
-| Typo in import path | ✅ Yes | Linting auto-fixes common patterns |
-| Endpoint 500 | ⚠️ Partial | May be service down (restart works) or code bug (needs review) |
-| Schema mismatch | ❌ No | Requires migration review (user decides if schema is correct) |
-| Business logic error | ❌ No | Requires code review (agent can't judge correctness) |
+| Error Type           | Auto-fixable? | Why                                                            |
+| -------------------- | ------------- | -------------------------------------------------------------- |
+| Missing import       | ✅ Yes        | Deterministic: npm install + retry                             |
+| Typo in import path  | ✅ Yes        | Linting auto-fixes common patterns                             |
+| Endpoint 500         | ⚠️ Partial    | May be service down (restart works) or code bug (needs review) |
+| Schema mismatch      | ❌ No         | Requires migration review (user decides if schema is correct)  |
+| Business logic error | ❌ No         | Requires code review (agent can't judge correctness)           |
 
 **Decision**: Auto-fix only if result is **deterministic and reversible**. For uncertain issues, report + wait for human.
 
@@ -1360,30 +1361,35 @@ If Step 4 fails, Steps 5, 6, 8 are blocked (cannot proceed). If Step 3 fails, al
 ## 8. Implementation Roadmap (Task Breakdown)
 
 ### Phase 1: Checklist Infrastructure
+
 - [ ] Create checklist schema (JSON struct)
 - [ ] Implement checklist loader (read, parse, validate)
 - [ ] Define 8 core steps (landing, mount, scaffold, backend, DB, dashboard, lint, e2e)
 - [ ] Build step executor (run command, capture output, record status)
 
 ### Phase 2: Decision Tree & Auto-Fix
+
 - [ ] Error classifier (parse logs → error type)
 - [ ] Auto-fix logic (imports, linting, config, restarts)
 - [ ] Retry logic (max 3 retries with exponential backoff)
 - [ ] Diagnosis generator (compile report with remediation options)
 
 ### Phase 3: Test Suite
+
 - [ ] Unit tests for steps 1–2 (landing, config)
 - [ ] Integration tests for steps 3–6 (scaffold, backend, DB, UI)
 - [ ] E2E tests for step 8 (happy path, error cases)
 - [ ] Test orchestration (run tests per step, fail step if test fails)
 
 ### Phase 4: Verification Script
+
 - [ ] Build `verify-app.ts` CLI
 - [ ] Implement checklist execution loop
 - [ ] Add auto-fix integration
 - [ ] Generate JSON report + human-readable output
 
 ### Phase 5: Rust Integration
+
 - [ ] Create Rust FFI module (app_verifier.rs)
 - [ ] Expose via Express API endpoint
 - [ ] Integrate with Rust Agent workflow
@@ -1393,44 +1399,52 @@ If Step 4 fails, Steps 5, 6, 8 are blocked (cannot proceed). If Step 3 fails, al
 
 ## 9. Correctness Properties
 
-*A property is a universal statement that should hold true for all valid executions. These properties are derived from the acceptance criteria and tested via the embedded test suite.*
+_A property is a universal statement that should hold true for all valid executions. These properties are derived from the acceptance criteria and tested via the embedded test suite._
 
 ### Property 1: Checklist Completeness
+
 **For any** app creation request with a valid template name, the checklist should contain all 8 core steps, each with a title, description, verification command, and test file.
 
 **Validates: Requirements 3.1**
 
 ### Property 2: Step Dependency Resolution
+
 **For any** checklist execution, if a step depends on a previous step, the dependent step should not start until the dependency is marked as `passed`. If a dependency fails, all dependent steps should be skipped.
 
 **Validates: Requirements 3.4**
 
 ### Property 3: Automatic Error Recovery
+
 **For any** mechanical error (import-missing, type-error, config-missing) that occurs during a step, the auto-fix logic should attempt remediation (install package, run lint, register config) and re-run the verification. If the re-run succeeds, the step should be marked as `passed`.
 
 **Validates: Requirements 3.2**
 
 ### Property 4: Retry Limit Enforcement
+
 **For any** step that encounters an error, the system should retry up to 3 times before escalating to the diagnostic phase. After the 3rd retry, if the step still fails, the Rust Agent should compile a diagnosis report and abort the workflow.
 
 **Validates: Requirements 3.2**
 
 ### Property 5: Test Execution Post-Verification
+
 **For any** step that passes its verification command, the corresponding embedded test file should be executed. If the test fails, the step should be marked as `failed` and entered into the Decision Tree.
 
 **Validates: Requirements 3.3**
 
 ### Property 6: Production-Readiness Validation
+
 **For any** completed checklist where all 8 core steps are marked as `passed`, the generated app should have zero TypeScript errors, zero linting violations, zero 500 responses on critical endpoints, and pass all E2E tests.
 
 **Validates: Requirements 3.5**
 
 ### Property 7: Deterministic Error Classification
+
 **For any** error message generated during checklist execution, the Decision Tree should classify it into exactly one error type (import-missing, type-error, endpoint-500, schema-mismatch, config-missing) based on regex pattern matching. The same error message should always produce the same classification.
 
 **Validates: Requirements 3.2**
 
 ### Property 8: Report Integrity
+
 **For any** verification run, the generated report should include: template name, timestamp, all step statuses, error logs with context (file, line, command), auto-fix attempts, and final success/failure state. The report should be valid JSON and parseable by downstream tools.
 
 **Validates: Requirements 3.2, 3.3**
@@ -1439,14 +1453,14 @@ If Step 4 fails, Steps 5, 6, 8 are blocked (cannot proceed). If Step 3 fails, al
 
 ## 10. Non-Functional Requirements (Implementation Constraints)
 
-| Requirement | Target | Rationale |
-|-------------|--------|-----------|
-| Checklist execution time | <2 min total | Agent must complete quickly |
-| Per-step timeout | 5–120 sec (varies by step) | Prevent hanging on slow operations |
-| Auto-fix success rate | >90% for mechanical errors | Most issues should resolve automatically |
-| Error diagnosis accuracy | >95% | Correct classification → better remediation |
-| Report generation time | <5 sec | No blocking after checklist completion |
-| Disk usage (reports + logs) | <100 MB per app | Don't clutter filesystem |
+| Requirement                 | Target                     | Rationale                                   |
+| --------------------------- | -------------------------- | ------------------------------------------- |
+| Checklist execution time    | <2 min total               | Agent must complete quickly                 |
+| Per-step timeout            | 5–120 sec (varies by step) | Prevent hanging on slow operations          |
+| Auto-fix success rate       | >90% for mechanical errors | Most issues should resolve automatically    |
+| Error diagnosis accuracy    | >95%                       | Correct classification → better remediation |
+| Report generation time      | <5 sec                     | No blocking after checklist completion      |
+| Disk usage (reports + logs) | <100 MB per app            | Don't clutter filesystem                    |
 
 ---
 
@@ -1465,4 +1479,3 @@ Each implementation task has **clear acceptance criteria** (tests must PASS), **
 ---
 
 **Next Phase**: Tasks (silent) — Task runner will generate detailed implementation tasks based on this design.
-

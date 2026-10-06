@@ -37,12 +37,12 @@ Finished dev profile [unoptimized + debuginfo] target(s) in 3m 18s
 
 ### Expected Times
 
-| Scenario | Expected | Actual | Status |
-|----------|----------|--------|--------|
-| Cold build (no cache) | 5-10 min | Unknown | 📊 Not measured |
-| Incremental (single file change) | 30-60s | Unknown | 📊 Not measured |
-| `cargo check` (no codegen) | 2-4 min | 3m 18s | ✅ Normal |
-| `cargo build --release` (full) | 10-20 min | Unknown | 📊 Not measured |
+| Scenario                         | Expected  | Actual  | Status          |
+| -------------------------------- | --------- | ------- | --------------- |
+| Cold build (no cache)            | 5-10 min  | Unknown | 📊 Not measured |
+| Incremental (single file change) | 30-60s    | Unknown | 📊 Not measured |
+| `cargo check` (no codegen)       | 2-4 min   | 3m 18s  | ✅ Normal       |
+| `cargo build --release` (full)   | 10-20 min | Unknown | 📊 Not measured |
 
 ### Comparison Baseline
 
@@ -72,15 +72,15 @@ Based on AGENTS.md §4.5 (Optimization), these were removed:
 
 ### Current Stack (Active)
 
-| Dependency | Category | Est. Time | Status |
-|-----------|----------|-----------|--------|
-| tokio | async runtime | ~30-60s | ✅ Required |
-| serde + serde_json | serialization | ~15-30s | ✅ Required |
-| actix-web | web framework | ~30-60s | ✅ Required |
-| axum | async web | ~20-40s | ✅ Required |
-| sqlx | DB driver | ~30-60s | ✅ Required |
-| ed25519-dalek | crypto | ~10-20s | ✅ Required |
-| sha2 | hashing | ~5-10s | ✅ Required |
+| Dependency         | Category      | Est. Time | Status      |
+| ------------------ | ------------- | --------- | ----------- |
+| tokio              | async runtime | ~30-60s   | ✅ Required |
+| serde + serde_json | serialization | ~15-30s   | ✅ Required |
+| actix-web          | web framework | ~30-60s   | ✅ Required |
+| axum               | async web     | ~20-40s   | ✅ Required |
+| sqlx               | DB driver     | ~30-60s   | ✅ Required |
+| ed25519-dalek      | crypto        | ~10-20s   | ✅ Required |
+| sha2               | hashing       | ~5-10s    | ✅ Required |
 
 **Estimated Total**: ~140-320s (2-5 min) ✅
 
@@ -92,12 +92,13 @@ Based on AGENTS.md §4.5 (Optimization), these were removed:
 
 1. **Removed unused dependencies** (8 crates removed)
 2. **Cargo.toml optimizations**:
+
    ```toml
    [profile.dev]
    incremental = true
    codegen-units = 256    # Fast compilation
    opt-level = 0          # Skip optimization
-   
+
    [profile.release]
    opt-level = 3
    lto = "fat"            # Link-time optimization
@@ -110,6 +111,7 @@ Based on AGENTS.md §4.5 (Optimization), these were removed:
 ### 🟡 Recommended Next Steps (Priority)
 
 #### P1: Linker Optimization
+
 ```bash
 # Install linker (platform-specific)
 # Windows: mold (optional, experimental)
@@ -124,6 +126,7 @@ rustflags = ["-C", "link-arg=-fuse-ld=mold"]  # Linux only
 **Expected Gain**: 30-50% reduction (~1-1.5 min faster)
 
 #### P2: sccache (Distributed Compilation Cache)
+
 ```bash
 # Install
 cargo install sccache
@@ -138,6 +141,7 @@ cargo check --all-features
 **Expected Gain**: 50-70% reduction on incremental builds (~30-60s)
 
 #### P3: Parallel Compilation
+
 ```bash
 # Already enabled by default in Cargo
 # Verify:
@@ -360,4 +364,3 @@ cargo build --timings
 **Status**: Ready for next investigation  
 **Action**: Run appendix commands if team reports slowness  
 **Update Frequency**: Quarterly or on-demand
-

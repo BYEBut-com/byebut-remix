@@ -4,7 +4,8 @@
 
 **Bug**: EsgReportingEngine (500 líneas Rust, 4 métodos generadores) tiene endpoints LIVE (`POST /api/v1/esg/report`, `GET /api/v1/esg/demo`, etc.) pero carece completamente de tests. Esto expone críticamente los componentes de generación de reportes ESG verificables (Merkle Roots SHA-256, certificados GRI 305, SASB, TCFD) a regresiones sin detección.
 
-**Impact**: 
+**Impact**:
+
 - Reportes fraudulentos no detectables (Merkle Roots incorrectos)
 - Cálculos de CO2 desincronizados con spec (GRI 305 incorrecto → inversores rechazazan fondos)
 - Pérdida de cumplimiento COPPA/GDPR-K (SASB compliance checks sin verificación)
@@ -37,17 +38,19 @@ El motor EsgReportingEngine genera reportes ESG verificables (Merkle Roots, CO2 
 - `generate_consolidated(org_id, period, events) → ConsolidatedEsgReport` — Sin tests unitarios
 
 Existen algunos tests inline en el módulo (`#[cfg(test)]`), pero:
+
 1. No están separados en `tests/` (no corren en CI/CD paralelo)
 2. No tienen estrategia de validación exhaustiva (sin coverage target)
 3. No hay tests de integración HTTP (endpoints Express sin E2E)
 4. No hay property-based tests para determinismo de Merkle Roots
 
 **Formal Specification:**
+
 ```
 FUNCTION isBugCondition(test_context)
   INPUT: test_context of type {method_name: string, event_count: int, region: GridIntensity}
   OUTPUT: boolean
-  
+
   RETURN testCoverageInCicd(test_context.method_name) == null
          OR merkleRootVerification(test_context) == undefined
          OR co2CalculationPrecision(test_context) NOT IN [0.98, 1.02]
@@ -58,6 +61,7 @@ END FUNCTION
 ### Examples
 
 **Example 1: Merkle Root Non-Determinism**
+
 ```
 Input: 100 BatchScreenTimeEvent (users 0-99, devices 0-49, varying screen times)
 Current Behavior: generate_gri_305() produces report with merkle_root = "a1b2c3..."
@@ -66,6 +70,7 @@ Expected Behavior: merkle_root must be identical (deterministic SHA-256)
 ```
 
 **Example 2: CO2 Calculation Drift**
+
 ```
 Input: 1 event, Smartphone, 60 min, LATAM (0.28 kgCO2/kWh)
   → kWh = 0.005 * 1 = 0.005 kWh
@@ -75,6 +80,7 @@ Expected Behavior: 0.0000014 ± 2% = [0.00000137, 0.00000143]
 ```
 
 **Example 3: SASB Compliance Assertion Missing**
+
 ```
 Input: generate_sasb() with coppa_compliance=true, gdpr_k_compliance=true
 Current Behavior: SasbReport generated but NO TEST to verify these flags
@@ -82,6 +88,7 @@ Expected Behavior: Test asserts report.coppa_compliance==true && report.gdpr_k_c
 ```
 
 **Example 4: Empty Events Edge Case**
+
 ```
 Input: generate_gri_305(events=[]) (empty batch)
 Current Behavior: merkle_root = "EMPTY_BATCH_HASH" but no test verifies this
@@ -95,6 +102,7 @@ Expected Behavior: Test checks that report.events_verified==0 AND report.total_c
 ### Preservation Requirements
 
 **Unchanged Behaviors:**
+
 1. **Method Signatures**: `generate_gri_305()`, `generate_sasb()`, `generate_tcfd()`, `generate_consolidated()` mantienen idéntica firma y tipos de retorno.
 2. **Endpoint Contracts**: `POST /api/v1/esg/report`, `GET /api/v1/esg/demo` responden con status 200 y JSON válido (sin cambios de estructura).
 3. **Data Generation**: `generate_demo_events(user_count, days)` produce exactamente `user_count * days` eventos (sin regresión).
@@ -103,6 +111,7 @@ Expected Behavior: Test checks that report.events_verified==0 AND report.total_c
 
 **Scope:**
 Todos los inputs que NO involucren situaciones de edge case o inputs inválidos deben producir reportes estructuralmente idénticos. Esto incluye:
+
 - Eventos válidos con cualquier user_id, device_type, timestamp
 - Períodos de reporte válidos (current_year, current_quarter)
 - Regiones de grid válidas (Latam, Europe, NorthAmerica)
@@ -133,6 +142,7 @@ Basado en el análisis del bug y el código del módulo:
 Property 1: Bug Condition - Merkle Root Determinism & CO2 Accuracy
 
 _For any_ batch of BatchScreenTimeEvent donde los eventos son idénticos (mismo set de user_id, device_type, screen_time_reduced_minutes, timestamp), el método generador `generate_gri_305()` SHALL producir un reporte con:
+
 - `merkle_root` idéntico en múltiples ejecuciones (determinístico)
 - `total_co2_saved_tonnes` precisión dentro de ±2% del valor esperado (respecto a grid regional)
 - `events_verified` == len(events_input)
@@ -143,6 +153,7 @@ _For any_ batch of BatchScreenTimeEvent donde los eventos son idénticos (mismo 
 Property 2: Preservation - API Signature & Behavior Preservation
 
 _For any_ input que NO sea un edge case (eventos vacíos, timestamps futuros, etc.), el método generador SHALL producir exactamente el mismo reporte ante múltiples ejecuciones (output determinístico), preservando:
+
 - Estructura JSON de salida (mismos campos, mismo orden)
 - Tipo de datos de cada campo (string, number, boolean, array)
 - Semántica de período de reporte (period_label, start, end)
@@ -181,6 +192,7 @@ Asumiendo el análisis de root cause anterior, los cambios específicos son:
 **File**: `rust-sidecar/tests/esg_reporting_engine_unit_tests.rs` (NEW)
 
 **Changes**:
+
 1. **Unit Test Suite for GRI 305**
    - Test: `test_gri_305_merkle_root_determinism()` — Genera el mismo reporte N=10 veces, valida merkle_root idéntico (Property 1).
    - Test: `test_gri_305_co2_calculation_precision_per_device_type()` — Valida cálculos CO2 contra valores esperados hardcodeados para cada DeviceType (Property 1).
@@ -225,7 +237,9 @@ Asumiendo el análisis de root cause anterior, los cambios específicos son:
 **File**: `rust-sidecar/Cargo.toml`
 
 **Changes**:
+
 1. **Add dev-dependencies**:
+
    ```toml
    proptest = "1.4"
    quickcheck = "1.0"
@@ -241,7 +255,9 @@ Asumiendo el análisis de root cause anterior, los cambios específicos son:
 **File**: `rust-sidecar/.github/workflows/ci.yml` (or similar)
 
 **Changes**:
+
 1. **Add test job in CI pipeline**:
+
    ```yaml
    test:
      runs-on: ubuntu-latest
@@ -279,19 +295,20 @@ Asumiendo el análisis de root cause anterior, los cambios específicos son:
 **File**: `tests/test_esg_reporting_e2e.py` (NEW, pytest E2E)
 
 **Changes**:
+
 1. **Create pytest suite for HTTP E2E**:
    ```python
    import pytest
    import httpx
    import json
    from datetime import datetime, timedelta
-   
+
    BASE_URL = "http://localhost:3002"
-   
+
    @pytest.fixture
    def client():
        return httpx.Client(base_url=BASE_URL)
-   
+
    def test_post_esg_report_with_valid_events(client):
        payload = {
            "org_id": "test-org-e2e",
@@ -304,7 +321,7 @@ Asumiendo el análisis de root cause anterior, los cambios específicos son:
        data = response.json()
        assert "esg_score" in data
        assert 0 <= data["esg_score"] <= 100
-   
+
    def test_get_esg_demo_returns_correct_count(client):
        response = client.get("/api/v1/esg/demo?users=10&days=5")
        assert response.status_code == 200
@@ -324,19 +341,22 @@ La estrategia de testing sigue un enfoque de dos fases: primero, generar contrae
 
 **Goal**: Confirmar que el motor genera reportes pero sin validación exhaustiva. Observar no-determinismo si es que existe.
 
-**Test Plan**: 
+**Test Plan**:
+
 1. Ejecutar `generate_gri_305()` con el mismo batch de 100 eventos, N=10 veces.
 2. Comparar merkle_root entre ejecuciones.
 3. Si merkle_root varía → root cause confirmado (no-determinismo).
 4. Si merkle_root idéntico pero no hay test en suite → root cause confirmado (coverage gap).
 
 **Test Cases**:
+
 1. **Determinism Check**: Genera batch idéntico 10 veces, compara hashes (fallaría si código actual NO es determinístico).
 2. **CO2 Precision Check**: Genera 1 evento (Smartphone, 60 min, LATAM), valida CO2 vs valor esperado ±2% (fallaría si cálculos incorrectos).
 3. **Empty Batch Check**: Genera reporte con eventos=[], valida merkle_root válido (fallaría si no maneja edge case).
 4. **JSON Schema Check**: Serializa reporte, valida no hay campos null requeridos (fallaría si falta validación).
 
 **Expected Counterexamples** (si se ejecutan en código actual SIN tests):
+
 - No hay cobertura de `generate_gri_305()` en CI/CD (0% coverage detected)
 - Tests inline no se ejecutan en paralelo con suite principal
 - Merkle Roots sin verificación (si es no-determinístico, no es detectado)
@@ -346,6 +366,7 @@ La estrategia de testing sigue un enfoque de dos fases: primero, generar contrae
 **Goal**: Verificar que para todos los inputs donde la bug condition se manifiesta (falta de test), la suite de tests completa ahora lo cubre correctamente.
 
 **Pseudocode:**
+
 ```
 FOR ALL method IN [generate_gri_305, generate_sasb, generate_tcfd, generate_consolidated] DO
   FOR ALL test_case IN relevant_test_cases DO
@@ -361,6 +382,7 @@ END FOR
 **Goal**: Verificar que para todos los inputs que NO son bugs (reportes válidos generados), la suite de tests NO cambia la semántica ni firma de las APIs públicas.
 
 **Pseudocode:**
+
 ```
 FOR ALL input WHERE isValidInput(input) DO
   report_original := generate_*_original(input)
@@ -372,16 +394,19 @@ END FOR
 ```
 
 **Testing Approach**: Property-based testing (proptest) es recomendado porque:
+
 - Genera automáticamente 100+ casos de prueba aleatorios en el dominio de inputs válidos
 - Detecta edge cases que unit tests manuales podrían perder (ej: timestamps en año bisiesto)
 - Garantiza que cambios en la suite de tests NO regresen el comportamiento existente
 
-**Test Plan**: 
+**Test Plan**:
+
 1. Crear property generador para `BatchScreenTimeEvent` válidos (user_id, device_type, times)
 2. Ejecutar property-based test: reporte generado N=100 veces produce JSON idéntico
 3. Ejecutar property-based test: CO2 calculado es monótono (más eventos = más CO2, nunca menor)
 
 **Test Cases**:
+
 1. **Report JSON Preservation**: Genera batch aleatorio, serializa a JSON, deserializa, reserializa, valida strings idénticos.
 2. **CO2 Monotonicity**: Genera batch de N eventos, genera batch de N+1 eventos (agregar 1), valida CO2(N+1) ≥ CO2(N).
 3. **Period Label Consistency**: Valida period.period_label siempre tiene formato esperado (ej: "Q3-2026" o "FY-2026").
@@ -390,6 +415,7 @@ END FOR
 ### Unit Tests
 
 **GRI 305 Tests** (90%+ coverage target):
+
 - Merkle Root determinism × 10 ejecuciones idénticas
 - CO2 calculation accuracy × device types (Smartphone, Tablet, SmartTV)
 - Regional breakdown (LATAM, Europe, NorthAmerica sums to total)
@@ -398,18 +424,21 @@ END FOR
 - JSON schema validation (no null in required fields)
 
 **SASB Tests** (85%+ coverage target):
+
 - Compliance flags (coppa, gdpr_k, local_processing)
 - Uptime range [0, 100]
 - Incidents count ≥0
 - JSON schema validation
 
 **TCFD Tests** (80%+ coverage target):
+
 - Four pillars present (governance, strategy, risks, metrics)
 - Scenarios non-empty list
 - Transition risks non-empty list
 - Opportunities non-empty list
 
 **Consolidated Tests** (85%+ coverage target):
+
 - ESG score range [0, 100]
 - Rating mapping (AAA/AA/A/BBB/BB)
 - All frameworks present (gri_305, sasb, tcfd)
@@ -419,16 +448,19 @@ END FOR
 ### Property-Based Tests
 
 **Merkle Root Determinism** (100 iterations, proptest):
+
 - Generate random `Vec<BatchScreenTimeEvent>` (1-1000 events)
 - Call `generate_gri_305()` twice with same input
 - Assert `report1.merkle_root == report2.merkle_root`
 
 **CO2 Monotonicity** (100 iterations, proptest):
+
 - Generate batch of N events
 - Generate batch of N+1 events (append 1)
 - Assert `co2(N+1) >= co2(N)`
 
 **Demo Events Determinism** (proptest):
+
 - Generate random (user_count, days) pairs
 - Call `generate_demo_events()` twice
 - Assert total events == user_count * days
@@ -437,6 +469,7 @@ END FOR
 ### Integration Tests
 
 **HTTP Endpoints** (Express + Rust Sidecar):
+
 - POST `/api/v1/esg/report` with valid payload → 200 + ConsolidatedEsgReport JSON
 - GET `/api/v1/esg/demo?users=100&days=30` → 200 + 3000 events
 - POST `/api/v1/esg/report` with invalid org_id → 400 or 422 + error message

@@ -37,6 +37,7 @@ Este documento contiene la lista de tareas para implementar E2E tests completos 
 Verificar que todos los endpoints heartbeat están funcionales y accesibles antes de escribir tests. Esta es la línea base que los E2E tests van a validar end-to-end.
 
 **Acceptance Criteria**:
+
 - [ ] Endpoint `POST /api/child-devices/{device_id}/heartbeat` responde con 200 (válido) o 401 (sin JWT)
 - [ ] Endpoint `POST /api/v1/devices/heartbeat` responde correctamente (si existe)
 - [ ] Device JWT está siendo generado correctamente
@@ -44,6 +45,7 @@ Verificar que todos los endpoints heartbeat están funcionales y accesibles ante
 - [ ] DB tabla `devices_unified` tiene columnas: `device_id`, `status`, `last_heartbeat`
 
 **Sub-tasks**:
+
 - [ ] 1.1 Ejecutar `npm run dev` (Next.js + Express) y verificar que servidores arrancan
 - [ ] 1.2 Crear un device de test: `POST /api/v1/devices/register` con User JWT válido
 - [ ] 1.3 Obtener device JWT: `POST /auth/device-token` con device_id
@@ -68,6 +70,7 @@ Verificar que todos los endpoints heartbeat están funcionales y accesibles ante
 Asegurar que el test environment está listo (vitest config, test helpers, fixtures).
 
 **Acceptance Criteria**:
+
 - [ ] `vitest.config.ts` tiene configuración para E2E tests (`testTimeout: 30000`, `threads: 1` para isolation)
 - [ ] Archivo `tests/e2e/fixtures.ts` existe con device/user fixtures
 - [ ] Archivo `tests/e2e/setup.ts` existe con setup/teardown hooks
@@ -75,6 +78,7 @@ Asegurar que el test environment está listo (vitest config, test helpers, fixtu
 - [ ] Comando `npm run test:e2e` ejecuta tests en directorio `tests/e2e/`
 
 **Sub-tasks**:
+
 - [ ] 2.1 Verificar/crear `vitest.config.ts` con config E2E
 - [ ] 2.2 Crear `tests/e2e/fixtures.ts` (device, user, JWT generation functions)
 - [ ] 2.3 Crear `tests/e2e/setup.ts` (beforeAll: connect DB, afterAll: cleanup)
@@ -98,6 +102,7 @@ Asegurar que el test environment está listo (vitest config, test helpers, fixtu
 
 **Descripción**:
 Crear librería de helpers (`tests/e2e/harness.ts`) con funciones reutilizables para:
+
 - Registrar devices
 - Enviar heartbeats
 - Consultar estado de devices
@@ -106,6 +111,7 @@ Crear librería de helpers (`tests/e2e/harness.ts`) con funciones reutilizables 
 - Enviar heartbeats concurrentes
 
 **Acceptance Criteria**:
+
 - [ ] `tests/e2e/harness.ts` exporta: `E2EHarness` class con 7+ métodos
 - [ ] Todos los métodos tienen JSDoc con parámetros y tipos TypeScript
 - [ ] Métodos usan fixtures para JWT generation
@@ -114,6 +120,7 @@ Crear librería de helpers (`tests/e2e/harness.ts`) con funciones reutilizables 
 - [ ] Métodos son testables con unit tests simples
 
 **Methods Required**:
+
 1. `async registerDevice(userId, deviceType): Promise<{device_id, device_uuid}>`
    - Registra device en DB y obtiene IDs únicos
    - Time budget: 100ms
@@ -150,6 +157,7 @@ Crear librería de helpers (`tests/e2e/harness.ts`) con funciones reutilizables 
    - Time budget: 500ms + network latency
 
 **Sub-tasks**:
+
 - [ ] 3.1 Crear archivo `tests/e2e/harness.ts` con clase `E2EHarness`
 - [ ] 3.2 Implementar método 1: `registerDevice` con INSERT en DB
 - [ ] 3.3 Implementar método 2: `generateDeviceJWT` con librería `jsonwebtoken`
@@ -178,6 +186,7 @@ Crear librería de helpers (`tests/e2e/harness.ts`) con funciones reutilizables 
 
 **Descripción**:
 Escribir test que **encapsula el Bug Condition** (ausencia de E2E tests). Este test debe:
+
 1. Correr en código SIN FIX (debe FALLAR actualmente)
 2. Verificar que los endpoints heartbeat existen y responden
 3. Intentar un flujo E2E simple: register → heartbeat → verify DB
@@ -188,10 +197,11 @@ Escribir test que **encapsula el Bug Condition** (ausencia de E2E tests). Este t
 **Test Name**: `device-heartbeat-e2e.test.ts` - Suite "Bug Condition: Heartbeat E2E Missing"
 
 **Pseudocode (from bugfix.md)**:
+
 ```
 FUNCTION isBugCondition()
   RETURN NOT (
-    EXISTS E2E_test_device_registration_and_heartbeat_flow 
+    EXISTS E2E_test_device_registration_and_heartbeat_flow
     AND EXISTS E2E_test_offline_detection_60s_timeout
     AND EXISTS E2E_test_offline_to_online_reconexion
     AND EXISTS E2E_test_DRP_heartbeat_failure_detection
@@ -201,6 +211,7 @@ END FUNCTION
 ```
 
 **Acceptance Criteria**:
+
 - [ ] Test escrito en `tests/e2e/device-heartbeat-e2e.test.ts`
 - [ ] Test suite: "Bug Condition: Heartbeat E2E Missing"
 - [ ] Test intenta 5 escenarios E2E básicos (register, heartbeat, offline, DRP, concurrency)
@@ -210,6 +221,7 @@ END FUNCTION
 - [ ] Counterexamples documentados: ej "registerDevice + sendHeartbeat esperaba DB update pero no ocurrió"
 
 **Sub-tasks**:
+
 - [ ] 4.1 Crear archivo `tests/e2e/device-heartbeat-e2e.test.ts`
 - [ ] 4.2 Importar `E2EHarness` desde `harness.ts`
 - [ ] 4.3 Escribir describe block: "Bug Condition: E2E Missing"
@@ -251,6 +263,7 @@ END FUNCTION
 - [ ] 4.11 Mark task complete con notas: "Exploration DONE - Bug Condition identified as: [X test missing]"
 
 **Expected Outcome**:
+
 - Test runs sin crashes (incluso si assertions fallan)
 - Se identifica qué funciona y qué no
 - Se documentan counterexamples que muestran el gap actual
@@ -279,6 +292,7 @@ Escribir tests que validen el comportamiento existente (preservation requirement
 **Key Concept**: Los tests deben correr en código SIN FIX y PASAR (confirman baseline works).
 
 **Acceptance Criteria**:
+
 - [ ] Tests escritos en suite separada: "Preservation: Existing Heartbeat Behavior"
 - [ ] 5 property-based tests para los 5 preservation requirements
 - [ ] Todos los tests PASAN en código actual (sin fix)
@@ -319,6 +333,7 @@ Escribir tests que validen el comportamiento existente (preservation requirement
    - Assert: response.status === 400 or 401, error mentions "timestamp"
 
 **Sub-tasks**:
+
 - [ ] 5.1 Instalar `fast-check` si no está (`npm install fast-check`)
 - [ ] 5.2 Crear archivo `tests/e2e/device-heartbeat-preservation.test.ts` (o agregar suite a device-heartbeat-e2e.test.ts)
 - [ ] 5.3 Describe block: "Preservation: Existing Heartbeat Behavior"
@@ -344,6 +359,7 @@ Escribir tests que validen el comportamiento existente (preservation requirement
 - [ ] 5.10 Mark task complete: "Preservation baseline established"
 
 **Expected Outcome**:
+
 - 5 property-based tests escritos
 - Todos pasan en código SIN fix (baseline)
 - Serviran como regression tests post-fix
@@ -368,6 +384,7 @@ Escribir tests que validen el comportamiento existente (preservation requirement
 Tests unitarios para validación de heartbeat payload y firma Ed25519 (sin HTTP calls).
 
 **Acceptance Criteria**:
+
 - [ ] Tests en `tests/unit/heartbeat-validation.test.ts` (NUEVA)
 - [ ] 6+ test cases para validación
 - [ ] Tests usan módulos que validan heartbeat payload (location: `server/routes/device-heartbeat.ts` o similar)
@@ -402,6 +419,7 @@ Tests unitarios para validación de heartbeat payload y firma Ed25519 (sin HTTP 
    - Assert: counter = 1 after 1st, counter = 11 after 11th → 11th rejected
 
 **Sub-tasks**:
+
 - [ ] 6.1 Crear archivo `tests/unit/heartbeat-validation.test.ts`
 - [ ] 6.2 Importar validation functions desde server code (ej: `validateNonce`, `validateTimestamp`)
 - [ ] 6.3 Test 6.3a: Nonce validation (valid + invalid)
@@ -432,6 +450,7 @@ Tests unitarios para validación de heartbeat payload y firma Ed25519 (sin HTTP 
 E2E test completo del happy path: device registration → heartbeat → verify DB update within 5 seconds.
 
 **Acceptance Criteria**:
+
 - [ ] Test escrito en `tests/e2e/device-heartbeat-e2e.test.ts` (o mismo archivo)
 - [ ] Test name: "E2E: Device Heartbeat Happy Path (Register → Heartbeat → DB Update)"
 - [ ] Test verifica: HTTP 200, `last_heartbeat` updated, `status = 'online'`
@@ -439,6 +458,7 @@ E2E test completo del happy path: device registration → heartbeat → verify D
 - [ ] Test PASA con harness helpers
 
 **Test Flow**:
+
 ```
 1. await harness.registerDevice(userId, 'phone')
    → device_id, device_uuid
@@ -453,6 +473,7 @@ E2E test completo del happy path: device registration → heartbeat → verify D
 ```
 
 **Sub-tasks**:
+
 - [ ] 7.1 Crear test "E2E: Device Heartbeat Happy Path"
 - [ ] 7.2 Register device via harness
 - [ ] 7.3 Generate device JWT
@@ -482,6 +503,7 @@ E2E test completo del happy path: device registration → heartbeat → verify D
 E2E test para offline detection: Device inactivo por 60+ segundos debe ser marcado como offline.
 
 **Acceptance Criteria**:
+
 - [ ] Test escrito en device-heartbeat-e2e.test.ts
 - [ ] Test name: "E2E: Offline Detection (60s Timeout)"
 - [ ] Test verifica: status = 'offline' después de 60s+ sin heartbeat
@@ -489,6 +511,7 @@ E2E test para offline detection: Device inactivo por 60+ segundos debe ser marca
 - [ ] No espera 60 segundos reales
 
 **Test Flow**:
+
 ```
 1. vi.useFakeTimers()
 2. await harness.registerDevice(userId, 'tablet')
@@ -506,6 +529,7 @@ E2E test para offline detection: Device inactivo por 60+ segundos debe ser marca
 ```
 
 **Sub-tasks**:
+
 - [ ] 8.1 Crear test "E2E: Offline Detection (60s Timeout)"
 - [ ] 8.2 Setup fake timers: `vi.useFakeTimers()`
 - [ ] 8.3 Register device and send initial heartbeat
@@ -539,12 +563,14 @@ E2E test para offline detection: Device inactivo por 60+ segundos debe ser marca
 E2E test para reconexión: Device offline debe volver a online cuando envía nuevo heartbeat.
 
 **Acceptance Criteria**:
+
 - [ ] Test escrito en device-heartbeat-e2e.test.ts
 - [ ] Test name: "E2E: Device Reconexión (Offline → Online)"
 - [ ] Test verifica: status transiciona de 'offline' a 'online'
 - [ ] Usa fake timers para simular offline period
 
 **Test Flow**:
+
 ```
 1. vi.useFakeTimers()
 2. Register device, send heartbeat [T=0]
@@ -561,6 +587,7 @@ E2E test para reconexión: Device offline debe volver a online cuando envía nue
 ```
 
 **Sub-tasks**:
+
 - [ ] 9.1 Crear test "E2E: Device Reconexión (Offline → Online)"
 - [ ] 9.2 Setup fake timers
 - [ ] 9.3 Register, send heartbeat, mark offline (use Task 8 flow)
@@ -589,18 +616,21 @@ E2E test para reconexión: Device offline debe volver a online cuando envía nue
 
 **Descripción**:
 Dos E2E tests finales:
+
 1. DRP detects heartbeat failures (simular fallo de heartbeat, verificar DRP lo reporta)
 2. Concurrent heartbeats from same device (verificar consistencia DB, no race conditions)
 
 **Test 10A: DRP Heartbeat Failure Detection**
 
 **Acceptance Criteria**:
+
 - [ ] Test escrito: "E2E: DRP Detects Heartbeat Failure"
 - [ ] Simula heartbeat failure (mock endpoint to return 500)
 - [ ] Verifica DRP status via `/api/v1/drp/status`
 - [ ] Assert: DRP reports heartbeat failure for this device
 
 **Test Flow**:
+
 ```
 1. Register device
 2. Mock/intercept heartbeat endpoint to return 500 error
@@ -612,6 +642,7 @@ Dos E2E tests finales:
 ```
 
 **Sub-tasks (DRP Test)**:
+
 - [ ] 10A.1 Crear test "E2E: DRP Detects Heartbeat Failure"
 - [ ] 10A.2 Register device
 - [ ] 10A.3 Mock heartbeat endpoint to return 500 (use vi.mock or intercept)
@@ -624,12 +655,14 @@ Dos E2E tests finales:
 **Test 10B: Concurrent Heartbeats Isolation**
 
 **Acceptance Criteria**:
+
 - [ ] Test escrito: "E2E: Concurrent Heartbeats (Race Condition Prevention)"
 - [ ] Envía 10+ heartbeats concurrentes desde mismo device
 - [ ] Verifica: DB update consistente, last_heartbeat = max timestamp
 - [ ] No lost updates
 
 **Test Flow**:
+
 ```
 1. Register device
 2. Call harness.sendConcurrentHeartbeats(deviceId, 10)
@@ -643,6 +676,7 @@ Dos E2E tests finales:
 ```
 
 **Sub-tasks (Concurrency Test)**:
+
 - [ ] 10B.1 Crear test "E2E: Concurrent Heartbeats (Race Condition Prevention)"
 - [ ] 10B.2 Register device
 - [ ] 10B.3 Generate 10 distinct JWTs (same device, different nonces)
@@ -673,6 +707,7 @@ Dos E2E tests finales:
 Asegurar que todos los E2E tests se ejecutan en CI/CD pipeline (GitHub Actions o equivalente).
 
 **Acceptance Criteria**:
+
 - [ ] Comando `npm run test:e2e` ejecuta todos los heartbeat tests
 - [ ] CI/CD workflow (ej: `.github/workflows/e2e.yml`) incluye heartbeat tests
 - [ ] Todos los tests pasan en CI/CD (no flakiness)
@@ -680,6 +715,7 @@ Asegurar que todos los E2E tests se ejecutan en CI/CD pipeline (GitHub Actions o
 - [ ] Documentación actualizada (README, docs)
 
 **Sub-tasks**:
+
 - [ ] 11.1 Verificar `npm run test:e2e` en package.json apunta a `tests/e2e/**/*.test.ts`
 - [ ] 11.2 Ejecutar localmente: `npm run test:e2e` (todos pasan)
 - [ ] 11.3 Revisar CI/CD workflow: `.github/workflows/e2e.yml` (o similar)
@@ -708,20 +744,20 @@ Asegurar que todos los E2E tests se ejecutan en CI/CD pipeline (GitHub Actions o
 
 ## Test Execution Summary
 
-| Task ID | Task Name | Status | Time Budget | Owner | Dependencies |
-|---------|-----------|--------|------------|-------|--------------|
-| 1 | Setup - Verify Endpoints | `[ ]` | 45 min | QA | Server |
-| 2 | Setup - Configure Test Env | `[ ]` | 30 min | Test Eng | Vitest |
-| 3 | Create Harness Helpers | `[ ]` | 90 min | Test Eng | Vitest, DB |
-| 4 | Bug Condition Exploration | `[ ]` | 120 min | QA | Harness |
-| 5 | Preservation Tests | `[ ]` | 120 min | QA | fast-check |
-| 6 | Unit Tests - Validation | `[ ]` | 90 min | Test Eng | Server code |
-| 7 | E2E - Happy Path | `[ ]` | 90 min | QA | Harness |
-| 8 | E2E - Offline Detection | `[ ]` | 90 min | QA | Harness |
-| 9 | E2E - Reconexión | `[ ]` | 90 min | QA | Harness |
-| 10 | E2E - DRP & Concurrency | `[ ]` | 120 min | QA | Harness, DRP |
-| 11 | CI/CD Integration | `[ ]` | 60 min | DevOps | CI system |
-| **TOTAL** | | | **~1100 min (18 hrs)** | | |
+| Task ID   | Task Name                  | Status | Time Budget            | Owner    | Dependencies |
+| --------- | -------------------------- | ------ | ---------------------- | -------- | ------------ |
+| 1         | Setup - Verify Endpoints   | `[ ]`  | 45 min                 | QA       | Server       |
+| 2         | Setup - Configure Test Env | `[ ]`  | 30 min                 | Test Eng | Vitest       |
+| 3         | Create Harness Helpers     | `[ ]`  | 90 min                 | Test Eng | Vitest, DB   |
+| 4         | Bug Condition Exploration  | `[ ]`  | 120 min                | QA       | Harness      |
+| 5         | Preservation Tests         | `[ ]`  | 120 min                | QA       | fast-check   |
+| 6         | Unit Tests - Validation    | `[ ]`  | 90 min                 | Test Eng | Server code  |
+| 7         | E2E - Happy Path           | `[ ]`  | 90 min                 | QA       | Harness      |
+| 8         | E2E - Offline Detection    | `[ ]`  | 90 min                 | QA       | Harness      |
+| 9         | E2E - Reconexión           | `[ ]`  | 90 min                 | QA       | Harness      |
+| 10        | E2E - DRP & Concurrency    | `[ ]`  | 120 min                | QA       | Harness, DRP |
+| 11        | CI/CD Integration          | `[ ]`  | 60 min                 | DevOps   | CI system    |
+| **TOTAL** |                            |        | **~1100 min (18 hrs)** |          |              |
 
 **Realistic Time**: ~8-10 horas (ejecutión lineal con paralelización limitada)
 
@@ -740,6 +776,7 @@ Asegurar que todos los E2E tests se ejecutan en CI/CD pipeline (GitHub Actions o
 ### Running Tests
 
 **Local execution**:
+
 ```bash
 # Setup
 npm install
@@ -759,6 +796,7 @@ npm run test:e2e:cleanup  # (if script exists, else manual DB cleanup)
 ```
 
 **CI/CD execution**:
+
 ```bash
 # In .github/workflows/e2e.yml or similar
 npm run test:e2e
@@ -775,6 +813,7 @@ npm run test:e2e
 ### Cleanup
 
 After running tests, cleanup test data:
+
 ```bash
 # SQL cleanup (remove test devices)
 DELETE FROM devices_unified WHERE device_id LIKE 'test-%' OR metadata->>'is_test' = 'true';

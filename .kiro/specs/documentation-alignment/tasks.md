@@ -9,6 +9,7 @@ _Operacionalización del spec de alineación de documentación (requirements.md)
 ## FASE 1: CRITICAL (5 tasks, ~2 horas)
 
 ### Task 1.1: Update README.md headline, description, and segmentation table
+
 **Phase**: CRITICAL  
 **Priority**: BLOCKER  
 **Dependencies**: None  
@@ -19,11 +20,13 @@ _Operacionalización del spec de alineación de documentación (requirements.md)
 Replace README.md headline from "Control Parental con Impacto ESG" to "Plataforma de Bienestar Digital y Control de Uso". Update description to multi-segment. Add segmentation table after Quick Start.
 
 **Changes**:
+
 1. Line 1-5: Replace headline and description
 2. Line 192-196 (Features section): Mark ESG as "❌ Fuera de scope (roadmap Q4 2026)"
 3. After Quick Start section: Insert "¿Cuál es mi segmento?" table
 
 **OLD**:
+
 ```markdown
 # ByeBut — Control Parental con Impacto ESG
 
@@ -31,6 +34,7 @@ Replace README.md headline from "Control Parental con Impacto ESG" to "Plataform
 ```
 
 **NEW**:
+
 ```markdown
 # ByeBut — Plataforma de Bienestar Digital y Control de Uso
 
@@ -38,22 +42,25 @@ Replace README.md headline from "Control Parental con Impacto ESG" to "Plataform
 ```
 
 **Segmentation table to add** (after Quick Start):
+
 ```markdown
 ## 🎯 ¿Cuál es mi segmento?
 
-| Perfil | Use Case | Link |
-|--------|----------|------|
-| **Familia** | Controlar dispositivos de menores, mejorar bienestar digital | [Saber más →](/families) |
-| **Empresa** | Productividad corporativa, BYOD, bienestar de equipos | [/companies - En desarrollo] |
-| **Escuela** | Gestión de aula, límites por estudiante | [/schools - Roadmap 2027] |
+| Perfil      | Use Case                                                     | Link                         |
+| ----------- | ------------------------------------------------------------ | ---------------------------- |
+| **Familia** | Controlar dispositivos de menores, mejorar bienestar digital | [Saber más →](/families)     |
+| **Empresa** | Productividad corporativa, BYOD, bienestar de equipos        | [/companies - En desarrollo] |
+| **Escuela** | Gestión de aula, límites por estudiante                      | [/schools - Roadmap 2027]    |
 ```
 
 **Features section update**:
+
 ```markdown
 - ❌ Cálculo de CO2 real — Fuera de scope MVP. ESG es módulo add-on post-MVP (roadmap Q4 2026)
 ```
 
 **Acceptance Criteria**:
+
 - [~] Line 1 headline updated to "Plataforma de Bienestar Digital y Control de Uso"
 - [~] Line 2 description includes "familias, empresas y escuelas"
 - [~] Description says "Opcional: mide impacto ambiental"
@@ -65,6 +72,7 @@ Replace README.md headline from "Control Parental con Impacto ESG" to "Plataform
 - [~] grep finds all 3 segments (familia|empresa|escuela)
 
 **Validation Command**:
+
 ```bash
 # Line 1 check
 head -1 README.md | grep "Plataforma de Bienestar Digital"
@@ -83,6 +91,7 @@ grep "\[Saber más\]" README.md | wc -l # Should be 3
 ```
 
 **Verification (Manual)**:
+
 - Open README.md in browser/editor
 - Verify headline is neutral (multi-segment)
 - Verify table appears after Quick Start
@@ -91,6 +100,7 @@ grep "\[Saber más\]" README.md | wc -l # Should be 3
 ---
 
 ### Task 1.2: Update meta tags in landing-next/src/app/layout.tsx
+
 **Phase**: CRITICAL  
 **Priority**: BLOCKER  
 **Dependencies**: None  
@@ -103,11 +113,13 @@ Update HTML meta tags in layout.tsx to reflect multi-segment positioning and ESG
 **File**: `landing-next/src/app/layout.tsx`
 
 **Changes**:
+
 - Line 22: OLD title → NEW title
 - Line 23: OLD description → NEW description (keep <160 chars for SERP)
 - Line 24: OLD keywords → NEW keywords
 
 **OLD**:
+
 ```typescript
 title: 'ByeBut - Bienestar Digital Inteligente con Huella de Carbono Medible',
 description: 'Control parental inteligente que reduce tiempo de pantalla, mejora bienestar familiar y mide impacto ambiental en tiempo real. Prueba gratis 7 días.',
@@ -115,6 +127,7 @@ keywords: "control parental, bienestar digital, productividad empresarial, escue
 ```
 
 **NEW**:
+
 ```typescript
 title: 'ByeBut - Control de Uso y Bienestar Digital',
 description: 'Gestiona dispositivos, límites de uso y bienestar digital en familias, empresas y escuelas. Opcional: mide impacto ambiental. Prueba gratis 7 días.',
@@ -122,6 +135,7 @@ keywords: "bienestar digital, control de uso, familias, empresas, escuelas, pare
 ```
 
 **Acceptance Criteria**:
+
 - [~] Title is <60 chars
 - [~] Description is <160 chars (SERP will not truncate)
 - [~] Description includes all 3 segments
@@ -132,6 +146,7 @@ keywords: "bienestar digital, control de uso, familias, empresas, escuelas, pare
 - [~] File builds without errors (`npm run type-check` passes)
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 npm run type-check
@@ -151,6 +166,7 @@ grep "title:" src/app/layout.tsx | grep -i carbon # Should return empty
 ```
 
 **Verification (Manual)**:
+
 - DevTools → Elements → Head
 - Copy title and description
 - Verify they match expected values
@@ -159,6 +175,7 @@ grep "title:" src/app/layout.tsx | grep -i carbon # Should return empty
 ---
 
 ### Task 1.3: Update schema.org structured data in landing-next/src/lib/structured-data.tsx
+
 **Phase**: CRITICAL  
 **Priority**: BLOCKER  
 **Dependencies**: Task 1.2 (uses same messaging)  
@@ -171,19 +188,23 @@ Update JSON-LD schema.org structured data to reflect multi-segment nature. Affec
 **File**: `landing-next/src/lib/structured-data.tsx`
 
 **Changes**:
+
 - Line ~76: Update description in Organization schema
 
 **OLD**:
+
 ```typescript
 description: 'Transforma tus hábitos digitales - Control parental inteligente para familias.',
 ```
 
 **NEW**:
+
 ```typescript
 description: 'Plataforma de bienestar digital y control de uso para familias, empresas y escuelas. Medición de impacto ambiental como módulo opcional.',
 ```
 
 **Acceptance Criteria**:
+
 - [~] Description updated in Organization schema
 - [~] Includes all 3 segments
 - [~] ESG described as "módulo opcional"
@@ -191,6 +212,7 @@ description: 'Plataforma de bienestar digital y control de uso para familias, em
 - [~] File builds without errors
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -205,6 +227,7 @@ grep "description:" src/lib/structured-data.tsx | grep -E "familia|empresa|escue
 ```
 
 **Verification (Manual)**:
+
 - Open src/lib/structured-data.tsx
 - Verify JSON syntax valid
 - Copy JSON block to Google Structured Data Testing Tool
@@ -214,6 +237,7 @@ grep "description:" src/lib/structured-data.tsx | grep -E "familia|empresa|escue
 ---
 
 ### Task 1.4: Redesign landing page (landing-next/src/app/page.tsx) — bifurcation and ESG repositioning
+
 **Phase**: CRITICAL  
 **Priority**: BLOCKER  
 **Dependencies**: Task 1.1, 1.2, 1.3  
@@ -226,6 +250,7 @@ Remove hardcoded segment from landing. Implement neutral hero + segment bifurcat
 **File**: `landing-next/src/app/page.tsx`
 
 **Current Issues**:
+
 - Line ~10: `<PageSegmentProvider segment="families">` — hardcoded
 - ESG section too prominent (position #3 in flow)
 - Hero assumes families context
@@ -234,6 +259,7 @@ Remove hardcoded segment from landing. Implement neutral hero + segment bifurcat
 **Changes Required**:
 
 **1. Remove hardcoded segment**:
+
 ```typescript
 // OLD
 <PageSegmentProvider segment="families">
@@ -252,26 +278,31 @@ Remove hardcoded segment from landing. Implement neutral hero + segment bifurcat
 ```
 
 **2. Update HeroPremium to be neutral**:
+
 - Remove family-specific copy ("reduce tiempo de pantalla de tus hijos")
 - Use generic copy: "ByeBut te ayuda a gestionar el bienestar digital en tu contexto"
 - Add CTA: "¿Eres una familia, empresa, o escuela? Selecciona tu opción →"
 
 **3. Add/ensure SegmentSelector component**:
+
 - Must bifurcate to: Familia | Empresa | Escuela
 - Based on selection, update page content
 - If exists already: use it. If not: create simple component
 
 **4. Reposition ESG section**:
+
 - Move from position #3 to position #5+ (after BenefitsPremium)
 - Add toggle/checkbox: "¿Incluir módulo ESG?"
 - If toggle OFF: don't render section
 
 **5. Update EsgSection copy**:
+
 - Header: "Opcional: Mide Impacto Ambiental"
 - Description: "Como diferenciador empresarial o bonus familiar, ByeBut calcula tu huella digital..."
 - Make collapsible
 
 **Acceptance Criteria**:
+
 - [~] NO `segment="families"` hardcoded in PageSegmentProvider or component
 - [~] HeroPremium is neutral (no family-specific copy in default rendering)
 - [~] SegmentSelector component exists and functional
@@ -285,6 +316,7 @@ Remove hardcoded segment from landing. Implement neutral hero + segment bifurcat
 - [~] Build succeeds (`npm run build` in landing-next)
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -305,6 +337,7 @@ grep -n "BenefitsPremium\|EsgSection" src/app/page.tsx
 ```
 
 **Verification (Manual)**:
+
 - Run `npm run dev` in landing-next (port 3000)
 - Load http://localhost:3000
 - Verify hero is neutral (no family-specific wording visible by default)
@@ -315,6 +348,7 @@ grep -n "BenefitsPremium\|EsgSection" src/app/page.tsx
 - Verify ESG toggle works (can hide/show section)
 
 **Sub-tasks** (if breaking into smaller pieces):
+
 - [~] 1.4a: Remove hardcoded segment from page.tsx (10 min)
 - [~] 1.4b: Create/update SegmentSelector component (15 min)
 - [~] 1.4c: Update HeroPremium to accept neutral segment prop (10 min)
@@ -323,6 +357,7 @@ grep -n "BenefitsPremium\|EsgSection" src/app/page.tsx
 ---
 
 ### Task 1.5: Rewrite about/page.tsx with multi-segment story, mission, and values
+
 **Phase**: CRITICAL  
 **Priority**: BLOCKER  
 **Dependencies**: Task 1.1 (uses same messaging)  
@@ -335,6 +370,7 @@ Rewrite About page to reflect multi-segment positioning. Update story to include
 **File**: `landing-next/src/app/about/page.tsx`
 
 **Current Issues**:
+
 - Hardcoded for families ("ByeBut nació de una necesidad real: ayudar a las familias...")
 - Mission excludes enterprises/schools
 - No mention of multi-segment evolution
@@ -342,6 +378,7 @@ Rewrite About page to reflect multi-segment positioning. Update story to include
 **Changes Required**:
 
 **1. Hero Section** (Lines ~15-25):
+
 ```typescript
 // OLD
 <h1>Nuestra Historia</h1>
@@ -353,21 +390,27 @@ Rewrite About page to reflect multi-segment positioning. Update story to include
 ```
 
 **2. Story Sections** (Add after hero):
+
 ```markdown
 ## Capítulo 1: Las Familias (2025)
+
 ByeBut comenzó cuando vimos a familias argentinas luchando por limitar tiempo de pantalla y crear hábitos digitales saludables. Nuestro MVP de familias permite a padres monitorear dispositivos, establecer límites, y promover bienestar digital familiar.
 
 ## Capítulo 2: Las Empresas (2026)
+
 Nos dimos cuenta de que el bienestar digital no es solo problema familiar: los equipos corporativos luchan con productividad, BYOD, y burnout relacionado a hiperconexión. Estamos desarrollando soluciones para empresas con reportes de bienestar digital corporativo.
 
 ## Capítulo 3: Las Escuelas (En Desarrollo)
+
 Las escuelas necesitan gestionar dispositivos en aula y proteger estudiantes. Roadmap 2027 incluye soluciones educativas con límites por estudiante y reports para docentes.
 
 ## Capítulo 4: Impacto Ambiental (En Roadmap)
+
 Como diferenciador competitivo, ByeBut medirá impacto ambiental de hábitos digitales. ESG es módulo add-on post-MVP (Q4 2026+).
 ```
 
 **3. Mission/Vision** (Replace existing):
+
 ```markdown
 ## Nuestra Misión
 
@@ -380,19 +423,23 @@ Mundo donde el bienestar digital es prioritario en todos los contextos (hogar, t
 
 **4. Values** (Update to multi-segment):
 For each value, add examples across segments. E.g.:
+
 ```markdown
 ## Transparencia
+
 - **Familia**: Los padres ven exactamente qué monitorean
 - **Empresa**: Los empleados entienden qué datos se recopilan
 - **Escuela**: Los estudiantes saben cómo funcionan los límites
 
 ## Impacto
+
 - **Familia**: Bienestar digital medible de menores
 - **Empresa**: Reducción de burnout, productividad sostenible
 - **Escuela**: Estudiantes más atentos, menos distracciones
 ```
 
 **Acceptance Criteria**:
+
 - [~] Hero mentions "familias, empresas y escuelas"
 - [~] Story section includes 4 chapters (Familias, Empresas, Escuelas, Impacto Ambiental)
 - [~] Mission includes all 3 segments ("familias, empresas y escuelas")
@@ -403,6 +450,7 @@ For each value, add examples across segments. E.g.:
 - [~] TypeScript builds without errors
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -419,6 +467,7 @@ grep -i "familias argentinas" src/app/about/page.tsx | head -1 | grep -v "comenz
 ```
 
 **Verification (Manual)**:
+
 - Run `npm run dev` in landing-next
 - Navigate to /about
 - Read through entire page
@@ -431,6 +480,7 @@ grep -i "familias argentinas" src/app/about/page.tsx | head -1 | grep -v "comenz
 ## FASE 2: HIGH (4 tasks, ~1 hora)
 
 ### Task 2.1: Update PWA metadata in byebut-pwa (app/layout.tsx and app/page.tsx)
+
 **Phase**: HIGH  
 **Priority**: high  
 **Dependencies**: Task 1.2 (meta tag pattern)  
@@ -440,11 +490,13 @@ grep -i "familias argentinas" src/app/about/page.tsx | head -1 | grep -v "comenz
 **Description**:
 Update PWA app metadata to be neutral instead of families-specific. Change "Parent Dashboard" to "Control Dashboard" and update description.
 
-**File(s)**: 
+**File(s)**:
+
 - `byebut-pwa/app/layout.tsx` (lines 6-12)
 - `byebut-pwa/app/page.tsx` (home page title/description)
 
 **OLD**:
+
 ```typescript
 // layout.tsx
 title: 'ByeBut - Parent Dashboard',
@@ -455,6 +507,7 @@ description: 'Control parental para familias',
 ```
 
 **NEW**:
+
 ```typescript
 // layout.tsx
 title: 'ByeBut - Control Dashboard',
@@ -465,6 +518,7 @@ description: 'Gestiona dispositivos, límites de uso y bienestar digital',
 ```
 
 **Acceptance Criteria**:
+
 - [~] layout.tsx title changed to "Control Dashboard"
 - [~] layout.tsx description updated (neutral)
 - [~] page.tsx home page copy updated
@@ -473,6 +527,7 @@ description: 'Gestiona dispositivos, límites de uso y bienestar digital',
 - [ ] TypeScript builds without errors
 
 **Validation Command**:
+
 ```bash
 cd byebut-pwa
 
@@ -484,6 +539,7 @@ grep "description:" app/layout.tsx | grep "Gestiona"
 ```
 
 **Verification (Manual)**:
+
 - PWA title in browser tab says "ByeBut - Control Dashboard"
 - Open DevTools → Elements → Head
 - Verify meta description matches new text
@@ -491,6 +547,7 @@ grep "description:" app/layout.tsx | grep "Gestiona"
 ---
 
 ### Task 2.2: Update AGENTS.md purpose statement
+
 **Phase**: HIGH  
 **Priority**: high  
 **Dependencies**: None  
@@ -503,16 +560,19 @@ Update AGENTS.md purpose statement (section 1 "Propósito", line 89) to reflect 
 **File**: `AGENTS.md` (or `.agents/rules/AGENTS.md` or equivalent)
 
 **OLD** (Line 89):
+
 ```markdown
 Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye un sistema de control parental y bienestar digital.
 ```
 
 **NEW**:
+
 ```markdown
 Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye una plataforma de bienestar digital y control de uso para familias, empresas y escuelas, con módulo opcional de medición de impacto ambiental ESG.
 ```
 
 **Acceptance Criteria**:
+
 - [~] Line 89 updated
 - [~] Mentions "familias, empresas y escuelas"
 - [ ] ESG described as "módulo opcional"
@@ -520,6 +580,7 @@ Implementás código de producción en un monorepo fullstack (Next.js + Express 
 - [~] No syntax errors
 
 **Validation Command**:
+
 ```bash
 sed -n '89p' AGENTS.md | grep "familias, empresas y escuelas"
 
@@ -527,6 +588,7 @@ sed -n '89p' AGENTS.md | grep "módulo opcional"
 ```
 
 **Verification (Manual)**:
+
 - Open AGENTS.md
 - Find section 1 "Propósito"
 - Verify line 89 matches expected text
@@ -535,6 +597,7 @@ sed -n '89p' AGENTS.md | grep "módulo opcional"
 ---
 
 ### Task 2.3: Update server/README.md introduction
+
 **Phase**: HIGH  
 **Priority**: high  
 **Dependencies**: None  
@@ -547,33 +610,39 @@ Update Express backend README intro to reflect multi-segment support and ESG opt
 **File**: `server/README.md` (lines 1-5)
 
 **OLD**:
+
 ```markdown
 Express backend para ByeBut — control parental...
 ```
 
 **NEW**:
+
 ```markdown
 Express backend para ByeBut — plataforma de bienestar digital y control de uso. Soporta segmentos familias, empresas, y escuelas con opcional módulo ESG.
 ```
 
 **Acceptance Criteria**:
+
 - [~] Intro updated
 - [~] Mentions 3 segments
 - [~] ESG described as "opcional"
 - [~] Tone professional
 
 **Validation Command**:
+
 ```bash
 head -5 server/README.md | grep -E "familia|empresa|escuela" | wc -l # Should be ≥ 2
 ```
 
 **Verification (Manual)**:
+
 - Open server/README.md
 - Verify intro reflects multi-segment support
 
 ---
 
 ### Task 2.4: Update GitHub Copilot instructions (copilot-instructions.md)
+
 **Phase**: HIGH  
 **Priority**: high  
 **Dependencies**: Task 2.2, 2.3  
@@ -586,22 +655,28 @@ Update .github/copilot-instructions.md product description section to align with
 **File**: `.github/copilot-instructions.md`
 
 **Changes**:
+
 - Product description section: Replace families-only description with multi-segment
 - Add reference to PRODUCT_VISION.md as source of truth
 
 **OLD**:
+
 ```markdown
 ## Product Context
+
 ByeBut is a parental control platform for families...
 ```
 
 **NEW**:
+
 ```markdown
 ## Product Context
+
 ByeBut is a digital wellness and usage control platform serving families, enterprises, and schools. ESG (environmental impact measurement) is an optional module, not core to MVP. Source of truth: [PRODUCT_VISION.md](../docs/PRODUCT_VISION.md)
 ```
 
 **Acceptance Criteria**:
+
 - [~] Product description updated
 - [ ] Mentions 3 segments
 - [~] ESG described as "optional"
@@ -609,6 +684,7 @@ ByeBut is a digital wellness and usage control platform serving families, enterp
 - [~] Format consistent with rest of file
 
 **Validation Command**:
+
 ```bash
 grep -i "familia\|empresa\|escuela" .github/copilot-instructions.md | wc -l # Should be ≥ 2
 
@@ -616,6 +692,7 @@ grep "PRODUCT_VISION.md" .github/copilot-instructions.md
 ```
 
 **Verification (Manual)**:
+
 - Open .github/copilot-instructions.md
 - Verify product context section updated
 
@@ -624,6 +701,7 @@ grep "PRODUCT_VISION.md" .github/copilot-instructions.md
 ## FASE 3: MEDIUM (7+ tasks, ~1.5 horas)
 
 ### Task 3.1: Update EcosystemShowcase component categories (landing-next/src/components/sections/EcosystemShowcase.tsx)
+
 **Phase**: MEDIUM  
 **Priority**: medium  
 **Dependencies**: Task 1.4  
@@ -636,16 +714,19 @@ Reorder EcosystemShowcase component to organize products by segment (Para Famili
 **File**: `landing-next/src/components/sections/EcosystemShowcase.tsx`
 
 **Current Issue**:
+
 ```typescript
 const PRODUCT_CATEGORIES = ['Bienestar Digital', 'Sostenibilidad', 'Impacto Medible'];
 ```
 
 **NEW**:
+
 ```typescript
 const PRODUCT_CATEGORIES = ['Para Familias', 'Para Empresas', 'Para Escuelas', 'Diferenciadores'];
 ```
 
 **Changes**:
+
 1. Rename categories to segment-based
 2. Move products under appropriate categories:
    - Familias: Control parental, monitoreo, limits, dashboard
@@ -655,6 +736,7 @@ const PRODUCT_CATEGORIES = ['Para Familias', 'Para Empresas', 'Para Escuelas', '
 3. ESG moves to "Diferenciadores" category with checkbox/toggle if exists
 
 **Acceptance Criteria**:
+
 - [~] PRODUCT_CATEGORIES renamed to segment-based (Para Familias, etc.)
 - [~] Products reorganized under correct categories
 - [~] ESG in "Diferenciadores" category
@@ -663,6 +745,7 @@ const PRODUCT_CATEGORIES = ['Para Familias', 'Para Empresas', 'Para Escuelas', '
 - [~] Layout visually clean (no overcrowding)
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -672,6 +755,7 @@ grep "Para Familias\|Para Empresas\|Para Escuelas\|Diferenciadores" src/componen
 ```
 
 **Verification (Manual)**:
+
 - Run `npm run dev`
 - Navigate to landing page
 - Scroll to EcosystemShowcase section
@@ -681,6 +765,7 @@ grep "Para Familias\|Para Empresas\|Para Escuelas\|Diferenciadores" src/componen
 ---
 
 ### Task 3.2: Make HeroPremium component neutral (landing-next/src/components/sections/HeroPremium.tsx)
+
 **Phase**: MEDIUM  
 **Priority**: medium  
 **Dependencies**: Task 1.4  
@@ -693,12 +778,14 @@ Update HeroPremium component to accept a neutral segment prop and display neutra
 **File**: `landing-next/src/components/sections/HeroPremium.tsx`
 
 **Changes**:
+
 1. Add `segment?: 'families' | 'enterprise' | 'schools' | null` prop
 2. Default to `null` (neutral)
 3. When segment is null: Show neutral copy
 4. When segment is set: Show segment-specific copy
 
 **OLD** (Example):
+
 ```typescript
 export default function HeroPremium() {
   return (
@@ -709,6 +796,7 @@ export default function HeroPremium() {
 ```
 
 **NEW** (Example):
+
 ```typescript
 interface HeroPremiumProps {
   segment?: 'families' | 'enterprise' | 'schools' | null;
@@ -727,7 +815,7 @@ export default function HeroPremium({ segment = null }: HeroPremiumProps) {
     enterprise: { /* ... */ },
     schools: { /* ... */ }
   };
-  
+
   return (
     <>
       <h1>{copy[segment].title}</h1>
@@ -738,6 +826,7 @@ export default function HeroPremium({ segment = null }: HeroPremiumProps) {
 ```
 
 **Acceptance Criteria**:
+
 - [~] Component accepts optional `segment` prop
 - [~] Default segment is `null` (neutral)
 - [~] Neutral copy doesn't assume families context
@@ -747,6 +836,7 @@ export default function HeroPremium({ segment = null }: HeroPremiumProps) {
 - [~] Build passes
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -758,6 +848,7 @@ npm run build
 ```
 
 **Verification (Manual)**:
+
 - Run `npm run dev`
 - Load landing page
 - Verify hero copy is neutral (no families-specific language)
@@ -767,6 +858,7 @@ npm run build
 ---
 
 ### Task 3.3: Make BenefitsPremium component contextual (landing-next/src/components/sections/BenefitsPremium.tsx)
+
 **Phase**: MEDIUM  
 **Priority**: medium  
 **Dependencies**: Task 1.4  
@@ -779,12 +871,14 @@ Update BenefitsPremium to accept segment prop and conditionally render benefits 
 **File**: `landing-next/src/components/sections/BenefitsPremium.tsx`
 
 **Changes**:
+
 1. Add `segment?: 'families' | 'enterprise' | 'schools' | null` prop
 2. Define benefits array for each segment
 3. Conditionally render benefits based on segment
 4. If segment is null, show combined/neutral benefits
 
 **Acceptance Criteria**:
+
 - [~] Component accepts `segment` prop
 - [~] Renders different benefits for each segment
 - [~] Neutral benefits available for null segment
@@ -792,6 +886,7 @@ Update BenefitsPremium to accept segment prop and conditionally render benefits 
 - [~] Component builds without errors
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -801,6 +896,7 @@ npm run build
 ```
 
 **Verification (Manual)**:
+
 - Run landing page with segment selector
 - Switch between segments
 - Verify benefits change per segment
@@ -808,6 +904,7 @@ npm run build
 ---
 
 ### Task 3.4: Verify companies, schools, and contact pages for consistency
+
 **Phase**: MEDIUM  
 **Priority**: medium  
 **Dependencies**: Task 1.1, 1.5  
@@ -818,11 +915,13 @@ npm run build
 Audit existing /companies, /schools, and /contact pages to ensure messaging is consistent with multi-segment positioning and doesn't contradict updated copy.
 
 **Files**:
+
 - `landing-next/src/app/companies/page.tsx`
 - `landing-next/src/app/schools/page.tsx` (if exists)
 - `landing-next/src/app/contact/page.tsx`
 
 **Checks**:
+
 1. /companies page: Focuses on enterprise value prop (productivity, BYOD, team wellness)
 2. /schools page: Focuses on education value prop (classroom management, student limits)
 3. /contact page: Has segment selection logic or clear CTAs for each segment
@@ -830,6 +929,7 @@ Audit existing /companies, /schools, and /contact pages to ensure messaging is c
 5. No contradictions with main landing messaging
 
 **Acceptance Criteria**:
+
 - [~] /companies page mentions enterprise-specific benefits (not families-focused)
 - [~] /schools page (if exists) mentions education-specific benefits
 - [~] /contact page has segment selection or clear paths for different segments
@@ -838,6 +938,7 @@ Audit existing /companies, /schools, and /contact pages to ensure messaging is c
 - [~] No 404s or broken links between pages
 
 **Validation Command**:
+
 ```bash
 # Check for families-only language in companies page
 grep -i "familia\|padre\|hijo" landing-next/src/app/companies/page.tsx | wc -l # Should be 0 or minimal
@@ -850,6 +951,7 @@ npm run build 2>&1 | grep -i "404\|error" | wc -l # Should be 0
 ```
 
 **Verification (Manual)**:
+
 - Run `npm run dev`
 - Navigate to /companies
 - Verify enterprise value prop is clear
@@ -860,6 +962,7 @@ npm run build 2>&1 | grep -i "404\|error" | wc -l # Should be 0
 ---
 
 ### Task 3.5: Update SOURCE_OF_TRUTH.md ESG section
+
 **Phase**: MEDIUM  
 **Priority**: medium  
 **Dependencies**: Task 1.1  
@@ -872,17 +975,20 @@ Update docs/SOURCE_OF_TRUTH.md (if exists) to reflect ESG as roadmap (Q4 2026), 
 **File**: `docs/SOURCE_OF_TRUTH.md` (if it exists)
 
 **Changes**:
+
 - ESG section: Mark as "ROADMAP Q4 2026", not "MVP"
 - Update status from "In development" to "Planned"
 - Add note: "Not blocking MVP (31/08/2026)"
 
 **Acceptance Criteria**:
+
 - [~] File exists (check first)
 - [~] ESG section found
 - [~] Status updated to "ROADMAP" or "Planned"
 - [~] Timeline specified: "Q4 2026+"
 
 **Validation Command**:
+
 ```bash
 # Check if file exists
 test -f docs/SOURCE_OF_TRUTH.md && echo "EXISTS" || echo "NOT_FOUND"
@@ -892,6 +998,7 @@ grep -i "esg\|carbon\|environmental" docs/SOURCE_OF_TRUTH.md | head -5
 ```
 
 **Verification (Manual)**:
+
 - Open docs/SOURCE_OF_TRUTH.md (if exists)
 - Find ESG section
 - Verify status is not "MVP"
@@ -899,6 +1006,7 @@ grep -i "esg\|carbon\|environmental" docs/SOURCE_OF_TRUTH.md | head -5
 ---
 
 ### Task 3.6: Create .harness/trace/decisions/doc-alignment-audit-resolution.md
+
 **Phase**: MEDIUM  
 **Priority**: medium  
 **Dependencies**: All previous tasks  
@@ -911,12 +1019,13 @@ Document all decisions made during doc alignment process. This serves as audit t
 **File**: `.harness/trace/decisions/doc-alignment-audit-resolution.md` (create if not exists)
 
 **Content**:
+
 ```markdown
 # Decision Log: Documentation Alignment Audit Resolution
 
 **Date**: 2026-10-04  
 **Audit Finding Count**: 50 inconsistencies  
-**Resolution Tasks**: 25 tasks across 4 phases  
+**Resolution Tasks**: 25 tasks across 4 phases
 
 ## Summary
 
@@ -927,43 +1036,48 @@ Document all decisions made during doc alignment process. This serves as audit t
 ## Key Decisions
 
 ### Decision 1: Headline Change (README)
+
 **OLD**: "ByeBut — Control Parental con Impacto ESG"  
 **NEW**: "ByeBut — Plataforma de Bienestar Digital y Control de Uso"  
 **Rationale**: "Control Parental" is too narrow. "Bienestar Digital" is umbrella term covering all segments. ESG mentioned in subtitle as "optional".  
 **Impact**: Affects SEO, SERP preview, brand positioning.
 
 ### Decision 2: Landing Bifurcation
+
 **Decision**: Remove hardcoded `segment="families"` from landing page. Add segment selector.  
 **Rationale**: Landing was families-only. Need neutral entry point with user self-selection.  
 **Implementation**: SmartQuiz or SegmentSelector component.
 
 ### Decision 3: ESG Repositioning
+
 **Decision**: Move ESG section from position #3 to position #5+ (after benefits). Make toggle/collapsible.  
 **Rationale**: ESG is optional differentiator, not core feature. Don't show by default.  
 **Impact**: Reduces cognitive load on families, clarifies enterprise value prop.
 
 ### Decision 4: Meta Tag Update
+
 **Decision**: Update title, description, keywords to be multi-segment.  
 **Rationale**: Affects Google entity recognition, rich snippets, SERP ranking.  
 **Validation**: Using Google Structured Data Testing Tool.
 
 ### Decision 5: About Page Rewrite
+
 **Decision**: Add 4-chapter story: Familias → Empresas → Escuelas → ESG.  
 **Rationale**: Shows evolution, demonstrates multi-segment roadmap clarity.  
 **Impact**: Investors/customers understand priorities (Familias MVP, Empresas Q4, Escuelas 2027).
 
 ## Audit Findings Resolution
 
-| Finding # | Category | Status | Task | Notes |
-|-----------|----------|--------|------|-------|
-| 1-5 | README | ✅ RESOLVED | 1.1 | Headline, description, segmentation table, ESG scope |
-| 6-10 | Meta tags | ✅ RESOLVED | 1.2, 1.3 | layout.tsx, structured-data.tsx |
-| 11-20 | Landing page | ✅ RESOLVED | 1.4 | Bifurcation, ESG repositioning |
-| 21-25 | About page | ✅ RESOLVED | 1.5 | Story, mission, vision, values |
-| 26-30 | PWA, AGENTS, server | ✅ RESOLVED | 2.1-2.4 | Metadata consistency |
-| 31-40 | Components | ✅ RESOLVED | 3.1-3.3 | EcosystemShowcase, HeroPremium, BenefitsPremium |
-| 41-45 | Segment pages | ✅ RESOLVED | 3.4 | companies, schools, contact consistency |
-| 46-50 | Docs & validation | ✅ RESOLVED | 3.5, 3.6, V.1-V.3 | SOURCE_OF_TRUTH, validation, testing |
+| Finding # | Category            | Status      | Task              | Notes                                                |
+| --------- | ------------------- | ----------- | ----------------- | ---------------------------------------------------- |
+| 1-5       | README              | ✅ RESOLVED | 1.1               | Headline, description, segmentation table, ESG scope |
+| 6-10      | Meta tags           | ✅ RESOLVED | 1.2, 1.3          | layout.tsx, structured-data.tsx                      |
+| 11-20     | Landing page        | ✅ RESOLVED | 1.4               | Bifurcation, ESG repositioning                       |
+| 21-25     | About page          | ✅ RESOLVED | 1.5               | Story, mission, vision, values                       |
+| 26-30     | PWA, AGENTS, server | ✅ RESOLVED | 2.1-2.4           | Metadata consistency                                 |
+| 31-40     | Components          | ✅ RESOLVED | 3.1-3.3           | EcosystemShowcase, HeroPremium, BenefitsPremium      |
+| 41-45     | Segment pages       | ✅ RESOLVED | 3.4               | companies, schools, contact consistency              |
+| 46-50     | Docs & validation   | ✅ RESOLVED | 3.5, 3.6, V.1-V.3 | SOURCE_OF_TRUTH, validation, testing                 |
 
 ## Consistency Rules Added
 
@@ -984,6 +1098,7 @@ _Document created 2026-10-04 as part of documentation alignment project._
 ```
 
 **Acceptance Criteria**:
+
 - [~] File created at `.harness/trace/decisions/doc-alignment-audit-resolution.md`
 - [~] Summary section includes goal and outcome
 - [~] All 5 key decisions documented
@@ -992,6 +1107,7 @@ _Document created 2026-10-04 as part of documentation alignment project._
 - [~] Future maintenance notes included
 
 **Validation Command**:
+
 ```bash
 test -f .harness/trace/decisions/doc-alignment-audit-resolution.md && echo "FILE_EXISTS" || echo "NOT_FOUND"
 
@@ -1001,6 +1117,7 @@ grep "RESOLVED\|DECISION" .harness/trace/decisions/doc-alignment-audit-resolutio
 ---
 
 ### Task 3.7: Verify PRODUCT_VISION.md is public and linked from README
+
 **Phase**: MEDIUM  
 **Priority**: medium  
 **Dependencies**: Task 1.1  
@@ -1013,6 +1130,7 @@ Ensure docs/PRODUCT_VISION.md is readable, properly formatted, and linked from R
 **File**: `docs/PRODUCT_VISION.md`
 
 **Checks**:
+
 1. File exists and is readable
 2. File contains clear definitions of segments (Familias, Empresas, Escuelas, ESG)
 3. File is in Git (not archived)
@@ -1020,11 +1138,13 @@ Ensure docs/PRODUCT_VISION.md is readable, properly formatted, and linked from R
 5. File is in Markdown format (not PDF, not secret)
 
 **Link to add in README** (after headline):
+
 ```markdown
 **For detailed information on segments, architecture, and roadmap, see [PRODUCT_VISION.md](docs/PRODUCT_VISION.md).**
 ```
 
 **Acceptance Criteria**:
+
 - [~] docs/PRODUCT_VISION.md exists
 - [~] File is readable and well-formatted
 - [~] Contains segment definitions
@@ -1033,6 +1153,7 @@ Ensure docs/PRODUCT_VISION.md is readable, properly formatted, and linked from R
 - [~] File is in Git (tracked)
 
 **Validation Command**:
+
 ```bash
 # Check file exists and is readable
 test -f docs/PRODUCT_VISION.md && echo "FILE_EXISTS" || echo "NOT_FOUND"
@@ -1048,6 +1169,7 @@ git ls-files docs/PRODUCT_VISION.md | grep -q "PRODUCT_VISION" && echo "IN_GIT" 
 ```
 
 **Verification (Manual)**:
+
 - Open README.md
 - Verify PRODUCT_VISION.md link present
 - Click link (or run GitHub preview)
@@ -1058,6 +1180,7 @@ git ls-files docs/PRODUCT_VISION.md | grep -q "PRODUCT_VISION" && echo "IN_GIT" 
 ## FASE 4: LOW (4+ tasks, ~1 hora)
 
 ### Task 4.1: Bifurcate /resources landing page
+
 **Phase**: LOW  
 **Priority**: low  
 **Dependencies**: Task 1.4  
@@ -1068,12 +1191,14 @@ git ls-files docs/PRODUCT_VISION.md | grep -q "PRODUCT_VISION" && echo "IN_GIT" 
 Create neutral /resources landing that bifurcates to /resources/families, /resources/enterprise, /resources/schools. Move current families-focused resources to /resources/families.
 
 **Files**:
+
 - `landing-next/src/app/resources/page.tsx` (NEW: neutral index)
 - `landing-next/src/app/resources/families/page.tsx` (RENAME from /resources/page.tsx if exists)
 - `landing-next/src/app/resources/enterprise/page.tsx` (NEW)
 - `landing-next/src/app/resources/schools/page.tsx` (NEW)
 
 **NEW /resources/page.tsx**:
+
 ```typescript
 export default function ResourcesIndex() {
   return (
@@ -1100,6 +1225,7 @@ export default function ResourcesIndex() {
 ```
 
 **Acceptance Criteria**:
+
 - [~] /resources/page.tsx (neutral index) created
 - [~] /resources/families/page.tsx exists (with families-specific content)
 - [~] /resources/enterprise/page.tsx exists (with enterprise content)
@@ -1108,6 +1234,7 @@ export default function ResourcesIndex() {
 - [~] Layout is clean and navigable
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -1122,6 +1249,7 @@ npm run build
 ---
 
 ### Task 4.2: Bifurcate /blog landing page
+
 **Phase**: LOW  
 **Priority**: low  
 **Dependencies**: Task 1.4  
@@ -1132,18 +1260,21 @@ npm run build
 Create neutral /blog landing that bifurcates to /blog/families, /blog/enterprise, /blog/schools.
 
 **Files**:
+
 - `landing-next/src/app/blog/page.tsx` (NEW: neutral index)
 - `landing-next/src/app/blog/families/page.tsx` (with families-specific posts)
 - `landing-next/src/app/blog/enterprise/page.tsx` (with enterprise posts)
 - `landing-next/src/app/blog/schools/page.tsx` (or roadmap note)
 
 **Acceptance Criteria**:
+
 - [~] /blog/page.tsx (neutral index) created
 - [~] Segment-specific blog routes exist
 - [~] Links work
 - [ ] Build passes
 
 **Validation Command**:
+
 ```bash
 npm run build
 ```
@@ -1151,6 +1282,7 @@ npm run build
 ---
 
 ### Task 4.3: Bifurcate /community landing page
+
 **Phase**: LOW  
 **Priority**: low  
 **Dependencies**: Task 1.4  
@@ -1161,10 +1293,12 @@ npm run build
 Create neutral /community landing that bifurcates to community sections for each segment.
 
 **Files**:
+
 - `landing-next/src/app/community/page.tsx` (NEW: neutral index)
 - Segment-specific community routes
 
 **Acceptance Criteria**:
+
 - [~] /community/page.tsx (neutral index) created
 - [~] Segment-specific routes exist
 - [ ] Links work
@@ -1174,6 +1308,7 @@ Create neutral /community landing that bifurcates to community sections for each
 ## VALIDATION & TESTING (3 tasks, ~1 hora)
 
 ### Task V.1: Full TypeScript check, lint, and build validation
+
 **Phase**: VALIDATION  
 **Priority**: high  
 **Dependencies**: All implementation tasks  
@@ -1184,6 +1319,7 @@ Create neutral /community landing that bifurcates to community sections for each
 Run full build pipeline to ensure all changes are syntactically correct and no regressions introduced.
 
 **Commands**:
+
 ```bash
 # From project root
 
@@ -1211,6 +1347,7 @@ echo "✅ All builds successful"
 ```
 
 **Acceptance Criteria**:
+
 - [~] `npm run type-check` passes in landing-next
 - [~] `npm run lint` passes in landing-next
 - [~] `npm run build` succeeds in landing-next
@@ -1219,6 +1356,7 @@ echo "✅ All builds successful"
 - [~] No ESLint errors blocking build
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 npm run type-check && npm run lint && npm run build && echo "✅ landing-next OK" || echo "❌ landing-next FAILED"
@@ -1230,6 +1368,7 @@ npm run type-check && npm run lint && npm run build && echo "✅ byebut-pwa OK" 
 ---
 
 ### Task V.2: E2E landing bifurcation test
+
 **Phase**: VALIDATION  
 **Priority**: high  
 **Dependencies**: Task 1.4  
@@ -1242,6 +1381,7 @@ Write and run E2E test to verify landing page bifurcation works. Test segment se
 **Test File**: `landing-next/e2e/landing-bifurcation.e2e.ts` (or equivalent)
 
 **Test Cases**:
+
 1. Load landing page
 2. Verify hero is neutral (no families-specific copy visible)
 3. Verify segment selector exists
@@ -1256,6 +1396,7 @@ Write and run E2E test to verify landing page bifurcation works. Test segment se
 12. Verify ESG content renders only when ON
 
 **Acceptance Criteria**:
+
 - [~] E2E test file created
 - [~] All test cases pass
 - [~] Segment selector functional
@@ -1263,6 +1404,7 @@ Write and run E2E test to verify landing page bifurcation works. Test segment se
 - [~] ESG toggle works
 
 **Validation Command**:
+
 ```bash
 cd landing-next
 
@@ -1272,6 +1414,7 @@ npm run test:e2e -- landing-bifurcation.e2e.ts
 ---
 
 ### Task V.3: SEO meta tags and structured data validation
+
 **Phase**: VALIDATION  
 **Priority**: medium  
 **Dependencies**: Task 1.2, 1.3  
@@ -1282,12 +1425,14 @@ npm run test:e2e -- landing-bifurcation.e2e.ts
 Validate meta tags and structured data using automated tools and manual inspection.
 
 **Steps**:
+
 1. Extract meta tags from built HTML
 2. Validate with character count (title <60, description <160)
 3. Validate structured data (JSON-LD) with Google's tool or local validator
 4. Verify keywords include multi-segment terms
 
 **Manual Checks**:
+
 1. Load http://localhost:3000 (or built site)
 2. Open DevTools → Elements → Head
 3. Copy `<title>` and meta description
@@ -1295,6 +1440,7 @@ Validate meta tags and structured data using automated tools and manual inspecti
 5. Verify no errors
 
 **Automated Checks** (if tools available):
+
 ```bash
 cd landing-next
 
@@ -1309,6 +1455,7 @@ grep -o '<meta name="description"[^>]*content="[^"]*"' .next/server/middleware.j
 ```
 
 **Manual Validation**:
+
 ```bash
 # Start dev server
 npm run dev
@@ -1318,6 +1465,7 @@ curl -s http://localhost:3000 | grep -E '<title>|<meta name="description"|<meta 
 ```
 
 **Acceptance Criteria**:
+
 - [~] Title is <60 characters
 - [~] Description is <160 characters
 - [~] Title includes "Bienestar Digital"
@@ -1332,6 +1480,7 @@ curl -s http://localhost:3000 | grep -E '<title>|<meta name="description"|<meta 
 ## DOCUMENTATION (2 tasks)
 
 ### Task D.1: Update CHANGELOG.md with documentation alignment changes
+
 **Phase**: DOCUMENTATION  
 **Priority**: medium  
 **Dependencies**: All implementation tasks  
@@ -1344,6 +1493,7 @@ Add entry to CHANGELOG.md documenting all documentation alignment changes.
 **File**: `CHANGELOG.md`
 
 **Entry Format**:
+
 ```markdown
 ## [Unreleased]
 
@@ -1352,6 +1502,7 @@ Add entry to CHANGELOG.md documenting all documentation alignment changes.
 **Overview**: Aligned 100% of public documentation with PRODUCT_VISION.md. Multi-segment positioning (Familias, Empresas, Escuelas) established. ESG clarified as optional module.
 
 **Changes**:
+
 - README.md: Updated headline, description, added segmentation table, marked ESG as roadmap
 - landing-next/src/app/layout.tsx: Updated meta tags (title, description, keywords)
 - landing-next/src/lib/structured-data.tsx: Updated schema.org description
@@ -1375,6 +1526,7 @@ Add entry to CHANGELOG.md documenting all documentation alignment changes.
 ```
 
 **Acceptance Criteria**:
+
 - [~] CHANGELOG.md file found
 - [~] New "Unreleased" section added (or updated if exists)
 - [~] Documentation alignment entry included
@@ -1385,6 +1537,7 @@ Add entry to CHANGELOG.md documenting all documentation alignment changes.
 ---
 
 ### Task D.2: Create audit consistency script (scripts/audit-consistency.sh)
+
 **Phase**: DOCUMENTATION  
 **Priority**: low  
 **Dependencies**: All tasks  
@@ -1397,6 +1550,7 @@ Create reusable shell script to audit documentation consistency monthly. Script 
 **File**: `scripts/audit-consistency.sh` (or `.ps1` for Windows)
 
 **Script Content** (bash):
+
 ```bash
 #!/bin/bash
 
@@ -1478,6 +1632,7 @@ fi
 ```
 
 **Script Content** (PowerShell for Windows):
+
 ```powershell
 # Documentation Consistency Audit Script (Windows)
 
@@ -1518,6 +1673,7 @@ if ($alerts -eq 0) {
 ```
 
 **Acceptance Criteria**:
+
 - [~] Script file created (`scripts/audit-consistency.sh` or `.ps1`)
 - [~] Script has execute permissions (on Unix)
 - [~] At least 6 checks implemented
@@ -1526,6 +1682,7 @@ if ($alerts -eq 0) {
 - [~] Can be run monthly from CI or manually
 
 **Validation Command**:
+
 ```bash
 # Unix/macOS
 chmod +x scripts/audit-consistency.sh
@@ -1539,21 +1696,22 @@ powershell -ExecutionPolicy Bypass -File scripts/audit-consistency.ps1
 
 ## TASK SUMMARY & TIMELINE
 
-| Phase | Tasks | Count | Time | Status |
-|-------|-------|-------|------|--------|
-| **1: CRITICAL** | 1.1-1.5 | 5 | 2h | Must complete |
-| **2: HIGH** | 2.1-2.4 | 4 | 1h | Must complete |
-| **3: MEDIUM** | 3.1-3.7 | 7 | 1.5h | Must complete |
-| **4: LOW** | 4.1-4.3 | 3 | 1h | Optional (1st pass) |
-| **Validation** | V.1-V.3 | 3 | 1h | Must complete |
-| **Documentation** | D.1-D.2 | 2 | 30m | Must complete |
-| **TOTAL** | 25 tasks | 25 | 6.5h | **~4 hours critical path** |
+| Phase             | Tasks    | Count | Time | Status                     |
+| ----------------- | -------- | ----- | ---- | -------------------------- |
+| **1: CRITICAL**   | 1.1-1.5  | 5     | 2h   | Must complete              |
+| **2: HIGH**       | 2.1-2.4  | 4     | 1h   | Must complete              |
+| **3: MEDIUM**     | 3.1-3.7  | 7     | 1.5h | Must complete              |
+| **4: LOW**        | 4.1-4.3  | 3     | 1h   | Optional (1st pass)        |
+| **Validation**    | V.1-V.3  | 3     | 1h   | Must complete              |
+| **Documentation** | D.1-D.2  | 2     | 30m  | Must complete              |
+| **TOTAL**         | 25 tasks | 25    | 6.5h | **~4 hours critical path** |
 
 ---
 
 ## EXECUTION NOTES
 
 ### Recommended Order
+
 1. **Start with Phase 1** (most impact, most visible)
 2. **Immediately validate** (V.1, V.2, V.3) after each phase
 3. **Phase 2 & 3** can run in parallel with Phase 1 validation
@@ -1561,6 +1719,7 @@ powershell -ExecutionPolicy Bypass -File scripts/audit-consistency.ps1
 5. **Documentation** at the end (D.1, D.2)
 
 ### Parallel Execution Possible
+
 - **Wave 1**: Task 1.1, 1.2, 1.3 (independent file changes)
 - **Wave 2**: Task 1.4, 1.5, 2.1-2.4 (can run while Wave 1 validates)
 - **Wave 3**: Task 3.1-3.7 (after Wave 2)
@@ -1569,10 +1728,12 @@ powershell -ExecutionPolicy Bypass -File scripts/audit-consistency.ps1
 - **Wave 6**: Documentation (D.1-D.2)
 
 ### Blockers
+
 - **None** — all tasks are independent or have clear dependency chains
 - If build fails at any point, rollback to last commit and diagnose
 
 ### Rollback Strategy
+
 ```bash
 # If everything breaks
 git revert <commit-hash>
@@ -1582,6 +1743,7 @@ git checkout -- landing-next/src/app/page.tsx  # etc.
 ```
 
 ### Testing Strategy
+
 - **Unit**: TypeScript type-check passes
 - **Integration**: Build succeeds (`npm run build`)
 - **E2E**: Landing bifurcation test passes
@@ -1591,4 +1753,3 @@ git checkout -- landing-next/src/app/page.tsx  # etc.
 ---
 
 _Tasks spec generated 2026-10-04 as operationalization of documentation-alignment requirements.md._
-

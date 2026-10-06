@@ -42,12 +42,12 @@ The DRP (Disaster Recovery Protocol) Orchestrator module is fully implemented in
 FUNCTION isBugCondition(X)
   INPUT: X of type UINavigationEvent
   OUTPUT: boolean
-  
+
   // Bug occurs when developer navigates to /ide dashboard
   // and attempts to view or interact with DRP status visualization
-  RETURN X.route = "/ide" AND 
-         (X.action = "view_drp_status" OR 
-          X.action = "click_run_smoke_test" OR 
+  RETURN X.route = "/ide" AND
+         (X.action = "view_drp_status" OR
+          X.action = "click_run_smoke_test" OR
           X.action = "refresh_system_health")
 END FUNCTION
 ```
@@ -101,6 +101,7 @@ END FOR
 ## Next Steps
 
 This document is ready for user review. The requirements have been structured using the bug condition methodology to clearly identify:
+
 - **Buggy inputs**: Navigation to `/ide` + attempts to view DRP status or run tests
 - **Current defect**: Missing or stubbed UI components, no API integration
 - **Expected fix**: Complete Next.js components consuming `/api/v1/drp/status` and `/api/v1/drp/smoke-test` with real-time updates and visual health indicators
