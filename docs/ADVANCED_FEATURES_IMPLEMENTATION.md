@@ -10,6 +10,7 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 ## 1. Secrets Management (por app, scope con API keys) ✅
 
 ### Archivos creados/modificados:
+
 - `supabase/migrations/20261006000001_app_secrets.sql` - Tabla de secrets con encriptación AES-256-GCM
 - `server/services/secretsManager.ts` - Servicio de gestión de secrets
 - `server/routes/generator.ts` - Endpoints para secrets (POST, GET, PUT, DELETE, rotate)
@@ -17,6 +18,7 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 - `server/services/__tests__/secretsManager.test.ts` - Tests unitarios
 
 ### Características:
+
 - ✅ Encriptación AES-256-GCM para secrets
 - ✅ Versionado de secrets (rotación automática)
 - ✅ Scope por app (app, global, env)
@@ -26,6 +28,7 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 - ✅ RLS policies para seguridad
 
 ### Endpoints:
+
 - `POST /api/v1/generator/secrets/:id` - Crear secret
 - `GET /api/v1/generator/secrets/:id` - Listar secrets
 - `GET /api/v1/generator/secrets/:id/:key` - Obtener secret
@@ -36,10 +39,12 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 ## 2. Live Preview (Next.js iframe + hot-reload) ✅
 
 ### Archivos creados/modificados:
+
 - `server/services/livePreview.ts` - Servicio de live preview
 - `server/routes/generator.ts` - Endpoints para preview
 
 ### Características:
+
 - ✅ Servidor Next.js dinámico por app
 - ✅ Hot-reload automático al regenerar código
 - ✅ Iframe sandboxed para seguridad
@@ -49,6 +54,7 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 - ✅ Monitor de proceso con logs
 
 ### Endpoints:
+
 - `POST /api/v1/generator/preview/:id` - Iniciar preview
 - `GET /api/v1/generator/preview/:id` - Obtener estado
 - `DELETE /api/v1/generator/preview/:id` - Detener preview
@@ -58,11 +64,13 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 ## 3. Workspace Isolation (Git worktrees para builds paralelos) ✅
 
 ### Archivos creados/modificados:
+
 - `scripts/worktree-manager.ps1` - Script PowerShell (Windows)
 - `scripts/worktree-manager.sh` - Script Bash (Linux/macOS)
 - `server/services/workspaceIsolation.ts` - Servicio de gestión de worktrees
 
 ### Características:
+
 - ✅ Git worktrees para builds aislados
 - ✅ Soporte para builds paralelos sin conflictos
 - ✅ Auto-cleanup de worktrees expirados
@@ -71,6 +79,7 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 - ✅ Timeout para builds (10 min default)
 
 ### Scripts:
+
 ```bash
 # Windows
 .\scripts\worktree-manager.ps1 create -AppId <id> -BranchName <branch>
@@ -90,11 +99,13 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 ## 4. Headless Mode (binario para CI/CD automation) ✅
 
 ### Archivos creados/modificados:
+
 - `rust-sidecar/src/bin/headless-generator.rs` - Binario CLI
 - `rust-sidecar/Cargo.toml` - Entry point para binario
 - `docs/HEADLESS_MODE.md` - Documentación completa
 
 ### Características:
+
 - ✅ CLI interface para generación automatizada
 - ✅ Output JSON para CI/CD parsing
 - ✅ Soporte para todos los templates
@@ -104,6 +115,7 @@ Se implementaron 5 características avanzadas para el sistema de generación de 
 - ✅ Validación de templates y UUIDs
 
 ### Uso:
+
 ```bash
 # Generar nueva app
 cargo run --bin headless-generator -- generate \
@@ -127,10 +139,12 @@ cargo run --bin headless-generator -- status \
 ## 5. Predictions Engines Integration (7 motores de predicción) ✅
 
 ### Archivos creados/modificados:
+
 - `server/services/predictionsIntegration.ts` - Servicio de integración
 - `server/routes/generator.ts` - Endpoints para predictions
 
 ### Características:
+
 - ✅ Integración con 7 motores de predicción Rust:
   - CodeAnalysisAgent - Análisis de calidad de código
   - PredictionsAgent - Predicción de performance
@@ -147,6 +161,7 @@ cargo run --bin headless-generator -- status \
 - ✅ Mejoras de calidad de código
 
 ### Endpoints:
+
 - `POST /api/v1/predictions/analyze` - Analizar app con 7 motores
 - `POST /api/v1/predictions/apply` - Aplicar insights al código
 - `GET /api/v1/predictions/engines` - Listar engines disponibles
@@ -154,20 +169,24 @@ cargo run --bin headless-generator -- status \
 ## Verificación
 
 ### Servidores levantados:
+
 - ✅ Next.js (3000) - Frontend
 - ✅ Express (3002) - Backend con nuevos endpoints
 - ⏳ Rust Sidecar (8080) - Compilando headless-generator
 
 ### Tests:
+
 - ✅ Tests unitarios para Secrets Manager (219 líneas)
 - ⏳ Tests para Live Preview (pendiente)
 - ⏳ Tests para Workspace Isolation (pendiente)
 - ⏳ Tests para Predictions Integration (pendiente)
 
 ### Migraciones:
+
 - ✅ `20261006000001_app_secrets.sql` - Tabla de secrets
 
 ### Documentación:
+
 - ✅ `docs/HEADLESS_MODE.md` - Documentación completa de headless mode
 - ✅ `docs/ADVANCED_FEATURES_IMPLEMENTATION.md` - Este documento
 

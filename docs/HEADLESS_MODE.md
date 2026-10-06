@@ -14,6 +14,7 @@ cargo build --release --bin headless-generator
 ```
 
 The binary will be available at:
+
 - Linux/macOS: `target/release/headless-generator`
 - Windows: `target/release/headless-generator.exe`
 
@@ -32,6 +33,7 @@ headless-generator generate \
 ```
 
 **Options:**
+
 - `--template <template>`: Template name (wellness, parental, co2, biomimesis, typescript_nextjs, etc.)
 - `--app-name <name>`: App name
 - `--description <desc>`: App description (optional)
@@ -40,6 +42,7 @@ headless-generator generate \
 - `--json`: Output JSON format for CI/CD parsing
 
 **Valid Templates:**
+
 - Original: wellness, parental, co2, biomimesis
 - TypeScript: typescript_nextjs, typescript_react, typescript_node_express, typescript_node_fastify, typescript_nestjs, typescript_serverless
 - Python: python_django, python_flask, python_fastapi, python_streamlit, python_dash
@@ -62,6 +65,7 @@ headless-generator regenerate \
 ```
 
 **Options:**
+
 - `--app-id <uuid>`: App ID (UUID)
 - `--output <path>`: Output directory
 - `--json`: Output JSON format
@@ -75,6 +79,7 @@ headless-generator status \
 ```
 
 **Options:**
+
 - `--app-id <uuid>`: App ID (UUID)
 - `--json`: Output JSON format
 
@@ -83,6 +88,7 @@ headless-generator status \
 ### JSON Output (with `--json` flag)
 
 **Generate/Regenerate:**
+
 ```json
 {
   "status": "generated",
@@ -91,17 +97,14 @@ headless-generator status \
   "template": "wellness",
   "files_generated": 45,
   "output_path": "./generated",
-  "diagnostics": [
-    "Template: wellness",
-    "Region: global",
-    "Output: ./generated"
-  ],
+  "diagnostics": ["Template: wellness", "Region: global", "Output: ./generated"],
   "duration_ms": 1234,
   "success": true
 }
 ```
 
 **Status:**
+
 ```json
 {
   "app_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -140,17 +143,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Install Rust
         uses: actions-rs/toolchain@v1
         with:
           toolchain: stable
-          
+
       - name: Build headless generator
         run: |
           cd rust-sidecar
           cargo build --release --bin headless-generator
-          
+
       - name: Generate app
         run: |
           ./rust-sidecar/target/release/headless-generator generate \
@@ -158,7 +161,7 @@ jobs:
             --app-name MyApp \
             --output ./generated \
             --json > result.json
-            
+
       - name: Upload generated app
         uses: actions/upload-artifact@v3
         with:
@@ -180,17 +183,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Install Rust
         uses: actions-rs/toolchain@v1
         with:
           toolchain: stable
-          
+
       - name: Build headless generator
         run: |
           cd rust-sidecar
           cargo build --release --bin headless-generator
-          
+
       - name: Generate and deploy
         env:
           RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
@@ -200,7 +203,7 @@ jobs:
             --app-name MyApp \
             --output ./generated \
             --json > result.json
-          
+
           # Deploy to Railway using the generated files
           railway up
 ```
@@ -222,6 +225,7 @@ The headless generator returns non-zero exit codes on errors:
 - `3`: Generation/regeneration failed
 
 Error output in JSON format:
+
 ```json
 {
   "status": "error",
@@ -254,6 +258,7 @@ Ensure the template name is one of the valid templates listed above. Template na
 ### "Failed to create output directory" error
 
 Check that:
+
 - The parent directory exists
 - You have write permissions
 - The path is not too long (Windows limitation)
