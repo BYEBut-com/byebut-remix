@@ -198,6 +198,10 @@ dirs = "5.0"
 # Force compatible hashbrown version for Rust 1.75
 hashbrown = "0.15"
 
+# Unix process signaling
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.29", features = ["process", "signal"] }
+
 # Windows-specific dependencies (only used on Windows)
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = [

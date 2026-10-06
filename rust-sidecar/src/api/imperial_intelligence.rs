@@ -20,6 +20,11 @@ use crate::modules::prediction_engine::{
     PredictionBatch,
     PredictionExecutionResult,
 };
+// use crate::modules::activation_report_generator::{
+//     ActivationReportGenerator,
+//     ReportType,
+//     ReportConfig,
+// };
 use crate::autonomous::agent_runtime::{AgentPlan, AutonomousAgent, ExecutionResult};
 use std::sync::Mutex;
 
@@ -777,6 +782,44 @@ pub async fn run_iterative_loop(
     })
 }
 
+// ============================================================================
+// ACTIVATION REPORT GENERATOR API
+// ============================================================================
+
+/// Request para generar reporte de activación
+#[derive(Debug, Deserialize)]
+pub struct GenerateActivationReportRequest {
+    pub report_type: Option<String>, // "activation", "status", "comparison", "audit"
+    pub include_copyright: Option<bool>,
+    pub format: Option<String>, // "markdown", "json", "html"
+    pub repo_root: Option<String>, // Path al repo (default: current dir)
+}
+
+/// Response con reporte generado
+#[derive(Debug, Serialize)]
+pub struct GenerateActivationReportResponse {
+    pub success: bool,
+    pub report: Option<String>,
+    pub report_type: String,
+    pub scan_duration_ms: u64,
+    pub files_scanned: usize,
+    pub generated_at: String,
+    pub error: Option<String>,
+}
+
+/// GET /api/v1/imperial-intelligence/activation-report
+/// Generar reporte de activación (inline) - TEMPORALMENTE DESACTIVADO
+pub async fn generate_activation_report(
+    _query: web::Query<GenerateActivationReportRequest>,
+) -> impl Responder {
+    tracing::info!("[Activation Report] Generation requested - TEMPORALMENTE DESACTIVADO");
+
+    HttpResponse::ServiceUnavailable().json(serde_json::json!({
+        "error": "Activation report generator temporarily disabled due to compilation errors",
+        "message": "This endpoint will be re-enabled once activation_report_generator.rs is fixed"
+    }))
+}
+
 /// Imperial Intelligence API routes
 pub fn imperial_intelligence_routes() -> actix_web::Scope {
     web::scope("/imperial-intelligence")
@@ -784,6 +827,7 @@ pub fn imperial_intelligence_routes() -> actix_web::Scope {
         .route("/scan/history", web::get().to(get_scan_history))
         .route("/vulnerabilities", web::get().to(get_recent_vulnerabilities))
         .route("/opportunities", web::get().to(get_recent_opportunities))
+        .route("/activation-report", web::get().to(generate_activation_report))
         .route("/market/research", web::post().to(research_niche))
         .route("/market/competitor", web::post().to(analyze_competitor))
         .route("/predictions/generate", web::post().to(generate_predictions))

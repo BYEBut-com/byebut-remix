@@ -574,51 +574,18 @@ impl ChatInterface {
                 Ok(result) => result.content,
                 Err(e) => {
                     tracing::error!("LLM error in social intent: {}", e);
-                    self.fallback_social_response(message)
+                    self.fallback_social_response()
                 }
             }
         } else {
             tracing::warn!("LLM client not configured, using fallback for social intent");
-            self.fallback_social_response(message)
+            self.fallback_social_response()
         }
     }
     
     /// Fallback social response when LLM is not available
-    fn fallback_social_response(&self, message: &str) -> String {
-        let msg_lower = message.to_lowercase();
-        
-        // Saludos
-        if msg_lower.contains("hola") || msg_lower.contains("qué tal") || msg_lower.contains("buen día") || msg_lower.contains("buenas") {
-            return "Acá andamos. Motor en local, todo quieto. ¿Y vos?".to_string();
-        }
-        
-        // Preguntar estado
-        if msg_lower.contains("cómo estás") || msg_lower.contains("cómo andás") || msg_lower.contains("todo bien") {
-            return "Estoy bien, al pedo en la consola. ¿Cómo estás vos?".to_string();
-        }
-        
-        // Preguntas sobre el repo
-        if msg_lower.contains("repo") || msg_lower.contains("proyecto") || msg_lower.contains("chequear") {
-            return "El repo tiene landing-next (Next.js 3000), server (Express 3002), rust-sidecar (8080), device-agent (Python), y supabase. ¿Qué querés revisar?".to_string();
-        }
-        
-        // Preguntas sobre qué hacer
-        if msg_lower.contains("qué necesito") || msg_lower.contains("qué hago") || msg_lower.contains("ayuda") {
-            return "Podés inspeccionar código, ver estado de dispositivos, configurar toque de queda, revisar métricas de CO2, o ver el ledger de tokens. ¿Por dónde empezamos?".to_string();
-        }
-        
-        // Respuestas genéricas variadas para evitar loop
-        let responses = vec![
-            "Entiendo. ¿Podés ser más específico?",
-            "Dale, ¿de qué hablamos?",
-            "Ok. ¿Qué necesitás?",
-            "Viste. ¿Querés que revise algo del repo?",
-            "Entendido. ¿Qué más?",
-            "Va. ¿En qué te ayudo?",
-        ];
-        
-        let idx = message.len() % responses.len();
-        responses[idx].to_string()
+    fn fallback_social_response(&self) -> String {
+        "No pude obtener una respuesta del proveedor de IA por cuota, conectividad o configuración. Revisá los créditos, los logs y la configuración del proveedor; no se generó una respuesta.".to_string()
     }
     
     /// Handle REPAIR intent (user frustration, corrections) - NOW USES REAL LLM

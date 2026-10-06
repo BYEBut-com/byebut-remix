@@ -17,7 +17,7 @@ use tracing::info;
 use crate::modules::esg_reporting_engine::{
     EsgReportingEngine, ReportPeriod,
 };
-use crate::modules::drp_orchestrator::{DrpOrchestrator, SandboxTestExecutor};
+use crate::modules::drp_orchestrator::SandboxTestExecutor;
 use chrono::Utc;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -73,13 +73,13 @@ pub async fn generate_esg_report(
 
     let standard = req.standard.as_deref().unwrap_or("consolidated");
 
-    match standard {
+    let mut response = match standard {
         "gri305" => {
             let report = engine.generate_gri_305(&req.organization_id, period, events);
-            HttpResponse::Ok().json(serde_json::json!({
+            serde_json::json!({
                 "standard": "GRI 305",
                 "report": report
-            }))
+            })
         }
         "sasb" => {
             let report = engine.generate_sasb(
@@ -87,10 +87,10 @@ pub async fn generate_esg_report(
                 period,
                 99.9, 0, 12.0,
             );
-            HttpResponse::Ok().json(serde_json::json!({
+            serde_json::json!({
                 "standard": "SASB TC-SI",
                 "report": report
-            }))
+            })
         }
         "tcfd" => {
             // Calcular CO2 del batch primero
@@ -100,10 +100,10 @@ pub async fn generate_esg_report(
                 period,
                 gri.total_co2_saved_tonnes,
             );
-            HttpResponse::Ok().json(serde_json::json!({
+            serde_json::json!({
                 "standard": "TCFD",
                 "report": report
-            }))
+            })
         }
         _ => {
             // Consolidated (default)
@@ -112,14 +112,19 @@ pub async fn generate_esg_report(
                 period,
                 events,
             );
-            HttpResponse::Ok().json(serde_json::json!({
+            serde_json::json!({
                 "standard": "Consolidated (GRI+SASB+TCFD)",
                 "esg_score": report.esg_score,
                 "esg_rating": report.esg_rating,
                 "report": report
-            }))
+            })
         }
-    }
+    };
+    response["is_simulated"] = serde_json::json!(true);
+    response["data_mode"] = serde_json::json!("simulated");
+    response["is_auditable"] = serde_json::json!(false);
+    response["report"]["is_auditable"] = serde_json::json!(false);
+    HttpResponse::Ok().json(response)
 }
 
 /// POST /api/v1/esg/report/sasb — Reporte SASB con parámetros reales de uptime/incidentes
@@ -134,7 +139,12 @@ pub async fn generate_sasb_report(
         req.incidents_count.unwrap_or(0),
         req.mean_recovery_minutes.unwrap_or(12.0),
     );
-    HttpResponse::Ok().json(report)
+    HttpResponse::Ok().json(serde_json::json!({
+        "is_simulated": true,
+        "data_mode": "simulated",
+        "is_auditable": false,
+        "report": report
+    }))
 }
 
 /// GET /api/v1/esg/demo — Reporte demo público (para landing/inversores)
@@ -149,6 +159,8 @@ pub async fn get_esg_demo() -> impl Responder {
 
     HttpResponse::Ok().json(serde_json::json!({
         "message": "ByeBut ESG Demo Report — Datos sintéticos para demostración",
+        "is_simulated": true,
+        "data_mode": "simulated",
         "esg_score": report.esg_score,
         "esg_rating": report.esg_rating,
         "total_co2_saved_tonnes": report.gri_305.total_co2_saved_tonnes,
@@ -169,27 +181,13 @@ pub async fn get_esg_demo() -> impl Responder {
 
 /// GET /api/v1/drp/status — Estado del sistema de recuperación
 pub async fn get_drp_status() -> impl Responder {
-    let orch = DrpOrchestrator::new();
-    let status = orch.status();
-
-    HttpResponse::Ok().json(serde_json::json!({
-        "health_level": status.health_level.clone(),
-        "failure_count": status.failure_count,
-        "local_mode_active": status.local_mode_active,
-        "current_phase": status.current_phase,
-        "smoke_passed": status.smoke_passed,
-        "core_passed": status.core_passed,
-        "estimated_recovery_minutes": status.estimated_recovery_minutes,
-        "timestamp": Utc::now().to_rfc3339(),
-        "message": format!(
-            "Sistema en estado {}. Modo local: {}.",
-            format!("{:?}", status.health_level),
-            if status.local_mode_active { "ACTIVO" } else { "INACTIVO" }
-        )
+    HttpResponse::ServiceUnavailable().json(serde_json::json!({
+        "code": "NOT_IMPLEMENTED",
+        "message": "El endpoint DRP todavía no está conectado al orquestador de recuperación activo; no puede confirmar salud ni pruebas."
     }))
 }
 
-/// POST /api/v1/drp/smoke-test — Ejecutar smoke tests manualmente (solo admin)
+/// POST /api/v1/drp/smoke-test — Ejecutar smoke tests del sandbox (no valida salud de producción)
 pub async fn run_drp_smoke_tests() -> impl Responder {
     info!("DRP API: ejecutando smoke tests manualmente");
     let executor = SandboxTestExecutor::new();
@@ -197,17 +195,19 @@ pub async fn run_drp_smoke_tests() -> impl Responder {
 
     let status_code = if result.passed { 200 } else { 503 };
     let response = serde_json::json!({
+        "is_sandbox": true,
+        "data_mode": "sandbox",
         "passed": result.passed,
         "tests_run": result.tests_run,
         "tests_failed": result.tests_failed,
         "duration_ms": result.duration_ms,
         "failures": result.failures,
-        "phase": "Smoke",
+        "phase": "Sandbox",
         "timestamp": result.timestamp.to_rfc3339(),
         "message": if result.passed {
-            "✅ Smoke tests pasaron — sistema operativo"
+            "Smoke tests de sandbox pasaron; no constituyen verificacion de salud en produccion"
         } else {
-            "❌ Smoke tests fallaron — revisar failures"
+            "Smoke tests de sandbox fallaron; revisar failures"
         }
     });
 

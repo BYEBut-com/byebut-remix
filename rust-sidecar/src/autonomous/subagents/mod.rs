@@ -47,8 +47,12 @@ pub mod testing;
 pub mod investigation;
 pub mod example;
 pub mod review;  // Semantic Review subagents (2026-10-02)
+pub mod autodiscovery;  // Auto-Discovery subagent (2026-10-04)
+pub mod debt_tracker;  // Technical Debt Tracker subagent (2026-10-04)
 
 pub use review::{ReviewLocalStateAgent, ReviewSecondContractAgent};
+pub use autodiscovery::AutoDiscoveryAgent;
+pub use debt_tracker::DebtTrackerAgent;
 
 use async_trait::async_trait;
 use serde::{Deserialize, Serialize};

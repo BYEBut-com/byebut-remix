@@ -1,3 +1,7 @@
+﻿//! BYEBUT PROPRIETARY - TRADE SECRET
+//! Copyright (c) 2026 ByeBut. All rights reserved.
+//! Unauthorized use, distribution, or modification is strictly prohibited.
+
 //! ByeBut Sidecar - Rust backend for digital wellness platform
 //! 
 //! This library provides core functionality for:
@@ -48,6 +52,7 @@ pub use modules::co2_tracker;
 pub use modules::policy_validator;
 pub use modules::drp_orchestrator::{DrpOrchestrator, SystemHealth, RecoveryStatus, DrpTestResult, TestPhase};
 pub use modules::esg_reporting_engine::{EsgReportingEngine, Gri305Report, SasbReport, TcfdReport, ConsolidatedEsgReport, ReportStandard, ReportPeriod};
+// pub use modules::activation_report_generator::{ActivationReportGenerator, ReportType, ReportConfig, RepoState, WorkflowStatus, EnvVarStatus, FeatureStatus}; // TEMPORALMENTE DESACTIVADO
 pub use tick_scheduler::{TickGroup, TickResult, TickScheduler, TickTask, TickMetrics};
 
 // PHASE 2-7 Optimizations

@@ -1,3 +1,7 @@
+﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
 //! Tick Scheduler - Unreal Engine Tick Groups Pattern
 //!
 //! Based on Unreal Engine's tick groups with budgets:

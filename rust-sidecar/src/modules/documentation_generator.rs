@@ -11,6 +11,7 @@
 use std::fs;
 use std::path::Path;
 use tracing::{info, warn};
+use serde::{Serialize, Deserialize};
 
 /// Documentation Generator
 ///
@@ -199,7 +200,7 @@ impl DocumentationGenerator {
 }
 
 /// Estado de documentación
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DocumentationStatus {
     pub total_modules: usize,
     pub documented_modules: usize,

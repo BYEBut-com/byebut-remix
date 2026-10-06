@@ -36,6 +36,8 @@ pub mod bybotbot;
 pub mod test_executor;
 pub mod code_mutator;
 pub mod subagents;
+pub mod full_stack_orchestrator;
+pub mod audit_log;
 
 pub use self_questioning::SelfQuestioningSystem;
 pub use decision_engine::DecisionEngine;
@@ -65,6 +67,7 @@ pub use subagents::{
 	Subagent, SubagentOrchestrator, Task, SubagentResult, TaskPriority, TaskStatus,
 	SubagentExecutionMetrics, OrchestratorMetrics,
 };
+pub use full_stack_orchestrator::{FullStackOrchestrator, FullStackRequest, FullStackExecution, WorkflowStep, StepStatus as FullStackStepStatus, ExecutionStatus as FullStackExecutionStatus, FullStackOutput};
 
 // Exportar subagents especializados por fase
 pub use subagents::generator::{
@@ -86,3 +89,6 @@ pub use subagents::investigation::{
 pub use subagents::review::{
 	ReviewLocalStateAgent, ReviewSecondContractAgent,
 };
+pub use subagents::autodiscovery::AutoDiscoveryAgent;
+pub use subagents::debt_tracker::DebtTrackerAgent;
+pub use audit_log::{AuditLog, AuditLogEntry, AuditStatistics, ActorType, ActionCategory, ActionOutcome};

@@ -32,18 +32,37 @@ impl CurfewDatabase {
     /// Create a new database connection pool with caching
     pub async fn new(database_url: &str, cache_ttl_seconds: u64) -> Result<Self> {
         info!("Connecting to PostgreSQL database for curfew rules...");
-        
-        let pool = PgPoolOptions::new()
+
+        let pool = match PgPoolOptions::new()
             .max_connections(5)
             .connect(database_url)
             .await
-            .map_err(|e| SidecarError::Internal { 
-                message: format!("Failed to connect to database: {}", e), 
-                context: None 
-            })?;
-        
-        info!("Successfully connected to PostgreSQL database");
-        
+        {
+            Ok(pool) => {
+                info!("Successfully connected to PostgreSQL database");
+                pool
+            }
+            Err(e) => {
+                tracing::warn!(
+                    "PostgreSQL unavailable for curfew rules at startup ({}). Starting in degraded mode with lazy pool.",
+                    e
+                );
+                PgPoolOptions::new()
+                    .max_connections(5)
+                    .connect_lazy(database_url)
+                    .unwrap_or_else(|lazy_err| {
+                        tracing::error!(
+                            "Lazy pool could not initialize for curfew rules ({}). Falling back to local development database.",
+                            lazy_err
+                        );
+                        PgPoolOptions::new()
+                            .max_connections(5)
+                            .connect_lazy("postgres://postgres:postgres@localhost:5432/byebut")
+                            .expect("Failed to initialize any fallback PostgreSQL pool for curfew rules")
+                    })
+            }
+        };
+
         Ok(Self {
             pool,
             cache: Arc::new(RwLock::new(HashMap::new())),

@@ -93,6 +93,7 @@ pub mod feedback_system;
 
 // Documentation Automation Modules
 pub mod documentation_generator;
+// pub mod activation_report_generator; // Fusionado: PredictionEngine + Subagents + DocumentationGenerator - TEMPORALMENTE DESACTIVADO POR ERRORES DE COMPILACIÓN
 pub mod state_tracker;
 pub mod file_organizer;
 

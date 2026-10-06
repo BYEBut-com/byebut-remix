@@ -22,7 +22,7 @@ struct TranscribeResponse {
     error: Option<String>,
 }
 
-/// POST /api/speech/transcribe - Transcribe audio to text using Whisper
+/// POST /api/v1/speech/transcribe - Transcribe audio to text using Whisper
 async fn transcribe_endpoint(
     req_body: web::Json<TranscribeRequest>,
 ) -> impl Responder {
@@ -38,7 +38,7 @@ async fn transcribe_endpoint(
             success: true,
             error: None,
         }),
-        Err(e) => HttpResponse::InternalServerError().json(TranscribeResponse {
+        Err(e) => HttpResponse::NotImplemented().json(TranscribeResponse {
             text: String::new(),
             success: false,
             error: Some(e.to_string()),
@@ -48,5 +48,5 @@ async fn transcribe_endpoint(
 
 /// Configure speech routes
 pub fn configure_speech_routes(cfg: &mut web::ServiceConfig) {
-    cfg.route("/speech/transcribe", web::post().to(transcribe_endpoint));
+    cfg.route("/transcribe", web::post().to(transcribe_endpoint));
 }

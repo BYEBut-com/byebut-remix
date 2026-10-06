@@ -1,29 +1,27 @@
-use actix_web::{web, HttpResponse, Responder, Scope};
+use actix_web::{web, HttpResponse, Scope};
 
-/// Response from file analysis
-#[derive(serde::Serialize)]
-struct FileAnalysisResponse {
-    summary: String,
-    success: bool,
-    error: Option<String>,
-    file_type: String,
-    file_size: usize,
+fn analysis_not_implemented() -> HttpResponse {
+    HttpResponse::NotImplemented().json(serde_json::json!({
+        "success": false,
+        "code": "NOT_IMPLEMENTED",
+        "error": "File and image analysis are not implemented"
+    }))
 }
 
-/// POST /api/analyze/file - Analyze uploaded file (PDF, DOC, TXT, etc.)
-pub async fn analyze_file_endpoint() -> impl Responder {
-    HttpResponse::Ok().json(FileAnalysisResponse {
-        summary: "File analysis not implemented yet".to_string(),
-        success: false,
-        error: Some("Not implemented".to_string()),
-        file_type: "unknown".to_string(),
-        file_size: 0,
-    })
+/// POST /api/v1/analyze/file - Analyze uploaded file
+pub async fn analyze_file_endpoint() -> HttpResponse {
+    analysis_not_implemented()
+}
+
+/// POST /api/v1/analyze/image - Analyze uploaded image
+pub async fn analyze_image_endpoint() -> HttpResponse {
+    analysis_not_implemented()
 }
 
 /// Configure analysis routes
 pub fn configure_analysis_routes(cfg: &mut web::ServiceConfig) {
-    cfg.route("/analyze/file", web::post().to(analyze_file_endpoint));
+    cfg.route("/file", web::post().to(analyze_file_endpoint))
+        .route("/image", web::post().to(analyze_image_endpoint));
 }
 
 /// Analysis routes scope

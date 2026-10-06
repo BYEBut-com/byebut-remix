@@ -1,3 +1,7 @@
+﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
 //! ByeBut Sidecar - Main entry point
 //!
 //! This is the main binary that runs the Rust sidecar service.
@@ -7,6 +11,7 @@
 //! Applied by ByeBut Prediction Engine - 2026-09-22 06:05:11 UTC
 
 use actix_web::{web, App, HttpServer, middleware, HttpRequest, HttpResponse};
+use actix_web::http::header;
 use actix_cors::Cors;
 use byebut_sidecar::agent_interface::{AgentCommandProcessor, ChatInterface, CodeInspector, SecuritySentry};
 use byebut_sidecar::init_logging;
@@ -43,7 +48,9 @@ use byebut_sidecar::autonomous::subagents::{
     UnitTestAgent, IntegrationTestAgent, E2ETestAgent, PerformanceTestAgent, SecurityTestAgent, AccessibilityTestAgent,
     CodeSearchAgent, WebSearchAgent, StackOverflowAgent, DocumentationAgent, GitHubAgent, ErrorPatternAgent,
     ReviewLocalStateAgent, ReviewSecondContractAgent,
+    AutoDiscoveryAgent, DebtTrackerAgent,
 };
+use byebut_sidecar::autonomous::full_stack_orchestrator::FullStackOrchestrator;
 use std::sync::Arc;
 use byebut_sidecar::data_aggregation::LicenseManager;
 
@@ -57,7 +64,8 @@ const DEFAULT_WORKERS: usize = 4;
 use byebut_sidecar::llm_integration::{AdvancedLLMClient, LLMConfig, LLMProvider as LLMProviderLegacy};
 use byebut_sidecar::modules::biological::BiologicalImmuneSystem;
 use byebut_sidecar::modules::code_generator::CodeGenerator;
-use byebut_sidecar::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
+// TEMPORALMENTE COMENTADO - PANIC EN initialize_superpowers
+// use byebut_sidecar::modules::extraordinary_orchestrator::ExtraordinaryOrchestrator;
 use byebut_sidecar::nervio_bridge::NervioBridge;
 use byebut_sidecar::nervio_swarm_interceptor::NervioSwarmInterceptor;
 use byebut_sidecar::code_evolution::CodeEvolutionEngine;
@@ -89,8 +97,7 @@ async fn main() -> std::io::Result<()> {
         // No es fatal - el sidecar puede funcionar sin Nervio
     }
 
-    // Railway: Use 0.0.0.0 to accept external connections
-    // Local development: Use 127.0.0.1 for security
+    // Railway/production use a network bind; local development stays loopback-only.
     let host = env::var("HOST")
         .unwrap_or_else(|_| {
             if env::var("RAILWAY_ENVIRONMENT").is_ok() || env::var("NODE_ENV").unwrap_or_default() == "production" {
@@ -101,6 +108,33 @@ async fn main() -> std::io::Result<()> {
         });
     let port = env::var("PORT").unwrap_or_else(|_| "8080".to_string());
     let bind_address = format!("{}:{}", host, port);
+    let is_production = env::var("RAILWAY_ENVIRONMENT").is_ok()
+        || env::var("NODE_ENV").unwrap_or_default() == "production"
+        || !matches!(host.as_str(), "127.0.0.1" | "localhost" | "::1");
+    let local_frontend_origins = ["http://localhost:3000", "http://127.0.0.1:3000"];
+    let cors_allowed_origins = env::var("CORS_ALLOWED_ORIGINS")
+        .map(|origins| {
+            origins
+                .split(',')
+                .map(str::trim)
+                .filter(|origin| {
+                    !origin.is_empty()
+                        && !origin.contains('*')
+                        && (is_production || local_frontend_origins.contains(origin))
+                })
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_else(|_| {
+            if is_production {
+                Vec::new()
+            } else {
+                local_frontend_origins.iter().map(|origin| (*origin).to_owned()).collect()
+            }
+        });
+    if cors_allowed_origins.is_empty() {
+        tracing::warn!("No CORS origins are allowed; configure CORS_ALLOWED_ORIGINS explicitly when needed");
+    }
     
     // ─── Database (PostgreSQL) ─────────────────────────────────────────
     let mut database_url = env::var("DATABASE_URL")
@@ -111,13 +145,35 @@ async fn main() -> std::io::Result<()> {
         database_url = database_url.replace("sslmode=no-verify", "sslmode=require");
     }
 
-    let db_pool = PgPoolOptions::new()
+    let db_pool = match PgPoolOptions::new()
         .max_connections(10)
         .connect(&database_url)
         .await
-        .expect("Failed to connect to PostgreSQL. Check DATABASE_URL.");
-    
-    tracing::info!("Connected to PostgreSQL database");
+    {
+        Ok(pool) => {
+            tracing::info!("Connected to PostgreSQL database");
+            pool
+        }
+        Err(err) => {
+            tracing::warn!(
+                "PostgreSQL unavailable at startup ({}). Starting in degraded mode with lazy connection pool.",
+                err
+            );
+            PgPoolOptions::new()
+                .max_connections(10)
+                .connect_lazy(&database_url)
+                .unwrap_or_else(|lazy_err| {
+                    tracing::error!(
+                        "Lazy PostgreSQL pool could not initialize ({}). Falling back to a local development URL.",
+                        lazy_err
+                    );
+                    PgPoolOptions::new()
+                        .max_connections(10)
+                        .connect_lazy("postgres://postgres:postgres@localhost:5432/byebut")
+                        .expect("Failed to initialize any PostgreSQL pool for degraded startup")
+                })
+        }
+    };
     
     // ─── Auth Engine (JWT) ─────────────────────────────────────────────
     // SECURITY: JWT_SECRET must be set via environment variable.
@@ -491,8 +547,9 @@ async fn main() -> std::io::Result<()> {
     });
 
     // Initialize Extraordinary Orchestrator for autonomous system management
-    let project_root = env::current_dir().unwrap().to_string_lossy().to_string();
-    let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(project_root.clone()));
+    // TEMPORALMENTE COMENTADO - PANIC EN initialize_superpowers
+    // let project_root = env::current_dir().unwrap().to_string_lossy().to_string();
+    // let extraordinary_orchestrator = Arc::new(ExtraordinaryOrchestrator::new(project_root.clone()));
 
     // ─── Register Tick Tasks (Unreal Engine Tick Groups Pattern) ─────────────────
     // Register DRP Orchestrator (Nervio group - 1ms budget, must complete)
@@ -513,6 +570,8 @@ async fn main() -> std::io::Result<()> {
     });
 
     // Start extraordinary orchestrator background tasks
+    // TEMPORALMENTE COMENTADO - PANIC EN initialize_superpowers
+    /*
     let orchestrator_clone = extraordinary_orchestrator.clone();
     tokio::spawn(async move {
         tracing::info!("[Extraordinary Orchestrator] Iniciando sistema de orquestación extraordinaria sin humano...");
@@ -589,6 +648,7 @@ async fn main() -> std::io::Result<()> {
             }
         }
     });
+    */
 
     // Initialize state for the 5 Rust Sidecar Superpowers
     let local_ai_state = web::Data::new(api::ai::LocalAiState::default());
@@ -741,6 +801,13 @@ async fn main() -> std::io::Result<()> {
     subagent_orchestrator.register_subagent(Box::new(ReviewLocalStateAgent)).await;
     subagent_orchestrator.register_subagent(Box::new(ReviewSecondContractAgent)).await;
 
+    // Register Auto-Discovery Subagents (2026-10-04)
+    subagent_orchestrator.register_subagent(Box::new(AutoDiscoveryAgent)).await;
+    subagent_orchestrator.register_subagent(Box::new(DebtTrackerAgent)).await;
+
+    // Initialize Full Stack Orchestrator (2026-10-04)
+    let full_stack_orchestrator = Arc::new(FullStackOrchestrator::new());
+
     tracing::info!(
         "Subagent Orchestrator initialized with {} specialized subagents",
         subagent_orchestrator.registered_subagents_count().await
@@ -753,9 +820,18 @@ async fn main() -> std::io::Result<()> {
     });
 
     HttpServer::new(move || {
-        let cors = Cors::permissive();
+        let allowed_origins = cors_allowed_origins.clone();
+        let cors = Cors::default()
+            .allowed_origin_fn(move |origin, _| {
+                allowed_origins
+                    .iter()
+                    .any(|allowed| origin.as_bytes() == allowed.as_bytes())
+            })
+            .allowed_methods(["GET", "POST", "PUT", "PATCH", "DELETE"])
+            .allowed_headers([header::AUTHORIZATION, header::CONTENT_TYPE])
+            .max_age(3600);
         
-        App::new()
+        let app = App::new()
             .wrap(cors)
             .wrap(middleware::Logger::default())
             .wrap(middleware::Compress::default())
@@ -869,11 +945,6 @@ async fn main() -> std::io::Result<()> {
                     // WebAuthn and Verifiable Credentials routes
                     .service(web::scope("/webauthn").app_data(webauthn_engine.clone()).configure(webauthn::configure_webauthn_routes))
                     .service(web::scope("/vc").app_data(vc_engine.clone()).configure(verifiable_credentials::configure_vc_routes))
-                    // Autonomous Agent routes (Week 1 - 2026-09-28)
-                    .service(
-                        web::scope("/v1/autonomous")
-                            .configure(api::autonomous::configure_autonomous_routes)
-                    )
                     // Semantic Review routes (2026-10-02) — IDE internal only
                     .service(
                         web::scope("/v1/review")
@@ -974,9 +1045,19 @@ async fn main() -> std::io::Result<()> {
                     // .configure(byebut_sidecar::modules::iterative_refinement::config)
                     .configure(api::security::configure_security_routes)
             )
-            .route("/ws/relay", web::get().to(blind_relay::ws_connect))
+            .route("/ws/relay", web::get().to(blind_relay::ws_connect));
+
+        if is_production {
+            app
+        } else {
+            app.service(
+                web::scope("/api/v1/autonomous")
+                    .app_data(web::Data::new(full_stack_orchestrator.clone()))
+                    .configure(api::autonomous::configure_autonomous_routes)
+            )
+        }
     })
-    .bind("127.0.0.1:8080")?
+    .bind(bind_address)?
     .run()
     .await
 }

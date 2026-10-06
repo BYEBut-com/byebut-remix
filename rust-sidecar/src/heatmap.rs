@@ -1,5 +1,8 @@
-/**
- * Predictive Heatmap Analysis Engine for ByeBut
+﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
+//! Predictive Heatmap Analysis Engine for ByeBut
  * 
  * Rust module compiled to WebAssembly (wasm-pack)
  * High-performance, autonomous computation for client-side audits

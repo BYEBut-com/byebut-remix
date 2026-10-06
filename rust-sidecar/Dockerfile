@@ -8,6 +8,7 @@ WORKDIR /app
 
 # Install build dependencies
 RUN apt-get update && apt-get install -y \
+    build-essential \
     pkg-config \
     libssl-dev \
     libpq-dev \
@@ -17,7 +18,7 @@ RUN apt-get update && apt-get install -y \
 COPY . .
 
 # Build release (optimized for production)
-RUN cargo build --release
+RUN cargo build --release -p byebut-sidecar --bin byebut-sidecar
 
 # Runtime stage
 FROM debian:bookworm-slim
@@ -27,12 +28,13 @@ WORKDIR /app
 # Install runtime dependencies
 RUN apt-get update && apt-get install -y \
     ca-certificates \
+    curl \
     libssl3 \
     libpq5 \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy binary from builder
-COPY --from=builder /app/target/release/rust-sidecar /usr/local/bin/rust-sidecar
+COPY --from=builder /app/target/release/byebut-sidecar /usr/local/bin/byebut-sidecar
 
 # Expose port
 EXPOSE 8080
@@ -42,4 +44,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:8080/health || exit 1
 
 # Run the application
-CMD ["rust-sidecar"]
+CMD ["byebut-sidecar"]

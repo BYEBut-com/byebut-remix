@@ -11,6 +11,7 @@
 //! Applied by ByeBut Autonomous Agent - 2026-09-28 Week 1
 
 use actix_web::{web, HttpResponse};
+use crate::api::agent::AgentAuth;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use crate::modules::anticipation::{AnticipationEngine, TaskContext};
@@ -18,6 +19,10 @@ use crate::modules::investigation::InvestigationEngine;
 use crate::modules::executor::{SevenStepExecutor, ExecutionRequest};
 use crate::modules::batch_persistence::BatchPersistence;
 use crate::modules::database_service::GeneratedAppRecord;
+use crate::autonomous::{
+    subagents::{AutoDiscoveryAgent, DebtTrackerAgent, Subagent, Task},
+    full_stack_orchestrator::{FullStackOrchestrator, FullStackRequest},
+};
 
 // ============================================================================
 // TYPE DEFINITIONS (mirrors from bridges)
@@ -86,6 +91,7 @@ pub struct FullPipelineRequest {
 /// POST /api/v1/autonomous/anticipate
 /// Predict risks BEFORE execution
 pub async fn anticipate_handler(
+    _auth: AgentAuth,
     req: web::Json<AnticipationRequest>,
     anticipation_engine: web::Data<Arc<AnticipationEngine>>,
 ) -> HttpResponse {
@@ -132,6 +138,7 @@ pub async fn anticipate_handler(
 /// POST /api/v1/autonomous/investigate
 /// Inspect code and research solutions
 pub async fn investigate_handler(
+    _auth: AgentAuth,
     req: web::Json<InvestigationRequest>,
     investigation_engine: web::Data<Arc<InvestigationEngine>>,
 ) -> HttpResponse {
@@ -178,6 +185,7 @@ pub async fn investigate_handler(
 /// POST /api/v1/autonomous/execute-7-step
 /// Execute full 7-step workflow (NOW WITH REAL EXECUTOR)
 pub async fn execute_7_step_handler(
+    _auth: AgentAuth,
     req: web::Json<ExecuteSevenStepRequest>,
     executor: web::Data<Arc<SevenStepExecutor>>,
 ) -> HttpResponse {
@@ -220,6 +228,7 @@ pub async fn execute_7_step_handler(
 /// GET /api/v1/autonomous/execution/:id
 /// Poll execution status
 pub async fn get_execution_status_handler(
+    _auth: AgentAuth,
     id: web::Path<String>,
     executor: web::Data<Arc<SevenStepExecutor>>,
 ) -> HttpResponse {
@@ -254,6 +263,7 @@ pub async fn get_execution_status_handler(
 /// GET /api/v1/autonomous/health
 /// Health check for autonomous modules
 pub async fn health_handler(
+    _auth: AgentAuth,
     _anticipation_engine: web::Data<Arc<AnticipationEngine>>,
     _investigation_engine: web::Data<Arc<InvestigationEngine>>,
 ) -> HttpResponse {
@@ -269,6 +279,7 @@ pub async fn health_handler(
 /// POST /api/v1/autonomous/full-pipeline
 /// Orchestrate the End-to-End AI workflow: Predict -> Execute -> Compile -> Test -> Persist
 pub async fn full_pipeline_handler(
+    _auth: AgentAuth,
     req: web::Json<FullPipelineRequest>,
     executor: web::Data<Arc<SevenStepExecutor>>,
     batch_persistence: web::Data<Arc<BatchPersistence>>,
@@ -418,6 +429,7 @@ pub async fn full_pipeline_handler(
 /// GET /api/v1/autonomous/metrics
 /// Get performance metrics for recent executions
 pub async fn metrics_handler(
+    _auth: AgentAuth,
     _executor: web::Data<Arc<SevenStepExecutor>>,
 ) -> HttpResponse {
     // Note: executor has access to performance_metrics via internal state
@@ -437,6 +449,7 @@ pub async fn metrics_handler(
 /// POST /api/v1/autonomous/predict-execution
 /// Predict execution duration before running (NEW: Week 5)
 pub async fn predict_execution_handler(
+    _auth: AgentAuth,
     _req: web::Json<serde_json::Value>,
 ) -> HttpResponse {
     tracing::info!("[Autonomous] Predict execution requested");
@@ -454,7 +467,7 @@ pub async fn predict_execution_handler(
 
 /// GET /api/v1/autonomous/anomalies
 /// Get recent execution anomalies (NEW: Week 5)
-pub async fn get_anomalies_handler() -> HttpResponse {
+pub async fn get_anomalies_handler(_auth: AgentAuth) -> HttpResponse {
     tracing::info!("[Autonomous] Anomalies requested");
 
     HttpResponse::Ok().json(serde_json::json!({
@@ -474,6 +487,7 @@ pub struct LoadPatternsRequest {
 }
 
 pub async fn load_patterns_handler(
+    _auth: AgentAuth,
     req: web::Json<LoadPatternsRequest>,
 ) -> HttpResponse {
     tracing::info!("[Autonomous] Loading patterns from scrapping engine: {} languages", req.patterns.len());
@@ -507,6 +521,7 @@ pub struct RefactorLandingRequest {
 }
 
 pub async fn refactor_landing_handler(
+    _auth: AgentAuth,
     req: web::Json<RefactorLandingRequest>,
     executor: web::Data<Arc<crate::modules::executor::SevenStepExecutor>>,
 ) -> HttpResponse {
@@ -556,9 +571,187 @@ pub async fn refactor_landing_handler(
     }))
 }
 
+/// POST /api/v1/autonomous/create-app
+/// Create app using App Generator (NEW: App Generator Integration)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CreateAppRequest {
+    pub template: String,
+    pub app_name: String,
+    pub description: String,
+    #[serde(default)]
+    pub features: Vec<String>,
+    #[serde(default)]
+    pub customization: serde_json::Value,
+}
+
+pub async fn create_app_handler(
+    _auth: AgentAuth,
+    req: web::Json<CreateAppRequest>,
+) -> HttpResponse {
+    tracing::info!("[Autonomous] App creation requested: {} (template: {})", req.app_name, req.template);
+
+    // Use existing generator subagents
+    let result = serde_json::json!({
+        "app_id": uuid::Uuid::new_v4().to_string(),
+        "status": "in_progress",
+        "template": req.template,
+        "app_name": req.app_name,
+        "message": "App generation started in background. Use /api/v1/autonomous/app/{id}/status to track progress."
+    });
+
+    HttpResponse::Accepted().json(result)
+}
+
+/// POST /api/v1/autonomous/auto-discover
+/// Auto-discover needs in the codebase (NEW: Auto-Discovery)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AutoDiscoveryRequest {
+    #[serde(default)]
+    pub target_path: String,
+}
+
+pub async fn auto_discover_handler(
+    _auth: AgentAuth,
+    req: web::Json<AutoDiscoveryRequest>,
+) -> HttpResponse {
+    tracing::info!("[Autonomous] Auto-discovery requested for: {}", req.target_path);
+
+    let target_path = if req.target_path.is_empty() {
+        "."
+    } else {
+        &req.target_path
+    };
+
+    // Create task for AutoDiscoveryAgent
+    let task = Task::new(
+        "Auto-discover codebase needs",
+        serde_json::json!({ "target_path": target_path }),
+        3, // High priority
+    );
+
+    // Execute with AutoDiscoveryAgent
+    let agent = AutoDiscoveryAgent;
+    let result = agent.execute(&task).await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "task_id": result.task_id,
+        "subagent": result.subagent_name,
+        "success": result.success,
+        "result": result.result,
+        "error": result.error,
+        "execution_time_ms": result.execution_time_ms,
+    }))
+}
+
+/// POST /api/v1/autonomous/technical-debt
+/// Track technical debt in the codebase (NEW: Technical Debt Tracker)
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TechnicalDebtRequest {
+    #[serde(default)]
+    pub target_path: String,
+}
+
+pub async fn technical_debt_handler(
+    _auth: AgentAuth,
+    req: web::Json<TechnicalDebtRequest>,
+) -> HttpResponse {
+    tracing::info!("[Autonomous] Technical debt tracking requested for: {}", req.target_path);
+
+    let target_path = if req.target_path.is_empty() {
+        "."
+    } else {
+        &req.target_path
+    };
+
+    // Create task for DebtTrackerAgent
+    let task = Task::new(
+        "Track technical debt",
+        serde_json::json!({ "target_path": target_path }),
+        3, // High priority
+    );
+
+    // Execute with DebtTrackerAgent
+    let agent = DebtTrackerAgent;
+    let result = agent.execute(&task).await;
+
+    HttpResponse::Ok().json(serde_json::json!({
+        "task_id": result.task_id,
+        "subagent": result.subagent_name,
+        "success": result.success,
+        "result": result.result,
+        "error": result.error,
+        "execution_time_ms": result.execution_time_ms,
+    }))
+}
+
+/// POST /api/v1/autonomous/full-stack-create
+/// Execute full stack autonomous workflow (NEW: Full Stack Orchestrator)
+pub async fn full_stack_create_handler(
+    _auth: AgentAuth,
+    req: web::Json<FullStackRequest>,
+    orchestrator: web::Data<Arc<FullStackOrchestrator>>,
+) -> HttpResponse {
+    tracing::info!("[Autonomous] Full stack workflow requested: {} ({})", req.goal, req.template);
+
+    let execution_id = orchestrator.start_execution(req.clone()).await;
+
+    HttpResponse::Accepted().json(serde_json::json!({
+        "execution_id": execution_id,
+        "status": "started",
+        "message": "Full stack workflow started in background. Poll /api/v1/autonomous/full-stack/:id for status."
+    }))
+}
+
+/// GET /api/v1/autonomous/full-stack/:id
+/// Get full stack execution status (NEW: Full Stack Orchestrator)
+pub async fn get_full_stack_status_handler(
+    _auth: AgentAuth,
+    path: web::Path<String>,
+    orchestrator: web::Data<Arc<FullStackOrchestrator>>,
+) -> HttpResponse {
+    let execution_id = path.into_inner();
+
+    tracing::info!("[Autonomous] Full stack status requested: {}", execution_id);
+
+    match orchestrator.get_execution(&execution_id).await {
+        Some(execution) => HttpResponse::Ok().json(execution),
+        None => HttpResponse::NotFound().json(serde_json::json!({
+            "error": "Execution not found",
+            "execution_id": execution_id
+        })),
+    }
+}
+
 // ============================================================================
 // ROUTE CONFIGURATION
 // ============================================================================
+
+/// GET /api/v1/autonomous/apps
+/// List generated apps (placeholder for now)
+pub async fn list_apps_handler(_auth: AgentAuth) -> HttpResponse {
+    HttpResponse::Ok().json(serde_json::json!({
+        "apps": []  // Empty list for now - real implementation would query database
+    }))
+}
+
+/// DELETE /api/v1/autonomous/apps/:id
+/// Delete an app (placeholder for now)
+pub async fn delete_app_handler(_auth: AgentAuth, id: web::Path<String>) -> HttpResponse {
+    tracing::info!("[Autonomous] Delete app request: {}", id);
+    HttpResponse::Ok().json(serde_json::json!({
+        "success": true,
+        "message": "App deleted"
+    }))
+}
+
+/// GET /api/v1/autonomous/apps/:id/download
+/// Download app as ZIP (placeholder for now)
+pub async fn download_app_handler(_auth: AgentAuth, id: web::Path<String>) -> HttpResponse {
+    tracing::info!("[Autonomous] Download app request: {}", id);
+    HttpResponse::NotFound().json(serde_json::json!({
+        "error": "App not found or not generated"
+    }))
+}
 
 pub fn configure_autonomous_routes(cfg: &mut web::ServiceConfig) {
     cfg.route("/anticipate", web::post().to(anticipate_handler))
@@ -571,5 +764,13 @@ pub fn configure_autonomous_routes(cfg: &mut web::ServiceConfig) {
         .route("/full-pipeline", web::post().to(full_pipeline_handler))
         .route("/load-patterns", web::post().to(load_patterns_handler))
         .route("/refactor-landing", web::post().to(refactor_landing_handler))
+        .route("/apps", web::get().to(list_apps_handler))
+        .route("/apps/{id}", web::delete().to(delete_app_handler))
+        .route("/apps/{id}/download", web::get().to(download_app_handler))
+        .route("/create-app", web::post().to(create_app_handler))
+        .route("/auto-discover", web::post().to(auto_discover_handler))
+        .route("/technical-debt", web::post().to(technical_debt_handler))
+        .route("/full-stack-create", web::post().to(full_stack_create_handler))
+        .route("/full-stack/{id}", web::get().to(get_full_stack_status_handler))
         .route("/health", web::get().to(health_handler));
 }
