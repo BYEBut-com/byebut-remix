@@ -18,12 +18,12 @@ http://localhost:3000/dashboard/devices
 
 ## Credenciales para Login
 
-| Campo | Valor |
-|-------|-------|
-| **Email** | `dev-parent-seed@byebut.test` |
-| **Password** | `ByeButDemo2026!` |
+| Campo        | Valor                         |
+| ------------ | ----------------------------- |
+| **Email**    | `dev-parent-seed@byebut.test` |
+| **Password** | `ByeButDemo2026!`             |
 
-*Nota: Password guardada en `.env.local` (gitignored). No está hardcodeada en el repo.*
+_Nota: Password guardada en `.env.local` (gitignored). No está hardcodeada en el repo._
 
 ---
 
@@ -43,14 +43,14 @@ http://localhost:3000/dashboard/devices
 
 El usuario parent `b7bdb392-1487-4d4a-86f3-f89a37fec8d6` tiene asignado el device:
 
-| Campo | Valor |
-|-------|-------|
+| Campo         | Valor                                  |
+| ------------- | -------------------------------------- |
 | **Device ID** | `14503553-b86c-4a89-82cc-9d77fd88772a` |
-| **Nombre** | `smoke-fk` |
-| **Platform** | `linux` |
-| **Tipo** | `laptop` |
+| **Nombre**    | `smoke-fk`                             |
+| **Platform**  | `linux`                                |
+| **Tipo**      | `laptop`                               |
 
-*El seed script (`npm run seed:demo-parent`) intenta crear este device si no existe.*
+_El seed script (`npm run seed:demo-parent`) intenta crear este device si no existe._
 
 ---
 
@@ -105,6 +105,7 @@ npm run dev:server
 ```
 
 O en una línea (desde root):
+
 ```bash
 npm run dev:all
 ```
@@ -114,24 +115,28 @@ npm run dev:all
 ## Verificación
 
 ### 1. Next.js levantado
+
 ```bash
 curl -I http://localhost:3000/dashboard/devices
 # HTTP/1.1 200 OK
 ```
 
 ### 2. Express levantado
+
 ```bash
 curl -I http://localhost:3002/health
 # HTTP/1.1 200 OK
 ```
 
 ### 3. API de devices (sin auth, devuelve 401)
+
 ```bash
 curl -X GET http://localhost:3002/api/v1/devices
 # {"error":"UNAUTHORIZED","message":"Missing credentials..."}
 ```
 
 ### 4. Usuario seed existe
+
 ```bash
 npm run seed:demo-parent
 # ✅ Usuario ya existe: b7bdb392-1487-4d4a-86f3-f89a37fec8d6
@@ -163,4 +168,3 @@ npm run seed:demo-parent
 ---
 
 **Demo preparado para 31/08** ✨
-

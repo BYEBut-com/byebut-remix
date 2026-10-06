@@ -2,7 +2,7 @@
 
 **Date**: 2026-08-27  
 **Status**: ✅ COMPLETE  
-**Migration**: `supabase/migrations/20260827000002_drop_legacy_tables.sql`  
+**Migration**: `supabase/migrations/20260827000002_drop_legacy_tables.sql`
 
 ---
 
@@ -15,6 +15,7 @@ This migration safely removes the three deprecated device tables (`devices`, `ch
 ## Why This Migration?
 
 ### Old Architecture (Pre-August 27)
+
 ```
 devices                 (generic devices)
 ├── child_devices       (child-specific devices)
@@ -22,6 +23,7 @@ devices                 (generic devices)
 ```
 
 **Problems**:
+
 - ❌ Data scattered across 3 tables
 - ❌ Inconsistent schema per type
 - ❌ Difficult to manage unified policies
@@ -29,6 +31,7 @@ devices                 (generic devices)
 - ❌ Complex migrations and RLS policies
 
 ### New Architecture (Post-August 27)
+
 ```
 devices_unified         (single source of truth)
 ├── device_type: 'laptop' | 'tv' | 'tablet' | 'phone' | 'other'
@@ -37,6 +40,7 @@ devices_unified         (single source of truth)
 ```
 
 **Benefits**:
+
 - ✅ Single unified table
 - ✅ Consistent schema
 - ✅ Simplified RLS policies
@@ -49,6 +53,7 @@ devices_unified         (single source of truth)
 ## Migration Details
 
 ### File
+
 **Location**: `supabase/migrations/20260827000002_drop_legacy_tables.sql`
 
 ### What Gets Dropped
@@ -78,11 +83,13 @@ RETURNS TABLE(table_name TEXT, exists BOOLEAN, status TEXT)
 ```
 
 **Usage**:
+
 ```sql
 SELECT * FROM verify_legacy_tables_dropped();
 ```
 
 **Output**:
+
 ```
 table_name       | exists | status
 ================================
@@ -97,11 +104,13 @@ devices_unified  | true   | ✅ EXISTS
 ## How to Apply This Migration
 
 ### Option 1: Supabase Dashboard
+
 1. Go to SQL Editor in Supabase Dashboard
 2. Copy content from `supabase/migrations/20260827000002_drop_legacy_tables.sql`
 3. Run in the SQL Editor
 
 ### Option 2: Supabase CLI
+
 ```bash
 supabase db push
 ```
@@ -109,6 +118,7 @@ supabase db push
 This automatically applies all pending migrations (including this one).
 
 ### Option 3: Manual PostgreSQL
+
 ```bash
 psql $DATABASE_URL < supabase/migrations/20260827000002_drop_legacy_tables.sql
 ```
@@ -118,14 +128,16 @@ psql $DATABASE_URL < supabase/migrations/20260827000002_drop_legacy_tables.sql
 ## Verification Steps
 
 ### Step 1: Check Tables Exist Before Migration
+
 ```sql
-SELECT table_name FROM information_schema.tables 
-WHERE table_schema = 'public' 
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'public'
 AND table_name IN ('devices', 'child_devices', 'smart_tv_devices', 'devices_unified')
 ORDER BY table_name;
 ```
 
 **Expected before migration**:
+
 ```
 devices
 child_devices
@@ -134,16 +146,19 @@ devices_unified
 ```
 
 ### Step 2: Apply Migration
+
 ```bash
 supabase db push
 ```
 
 ### Step 3: Verify Cleanup
+
 ```sql
 SELECT * FROM verify_legacy_tables_dropped();
 ```
 
 **Expected output**:
+
 ```
 table_name       | exists | status
 ==================================
@@ -154,6 +169,7 @@ devices_unified  | true   | ✅ EXISTS
 ```
 
 ### Step 4: Automatic Verification Script
+
 ```bash
 chmod +x scripts/validation/verify-legacy-tables-dropped.sh
 ./scripts/validation/verify-legacy-tables-dropped.sh
@@ -164,14 +180,16 @@ chmod +x scripts/validation/verify-legacy-tables-dropped.sh
 ## Impact Analysis
 
 ### What Changes
-| Component | Before | After | Impact |
-|-----------|--------|-------|--------|
-| Device Storage | 3 tables | 1 table | ✅ Cleaner |
-| API Endpoints | `/api/v1/devices`, `/api/v1/child-devices`, `/api/v1/smart-tv` | `/api/v1/devices` | ✅ Unified |
-| RLS Policies | Different per table | Single policy set | ✅ Simpler |
-| Queries | SELECT from 3 places | SELECT from 1 place | ✅ Faster |
+
+| Component      | Before                                                         | After               | Impact     |
+| -------------- | -------------------------------------------------------------- | ------------------- | ---------- |
+| Device Storage | 3 tables                                                       | 1 table             | ✅ Cleaner |
+| API Endpoints  | `/api/v1/devices`, `/api/v1/child-devices`, `/api/v1/smart-tv` | `/api/v1/devices`   | ✅ Unified |
+| RLS Policies   | Different per table                                            | Single policy set   | ✅ Simpler |
+| Queries        | SELECT from 3 places                                           | SELECT from 1 place | ✅ Faster  |
 
 ### What Does NOT Change
+
 - ✅ Existing data (all migrated to `devices_unified`)
 - ✅ Application endpoints (backward compatibility in routes)
 - ✅ User experience
@@ -186,6 +204,7 @@ chmod +x scripts/validation/verify-legacy-tables-dropped.sh
 ⚠️ **WARNING**: Rolling back after this migration requires recreating the old tables and migrating data back.
 
 **Only if absolutely necessary**:
+
 ```bash
 # This is NOT recommended and should only be done if migration completely breaks production
 supabase db pull  # Get current state
@@ -194,6 +213,7 @@ supabase db pull  # Get current state
 ```
 
 **Prevention**:
+
 - ✅ Test in staging first (2026-08-28)
 - ✅ Create database backup before migration
 - ✅ Apply during low-traffic window
@@ -204,17 +224,20 @@ supabase db pull  # Get current state
 ## Timeline & Deployment
 
 ### Phase 1: Development (2026-08-27)
+
 - ✅ Migration created
 - ✅ Verification script created
 - ✅ P0-4 task completed
 
 ### Phase 2: Staging (2026-08-28)
+
 - 📋 Apply migration to staging DB
 - 📋 Run verification script
 - 📋 Test application endpoints
 - 📋 Check all device operations work
 
 ### Phase 3: Production (Post-Demo, TBD)
+
 - 📋 Create production backup
 - 📋 Apply migration
 - 📋 Verify with `verify_legacy_tables_dropped()`
@@ -225,18 +248,23 @@ supabase db pull  # Get current state
 ## Related Files
 
 **Migration File**:
+
 - `supabase/migrations/20260827000002_drop_legacy_tables.sql`
 
 **Previous Migration** (Creates `devices_unified`):
+
 - `supabase/migrations/20260827000001_devices_unified_master.sql`
 
 **Verification Script**:
+
 - `scripts/validation/verify-legacy-tables-dropped.sh`
 
 **Application Code** (Uses unified endpoint):
+
 - `server/routes/devices-unified.ts`
 
 **Backward Compatibility** (Still supports old endpoints):
+
 - `server/routes/childDevices.ts` (maps to `devices_unified`)
 - `server/routes/smartTv.ts` (maps to `devices_unified`)
 
@@ -260,6 +288,7 @@ supabase db pull  # Get current state
 **P0-4: Drop Legacy Tables** ✅
 
 Migration is ready for staging deployment. The migration:
+
 1. Safely drops deprecated tables
 2. Preserves all data (already migrated to `devices_unified`)
 3. Cleans up dependent objects

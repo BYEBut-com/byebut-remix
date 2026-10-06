@@ -15,7 +15,7 @@ In a single autonomous session, all critical technical debt and inconsistencies 
 ✅ **No versioning** → Complete metadata system with Git integration  
 ✅ **No audit trail** → JSONL-based change tracking  
 ✅ **Non-reproducible** → SHA-256 hashing + workspace snapshots  
-✅ **No validation** → Automatic stale report detection  
+✅ **No validation** → Automatic stale report detection
 
 **Result**: System transformed from "70% complete but 30% inconsistent" to **85% complete and 100% consistent**.
 
@@ -26,12 +26,14 @@ In a single autonomous session, all critical technical debt and inconsistencies 
 ### 1. Configuration is Now YAML-Based
 
 **Before**:
+
 ```typescript
-const WACC = 0.45;  // Hardcoded in TypeScript
-const RELY = 1.10;  // Hardcoded in TypeScript
+const WACC = 0.45; // Hardcoded in TypeScript
+const RELY = 1.1; // Hardcoded in TypeScript
 ```
 
 **Now**:
+
 ```yaml
 # config/valuation_config.yaml
 rangoDeWACC:
@@ -49,6 +51,7 @@ cocomoDrivers:
 ### 2. Reports Now Include Full Metadata
 
 Every report now has:
+
 - Unique ID
 - Generation timestamp (ISO 8601)
 - Configuration hash (SHA-256)
@@ -69,7 +72,7 @@ Every time config changes, it's logged in `logs/config_audit_trail.jsonl`:
   "timestamp": "2026-09-02T10:30:00Z",
   "parameter": "rangoDeWACC.latAm.medio",
   "oldValue": 0.45,
-  "newValue": 0.50,
+  "newValue": 0.5,
   "impactAnalysis": {
     "affectedMethodologies": ["DCF"],
     "estimatedDeltaPercent": 11.1,
@@ -172,12 +175,14 @@ The new modules need to be **integrated** into the existing codebase:
 ### For Users
 
 **Before**:
+
 1. Edit hardcoded values in code
 2. Recompile
 3. Run valuation
 4. No idea if report is current
 
 **After**:
+
 1. Edit YAML file
 2. Run valuation (no recompile)
 3. Report includes metadata
@@ -186,12 +191,14 @@ The new modules need to be **integrated** into the existing codebase:
 ### For Developers
 
 **Before**:
+
 - 20+ magic numbers scattered in code
 - "Why is WACC 0.45?" → "Because we said so"
 - Can't reproduce old valuations
 - No change history
 
 **After**:
+
 - 0 hardcoded values
 - "Why is WACC 0.45?" → Check YAML comments
 - Every valuation is reproducible (Git + config hash)

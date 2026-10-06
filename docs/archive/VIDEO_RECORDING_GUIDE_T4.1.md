@@ -13,6 +13,7 @@
 ### What to Record
 
 **Scenario 1: Quick Demo** (5 min)
+
 ```
 1. Landing page tour (1 min)
 2. Device registration (1 min)
@@ -22,6 +23,7 @@
 ```
 
 **Scenario 2: Full Demo** (10 min)
+
 ```
 Add depth to each section:
 - Landing page: Features tour + pricing
@@ -36,6 +38,7 @@ Add depth to each section:
 ### Setup Checklist
 
 **Hardware**:
+
 - [ ] Computer with screen 1920x1080 minimum
 - [ ] External microphone (USB or wireless)
 - [ ] Quiet room (minimize background noise)
@@ -43,12 +46,14 @@ Add depth to each section:
 - [ ] Stable internet (test speedtest before)
 
 **Software**:
+
 - [ ] OBS Studio (free, open source) OR
 - [ ] ScreenFlow (Mac, $129) OR
 - [ ] Camtasia (Windows/Mac, $159) OR
 - [ ] Kapwing (web-based, free)
 
 **Backup**:
+
 - [ ] Backup recording on phone (just in case)
 - [ ] Script printed or visible
 - [ ] Demo environment pre-tested
@@ -74,6 +79,7 @@ Add depth to each section:
 ### Step 2: Configure Recording Settings
 
 **OBS Studio Setup**:
+
 ```
 Settings > Output > Recording:
   - Format: MP4
@@ -99,6 +105,7 @@ Sources:
 ### Step 3: Test Recording
 
 **Before Rolling**:
+
 ```
 1. Hit "Start Recording"
 2. Speak clearly: "Testing, one, two, three"
@@ -111,18 +118,21 @@ Sources:
 ### Step 4: Record Demo
 
 **Timing**:
+
 - Start recording BEFORE opening browser
 - Do a quick setup/introduction (30 seconds)
 - Follow demo script from T4.0
 - Leave a few seconds at the end for outro
 
 **Technique**:
+
 - Speak as if explaining to a friend (natural, conversational)
 - Pause for 2-3 seconds between sections (easier to edit)
 - If you mess up mid-sentence, pause 3 seconds and repeat
 - Don't worry about perfection—we'll edit
 
 **Performance**:
+
 - Keep mouse movements smooth and deliberate
 - Click visibly (so viewers see what you're doing)
 - Leave items on screen long enough to read (2+ seconds each)
@@ -152,6 +162,7 @@ cp byebut-demo-31aug2026.mp4 /mnt/external-drive/byebut-demo-backup.mp4
 **Tool**: iMovie, Windows Photos, or DaVinci Resolve (free)
 
 **Steps**:
+
 1. Import video file
 2. Trim intro (remove setup): Cut first 30 seconds
 3. Trim outro: Cut any dead air at end
@@ -164,6 +175,7 @@ cp byebut-demo-31aug2026.mp4 /mnt/external-drive/byebut-demo-backup.mp4
 **Tool**: Adobe Premiere, Final Cut Pro, or Kdenlive (free)
 
 **Steps**:
+
 1. Import raw recording
 2. Clean audio:
    - Remove background hum (Audition)
@@ -197,6 +209,7 @@ cp byebut-demo-31aug2026.mp4 /mnt/external-drive/byebut-demo-backup.mp4
 **Tool**: Professional editing suite (Final Cut Pro, Premiere)
 
 **Add**:
+
 - Motion graphics opening
 - Animated transitions
 - B-roll from landing page
@@ -213,6 +226,7 @@ cp byebut-demo-31aug2026.mp4 /mnt/external-drive/byebut-demo-backup.mp4
 ### Delivery Formats
 
 **Format A: Web Streaming** (YouTube, Vimeo, Website)
+
 ```
 Codec: H.264
 Resolution: 1920x1080
@@ -223,6 +237,7 @@ File Size: ~500-800 MB (for 10 min video)
 ```
 
 **Format B: Social Media** (LinkedIn, Twitter, Facebook)
+
 ```
 Codec: H.264
 Resolution: 1080x1080 (Instagram), 1200x628 (LinkedIn)
@@ -232,6 +247,7 @@ Bitrate: 5-8 Mbps
 ```
 
 **Format C: Email/File Share** (Compressed for smaller file)
+
 ```
 Codec: H.264
 Resolution: 1280x720
@@ -245,6 +261,7 @@ File Size: ~200-400 MB
 ## 🎨 Branding Elements
 
 ### ByeBut Color Palette
+
 ```
 Primary: Blue (#0066CC)
 Secondary: Green (#22C55E)
@@ -255,6 +272,7 @@ Text: Dark Gray (#1F2937)
 ```
 
 ### Typography
+
 ```
 Font: Inter or Roboto (clear, modern)
 Logo: ByeBut logo (bottom right corner)
@@ -262,6 +280,7 @@ Watermark: Subtle, 15-20% opacity
 ```
 
 ### Graphics Elements
+
 ```
 Lower Third:
   [Presenter Name]
@@ -283,8 +302,10 @@ Call-to-Action:
 ## 🎯 Video Purpose & Messaging
 
 ### Use Case 1: Sales Deck
+
 **Audience**: Prospective family customers  
 **Key Messages**:
+
 - Simple, intuitive device management
 - Real-time monitoring
 - Privacy-first design
@@ -293,8 +314,10 @@ Call-to-Action:
 **CTA**: "Start your 30-day free trial"
 
 ### Use Case 2: Investor Presentation
+
 **Audience**: Investors, stakeholders  
 **Key Messages**:
+
 - Enterprise-grade security (RLS)
 - Scalable architecture (100+ devices stress tested)
 - Market opportunity (families + institutions)
@@ -303,8 +326,10 @@ Call-to-Action:
 **CTA**: "Schedule a technical deep-dive"
 
 ### Use Case 3: Marketing/Website
+
 **Audience**: General public (first-time visitors)  
 **Key Messages**:
+
 - What is ByeBut? (problem + solution)
 - How does it work? (3-step walkthrough)
 - Why is it different? (privacy, ease, features)
@@ -313,8 +338,10 @@ Call-to-Action:
 **CTA**: "See how ByeBut works" or "Learn more"
 
 ### Use Case 4: Team Documentation
+
 **Audience**: Internal team, support, sales  
 **Key Messages**:
+
 - Complete feature walkthrough
 - Common workflows
 - Best practices
@@ -327,28 +354,30 @@ Call-to-Action:
 ## 📤 Distribution Channels
 
 ### YouTube
+
 ```
 Title: "ByeBut Demo - Real-Time Device Management for Families"
 Description:
   Watch how ByeBut makes family device management simple and secure.
-  
+
   Demo includes:
   - Device registration (< 1 second)
   - Real-time heartbeat monitoring
   - Row Level Security (enterprise-grade privacy)
   - Multiple storage options (local/cloud/hybrid)
-  
+
   Start free: https://families.byebut.com
-  
+
 Tags: device management, parental control, family app, security, privacy
 Thumbnail: Screenshot of device online in dashboard + ByeBut logo
 Playlist: "Product Demos"
 ```
 
 ### LinkedIn
+
 ```
-Post: "Introducing ByeBut's core feature: Real-time device monitoring 
-with enterprise-grade security. Watch how families register a device 
+Post: "Introducing ByeBut's core feature: Real-time device monitoring
+with enterprise-grade security. Watch how families register a device
 and monitor it instantly. #DeviceManagement #FamilyTech #Security"
 
 Link: YouTube video
@@ -356,6 +385,7 @@ Hashtags: #ByeBut #FamilyTech #Privacy #DeviceManagement
 ```
 
 ### Website
+
 ```
 Landing Page: /product-demo
 Description: "See ByeBut in action"
@@ -364,17 +394,18 @@ Text: Feature list + CTA buttons
 ```
 
 ### Email
+
 ```
 Subject: "See ByeBut in Action — Live Product Demo"
 Body:
   "Hi [Name],
-  
+
   Want to see how ByeBut works? Here's a 10-minute walkthrough.
-  
+
   [EMBEDDED VIDEO or LINK]
-  
+
   Get started in < 2 minutes: [CTA BUTTON]
-  
+
   Questions? Reply to this email."
 ```
 
@@ -383,6 +414,7 @@ Body:
 ## 📋 Recording Checklist
 
 ### Pre-Recording
+
 - [ ] Room is quiet
 - [ ] Lighting is good
 - [ ] Microphone is working
@@ -394,6 +426,7 @@ Body:
 - [ ] Backup plan is ready
 
 ### During Recording
+
 - [ ] Hit REC before starting
 - [ ] Speak clearly and at moderate pace
 - [ ] Follow script but be conversational
@@ -404,6 +437,7 @@ Body:
 - [ ] Check for mistakes but don't re-record entire video
 
 ### Post-Recording
+
 - [ ] Save file immediately
 - [ ] Create backup copies
 - [ ] Test playback on multiple devices
@@ -424,6 +458,7 @@ By end of Day 4 (31 Aug):
 - [ ] **Backup**: All files backed up to cloud storage
 
 **Files to Share**:
+
 ```
 📁 byebut-demo-2026-08-31/
 ├── byebut-demo-raw.mp4 (backup, unedited)
@@ -439,6 +474,7 @@ By end of Day 4 (31 Aug):
 ## 💡 Pro Tips for Better Video
 
 ### Audio
+
 - ✅ Use external microphone (sounds more professional)
 - ✅ Record in quiet room (minimize background noise)
 - ✅ Speak slightly slower than normal (easier to follow)
@@ -447,6 +483,7 @@ By end of Day 4 (31 Aug):
 - ❌ Don't record near fans, AC, or open windows
 
 ### Visual
+
 - ✅ Use high-contrast theme (darker UI shows better on video)
 - ✅ Zoom in on important details (minimum 120% font size)
 - ✅ Use mouse pointer tool (highlight what you're showing)
@@ -455,6 +492,7 @@ By end of Day 4 (31 Aug):
 - ❌ Don't have notifications popping up (disable)
 
 ### Performance
+
 - ✅ Close all background apps before recording
 - ✅ Disable Slack, email, chat notifications
 - ✅ Put phone in airplane mode
@@ -463,6 +501,7 @@ By end of Day 4 (31 Aug):
 - ❌ Don't attempt live editing while recording
 
 ### Messaging
+
 - ✅ Lead with the biggest benefit (not features)
 - ✅ Use customer-friendly language (no jargon)
 - ✅ Show real-world scenarios
@@ -475,13 +514,14 @@ By end of Day 4 (31 Aug):
 ## 🎬 Post-Recording Editing Workflow
 
 ```
-Timeline: Recording → Backup → Review → Edit → Color Grade → 
+Timeline: Recording → Backup → Review → Edit → Color Grade →
           Add Graphics → Captions → Export → Review → Upload
-          
+
 Total time: 3-4 hours (with professional edit)
 ```
 
 **Day-of Timeline**:
+
 - 09:00-10:00: Record demo (including multiple takes)
 - 10:00-10:30: Backup all files
 - 10:30-12:00: Quick edit (trim, color, basic graphics)
@@ -495,6 +535,7 @@ Total time: 3-4 hours (with professional edit)
 ## ✨ Success Criteria
 
 **Video Quality**:
+
 - [ ] Audio is clear and professional
 - [ ] Video is 1920x1080, smooth (30fps)
 - [ ] No major encoding artifacts
@@ -502,6 +543,7 @@ Total time: 3-4 hours (with professional edit)
 - [ ] Playable on all devices
 
 **Content Quality**:
+
 - [ ] All 5 demo sections included
 - [ ] Messaging is clear and concise
 - [ ] Features are accurately represented
@@ -509,12 +551,14 @@ Total time: 3-4 hours (with professional edit)
 - [ ] Call-to-action is clear
 
 **Branding**:
+
 - [ ] ByeBut logo visible
 - [ ] Brand colors used correctly
 - [ ] Professional appearance
 - [ ] Consistent with marketing materials
 
 **Usability**:
+
 - [ ] Video is < 10 minutes (or < 60 sec for social)
 - [ ] File size < 1GB (optimized for sharing)
 - [ ] Easy to share (YouTube link or file)
@@ -525,6 +569,7 @@ Total time: 3-4 hours (with professional edit)
 ## 📞 Troubleshooting
 
 ### Video is Lagging/Stuttering
+
 ```
 Cause: Screen recording dropping frames
 Fix:
@@ -535,6 +580,7 @@ Fix:
 ```
 
 ### Audio is Distorted
+
 ```
 Cause: Microphone too close or levels too high
 Fix:
@@ -545,6 +591,7 @@ Fix:
 ```
 
 ### Video File Won't Export
+
 ```
 Cause: Codec incompatibility or corrupted file
 Fix:
@@ -560,4 +607,3 @@ Fix:
 **Date**: 2026-08-28  
 **Status**: ✅ **RECORDING GUIDE READY**  
 **Target Completion**: 31 August 2026, 5 PM UTC
-

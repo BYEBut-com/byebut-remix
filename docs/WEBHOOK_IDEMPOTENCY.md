@@ -14,11 +14,13 @@ Sistema de idempotencia para webhooks de pago implementado con **Redis como back
 ## Problema
 
 Los proveedores de pago (MercadoPago, Stripe, etc.) **reenvían webhooks** automáticamente si:
+
 - No reciben respuesta HTTP 200 a tiempo
 - Detectan timeouts o errores de red
 - El endpoint responde con 5xx (server error)
 
 Sin idempotencia, esto causa:
+
 - ❌ Pagos procesados múltiples veces
 - ❌ Suscripciones duplicadas
 - ❌ Errores en balance de usuarios
@@ -74,6 +76,7 @@ Sin idempotencia, esto causa:
 **Ubicación:** `server/services/webhookIdempotency.ts`
 
 **Características:**
+
 - ✅ Redis como backend principal
 - ✅ In-memory cache como fallback automático
 - ✅ TTL configurable (default: 24 horas)
@@ -113,25 +116,27 @@ async processWithIdempotency<T>(
 **Ubicación:** `server/services/mercadoPago.ts`
 
 **Antes:**
+
 ```typescript
 // In-memory cache manual
 const processedEvents = new Map();
 
 export async function processWebhook(event) {
   const eventId = `${event.topic}-${event.resource}-${event.id}`;
-  
+
   if (processedEvents.has(eventId)) {
     return cached;
   }
-  
+
   const result = await handleEvent(event);
   processedEvents.set(eventId, result);
-  
+
   return result;
 }
 ```
 
 **Después:**
+
 ```typescript
 import { webhookIdempotency } from './webhookIdempotency.js';
 
@@ -219,25 +224,25 @@ sequenceDiagram
 
     MP->>API: POST webhook (payment approved)
     API->>Idempotency: processWithIdempotency()
-    
+
     Idempotency->>Redis: GET webhook:idempotency:payment:12345:evt-1
     Redis-->>Idempotency: null (not cached)
-    
+
     Idempotency->>DB: handlePaymentEvent()
     DB-->>Idempotency: subscription activated
-    
+
     Idempotency->>Redis: SETEX ... (TTL: 24h)
     Idempotency->>API: { handled: true, idempotent: false }
     API->>MP: 200 OK
-    
+
     Note over MP: Network glitch, retry after 5s
-    
+
     MP->>API: POST webhook (same event)
     API->>Idempotency: processWithIdempotency()
-    
+
     Idempotency->>Redis: GET webhook:idempotency:payment:12345:evt-1
     Redis-->>Idempotency: { cached result }
-    
+
     Idempotency->>API: { handled: true, idempotent: true }
     API->>MP: 200 OK (instant response)
 ```
@@ -257,6 +262,7 @@ sequenceDiagram
 ```
 
 **Ventajas:**
+
 - ✅ Topic y resource en la key permiten queries por patrón
 - ✅ Fácil debugging (`KEYS webhook:idempotency:payment:*`)
 - ✅ Separación por tipo de webhook
@@ -348,9 +354,9 @@ test('Webhook idempotency - duplicate events ignored', async ({ request }) => {
 const stats = webhookIdempotency.getStats();
 
 console.log({
-  redisAvailable: stats.redisAvailable,      // true/false
-  memoryCacheSize: stats.memoryCacheSize,    // number of entries
-  memoryCacheMaxSize: stats.memoryCacheMaxSize // 10000
+  redisAvailable: stats.redisAvailable, // true/false
+  memoryCacheSize: stats.memoryCacheSize, // number of entries
+  memoryCacheMaxSize: stats.memoryCacheMaxSize, // 10000
 });
 ```
 
@@ -389,6 +395,7 @@ docker logs redis
 ```
 
 **Solución:** El sistema funciona con fallback de memoria, pero:
+
 - ⚠️ No hay persistencia entre reinicios
 - ⚠️ Múltiples instancias del servidor no comparten cache
 
@@ -427,7 +434,7 @@ redis-cli
 Todos los eventos de webhook se registran en `payment_events`:
 
 ```sql
-SELECT 
+SELECT
   event_id,
   payment_id,
   external_reference,
@@ -446,7 +453,7 @@ Script de reconciliación diaria para detectar discrepancias:
 
 ```sql
 -- Payments in MercadoPago but not in subscriptions
-SELECT 
+SELECT
   pe.payment_id,
   pe.external_reference,
   pe.status,

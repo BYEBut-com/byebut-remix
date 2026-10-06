@@ -8,7 +8,9 @@
 ## 📍 COMIENZA AQUÍ
 
 ### 1️⃣ Lee esto primero (5 min)
+
 👉 **docs/PWA_FLUTTER_PARALLEL_SUMMARY.md**
+
 - Visión general
 - Teams y responsabilidades
 - Timeline
@@ -17,17 +19,20 @@
 ### 2️⃣ Luego lee por tu rol (15-30 min)
 
 **Si eres Backend:**
+
 - docs/API_CONTRACT.md → Todos los endpoints que debes exponer
 - docs/SCAFFOLDS_SETUP.md → Sección C (Backend Setup)
 - Crear endpoints en \server/routes/\
 
 **Si eres PWA (Next.js):**
+
 - docs/API_CONTRACT.md → Entiende cada endpoint
 - docs/SCAFFOLDS_SETUP.md → Sección A (PWA Setup)
 - docs/DEPLOYMENT_GUIDE.md → Cómo deployar en Vercel
 - Crear proyecto en \yebut-pwa/\
 
 **Si eres Flutter:**
+
 - docs/API_CONTRACT.md → Entiende cada endpoint
 - docs/SCAFFOLDS_SETUP.md → Sección B (Flutter Setup)
 - docs/DEPLOYMENT_GUIDE.md → Cómo deployar en Play Store + App Store
@@ -38,6 +43,7 @@
 ## 🎯 Today's Action Items
 
 ### Backend
+
 \\\
 [ ] Leer API_CONTRACT.md completamente
 [ ] Crear POST /auth/signup en server/routes/auth.ts
@@ -48,6 +54,7 @@
 \\\
 
 ### PWA
+
 \\\
 [ ] Leer SCAFFOLDS_SETUP.md sección A
 [ ] npx create-next-app@latest byebut-pwa --typescript --tailwind
@@ -58,6 +65,7 @@
 \\\
 
 ### Flutter
+
 \\\
 [ ] Leer SCAFFOLDS_SETUP.md sección B
 [ ] flutter create byebut_app
@@ -71,29 +79,33 @@
 
 ## 📦 Files Created (4 documentos)
 
-| Documento | Tamaño | Propósito | Audiencia |
-|-----------|--------|----------|-----------|
-| **API_CONTRACT.md** | 10 KB | Todos los endpoints (15+) con request/response/errors | Todos |
-| **SCAFFOLDS_SETUP.md** | 15 KB | Setup inicial, estructura carpetas, código base | Por tech stack |
-| **DEPLOYMENT_GUIDE.md** | 6 KB | Cómo deployar en Vercel, Play Store, App Store | Ops/Leads |
-| **PWA_FLUTTER_PARALLEL_SUMMARY.md** | 8 KB | Visión general ejecutiva, timeline, sincronización | Managers/Leads |
+| Documento                           | Tamaño | Propósito                                             | Audiencia      |
+| ----------------------------------- | ------ | ----------------------------------------------------- | -------------- |
+| **API_CONTRACT.md**                 | 10 KB  | Todos los endpoints (15+) con request/response/errors | Todos          |
+| **SCAFFOLDS_SETUP.md**              | 15 KB  | Setup inicial, estructura carpetas, código base       | Por tech stack |
+| **DEPLOYMENT_GUIDE.md**             | 6 KB   | Cómo deployar en Vercel, Play Store, App Store        | Ops/Leads      |
+| **PWA_FLUTTER_PARALLEL_SUMMARY.md** | 8 KB   | Visión general ejecutiva, timeline, sincronización    | Managers/Leads |
 
 ---
 
 ## 🔄 Synchronization
 
 ### Daily Standup (15 min)
+
 **Time:** Mañana a las 10:00 AM (todos los días)
 
 `
+
 1. ¿Bloqueado?
 2. ¿API_CONTRACT cambió?
 3. ¿Testing verde?
 4. ¿Qué terminas hoy?
-`
+   `
 
 ### Source of Truth
+
 **docs/API_CONTRACT.md es LAW**
+
 - Cambios = aprobación de todos
 - No mergear si rompe contrato
 - Update en mismo commit
@@ -103,17 +115,20 @@
 ## 💡 Key Principles
 
 ✅ **Compartir Backend**
+
 - UN server Express para PWA + Flutter
 - Backend es source of truth
 - API_CONTRACT es el contrato
 
 ✅ **Teams Independientes**
+
 - PWA team = 1-2 devs (Next.js)
 - Flutter team = 1-2 devs (Dart)
 - Backend team = 1-2 devs (Express)
 - Sin bloqueos entre teams
 
 ✅ **Coordinar en API Contract**
+
 - Cambios en contract = reunión
 - Merge a main = contrato validado
 - Git flow es estricto
@@ -166,4 +181,3 @@
 **Next Step:** Mañana 10 AM - Daily Standup  
 **Lugar:** TBD  
 **Invitados:** Backend, PWA, Flutter leads
-

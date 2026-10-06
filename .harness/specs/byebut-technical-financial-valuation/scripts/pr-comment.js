@@ -30,7 +30,7 @@
 
 'use strict';
 
-const fs   = require('fs');
+const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
@@ -44,8 +44,11 @@ const HISTORY_FILE = path.resolve(__dirname, '..', 'reports', 'valuation_history
 
 function loadHistory() {
   if (!fs.existsSync(HISTORY_FILE)) return { entries: [] };
-  try { return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8')); }
-  catch { return { entries: [] }; }
+  try {
+    return JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'));
+  } catch {
+    return { entries: [] };
+  }
 }
 
 // ─── Read analysis from file or stdin ────────────────────────────────────────
@@ -63,15 +66,15 @@ function buildCommentBody(current, previous, commitSha, branch) {
   const shortSha = (commitSha || 'unknown').slice(0, 8);
   const ts = new Date().toUTCString();
 
-  const slocNow  = current.slocTotal || 0;
-  const slocPrev = previous ? (previous.slocTotal || 0) : null;
+  const slocNow = current.slocTotal || 0;
+  const slocPrev = previous ? previous.slocTotal || 0 : null;
 
   let deltaLine = '';
   if (slocPrev !== null && slocPrev > 0) {
-    const diff    = slocNow - slocPrev;
+    const diff = slocNow - slocPrev;
     const diffPct = ((diff / slocPrev) * 100).toFixed(1);
-    const sign    = diff >= 0 ? '+' : '';
-    const emoji   = diff > 0 ? '📈' : diff < 0 ? '📉' : '➡️';
+    const sign = diff >= 0 ? '+' : '';
+    const emoji = diff > 0 ? '📈' : diff < 0 ? '📉' : '➡️';
     deltaLine = `${emoji} **SLOC delta vs base:** \`${sign}${diff.toLocaleString()}\` (${sign}${diffPct}%)`;
   } else {
     deltaLine = '📊 **SLOC delta vs base:** n/a (no previous baseline)';
@@ -98,7 +101,7 @@ function buildCommentBody(current, previous, commitSha, branch) {
   let valuationSection = '';
   const vRange = current.valuationRange || current.valoración || null;
   if (vRange && (vRange.bajo || vRange.medio || vRange.alto)) {
-    const fmt = (n) => n != null ? `USD ${Number(n).toLocaleString()}` : '—';
+    const fmt = (n) => (n != null ? `USD ${Number(n).toLocaleString()}` : '—');
     valuationSection = `
 ### 💰 Estimated Valuation Range
 
@@ -142,11 +145,13 @@ function apiRequest(method, urlPath, token, body) {
       path: urlPath,
       method,
       headers: {
-        'User-Agent':    'byebut-valuation-bot/1.0',
-        'Authorization': `Bearer ${token}`,
-        'Accept':        'application/vnd.github+json',
+        'User-Agent': 'byebut-valuation-bot/1.0',
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
         'X-GitHub-Api-Version': '2022-11-28',
-        ...(data ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) } : {}),
+        ...(data
+          ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) }
+          : {}),
       },
     };
 
@@ -155,8 +160,11 @@ function apiRequest(method, urlPath, token, body) {
       res.on('data', (c) => chunks.push(c));
       res.on('end', () => {
         const raw = Buffer.concat(chunks).toString('utf8');
-        try { resolve({ status: res.statusCode, body: JSON.parse(raw) }); }
-        catch { resolve({ status: res.statusCode, body: raw }); }
+        try {
+          resolve({ status: res.statusCode, body: JSON.parse(raw) });
+        } catch {
+          resolve({ status: res.statusCode, body: raw });
+        }
       });
     });
 
@@ -189,10 +197,10 @@ async function postOrUpdateComment({ getComments, createComment, updateComment, 
  *   await script({ github, context, core });
  */
 module.exports = async function ({ github, context, core }) {
-  const history  = loadHistory();
-  const entries  = history.entries || [];
-  const latest   = entries[entries.length - 1]   || null;
-  const previous = entries[entries.length - 2]   || null;
+  const history = loadHistory();
+  const entries = history.entries || [];
+  const latest = entries[entries.length - 1] || null;
+  const previous = entries[entries.length - 2] || null;
 
   if (!latest) {
     core.warning('[pr-comment] No history entries found — skipping PR comment.');
@@ -217,16 +225,26 @@ module.exports = async function ({ github, context, core }) {
   await postOrUpdateComment({
     getComments: async () => {
       const { data } = await github.rest.issues.listComments({
-        owner, repo, issue_number: pr.number,
+        owner,
+        repo,
+        issue_number: pr.number,
       });
       return data;
     },
-    createComment: (commentBody) => github.rest.issues.createComment({
-      owner, repo, issue_number: pr.number, body: commentBody,
-    }),
-    updateComment: (commentId, commentBody) => github.rest.issues.updateComment({
-      owner, repo, comment_id: commentId, body: commentBody,
-    }),
+    createComment: (commentBody) =>
+      github.rest.issues.createComment({
+        owner,
+        repo,
+        issue_number: pr.number,
+        body: commentBody,
+      }),
+    updateComment: (commentId, commentBody) =>
+      github.rest.issues.updateComment({
+        owner,
+        repo,
+        comment_id: commentId,
+        body: commentBody,
+      }),
     commentBody: body,
   });
 };
@@ -240,16 +258,18 @@ if (require.main === module) {
     const prNumber = parseInt(process.env.PR_NUMBER || '0', 10);
 
     if (!token || !repoFull || !prNumber) {
-      console.error('[pr-comment] Standalone mode requires GITHUB_TOKEN, GITHUB_REPOSITORY, PR_NUMBER env vars.');
+      console.error(
+        '[pr-comment] Standalone mode requires GITHUB_TOKEN, GITHUB_REPOSITORY, PR_NUMBER env vars.'
+      );
       process.exit(1);
     }
 
     const [owner, repo] = repoFull.split('/');
 
-    const history  = loadHistory();
-    const entries  = history.entries || [];
-    const latest   = entries[entries.length - 1]   || null;
-    const previous = entries[entries.length - 2]   || null;
+    const history = loadHistory();
+    const entries = history.entries || [];
+    const latest = entries[entries.length - 1] || null;
+    const previous = entries[entries.length - 2] || null;
 
     if (!latest) {
       console.warn('[pr-comment] No history entries — skipping.');
@@ -270,8 +290,12 @@ if (require.main === module) {
         const res = await apiRequest('GET', `${basePath}/issues/${prNumber}/comments`, token);
         return Array.isArray(res.body) ? res.body : [];
       },
-      createComment: (commentBody) => apiRequest('POST', `${basePath}/issues/${prNumber}/comments`, token, { body: commentBody }),
-      updateComment: (commentId, commentBody) => apiRequest('PATCH', `${basePath}/issues/comments/${commentId}`, token, { body: commentBody }),
+      createComment: (commentBody) =>
+        apiRequest('POST', `${basePath}/issues/${prNumber}/comments`, token, { body: commentBody }),
+      updateComment: (commentId, commentBody) =>
+        apiRequest('PATCH', `${basePath}/issues/comments/${commentId}`, token, {
+          body: commentBody,
+        }),
       commentBody: body,
     });
   })().catch((err) => {

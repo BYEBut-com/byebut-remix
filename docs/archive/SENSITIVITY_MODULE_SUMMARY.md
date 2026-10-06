@@ -49,37 +49,44 @@ Se ha creado un **módulo extraordinario de análisis de sensibilidad interactiv
 ## 📁 Archivos Creados
 
 ### 1. **sensitivity-analysis.js** (Módulo Principal)
-   - **Líneas**: ~1,200
-   - **Tamaño**: ~65 KB
-   - **Descripción**: Clase `SensitivityAnalysis` con toda la lógica de cálculo, renderizado y eventos
+
+- **Líneas**: ~1,200
+- **Tamaño**: ~65 KB
+- **Descripción**: Clase `SensitivityAnalysis` con toda la lógica de cálculo, renderizado y eventos
 
 ### 2. **sensitivity-analysis.html** (Standalone)
-   - **Líneas**: ~650
-   - **Tamaño**: ~35 KB
-   - **Descripción**: Aplicación independiente lista para usar, incluye UI completa
+
+- **Líneas**: ~650
+- **Tamaño**: ~35 KB
+- **Descripción**: Aplicación independiente lista para usar, incluye UI completa
 
 ### 3. **sensitivity-integration.js** (Integración Dashboard)
-   - **Líneas**: ~380
-   - **Tamaño**: ~18 KB
-   - **Descripción**: Script que integra el módulo con el dashboard existente como modal
+
+- **Líneas**: ~380
+- **Tamaño**: ~18 KB
+- **Descripción**: Script que integra el módulo con el dashboard existente como modal
 
 ### 4. **dashboard-with-sensitivity-example.html** (Ejemplo Integrado)
-   - **Líneas**: ~520
-   - **Tamaño**: ~28 KB
-   - **Descripción**: Dashboard de ejemplo mostrando cómo integrar el módulo
+
+- **Líneas**: ~520
+- **Tamaño**: ~28 KB
+- **Descripción**: Dashboard de ejemplo mostrando cómo integrar el módulo
 
 ### 5. **test-sensitivity.html** (Suite de Tests)
-   - **Líneas**: ~480
-   - **Tamaño**: ~25 KB
-   - **Descripción**: Tests automatizados para verificar todas las funcionalidades
+
+- **Líneas**: ~480
+- **Tamaño**: ~25 KB
+- **Descripción**: Tests automatizados para verificar todas las funcionalidades
 
 ### 6. **SENSITIVITY_ANALYSIS_README.md** (Documentación)
-   - **Líneas**: ~850
-   - **Tamaño**: ~50 KB
-   - **Descripción**: Documentación completa con instalación, uso, troubleshooting
+
+- **Líneas**: ~850
+- **Tamaño**: ~50 KB
+- **Descripción**: Documentación completa con instalación, uso, troubleshooting
 
 ### 7. **SENSITIVITY_MODULE_SUMMARY.md** (Este archivo)
-   - **Descripción**: Resumen ejecutivo del proyecto
+
+- **Descripción**: Resumen ejecutivo del proyecto
 
 ---
 
@@ -114,10 +121,10 @@ Añade al final del `<body>` en `dashboard-valoracion-byebut.html`:
 
 ```javascript
 const sensitivity = new SensitivityAnalysis({
-    containerSelector: '#mi-contenedor',
-    updateCallback: (results, params) => {
-        console.log('Valoración:', results.weighted);
-    }
+  containerSelector: '#mi-contenedor',
+  updateCallback: (results, params) => {
+    console.log('Valoración:', results.weighted);
+  },
 });
 ```
 
@@ -128,6 +135,7 @@ const sensitivity = new SensitivityAnalysis({
 ## 🧮 Metodología de Cálculo
 
 ### RCN (Replacement Cost New)
+
 ```
 Basado en COCOMO II:
 Effort = 2.94 × (SLOC/1000)^1.09 / AI_Factor
@@ -135,6 +143,7 @@ Cost = Effort × Rate × 160 hours/month
 ```
 
 ### DCF (Discounted Cash Flow)
+
 ```
 Proyección 5 años con decay:
 Growth = Growth_Rate × (0.85)^(year-1)
@@ -144,6 +153,7 @@ DCF = Σ PV + Terminal_Value
 ```
 
 ### Valoración Total
+
 ```
 RCNLD = RCN × (1 - Technical_Debt%)
 Weighted = (RCNLD × 0.3) + (DCF × 0.7)
@@ -167,6 +177,7 @@ Weighted = (RCNLD × 0.3) + (DCF × 0.7)
 ```
 
 **Resultado Típico Caso Base**:
+
 - RCN: ~$3.4M
 - DCF: ~$4.2M
 - Valoración Total: ~$3.8M
@@ -205,11 +216,11 @@ Ejecuta `test-sensitivity.html` para verificar:
 
 ### Responsive Design
 
-| Dispositivo | Breakpoint | Optimizaciones |
-|-------------|------------|----------------|
-| Desktop     | > 1200px   | Layout completo, 2-4 columnas |
+| Dispositivo | Breakpoint | Optimizaciones                  |
+| ----------- | ---------- | ------------------------------- |
+| Desktop     | > 1200px   | Layout completo, 2-4 columnas   |
 | Tablet      | 768-1200px | 1-2 columnas, sliders ajustados |
-| Mobile      | < 768px    | 1 columna, modal fullscreen |
+| Mobile      | < 768px    | 1 columna, modal fullscreen     |
 
 ### Accesibilidad
 
@@ -227,8 +238,8 @@ Ejecuta `test-sensitivity.html` para verificar:
 
 ```css
 :root {
-    --primary: #2563eb;      /* Tu color primario */
-    --secondary: #10b981;    /* Tu color secundario */
+  --primary: #2563eb; /* Tu color primario */
+  --secondary: #10b981; /* Tu color secundario */
 }
 ```
 
@@ -245,7 +256,7 @@ ${this.renderSlider('wacc', 'WACC', 10, 90, 1, '%', '💰')}
 
 ```javascript
 // En método calculate()
-const weightedValuation = (rcnld * 0.5) + (dcf * 0.5);
+const weightedValuation = rcnld * 0.5 + dcf * 0.5;
 //                                 ↑              ↑
 //                               peso RCN      peso DCF
 ```
@@ -259,6 +270,7 @@ const weightedValuation = (rcnld * 0.5) + (dcf * 0.5);
 **Problema**: Necesitas defender tu valoración ante inversores escépticos.
 
 **Solución**:
+
 1. Abre `sensitivity-analysis.html`
 2. Muestra "Caso Base" ($3.8M)
 3. Ajusta sliders en vivo según feedback
@@ -271,6 +283,7 @@ const weightedValuation = (rcnld * 0.5) + (dcf * 0.5);
 **Problema**: ¿Reducir deuda técnica o crecer más rápido?
 
 **Solución**:
+
 1. Slider "Deuda Técnica" 14% → 5%
 2. Observar impacto en valoración (+$400K)
 3. Slider "Crecimiento" 120% → 150%
@@ -283,6 +296,7 @@ const weightedValuation = (rcnld * 0.5) + (dcf * 0.5);
 **Problema**: Validar supuestos del vendedor.
 
 **Solución**:
+
 1. Ingresar parámetros reclamados
 2. Usar "Peor Caso" para stress-test
 3. Exportar JSON para análisis profundo
@@ -317,16 +331,17 @@ const weightedValuation = (rcnld * 0.5) + (dcf * 0.5);
 
 ## 🚀 Performance
 
-| Métrica | Valor |
-|---------|-------|
-| Tiempo de carga | ~500ms |
-| Tiempo de cálculo | ~50ms |
-| Tiempo de render | ~100ms |
-| Tamaño total JS | ~83 KB |
-| Tamaño total CSS | ~15 KB |
+| Métrica           | Valor  |
+| ----------------- | ------ |
+| Tiempo de carga   | ~500ms |
+| Tiempo de cálculo | ~50ms  |
+| Tiempo de render  | ~100ms |
+| Tamaño total JS   | ~83 KB |
+| Tamaño total CSS  | ~15 KB |
 | Memoria utilizada | ~15 MB |
 
 **Optimizaciones**:
+
 - Debouncing en sliders (100ms)
 - Lazy loading de gráficos
 - Cache de resultados
@@ -367,13 +382,13 @@ const weightedValuation = (rcnld * 0.5) + (dcf * 0.5);
 
 ## 📞 Soporte y Documentación
 
-| Recurso | Ubicación |
-|---------|-----------|
-| **Documentación completa** | `SENSITIVITY_ANALYSIS_README.md` |
-| **Este resumen** | `SENSITIVITY_MODULE_SUMMARY.md` |
-| **Código principal** | `sensitivity-analysis.js` |
-| **Tests** | `test-sensitivity.html` |
-| **Ejemplo integrado** | `dashboard-with-sensitivity-example.html` |
+| Recurso                    | Ubicación                                 |
+| -------------------------- | ----------------------------------------- |
+| **Documentación completa** | `SENSITIVITY_ANALYSIS_README.md`          |
+| **Este resumen**           | `SENSITIVITY_MODULE_SUMMARY.md`           |
+| **Código principal**       | `sensitivity-analysis.js`                 |
+| **Tests**                  | `test-sensitivity.html`                   |
+| **Ejemplo integrado**      | `dashboard-with-sensitivity-example.html` |
 
 ---
 

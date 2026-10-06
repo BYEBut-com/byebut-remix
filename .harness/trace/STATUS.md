@@ -16,45 +16,50 @@
 
 ## 🚀 Features Implementadas
 
-| Feature                | Status           | Default | Producción-Ready |
-|------------------------|------------------|---------|------------------|
-| Device Registration    | ✅ LIVE          | ON      | ✅ Sí            |
-| Heartbeat Monitoring   | ✅ LIVE          | ON      | ✅ Sí            |
-| Storage Modes          | ✅ IMPLEMENTADO  | cloud   | ✅ Sí            |
-| E2E Encryption         | ✅ IMPLEMENTADO  | OFF     | ⚠️ Experimental  |
-| Blockchain On-Chain    | ⏭️ Roadmap       | OFF     | ❌ No (off-chain)|
-| NFT Marketplace        | ✅ LIVE          | ON      | ✅ Sí (off-chain)|
-| Gamification           | ✅ LIVE          | ON      | ✅ Sí            |
-| CO₂ Credits            | ✅ LIVE          | ON      | ✅ Sí            |
-| Rust Sidecar           | ⚠️ Experimental  | OFF     | ❌ No            |
+| Feature              | Status          | Default | Producción-Ready  |
+| -------------------- | --------------- | ------- | ----------------- |
+| Device Registration  | ✅ LIVE         | ON      | ✅ Sí             |
+| Heartbeat Monitoring | ✅ LIVE         | ON      | ✅ Sí             |
+| Storage Modes        | ✅ IMPLEMENTADO | cloud   | ✅ Sí             |
+| E2E Encryption       | ✅ IMPLEMENTADO | OFF     | ⚠️ Experimental   |
+| Blockchain On-Chain  | ⏭️ Roadmap      | OFF     | ❌ No (off-chain) |
+| NFT Marketplace      | ✅ LIVE         | ON      | ✅ Sí (off-chain) |
+| Gamification         | ✅ LIVE         | ON      | ✅ Sí             |
+| CO₂ Credits          | ✅ LIVE         | ON      | ✅ Sí             |
+| Rust Sidecar         | ⚠️ Experimental | OFF     | ❌ No             |
 
 ---
 
 ## 📦 Stack Técnico (Confirmado)
 
 ### Frontend
+
 - **Framework**: Next.js 14+ (App Router)
 - **Path**: `landing-next/`
 - **Deploy**: Vercel
 - **UI**: Tailwind CSS + shadcn/ui
 
 ### Backend
+
 - **Framework**: Express.js
 - **Path**: `server/`
 - **Deploy**: Railway
 - **Puerto**: 3002
 
 ### Database
+
 - **Provider**: Supabase Postgres
 - **ORM**: Ninguno (SQL directo con `pg`)
 - **Migrations**: `supabase/migrations/`
 
 ### Device Agent
+
 - **Language**: Python 3.8+
 - **Path**: `device-agent/`
 - **Storage**: SQLite local (opcional) + Supabase cloud
 
 ### Cache/Queue
+
 - **Provider**: Redis (Railway addon)
 - **Cliente**: `ioredis`
 - **Status**: Opcional (solo para storage modes local/hybrid)
@@ -65,13 +70,14 @@
 
 **Implementado**: 2026-08-31
 
-| Modo      | Comportamiento                    | Status         |
-|-----------|-----------------------------------|----------------|
-| `local`   | SQLite only, NO cloud             | ✅ IMPLEMENTADO|
-| `cloud`   | Directo a Supabase (default)      | ✅ IMPLEMENTADO|
-| `hybrid`  | Buffer local + sync 15min         | ✅ IMPLEMENTADO|
+| Modo     | Comportamiento               | Status          |
+| -------- | ---------------------------- | --------------- |
+| `local`  | SQLite only, NO cloud        | ✅ IMPLEMENTADO |
+| `cloud`  | Directo a Supabase (default) | ✅ IMPLEMENTADO |
+| `hybrid` | Buffer local + sync 15min    | ✅ IMPLEMENTADO |
 
 **Archivos**:
+
 - `server/services/storageService.ts`
 - `device-agent/storage_manager.py`
 - `supabase/migrations/20260831000001_device_telemetry.sql`
@@ -81,6 +87,7 @@
 ## 🔒 Seguridad
 
 ### Implementado
+
 - ✅ RLS policies en `devices_unified`, `device_telemetry`
 - ✅ JWT firmado separado para users y devices
 - ✅ Device state cifrado con DPAPI (Windows)
@@ -88,6 +95,7 @@
 - ✅ AES-256 en reposo (Supabase automático)
 
 ### E2E Encryption (Opcional)
+
 - ✅ Implementado (AES-256-GCM + PBKDF2)
 - ⚠️ Default: OFF (experimental)
 - ⚠️ Overhead: ~10-15%
@@ -97,18 +105,21 @@
 ## 📊 Métricas de Calidad
 
 ### Tests
+
 - **Smoke tests**: ✅ 14/14 passed
 - **Type check**: ⚠️ 29 errors (legacy tests, NO producción)
 - **Unit tests**: ⏭️ Pendiente setup estable
 - **E2E tests**: ⏭️ Pendiente
 
 ### Code Quality
+
 - **Tech debt nueva**: ❌ CERO
 - **TODOs ocultos**: ❌ CERO
 - **Fallbacks eternos**: ❌ CERO
 - **Feature flags muertos**: ❌ CERO
 
 ### Performance
+
 - **Backend response time**: < 300ms (p95 estimado)
 - **Frontend load time**: < 2s (estimado)
 - **Device heartbeat interval**: 15s
@@ -119,6 +130,7 @@
 ## 🐛 Known Issues
 
 ### Minor (no bloqueantes)
+
 1. **Type errors en tests legacy** (29 total)
    - Ubicación: `src/test/`, `server/tests/`
    - Impacto: ❌ CERO (no afecta runtime)
@@ -134,6 +146,7 @@
    - Fix: ⏭️ No tocar hasta contract explícito
 
 ### Resolved
+
 - ✅ Claims falsos en landing (RESUELTO 2026-08-31)
 - ✅ Storage mode sin implementar (RESUELTO 2026-08-31)
 - ✅ Blockchain "on-chain" sin contratos (HONESTIDAD aplicada 2026-08-31)
@@ -143,6 +156,7 @@
 ## 📚 Documentación
 
 ### Guías Principales
+
 1. 📘 `READY-TO-DEPLOY.md` - **LEE ESTO PRIMERO**
 2. 📘 `docs/DEPLOYMENT-GUIDE-2026-08-31.md` - Deployment completo
 3. 📘 `AGENTS.md` - Manual operativo para agentes
@@ -150,9 +164,11 @@
 5. 📘 `.kiro/steering/tech-stack.md` - Stack técnico real
 
 ### Contracts
+
 - ✅ `.kiro/trace/contracts/archive/2026-08-31-feature-implementation-COMPLETE.md`
 
 ### Auditorías
+
 - 📘 `docs/audit-landing-copy-2026-08-31.md` - Claims corregidos
 
 ---
@@ -174,12 +190,14 @@
 ## 🚀 Deploy
 
 **Railway** (Backend):
+
 ```bash
 git push origin main  # Auto-deploy
 curl https://byebut-backend.railway.app/health  # Verify
 ```
 
 **Vercel** (Frontend):
+
 ```bash
 git push origin main  # Auto-deploy
 curl https://byebut.com  # Verify
@@ -212,17 +230,17 @@ curl https://byebut.com  # Verify
 
 **Agente Kiro - Session Final Validation**
 
-| Item | Status | Evidencia |
-|------|--------|-----------|
-| **TypeScript Compilation** | ✅ | server/ + landing-next/ type-check: 0 errors |
-| **Ed25519 Keys** | ✅ | auto_updater.py:24 → clave real (5631aef...) |
-| **tweetnacl Implementation** | ✅ | cryptoUtils.ts:176-213 → verifyEd25519SignatureRaw() funcional |
-| **Routes Mounted** | ✅ | loader.ts:170-173 → 4 rutas accesibles (/geo-routing, /ai-ml, /screen-time, /settings) |
-| **Frontend Build** | ✅ | landing-next/ npm run build → SUCCESS |
-| **Housekeeping** | ✅ | 11 componentes archivados, 1 script (correcto), 123 scripts en package.json |
-| **RLS Security** | ✅ | 9 tablas con RLS activo, policies bloqueando cross-user access |
-| **No Tech Debt** | ✅ | 0 TODOs bloqueantes, 0 fallbacks eternos, 0 feature flags muertos |
-| **Storage Modes** | ✅ | local/cloud/hybrid implementados, default cloud |
+| Item                         | Status | Evidencia                                                                              |
+| ---------------------------- | ------ | -------------------------------------------------------------------------------------- |
+| **TypeScript Compilation**   | ✅     | server/ + landing-next/ type-check: 0 errors                                           |
+| **Ed25519 Keys**             | ✅     | auto_updater.py:24 → clave real (5631aef...)                                           |
+| **tweetnacl Implementation** | ✅     | cryptoUtils.ts:176-213 → verifyEd25519SignatureRaw() funcional                         |
+| **Routes Mounted**           | ✅     | loader.ts:170-173 → 4 rutas accesibles (/geo-routing, /ai-ml, /screen-time, /settings) |
+| **Frontend Build**           | ✅     | landing-next/ npm run build → SUCCESS                                                  |
+| **Housekeeping**             | ✅     | 11 componentes archivados, 1 script (correcto), 123 scripts en package.json            |
+| **RLS Security**             | ✅     | 9 tablas con RLS activo, policies bloqueando cross-user access                         |
+| **No Tech Debt**             | ✅     | 0 TODOs bloqueantes, 0 fallbacks eternos, 0 feature flags muertos                      |
+| **Storage Modes**            | ✅     | local/cloud/hybrid implementados, default cloud                                        |
 
 **Conclusión**: El proyecto está **100% production-ready para deploy a Railway (backend) + Vercel (frontend)**.
 

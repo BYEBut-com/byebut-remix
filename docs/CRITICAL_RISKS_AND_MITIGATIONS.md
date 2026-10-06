@@ -1,4 +1,5 @@
 # 🚨 CRITICAL RISKS & MITIGATIONS - ByeBut Remix
+
 **Auditoría:** 19 Agosto 2026  
 **Status:** 5 riesgos críticos identificados, 4 requieren acción inmediata  
 **Urgencia:** P0 (Bloqueos antes de cualquier scaling/marketing)
@@ -7,15 +8,15 @@
 
 ## EXECUTIVE RISK SUMMARY
 
-| # | Riesgo | Severidad | Probabilidad | Impacto | Tiempo de Fix |
-|---|--------|-----------|-------------|---------|--------------|
-| 1 | Supabase secrets públicos | 🔴 CRÍTICO | ALTA | DB compromise | 2-4h |
-| 2 | MP modo TEST (no cobran) | 🔴 CRÍTICO | MEDIA | $0 revenue | 4-6h |
-| 3 | JWT_SECRET débil | 🔴 CRÍTICO | ALTA | Token forgery | 2h |
-| 4 | ignoreBuildErrors oculta bugs | 🔴 CRÍTICO | ALTA | Production bugs | 24h |
-| 5 | Testing <25% coverage | 🔴 CRÍTICO | ALTA | Uncaught bugs | 40-50h |
-| 6 | Tokens en localStorage | 🟡 ALTA | MEDIA | XSS attacks | 16h |
-| 7 | WebSocket sin rate limiting | 🟡 ALTA | MEDIA | DoS attacks | 2h |
+| #   | Riesgo                        | Severidad  | Probabilidad | Impacto         | Tiempo de Fix |
+| --- | ----------------------------- | ---------- | ------------ | --------------- | ------------- |
+| 1   | Supabase secrets públicos     | 🔴 CRÍTICO | ALTA         | DB compromise   | 2-4h          |
+| 2   | MP modo TEST (no cobran)      | 🔴 CRÍTICO | MEDIA        | $0 revenue      | 4-6h          |
+| 3   | JWT_SECRET débil              | 🔴 CRÍTICO | ALTA         | Token forgery   | 2h            |
+| 4   | ignoreBuildErrors oculta bugs | 🔴 CRÍTICO | ALTA         | Production bugs | 24h           |
+| 5   | Testing <25% coverage         | 🔴 CRÍTICO | ALTA         | Uncaught bugs   | 40-50h        |
+| 6   | Tokens en localStorage        | 🟡 ALTA    | MEDIA        | XSS attacks     | 16h           |
+| 7   | WebSocket sin rate limiting   | 🟡 ALTA    | MEDIA        | DoS attacks     | 2h            |
 
 ---
 
@@ -26,9 +27,10 @@
 **Ubicaciones encontradas:**
 
 1. **executeSchemaSupabase.ts** (línea 5-15)
+
    ```typescript
-   const supabaseUrl = process.env.SUPABASE_URL || "https://xxx.supabase.co";
-   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "eyJhbGc...";
+   const supabaseUrl = process.env.SUPABASE_URL || 'https://xxx.supabase.co';
+   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || 'eyJhbGc...';
    // ↑ Service role key hardcodeado
    ```
 
@@ -53,6 +55,7 @@
 ### ✅ MITIGACIÓN INMEDIATA
 
 **Paso 1: Generar nuevos tokens (10 min)**
+
 ```bash
 # En Supabase dashboard:
 # 1. Settings → API Keys
@@ -61,6 +64,7 @@
 ```
 
 **Paso 2: Rotar en producción (15 min)**
+
 ```bash
 # Railway:
 railway variables set SUPABASE_SERVICE_ROLE_KEY "nuevo_token_aqui"
@@ -70,6 +74,7 @@ vercel env add SUPABASE_SERVICE_ROLE_KEY "nuevo_token_aqui"
 ```
 
 **Paso 3: Limpiar repositorio (30 min)**
+
 ```bash
 # Remover archivos que hardcodean secrets
 git rm --cached executeSchemaSupabase.ts
@@ -85,6 +90,7 @@ git push -f origin main
 ```
 
 **Paso 4: Prevenir futuro (5 min)**
+
 ```bash
 # .gitignore
 echo "executeSchemaSupabase.ts" >> .gitignore
@@ -96,11 +102,13 @@ secretlint "**/*.{js,ts,cjs}"
 ```
 
 **Paso 5: Auditar quién vio el repo (30 min)**
+
 - Supabase dashboard → API Usage logs
 - GitHub → Settings → Security log
 - Buscar anomalías de acceso
 
 ### 📋 Checklist
+
 - [ ] Generar nuevo SUPABASE_SERVICE_ROLE_KEY
 - [ ] Rotar en Railway + Vercel
 - [ ] Remover archivos del git history
@@ -122,7 +130,7 @@ secretlint "**/*.{js,ts,cjs}"
 
 ```javascript
 // .env (actual)
-MERCADOPAGO_ACCESS_TOKEN=APP_USR-XXXXXX-test-credential
+MERCADOPAGO_ACCESS_TOKEN = APP_USR - XXXXXX - test - credential;
 
 // Resultado:
 // - Órdenes creadas en sandbox
@@ -166,8 +174,10 @@ MERCADOPAGO_ACCESS_TOKEN=APP_USR-XXXXXX-test-credential
 
 ```typescript
 // server/services/mercadoPago.ts (línea inicio)
-if (process.env.NODE_ENV === 'production' && 
-    process.env.MERCADOPAGO_ACCESS_TOKEN?.includes('-test-')) {
+if (
+  process.env.NODE_ENV === 'production' &&
+  process.env.MERCADOPAGO_ACCESS_TOKEN?.includes('-test-')
+) {
   throw new Error('❌ MERCADOPAGO_ACCESS_TOKEN es TEST en PRODUCTION. No deployar.');
 }
 ```
@@ -200,6 +210,7 @@ railway variables set MERCADOPAGO_ACCESS_TOKEN "app_usr_production_xxx"
 ```
 
 ### 📋 Checklist
+
 - [ ] Contactar MP support, obtener production credentials
 - [ ] Agregar validación startup (throw si TEST en prod)
 - [ ] Crear .env.production separado
@@ -276,7 +287,7 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET || JWT_SECRET.length < 32) {
   throw new Error(
     '❌ JWT_SECRET not configured or too short (min 32 chars). ' +
-    'Set: export JWT_SECRET=$(openssl rand -base64 32)'
+      'Set: export JWT_SECRET=$(openssl rand -base64 32)'
   );
 }
 ```
@@ -315,6 +326,7 @@ curl -X POST https://api.byebut.com/auth/login \
 ```
 
 ### 📋 Checklist
+
 - [ ] Generar JWT_SECRET fuerte (32+ chars)
 - [ ] Agregar validación startup
 - [ ] Rotar en Railway + Vercel
@@ -337,8 +349,8 @@ curl -X POST https://api.byebut.com/auth/login \
 // landing-next/next.config.ts
 const nextConfig = {
   typescript: {
-    ignoreBuildErrors: true  // ← 🔴 ESTO OCULTA ERRORES
-  }
+    ignoreBuildErrors: true, // ← 🔴 ESTO OCULTA ERRORES
+  },
 };
 ```
 
@@ -375,9 +387,9 @@ if (response.data.user.profile.avatar.url) {  // ← Missing .data
 // landing-next/next.config.ts
 const nextConfig = {
   typescript: {
-    ignoreBuildErrors: false,  // ← Remover o cambiar a false
+    ignoreBuildErrors: false, // ← Remover o cambiar a false
     // O eliminar la sección completamente
-  }
+  },
 };
 ```
 
@@ -444,6 +456,7 @@ npm run build
 ```
 
 ### 📋 Checklist
+
 - [ ] Remover ignoreBuildErrors: true
 - [ ] Ejecutar npm run type-check
 - [ ] Fix cada uno de 32+ errores (priorizar high-risk: auth, payments)
@@ -525,6 +538,7 @@ npm run test:e2e
 ```
 
 ### 📋 Checklist
+
 - [ ] Fix 27 failing tests (2 weeks)
 - [ ] Add E2E for auth (1 week)
 - [ ] Add E2E for payments (1.5 weeks)
@@ -571,7 +585,7 @@ app.use((req, res, next) => {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
-    maxAge: 15 * 60 * 1000 // 15 min
+    maxAge: 15 * 60 * 1000, // 15 min
   });
 });
 
@@ -617,7 +631,8 @@ wss.on('connection', (ws, req) => {
 
   ws.on('message', (data) => {
     const userLimit = limits.get(userId);
-    if (userLimit.count++ > 100) { // 100 msgs/min
+    if (userLimit.count++ > 100) {
+      // 100 msgs/min
       ws.close(1008, 'Rate limit exceeded');
     }
     // Process message
@@ -640,7 +655,7 @@ graph LR
   D --> E[Remove ignoreBuildErrors - 24h]
   E --> F[Fix Tests - 16h]
   F --> G[Done: P0]
-  
+
   style G fill:#90EE90
 ```
 
@@ -668,4 +683,3 @@ graph LR
 **Documento:** CRITICAL_RISKS_AND_MITIGATIONS.md  
 **Versión:** 1.0  
 **Siguiente revisión:** Post P0 completion
-

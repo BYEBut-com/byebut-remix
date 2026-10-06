@@ -20,12 +20,14 @@ Before starting the smoke test, verify all services are running:
 ### Required Environment Variables
 
 **Frontend** (`.env.local`):
+
 - [ ] `NEXT_PUBLIC_SUPABASE_URL`
 - [ ] `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - [ ] `NEXT_PUBLIC_BACKEND_URL=http://localhost:3002`
 - [ ] `NEXT_PUBLIC_WS_URL=ws://localhost:8082`
 
 **Backend** (`server/.env`):
+
 - [ ] `DATABASE_URL` (Supabase Postgres)
 - [ ] `SUPABASE_SERVICE_ROLE_KEY`
 - [ ] `DEVICE_JWT_SECRET`
@@ -48,6 +50,7 @@ Before starting the smoke test, verify all services are running:
 - [ ] `devices_unified` table exists with RLS policies
 
 **Verification command**:
+
 ```bash
 # Check tables exist
 curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
@@ -61,16 +64,16 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 
 **Record your test environment details here:**
 
-| Field | Value |
-|-------|-------|
-| **Date** | YYYY-MM-DD |
-| **Tester** | [Your name] |
-| **OS** | Windows 10/11, macOS, Linux |
-| **Browser** | Chrome/Firefox/Edge version |
-| **Frontend URL** | http://localhost:3000 |
-| **Backend URL** | http://localhost:3002 |
-| **WebSocket URL** | ws://localhost:8082 |
-| **Test Email** | test-user-[timestamp]@example.com |
+| Field             | Value                             |
+| ----------------- | --------------------------------- |
+| **Date**          | YYYY-MM-DD                        |
+| **Tester**        | [Your name]                       |
+| **OS**            | Windows 10/11, macOS, Linux       |
+| **Browser**       | Chrome/Firefox/Edge version       |
+| **Frontend URL**  | http://localhost:3000             |
+| **Backend URL**   | http://localhost:3002             |
+| **WebSocket URL** | ws://localhost:8082               |
+| **Test Email**    | test-user-[timestamp]@example.com |
 
 ---
 
@@ -159,12 +162,12 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 
 ### Blocker 1 Results
 
-| Metric | Value |
-|--------|-------|
-| **Total time** | _____ minutes |
-| **Errors found** | _____ |
-| **Status** | PASS / FAIL |
-| **Notes** | |
+| Metric           | Value         |
+| ---------------- | ------------- |
+| **Total time**   | _____ minutes |
+| **Errors found** | _____         |
+| **Status**       | PASS / FAIL   |
+| **Notes**        |               |
 
 ---
 
@@ -216,7 +219,7 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
         "app_usage": {"Chrome": 60, "VSCode": 40, "Slack": 25}
       }
     }'
-  
+
   # Option 2: Manually send via WebSocket client
   # (Use wscat or similar tool)
   ```
@@ -278,12 +281,12 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 
 ### Blocker 2 Results
 
-| Metric | Value |
-|--------|-------|
-| **Total time** | _____ minutes |
-| **Errors found** | _____ |
-| **Status** | PASS / FAIL |
-| **Notes** | |
+| Metric           | Value         |
+| ---------------- | ------------- |
+| **Total time**   | _____ minutes |
+| **Errors found** | _____         |
+| **Status**       | PASS / FAIL   |
+| **Notes**        |               |
 
 ---
 
@@ -355,6 +358,7 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 **SmartScreen warning**: Yes / No
 
 **If SmartScreen blocks installation:**
+
 - [ ] Click "More info" → "Run anyway"
 - [ ] Document this as known issue (requires code signing certificate)
 
@@ -410,12 +414,12 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 
 ### Blocker 3 Results
 
-| Metric | Value |
-|--------|-------|
-| **Total time** | _____ minutes |
-| **Errors found** | _____ |
-| **Status** | PASS / FAIL |
-| **Notes** | |
+| Metric           | Value         |
+| ---------------- | ------------- |
+| **Total time**   | _____ minutes |
+| **Errors found** | _____         |
+| **Status**       | PASS / FAIL   |
+| **Notes**        |               |
 
 ---
 
@@ -451,6 +455,7 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 **Time taken**: _____ seconds
 
 **Alternative Flow** (test Premium flow):
+
 - [ ] Go back to Step 1
 - [ ] Click "Activar Premium" button
 - [ ] **Expected**: Redirect to Mercado Pago checkout (Blocker 1)
@@ -477,6 +482,7 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 **Time taken**: _____ seconds
 
 **Installation Instructions Quality Check**:
+
 - [ ] Instructions mention system tray icon
 - [ ] Instructions mention "no terminal window" (runs in background)
 - [ ] Instructions have visual aids (screenshots/icons)
@@ -498,6 +504,7 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 **Time taken for Step 3**: _____ seconds
 
 **If connection NOT detected after 60 seconds:**
+
 - [ ] Check backend logs for heartbeat errors
 - [ ] Check agent logs (if available)
 - [ ] Document issue: _____________________
@@ -528,12 +535,12 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 
 ### Blocker 4 Results
 
-| Metric | Value |
-|--------|-------|
-| **Total time** | _____ minutes |
-| **Errors found** | _____ |
-| **Status** | PASS / FAIL |
-| **Notes** | |
+| Metric           | Value         |
+| ---------------- | ------------- |
+| **Total time**   | _____ minutes |
+| **Errors found** | _____         |
+| **Status**       | PASS / FAIL   |
+| **Notes**        |               |
 
 ---
 
@@ -562,9 +569,9 @@ curl -X POST 'https://[PROJECT_ID].supabase.co/rest/v1/rpc/check_tables' \
 
 Document any bugs, warnings, or unexpected behavior:
 
-1. _____________________
-2. _____________________
-3. _____________________
+1. ***
+2. ***
+3. ***
 
 ---
 
@@ -572,15 +579,15 @@ Document any bugs, warnings, or unexpected behavior:
 
 ### Target Metrics (from requirements)
 
-| Metric | Target | Actual | Status |
-|--------|--------|--------|--------|
-| **Payment checkout redirect** | < 2s | _____ s | PASS / FAIL |
-| **WebSocket connection** | < 500ms | _____ ms | PASS / FAIL |
-| **WebSocket message latency** | < 100ms (local) | _____ ms | PASS / FAIL |
-| **Installer download** | < 30s (5 Mbps) | _____ s | PASS / FAIL |
-| **Onboarding wizard step load** | < 1s | _____ s | PASS / FAIL |
-| **Device verification polling** | < 30s | _____ s | PASS / FAIL |
-| **Total signup to first telemetry** | < 10 min | _____ min | PASS / FAIL |
+| Metric                              | Target          | Actual    | Status      |
+| ----------------------------------- | --------------- | --------- | ----------- |
+| **Payment checkout redirect**       | < 2s            | _____ s   | PASS / FAIL |
+| **WebSocket connection**            | < 500ms         | _____ ms  | PASS / FAIL |
+| **WebSocket message latency**       | < 100ms (local) | _____ ms  | PASS / FAIL |
+| **Installer download**              | < 30s (5 Mbps)  | _____ s   | PASS / FAIL |
+| **Onboarding wizard step load**     | < 1s            | _____ s   | PASS / FAIL |
+| **Device verification polling**     | < 30s           | _____ s   | PASS / FAIL |
+| **Total signup to first telemetry** | < 10 min        | _____ min | PASS / FAIL |
 
 ---
 
@@ -589,11 +596,13 @@ Document any bugs, warnings, or unexpected behavior:
 ### Frontend (Browser DevTools)
 
 **Errors** (🔴 red in console):
+
 ```
 [List any errors here]
 ```
 
 **Warnings** (🟡 yellow in console):
+
 ```
 [List any warnings here]
 ```
@@ -601,11 +610,13 @@ Document any bugs, warnings, or unexpected behavior:
 ### Backend (Terminal Logs)
 
 **Errors**:
+
 ```
 [List any errors here]
 ```
 
 **Warnings**:
+
 ```
 [List any warnings here]
 ```
@@ -616,12 +627,12 @@ Document any bugs, warnings, or unexpected behavior:
 
 Test the smoke test in multiple browsers:
 
-| Browser | Version | Status | Notes |
-|---------|---------|--------|-------|
-| Chrome | _____ | PASS / FAIL | |
-| Firefox | _____ | PASS / FAIL | |
-| Edge | _____ | PASS / FAIL | |
-| Safari | _____ | PASS / FAIL | (macOS only) |
+| Browser | Version | Status      | Notes        |
+| ------- | ------- | ----------- | ------------ |
+| Chrome  | _____   | PASS / FAIL |              |
+| Firefox | _____   | PASS / FAIL |              |
+| Edge    | _____   | PASS / FAIL |              |
+| Safari  | _____   | PASS / FAIL | (macOS only) |
 
 ---
 
@@ -651,13 +662,13 @@ Test the smoke test in multiple browsers:
 
 ## Final Results Summary
 
-| Blocker | Status | Time | Critical Issues |
-|---------|--------|------|-----------------|
-| **1. Payment Flow** | PASS / FAIL | _____ min | |
-| **2. WebSocket Real-Time** | PASS / FAIL | _____ min | |
-| **3. Installer Pipeline** | PASS / FAIL | _____ min | |
-| **4. Onboarding Wizard** | PASS / FAIL | _____ min | |
-| **Integration Test** | PASS / FAIL | _____ min | |
+| Blocker                    | Status      | Time      | Critical Issues |
+| -------------------------- | ----------- | --------- | --------------- |
+| **1. Payment Flow**        | PASS / FAIL | _____ min |                 |
+| **2. WebSocket Real-Time** | PASS / FAIL | _____ min |                 |
+| **3. Installer Pipeline**  | PASS / FAIL | _____ min |                 |
+| **4. Onboarding Wizard**   | PASS / FAIL | _____ min |                 |
+| **Integration Test**       | PASS / FAIL | _____ min |                 |
 
 ### Overall Status
 
@@ -689,12 +700,14 @@ Test the smoke test in multiple browsers:
 **Symptoms**: Click "Actualizar a Premium" → nothing happens or error toast
 
 **Debug steps**:
+
 1. Check backend logs for `/api/v1/payments/create-preference` errors
 2. Verify `MERCADOPAGO_ACCESS_TOKEN` is set (sandbox mode)
 3. Check frontend console for network errors
 4. Verify user is authenticated (check Supabase session)
 
 **Common causes**:
+
 - Backend not running
 - Invalid Mercado Pago credentials
 - CORS issues (check backend CORS config)
@@ -706,12 +719,14 @@ Test the smoke test in multiple browsers:
 **Symptoms**: Connection status shows 🔴 Desconectado, no real-time updates
 
 **Debug steps**:
+
 1. Check backend logs for WebSocket server start message
 2. Verify port 8082 is not blocked by firewall
 3. Check browser DevTools → Network → WS tab for errors
 4. Verify `NEXT_PUBLIC_WS_URL` env var is set
 
 **Common causes**:
+
 - Backend WebSocket server not started
 - Wrong URL (protocol mismatch `ws://` vs `wss://`)
 - JWT token expired
@@ -723,12 +738,14 @@ Test the smoke test in multiple browsers:
 **Symptoms**: Click download button → 404 error or nothing happens
 
 **Debug steps**:
+
 1. Verify installer exists in `landing-next/public/installers/`
 2. Check API route `/api/download/agent/windows` logs
 3. Verify user is authenticated
 4. Check browser DevTools → Network tab for 401/404 errors
 
 **Common causes**:
+
 - Installer not built yet
 - Wrong file path in API route
 - User session expired
@@ -740,6 +757,7 @@ Test the smoke test in multiple browsers:
 **Symptoms**: Step 3 spinner never completes, device not detected
 
 **Debug steps**:
+
 1. Check agent is running (system tray icon visible)
 2. Check agent config (`%LOCALAPPDATA%\ByeBut\config.json`)
 3. Verify `backend_url` points to correct server
@@ -747,6 +765,7 @@ Test the smoke test in multiple browsers:
 5. Check agent logs (if available)
 
 **Common causes**:
+
 - Agent not running (crashed on startup)
 - Wrong backend URL in config
 - Firewall blocking outbound requests
@@ -759,12 +778,14 @@ Test the smoke test in multiple browsers:
 **Symptoms**: Signup → redirects to `/dashboard` instead of `/onboarding`
 
 **Debug steps**:
+
 1. Check `user_profiles` table for existing `onboarding_completed_at` record
 2. Verify signup redirect logic in `landing-next/src/app/signup/page.tsx`
 3. Clear browser cookies and localStorage
 4. Test with fresh incognito window
 
 **Common causes**:
+
 - User already completed onboarding (cached state)
 - Redirect logic not implemented
 - Database migration not applied
@@ -787,13 +808,14 @@ Test the smoke test in multiple browsers:
 
 ## Revision History
 
-| Date | Version | Author | Changes |
-|------|---------|--------|---------|
-| 2026-09-03 | 1.0 | Kiro AI | Initial smoke test checklist for MVP blocker resolution |
+| Date       | Version | Author  | Changes                                                 |
+| ---------- | ------- | ------- | ------------------------------------------------------- |
+| 2026-09-03 | 1.0     | Kiro AI | Initial smoke test checklist for MVP blocker resolution |
 
 ---
 
 **Notes**:
+
 - This checklist is designed to be printed or used in a split-screen view
 - Estimated total time: 45-60 minutes for full test (excluding setup)
 - Run this test on staging before production deployment

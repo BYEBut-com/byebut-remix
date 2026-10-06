@@ -7,13 +7,16 @@ ByeBut uses k6 for performance testing, load testing, and stress testing. This e
 ## Test Types
 
 ### 1. Load Test (`load-test.js`)
+
 **Purpose**: Test normal traffic patterns
+
 - Ramp up to 100 users
 - Simulates realistic user behavior
 - Duration: ~23 minutes
 - Thresholds: 95% of requests < 500ms
 
 **Run**:
+
 ```bash
 npm run test:load
 # Or with custom URL
@@ -21,37 +24,46 @@ BASE_URL=http://localhost:3002 npm run test:load
 ```
 
 ### 2. Stress Test (`stress-test.js`)
+
 **Purpose**: Test system under extreme load
+
 - Ramp up to 1000 users
 - Identifies breaking points
 - Duration: ~18 minutes
 - Thresholds: 95% of requests < 2000ms (more lenient)
 
 **Run**:
+
 ```bash
 npm run test:stress
 ```
 
 ### 3. Spike Test (`spike-test.js`)
+
 **Purpose**: Test sudden traffic spikes
+
 - Normal load (10 users) → Spike (500 users) → Normal
 - Tests circuit breaker behavior
 - Duration: ~6 minutes
 - Thresholds: 95% of requests < 3000ms
 
 **Run**:
+
 ```bash
 npm run test:spike
 ```
 
 ### 4. Soak Test (`soak-test.js`)
+
 **Purpose**: Test system stability over long duration
+
 - 50 users for 2 hours
 - Identifies memory leaks and resource exhaustion
 - Duration: ~2h 10m
 - Thresholds: 95% of requests < 1000ms
 
 **Run**:
+
 ```bash
 npm run test:soak
 ```
@@ -66,6 +78,7 @@ npm run test:soak
 ### Customizing Tests
 
 Edit the test files in `k6/` directory:
+
 - `load-test.js`: Normal traffic patterns
 - `stress-test.js`: Extreme load scenarios
 - `spike-test.js`: Sudden traffic spikes
@@ -74,18 +87,22 @@ Edit the test files in `k6/` directory:
 ## Thresholds
 
 ### Load Test
+
 - Response time: p(95) < 500ms, p(99) < 1000ms
 - Error rate: < 1%
 
 ### Stress Test
+
 - Response time: p(95) < 2000ms, p(99) < 5000ms
 - Error rate: < 5%
 
 ### Spike Test
+
 - Response time: p(95) < 3000ms
 - Error rate: < 10%
 
 ### Soak Test
+
 - Response time: p(95) < 1000ms, p(99) < 2000ms
 - Error rate: < 1%
 
@@ -101,6 +118,7 @@ Edit the test files in `k6/` directory:
 ### Success Criteria
 
 A test passes if:
+
 - All thresholds are met
 - Error rate stays below threshold
 - Response times stay within limits
@@ -109,16 +127,19 @@ A test passes if:
 ### Common Issues
 
 **High Error Rate**:
+
 - Check server logs for errors
 - Verify circuit breakers aren't triggering
 - Check Redis/Database connectivity
 
 **Slow Response Times**:
+
 - Check database query performance
 - Verify Redis is working
 - Check for network latency
 
 **Memory Leaks**:
+
 - Monitor memory usage during soak test
 - Check for unclosed connections
 - Verify cleanup functions work
@@ -150,16 +171,19 @@ Add to GitHub Actions:
 ## Troubleshooting
 
 ### k6 not found
+
 ```bash
 npm install --save-dev k6
 ```
 
 ### Connection refused
+
 - Ensure server is running
 - Check BASE_URL is correct
 - Verify firewall settings
 
 ### High memory usage
+
 - Reduce virtual user count
 - Increase duration between requests
 - Check for memory leaks in code

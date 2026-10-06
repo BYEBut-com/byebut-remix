@@ -64,7 +64,9 @@ describe('T5.2: COCOMO II Base Calculation', () => {
     const resultDefecto = calcularCOCOMOII(1000, datosDefecto);
 
     // Higher complexity should result in higher effort
-    expect(resultConMultiplicador.personMesesCentral).toBeGreaterThan(resultDefecto.personMesesCentral);
+    expect(resultConMultiplicador.personMesesCentral).toBeGreaterThan(
+      resultDefecto.personMesesCentral
+    );
   });
 
   it('should calculate hours from person-months (152 hours/month)', () => {
@@ -120,7 +122,9 @@ describe('T5.3: COCOMO II IA Adjustment', () => {
   it('should reduce effort when %IA > 0', () => {
     const result = ajustarCOCOMOPorIA(baseEstimates, 50);
 
-    expect(result.personMesesAjustados.personMesesCentral).toBeLessThan(baseEstimates.personMesesCentral);
+    expect(result.personMesesAjustados.personMesesCentral).toBeLessThan(
+      baseEstimates.personMesesCentral
+    );
     expect(result.ahorroEnPersonMeses).toBeGreaterThan(0);
     expect(result.factorDeAceleración).toBeLessThan(1.0);
   });
@@ -130,7 +134,10 @@ describe('T5.3: COCOMO II IA Adjustment', () => {
 
     // Formula: 1 - (50/100) * 0.65 = 1 - 0.325 = 0.675
     expect(result.factorDeAceleración).toBeCloseTo(0.675, 2);
-    expect(result.personMesesAjustados.personMesesCentral).toBeCloseTo(baseEstimates.personMesesCentral * 0.675, 0);
+    expect(result.personMesesAjustados.personMesesCentral).toBeCloseTo(
+      baseEstimates.personMesesCentral * 0.675,
+      0
+    );
   });
 
   it('should apply maximum acceleration at 100% IA', () => {
@@ -138,7 +145,10 @@ describe('T5.3: COCOMO II IA Adjustment', () => {
 
     // Formula: 1 - (100/100) * 0.65 = 1 - 0.65 = 0.35
     expect(result.factorDeAceleración).toBeCloseTo(0.35, 2);
-    expect(result.personMesesAjustados.personMesesCentral).toBeCloseTo(baseEstimates.personMesesCentral * 0.35, 0);
+    expect(result.personMesesAjustados.personMesesCentral).toBeCloseTo(
+      baseEstimates.personMesesCentral * 0.35,
+      0
+    );
   });
 
   it('should throw error for invalid %IA', () => {
@@ -223,17 +233,22 @@ describe('Property Tests: COCOMO II', () => {
    */
   it('Property 9: IA adjustment never increases effort', () => {
     fc.assert(
-      fc.property(fc.tuple(fc.integer({ min: 100, max: 100000 }), fc.integer({ min: 1, max: 100 })), ([sloc, iaPercent]) => {
-        const datos: DatosDeProyecto = { sloc, módulo: 'Test' };
-        const baseEstimates = calcularCOCOMOII(sloc, datos);
-        const result = ajustarCOCOMOPorIA(baseEstimates, iaPercent);
+      fc.property(
+        fc.tuple(fc.integer({ min: 100, max: 100000 }), fc.integer({ min: 1, max: 100 })),
+        ([sloc, iaPercent]) => {
+          const datos: DatosDeProyecto = { sloc, módulo: 'Test' };
+          const baseEstimates = calcularCOCOMOII(sloc, datos);
+          const result = ajustarCOCOMOPorIA(baseEstimates, iaPercent);
 
-        // Adjusted should be ≤ base
-        expect(result.personMesesAjustados.personMesesCentral).toBeLessThanOrEqual(baseEstimates.personMesesCentral * 1.001); // Allow 0.1% rounding error
+          // Adjusted should be ≤ base
+          expect(result.personMesesAjustados.personMesesCentral).toBeLessThanOrEqual(
+            baseEstimates.personMesesCentral * 1.001
+          ); // Allow 0.1% rounding error
 
-        // Savings should be ≥ 0
-        expect(result.ahorroEnPersonMeses).toBeGreaterThanOrEqual(0);
-      }),
+          // Savings should be ≥ 0
+          expect(result.ahorroEnPersonMeses).toBeGreaterThanOrEqual(0);
+        }
+      ),
       { numRuns: 50 }
     );
   });

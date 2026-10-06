@@ -29,11 +29,13 @@
 #### 2. **Render Condicional de PredictionsPanel** (Línea ~1172)
 
 ```tsx
-{activePanel === 'predictions' && (
-  <div className="flex flex-col h-full overflow-hidden">
-    <PredictionsPanel />
-  </div>
-)}
+{
+  activePanel === 'predictions' && (
+    <div className="flex flex-col h-full overflow-hidden">
+      <PredictionsPanel />
+    </div>
+  );
+}
 ```
 
 ✅ **STATUS**: AGREGADO EN ESTA SESIÓN
@@ -50,14 +52,14 @@ import PredictionsPanel from './PredictionsPanel';
 
 ## ✅ VALIDACIÓN COMPLETADA
 
-| Criterio | Estado | Evidencia |
-|----------|--------|-----------|
-| Import correcto | ✅ | `import PredictionsPanel from './PredictionsPanel'` presente |
-| Botón en navbar | ✅ | Línea ~910: onClick={() => setActivePanel('predictions')} |
-| Render condicional | ✅ | Línea ~1172: {activePanel === 'predictions' && <PredictionsPanel />} |
-| Lint sin errores | ✅ | `npm run lint src/components/ide/IDEDashboard.tsx` → Exit 0 |
-| Structure válida | ✅ | Wrapper div con className correctas |
-| Resizable handle intacto | ✅ | Sidebar resize handle preservado post-render |
+| Criterio                 | Estado | Evidencia                                                            |
+| ------------------------ | ------ | -------------------------------------------------------------------- |
+| Import correcto          | ✅     | `import PredictionsPanel from './PredictionsPanel'` presente         |
+| Botón en navbar          | ✅     | Línea ~910: onClick={() => setActivePanel('predictions')}            |
+| Render condicional       | ✅     | Línea ~1172: {activePanel === 'predictions' && <PredictionsPanel />} |
+| Lint sin errores         | ✅     | `npm run lint src/components/ide/IDEDashboard.tsx` → Exit 0          |
+| Structure válida         | ✅     | Wrapper div con className correctas                                  |
+| Resizable handle intacto | ✅     | Sidebar resize handle preservado post-render                         |
 
 ---
 
@@ -112,10 +114,10 @@ import PredictionsPanel from './PredictionsPanel';
 
 ## 📁 Archivos Modificados
 
-| Archivo              | Líneas      | Cambios                                            |
-|----------------------|-------------|----------------------------------------------------|
+| Archivo                                            | Líneas    | Cambios                                 |
+| -------------------------------------------------- | --------- | --------------------------------------- |
 | `landing-next/src/components/ide/IDEDashboard.tsx` | 1172-1176 | +5 líneas (render condicional agregado) |
-| **Total**            |             | **+5 líneas** (minimal diff) |
+| **Total**                                          |           | **+5 líneas** (minimal diff)            |
 
 ---
 

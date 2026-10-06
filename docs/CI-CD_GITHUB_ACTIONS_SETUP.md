@@ -44,6 +44,7 @@ VERCEL_PROJECT_ID_LANDING=<tu_project_id>
 ```
 
 **Cómo obtener**:
+
 1. [Vercel Dashboard](https://vercel.com/dashboard) → Settings → Tokens
 2. Crear nuevo token (scope: Full Access)
 3. Copiar en `VERCEL_TOKEN`
@@ -61,6 +62,7 @@ RAILWAY_PROJECT_ID=<tu_railway_project_id>
 ```
 
 **Cómo obtener**:
+
 1. [Railway Dashboard](https://railway.app/dashboard) → Account → Tokens
 2. Create new token, copy in `RAILWAY_TOKEN`
 3. Railway Project → Settings → General → Project ID → copy in `RAILWAY_PROJECT_ID`
@@ -77,6 +79,7 @@ SUPABASE_ACCESS_TOKEN=<tu_supabase_access_token>
 ```
 
 **Cómo obtener**:
+
 1. [Supabase Dashboard](https://app.supabase.com) → Project → Settings → API
 2. Project ID: `bcnlkieshcjseyyqnrwx` (ya está en AGENTS.md)
 3. Access Token: Settings → Access tokens → Create new token (Scope: Database Management + Migrations)
@@ -94,6 +97,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<tu_anon_key>
 ```
 
 **Cómo obtener**:
+
 1. [Supabase Dashboard](https://app.supabase.com) → Project → Settings → API
 2. URL: Copiar `Project URL` → `https://bcnlkieshcjseyyqnrwx.supabase.co`
 3. Anon Key: Copiar `anon` key (public, seguro para frontend)
@@ -109,6 +113,7 @@ SLACK_WEBHOOK=https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXX
 ```
 
 **Cómo obtener**:
+
 1. Slack Workspace → Apps → Create New App
 2. Select "From an app manifest"
 3. Paste manifest (ver abajo)
@@ -116,6 +121,7 @@ SLACK_WEBHOOK=https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXX
 5. Incoming Webhooks → Copy Webhook URL
 
 **Manifest mínimo**:
+
 ```json
 {
   "display_information": {
@@ -146,18 +152,18 @@ SLACK_WEBHOOK=https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXX
 
 ## Resumen de Secrets (Tabla Rápida)
 
-| Secret | Value Type | Used By | Tipo |
-|--------|-----------|---------|------|
-| `VERCEL_TOKEN` | Vercel token | deploy-vercel | Required |
-| `VERCEL_ORG_ID` | Vercel org ID | deploy-vercel | Required |
-| `VERCEL_PROJECT_ID_LANDING` | Project ID | deploy-vercel | Required |
-| `RAILWAY_TOKEN` | Railway auth token | deploy-railway | Required |
-| `RAILWAY_PROJECT_ID` | Railway project ID | deploy-railway | Required |
-| `SUPABASE_PROJECT_ID` | bcnlkieshcjseyyqnrwx | migrate | Required |
-| `SUPABASE_ACCESS_TOKEN` | Supabase token | migrate | Required |
-| `NEXT_PUBLIC_SUPABASE_URL` | https://... | build-verification | Required |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon key | build-verification | Required |
-| `SLACK_WEBHOOK` | Slack incoming webhook | notify-slack | Required |
+| Secret                          | Value Type             | Used By            | Tipo     |
+| ------------------------------- | ---------------------- | ------------------ | -------- |
+| `VERCEL_TOKEN`                  | Vercel token           | deploy-vercel      | Required |
+| `VERCEL_ORG_ID`                 | Vercel org ID          | deploy-vercel      | Required |
+| `VERCEL_PROJECT_ID_LANDING`     | Project ID             | deploy-vercel      | Required |
+| `RAILWAY_TOKEN`                 | Railway auth token     | deploy-railway     | Required |
+| `RAILWAY_PROJECT_ID`            | Railway project ID     | deploy-railway     | Required |
+| `SUPABASE_PROJECT_ID`           | bcnlkieshcjseyyqnrwx   | migrate            | Required |
+| `SUPABASE_ACCESS_TOKEN`         | Supabase token         | migrate            | Required |
+| `NEXT_PUBLIC_SUPABASE_URL`      | https://...            | build-verification | Required |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Anon key               | build-verification | Required |
+| `SLACK_WEBHOOK`                 | Slack incoming webhook | notify-slack       | Required |
 
 **Total**: 10 secrets (todos REQUIRED)
 
@@ -372,4 +378,3 @@ cd server && npm run build
 **Última actualización**: 2026-09-05  
 **Responsable**: CI/CD Agent  
 **Estado**: Ready for production
-

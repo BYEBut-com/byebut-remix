@@ -53,14 +53,14 @@ npm run test:all:staging
 
 ## 📊 Estado Actual - P0s
 
-| P0 | Nombre | Estado |
-|---|---|---|
-| 1 | Storage Mode Endpoint | ✅ `server/routes/devices-unified.ts` |
-| 2 | RLS HTTP Tests | ✅ `scripts/testing/rls-verification.ts` |
-| 3 | Device JWT Validation | ✅ `server/middleware/deviceAuth.ts` |
-| 4 | Drop Legacy Tables | ✅ `supabase/migrations/20260827000002_*` |
-| 5 | Redis Required | ✅ `server/index.ts` |
-| 6 | DEVICE_JWT_SECRET | ✅ `.env` + `.env.example` |
+| P0  | Nombre                | Estado                                    |
+| --- | --------------------- | ----------------------------------------- |
+| 1   | Storage Mode Endpoint | ✅ `server/routes/devices-unified.ts`     |
+| 2   | RLS HTTP Tests        | ✅ `scripts/testing/rls-verification.ts`  |
+| 3   | Device JWT Validation | ✅ `server/middleware/deviceAuth.ts`      |
+| 4   | Drop Legacy Tables    | ✅ `supabase/migrations/20260827000002_*` |
+| 5   | Redis Required        | ✅ `server/index.ts`                      |
+| 6   | DEVICE_JWT_SECRET     | ✅ `.env` + `.env.example`                |
 
 ---
 
@@ -93,18 +93,21 @@ docker exec byebut-postgres psql -U postgres -d byebut_staging -c \
 ## 🎯 Checklist Antes de Demo (31 agosto)
 
 **2 días antes (29 agosto)**:
+
 - [ ] Tests pasan (27/27) ✅
 - [ ] Services running stably
 - [ ] No error logs
 - [ ] Monitoreo configurado
 
 **1 día antes (30 agosto)**:
+
 - [ ] Práctica de demo
 - [ ] Verificar endpoints funcionan
 - [ ] Revisar storage mode switch
 - [ ] Verificar RLS aislamiento
 
 **Día de demo (31 agosto)**:
+
 - [ ] Iniciar servicios 1 hora antes
 - [ ] Hacer health check final
 - [ ] Registrar 2 usuarios de prueba
@@ -137,13 +140,13 @@ docker exec byebut-postgres psql -U postgres -d byebut_staging -c \
 
 ## 🛠️ Troubleshooting Rápido
 
-| Problema | Solución |
-|----------|----------|
-| Docker no inicia | `docker ps` - si error, restart Docker Desktop |
-| Port ya en uso | `npm run clean:ports` |
-| Redis connection error | Verificar `REDIS_URL` en `.env` |
-| Tests timeout | Aumentar timeout o verificar servicios con `docker-compose logs` |
-| Dispositivos no se guardan | Verificar PostgreSQL: `docker-compose logs db` |
+| Problema                   | Solución                                                         |
+| -------------------------- | ---------------------------------------------------------------- |
+| Docker no inicia           | `docker ps` - si error, restart Docker Desktop                   |
+| Port ya en uso             | `npm run clean:ports`                                            |
+| Redis connection error     | Verificar `REDIS_URL` en `.env`                                  |
+| Tests timeout              | Aumentar timeout o verificar servicios con `docker-compose logs` |
+| Dispositivos no se guardan | Verificar PostgreSQL: `docker-compose logs db`                   |
 
 ---
 
@@ -182,6 +185,7 @@ docker-compose down -v
 ## 🎁 Entregables para Demo
 
 **Mostrar**:
+
 1. ✅ Backend en http://localhost:3002/api/health
 2. ✅ Registrar dispositivo (POST /api/devices/register)
 3. ✅ Enviar heartbeat (POST /api/devices/:id/heartbeat)
@@ -189,6 +193,7 @@ docker-compose down -v
 5. ✅ Verificar RLS (User A no ve User B)
 
 **Scripts para demo**:
+
 ```bash
 # Todos los tests pasan
 npm run test:all:staging
@@ -239,7 +244,7 @@ SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 10;
 ✅ **P0-3**: JWT sin hardcoding, desde environment  
 ✅ **P0-4**: Legacy tables eliminadas → devices_unified es única fuente  
 ✅ **P0-5**: Redis fail-fast en producción  
-✅ **P0-6**: DEVICE_JWT_SECRET configurado  
+✅ **P0-6**: DEVICE_JWT_SECRET configurado
 
 ---
 

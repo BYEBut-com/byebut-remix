@@ -3,6 +3,7 @@
 ## Objetivo: Cerrar el Loop Familiar (Estado actual: PARCIAL → COMPLETO)
 
 Basado en el análisis del código, el backend ya está **sorpresivamente avanzado**:
+
 - ✅ Express server con Supabase Admin Client
 - ✅ Auth endpoints completos (register/login/me/logout/refresh)
 - ✅ Devices CRUD completo (register/list/get/update/pause/resume/delete)
@@ -20,15 +21,18 @@ Basado en el análisis del código, el backend ya está **sorpresivamente avanza
 ## Paso 1: Diagnosticar el Error 500 de Supabase Auth
 
 ### 1.1 Revisar el schema actual en Supabase
+
 - Verificar qué tablas existen (`users`, `profiles`, o ambas)
 - Identificar si la migración se ejecutó correctamente
 
 ### 1.2 El trigger `handle_new_user()` actual
+
 - Migración `006_handle_new_user_trigger.sql` inserta en `profiles`
 - Migraciones recientes (`20260724000003`, `20260725000001`) insertan en `public.users`
 - **Problema potencial**: La tabla `public.users` puede no existir si las migraciones no se corrieron
 
 ### 1.3 Solución inmediata
+
 - Ejecutar las migraciones pendientes en Supabase
 - O crear manualmente la tabla `public.users` con el schema correcto
 - O modificar el trigger para usar la tabla que realmente existe
@@ -100,6 +104,7 @@ CREATE TRIGGER on_auth_user_created
 ## Paso 3: Verificar Backend Node.js
 
 ### 3.1 Variables de entorno necesarias
+
 ```
 SUPABASE_URL=https://xxxxx.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=eyJ... (service_role, NO anon key)
@@ -108,18 +113,21 @@ VITE_SUPABASE_PUBLISHABLE_KEY=eyJ... (anon key)
 ```
 
 ### 3.2 Probar backend local
+
 ```bash
 npm run dev:server
 # Debería ver: "🚀 ByeBut Backend running on http://localhost:3002"
 ```
 
 ### 3.3 Probar health check
+
 ```bash
 curl http://localhost:3002/api/health
 # Debería ver: {"status":"healthy", "sidecar":"down", ...}
 ```
 
 ### 3.4 Probar registro
+
 ```bash
 curl -X POST http://localhost:3002/api/auth/register \
   -H "Content-Type: application/json" \
@@ -132,11 +140,13 @@ curl -X POST http://localhost:3002/api/auth/register \
 ## Paso 4: Conectar Frontend a Backend
 
 ### 4.1 Modificar `src/lib/supabase.ts`
+
 El frontend actualmente llama a Supabase **directamente** desde el browser (con anon key). Para el MVP, esto está bien. Pero el backend tiene endpoints de auth que también funcionan.
 
 La app ya usa `useAuth` hook que llama a `supabase.auth` directamente. El problema no es la conexión frontend-backend, sino que **Supabase Auth devuelve 500** por el trigger.
 
 ### 4.2 Verificar flujo completo
+
 1. Usuario llena formulario en `AuthenticationSystem.tsx`
 2. Llama a `signUpWithEmail()` en `src/lib/supabase.ts`
 3. Supabase Auth crea usuario y dispara trigger `handle_new_user()`
@@ -150,11 +160,13 @@ La app ya usa `useAuth` hook que llama a `supabase.auth` directamente. El proble
 ## Paso 5: Probar Loop Familiar Completo
 
 ### 5.1 Prerrequisitos
+
 - [ ] Backend Node.js corriendo en :3001
 - [ ] Rust sidecar (opcional, el sistema degrada gracefulmente)
 - [ ] Frontend en :3000
 
 ### 5.2 Checklist de validación
+
 - [ ] Registro de usuario → 201 con token
 - [ ] Login → 200 con token
 - [ ] GET /api/auth/me → datos del usuario
@@ -170,16 +182,16 @@ La app ya usa `useAuth` hook que llama a `supabase.auth` directamente. El proble
 
 ## Resumen de cambios necesarios
 
-| # | Acción | Archivos | Esfuerzo | Estado |
-|---|--------|----------|----------|--------|
-| 1 | Diagnosticar tablas en Supabase SQL Editor | Supabase Dashboard | 10 min | Pendiente |
-| 2 | Ejecutar script SQL que crea `public.users` + trigger | SQL Editor | 5 min | Pendiente |
-| 3 | Verificar variables de entorno | `.env` | 5 min | Pendiente |
-| 4 | Probar auth end-to-end | Terminal + Browser | 15 min | Pendiente |
-| 5 | Si todo funciona, marcar Loop Familiar como CERRADO | CHECKLIST | 5 min | Pendiente |
-| 6 | Mejorar configuración de pruebas E2E | `vitest.config.ts` | Completado | ✅ |
-| 7 | Corregir errores TypeScript en tests | `familyLoop.test.tsx` | Completado | ✅ |
-| 8 | Aumentar cobertura de pruebas al 20% | Múltiples test files | Completado | ✅ |
+| #   | Acción                                                | Archivos              | Esfuerzo   | Estado    |
+| --- | ----------------------------------------------------- | --------------------- | ---------- | --------- |
+| 1   | Diagnosticar tablas en Supabase SQL Editor            | Supabase Dashboard    | 10 min     | Pendiente |
+| 2   | Ejecutar script SQL que crea `public.users` + trigger | SQL Editor            | 5 min      | Pendiente |
+| 3   | Verificar variables de entorno                        | `.env`                | 5 min      | Pendiente |
+| 4   | Probar auth end-to-end                                | Terminal + Browser    | 15 min     | Pendiente |
+| 5   | Si todo funciona, marcar Loop Familiar como CERRADO   | CHECKLIST             | 5 min      | Pendiente |
+| 6   | Mejorar configuración de pruebas E2E                  | `vitest.config.ts`    | Completado | ✅        |
+| 7   | Corregir errores TypeScript en tests                  | `familyLoop.test.tsx` | Completado | ✅        |
+| 8   | Aumentar cobertura de pruebas al 20%                  | Múltiples test files  | Completado | ✅        |
 
 **Tiempo total estimado**: 30-40 minutos (sin incluir pruebas ya completadas)
 
@@ -188,12 +200,14 @@ La app ya usa `useAuth` hook que llama a `supabase.auth` directamente. El proble
 ## Pruebas Completadas (Jul 27, 2026)
 
 ### Configuración de Pruebas
+
 - ✅ Excluido directorio `e2e` de Vitest para evitar conflictos con Playwright
 - ✅ Instalado `@vitest/coverage-v8@3.2.7` para reportes de cobertura
 - ✅ Configurado TypeScript con `vitest/globals` en `tsconfig.json`
 - ✅ Ajustados umbrales de cobertura al 20% (lines, statements, branches, 14% functions)
 
 ### Nuevos Tests Agregados
+
 - ✅ `src/test/useAuth.test.ts` (9 tests) - Hook de autenticación
 - ✅ `src/test/api.test.ts` (6 tests) - Cliente API centralizado
 - ✅ `src/test/useSwarmDecisions.test.ts` (7 tests) - Hook de decisiones Swarm
@@ -201,6 +215,7 @@ La app ya usa `useAuth` hook que llama a `supabase.auth` directamente. El proble
 - ✅ `src/test/useSimulatorAPI.test.ts` (2 tests) - Hook de simulador
 
 ### Cobertura Actual
+
 - **Total**: 21% statements, 61.53% branches, 14.7% functions, 21% lines
 - **Archivos destacados**:
   - `useAuth.ts`: 72.56% statements
@@ -209,7 +224,7 @@ La app ya usa `useAuth` hook que llama a `supabase.auth` directamente. El proble
   - `SwarmDecisionPanel.tsx`: 78.6% statements
 
 ### Estado de Tests
+
 - 14 test files passing
 - 94 tests total
 - Todos los umbrales de cobertura cumplidos
-

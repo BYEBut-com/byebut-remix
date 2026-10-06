@@ -16,10 +16,12 @@ Implement and consolidate P0 gap changes for storage mode endpoint and device re
 ## 📁 Files Included
 
 ### Modified:
+
 - `server/routes/devices-unified.ts` — Add storage mode PATCH endpoint
 - `server/services/deviceRegistration.ts` — Enhance device registration service (NEW)
 
 ### New:
+
 - `server/schemas/` — Zod schemas for validation
 
 ---

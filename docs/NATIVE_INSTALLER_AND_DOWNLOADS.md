@@ -43,18 +43,19 @@ Este documento especifica el funcionamiento del sistema de distribución, descar
 
 ## 2. Componentes Frontend Integrados
 
-| Componente | Archivo | Función |
-| :--- | :--- | :--- |
-| **InstallWizard** | `src/components/InstallWizard.tsx` | Wizard modal en 4 pasos con detección de OS, descarga de 1 clic, tutorial de instalación animado e ingreso de código de vinculación. |
-| **PublicNavbar** | `src/App.tsx` | Acceso directo "Descargar App" en barra superior y menú móvil. |
-| **DownloadBar** | `src/components/DualSegmentLanding.tsx` | Franja interactiva multiplataforma ubicada entre el Hero y el Calculador de Impacto. |
-| **ChildDevicesSection** | `src/components/dashboard/ChildDevicesSection.tsx` | Card con doble opción ("Instalar en 1 clic" recomendado + "Vincular por código") para conectar dispositivos. |
+| Componente              | Archivo                                            | Función                                                                                                                              |
+| :---------------------- | :------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
+| **InstallWizard**       | `src/components/InstallWizard.tsx`                 | Wizard modal en 4 pasos con detección de OS, descarga de 1 clic, tutorial de instalación animado e ingreso de código de vinculación. |
+| **PublicNavbar**        | `src/App.tsx`                                      | Acceso directo "Descargar App" en barra superior y menú móvil.                                                                       |
+| **DownloadBar**         | `src/components/DualSegmentLanding.tsx`            | Franja interactiva multiplataforma ubicada entre el Hero y el Calculador de Impacto.                                                 |
+| **ChildDevicesSection** | `src/components/dashboard/ChildDevicesSection.tsx` | Card con doble opción ("Instalar en 1 clic" recomendado + "Vincular por código") para conectar dispositivos.                         |
 
 ---
 
 ## 2.1 Degradación Honesta en Dispositivos Móviles (iOS / Android)
 
 Cuando el `InstallWizard` detecta un sistema operativo móvil (`iOS` o `Android` via `User-Agent`):
+
 - **Sin descargas inventadas:** No ofrece instaladores `.exe`, `.dmg` o paquetes binarios no ejecutables en móvil.
 - **Redirección directa a tiendas:** Muestra enlaces directos a las tiendas oficiales (**App Store** y **Google Play Store**).
 - **Integración con Guía Nativa:** Redirige al usuario a la guía de configuración nativa del SO (`Screen Time` en iOS y `Family Link` en Android), asegurando una experiencia transparente y sin fricción.
@@ -91,7 +92,9 @@ DOWNLOAD_LINUX_DEB_URL=https://releases.byebut.com/v1.0.0/byebut_1.0.0_amd64.deb
 ## 5. Verificación de Compilación y Calidad
 
 El módulo fue verificado exitosamente con la suite de comprobación TypeScript:
+
 ```bash
 node node_modules/typescript/bin/tsc --noEmit
 ```
+
 Resultado: **0 errores de compilación**.

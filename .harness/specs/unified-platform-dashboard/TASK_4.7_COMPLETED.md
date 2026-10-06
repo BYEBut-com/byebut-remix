@@ -6,6 +6,7 @@
 ## What was implemented
 
 ### Files created:
+
 - `landing-next/src/app/(dashboard)/family/layout.tsx` - Family account layout wrapper
 - `landing-next/src/app/(dashboard)/family/children/page.tsx` - Children management page
 - `landing-next/src/app/(dashboard)/family/challenges/page.tsx` - Family challenges page
@@ -13,6 +14,7 @@
 ### Features implemented:
 
 #### Family/Children Page
+
 - **Children overview table** - Shows name, age, devices, screen time limit, active controls
 - **Add child dialog** - With name, age, and preset configuration selection
 - **Age-based presets** - Presets for 0-5, 6-12, 13-17 age groups with suggested screen times
@@ -21,6 +23,7 @@
 - **Action dropdown** - Edit, Parental Controls, Remove options for each child
 
 #### Family/Challenges Page
+
 - **Active/Completed/Expired tabs** - Organized by challenge status
 - **Create challenge dialog** - With title, description, goal, reward, duration
 - **Challenge cards** - Shows progress bars, participants count, reward, duration
@@ -28,6 +31,7 @@
 - **Real-time progress tracking** - Visual progress bars for ongoing challenges
 
 #### Family Layout
+
 - Integrates with DashboardShell for consistent navigation
 - Specialized layout for family account type features
 

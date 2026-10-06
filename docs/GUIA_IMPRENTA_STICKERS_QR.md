@@ -13,18 +13,19 @@ La suite de stickers con QR Inteligente de **ByeBut** fue concebida para conecta
 
 La colección se compone de **4 modelos complementarios**, cada uno con un propósito, micro-copy y destino de escaneo específico:
 
-| # | Modelo | Destino Físico | Micro-copy Clave (Rioplatense) | URL QR Dinámico | Propósito Central |
-|---|--------|----------------|--------------------------------|-----------------|-------------------|
-| **1** | **Gamer Escolar ("Modo Pro")** | Salida de escuelas, termos, cuadernos, laptops | *"★ MODO PRO ACTIVADO ★ / JUGÁ MÁS, SCROLLEÁ MENOS 🚀 / ¿Cuál es tu Rango? Escaneá acá"* | `https://byebut.com/qr/gamer` | Gamificación, viralidad sana infantil/juvenil, mini-quiz de hábitos. |
-| **2** | **Dispositivo / Pacto Familiar** | Laptops, tablets y celulares de los hijos | *"🛡️ DISPOSITIVO PROTEGIDO / PACTO DIGITAL FAMILIAR / 🔒 100% LocalFirst / Tus datos en tus manos"* | `https://byebut.com/qr/pacto` | Recordatorio tangible de privacidad soberana y consulta de acuerdos familiares. |
-| **3** | **Kit de Bienvenida / Onboarding** | Packaging exterior, sobre o folleto de inicio | *"✨ KIT DE BIENVENIDA / ¡HOLA FAMILIA! / 1. Escaneá 2. Vinculá en 30s 3. Cuidá"* | `https://byebut.com/qr/bienvenida` | Reducción de fricción en la instalación inicial para padres y tutores. |
-| **4** | **Espacio Compartido / Living** | Smart TV, consola de juegos, router, mesa | *"🏠 ZONA DE CONVIVENCIA / MENOS PANTALLA, MÁS SOBREMESA / Desafío familiar sin pantallas"* | `https://byebut.com/qr/espacio-comun` | Hábitos desconectados, cenas en familia y límites saludables compartidos. |
+| #     | Modelo                             | Destino Físico                                 | Micro-copy Clave (Rioplatense)                                                                      | URL QR Dinámico                       | Propósito Central                                                               |
+| ----- | ---------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------- |
+| **1** | **Gamer Escolar ("Modo Pro")**     | Salida de escuelas, termos, cuadernos, laptops | _"★ MODO PRO ACTIVADO ★ / JUGÁ MÁS, SCROLLEÁ MENOS 🚀 / ¿Cuál es tu Rango? Escaneá acá"_            | `https://byebut.com/qr/gamer`         | Gamificación, viralidad sana infantil/juvenil, mini-quiz de hábitos.            |
+| **2** | **Dispositivo / Pacto Familiar**   | Laptops, tablets y celulares de los hijos      | _"🛡️ DISPOSITIVO PROTEGIDO / PACTO DIGITAL FAMILIAR / 🔒 100% LocalFirst / Tus datos en tus manos"_ | `https://byebut.com/qr/pacto`         | Recordatorio tangible de privacidad soberana y consulta de acuerdos familiares. |
+| **3** | **Kit de Bienvenida / Onboarding** | Packaging exterior, sobre o folleto de inicio  | _"✨ KIT DE BIENVENIDA / ¡HOLA FAMILIA! / 1. Escaneá 2. Vinculá en 30s 3. Cuidá"_                   | `https://byebut.com/qr/bienvenida`    | Reducción de fricción en la instalación inicial para padres y tutores.          |
+| **4** | **Espacio Compartido / Living**    | Smart TV, consola de juegos, router, mesa      | _"🏠 ZONA DE CONVIVENCIA / MENOS PANTALLA, MÁS SOBREMESA / Desafío familiar sin pantallas"_         | `https://byebut.com/qr/espacio-comun` | Hábitos desconectados, cenas en familia y límites saludables compartidos.       |
 
 ---
 
 ## 2. Micro-Copy Definitivo por Modelo
 
 ### Modelo 1: Gamer Escolar / "Modo Pro"
+
 - **Pill Superior:** `★ MODO PRO ACTIVADO ★`
 - **Titular de Impacto:** `JUGÁ MÁS, SCROLLEÁ MENOS 🚀`
 - **Bajada:** `Tu tiempo vale oro.`
@@ -33,6 +34,7 @@ La colección se compone de **4 modelos complementarios**, cada uno con un prop�
 - **Identidad Visual:** Emoji canchero hiper-expresivo con auriculares gaming over-ear (luces LED naranja y micrófono boom) y gafas tornasoladas con reflejos neón.
 
 ### Modelo 2: Dispositivo / Pacto Familiar
+
 - **Pill Superior:** `🛡️ DISPOSITIVO PROTEGIDO`
 - **Titular de Impacto:** `PACTO DIGITAL FAMILIAR 🤝`
 - **Bajadas:** `🔒 100% LocalFirst • Tus datos en tus manos. Sin rastreo en la nube.`
@@ -41,6 +43,7 @@ La colección se compone de **4 modelos complementarios**, cada uno con un prop�
 - **Identidad Visual:** Escudo bóveda en teal y cian con el isotipo ByeBut (letra B y flecha dinámica ascendente) y halo de encriptación E2E.
 
 ### Modelo 3: Kit de Bienvenida / Onboarding
+
 - **Pill Superior:** `✨ KIT DE BIENVENIDA`
 - **Titular de Impacto:** `¡HOLA FAMILIA!`
 - **Bajada:** `Tu bienestar digital empieza hoy`
@@ -53,6 +56,7 @@ La colección se compone de **4 modelos complementarios**, cada uno con un prop�
 - **Identidad Visual:** Fondo perla limpio con isotipo ByeBut en teal oficial y pills numeradas de alta legibilidad.
 
 ### Modelo 4: Espacio Compartido / Living / Smart TV
+
 - **Pill Superior:** `🏠 ZONA DE CONVIVENCIA`
 - **Titular de Impacto:** `MENOS PANTALLA, MÁS SOBREMESA`
 - **Bajadas:** `✨ Momento de desconexión • Acá charlamos, jugamos y nos miramos a los ojos.`
@@ -65,13 +69,15 @@ La colección se compone de **4 modelos complementarios**, cada uno con un prop�
 ## 3. Especificaciones Técnicas para Imprenta
 
 ### 3.1 Sustrato y Acabados Físicos
+
 - **Material Recomendado:** **Vinilo Autoadhesivo PVC Blanco Mate (Waterproof & Scratch-proof)** de 80 a 100 micrones.
-  - *Ventaja clave:* El acabado mate evita reflejos de luz solar o lámparas al escanear el QR con la cámara del celular.
-  - *Resistencia:* A prueba de agua, intemperie y roce continuo (ideal para termos de mate, botellas escolares, tapas de laptops y fundas).
+  - _Ventaja clave:_ El acabado mate evita reflejos de luz solar o lámparas al escanear el QR con la cámara del celular.
+  - _Resistencia:_ A prueba de agua, intemperie y roce continuo (ideal para termos de mate, botellas escolares, tapas de laptops y fundas).
 - **Adhesivo:** Base acrílica permanente de alta adherencia, con retiro limpio sin residuos gomosos en carcasas de aluminio o plástico.
 - **Laminado:** Laminado mate protector UV (opcional para máxima durabilidad de hasta 3 años a la intemperie).
 
 ### 3.2 Dimensiones y Troquelado (Die-Cut)
+
 - **Tamaño Final Cortado (Trim Size):** `60 x 60 mm` con esquinas redondeadas tipo squircle (`radio = 10 mm / rx = 44px`).
 - **Sangría / Demasía (Bleed):** `3 mm` perimetral hacia afuera (`66 x 66 mm` área total de diseño).
 - **Margen de Seguridad Interior:** `3 mm` desde la línea de corte hacia adentro (ningún texto ni código QR debe sobrepasar los `54 x 54 mm` centrales).
@@ -87,16 +93,16 @@ La colección se compone de **4 modelos complementarios**, cada uno con un prop�
 
 Para asegurar una reproducción cromática fiel entre pantalla (RGB) e imprenta comercial (offset/digital):
 
-| Nombre de Color | Hex Digital | CMYK Imprenta (FOGRA39 / GRACoL) | Pantone Sugerido | Rol en el Diseño |
-|-----------------|-------------|----------------------------------|------------------|------------------|
-| **ByeBut Teal** | `#1b859d` | **C:82 M:25 Y:35 K:5** | Pantone 7705 C | Color institucional primario |
-| **ByeBut Teal Oscuro** | `#13697d` | **C:87 M:35 Y:38 K:18** | Pantone 7707 C | Degradé y sombras de marca |
-| **Naranja Dinámico** | `#ff8a00` | **C:0 M:55 Y:100 K:0** | Pantone 144 C | Acentos, flecha y CTAs |
-| **Naranja Quemado** | `#e65100` | **C:0 M:75 Y:100 K:5** | Pantone 1595 C | Base del degradé naranja |
-| **Cyber Navy** | `#0a2540` | **C:90 M:75 Y:45 K:50** | Pantone 533 C | Fondos y textos oscuros |
-| **Verde Menta Safe** | `#00e599` | **C:65 M:0 Y:60 K:0** | Pantone 339 C | Badges gamer y sellos de seguridad |
-| **Amarillo Gamer** | `#ffd23f` | **C:0 M:18 Y:82 K:0** | Pantone 122 C | Rostro del emoji gamer |
-| **Troquel Técnico** | `#ff00ff` | **C:0 M:100 Y:0 K:0** | Spot / CutContour | Línea de corte para plotter |
+| Nombre de Color        | Hex Digital | CMYK Imprenta (FOGRA39 / GRACoL) | Pantone Sugerido  | Rol en el Diseño                   |
+| ---------------------- | ----------- | -------------------------------- | ----------------- | ---------------------------------- |
+| **ByeBut Teal**        | `#1b859d`   | **C:82 M:25 Y:35 K:5**           | Pantone 7705 C    | Color institucional primario       |
+| **ByeBut Teal Oscuro** | `#13697d`   | **C:87 M:35 Y:38 K:18**          | Pantone 7707 C    | Degradé y sombras de marca         |
+| **Naranja Dinámico**   | `#ff8a00`   | **C:0 M:55 Y:100 K:0**           | Pantone 144 C     | Acentos, flecha y CTAs             |
+| **Naranja Quemado**    | `#e65100`   | **C:0 M:75 Y:100 K:5**           | Pantone 1595 C    | Base del degradé naranja           |
+| **Cyber Navy**         | `#0a2540`   | **C:90 M:75 Y:45 K:50**          | Pantone 533 C     | Fondos y textos oscuros            |
+| **Verde Menta Safe**   | `#00e599`   | **C:65 M:0 Y:60 K:0**            | Pantone 339 C     | Badges gamer y sellos de seguridad |
+| **Amarillo Gamer**     | `#ffd23f`   | **C:0 M:18 Y:82 K:0**            | Pantone 122 C     | Rostro del emoji gamer             |
+| **Troquel Técnico**    | `#ff00ff`   | **C:0 M:100 Y:0 K:0**            | Spot / CutContour | Línea de corte para plotter        |
 
 ---
 
@@ -116,6 +122,7 @@ Todos los archivos listos para imprenta se encuentran centralizados en:
 `landing-next/public/assets/stickers/`
 
 ### 6.1 Vectores Nativos (SVG Escalable Infinito)
+
 - `sticker-1-gamer-escolar.svg`: Arte individual del sticker escolar con marcas de corte y bleed.
 - `sticker-2-pacto-dispositivo.svg`: Arte individual del sticker de dispositivo y pacto familiar.
 - `sticker-3-onboarding-bienvenida.svg`: Arte individual del sticker de kit de bienvenida.
@@ -124,6 +131,7 @@ Todos los archivos listos para imprenta se encuentran centralizados en:
 - `plancha-produccion-a4.svg`: Plancha A4 de producción masiva (210 x 297 mm) con 12 unidades en grilla, cruces de registro y barras de calibración CMYK.
 
 ### 6.2 Versiones Raster a 300 DPI (Alta Fidelidad)
+
 - `sticker-1-gamer-escolar.png` (1200 x 1200 px)
 - `sticker-2-pacto-dispositivo.png` (1200 x 1200 px)
 - `sticker-3-onboarding-bienvenida.png` (1200 x 1200 px)

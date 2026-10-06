@@ -5,6 +5,7 @@
 **Objetivo**: Cumplir con WCAG 2.1 Level AA para que ByeBut sea accesible para **todos**, sin excepciones.
 
 **Impacto**:
+
 - 🏥 Personas con discapacidades visuales (ciegas, baja visión, daltonismo)
 - 👂 Personas con discapacidades auditivas
 - ♿ Personas con movilidad limitada (sin mouse, solo teclado)
@@ -18,24 +19,28 @@
 ## 1. PRINCIPIOS DE WCAG 2.1
 
 ### P - **Perceptible**
+
 - Contenido debe ser **visible/audible** para todos
 - Contraste de color suficiente (4.5:1 para texto)
 - Imágenes tienen alt text
 - Videos tienen captions
 
 ### O - **Operable**
+
 - Navegable con **teclado completo**
 - Suficiente tiempo para interactuar (no content que desaparece)
 - Sin trampas de keyboard (focus no atrapado)
 - Clear focus indicators
 
 ### U - **Understandable**
+
 - Lenguaje claro y simple
 - Etiquetas claras en formularios
 - Instrucciones visibles
 - Mensajes de error específicos
 
 ### R - **Robust**
+
 - Compatible con **lectores de pantalla** (NVDA, JAWS, VoiceOver)
 - HTML semántico válido
 - ARIA correctamente implementado
@@ -47,6 +52,7 @@
 ### A. BOTONES
 
 #### ✅ Correcto
+
 ```tsx
 <button
   onClick={handleClick}
@@ -58,6 +64,7 @@
 ```
 
 #### ❌ Incorrecto
+
 ```tsx
 <div onClick={handleClick} className="px-8 py-4 bg-blue-600 text-white cursor-pointer">
   Probar Gratis
@@ -65,6 +72,7 @@
 ```
 
 #### Checklist
+
 - [ ] Usar `<button>` o `<a>`, no `<div>` con onClick
 - [ ] Etiqueta clara visible
 - [ ] `aria-label` si la etiqueta es solo icono
@@ -77,20 +85,23 @@
 ### B. FORMULARIOS
 
 #### ✅ Correcto
+
 ```tsx
 <form>
   <div className="mb-4">
     <label htmlFor="email" className="block text-sm font-bold text-gray-700 mb-2">
       Email *
-      <span aria-label="requerido" className="text-red-600">*</span>
+      <span aria-label="requerido" className="text-red-600">
+        *
+      </span>
     </label>
     <input
       id="email" // CRÍTICO: id debe coincidir con htmlFor
       type="email"
       required
       aria-required="true"
-      aria-invalid={errors.email ? "true" : "false"}
-      aria-describedby={errors.email ? "email-error" : undefined}
+      aria-invalid={errors.email ? 'true' : 'false'}
+      aria-describedby={errors.email ? 'email-error' : undefined}
       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
       onChange={handleChange}
       onBlur={handleBlur}
@@ -105,12 +116,16 @@
 ```
 
 #### ❌ Incorrecto
+
 ```tsx
-<input type="email" placeholder="Email" />
-{errors.email && <span>Error: {errors.email}</span>}
+<input type="email" placeholder="Email" />;
+{
+  errors.email && <span>Error: {errors.email}</span>;
+}
 ```
 
 #### Checklist
+
 - [ ] `<label htmlFor="id">` → `<input id="id" />`
 - [ ] `aria-required="true"` en campos obligatorios
 - [ ] `aria-invalid="true"` cuando hay error
@@ -124,6 +139,7 @@
 ### C. LISTAS Y NAVEGACIÓN
 
 #### ✅ Correcto
+
 ```tsx
 <nav aria-label="Navegación principal">
   <ul className="flex gap-4">
@@ -142,6 +158,7 @@
 ```
 
 #### ❌ Incorrecto
+
 ```tsx
 <div className="flex gap-4">
   <span onClick={() => navigate('/family')}>Para Familias</span>
@@ -150,6 +167,7 @@
 ```
 
 #### Checklist
+
 - [ ] Usar `<nav>`, `<ul>`, `<li>`, `<a>` (HTML semántico)
 - [ ] `aria-label="..."` en `<nav>` si hay múltiples
 - [ ] Links tienen `:focus` visible
@@ -160,6 +178,7 @@
 ### D. MODALES Y DIÁLOGOS
 
 #### ✅ Correcto
+
 ```tsx
 <div
   role="dialog"
@@ -179,7 +198,10 @@
       <button onClick={onCancel} className="px-4 py-2 bg-gray-200 rounded">
         Cancelar
       </button>
-      <button onClick={onConfirm} className="px-4 py-2 bg-red-600 text-white rounded focus:ring-2 focus:ring-red-500">
+      <button
+        onClick={onConfirm}
+        className="px-4 py-2 bg-red-600 text-white rounded focus:ring-2 focus:ring-red-500"
+      >
         Eliminar
       </button>
     </div>
@@ -188,6 +210,7 @@
 ```
 
 #### Checklist
+
 - [ ] `role="dialog"` o `<dialog>`
 - [ ] `aria-modal="true"`
 - [ ] `aria-labelledby="modal-title"`
@@ -201,20 +224,28 @@
 ### E. IMÁGENES Y ICONOS
 
 #### ✅ Correcto
-```tsx
-{/* Imagen informativa */}
-<img src="/family-happy.jpg" alt="Familia sonriendo alrededor de la mesa con dispositivos" />
 
-{/* Icono que es parte de botón */}
+```tsx
+{
+  /* Imagen informativa */
+}
+<img src="/family-happy.jpg" alt="Familia sonriendo alrededor de la mesa con dispositivos" />;
+
+{
+  /* Icono que es parte de botón */
+}
 <button aria-label="Cerrar menú">
   <X className="w-6 h-6" aria-hidden="true" />
-</button>
+</button>;
 
-{/* Icono puramente decorativo */}
-<Heart className="w-5 h-5 text-red-500" aria-hidden="true" />
+{
+  /* Icono puramente decorativo */
+}
+<Heart className="w-5 h-5 text-red-500" aria-hidden="true" />;
 ```
 
 #### ❌ Incorrecto
+
 ```tsx
 <img src="/family.jpg" />
 <button><X className="w-6 h-6" /></button>
@@ -222,6 +253,7 @@
 ```
 
 #### Checklist
+
 - [ ] `alt=""` para imágenes decorativas
 - [ ] `alt="descripción clara"` para imágenes informativas
 - [ ] `aria-hidden="true"` para iconos decorativos
@@ -233,6 +265,7 @@
 ### F. HEADINGS (H1, H2, H3...)
 
 #### ✅ Correcto
+
 ```tsx
 <h1>Bienestar Digital para Familias</h1>
 <section>
@@ -244,6 +277,7 @@
 ```
 
 #### ❌ Incorrecto
+
 ```tsx
 <h1>Bienestar Digital</h1>
 <h3>Los Problemas</h3> {/* Saltó H2 */}
@@ -251,6 +285,7 @@
 ```
 
 #### Checklist
+
 - [ ] Solo 1 `<h1>` por página
 - [ ] Estructura jerárquica (H1 → H2 → H3, sin saltos)
 - [ ] Headings describen sección, no son decorativos
@@ -261,6 +296,7 @@
 ### G. COLORES Y CONTRASTE
 
 #### Ratios Requeridos (WCAG 2.1 AA)
+
 ```
 Text normal:        4.5:1 (mínimo)
 Large text (18pt+): 3:1 (mínimo)
@@ -268,6 +304,7 @@ UI Components:      3:1 (mínimo)
 ```
 
 #### ✅ Correcto (Tailwind examples)
+
 ```
 ✓ text-slate-900 on bg-white        = 16.3:1 (excelente)
 ✓ text-white on bg-blue-600          = 4.54:1 (cumple)
@@ -275,16 +312,19 @@ UI Components:      3:1 (mínimo)
 ```
 
 #### ❌ Incorrecto
+
 ```
 ✗ text-slate-500 on bg-white         = 2.8:1 (no cumple)
 ✗ text-slate-400 on bg-slate-900     = 2.5:1 (no cumple)
 ```
 
 #### Tool para Verificar
+
 - [WebAIM Contrast Checker](https://webaim.org/resources/contrastchecker/)
 - [Accessible Colors](https://accessible-colors.com/)
 
 #### Checklist
+
 - [ ] Verificar todos los text/background combos
 - [ ] Links tienen suficiente contraste vs. texto regular
 - [ ] Información NO se transmite solo por color (ej: "error en rojo")
@@ -295,6 +335,7 @@ UI Components:      3:1 (mínimo)
 ## 3. KEYBOARD NAVIGATION
 
 ### ✅ Requerimientos
+
 ```
 TAB        → Avanza al siguiente elemento interactivo
 SHIFT+TAB  → Retrocede al elemento anterior
@@ -305,6 +346,7 @@ ARROW KEYS → Navega dentro de select, tabs, sliders
 ```
 
 ### ✅ Implementación
+
 ```tsx
 // Focus visible
 <button
@@ -344,6 +386,7 @@ useEffect(() => {
 ```
 
 #### Checklist
+
 - [ ] TAB avanza por todos los elementos interactivos
 - [ ] Focus order tiene sentido (visual → lógico)
 - [ ] No hay focus trap accidental (ej: modal atrapando focus)
@@ -356,6 +399,7 @@ useEffect(() => {
 ## 4. SCREEN READER TESTING
 
 ### Cómo Probar
+
 ```
 Windows:  NVDA (gratis) o JAWS ($$$)
 macOS:    VoiceOver (integrado, Cmd+F5)
@@ -364,6 +408,7 @@ Android:  TalkBack (Settings > Accessibility > TalkBack)
 ```
 
 ### ✅ Qué Debe Leer un Screen Reader
+
 ```
 Page Title      → "Bienestar Digital para Familias - ByeBut"
 H1              → "Heading level 1: Bienestar Digital para Familias"
@@ -374,6 +419,7 @@ Link            → "Link: Leer artículo sobre bienestar digital"
 ```
 
 #### Checklist
+
 - [ ] Probar con NVDA/VoiceOver por 10 minutos
 - [ ] Toda información importante es leída
 - [ ] No se repite información innecesariamente
@@ -385,6 +431,7 @@ Link            → "Link: Leer artículo sobre bienestar digital"
 ## 5. GUÍA RÁPIDA DE ARIA ROLES & ATTRIBUTES
 
 ### Roles Comunes
+
 ```tsx
 <nav>              {/* Navigation */}
 <article>          {/* Main content */}
@@ -397,6 +444,7 @@ Link            → "Link: Leer artículo sobre bienestar digital"
 ```
 
 ### ARIA Attributes
+
 ```tsx
 aria-label="..."           {/* Label para elemento */}
 aria-labelledby="id"       {/* Vincula elemento a otro que lo labela */}
@@ -416,6 +464,7 @@ role="alertdialog"         {/* Diálogo de alerta crítica */}
 ## 6. CHECKLIST FINAL (WCAG 2.1 AA)
 
 ### Perceivable
+
 - [ ] Contraste texto/fondo: 4.5:1 mínimo
 - [ ] Large text (18pt+): 3:1 mínimo
 - [ ] Imágenes tienen alt text
@@ -423,6 +472,7 @@ role="alertdialog"         {/* Diálogo de alerta crítica */}
 - [ ] Información no se comunica solo por color
 
 ### Operable
+
 - [ ] Navegable completamente por teclado
 - [ ] Focus order tiene sentido
 - [ ] Focus indicator es visible
@@ -431,6 +481,7 @@ role="alertdialog"         {/* Diálogo de alerta crítica */}
 - [ ] No hay content que parpadea >3 veces/seg
 
 ### Understandable
+
 - [ ] Lenguaje claro (8º grado nivel lectura)
 - [ ] Formularios tienen labels asociadas
 - [ ] Mensajes de error específicos
@@ -438,6 +489,7 @@ role="alertdialog"         {/* Diálogo de alerta crítica */}
 - [ ] Headings estructurados
 
 ### Robust
+
 - [ ] HTML válido (W3C validator)
 - [ ] ARIA correctamente implementado
 - [ ] Compatible con lectores de pantalla
@@ -449,18 +501,21 @@ role="alertdialog"         {/* Diálogo de alerta crítica */}
 ## 7. TESTING TOOLS
 
 ### Automated
+
 - [axe DevTools](https://www.deque.com/axe/devtools/) (Chrome/Firefox extension)
 - [WAVE](https://wave.webaim.org/) (Web accessibility evaluation tool)
 - [Lighthouse](https://developers.google.com/web/tools/lighthouse) (Chrome DevTools)
 - [W3C Validator](https://validator.w3.org/)
 
 ### Manual
+
 - Keyboard navigation (TAB, ENTER, ESC)
 - Screen reader testing (NVDA, VoiceOver)
 - Color contrast checker
 - Zoom to 200% (mobile viewport)
 
 ### Continuous
+
 ```bash
 # Install in CI/CD
 npm install --save-dev @axe-core/react
@@ -492,6 +547,7 @@ describe('Accessibility', () => {
 Accesibilidad NO es una feature, es un **derecho fundamental**.
 
 Implementar WCAG 2.1 AA significa que ByeBut es usable por:
+
 - ✓ Personas ciegas (screen readers)
 - ✓ Personas sordas (captions, alt text)
 - ✓ Personas con movilidad limitada (keyboard navigation)

@@ -22,6 +22,7 @@
 **En Supabase Dashboard → Project Settings → API:**
 
 Copiar:
+
 - **SUPABASE_URL**: `https://xxxxxxxx.supabase.co`
 - **SUPABASE_PUBLISHABLE_KEY**: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...`
 - **SUPABASE_SERVICE_ROLE_KEY**: `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...` (⚠️ SECRETO)
@@ -30,6 +31,7 @@ Copiar:
 ### Paso 2: Guardar en Environment Variables
 
 **Railway:**
+
 ```env
 SUPABASE_URL=<copiar desde arriba>
 SUPABASE_PUBLISHABLE_KEY=<copiar desde arriba>
@@ -38,6 +40,7 @@ DATABASE_URL=<copiar desde arriba>
 ```
 
 **Vercel:**
+
 ```env
 NEXT_PUBLIC_SUPABASE_URL=<copiar desde arriba>
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<copiar desde arriba>
@@ -50,8 +53,9 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<copiar desde arriba>
 ### Paso 1: Elegir Provider
 
 **Opciones recomendadas:**
+
 1. **SendGrid** (recomendado) - $20/mes, 50k emails/mes
-2. **Mailgun** - $20/mes, 50k emails/mes  
+2. **Mailgun** - $20/mes, 50k emails/mes
 3. **Resend** - $20/mes, 100 emails libres
 
 ### Paso 2: Configurar SendGrid (recomendado)
@@ -104,6 +108,7 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<copiar desde arriba>
 **Personalizar templates:**
 
 En Supabase Dashboard → Authentication → Email Templates:
+
 - Cambiar sender
 - Personalizar asunto
 - Personalizar contenido HTML
@@ -127,16 +132,17 @@ En Supabase Dashboard → Authentication → Email Templates:
 **Ejecutar en SQL Editor:**
 
 ```sql
-SELECT 
+SELECT
   tablename,
   rowsecurity as "RLS Enabled"
 FROM pg_tables
-WHERE schemaname = 'public' 
+WHERE schemaname = 'public'
   AND tablename IN ('subscriptions', 'profiles', 'devices', 'audit_log')
 ORDER BY tablename;
 ```
 
 **Resultado esperado:**
+
 ```
 tablename         | RLS Enabled
 ==================|============
@@ -151,7 +157,7 @@ subscriptions     | true
 **Ejecutar en SQL Editor:**
 
 ```sql
-SELECT 
+SELECT
   tablename,
   policyname,
   qual as "WHERE clause"
@@ -161,6 +167,7 @@ ORDER BY tablename, policyname;
 ```
 
 **Debe haber mínimo 12+ policies:**
+
 - 4 en subscriptions
 - 3 en profiles
 - 3 en audit_log
@@ -201,6 +208,7 @@ ORDER BY tablename, policyname;
 ### Paso 4: Documentar Backup Process
 
 **Crear documento con:**
+
 - Frecuencia de backups: Daily
 - Retención: 30 days
 - PITR: 7 days
@@ -242,7 +250,7 @@ CREATE TABLE IF NOT EXISTS public.cron_execution_logs (
 );
 
 -- Índice para búsquedas rápidas
-CREATE INDEX IF NOT EXISTS idx_cron_execution_logs_date 
+CREATE INDEX IF NOT EXISTS idx_cron_execution_logs_date
   ON public.cron_execution_logs(execution_date DESC);
 ```
 
@@ -270,7 +278,7 @@ logger.info('✅ Supabase production tasks scheduler started');
 **Ver ejecuciones de cron jobs:**
 
 ```sql
-SELECT 
+SELECT
   cron_job_name,
   execution_date,
   status,
@@ -357,11 +365,13 @@ curl https://byebut-backend-production.railway.app/api/auth/me
 ### Email confirmation no se envía
 
 **Causas comunes:**
+
 - [ ] SMTP no está configurado
 - [ ] SendGrid API Key inválida
 - [ ] Email template no está habilitado
 
 **Solución:**
+
 1. Verificar SendGrid API Key válida
 2. Verificar email template "Confirm signup" está activo
 3. Test manual: Project Settings → Email Configuration → Send test email
@@ -370,9 +380,11 @@ curl https://byebut-backend-production.railway.app/api/auth/me
 ### RLS policies no funcionan
 
 **Causa:**
+
 - RLS no está habilitado en tabla
 
 **Solución:**
+
 ```sql
 -- Verificar
 SELECT rowsecurity FROM pg_tables WHERE tablename = 'subscriptions';
@@ -384,20 +396,24 @@ ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ### Backup no se completa
 
 **Causa:**
+
 - Espacio en disco insuficiente
 - Base de datos muy grande
 
 **Solución:**
+
 1. Ejecutar `VACUUM` para liberar espacio
 2. Contactar Supabase support si problema persiste
 
 ### Database URL no funciona
 
 **Causa:**
+
 - Database password expiró
 - URL inválida
 
 **Solución:**
+
 1. Ir a: Project Settings → Database
 2. Reset password si es necesario
 3. Copiar Database URL nueva
@@ -411,7 +427,7 @@ ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 SELECT pg_size_pretty(pg_database_size('postgres'));
 
 -- Ver tablas ordenadas por tamaño
-SELECT 
+SELECT
   schemaname,
   tablename,
   pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size
@@ -443,6 +459,7 @@ SELECT query, calls, mean_exec_time FROM pg_stat_statements ORDER BY mean_exec_t
 ## ✨ Resumen
 
 ✅ **Supabase configurado para producción cuando:**
+
 - [x] Email confirmation habilitado con SMTP
 - [x] RLS policies activas en todas las tablas
 - [x] Backups automáticos diarios activados
@@ -452,4 +469,3 @@ SELECT query, calls, mean_exec_time FROM pg_stat_statements ORDER BY mean_exec_t
 - [x] Test de email confirmación funciona
 
 🚀 **Listo para producción!**
-

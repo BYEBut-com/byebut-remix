@@ -166,23 +166,27 @@
 ### Instalación
 
 1. **Clonar repositorio**
+
    ```bash
    git clone <repo-url>
    cd byebut-remix
    ```
 
 2. **Instalar dependencias**
+
    ```bash
    npm install
    ```
 
 3. **Configurar variables de entorno**
+
    ```bash
    cp .env.example .env
    # Editar .env con tus credenciales
    ```
 
 4. **Ejecutar migraciones**
+
    ```bash
    # Aplicar migraciones de Supabase
    # Ver docs/migrations/ para instrucciones
@@ -196,12 +200,14 @@
 ### Uso del Device Agent
 
 1. **Instalar dependencias**
+
    ```bash
    cd device-agent
    pip install -r requirements.txt
    ```
 
 2. **Registrar dispositivo**
+
    ```bash
    python main.py register --name "Mi Laptop" --platform windows
    ```

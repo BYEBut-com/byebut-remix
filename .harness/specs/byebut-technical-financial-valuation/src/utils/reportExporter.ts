@@ -85,38 +85,52 @@ export interface ExportResult {
  * Generate a full Markdown valuation report.
  */
 export function generarMarkdown(data: ValuationData, opts: ExportOptions = {}): string {
-  const fecha   = data.generadoEn.toISOString().split('T')[0];
-  const moneda  = opts.moneda ?? 'USD';
-  const config  = data.config;
+  const fecha = data.generadoEn.toISOString().split('T')[0];
+  const moneda = opts.moneda ?? 'USD';
+  const config = data.config;
 
   // ASCII summary chart
   const barItems: BarItem[] = [
-    { label: 'RCN',          value: data.rcn,                   displayValue: fUSD(data.rcn) },
-    { label: 'RCNLD',        value: data.rcnld,                 displayValue: fUSD(data.rcnld) },
-    ...(data.dcf        ? [{ label: 'DCF',        value: data.dcf.valorEmpresa,       displayValue: fUSD(data.dcf.valorEmpresa) }] : []),
-    ...(data.berkus     ? [{ label: 'Berkus',     value: data.berkus,                 displayValue: fUSD(data.berkus) }] : []),
-    ...(data.scorecard  ? [{ label: 'Scorecard',  value: data.scorecard,              displayValue: fUSD(data.scorecard) }] : []),
-    ...(data.comparables ? [{ label: 'Comparables', value: data.comparables,          displayValue: fUSD(data.comparables) }] : []),
-    ...(data.estratégico ? [{ label: 'Estratégico', value: data.estratégico,          displayValue: fUSD(data.estratégico) }] : []),
+    { label: 'RCN', value: data.rcn, displayValue: fUSD(data.rcn) },
+    { label: 'RCNLD', value: data.rcnld, displayValue: fUSD(data.rcnld) },
+    ...(data.dcf
+      ? [{ label: 'DCF', value: data.dcf.valorEmpresa, displayValue: fUSD(data.dcf.valorEmpresa) }]
+      : []),
+    ...(data.berkus
+      ? [{ label: 'Berkus', value: data.berkus, displayValue: fUSD(data.berkus) }]
+      : []),
+    ...(data.scorecard
+      ? [{ label: 'Scorecard', value: data.scorecard, displayValue: fUSD(data.scorecard) }]
+      : []),
+    ...(data.comparables
+      ? [{ label: 'Comparables', value: data.comparables, displayValue: fUSD(data.comparables) }]
+      : []),
+    ...(data.estratégico
+      ? [{ label: 'Estratégico', value: data.estratégico, displayValue: fUSD(data.estratégico) }]
+      : []),
   ];
 
   const asciiBar = renderBarChart(barItems, {
     title: `Valoración por Metodología (${moneda})`,
-    color: false,  // Markdown doesn't support ANSI
+    color: false, // Markdown doesn't support ANSI
     width: 58,
     prefix: '$',
   });
 
   const summaryBox = renderValuationSummary(
-    data.valoración.bajo, data.valoración.medio, data.valoración.alto,
-    { color: false },
+    data.valoración.bajo,
+    data.valoración.medio,
+    data.valoración.alto,
+    { color: false }
   );
 
   // Sensitivity matrix (if DCF present)
   let sensitivitySection = '';
   if (data.dcf) {
     const mx = data.dcf.matrizDeSensibilidad;
-    const matrixAscii = renderSensitivityMatrix(mx.waccValues, mx.growthValues, mx.grid, { color: false });
+    const matrixAscii = renderSensitivityMatrix(mx.waccValues, mx.growthValues, mx.grid, {
+      color: false,
+    });
     sensitivitySection = `
 ## 8. Análisis de Sensibilidad DCF
 
@@ -132,9 +146,12 @@ ${matrixAscii}
   // DCF projections table (if present)
   let dcfTable = '';
   if (data.dcf) {
-    const rows = data.dcf.proyecciones.map((p) =>
-      `| Año ${p.año} | ${fUSD(p.ingresos)} | ${(p.tasaDeCrecimiento * 100).toFixed(0)}% | ${fUSD(p.ebitda)} | ${fUSD(p.flujoDeCajaLibre)} | ${fUSD(p.valorPresente)} |`,
-    ).join('\n');
+    const rows = data.dcf.proyecciones
+      .map(
+        (p) =>
+          `| Año ${p.año} | ${fUSD(p.ingresos)} | ${(p.tasaDeCrecimiento * 100).toFixed(0)}% | ${fUSD(p.ebitda)} | ${fUSD(p.flujoDeCajaLibre)} | ${fUSD(p.valorPresente)} |`
+      )
+      .join('\n');
     dcfTable = `
 | Año | Ingresos | Crecimiento | EBITDA | FCL | VP |
 |-----|----------|-------------|--------|-----|-----|
@@ -147,9 +164,10 @@ ${rows}
   }
 
   // Warnings section
-  const advertenciasSection = data.advertencias.length > 0
-    ? `\n## ⚠ Advertencias\n\n${data.advertencias.map((a) => `- ${a}`).join('\n')}\n`
-    : '';
+  const advertenciasSection =
+    data.advertencias.length > 0
+      ? `\n## ⚠ Advertencias\n\n${data.advertencias.map((a) => `- ${a}`).join('\n')}\n`
+      : '';
 
   // SLOC table
   const slocRows = Object.entries(data.slocPorLenguaje)
@@ -210,7 +228,7 @@ ${asciiBar}
 |-------------|----------------|------|
 | RCN | ${fUSD(data.rcn)} | Costo — real/estimado |
 | RCNLD | ${fUSD(data.rcnld)} | Costo depreciado — estimado |
-${data.dcf        ? `| DCF | ${fUSD(data.dcf.valorEmpresa)} | Ingresos — **supuesto** |\n` : ''}${data.berkus     ? `| Berkus | ${fUSD(data.berkus)} | VC — estimado |\n` : ''}${data.scorecard  ? `| Scorecard | ${fUSD(data.scorecard)} | VC — estimado |\n` : ''}${data.comparables ? `| Comparables | ${fUSD(data.comparables)} | Mercado — datos 2026 |\n` : ''}${data.estratégico ? `| Estratégico | ${fUSD(data.estratégico)} | M&A — supuesto |\n` : ''}
+${data.dcf ? `| DCF | ${fUSD(data.dcf.valorEmpresa)} | Ingresos — **supuesto** |\n` : ''}${data.berkus ? `| Berkus | ${fUSD(data.berkus)} | VC — estimado |\n` : ''}${data.scorecard ? `| Scorecard | ${fUSD(data.scorecard)} | VC — estimado |\n` : ''}${data.comparables ? `| Comparables | ${fUSD(data.comparables)} | Mercado — datos 2026 |\n` : ''}${data.estratégico ? `| Estratégico | ${fUSD(data.estratégico)} | M&A — supuesto |\n` : ''}
 
 > **Nota:** Filas marcadas como _supuesto_ dependen de ARR real no verificado.
 
@@ -268,7 +286,7 @@ Las siguientes métricas mejorarían la precisión:
     const footer = generarMarkdownFooter(data.metadata);
     return header + mainContent + footer;
   }
-  
+
   return mainContent;
 }
 
@@ -280,7 +298,7 @@ Las siguientes métricas mejorarían la precisión:
  */
 export async function generarExcel(
   data: ValuationData,
-  _opts: ExportOptions = {},
+  _opts: ExportOptions = {}
 ): Promise<Buffer> {
   // Dynamic import to keep startup fast when Excel isn't needed
   const ExcelJS = await import('exceljs');
@@ -297,9 +315,9 @@ export async function generarExcel(
   wsResumen.addRow(['WACC LatAm', `${(data.config.rangoDeWACC.latAm.medio * 100).toFixed(0)}%`]);
   wsResumen.addRow([]);
   wsResumen.addRow(['', 'Valor (USD)']);
-  wsResumen.addRow(['🔽 Bajo',  data.valoración.bajo]);
+  wsResumen.addRow(['🔽 Bajo', data.valoración.bajo]);
   wsResumen.addRow(['◆ Medio', data.valoración.medio]);
-  wsResumen.addRow(['🔼 Alto',  data.valoración.alto]);
+  wsResumen.addRow(['🔼 Alto', data.valoración.alto]);
   formatCurrencyRows(wsResumen, [7, 8, 9], 2);
   autoWidth(wsResumen);
 
@@ -308,13 +326,13 @@ export async function generarExcel(
   addHeader(wsMet, 'Valoración por Metodología');
   wsMet.addRow([]);
   wsMet.addRow(['Metodología', 'Valor (USD)', 'Tipo']);
-  wsMet.addRow(['RCN',    data.rcn,    'Costo directo']);
-  wsMet.addRow(['RCNLD',  data.rcnld,  'Costo depreciado']);
-  if (data.dcf)        wsMet.addRow(['DCF',         data.dcf.valorEmpresa, 'Flujos descontados']);
-  if (data.berkus)     wsMet.addRow(['Berkus',      data.berkus,           'VC method']);
-  if (data.scorecard)  wsMet.addRow(['Scorecard',   data.scorecard,        'VC method']);
-  if (data.comparables) wsMet.addRow(['Comparables', data.comparables,     'Mercado']);
-  if (data.estratégico) wsMet.addRow(['Estratégico', data.estratégico,     'M&A']);
+  wsMet.addRow(['RCN', data.rcn, 'Costo directo']);
+  wsMet.addRow(['RCNLD', data.rcnld, 'Costo depreciado']);
+  if (data.dcf) wsMet.addRow(['DCF', data.dcf.valorEmpresa, 'Flujos descontados']);
+  if (data.berkus) wsMet.addRow(['Berkus', data.berkus, 'VC method']);
+  if (data.scorecard) wsMet.addRow(['Scorecard', data.scorecard, 'VC method']);
+  if (data.comparables) wsMet.addRow(['Comparables', data.comparables, 'Mercado']);
+  if (data.estratégico) wsMet.addRow(['Estratégico', data.estratégico, 'M&A']);
   // Currency format for col B starting row 4
   for (let r = 4; r <= wsMet.rowCount; r++) {
     const cell = wsMet.getRow(r).getCell(2);
@@ -370,12 +388,22 @@ export async function generarExcel(
   addHeader(wsSupuestos, 'Supuestos y Parámetros');
   wsSupuestos.addRow([]);
   wsSupuestos.addRow(['Parámetro', 'Valor', 'Unidad', 'Fuente']);
-  wsSupuestos.addRow(['WACC LatAm', data.config.rangoDeWACC.latAm.medio, '%', 'Benchmark VC LatAm']);
-  wsSupuestos.addRow(['Tasa LatAm/h', data.config.tasasDEDesarrollador.latAm.medio, 'USD/h', 'Rates.dev 2026']);
+  wsSupuestos.addRow([
+    'WACC LatAm',
+    data.config.rangoDeWACC.latAm.medio,
+    '%',
+    'Benchmark VC LatAm',
+  ]);
+  wsSupuestos.addRow([
+    'Tasa LatAm/h',
+    data.config.tasasDEDesarrollador.latAm.medio,
+    'USD/h',
+    'Rates.dev 2026',
+  ]);
   wsSupuestos.addRow(['COCOMO A', data.config.parámetrosDECOCOMO.a, '', 'COCOMO II 2000']);
   wsSupuestos.addRow(['COCOMO B', data.config.parámetrosDECOCOMO.b, '', 'COCOMO II 2000']);
   wsSupuestos.addRow(['EAF', 0.756, '', 'Producto multiplicadores']);
-  wsSupuestos.addRow(['Descuento LatAm', 0.30, '%', 'Bessemer/Meritech 2026']);
+  wsSupuestos.addRow(['Descuento LatAm', 0.3, '%', 'Bessemer/Meritech 2026']);
   wsSupuestos.addRow(['Horas/persona-mes', 152, 'h', 'Estándar COCOMO']);
   if (data.advertencias.length > 0) {
     wsSupuestos.addRow([]);
@@ -432,16 +460,16 @@ export async function generarExcel(
  */
 export async function exportarReportes(
   data: ValuationData,
-  opts: ExportOptions = {},
+  opts: ExportOptions = {}
 ): Promise<ExportResult> {
-  const outDir  = opts.outDir ?? path.join(process.cwd(), 'reports');
-  const write   = opts.write ?? true;
+  const outDir = opts.outDir ?? path.join(process.cwd(), 'reports');
+  const write = opts.write ?? true;
   const archivos: string[] = [];
 
   const markdownContent = generarMarkdown(data, opts);
 
   let markdownPath: string | undefined;
-  let excelPath:    string | undefined;
+  let excelPath: string | undefined;
 
   if (write) {
     fs.mkdirSync(outDir, { recursive: true });
@@ -457,7 +485,9 @@ export async function exportarReportes(
       archivos.push(excelPath);
     } catch (err) {
       // exceljs may fail in certain environments — non-fatal
-      console.warn(`[Export] Excel generation skipped: ${err instanceof Error ? err.message : err}`);
+      console.warn(
+        `[Export] Excel generation skipped: ${err instanceof Error ? err.message : err}`
+      );
     }
   }
 
@@ -468,7 +498,7 @@ export async function exportarReportes(
 
 function fUSD(n: number): string {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000)     return `$${Math.round(n / 1_000)}K`;
+  if (n >= 1_000) return `$${Math.round(n / 1_000)}K`;
   return `$${n.toLocaleString('en-US')}`;
 }
 
@@ -480,7 +510,7 @@ function addHeader(ws: import('exceljs').Worksheet, title: string): void {
 function formatCurrencyRows(
   ws: import('exceljs').Worksheet,
   rowNums: number[],
-  colNum: number,
+  colNum: number
 ): void {
   rowNums.forEach((r) => {
     const cell = ws.getRow(r).getCell(colNum);

@@ -1,7 +1,7 @@
 # FIXES DE CÓDIGO: Removiendo Terminología Técnica
 
 **Propósito**: Cambios de código específicos listos para implementar  
-**Prioridad**: 🔴 CRÍTICA (8 issues) + 🟠 ALTA (7 issues)  
+**Prioridad**: 🔴 CRÍTICA (8 issues) + 🟠 ALTA (7 issues)
 
 ---
 
@@ -13,6 +13,7 @@
 **Líneas a cambiar**: ~385-410
 
 #### Antes (INCORRECTO):
+
 ```typescript
 case 'windows':
   return {
@@ -24,7 +25,7 @@ case 'windows':
     secondaryUrl: info.windows_msi_url,
     ext: '.exe',
     // ...
-    
+
 case 'mac':
   return {
     label: 'macOS',
@@ -32,7 +33,7 @@ case 'mac':
     primaryBtn: 'Descargar para Mac (.dmg)',
     primaryUrl: info.mac_url,
     ext: '.dmg',
-    
+
 case 'linux':
   return {
     label: 'Linux',
@@ -45,6 +46,7 @@ case 'linux':
 ```
 
 #### Después (CORRECTO):
+
 ```typescript
 case 'windows':
   return {
@@ -56,7 +58,7 @@ case 'windows':
     secondaryUrl: info.windows_msi_url,
     ext: '.exe',
     // ...
-    
+
 case 'mac':
   return {
     label: 'Mac',  // ← Cambió de "macOS" a "Mac"
@@ -64,7 +66,7 @@ case 'mac':
     primaryBtn: 'Descargar para Mac',  // ← Removido "(.dmg)"
     primaryUrl: info.mac_url,
     ext: '.dmg',
-    
+
 case 'linux':
   return {
     label: 'Linux',
@@ -84,63 +86,65 @@ case 'linux':
 **Líneas a cambiar**: ~340-364
 
 #### Antes (INCORRECTO):
+
 ```typescript
 steps: [
-  { 
-    title: 'Descargá el agente', 
-    detail: 'byebut-agent.exe (compilado en Rust — ~4 MB)', 
-    icon: '📥' 
+  {
+    title: 'Descargá el agente',
+    detail: 'byebut-agent.exe (compilado en Rust — ~4 MB)',
+    icon: '📥'
   },
-  { 
-    title: 'Ejecutá como Administrador', 
-    detail: 'Clic derecho → "Ejecutar como administrador". Requiere UAC para crear reglas de firewall.', 
-    icon: '🛡️' 
+  {
+    title: 'Ejecutá como Administrador',
+    detail: 'Clic derecho → "Ejecutar como administrador". Requiere UAC para crear reglas de firewall.',
+    icon: '🛡️'
   },
-  { 
-    title: 'El agente se registra solo', 
-    detail: 'Genera un par de claves Ed25519 y muestra el código de pairing de 6 dígitos.', 
-    icon: '🔑' 
+  {
+    title: 'El agente se registra solo',
+    detail: 'Genera un par de claves Ed25519 y muestra el código de pairing de 6 dígitos.',
+    icon: '🔑'
   },
-  { 
-    title: 'Copiá el código de pairing', 
-    detail: 'Aparece en la terminal: ej. "AB3X7Z". Durá 15 minutos — usalo en el paso siguiente.', 
-    icon: '📋' 
+  {
+    title: 'Copiá el código de pairing',
+    detail: 'Aparece en la terminal: ej. "AB3X7Z". Durá 15 minutos — usalo en el paso siguiente.',
+    icon: '📋'
   },
-  { 
-    title: '¡Agente activo!', 
-    detail: 'El agente queda corriendo en segundo plano. Enforce vía Windows Defender Firewall.', 
-    icon: '✅' 
+  {
+    title: '¡Agente activo!',
+    detail: 'El agente queda corriendo en segundo plano. Enforce vía Windows Defender Firewall.',
+    icon: '✅'
   },
 ],
 ```
 
 #### Después (CORRECTO):
+
 ```typescript
 steps: [
-  { 
-    title: 'Descargá el instalador', 
-    detail: '~4 MB de tamaño. La descarga comienza automáticamente.', 
-    icon: '📥' 
+  {
+    title: 'Descargá el instalador',
+    detail: '~4 MB de tamaño. La descarga comienza automáticamente.',
+    icon: '📥'
   },
-  { 
-    title: 'Ejecutá el archivo descargado', 
-    detail: 'Clic derecho → "Ejecutar como administrador". Se abrirá el instalador automáticamente.', 
-    icon: '🛡️' 
+  {
+    title: 'Ejecutá el archivo descargado',
+    detail: 'Clic derecho → "Ejecutar como administrador". Se abrirá el instalador automáticamente.',
+    icon: '🛡️'
   },
-  { 
-    title: 'La app se prepara automáticamente', 
-    detail: 'Genera un código de conexión de 6 dígitos que verás en la pantalla.', 
-    icon: '🔑' 
+  {
+    title: 'La app se prepara automáticamente',
+    detail: 'Genera un código de conexión de 6 dígitos que verás en la pantalla.',
+    icon: '🔑'
   },
-  { 
-    title: 'Copia el código de conexión', 
-    detail: 'Por ejemplo: "AB3X7Z". Este código es válido por 15 minutos.', 
-    icon: '📋' 
+  {
+    title: 'Copia el código de conexión',
+    detail: 'Por ejemplo: "AB3X7Z". Este código es válido por 15 minutos.',
+    icon: '📋'
   },
-  { 
-    title: '¡ByeBut está listo!', 
-    detail: 'Se activa automáticamente. Se protege por tu firewall de Windows.', 
-    icon: '✅' 
+  {
+    title: '¡ByeBut está listo!',
+    detail: 'Se activa automáticamente. Se protege por tu firewall de Windows.',
+    icon: '✅'
   },
 ],
 ```
@@ -153,63 +157,65 @@ steps: [
 **Líneas a cambiar**: ~407-414
 
 #### Antes (INCORRECTO):
+
 ```typescript
 steps: [
-  { 
-    title: 'Descargá el AppImage', 
-    detail: 'Funciona en cualquier distribución de Linux', 
-    icon: '📥' 
+  {
+    title: 'Descargá el AppImage',
+    detail: 'Funciona en cualquier distribución de Linux',
+    icon: '📥'
   },
-  { 
-    title: 'Dale permisos de ejecución', 
-    detail: 'chmod +x ByeBut-*.AppImage (ya se hace automático)', 
-    icon: '⚙️' 
+  {
+    title: 'Dale permisos de ejecución',
+    detail: 'chmod +x ByeBut-*.AppImage (ya se hace automático)',
+    icon: '⚙️'
   },
-  { 
-    title: 'Ejecutá el archivo', 
-    detail: 'Hacé doble clic o ./ByeBut-*.AppImage en terminal', 
-    icon: '▶️' 
+  {
+    title: 'Ejecutá el archivo',
+    detail: 'Hacé doble clic o ./ByeBut-*.AppImage en terminal',
+    icon: '▶️'
   },
-  { 
-    title: 'La app se auto-configura', 
-    detail: 'Se instala como servicio del sistema', 
-    icon: '⚡' 
+  {
+    title: 'La app se auto-configura',
+    detail: 'Se instala como servicio del sistema',
+    icon: '⚡'
   },
-  { 
-    title: '¡Listo para conectar!', 
-    detail: 'El agente corre en segundo plano', 
-    icon: '✅' 
+  {
+    title: '¡Listo para conectar!',
+    detail: 'El agente corre en segundo plano',
+    icon: '✅'
   },
 ],
 ```
 
 #### Después (CORRECTO):
+
 ```typescript
 steps: [
-  { 
-    title: 'Descargá el archivo de instalación', 
-    detail: 'Compatible con todas las versiones de Linux', 
-    icon: '📥' 
+  {
+    title: 'Descargá el archivo de instalación',
+    detail: 'Compatible con todas las versiones de Linux',
+    icon: '📥'
   },
-  { 
-    title: 'Abre el archivo descargado', 
-    detail: 'Busca en Descargas, haz doble clic. Se abrirá automáticamente.', 
-    icon: '⚙️' 
+  {
+    title: 'Abre el archivo descargado',
+    detail: 'Busca en Descargas, haz doble clic. Se abrirá automáticamente.',
+    icon: '⚙️'
   },
-  { 
-    title: 'Sigue el instalador', 
-    detail: 'Aparecerán las instrucciones en pantalla. Toma menos de 1 minuto.', 
-    icon: '▶️' 
+  {
+    title: 'Sigue el instalador',
+    detail: 'Aparecerán las instrucciones en pantalla. Toma menos de 1 minuto.',
+    icon: '▶️'
   },
-  { 
-    title: 'La app se prepara automáticamente', 
-    detail: 'Se configura y activa sin que hagas nada más', 
-    icon: '⚡' 
+  {
+    title: 'La app se prepara automáticamente',
+    detail: 'Se configura y activa sin que hagas nada más',
+    icon: '⚡'
   },
-  { 
-    title: '¡ByeBut está listo!', 
-    detail: 'Se activa automáticamente en segundo plano', 
-    icon: '✅' 
+  {
+    title: '¡ByeBut está listo!',
+    detail: 'Se activa automáticamente en segundo plano',
+    icon: '✅'
   },
 ],
 ```
@@ -222,6 +228,7 @@ steps: [
 **Líneas a cambiar**: ~29-42
 
 #### Antes (INCORRECTO):
+
 ```typescript
 {/* Sidecar Down Warning */}
 {sidecarDown && (
@@ -240,13 +247,14 @@ steps: [
         )}
       </div>
       <p className="text-orange-300/80 text-xs mt-1.5">
-        El sistema de inteligencia Swarm no está respondiendo. 
-        Las funciones básicas de control parental siguen disponibles, 
+        El sistema de inteligencia Swarm no está respondiendo.
+        Las funciones básicas de control parental siguen disponibles,
         pero las decisiones automáticas y análisis avanzados están deshabilitados temporalmente.
       </p>
 ```
 
 #### Después (CORRECTO):
+
 ```typescript
 {/* System Connectivity Alert */}
 {sidecarDown && (
@@ -265,8 +273,8 @@ steps: [
         )}
       </div>
       <p className="text-orange-300/80 text-xs mt-1.5">
-        El análisis inteligente está en mantenimiento. 
-        Los controles básicos de parental control siguen funcionando normalmente. 
+        El análisis inteligente está en mantenimiento.
+        Los controles básicos de parental control siguen funcionando normalmente.
         Volveremos pronto.
       </p>
 ```
@@ -279,18 +287,20 @@ steps: [
 **Búsqueda**: "Descargar agente Rust"
 
 #### Antes (INCORRECTO):
+
 ```typescript
 export const translations = {
   es: {
     landing: {
       downloadNow: 'Descargar ByeBut ahora — es gratis',
       // ... pero en InstallWizard dice "Descargar agente Rust (.exe)"
-    }
-  }
-}
+    },
+  },
+};
 ```
 
 #### Después (CORRECTO):
+
 ```typescript
 // Agregar a i18n.ts si no existen:
 export const translations = {
@@ -306,9 +316,9 @@ export const translations = {
       systemUnavailable: 'Sistema temporalmente no disponible',
       connectionLost: 'Conexión perdida',
       basicControlsActive: 'Los controles básicos siguen funcionando normalmente.',
-    }
-  }
-}
+    },
+  },
+};
 ```
 
 ---
@@ -321,6 +331,7 @@ export const translations = {
 **Línea a cambiar**: Step 2 (id: 2)
 
 #### Antes:
+
 ```typescript
 {
   id: 2,
@@ -331,6 +342,7 @@ export const translations = {
 ```
 
 #### Después:
+
 ```typescript
 {
   id: 2,
@@ -341,6 +353,7 @@ export const translations = {
 ```
 
 **Cambio en variables y comentarios también**:
+
 - Buscar `const pacto` → cambiar a `const desafio`
 - Buscar `familyPact` → cambiar a `familyChallenge`
 
@@ -348,9 +361,10 @@ export const translations = {
 
 ### FIX #7: SchoolLanding.tsx - "Jurisdicción" más simple
 
-**Archivo**: `src/components/SchoolLanding.tsx`  
+**Archivo**: `src/components/SchoolLanding.tsx`
 
 #### Antes:
+
 ```typescript
 privacyPoint1: 'ByeBut se instala en tu infraestructura. Vos controlás todo, nosotros proveemos el software.',
 privacyPoint2: 'Cumplimiento real con GDPR, LGPD, COPPA y leyes locales de protección de datos de menores.',
@@ -360,6 +374,7 @@ privacyCta: 'Leer la arquitectura técnica completa',
 ```
 
 #### Después:
+
 ```typescript
 privacyPoint1: 'ByeBut se instala en los servidores de tu escuela. Tú tienes total control de los datos.',
 privacyPoint2: 'Cumplimos con todas las leyes de protección de menores (GDPR, LGPD, COPPA y leyes locales).',
@@ -386,11 +401,12 @@ privacyCta: 'Leer más sobre privacidad',  // ← Removido "arquitectura técnic
 // Reemplazar por: "connection code"
 
 // También cambiar en labels:
-// "Código de registro del dispositivo" 
+// "Código de registro del dispositivo"
 // → "Código de conexión"
 ```
 
 **Línea específica a cambiar**:
+
 ```typescript
 // Antes:
 <label htmlFor="device-registration-code" className="text-sm font-bold text-slate-300">
@@ -408,6 +424,7 @@ privacyCta: 'Leer más sobre privacidad',  // ← Removido "arquitectura técnic
 ### FIX #9: Landing Pages - Unificar CTAs
 
 **Archivos afectados**:
+
 - `src/components/DualSegmentLanding.tsx`
 - `src/components/FamilyLanding.tsx`
 - `src/components/CorporateLanding.tsx`
@@ -427,6 +444,7 @@ privacyCta: 'Leer más sobre privacidad',  // ← Removido "arquitectura técnic
 ```
 
 **Buscar y reemplazar**:
+
 - "Comenzar gratis" → "Probar gratis ahora"
 - "Probar el simulador" → "Probar gratis ahora"
 - "Comenzar" (en contexto de signup) → "Probar gratis ahora"
@@ -439,11 +457,13 @@ privacyCta: 'Leer más sobre privacidad',  // ← Removido "arquitectura técnic
 **Archivo**: `src/data/i18n.ts` y pricing components
 
 #### Antes:
+
 ```typescript
 plan2Period: '/mes (anual)',
 ```
 
 #### Después:
+
 ```typescript
 plan2Period: '$4.99 USD por mes',
 plan2AnnualPrice: 'o $59.88/año (sin descuento)',
@@ -479,17 +499,19 @@ plan2AnnualPrice: 'o $53.90/año (ahorras 10%)',
 ### FIX #12: Cambiar "macOS" → "Mac"
 
 **Buscar globalmente**:
+
 ```
 Buscar: "macOS"
 Reemplazar por: "Mac"
 
-Excepto en: 
+Excepto en:
 - Documentación técnica (/docs)
 - APIs internas
 - Comentarios de código developer
 ```
 
 **Lugares específicos**:
+
 - `src/components/InstallWizard.tsx` (~línea 395)
 - `src/data/i18n.ts` (labels, descriptions)
 - `src/components/FamilyLanding.tsx` (si menciona)
@@ -500,6 +522,7 @@ Excepto en:
 ## 📋 CHECKLIST DE IMPLEMENTACIÓN
 
 ### Antes de hacer PR:
+
 - [ ] Corrección FIX #1: Botones de descarga (InstallWizard)
 - [ ] Corrección FIX #2: Windows steps (Ed25519, UAC)
 - [ ] Corrección FIX #3: Linux steps (chmod)
@@ -514,6 +537,7 @@ Excepto en:
 - [ ] Corrección FIX #12: Cambiar macOS → Mac
 
 ### QA checks:
+
 - [ ] Landing page: NO hay ".exe", ".dmg", ".AppImage"
 - [ ] Landing page: NO hay "Rust", "Sidecar", "Swarm"
 - [ ] Installation wizard: Pasos son simple y claro
@@ -527,6 +551,7 @@ Excepto en:
 ## 🧪 TESTING
 
 ### Test 1: Descarga Windows
+
 1. Ir a landing
 2. Clickear "Descargar"
 3. Detectar Windows
@@ -534,16 +559,19 @@ Excepto en:
 5. ✅ Pasos NO mencionan "Ed25519", "UAC", "Firewall"
 
 ### Test 2: Dashboard Alerts
+
 1. Simular error de conexión
 2. ✅ Alerta dice "Sistema temporalmente no disponible" (NO "Swarm")
 3. ✅ Mensaje es claro en español simple
 
 ### Test 3: Onboarding
+
 1. Usuario nuevo
 2. ✅ Step 2 dice "Crea tu primer desafío familiar" (NO "Pacto")
 3. ✅ Input de código dice "Código de conexión" (NO "pairing")
 
 ### Test 4: Pricing
+
 1. Ir a pricing
 2. ✅ Premium dice "$4.99 USD por mes" (claro el periodo)
 3. ✅ Sin confusión entre mes/año
@@ -556,4 +584,3 @@ Excepto en:
 2. **Revisar otros archivos** que podrían tener la misma terminología
 3. **Comunicar al equipo**: "Usuario final NO ve tecnología interna"
 4. **Testing de A/B**: Considerar test con landing actual vs. new — probablemente aumenta conversión 10-20%
-

@@ -29,10 +29,10 @@ const path = require('path');
 
 // ─── Thresholds ───────────────────────────────────────────────────────────────
 
-const SLOC_DROP_WARN  = parseFloat(process.env.VALUATION_SLOC_DROP_WARNING_PCT  || '15');
-const SLOC_DROP_ERROR = parseFloat(process.env.VALUATION_SLOC_DROP_ERROR_PCT    || '40');
-const SLOC_SPIKE_WARN  = parseFloat(process.env.VALUATION_SLOC_SPIKE_WARNING_PCT || '50');
-const SLOC_SPIKE_ERROR = parseFloat(process.env.VALUATION_SLOC_SPIKE_ERROR_PCT  || '150');
+const SLOC_DROP_WARN = parseFloat(process.env.VALUATION_SLOC_DROP_WARNING_PCT || '15');
+const SLOC_DROP_ERROR = parseFloat(process.env.VALUATION_SLOC_DROP_ERROR_PCT || '40');
+const SLOC_SPIKE_WARN = parseFloat(process.env.VALUATION_SLOC_SPIKE_WARNING_PCT || '50');
+const SLOC_SPIKE_ERROR = parseFloat(process.env.VALUATION_SLOC_SPIKE_ERROR_PCT || '150');
 
 // ─── GitHub Actions annotation helpers ───────────────────────────────────────
 
@@ -48,9 +48,15 @@ function annotate(level, title, message) {
   }
 }
 
-function notice(title, message)  { annotate('notice',  title, message); }
-function warn(title, message)    { annotate('warning', title, message); }
-function error(title, message)   { annotate('error',   title, message); }
+function notice(title, message) {
+  annotate('notice', title, message);
+}
+function warn(title, message) {
+  annotate('warning', title, message);
+}
+function error(title, message) {
+  annotate('error', title, message);
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -78,8 +84,11 @@ function readAnalysis() {
     process.stdin.on('data', (c) => chunks.push(c));
     return new Promise((resolve, reject) => {
       process.stdin.on('end', () => {
-        try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
-        catch (e) { reject(new Error(`Invalid JSON from stdin: ${e.message}`)); }
+        try {
+          resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+        } catch (e) {
+          reject(new Error(`Invalid JSON from stdin: ${e.message}`));
+        }
       });
       process.stdin.on('error', reject);
     });
@@ -110,7 +119,10 @@ async function main() {
   const previous = loadPreviousEntry();
 
   if (!previous) {
-    notice('ValuationAlerts', `No previous history entry found — baseline established at SLOC=${currentSloc}. Alerts will activate on the next run.`);
+    notice(
+      'ValuationAlerts',
+      `No previous history entry found — baseline established at SLOC=${currentSloc}. Alerts will activate on the next run.`
+    );
     process.exit(0);
   }
 
@@ -118,7 +130,9 @@ async function main() {
   const delta = pct(currentSloc, baselineSloc);
   const absDelta = Math.abs(delta);
 
-  console.log(`[check-alerts] Current SLOC: ${currentSloc} | Previous SLOC: ${baselineSloc} | Δ: ${delta.toFixed(1)}%`);
+  console.log(
+    `[check-alerts] Current SLOC: ${currentSloc} | Previous SLOC: ${baselineSloc} | Δ: ${delta.toFixed(1)}%`
+  );
 
   let hasError = false;
 
@@ -129,16 +143,16 @@ async function main() {
       error(
         'ValuationAlerts:SlocCollapse',
         `SLOC dropped ${absDelta.toFixed(1)}% (from ${baselineSloc} to ${currentSloc}). ` +
-        `Threshold: error at ${SLOC_DROP_ERROR}%. ` +
-        `Possible accidental deletion — review diff before merging.`
+          `Threshold: error at ${SLOC_DROP_ERROR}%. ` +
+          `Possible accidental deletion — review diff before merging.`
       );
       hasError = true;
     } else if (absDelta >= SLOC_DROP_WARN) {
       warn(
         'ValuationAlerts:SlocDrop',
         `SLOC dropped ${absDelta.toFixed(1)}% (from ${baselineSloc} to ${currentSloc}). ` +
-        `Threshold: warn at ${SLOC_DROP_WARN}%. ` +
-        `Verify intentional deletions or refactors.`
+          `Threshold: warn at ${SLOC_DROP_WARN}%. ` +
+          `Verify intentional deletions or refactors.`
       );
     }
   }
@@ -150,32 +164,35 @@ async function main() {
       error(
         'ValuationAlerts:SlocSpike',
         `SLOC grew ${delta.toFixed(1)}% (from ${baselineSloc} to ${currentSloc}). ` +
-        `Threshold: error at ${SLOC_SPIKE_ERROR}%. ` +
-        `Unusually large addition — check for accidental vendor/generated code inclusion.`
+          `Threshold: error at ${SLOC_SPIKE_ERROR}%. ` +
+          `Unusually large addition — check for accidental vendor/generated code inclusion.`
       );
       hasError = true;
     } else if (delta >= SLOC_SPIKE_WARN) {
       warn(
         'ValuationAlerts:SlocGrowth',
         `SLOC grew ${delta.toFixed(1)}% (from ${baselineSloc} to ${currentSloc}). ` +
-        `Threshold: warn at ${SLOC_SPIKE_WARN}%.`
+          `Threshold: warn at ${SLOC_SPIKE_WARN}%.`
       );
     }
   }
 
   // ── Module changes ────────────────────────────────────────────────────────
 
-  const currentModules  = new Set(analysis.módulos || []);
+  const currentModules = new Set(analysis.módulos || []);
   const previousModules = new Set(previous.módulos || []);
 
-  const added   = [...currentModules].filter((m) => !previousModules.has(m));
+  const added = [...currentModules].filter((m) => !previousModules.has(m));
   const removed = [...previousModules].filter((m) => !currentModules.has(m));
 
   if (added.length > 0) {
-    notice('ValuationAlerts:ModulesAdded',   `New modules detected: ${added.join(', ')}`);
+    notice('ValuationAlerts:ModulesAdded', `New modules detected: ${added.join(', ')}`);
   }
   if (removed.length > 0) {
-    warn('ValuationAlerts:ModulesRemoved', `Modules no longer detected: ${removed.join(', ')} — verify intentional removal.`);
+    warn(
+      'ValuationAlerts:ModulesRemoved',
+      `Modules no longer detected: ${removed.join(', ')} — verify intentional removal.`
+    );
   }
 
   // ── Summary ───────────────────────────────────────────────────────────────

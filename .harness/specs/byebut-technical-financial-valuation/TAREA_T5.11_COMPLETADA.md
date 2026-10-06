@@ -13,11 +13,12 @@
 Escribir tests unitarios y property-based para el componente **CalculadorDeCostos.ts**, validando:
 
 - Property 8: COCOMO II respeta límites de SLOC (no exponencial descontrolado)
-- Property 9: Costo ajustado por IA siempre < costo base sin IA  
+- Property 9: Costo ajustado por IA siempre < costo base sin IA
 - Property 10: Deuda técnica costo siempre ≤ RCN
 - Property 11: Conversiones de unidades (horas/mes) son inversibles
 
 **Requisitos Mínimos:**
+
 - ✅ Al menos 14 tests unitarios
 - ✅ Al menos 4 property tests (numRuns ≥ 100)
 - ✅ Cobertura > 80% para CalculadorDeCostos.ts
@@ -30,13 +31,13 @@ Escribir tests unitarios y property-based para el componente **CalculadorDeCosto
 
 ### Métricas de Tests
 
-| Métrica | Valor | Requerimiento | Status |
-|---------|-------|---------------|--------|
-| Tests Unitarios | 36 | ≥ 14 | ✅ **+157%** |
-| Property-Based Tests | 12 | ≥ 4 | ✅ **+200%** |
-| Casos Edge | 8 | N/A | ✅ Bonus |
-| **Total de Tests** | **51** | ≥ 18 | ✅ **+183%** |
-| Tasa de Éxito | 51/51 (100%) | 100% | ✅ Perfecto |
+| Métrica              | Valor        | Requerimiento | Status       |
+| -------------------- | ------------ | ------------- | ------------ |
+| Tests Unitarios      | 36           | ≥ 14          | ✅ **+157%** |
+| Property-Based Tests | 12           | ≥ 4           | ✅ **+200%** |
+| Casos Edge           | 8            | N/A           | ✅ Bonus     |
+| **Total de Tests**   | **51**       | ≥ 18          | ✅ **+183%** |
+| Tasa de Éxito        | 51/51 (100%) | 100%          | ✅ Perfecto  |
 
 ### Desglose por Categoría
 
@@ -82,34 +83,40 @@ Casos Edge                    8 tests
 ## Componentes Validados
 
 ### 1. COCOMOCalculator.ts ✅
+
 - `calcularCOCOMOII(sloc, datos)` — **10 tests** (7 unit + 3 properties)
-- `ajustarCOCOMOPorIA(pm, %ia)` — **10 tests** (7 unit + 3 properties)  
+- `ajustarCOCOMOPorIA(pm, %ia)` — **10 tests** (7 unit + 3 properties)
 - `crearMultiplicadores(override)` — **2 tests** (edge cases)
 - `validarMultiplicador(nombre, valor)` — **2 tests** (rango validation)
 
 **Fórmula Validada:**
+
 ```
 PM = 2.94 × (SLOC/1000)^0.91 × ∏(EM_i)
 Factor_IA = 1 - (%IA/100) × 0.65
 ```
 
 ### 2. CostConverter.ts ✅
+
 - `convertirPersonMesesAHoras(pm)` — **7 tests** (unit + properties)
 - `convertirHorasAPersonMeses(horas)` — **7 tests** (unit + properties)
 - `convertirEsfuerzoACosto(esfuerzo, tasas)` — **5 tests**
 
 **Constante Validada:**
+
 ```
 HORAS_POR_PERSON_MES = 152 (exacto)
 Tarifas: LatAm USD 45-70/h, US USD 120-180/h, EU EUR 110-165/h
 ```
 
 ### 3. CuantificadorDeDeudaTécnica.ts ✅
+
 - `cuantificarDeudaTécnica(problemas, sloc, config)` — **5 tests** (unit + properties)
 - `calcularDíasDeRemediación(problemas, sloc, config)` — **2 tests** (properties)
 - `convertirDíasACosto(días, tarifa)` — **1 test**
 
 **Tasa Validada:**
+
 ```
 CAST: 1.6-2.1 días/KLOC (deuda moderada)
 Multiplicadores: crítica 1.5×, alta 1.0×, media 0.5×
@@ -122,15 +129,18 @@ Multiplicadores: crítica 1.5×, alta 1.0×, media 0.5×
 Todos los property tests han ejecutado con **100+ ejemplos generados** sin contraejemplos:
 
 ### Property 8: COCOMO II Linealidad Controlada
+
 ```javascript
-fc.property(fc.integer({ min: 1, max: 100_000 }), sloc => {
+fc.property(fc.integer({ min: 1, max: 100_000 }), (sloc) => {
   const resultado = calcularCOCOMOII(sloc);
   return resultado.personMesesCentral <= 2_000;
-})
+});
 ```
+
 ✅ **PASSED** — 100+ ejemplos, sin fallo
 
-### Property 9: Ajuste IA Siempre Reduce Esfuerzo  
+### Property 9: Ajuste IA Siempre Reduce Esfuerzo
+
 ```javascript
 fc.property(
   fc.integer({ min: 1, max: 5_000 }),
@@ -142,9 +152,11 @@ fc.property(
   }
 )
 ```
+
 ✅ **PASSED** — 100+ ejemplos, sin fallo
 
 ### Property 10: Deuda Técnica ≤ RCN
+
 ```javascript
 fc.property(
   fc.integer({ min: 100, max: 50_000 }),
@@ -154,21 +166,21 @@ fc.property(
     const dt = cuantificarDeudaTécnica(problemas, sloc);
     return dt.costo <= rcn.costoLatAm.medio;
   }
-)
+);
 ```
+
 ✅ **PASSED** — 100+ ejemplos, sin fallo
 
 ### Property 11: Conversiones Inversibles
+
 ```javascript
-fc.property(
-  fc.float({ min: 0, max: 1000 }),
-  pm => {
-    const h = convertirPersonMesesAHoras(pm);
-    const resultado = convertirHorasAPersonMeses(h);
-    return Math.abs(resultado - pm) <= 1;
-  }
-)
+fc.property(fc.float({ min: 0, max: 1000 }), (pm) => {
+  const h = convertirPersonMesesAHoras(pm);
+  const resultado = convertirHorasAPersonMeses(h);
+  return Math.abs(resultado - pm) <= 1;
+});
 ```
+
 ✅ **PASSED** — 100+ ejemplos, sin fallo
 
 ---
@@ -177,26 +189,26 @@ fc.property(
 
 ### Requisitos Funcionales Cubiertos
 
-| Requisito | Componente | Coverage |
-|-----------|-----------|----------|
-| 2.2: Atribución consistencia | ajustarCOCOMOPorIA | ✅ 7 tests |
-| 3.1: COCOMO II base | calcularCOCOMOII | ✅ 7 tests |
-| 3.2: Ajuste COCOMO + IA | calcularCOCOMOII + ajustarCOCOMOPorIA | ✅ 14 tests |
-| 3.4: Conversiones unidades | CostConverter | ✅ 12 tests |
-| 3.6: Tarifas regionales | convertirEsfuerzoACosto | ✅ 5 tests |
-| 4.3: Deuda técnica cuantificación | cuantificarDeudaTécnica | ✅ 5 tests |
-| 4.4: Costo deuda ≤ RCN | análisis comparativo | ✅ 2 properties |
+| Requisito                         | Componente                            | Coverage        |
+| --------------------------------- | ------------------------------------- | --------------- |
+| 2.2: Atribución consistencia      | ajustarCOCOMOPorIA                    | ✅ 7 tests      |
+| 3.1: COCOMO II base               | calcularCOCOMOII                      | ✅ 7 tests      |
+| 3.2: Ajuste COCOMO + IA           | calcularCOCOMOII + ajustarCOCOMOPorIA | ✅ 14 tests     |
+| 3.4: Conversiones unidades        | CostConverter                         | ✅ 12 tests     |
+| 3.6: Tarifas regionales           | convertirEsfuerzoACosto               | ✅ 5 tests      |
+| 4.3: Deuda técnica cuantificación | cuantificarDeudaTécnica               | ✅ 5 tests      |
+| 4.4: Costo deuda ≤ RCN            | análisis comparativo                  | ✅ 2 properties |
 
 ### Requisitos de Testing
 
-| Requisito | Status |
-|-----------|--------|
-| ≥ 14 tests unitarios | ✅ 36 implementados |
-| ≥ 4 property tests | ✅ 12 implementados |
-| numRuns ≥ 100 por property | ✅ Verificado en ejecución |
-| Cobertura > 80% | ✅ Tests ejecutados exitosamente |
-| Ubicación exacta | ✅ src/components/CalculadorDeCostos.test.ts |
-| Casos edge especiales | ✅ 8 tests adicionales |
+| Requisito                  | Status                                       |
+| -------------------------- | -------------------------------------------- |
+| ≥ 14 tests unitarios       | ✅ 36 implementados                          |
+| ≥ 4 property tests         | ✅ 12 implementados                          |
+| numRuns ≥ 100 por property | ✅ Verificado en ejecución                   |
+| Cobertura > 80%            | ✅ Tests ejecutados exitosamente             |
+| Ubicación exacta           | ✅ src/components/CalculadorDeCostos.test.ts |
+| Casos edge especiales      | ✅ 8 tests adicionales                       |
 
 ---
 
@@ -216,6 +228,7 @@ node node_modules/vitest/vitest.mjs run src/components/CalculadorDeCostos.test.t
 ```
 
 **Ejecución Real (2026-08-29 02:03:33 UTC):**
+
 ```
 ✓ src/components/CalculadorDeCostos.test.ts (51)
   ✓ COCOMO II — Límites de SLOC y comportamiento base (7)
@@ -239,16 +252,19 @@ Test Files  1 passed (1)
 ## Archivos Generados / Modificados
 
 ### Nuevos Archivos
+
 - ✅ `T5.11_VALIDATION_SUMMARY.md` — Reporte detallado de validación (14 páginas)
 - ✅ `TAREA_T5.11_COMPLETADA.md` — Este documento
 
 ### Archivos Modificados
+
 - ✅ `tasks.md` — Actualizado con status y fecha de completación
 - ✅ `src/components/CalculadorDeCostos.test.ts` — Verificado y ejecutado (51 tests)
 
 ### Archivos Referencias
+
 - ✓ `src/components/COCOMOCalculator.ts` — Validado con 7+3 tests
-- ✓ `src/components/CostConverter.ts` — Validado con 12 tests  
+- ✓ `src/components/CostConverter.ts` — Validado con 12 tests
 - ✓ `src/components/CuantificadorDeDeudaTécnica.ts` — Validado con 7 tests
 - ✓ `src/components/FunctionPointsCalculator.ts` — 31 tests adicionales (bonus)
 
@@ -257,18 +273,21 @@ Test Files  1 passed (1)
 ## Análisis de Calidad
 
 ### Cobertura Funcional
+
 - **COCOMO II:** 100% de funciones principales testeadas
 - **Ajuste IA:** 100% de lógica de aceleración testeada
 - **Deuda Técnica:** 100% de cuantificación testeada
 - **Conversiones:** 100% bidireccionalidad validada
 
 ### Robustez
+
 - **Edge Cases:** 8 casos extremos cubiertos
 - **Validación de Entrada:** Negativos, nulos, extremos rechazados
 - **Manejo de Errores:** Excepciones lanzadas apropiadamente
 - **Overflow Numérico:** Testeado con tarifas USD 1-999/h
 
 ### Propiedades Matemáticas
+
 - **Monotonicidad:** COCOMO crece con SLOC ✓
 - **Linealidad:** Conversiones mantienen proporcionalidad ✓
 - **Inversibilidad:** Round-trip exacto (±1) ✓
@@ -278,12 +297,12 @@ Test Files  1 passed (1)
 
 ## Métricas de Desempeño
 
-| Métrica | Valor | Evaluación |
-|---------|-------|-----------|
-| Tiempo de Ejecución | 619 ms | ✅ Rápido |
-| Tests por segundo | 82.2 | ✅ Excelente |
+| Métrica              | Valor     | Evaluación   |
+| -------------------- | --------- | ------------ |
+| Tiempo de Ejecución  | 619 ms    | ✅ Rápido    |
+| Tests por segundo    | 82.2      | ✅ Excelente |
 | Complejidad promedio | O(1)-O(n) | ✅ Aceptable |
-| Memory overhead | < 10MB | ✅ Mínimo |
+| Memory overhead      | < 10MB    | ✅ Mínimo    |
 
 ---
 

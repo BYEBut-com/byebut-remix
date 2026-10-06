@@ -34,6 +34,7 @@ El proyecto ya tiene algunos componentes de monitoring básicos:
 **Estado**: Ya existe `/api/health`, pero se puede mejorar
 
 **Mejoras**:
+
 - Agregar check de Supabase Auth
 - Agregar check de cola de comandos Swarm
 - Agregar check de device agents conectados
@@ -49,6 +50,7 @@ El proyecto ya tiene algunos componentes de monitoring básicos:
 **Estado**: Ya existe `logger.ts`, pero se puede mejorar
 
 **Mejoras**:
+
 - Agregar correlation IDs para rastrear requests
 - Agregar context metadata (user_id, device_id, tenant_id)
 - Agregar logs de performance (slow queries)
@@ -59,6 +61,7 @@ El proyecto ya tiene algunos componentes de monitoring básicos:
 **Estado**: Ya existe `/api/metrics`, pero se puede expandir
 
 **Métricas a agregar**:
+
 - Request rate por endpoint
 - Response time percentiles (p50, p95, p99)
 - Error rate por endpoint
@@ -71,6 +74,7 @@ El proyecto ya tiene algunos componentes de monitoring básicos:
 **Nuevo**: Implementar error tracking básico
 
 **Implementación**:
+
 - Middleware de error logging
 - Capturar stack traces
 - Agregar context metadata
@@ -81,6 +85,7 @@ El proyecto ya tiene algunos componentes de monitoring básicos:
 **Nuevo**: Monitoreo de performance básico
 
 **Implementación**:
+
 - Middleware de timing para requests
 - Identificar endpoints lentos
 - Alertar si response time > threshold
@@ -93,10 +98,10 @@ El proyecto ya tiene algunos componentes de monitoring básicos:
 // server/middleware/requestLogger.ts
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
   const startTime = Date.now();
-  const correlationId = req.headers['x-correlation-id'] as string || uuidv4();
-  
+  const correlationId = (req.headers['x-correlation-id'] as string) || uuidv4();
+
   req.headers['x-correlation-id'] = correlationId;
-  
+
   res.on('finish', () => {
     const duration = Date.now() - startTime;
     logger.info('Request completed', {
@@ -109,7 +114,7 @@ export function requestLogger(req: Request, res: Response, next: NextFunction) {
       deviceId: req.device?.device_id,
     });
   });
-  
+
   next();
 }
 ```
@@ -128,7 +133,7 @@ export function errorTracker(err: Error, req: Request, res: Response, next: Next
     userId: req.user?.id,
     deviceId: req.device?.device_id,
   });
-  
+
   next(err);
 }
 ```
@@ -145,19 +150,19 @@ const requestMetrics = {
 export function metricsCollector(req: Request, res: Response, next: NextFunction) {
   const startTime = Date.now();
   const key = `${req.method}:${req.path}`;
-  
+
   res.on('finish', () => {
     const duration = Date.now() - startTime;
-    
+
     requestMetrics.counts.set(key, (requestMetrics.counts.get(key) || 0) + 1);
     const durations = requestMetrics.durations.get(key) || [];
     durations.push(duration);
     requestMetrics.durations.set(key, durations);
-    
+
     // Keep only last 100 durations per endpoint
     if (durations.length > 100) durations.shift();
   });
-  
+
   next();
 }
 
@@ -186,9 +191,9 @@ router.get('/health', async (req, res) => {
     rustSidecar: await checkRustSidecar(),
     deviceAgents: await checkDeviceAgents(),
   };
-  
-  const isHealthy = Object.values(checks).every(c => c.status === 'up');
-  
+
+  const isHealthy = Object.values(checks).every((c) => c.status === 'up');
+
   res.status(isHealthy ? 200 : 503).json({
     status: isHealthy ? 'healthy' : 'degraded',
     checks,
@@ -256,6 +261,7 @@ test('metrics endpoint returns metrics', async ({ request }) => {
 ## Dashboard de Monitoring (Opcional)
 
 Para MVP, usar logs y métricas existentes. Futuro:
+
 - Grafana para visualización
 - Prometheus para métricas
 - Loki para logs
@@ -263,6 +269,7 @@ Para MVP, usar logs y métricas existentes. Futuro:
 ## Resumen de MVP
 
 **Implementar**:
+
 - ✅ Request logging middleware
 - ✅ Error tracking middleware
 - ✅ Metrics collection middleware
@@ -271,6 +278,7 @@ Para MVP, usar logs y métricas existentes. Futuro:
 - ✅ E2E tests para health check y metrics
 
 **No implementar en MVP**:
+
 - Dashboard de visualización (usar logs existentes)
 - Alerting externo (usar logs existentes)
 - Distributed tracing (complejo para MVP)

@@ -7,23 +7,26 @@ This document establishes guidelines for keeping React and other critical depend
 ## Current Versions (Synchronized)
 
 ### Core Framework
-| Package | Version | Usage |
-|---------|---------|-------|
-| `react` | 19.2.8 | All React packages |
-| `react-dom` | 19.2.8 | All React packages |
-| `@types/react` | 19.2.17 | Root (main app) |
-| `@types/react-dom` | 19.2.3 | Root (main app) |
+
+| Package            | Version | Usage              |
+| ------------------ | ------- | ------------------ |
+| `react`            | 19.2.8  | All React packages |
+| `react-dom`        | 19.2.8  | All React packages |
+| `@types/react`     | 19.2.17 | Root (main app)    |
+| `@types/react-dom` | 19.2.3  | Root (main app)    |
 
 ### Next.js (landing-next - DEPRECATED)
-| Package | Version | Note |
-|---------|---------|------|
-| `next` | 16.3.0 | Being deprecated |
-| `react` | 19.2.8 | ✅ Synchronized with root |
-| `react-dom` | 19.2.8 | ✅ Synchronized with root |
+
+| Package     | Version | Note                      |
+| ----------- | ------- | ------------------------- |
+| `next`      | 16.3.0  | Being deprecated          |
+| `react`     | 19.2.8  | ✅ Synchronized with root |
+| `react-dom` | 19.2.8  | ✅ Synchronized with root |
 
 ## Changes Made (August 2026)
 
 ### ✅ Completed
+
 - [x] Updated `package.json` React: 19.0.1 → 19.2.8
 - [x] Updated `package.json` react-dom: 19.0.1 → 19.2.8
 - [x] Verified `landing-next` is already on 19.2.8
@@ -31,6 +34,7 @@ This document establishes guidelines for keeping React and other critical depend
 ### ⚠️ Type Definitions Mismatch
 
 **Note:** `landing-next` has different `@types/react` versions:
+
 - Root: `@types/react@19.2.17`
 - landing-next: `@types/react@19.1.6` (older)
 
@@ -39,17 +43,20 @@ This document establishes guidelines for keeping React and other critical depend
 ## Synchronization Rules
 
 ### For Core Dependencies (React, react-dom)
+
 1. **Root (`package.json`)** is the source of truth
 2. Update root version first
 3. Sync all other packages (landing-next, device-agent if applicable)
 4. Test locally before committing
 
 ### For Type Definitions (@types/*)
+
 1. Keep in sync with React runtime versions when possible
 2. Allow minor version differences during transitions
 3. Use exact versions (no `^` or `~`) for production stability
 
 ### For TypeScript
+
 1. Maintain consistent version across all packages
 2. Current target: TypeScript 5.8.3
 
@@ -75,13 +82,17 @@ npm run preview
 ## Future Considerations
 
 ### Next.js Transition
+
 Once `landing-next` is deprecated and removed:
+
 1. Remove `landing-next/package.json`
 2. Consolidate all React packages to root `package.json`
 3. Simplify version management
 
 ### Monorepo Tools (Future)
+
 Consider implementing:
+
 - **npm workspaces** - for unified dependency management
 - **Nx** - for monorepo orchestration
 - **pnpm** - for better disk usage with shared dependencies
@@ -89,11 +100,13 @@ Consider implementing:
 ## Breaking Changes Timeline
 
 ### React 19.x Support
+
 - **Support until:** 2027 (estimated)
 - **Action plan:** Monitor React 20 development
 - **Communication:** Team will be notified 6 months before breaking change
 
 ### Minor Updates
+
 - **Process:** Auto-update via Dependabot
 - **Testing:** CI/CD runs all tests before merge
 - **Frequency:** Monthly security patches
@@ -107,6 +120,7 @@ Consider implementing:
 ## Validation Checklist
 
 Before committing version changes:
+
 - [ ] npm install succeeds locally
 - [ ] npm run type-check passes
 - [ ] npm run build succeeds
@@ -128,7 +142,9 @@ Before committing version changes:
 - TypeScript Releases: https://www.typescriptlang.org/docs/handbook/release-notes/
 
 ## Last Updated
+
 August 2026
 
 ## Next Review
+
 September 2026

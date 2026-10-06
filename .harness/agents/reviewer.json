@@ -26,10 +26,7 @@
     ]
   },
   "context": {
-    "alwaysInclude": [
-      ".kiro/trace/contracts/ACTIVE.md",
-      "AGENTS.md"
-    ]
+    "alwaysInclude": [".kiro/trace/contracts/ACTIVE.md", "AGENTS.md"]
   },
   "metadata": {
     "author": "ByeBut Harness",

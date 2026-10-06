@@ -318,13 +318,16 @@ describe('CostConverter Component', () => {
 
     it.skip('debe ser invertible: PM → Horas → PM - SKIPPED: NaN edge case with Math.fround', () => {
       fc.assert(
-        fc.property(fc.float({ min: Math.fround(0.001), max: Math.fround(100) }), (personMeses: number) => {
-          const horas = convertirPersonMesesAHoras(personMeses);
-          const mesBack = convertirHorasAPersonMeses(horas);
+        fc.property(
+          fc.float({ min: Math.fround(0.001), max: Math.fround(100) }),
+          (personMeses: number) => {
+            const horas = convertirPersonMesesAHoras(personMeses);
+            const mesBack = convertirHorasAPersonMeses(horas);
 
-          // Should be within rounding error (< 0.1%)
-          return Math.abs(mesBack - personMeses) / personMeses < 0.001;
-        })
+            // Should be within rounding error (< 0.1%)
+            return Math.abs(mesBack - personMeses) / personMeses < 0.001;
+          }
+        )
       );
     });
   });

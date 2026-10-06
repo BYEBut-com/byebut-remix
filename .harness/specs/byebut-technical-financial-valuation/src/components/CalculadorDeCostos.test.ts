@@ -213,7 +213,7 @@ describe('Ajuste por IA — Costo ajustado siempre menor al base', () => {
 describe('Deuda técnica — Costo ≤ RCN', () => {
   it('debe retornar 0 costo si no hay problemas', () => {
     // Arrange / Act
-    const análisis = cuantificarDeudaTécnica([], 5000, configEstándar, "latAm");
+    const análisis = cuantificarDeudaTécnica([], 5000, configEstándar, 'latAm');
 
     // Assert
     expect(análisis.costo).toBe(0);
@@ -225,7 +225,7 @@ describe('Deuda técnica — Costo ≤ RCN', () => {
     const problemas = [crearProblema('alta')];
 
     // Act
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configEstándar, "latAm");
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configEstándar, 'latAm');
 
     // Assert
     expect(análisis.costo).toBeGreaterThan(0);
@@ -246,7 +246,7 @@ describe('Deuda técnica — Costo ≤ RCN', () => {
     const problemas = Array.from({ length: 20 }, (_, i) =>
       crearProblema(i % 4 === 0 ? 'crítica' : i % 4 === 1 ? 'alta' : i % 4 === 2 ? 'media' : 'baja')
     );
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configEstándar, "latAm");
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configEstándar, 'latAm');
 
     // Assert — Requirement 4.4: costo deuda ≤ RCN
     expect(análisis.costo).toBeLessThanOrEqual(rcnProxy);
@@ -258,18 +258,8 @@ describe('Deuda técnica — Costo ≤ RCN', () => {
     const problemaMedia = [crearProblema('media')];
 
     // Act
-    const análisisCrítico = cuantificarDeudaTécnica(
-      problemaCrítico,
-      5000,
-      configEstándar,
-      "latAm"
-    );
-    const análisisMedia = cuantificarDeudaTécnica(
-      problemaMedia,
-      5000,
-      configEstándar,
-      "latAm"
-    );
+    const análisisCrítico = cuantificarDeudaTécnica(problemaCrítico, 5000, configEstándar, 'latAm');
+    const análisisMedia = cuantificarDeudaTécnica(problemaMedia, 5000, configEstándar, 'latAm');
 
     // Assert — ratio multiplicadores: crítica 1.5 vs media 0.5 = factor 3×
     expect(análisisCrítico.costo).toBeGreaterThan(análisisMedia.costo);
@@ -410,8 +400,16 @@ describe('Property 8 — COCOMO II: linealidad controlada con SLOC', () => {
 
           if (s1 === s2) return true; // trivial
 
-          const e1 = calcularCOCOMOII(s1, datosDeProyectoEstándar, configEstándar).personMesesCentral;
-          const e2 = calcularCOCOMOII(s2, datosDeProyectoEstándar, configEstándar).personMesesCentral;
+          const e1 = calcularCOCOMOII(
+            s1,
+            datosDeProyectoEstándar,
+            configEstándar
+          ).personMesesCentral;
+          const e2 = calcularCOCOMOII(
+            s2,
+            datosDeProyectoEstándar,
+            configEstándar
+          ).personMesesCentral;
 
           return e1 <= e2;
         }
@@ -442,7 +440,7 @@ describe('Property 9 — Ajuste IA: costo ajustado siempre < costo base (para %I
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 5_000 }), // SLOC
-        fc.integer({ min: 1, max: 100 }),    // %IA
+        fc.integer({ min: 1, max: 100 }), // %IA
         (sloc, porcIA) => {
           const base = calcularCOCOMOII(sloc, datosDeProyectoEstándar, configEstándar);
           if (base.personMesesCentral === 0) return true; // skip SLOC=0
@@ -477,15 +475,12 @@ describe('Property 9 — Ajuste IA: costo ajustado siempre < costo base (para %I
      * Máximo: 1 - 0 × 0.65 = 1.0 (a 0% IA)
      */
     fc.assert(
-      fc.property(
-        fc.integer({ min: 0, max: 100 }),
-        (porcIA) => {
-          const base = calcularCOCOMOII(1000, datosDeProyectoEstándar, configEstándar);
-          const { factorDeAceleración } = ajustarCOCOMOPorIA(base, porcIA);
+      fc.property(fc.integer({ min: 0, max: 100 }), (porcIA) => {
+        const base = calcularCOCOMOII(1000, datosDeProyectoEstándar, configEstándar);
+        const { factorDeAceleración } = ajustarCOCOMOPorIA(base, porcIA);
 
-          return factorDeAceleración >= 0.35 && factorDeAceleración <= 1.0;
-        }
-      )
+        return factorDeAceleración >= 0.35 && factorDeAceleración <= 1.0;
+      })
     );
   });
 });
@@ -501,7 +496,7 @@ describe('Property 10 — Deuda técnica: costo ≤ RCN para inputs realistas', 
     fc.assert(
       fc.property(
         fc.integer({ min: 100, max: 50_000 }), // SLOC realista
-        fc.integer({ min: 0, max: 30 }),         // nro de problemas
+        fc.integer({ min: 0, max: 30 }), // nro de problemas
         (sloc, numProblemas) => {
           // RCN proxy: costo LatAm central del COCOMO
           const cocomo = calcularCOCOMOII(sloc, datosDeProyectoEstándar, configEstándar);
@@ -513,15 +508,10 @@ describe('Property 10 — Deuda técnica: costo ≤ RCN para inputs realistas', 
           const rcnProxy = convertirEsfuerzoACosto(esfuerzo).costoLatAm.medio;
 
           // Costo de deuda técnica
-          const problemas: ProblemaDeDeudaTécnica[] = Array.from(
-            { length: numProblemas },
-            () => crearProblema('alta')
+          const problemas: ProblemaDeDeudaTécnica[] = Array.from({ length: numProblemas }, () =>
+            crearProblema('alta')
           );
-          const análisis = cuantificarDeudaTécnica(
-            problemas,
-            sloc,
-            configDeudaTécnicaEstándar
-          );
+          const análisis = cuantificarDeudaTécnica(problemas, sloc, configDeudaTécnicaEstándar);
 
           return análisis.costo <= rcnProxy;
         }
@@ -538,22 +528,23 @@ describe('Property 10 — Deuda técnica: costo ≤ RCN para inputs realistas', 
             archivo: fc.constant('test.ts'),
             línea: fc.integer({ min: 1, max: 100 }),
             severidad: fc.constantFrom<'crítica' | 'alta' | 'media' | 'baja'>(
-              'crítica', 'alta', 'media', 'baja'
+              'crítica',
+              'alta',
+              'media',
+              'baja'
             ),
             tipo: fc.constant('calidad'),
             descripción: fc.constant('issue'),
             herramienta: fc.constantFrom<'eslint' | 'pylint' | 'custom'>(
-              'eslint', 'pylint', 'custom'
+              'eslint',
+              'pylint',
+              'custom'
             ),
           }),
           { minLength: 0, maxLength: 20 }
         ),
         (sloc, problemas) => {
-          const días = calcularDíasDeRemediación(
-            problemas,
-            sloc,
-            configDeudaTécnicaEstándar
-          );
+          const días = calcularDíasDeRemediación(problemas, sloc, configDeudaTécnicaEstándar);
           return días >= 0;
         }
       )
@@ -570,15 +561,12 @@ describe('Property 11 — Conversiones de unidades: inversibilidad horas ↔ per
    */
   it('Property 11: round-trip personMeses → horas → personMeses dentro de ±1', () => {
     fc.assert(
-      fc.property(
-        fc.float({ min: 0, max: 1000, noNaN: true }),
-        (personMeses) => {
-          const horas = convertirPersonMesesAHoras(personMeses);
-          const resultado = convertirHorasAPersonMeses(horas);
-          // Tolerancia de ±1 person-mes por efecto de Math.round
-          return Math.abs(resultado - personMeses) <= 1;
-        }
-      )
+      fc.property(fc.float({ min: 0, max: 1000, noNaN: true }), (personMeses) => {
+        const horas = convertirPersonMesesAHoras(personMeses);
+        const resultado = convertirHorasAPersonMeses(horas);
+        // Tolerancia de ±1 person-mes por efecto de Math.round
+        return Math.abs(resultado - personMeses) <= 1;
+      })
     );
   });
 
@@ -590,8 +578,8 @@ describe('Property 11 — Conversiones de unidades: inversibilidad horas ↔ per
      */
     fc.assert(
       fc.property(
-        fc.integer({ min: 1, max: 100 }),   // person-meses base
-        fc.integer({ min: 2, max: 5 }),     // factor k
+        fc.integer({ min: 1, max: 100 }), // person-meses base
+        fc.integer({ min: 2, max: 5 }), // factor k
         (pm, k) => {
           const horasBase = convertirPersonMesesAHoras(pm);
           const horasEscaladas = convertirPersonMesesAHoras(pm * k);
@@ -618,8 +606,8 @@ describe('Property 11 — Conversiones de unidades: inversibilidad horas ↔ per
      */
     fc.assert(
       fc.property(
-        fc.integer({ min: 1, max: 20 }),  // person-meses base
-        fc.integer({ min: 2, max: 4 }),   // factor k
+        fc.integer({ min: 1, max: 20 }), // person-meses base
+        fc.integer({ min: 2, max: 4 }), // factor k
         (pm, k) => {
           const esfuerzoBase: EstimaciónDeRango = { bajo: pm, medio: pm, alto: pm };
           const esfuerzoEscalado: EstimaciónDeRango = {
@@ -712,7 +700,7 @@ describe('Casos edge — SLOC = 0, módulo desconocido, tarifas extremas', () =>
   });
 
   it('lista vacía de problemas: análisis de deuda técnica retorna costo = 0', () => {
-    const análisis = cuantificarDeudaTécnica([], 10000, configEstándar, "latAm");
+    const análisis = cuantificarDeudaTécnica([], 10000, configEstándar, 'latAm');
     expect(análisis.costo).toBe(0);
     expect(análisis.días).toBe(0);
   });
@@ -720,9 +708,9 @@ describe('Casos edge — SLOC = 0, módulo desconocido, tarifas extremas', () =>
   it('multiplicadores COCOMO con valores en límites aceptados no deben lanzar', () => {
     // Arrange — multiplicadores en los límites del rango COCOMO II
     const multiplicadoresLimite = crearMultiplicadores({
-      rely: 1.4,   // máximo
-      cplx: 0.73,  // mínimo
-      time: 1.0,   // mínimo de time
+      rely: 1.4, // máximo
+      cplx: 0.73, // mínimo
+      time: 1.0, // mínimo de time
     });
     const datos: DatosDeProyecto = {
       sloc: 3000,
@@ -740,7 +728,7 @@ describe('Casos edge — SLOC = 0, módulo desconocido, tarifas extremas', () =>
   });
 
   it('validarMultiplicador debe rechazar valores fuera de rango', () => {
-    expect(validarMultiplicador('rely', 0.5)).toBe(false);  // por debajo del mínimo 0.82
-    expect(validarMultiplicador('cplx', 2.0)).toBe(false);  // por encima del máximo 1.74
+    expect(validarMultiplicador('rely', 0.5)).toBe(false); // por debajo del mínimo 0.82
+    expect(validarMultiplicador('cplx', 2.0)).toBe(false); // por encima del máximo 1.74
   });
 });

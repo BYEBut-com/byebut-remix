@@ -5,11 +5,13 @@ Las migraciones necesitan ejecutarse manualmente en el SQL Editor de Supabase ya
 ## 🚀 Pasos para Ejecutar Migraciones Manualmente
 
 ### 1. Acceder a Supabase SQL Editor
+
 1. Ve a [supabase.com](https://supabase.com)
 2. Ingresa a tu proyecto
 3. Navega a **SQL Editor** en el menú lateral
 
 ### 2. Ejecutar Migración de Dunning (FASE 1)
+
 Copia y pega el siguiente SQL en el SQL Editor y ejecútalo:
 
 ```sql
@@ -74,6 +76,7 @@ CREATE TRIGGER trigger_update_dunning_states_updated_at
 ```
 
 ### 3. Ejecutar Migración de Upsell (FASE 3)
+
 Copia y pega el siguiente SQL en el SQL Editor y ejecútalo:
 
 ```sql
@@ -148,6 +151,7 @@ CREATE TRIGGER trigger_update_screen_time_logs_updated_at
 ```
 
 ### 4. Ejecutar Migración de Retención (FASE 4)
+
 Copia y pega el siguiente SQL en el SQL Editor y ejecútalo:
 
 ```sql
@@ -274,6 +278,7 @@ CREATE TRIGGER trigger_update_support_tickets_updated_at
 ```
 
 ### 5. Ejecutar Migración de A/B Testing (FASE 5)
+
 Copia y pega el siguiente SQL en el SQL Editor y ejecútalo:
 
 ```sql
@@ -336,11 +341,11 @@ Después de ejecutar cada migración, verifica que las tablas se crearon correct
 
 ```sql
 -- Verificar tablas creadas
-SELECT table_name 
-FROM information_schema.tables 
-WHERE table_schema = 'public' 
+SELECT table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
   AND table_name IN (
-  'dunning_states', 
+  'dunning_states',
   'admin_audit_log',
   'upsell_interactions',
   'screen_time_logs',

@@ -1,14 +1,10 @@
 /**
  * COCOMO II Calculator - Implements effort estimation methodology
- * 
+ *
  * UPDATED 2026-09-02: Eliminados hardcodes, ahora usa ConfigDEValoración
  */
 
-import {
-  EstimacionesDeCOCOMO,
-  EsfuerzoMultiplicadores,
-  DatosDeProyecto,
-} from '../types/costs';
+import { EstimacionesDeCOCOMO, EsfuerzoMultiplicadores, DatosDeProyecto } from '../types/costs';
 import { ConfigDEValoración } from '../config/schema';
 
 /**
@@ -56,13 +52,19 @@ export function calcularCOCOMOII(
   }
 
   // Use provided multipliers or defaults from config
-  const multiplicadores = datosDeProyecto.multiplicadores || convertirDriversAMultiplicadores(config.cocomoDrivers!);
+  const multiplicadores =
+    datosDeProyecto.multiplicadores || convertirDriversAMultiplicadores(config.cocomoDrivers!);
 
   // Calculate B exponent from Scale Factors (SF)
   // Formula: B = 0.91 + 0.01 × (PREC + FLEX + RESL + TEAM + PMAT)
   const scaleFactors = config.cocomoScaleFactors!;
-  const sumaSF = scaleFactors.PREC + scaleFactors.FLEX + scaleFactors.RESL + scaleFactors.TEAM + scaleFactors.PMAT;
-  const B = 0.91 + (0.01 * sumaSF);
+  const sumaSF =
+    scaleFactors.PREC +
+    scaleFactors.FLEX +
+    scaleFactors.RESL +
+    scaleFactors.TEAM +
+    scaleFactors.PMAT;
+  const B = 0.91 + 0.01 * sumaSF;
 
   // Get A coefficient from config
   const A = config.parámetrosDECOCOMO!.a;
@@ -120,7 +122,13 @@ export function calcularCOCOMOII(
 export function ajustarCOCOMOPorIA(
   estimacionesBase: EstimacionesDeCOCOMO,
   porcentajeAsistidoPorIA: number
-): { personMesesAjustados: EstimacionesDeCOCOMO; factorDeAceleración: number; ahorroEnPersonMeses: number; ahorroEnHoras: number; justificación: string } {
+): {
+  personMesesAjustados: EstimacionesDeCOCOMO;
+  factorDeAceleración: number;
+  ahorroEnPersonMeses: number;
+  ahorroEnHoras: number;
+  justificación: string;
+} {
   // Validate input
   if (porcentajeAsistidoPorIA < 0 || porcentajeAsistidoPorIA > 100) {
     throw new Error('Porcentaje de código asistido por IA debe estar entre 0 y 100');
@@ -159,10 +167,14 @@ export function ajustarCOCOMOPorIA(
     multiplicadores: estimacionesBase.multiplicadores,
   };
 
-  const ahorroEnPersonMeses = estimacionesBase.personMesesCentral - personMesesAjustados.personMesesCentral;
+  const ahorroEnPersonMeses =
+    estimacionesBase.personMesesCentral - personMesesAjustados.personMesesCentral;
   const ahorroEnHoras = estimacionesBase.horasCentrales - personMesesAjustados.horasCentrales;
 
-  const porcentajeAhorro = ((ahorroEnPersonMeses / estimacionesBase.personMesesCentral) * 100).toFixed(1);
+  const porcentajeAhorro = (
+    (ahorroEnPersonMeses / estimacionesBase.personMesesCentral) *
+    100
+  ).toFixed(1);
 
   return {
     personMesesAjustados,
@@ -193,7 +205,9 @@ function calcularProductoDeMultiplicadores(multiplicadores: EsfuerzoMultiplicado
  * Convert COCOMO drivers from config to EsfuerzoMultiplicadores type
  * (config has more fields, we map only the ones used in the formula)
  */
-function convertirDriversAMultiplicadores(drivers: ConfigDEValoración['cocomoDrivers']): EsfuerzoMultiplicadores {
+function convertirDriversAMultiplicadores(
+  drivers: ConfigDEValoración['cocomoDrivers']
+): EsfuerzoMultiplicadores {
   if (!drivers) {
     return MULTIPLICADORES_DEFECTO;
   }
@@ -215,7 +229,7 @@ function convertirDriversAMultiplicadores(drivers: ConfigDEValoración['cocomoDr
 function crearEstimacionesVacías(config: ConfigDEValoración): EstimacionesDeCOCOMO {
   const A = config.parámetrosDECOCOMO!.a;
   const B = config.parámetrosDECOCOMO!.b;
-  
+
   return {
     personMesesCentral: 0,
     personMesesBajo: 0,
@@ -246,7 +260,9 @@ function calcularNuevaFecha(fechaOriginal: Date, mesasAhorrados: number): Date {
  * Create COCOMO multipliers with custom values
  * All values are optional and default to 1.0 (moderate level)
  */
-export function crearMultiplicadores(override?: Partial<EsfuerzoMultiplicadores>): EsfuerzoMultiplicadores {
+export function crearMultiplicadores(
+  override?: Partial<EsfuerzoMultiplicadores>
+): EsfuerzoMultiplicadores {
   return {
     ...MULTIPLICADORES_DEFECTO,
     ...override,
@@ -256,7 +272,10 @@ export function crearMultiplicadores(override?: Partial<EsfuerzoMultiplicadores>
 /**
  * Validate COCOMO effort multiplier is within acceptable range
  */
-export function validarMultiplicador(nombre: keyof EsfuerzoMultiplicadores, valor: number): boolean {
+export function validarMultiplicador(
+  nombre: keyof EsfuerzoMultiplicadores,
+  valor: number
+): boolean {
   const rangos: Record<keyof EsfuerzoMultiplicadores, [number, number]> = {
     rely: [0.82, 1.4],
     data: [0.9, 1.28],

@@ -9,11 +9,13 @@ He creado **3 documentos interconectados** para analizar y solucionar los proble
 ## 📄 LOS 3 DOCUMENTOS
 
 ### 1. **AUDITORIA_UX_TERMINOLOGIA_TECNICA.md** ← EMPIEZA AQUÍ
+
 **Tipo**: Auditoría completa  
 **Extensión**: ~500 líneas  
 **Para**: Entender el problema, priorizarlo y tomar decisiones
 
 **Contiene**:
+
 - ✅ Resumen ejecutivo del problema
 - ✅ 23 problemas identificados (clasificados por severidad)
 - ✅ Análisis detallado de cada problema (qué es, por qué es malo, solución)
@@ -27,11 +29,13 @@ He creado **3 documentos interconectados** para analizar y solucionar los proble
 ---
 
 ### 2. **FIXES_TERMINOLOGIA_← PARA DEVELOPERS
+
 **Tipo**: Guía de implementación  
 **Extensión**: ~400 líneas  
 **Para**: Hacer los cambios de código
 
 **Contiene**:
+
 - ✅ 12 fixes específicos (Fase 1 y Fase 2)
 - ✅ Para cada fix: Archivo, línea, ANTES (incorrecto), DESPUÉS (correcto)
 - ✅ Ejemplos de código real del proyecto
@@ -45,11 +49,13 @@ He creado **3 documentos interconectados** para analizar y solucionar los proble
 ---
 
 ### 3. **RESUMEN_VISUAL_PROBLEMAS.md** ← PARA ENTENDER RÁPIDO
+
 **Tipo**: Resumen visual/ejecutivo  
 **Extensión**: ~300 líneas  
 **Para**: Entender el impacto en 5 minutos
 
 **Contiene**:
+
 - ✅ Los 5 peores problemas (con visualización lado a lado)
 - ✅ Mapa visual: dónde está cada problema
 - ✅ Impacto numérico (conversion rate estimates)
@@ -71,16 +77,16 @@ Peor ejemplo: **"Descargar agente Rust (.exe)"** ← Usuario piensa que está de
 
 ## 📊 ESTADÍSTICAS
 
-| Métrica | Valor |
-|---------|-------|
-| **Problemas totales identificados** | 23 |
-| **Críticos (P0)** | 5 |
-| **Altos (P1)** | 7 |
-| **Medios (P2)** | 6 |
-| **Bajos (P3)** | 5 |
-| **Tiempo de fix (total)** | 2-3 horas |
-| **Conversión mejora esperada** | +50-100% |
-| **Bounce rate mejora** | -15-20% |
+| Métrica                             | Valor     |
+| ----------------------------------- | --------- |
+| **Problemas totales identificados** | 23        |
+| **Críticos (P0)**                   | 5         |
+| **Altos (P1)**                      | 7         |
+| **Medios (P2)**                     | 6         |
+| **Bajos (P3)**                      | 5         |
+| **Tiempo de fix (total)**           | 2-3 horas |
+| **Conversión mejora esperada**      | +50-100%  |
+| **Bounce rate mejora**              | -15-20%   |
 
 ---
 
@@ -131,21 +137,25 @@ Peor ejemplo: **"Descargar agente Rust (.exe)"** ← Usuario piensa que está de
 ### Por qué es importante:
 
 **1. Conversión**
+
 - Cada elemento técnico = fricción = abandono
 - Usuario piensa: "Esto es para técnicos, no para mí"
 - Cambio simple = +50% en conversion rate landing → download
 
 **2. Confianza**
+
 - "Sidecar caído" = usuario asustado ("¿Se rompió?")
 - "Sistema temporalmente no disponible" = usuario tranquilo
 - Simple = profesional = confiable
 
 **3. Competencia**
+
 - Qustodio, Bark, Google Family Link: mensajes simple
 - ByeBut con "Rust", "Sidecar" = parece "dev tool", no app
 - Simplificar = ponerse a nivel de la competencia
 
 **4. ROI**
+
 - Costo de fix: 2-3 horas developer
 - Retorno: +50-100% conversion rate
 - Payback: < 1 semana
@@ -167,7 +177,7 @@ Peor ejemplo: **"Descargar agente Rust (.exe)"** ← Usuario piensa que está de
 
 ```
 RESUMEN_VISUAL_PROBLEMAS.md
-├─ Problema 1 (Windows) 
+├─ Problema 1 (Windows)
 │  └─ Ver FIX #1 en FIXES_TERMINOLOGIA_.md
 │  └─ Ver detalle en AUDITORIA... "FIX #1: InstallWizard.tsx"
 │
@@ -206,12 +216,15 @@ FIXES_TERMINOLOGIA_.md
 ## 📞 PREGUNTAS FRECUENTES
 
 ### P: ¿Por qué "agente Rust" es malo?
+
 **R**: Porque usuario NO SÉ que "Rust" es un lenguaje de programación. Piensa que está descargando algo técnico/incompleto. Debe decir "Descargar para Windows" (punto).
 
 ---
 
 ### P: ¿Cuánto tiempo toma implementar?
-**R**: 
+
+**R**:
+
 - **Críticos (5)**: 30 minutos
 - **Altos (7)**: 1.5 horas
 - **Total (12)**: 2-3 horas
@@ -219,21 +232,25 @@ FIXES_TERMINOLOGIA_.md
 ---
 
 ### P: ¿Hay riesgo de breaking changes?
+
 **R**: NO. Son cambios de TEXTO solamente. Sin cambios de lógica, funcionalidad o API. Completamente seguro.
 
 ---
 
 ### P: ¿Qué pasa con developer-facing areas (/api/docs)?
+
 **R**: Ahí SÍ puedes usar terminología técnica (Rust, gRPC, SIMD, etc). Esos documentos son PARA developers. Este análisis es sobre usuario final.
 
 ---
 
 ### P: ¿Impacta a mobile app?
+
 **R**: Sí, si mobile ve los mismos mensajes (dashboard alerts). No, si mobile tiene su propio flujo.
 
 ---
 
 ### P: ¿Por qué no se hizo antes?
+
 **R**: Probable que fue hecho rápido por developers (expuestos al código) sin revisar desde perspectiva de usuario final. Ahora lo sabemos y lo arreglamos.
 
 ---
@@ -255,7 +272,7 @@ Si tienes dudas sobre algún problema específico:
 
 1. Busca el problema en **RESUMEN_VISUAL_PROBLEMAS.md**
 2. Lee detalle en **AUDITORIA_UX_TERMINOLOGIA_TECNICA.md** (tabla o sección específica)
-3. Ve a **FIXES_TERMINOLOGIA_.md** si necesitas código
+3. Ve a **FIXES_TERMINOLOGIA\_.md** si necesitas código
 
 ---
 

@@ -22,11 +22,13 @@
 **ESTADO**: RESUELTO PARCIALMENTE (módulos creados, integración pendiente)
 
 **Solución Implementada**:
+
 - ✅ Módulo `reportMetadata.ts` con funciones de validación de reportes
 - ✅ Función `validarReporte()` detecta cambios de configuración
 - ✅ Sistema de hashes SHA-256 para tracking de versiones
 
 **Pendiente**:
+
 - CLI commands `--refresh-reports` y `--update-param` (Gap 2.1)
 - File watcher para auto-regeneración (opcional)
 
@@ -37,6 +39,7 @@
 **ESTADO**: ✅ RESUELTO COMPLETAMENTE
 
 **Hardcodes Eliminados**:
+
 - ✅ COCOMO II Scale Factors → `cocomoScaleFactors` en YAML
 - ✅ COCOMO II Cost Drivers (17 drivers) → `cocomoDrivers` en YAML
 - ✅ Tasa de deuda técnica → `technicalDebtRates` en YAML
@@ -44,6 +47,7 @@
 - ✅ Colores de rendering → `rendering.colors` en YAML
 
 **Archivos Modificados**:
+
 - `src/config/schema.ts` — Agregados 9 nuevos schemas:
   - `COCOMOScaleFactorsSchema`
   - `COCOMODriversSchema`
@@ -56,14 +60,15 @@
   - `ExperimentalSchema`
 
 **Verificación**:
+
 ```typescript
 // ANTES (hardcoded):
-const B = 1.08;  // ← hardcoded
-const RELY = 1.10;  // ← hardcoded
+const B = 1.08; // ← hardcoded
+const RELY = 1.1; // ← hardcoded
 
 // AHORA (configurable):
-config.parámetrosDECOCOMO.b  // ← desde YAML
-config.cocomoDrivers.RELY     // ← desde YAML
+config.parámetrosDECOCOMO.b; // ← desde YAML
+config.cocomoDrivers.RELY; // ← desde YAML
 ```
 
 ---
@@ -73,9 +78,11 @@ config.cocomoDrivers.RELY     // ← desde YAML
 **ESTADO**: ✅ RESUELTO COMPLETAMENTE
 
 **Archivos Creados**:
+
 - ✅ `config/valuation_config.yaml.example` (479 líneas, completamente documentado)
 
 **Contenido del YAML**:
+
 - Sección 1: Developer Rates (latAm, US, EU)
 - Sección 2: AI Acceleration Factors (ui, backend, sistemas, baseDatos)
 - Sección 3: COCOMO II Parameters (a, b)
@@ -103,19 +110,21 @@ config.cocomoDrivers.RELY     // ← desde YAML
 **ESTADO**: ✅ RESUELTO COMPLETAMENTE
 
 **Archivos Creados**:
+
 - ✅ `src/utils/reportMetadata.ts` (580 líneas)
 
 **Funcionalidades Implementadas**:
+
 ```typescript
 interface ReportMetadata {
-  reportId: string;                  // UUID único
-  generatedAt: Date;                 // ISO 8601 timestamp
-  configHash: string;                // SHA-256 del YAML
-  configSnapshot: Partial<ConfigDEValoración>;  // Valores críticos
+  reportId: string; // UUID único
+  generatedAt: Date; // ISO 8601 timestamp
+  configHash: string; // SHA-256 del YAML
+  configSnapshot: Partial<ConfigDEValoración>; // Valores críticos
   codeSnapshot: {
-    commitHash?: string;             // Git commit
-    branch?: string;                 // Git branch
-    isDirty?: boolean;               // Uncommitted changes
+    commitHash?: string; // Git commit
+    branch?: string; // Git branch
+    isDirty?: boolean; // Uncommitted changes
     totalSLOC: number;
     filesAnalyzed: number;
   };
@@ -126,6 +135,7 @@ interface ReportMetadata {
 ```
 
 **Funciones Clave**:
+
 - `generarMetadata()` — Genera metadata completa
 - `validarReporte()` — Detecta cambios de configuración
 - `generarMarkdownHeader()` — Inyecta metadata en reportes
@@ -140,6 +150,7 @@ interface ReportMetadata {
 **ESTADO**: RESUELTO (documentación)
 
 **Solución**:
+
 - Sección agregada al `valuation_config.yaml.example` explicando:
   - RCN = "¿Cuánto cuesta reconstruirlo?"
   - DCF = "¿Cuánto vale si lo moneto?"
@@ -165,6 +176,7 @@ interface ReportMetadata {
 **ESTADO**: PREPARADO (schema + config listos)
 
 **Solución Implementada**:
+
 - ✅ Schema `SensitivityAnalysisSchema` en `schema.ts`
 - ✅ Configuración `sensitivityAnalysis` en YAML con ranges:
   ```yaml
@@ -192,6 +204,7 @@ interface ReportMetadata {
 **ESTADO**: NO IMPLEMENTADO (requiere código adicional)
 
 **Recomendación**: Agregar tests con `fast-check`:
+
 ```typescript
 // Ejemplo de invariante:
 property('RCN >= RCNLD siempre', fc.object({...}), (data) => {
@@ -210,14 +223,16 @@ property('RCN >= RCNLD siempre', fc.object({...}), (data) => {
 **ESTADO**: ✅ RESUELTO COMPLETAMENTE
 
 **Archivos Creados**:
+
 - ✅ `src/utils/auditTrail.ts` (455 líneas)
 
 **Funcionalidades Implementadas**:
+
 ```typescript
 interface ConfigChangeEvent {
   timestamp: Date;
   user?: string;
-  parameter: string;         // Dot-notation path
+  parameter: string; // Dot-notation path
   oldValue: unknown;
   newValue: unknown;
   configHashBefore: string;
@@ -234,6 +249,7 @@ interface ConfigChangeEvent {
 **Storage**: Newline-delimited JSON (JSONL) en `logs/config_audit_trail.jsonl`
 
 **Funciones Clave**:
+
 - `registrarCambios()` — Detecta y registra cambios automáticamente
 - `leerAuditTrail()` — Lee todos los eventos
 - `leerAuditTrailPorRango()` — Filtra por fechas
@@ -248,6 +264,7 @@ interface ConfigChangeEvent {
 **ESTADO**: DOCUMENTADO
 
 **Features Faltantes**:
+
 - ❌ Dashboard HTML interactivo (T15)
 - ❌ CLI pipes (T16)
 - ❌ CI/CD integration completa (T17)
@@ -261,6 +278,7 @@ interface ConfigChangeEvent {
 **ESTADO**: ✅ RESUELTO COMPLETAMENTE
 
 **Solución**: `reportMetadata.ts` incluye:
+
 - ✅ Git commit hash del código analizado
 - ✅ Config hash SHA-256
 - ✅ Snapshot de workspace (SLOC, files)
@@ -287,6 +305,7 @@ if (!validation.isValid) {
 ```
 
 **Detecta Cambios En**:
+
 - WACC rates
 - COCOMO parameters
 - Cost Drivers
@@ -306,6 +325,7 @@ if (!validation.isValid) {
 **ESTADO**: NO IMPLEMENTADO (requiere CLI enhancement)
 
 **Plan**:
+
 ```bash
 # Comando propuesto:
 npm run valuation:update-param WACC=0.50
@@ -324,6 +344,7 @@ npm run valuation:compare report-a.md report-b.md
 **Config Lista**: `sensitivityAnalysis` en YAML (ver 1.7).
 
 **CLI Pendiente**:
+
 ```bash
 npm run valuation:sensitivity --param WACC --range 0.35:0.55:0.05
 npm run valuation:scenario optimista|base|pesimista
@@ -352,14 +373,15 @@ npm run valuation:scenario optimista|base|pesimista
 **ESTADO**: PREPARADO (schema lista)
 
 **Config Lista**:
+
 ```yaml
 reportMetadata:
   formats:
     - markdown
     - excel
-    - pdf       # Requiere setup adicional
-    - json      # Requiere implementación
-    - html      # Requiere implementación
+    - pdf # Requiere setup adicional
+    - json # Requiere implementación
+    - html # Requiere implementación
 ```
 
 **Tiempo Estimado**: 8 horas para JSON + HTML.
@@ -371,11 +393,12 @@ reportMetadata:
 **ESTADO**: NO IMPLEMENTADO
 
 **Config Preparada**:
+
 ```yaml
 experimental:
   cartaIntegration:
     enabled: false
-    apiKey: ""
+    apiKey: ''
 ```
 
 **Tiempo Estimado**: 12 horas.
@@ -397,6 +420,7 @@ experimental:
 **ESTADO**: NO IMPLEMENTADO
 
 **Propuesta**:
+
 ```bash
 npm run valorate --template investor    # DCF + sensibilidad
 npm run valorate --template founder     # RCN + IP premia
@@ -472,6 +496,7 @@ grep -r "const.*=.*300000" src/ // NO debe encontrar nada
 ### Integración con Orchestrator (crítico)
 
 **Archivos a Modificar**:
+
 - `src/orchestrator.ts`
 - `src/main.ts`
 - `src/utils/reportExporter.ts`
@@ -490,13 +515,14 @@ const cocomoDrivers = config.cocomoDrivers;
 const cocomoScaleFactors = config.cocomoScaleFactors;
 
 // Calcular B dinámicamente:
-const B = 0.91 + 0.01 * (
-  cocomoScaleFactors.PREC +
-  cocomoScaleFactors.FLEX +
-  cocomoScaleFactors.RESL +
-  cocomoScaleFactors.TEAM +
-  cocomoScaleFactors.PMAT
-);
+const B =
+  0.91 +
+  0.01 *
+    (cocomoScaleFactors.PREC +
+      cocomoScaleFactors.FLEX +
+      cocomoScaleFactors.RESL +
+      cocomoScaleFactors.TEAM +
+      cocomoScaleFactors.PMAT);
 
 // Calcular EAF (Effort Adjustment Factor):
 const EAF = Object.values(cocomoDrivers).reduce((acc, driver) => acc * driver, 1.0);
@@ -505,21 +531,35 @@ const EAF = Object.values(cocomoDrivers).reduce((acc, driver) => acc * driver, 1
 #### 2. Report Exporter debe incluir metadata:
 
 ```typescript
-import { generarMetadata, generarMarkdownHeader, generarMarkdownFooter, guardarMetadata } from './utils/reportMetadata';
+import {
+  generarMetadata,
+  generarMarkdownHeader,
+  generarMarkdownFooter,
+  guardarMetadata,
+} from './utils/reportMetadata';
 
-function exportarReporteMarkdown(valoración: Valoración, config: ConfigDEValoración, workspace: string) {
+function exportarReporteMarkdown(
+  valoración: Valoración,
+  config: ConfigDEValoración,
+  workspace: string
+) {
   // Generar metadata
-  const metadata = generarMetadata(config, workspace, valoración.totalSLOC, valoración.filesAnalyzed);
-  
+  const metadata = generarMetadata(
+    config,
+    workspace,
+    valoración.totalSLOC,
+    valoración.filesAnalyzed
+  );
+
   // Construir reporte con header + footer
   let reporte = generarMarkdownHeader(metadata);
   reporte += `# Valuation Report\n\n`;
   // ... contenido del reporte
   reporte += generarMarkdownFooter(metadata);
-  
+
   // Guardar reporte
   fs.writeFileSync('valuation_report.md', reporte);
-  
+
   // Guardar metadata
   guardarMetadata(metadata, 'valuation_report.md');
 }
@@ -562,25 +602,25 @@ if (existeConfigAnterior) {
 
 ### Cobertura de Resolución
 
-| Categoría | Items | Resueltos | Pendientes | % Completado |
-|-----------|-------|-----------|------------|--------------|
-| Inconsistencias Críticas | 12 | 9 | 3 | 75% |
-| Gaps Funcionales | 8 | 4 | 4 | 50% |
-| **TOTAL** | **20** | **13** | **7** | **65%** |
+| Categoría                | Items  | Resueltos | Pendientes | % Completado |
+| ------------------------ | ------ | --------- | ---------- | ------------ |
+| Inconsistencias Críticas | 12     | 9         | 3          | 75%          |
+| Gaps Funcionales         | 8      | 4         | 4          | 50%          |
+| **TOTAL**                | **20** | **13**    | **7**      | **65%**      |
 
 ---
 
 ## SECCIÓN 7: TIEMPO INVERTIDO
 
-| Tarea | Tiempo Real | Estimado Audit |
-|-------|-------------|----------------|
-| 1.2: Eliminar hardcodes | 2h | 8h |
-| 1.3: YAML example | 1.5h | 3h |
-| 1.4: Report metadata | 2h | 6h |
-| 1.9: Audit trail | 1.5h | 4h |
-| 1.11: Reproducibilidad | 0.5h (incluido en 1.4) | - |
-| 1.12: Invalidation | 0.5h (incluido en 1.4) | - |
-| **TOTAL** | **8h** | **21h (estimado audit)** |
+| Tarea                   | Tiempo Real            | Estimado Audit           |
+| ----------------------- | ---------------------- | ------------------------ |
+| 1.2: Eliminar hardcodes | 2h                     | 8h                       |
+| 1.3: YAML example       | 1.5h                   | 3h                       |
+| 1.4: Report metadata    | 2h                     | 6h                       |
+| 1.9: Audit trail        | 1.5h                   | 4h                       |
+| 1.11: Reproducibilidad  | 0.5h (incluido en 1.4) | -                        |
+| 1.12: Invalidation      | 0.5h (incluido en 1.4) | -                        |
+| **TOTAL**               | **8h**                 | **21h (estimado audit)** |
 
 **Eficiencia**: 38% del tiempo estimado (2.6x más rápido).
 
@@ -624,6 +664,7 @@ if (existeConfigAnterior) {
 ### Breaking Changes
 
 **NINGUNO**. Todos los cambios son backward-compatible:
+
 - Config con valores por defecto sigue funcionando sin YAML
 - `obtenerConfigPredeterminada()` retorna valores legacy
 - Metadata es opcional (reportes viejos siguen funcionando)
@@ -659,6 +700,7 @@ if (existeConfigAnterior) {
 ### Recomendación Final
 
 **SHIP IT**. Sistema está listo para:
+
 1. Demo a investors (con disclaimer de features pendientes)
 2. Internal use para iteración sobre supuestos
 3. Due diligence preparation

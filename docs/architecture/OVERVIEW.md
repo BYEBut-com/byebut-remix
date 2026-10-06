@@ -11,18 +11,21 @@
 ## Architecture Layers
 
 ### Frontend Layer (React + TypeScript)
+
 - **Components**: 115
 - **Framework**: React 19 + Vite
 - **Styling**: Tailwind CSS
 - **State Management**: React hooks + Supabase client
 
 ### Backend Layer (Node.js + Express)
+
 - **API Routes**: 137
 - **Services**: 10
 - **Authentication**: Supabase Auth
 - **Database**: PostgreSQL (Supabase)
 
 ### Sidecar Layer (Rust)
+
 - **Framework**: Actix-web
 - **Runtime**: Tokio
 - **Purpose**: Heavy computations (CO₂, curfew, sentiment)

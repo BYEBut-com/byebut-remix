@@ -28,6 +28,7 @@ is not assignable to type '"smartphone" | "tablet" | "laptop" | "desktop" | "sma
 ### Root Cause
 
 Enum de `device_type` está desincronizado entre:
+
 - Schema en `server/schemas/device.ts` (¿qué incluye?)
 - Usage en `server/routes/co2.ts` (usa `"tv"`)
 - Database `devices_unified` (¿permite `"tv"`?)
@@ -35,6 +36,7 @@ Enum de `device_type` está desincronizado entre:
 ### Solución Propuesta
 
 **Opción A:** Si `"tv"` es válido (smart TV device)
+
 ```typescript
 // En server/schemas/device.ts
 const DEVICE_TYPE_ENUM = z.enum([
@@ -44,11 +46,12 @@ const DEVICE_TYPE_ENUM = z.enum([
   'desktop',
   'smart_tv',
   'server',
-  'tv'  // ← AGREGAR AQUÍ
+  'tv', // ← AGREGAR AQUÍ
 ]);
 ```
 
 **Opción B:** Si `"tv"` es ERROR en el código
+
 ```typescript
 // En server/routes/co2.ts, línea 50
 - device_type: 'tv',
@@ -83,12 +86,14 @@ Revisor de producto (humanso) — necesita decisión de dominio
 ### Errores Agrupados
 
 #### Grupo 2A: Property `atribuci├│n` Missing (4 errores)
+
 ```
 ❌ src/components/AggregatorDeAtribuci├│n.ts (3 líneas)
 ❌ src/components/AggregatorDeAtribuci├│n.test.ts (1 línea)
 ```
 
 **Solución:**
+
 ```typescript
 // En src/types/scanner.ts, interface InfoDelArchivo
 export interface InfoDelArchivo {
@@ -106,6 +111,7 @@ export interface InfoDelArchivo {
 ```
 
 **Tests a correr:**
+
 ```bash
 npx tsc --noEmit
 npx vitest run src/components/AggregatorDeAtribuci├│n.test.ts
@@ -114,6 +120,7 @@ npx vitest run src/components/AggregatorDeAtribuci├│n.test.ts
 ---
 
 #### Grupo 2B: Property `ubicaci├│n` Missing (6 errores)
+
 ```
 ❌ src/test/CalculadorRCNLD.test.ts (1 línea)
 ❌ src/test/GeneradorDeReportesMarkdown.test.ts (2 líneas)
@@ -121,6 +128,7 @@ npx vitest run src/components/AggregatorDeAtribuci├│n.test.ts
 ```
 
 **Solución:**
+
 ```typescript
 // En src/types/, interface ProblemaDeDeudaT├®cnica
 export interface ProblemaDeDeudaT├®cnica {
@@ -136,6 +144,7 @@ export interface ProblemaDeDeudaT├®cnica {
 ```
 
 **Tests a correr:**
+
 ```bash
 npx vitest run src/test/CalculadorRCNLD.test.ts
 npx vitest run src/test/GeneradorDeReportesMarkdown.test.ts
@@ -145,6 +154,7 @@ npx vitest run src/test/generateSampleReport.ts
 ---
 
 #### Grupo 2C: InventarioDeArchivos Type Mismatch (3 errores)
+
 ```
 ❌ src/components/ScannerDeWorkspace.ts (1 línea)
 ❌ src/test/detectarModulos.test.ts (2 líneas)
@@ -153,6 +163,7 @@ npx vitest run src/test/generateSampleReport.ts
 **Root Cause:** Retorno en `ScannerDeWorkspace.ts` falta propiedades de `InventarioDeArchivos`.
 
 **Solución:**
+
 ```typescript
 // En src/components/ScannerDeWorkspace.ts, línea 138
 return {
@@ -170,6 +181,7 @@ return {
 ```
 
 **Tests a correr:**
+
 ```bash
 npx vitest run src/test/detectarModulos.test.ts
 npx vitest run src/components/ScannerDeWorkspace.ts
@@ -207,6 +219,7 @@ ERROR TS2323: Cannot redeclare exported variable 'generarRangosPredeterminados'
 4. **Eliminar:** Una de las dos (mantener la más reciente)
 
 **Después de fix:**
+
 ```bash
 npx tsc --noEmit
 # Esperado: Sin errores TS2323
@@ -276,6 +289,7 @@ ERROR TS2307: Cannot find module '../config/schema'
 ### Solución Propuesta
 
 **Opción A:** Crear archivos faltantes
+
 ```bash
 # Si estos módulos NO deben existir, eliminar los imports del test
 touch src/components/CalculadorDCF.ts
@@ -285,6 +299,7 @@ touch src/config/schema.ts
 ```
 
 **Opción B:** Actualizar imports (si los módulos están en otro path)
+
 ```typescript
 // En tests/tasks-6-7-8.test.ts, línea 12
 - import { CalculadorDCF } from '../components/CalculadorDCF';
@@ -292,6 +307,7 @@ touch src/config/schema.ts
 ```
 
 **Opción C:** Eliminar test si es obsoleto
+
 ```typescript
 // Si el test ya no es relevante, deletear tests/tasks-6-7-8.test.ts
 ```
@@ -333,7 +349,7 @@ export default defineConfig({
     exclude: ['node_modules', 'dist', '.idea', '.git', '.cache'],
     testTimeout: 30000,
     setupFiles: ['./server/vitest.setup.ts'],
-    globals: true,  // ← ÚNICO, remover duplicate
+    globals: true, // ← ÚNICO, remover duplicate
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
@@ -350,7 +366,7 @@ export default defineConfig({
     isolate: true,
     singleThread: true,
     hookTimeout: 10000,
-    env: { /* ... */ }
+    env: {/* ... */},
   },
 });
 ```
@@ -383,18 +399,20 @@ ERROR TS2353: Property 'registration_code' does not exist in 'DeviceRegistration
 ### Solución
 
 **Para device-agent.test.ts:**
+
 ```typescript
 // Línea 170, antes:
-const issuer = payload.issuer;  // ← Error: payload puede ser string
+const issuer = payload.issuer; // ← Error: payload puede ser string
 
 // Después:
 const payload = jwt.decode(token);
 if (typeof payload === 'object' && payload !== null) {
-  const issuer = payload.issuer;  // ← OK: type guard aplicado
+  const issuer = payload.issuer; // ← OK: type guard aplicado
 }
 ```
 
 **Para harness.ts:**
+
 ```typescript
 // Línea 189, revisar interface DeviceRegistrationPayload
 // En server/schemas/device.ts o types/:
@@ -403,7 +421,7 @@ interface DeviceRegistrationPayload {
   device_id: string;
   user_id: string;
   device_uuid: string;
-  registration_code?: string;  // ← AGREGAR SI NO EXISTE
+  registration_code?: string; // ← AGREGAR SI NO EXISTE
   // ... resto de propiedades
 }
 ```
@@ -441,12 +459,12 @@ Variable tiene tipo `never` (unreachable) en contexto condicional.
 ```typescript
 // Línea 164, antes:
 const result = someFunc();
-const idempotent = result.idempotent;  // ← result es 'never'
+const idempotent = result.idempotent; // ← result es 'never'
 
 // Después: Agregar type guard
 const result = someFunc();
 if (result && 'idempotent' in result) {
-  const idempotent = result.idempotent;  // ← OK
+  const idempotent = result.idempotent; // ← OK
 }
 ```
 
@@ -475,6 +493,7 @@ ERROR TS2339: Property '__setRustBridgeForTest' does not exist on type
 ### Solución
 
 **En `server/routes/co2.ts`:** Agregar export para testing
+
 ```typescript
 // Al final del archivo:
 export function __setRustBridgeForTest(bridge: RustSidecarBridge) {
@@ -483,6 +502,7 @@ export function __setRustBridgeForTest(bridge: RustSidecarBridge) {
 ```
 
 O alternativamente, **actualizar el test** para no depender de esto:
+
 ```typescript
 // En test, usar vi.mock en lugar de acceso directo
 vi.mock('../../services/rustBridge', () => ({
@@ -510,6 +530,7 @@ vi.mock('../../services/rustBridge', () => ({
 **Problema:** Tests de integración HTTP están en `server/tests/` pero corren bajo JSDOM environment (raíz vitest.config.ts). Necesitan `node` environment para conectar a servidor.
 
 **Archivos afectados:**
+
 - `server/tests/integration.test.ts`
 - `server/tests/mercadoPago.e2e.test.ts`
 - `server/tests/devices-http.test.ts`
@@ -518,6 +539,7 @@ vi.mock('../../services/rustBridge', () => ({
 ### Solución
 
 **Opción A:** Mover tests a `tests/e2e/`
+
 ```bash
 # Mover archivos:
 mv server/tests/integration.test.ts tests/e2e/backend.test.ts
@@ -528,15 +550,16 @@ mv server/tests/mercadoPago.e2e.test.ts tests/e2e/mercadoPago.test.ts
 ```
 
 **Opción B:** Configurar vitest para excludir estos tests de raíz
+
 ```typescript
 // En vitest.config.ts (raíz)
 exclude: [
   'node_modules/**',
   'dist/**',
-  'server/tests/integration/**',  // ← EXCLUIR
-  'server/tests/**e2e**',          // ← EXCLUIR
+  'server/tests/integration/**', // ← EXCLUIR
+  'server/tests/**e2e**', // ← EXCLUIR
   // ... resto
-]
+];
 ```
 
 ### Aceptación
@@ -567,10 +590,10 @@ WARNING TS2578: Unused '@ts-expect-error' directive
 ```typescript
 // Línea 250, remover el comentario si ya no hay error:
 // @ts-expect-error accessing private constructor option via cast
-const testBridge = new LocalBridge('http://localhost:9998', { /* ... */ });
+const testBridge = new LocalBridge('http://localhost:9998', {/* ... */});
 
 // Si el error ya no existe:
-const testBridge = new LocalBridge('http://localhost:9998', { /* ... */ });
+const testBridge = new LocalBridge('http://localhost:9998', {/* ... */});
 ```
 
 ### Aceptación
@@ -583,9 +606,11 @@ const testBridge = new LocalBridge('http://localhost:9998', { /* ... */ });
 ## Sumario de Tickets por Timeline
 
 ### 🔴 CRÍTICO — Resolver AHORA (antes de Phase 2)
+
 - **T.Future-1:** device_type enum sync (necesita decisión de producto)
 
 ### 🟡 MEDIO — Phase 2 (Sept 1-7)
+
 - **T.Future-2:** Spec type mismatches (2-3 horas)
 - **T.Future-3:** Redeclaración de functions (0.5 horas)
 - **T.Future-4:** Export conflicts (0.5 horas)
@@ -597,6 +622,7 @@ const testBridge = new LocalBridge('http://localhost:9998', { /* ... */ });
 - **T.Future-10:** Reorganizar tests HTTP (2 horas)
 
 ### 🟢 BAJO — Phase 3+ (Deuda técnica)
+
 - **T.Future-11:** Code cleanup (0.25 horas)
 
 ---
@@ -614,18 +640,20 @@ const testBridge = new LocalBridge('http://localhost:9998', { /* ... */ });
 ## Recomendación
 
 ### Antes de Phase 2 Testing (Sept 1):
+
 1. ✅ Resolver T.Future-1 (device_type) — BLOCKER
 2. ⚠️ Validar si otros tickets son REALMENTE bloqueantes para tests
 
 ### Durante Phase 2 (Sept 1-7):
+
 1. Ejecutar T.Future-2 a T.Future-9 en paralelo
 2. Validar que Phase 2 tests pasen después
 
 ### Phase 3+ (Deuda):
+
 1. T.Future-10 (reorganizar tests)
 2. T.Future-11 (cleanup)
 
 ---
 
 **Próximo Paso:** Task #5 — Actualizar DECISION_LOG y NEXT_STEPS con estos findings.
-

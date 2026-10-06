@@ -23,6 +23,7 @@
 ## 2. Capas Detalladas
 
 ### Frontend (React/TSX)
+
 - **Core**: App.tsx, EnterpriseSegmentDashboard, LandingPage
 - **Módulos clave**:
   - CarbonImpactTracker + EnvironmentalImpactPanel (Recharts)
@@ -34,6 +35,7 @@
 - **Estilos**: Tailwind + tema dinámico
 
 ### Backend
+
 - **API Layer**: REST + OpenAPI (documentada en BackendArchitectureBlueprint.tsx)
 - **Servicios clave**:
   - Auth & SSO (Okta, Azure AD, Google Workspace, SAML/OIDC)
@@ -44,11 +46,13 @@
 - **Rust Worker/Sidecar**: Análisis de sentimiento, agregación high-frequency, cálculos CO₂ pesados (Tokio + Rayon/SIMD)
 
 ### Base de Datos
+
 - **Principal**: PostgreSQL + Drizzle ORM
   - Tablas: organizations, employees, sessions, subscriptions, carbon_credits, audit_logs, policies
 - **Multi-tenancy**: Estricto por organización/sub-organización
 
 ### Integraciones Externas
+
 - **Pagos**: Mercado Pago (principal) + Stripe
 - **SSO/Identity**: Okta, Azure AD, Google
 - **Notificaciones**: Slack, Teams, Email, SMS (Twilio)
@@ -63,6 +67,7 @@
 4. **Token Flow** → Recompensas BBYT → Canje beneficios → Mercado créditos carbono
 
 ## 4. Non-Functional Requirements
+
 - **Seguridad**: Encryption at rest/transit, rate limiting, HMAC webhooks, GDPR/LGPD ready
 - **Escalabilidad**: Rust sidecar para hot paths, horizontal scaling
 - **Observability**: API Activity Log, SLA Monitor, Audit Trail
@@ -70,9 +75,11 @@
 - **Compliance**: SOC2/ISO 27001 target, CSRD/GRI ready
 
 ## 5. Deuda Técnica & Roadmap (Resumen)
-- Ver `SYSTEM_ROADMAP_AND_TECH_DEBT.md` y `TECHNICAL_DEBT_AND_ROADMAP.md` 
+
+- Ver `SYSTEM_ROADMAP_AND_TECH_DEBT.md` y `TECHNICAL_DEBT_AND_ROADMAP.md`
 
 **Próximos Milestones**:
+
 - Backend real + DB persistente
 - Primer piloto enterprise
 - Integración Mercado Pago completa

@@ -636,167 +636,167 @@ The system supports five distinct account types (Individual, Family, Enterprise,
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+_A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees._
 
 ### Property 1: Multi-Tenant Isolation Invariant
 
-*For any* database query executed by a user, all returned rows SHALL have an account_id that matches an account where the user is an active member
+_For any_ database query executed by a user, all returned rows SHALL have an account_id that matches an account where the user is an active member
 
 **Validates: Requirements 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9**
 
 ### Property 2: RLS Policy Enforcement
 
-*For any* table with RLS enabled, attempting to query rows from an account the user is not a member of SHALL return zero rows
+_For any_ table with RLS enabled, attempting to query rows from an account the user is not a member of SHALL return zero rows
 
 **Validates: Requirements 2.1, 2.2**
 
 ### Property 3: Account Ownership Uniqueness
 
-*For any* account, there SHALL be exactly one account_member with member_role = owner
+_For any_ account, there SHALL be exactly one account_member with member_role = owner
 
 **Validates: Requirements 1.3, 1.5**
 
 ### Property 4: Widget Layout Round Trip
 
-*For any* valid widget layout configuration, saving then loading the layout SHALL produce an equivalent configuration
+_For any_ valid widget layout configuration, saving then loading the layout SHALL produce an equivalent configuration
 
 **Validates: Requirements 5.4, 5.9**
 
 ### Property 5: Carbon Calculation Consistency
 
-*For any* carbon log input with the same activity_type, duration, device_type, and timestamp, the calculated co2_saved_kg SHALL be identical
+_For any_ carbon log input with the same activity_type, duration, device_type, and timestamp, the calculated co2_saved_kg SHALL be identical
 
 **Validates: Requirements 6.1, 6.2, 6.3, 6.4, 6.5**
 
 ### Property 6: Carbon Calculation Non-Negative
 
-*For any* carbon calculation, the resulting co2_saved_kg SHALL be greater than or equal to zero
+_For any_ carbon calculation, the resulting co2_saved_kg SHALL be greater than or equal to zero
 
 **Validates: Requirements 6.5**
 
 ### Property 7: Eco Points Balance Non-Negative
 
-*For any* eco_points_transaction, the balance_after SHALL be greater than or equal to zero
+_For any_ eco_points_transaction, the balance_after SHALL be greater than or equal to zero
 
 **Validates: Requirements 9.4**
 
 ### Property 8: NFT Ownership Transfer
 
-*For any* NFT purchase, after the transaction completes, the owner_member_id SHALL equal the buyer's member_id AND the buyer's eco_points balance SHALL be decreased by the purchase price
+_For any_ NFT purchase, after the transaction completes, the owner_member_id SHALL equal the buyer's member_id AND the buyer's eco_points balance SHALL be decreased by the purchase price
 
 **Validates: Requirements 8.4, 8.5, 8.6**
 
 ### Property 9: Single Equipped NFT Per Type
 
-*For any* member and NFT type, the count of NFTs with is_equipped = true AND nft_type = T SHALL be at most one
+_For any_ member and NFT type, the count of NFTs with is_equipped = true AND nft_type = T SHALL be at most one
 
 **Validates: Requirements 8.8, 8.9**
 
 ### Property 10: Onboarding Session Validity
 
-*For any* onboarding session verification, if current_time > expires_at, THEN the verification SHALL fail
+_For any_ onboarding session verification, if current_time > expires_at, THEN the verification SHALL fail
 
 **Validates: Requirements 4.3, 4.10**
 
 ### Property 11: Challenge Progress Bounds
 
-*For any* challenge participant, the contribution value SHALL be greater than or equal to zero AND less than or equal to the goal_target
+_For any_ challenge participant, the contribution value SHALL be greater than or equal to zero AND less than or equal to the goal_target
 
 **Validates: Requirements 10.6, 10.7**
 
 ### Property 12: Device Status Offline Detection
 
-*For any* device where last_seen < (NOW() - 5 minutes), the status SHALL be offline
+_For any_ device where last_seen < (NOW() - 5 minutes), the status SHALL be offline
 
 **Validates: Requirements 20.6**
 
 ### Property 13: WebSocket Account Channel Isolation
 
-*For any* WebSocket event broadcast, only clients connected with the same account_id SHALL receive the event
+_For any_ WebSocket event broadcast, only clients connected with the same account_id SHALL receive the event
 
 **Validates: Requirements 7.3, 7.4, 7.5, 7.6, 7.7**
 
 ### Property 14: Subscription Tier Device Limit
 
-*For any* account with subscription_tier = free, the count of devices SHALL be at most 5
+_For any_ account with subscription_tier = free, the count of devices SHALL be at most 5
 
 **Validates: Requirements 17.2**
 
 ### Property 15: JWT Token Expiry
 
-*For any* user access token, if current_time > token.exp, THEN authentication SHALL fail
+_For any_ user access token, if current_time > token.exp, THEN authentication SHALL fail
 
 **Validates: Requirements 13.3**
 
 ### Property 16: Widget Enabled Rendering
 
-*For any* widget in a layout, if widget.enabled = true, THEN the widget SHALL be rendered; if widget.enabled = false, THEN the widget SHALL NOT be rendered
+_For any_ widget in a layout, if widget.enabled = true, THEN the widget SHALL be rendered; if widget.enabled = false, THEN the widget SHALL NOT be rendered
 
 **Validates: Requirements 5.6**
 
 ### Property 17: Challenge Completion Reward
 
-*For any* challenge that reaches 100% completion, when status transitions to completed, ALL participants SHALL receive reward_eco_points proportional to their contribution
+_For any_ challenge that reaches 100% completion, when status transitions to completed, ALL participants SHALL receive reward_eco_points proportional to their contribution
 
 **Validates: Requirements 10.8, 10.9**
 
 ### Property 18: Data Export Completeness
 
-*For any* data export request, the generated export SHALL include all account data: account, members, devices, carbon_logs, carbon_stats, nft_collection, eco_points_transactions, family_challenges
+_For any_ data export request, the generated export SHALL include all account data: account, members, devices, carbon_logs, carbon_stats, nft_collection, eco_points_transactions, family_challenges
 
 **Validates: Requirements 18.2**
 
 ### Property 19: Rate Limit Enforcement
 
-*For any* user making API requests, if the request count exceeds 100 in a 60-second window, THEN subsequent requests SHALL be rejected with status 429
+_For any_ user making API requests, if the request count exceeds 100 in a 60-second window, THEN subsequent requests SHALL be rejected with status 429
 
 **Validates: Requirements 13.7**
 
 ### Property 20: Input Validation Rejection
 
-*For any* API request with invalid input according to the Zod schema, the request SHALL be rejected with status 400 and field-level error messages
+_For any_ API request with invalid input according to the Zod schema, the request SHALL be rejected with status 400 and field-level error messages
 
 **Validates: Requirements 13.9, 19.3**
 
 ### Property 21: Age-Based Preset Application
 
-*For any* child member added with an age value, the system SHALL suggest presets matching the age category (0-5 → early_childhood, 6-12 → elementary, 13-17 → teen, 18+ → adult)
+_For any_ child member added with an age value, the system SHALL suggest presets matching the age category (0-5 → early_childhood, 6-12 → elementary, 13-17 → teen, 18+ → adult)
 
 **Validates: Requirements 21.1, 21.2, 21.3, 21.4**
 
 ### Property 22: Carbon Offset NFT Generation
 
-*For any* carbon offset purchase that completes successfully, an NFT of type carbon_credit SHALL be created with co2_offset_kg matching the purchased amount
+_For any_ carbon offset purchase that completes successfully, an NFT of type carbon_credit SHALL be created with co2_offset_kg matching the purchased amount
 
 **Validates: Requirements 22.4, 22.5**
 
 ### Property 23: NFT Trade Atomicity
 
-*For any* accepted NFT trade, both ownership transfers (or eco_points transfer) SHALL complete successfully OR both SHALL fail, ensuring atomicity
+_For any_ accepted NFT trade, both ownership transfers (or eco_points transfer) SHALL complete successfully OR both SHALL fail, ensuring atomicity
 
 **Validates: Requirements 23.6**
 
 ### Property 24: Trade Offer Ownership Validation
 
-*For any* trade offer creation, the offered_nft SHALL have owner_member_id matching the creator's member_id AND is_tradeable = true
+_For any_ trade offer creation, the offered_nft SHALL have owner_member_id matching the creator's member_id AND is_tradeable = true
 
 **Validates: Requirements 23.2**
 
 ### Property 25: QR Onboarding Time Bound
 
-*For any* QR code onboarding flow, the total time from QR generation to device appearing in the dashboard SHALL be measured and logged
+_For any_ QR code onboarding flow, the total time from QR generation to device appearing in the dashboard SHALL be measured and logged
 
 **Validates: Requirements 25.7, 25.8**
 
 ### Property 26: Notification Delivery Guarantee
 
-*For any* critical event (device offline, challenge completed, carbon milestone), a notification SHALL be created and delivered via at least one channel (push, WebSocket, or in-app)
+_For any_ critical event (device offline, challenge completed, carbon milestone), a notification SHALL be created and delivered via at least one channel (push, WebSocket, or in-app)
 
 **Validates: Requirements 26.2, 26.3, 26.4, 26.5**
 
 ### Property 27: Recommendation Difficulty Classification
 
-*For any* AI recommendation generated, it SHALL have a difficulty value of easy, medium, or hard AND an estimated potential_savings_kg_per_day >= 0
+_For any_ AI recommendation generated, it SHALL have a difficulty value of easy, medium, or hard AND an estimated potential_savings_kg_per_day >= 0
 
 **Validates: Requirements 29.3, 29.4**
 
@@ -804,37 +804,37 @@ The system supports five distinct account types (Individual, Family, Enterprise,
 
 ## Traceability Matrix
 
-| Requirement | Design Section | Correctness Properties |
-|-------------|---------------|------------------------|
-| Req 1: Account Management | §3.1 Core Schema (accounts table) | Property 3 |
-| Req 2: Multi-Tenant Isolation | §3.2 RLS Policies | Properties 1, 2 |
-| Req 3: Member Management | §3.1 Core Schema (account_members) | Property 3 |
-| Req 4: Device Onboarding | §5.3 QR/PIN Flow, §3.1 onboarding_sessions | Property 10 |
-| Req 5: Widget System | §4.1 Component Architecture, §3.1 widget_layouts | Properties 4, 16 |
-| Req 6: Carbon Tracking | §8 Carbon Calculation Engine | Properties 5, 6 |
-| Req 7: Real-Time Sync | §7 Real-Time Architecture | Property 13 |
-| Req 8: NFT Marketplace | §9 NFT Marketplace Integration | Properties 8, 9 |
-| Req 9: Eco Points | §3.1 eco_points_transactions | Property 7, 17 |
-| Req 10: Challenges | §3.1 family_challenges | Properties 11, 17 |
-| Req 11: PWA Features | §5 PWA Implementation | N/A (infrastructure) |
-| Req 12: Performance | §13 Performance Strategy | N/A (non-functional) |
-| Req 13: Security | §12 Security & Privacy, §6.2 Auth | Properties 15, 19 |
-| Req 14: i18n | §11.1 Design Tokens (implicitly) | N/A (UI) |
-| Req 15: Accessibility | §11 Design System | N/A (UI) |
-| Req 16: Account Type Features | §3.1 account_type enum | N/A (conditional) |
-| Req 17: Subscription Tiers | §3.1 subscription_tier | Property 14 |
-| Req 18: Data Export | §12.1 GDPR Compliance | Property 18 |
-| Req 19: Error Handling | §6.1 API Design | Property 20 |
-| Req 20: Device Agent | §3.1 devices_unified, §6.1 Device API | Property 12 |
-| Req 21: Age-Based Presets | §1 Overview (Smart Automation) | Property 21 |
-| Req 22: Carbon Offset Marketplace | §6.1 Carbon API, §9 NFT Integration | Property 22 |
-| Req 23: P2P NFT Trading | §9 NFT Marketplace, §4.1 marketplace/trading | Properties 23, 24 |
-| Req 24: Desktop Applications | §2.1 System Architecture (Desktop Apps) | N/A (infrastructure) |
-| Req 25: QR Onboarding Performance | §5.3 QR/PIN Flow | Property 25 |
-| Req 26: Notifications | §5.1 Service Worker (Push), §7 Real-time | Property 26 |
-| Req 27: Widget Marketplace | §5 Widget System (extensibility) | N/A (marketplace) |
-| Req 28: Analytics Dashboard | §6.1 API Design (implicit) | N/A (analytics) |
-| Req 29: AI Recommendations | §8.2 Carbon Calculator (recommendations) | Property 27 |
+| Requirement                       | Design Section                                   | Correctness Properties |
+| --------------------------------- | ------------------------------------------------ | ---------------------- |
+| Req 1: Account Management         | §3.1 Core Schema (accounts table)                | Property 3             |
+| Req 2: Multi-Tenant Isolation     | §3.2 RLS Policies                                | Properties 1, 2        |
+| Req 3: Member Management          | §3.1 Core Schema (account_members)               | Property 3             |
+| Req 4: Device Onboarding          | §5.3 QR/PIN Flow, §3.1 onboarding_sessions       | Property 10            |
+| Req 5: Widget System              | §4.1 Component Architecture, §3.1 widget_layouts | Properties 4, 16       |
+| Req 6: Carbon Tracking            | §8 Carbon Calculation Engine                     | Properties 5, 6        |
+| Req 7: Real-Time Sync             | §7 Real-Time Architecture                        | Property 13            |
+| Req 8: NFT Marketplace            | §9 NFT Marketplace Integration                   | Properties 8, 9        |
+| Req 9: Eco Points                 | §3.1 eco_points_transactions                     | Property 7, 17         |
+| Req 10: Challenges                | §3.1 family_challenges                           | Properties 11, 17      |
+| Req 11: PWA Features              | §5 PWA Implementation                            | N/A (infrastructure)   |
+| Req 12: Performance               | §13 Performance Strategy                         | N/A (non-functional)   |
+| Req 13: Security                  | §12 Security & Privacy, §6.2 Auth                | Properties 15, 19      |
+| Req 14: i18n                      | §11.1 Design Tokens (implicitly)                 | N/A (UI)               |
+| Req 15: Accessibility             | §11 Design System                                | N/A (UI)               |
+| Req 16: Account Type Features     | §3.1 account_type enum                           | N/A (conditional)      |
+| Req 17: Subscription Tiers        | §3.1 subscription_tier                           | Property 14            |
+| Req 18: Data Export               | §12.1 GDPR Compliance                            | Property 18            |
+| Req 19: Error Handling            | §6.1 API Design                                  | Property 20            |
+| Req 20: Device Agent              | §3.1 devices_unified, §6.1 Device API            | Property 12            |
+| Req 21: Age-Based Presets         | §1 Overview (Smart Automation)                   | Property 21            |
+| Req 22: Carbon Offset Marketplace | §6.1 Carbon API, §9 NFT Integration              | Property 22            |
+| Req 23: P2P NFT Trading           | §9 NFT Marketplace, §4.1 marketplace/trading     | Properties 23, 24      |
+| Req 24: Desktop Applications      | §2.1 System Architecture (Desktop Apps)          | N/A (infrastructure)   |
+| Req 25: QR Onboarding Performance | §5.3 QR/PIN Flow                                 | Property 25            |
+| Req 26: Notifications             | §5.1 Service Worker (Push), §7 Real-time         | Property 26            |
+| Req 27: Widget Marketplace        | §5 Widget System (extensibility)                 | N/A (marketplace)      |
+| Req 28: Analytics Dashboard       | §6.1 API Design (implicit)                       | N/A (analytics)        |
+| Req 29: AI Recommendations        | §8.2 Carbon Calculator (recommendations)         | Property 27            |
 
 ---
 
@@ -885,6 +885,7 @@ The system supports five distinct account types (Individual, Family, Enterprise,
 ### Cross-References to Design
 
 All 29 functional requirements trace back to specific sections in the 161KB design document:
+
 - Multi-tenant architecture (§3 Data Model, §3.2 RLS Policies)
 - Widget system (§4 Component Architecture, §5 Widget Implementation)
 - Carbon tracking (§8 Carbon Calculation Engine)

@@ -13,6 +13,7 @@ description: Cómo crear, activar, y cerrar contracts. Workflow completo del cic
 ## 1. CREAR contract (inicio de tarea)
 
 ### Trigger
+
 - El usuario pide una feature/fix/refactor que toca código de producto
 - No existe `.kiro/trace/contracts/ACTIVE.md`
 - El hook `prompt-submit` te lo recuerda
@@ -20,6 +21,7 @@ description: Cómo crear, activar, y cerrar contracts. Workflow completo del cic
 ### Pasos
 
 1. **Copiar template**:
+
    ```powershell
    copy .kiro\harness\templates\CONTRACT.md .kiro\trace\contracts\ACTIVE.md
    ```
@@ -32,12 +34,13 @@ description: Cómo crear, activar, y cerrar contracts. Workflow completo del cic
    - **Reviewer**: Quién evalúa (puede ser "reviewer agent" o humano)
 
 3. **Validar con el usuario** (si algo no es claro):
+
    ```
    Propongo este contract:
    - In-scope: server/routes/devices.ts, supabase/migrations/nueva.sql
    - Out-of-scope: landing, testing E2E, deploy
    - Success: endpoint /register responde 200, RLS bloquea user ajeno, bench smoke pasa
-   
+
    ¿Confirmo o ajustás algo?
    ```
 
@@ -55,9 +58,11 @@ description: Cómo crear, activar, y cerrar contracts. Workflow completo del cic
 
 - **Solo tocás archivos in-scope**. Si necesitás tocar otro, preguntá al usuario y actualizá el contract.
 - **Bench periódico**:
+
   ```powershell
   python .kiro/harness/sensors/bench.py --suite smoke
   ```
+
   Si falla algo que antes pasaba, es un FAIL inmediato.
 
 - **No auto-review**: Cuando termines, invocás al reviewer agent o pedís review humano.
@@ -65,6 +70,7 @@ description: Cómo crear, activar, y cerrar contracts. Workflow completo del cic
 ### Lectura antes de editar
 
 **SIEMPRE** leé el archivo completo antes de editarlo:
+
 ```
 read_file(path="server/routes/devices.ts")
 # Ahora sí: str_replace o lo que necesites
@@ -89,6 +95,7 @@ Bench result: [pegá output de bench.py]"
 ```
 
 El reviewer retorna:
+
 - ✅ **PASS**: seguís al paso 4
 - ❌ **FAIL**: vas al deviation loop (ver skill `deviation-loop`)
 - ⏸️ **PARKED**: humano decide
@@ -96,6 +103,7 @@ El reviewer retorna:
 ### Opción B: Humano
 
 Preguntás:
+
 ```
 Implementé según el contract. Files tocados:
 - server/routes/devices.ts — [cambio]
@@ -112,6 +120,7 @@ Bench claims: SKIP (no toqué landing)
 ## 4. CERRAR contract (decision log)
 
 ### Trigger
+
 - Reviewer dio PASS
 - Bench cumple (pass o skip justificado)
 - Success criteria chequeados
@@ -119,6 +128,7 @@ Bench claims: SKIP (no toqué landing)
 ### Pasos
 
 1. **Crear decision log**:
+
    ```powershell
    copy .kiro\harness\templates\DECISION.md .kiro\trace\decisions\2026-08-27-registro-device.md
    ```
@@ -134,6 +144,7 @@ Bench claims: SKIP (no toqué landing)
    - Qué queda pendiente (para otro contract)
 
 3. **Archivar contract**:
+
    ```powershell
    move .kiro\trace\contracts\ACTIVE.md .kiro\trace\contracts\archive\2026-08-27-registro-device.md
    ```
@@ -150,6 +161,7 @@ Bench claims: SKIP (no toqué landing)
 ## 5. PARKED contract (no cerrado, en espera)
 
 ### Cuándo parkear
+
 - Loop 3 sin resolver
 - Blocker externo (falta env var, API externa caída)
 - Decisión de diseño requiere humano
@@ -157,9 +169,10 @@ Bench claims: SKIP (no toqué landing)
 ### Pasos
 
 1. **Crear decision log incompleto**:
+
    ```markdown
    # Decision — [Título] (PARKED)
-   
+
    **Razón del PARK**: [descripción]
    **Blocker**: [qué falta para continuar]
    **Siguiente paso**: [acción humana necesaria]
@@ -179,6 +192,7 @@ Bench claims: SKIP (no toqué landing)
 ## Checklist rápido
 
 ### Al CREAR contract:
+
 - [ ] Copiar template a ACTIVE.md
 - [ ] In-scope ≤12 archivos
 - [ ] Success criteria medibles
@@ -186,12 +200,14 @@ Bench claims: SKIP (no toqué landing)
 - [ ] Validar con usuario si algo no es claro
 
 ### Durante IMPLEMENTACIÓN:
+
 - [ ] Leer archivos antes de editar
 - [ ] Solo tocar in-scope
 - [ ] Bench periódico
 - [ ] No auto-review
 
 ### Al CERRAR:
+
 - [ ] Reviewer PASS
 - [ ] Decision log completo
 - [ ] ACTIVE.md → archive/

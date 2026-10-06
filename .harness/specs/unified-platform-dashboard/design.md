@@ -44,12 +44,12 @@ graph TB
         Desktop[Desktop Apps<br/>.NET MAUI / SwiftUI / Qt]
         Mobile[Mobile Apps<br/>React Native]
     end
-    
+
     subgraph "API Gateway Layer"
         Express[Express.js Backend<br/>Port 3002]
         WS[WebSocket Server<br/>Rust Sidecar Port 8080]
     end
-    
+
     subgraph "Service Layer"
         Auth[Auth Service<br/>Supabase Auth + JWT]
         Widget[Widget Service<br/>Layout & Config]
@@ -58,36 +58,36 @@ graph TB
         Device[Device Service<br/>Registration & Heartbeat]
         Notification[Notification Service<br/>Push & Real-time]
     end
-    
+
     subgraph "Data Layer"
         Supabase[(Supabase Postgres<br/>Multi-Tenant DB)]
         Redis[(Redis Cache<br/>Session & Heartbeat)]
         Storage[Supabase Storage<br/>Avatars & Assets]
     end
-    
+
     subgraph "External Services"
         QR[QR Generator<br/>Onboarding Sessions]
         Push[Push Notifications<br/>Web Push API]
         Analytics[Analytics<br/>Plausible/PostHog]
     end
-    
+
     PWA --> Express
     Desktop --> Express
     Mobile --> Express
     PWA --> WS
     Desktop --> WS
     Mobile --> WS
-    
+
     Express --> Auth
     Express --> Widget
     Express --> Carbon
     Express --> NFT
     Express --> Device
     Express --> Notification
-    
+
     WS --> Device
     WS --> Notification
-    
+
     Auth --> Supabase
     Widget --> Supabase
     Widget --> Redis
@@ -96,11 +96,11 @@ graph TB
     Device --> Supabase
     Device --> Redis
     Notification --> Supabase
-    
+
     Express --> QR
     Notification --> Push
     Express --> Analytics
-    
+
     Auth --> Storage
 ```
 
@@ -109,30 +109,30 @@ graph TB
 ```mermaid
 graph TD
     Account[Account Entity<br/>Tenant Root]
-    
+
     Individual[Individual Account<br/>1 User, N Devices]
     Family[Family Account<br/>Parents + Children]
     Enterprise[Enterprise Account<br/>Admin + Employees]
     School[School Account<br/>Staff + Students]
     Government[Government Account<br/>Institutions + Areas]
-    
+
     Account --> Individual
     Account --> Family
     Account --> Enterprise
     Account --> School
     Account --> Government
-    
+
     Family --> Parents[Parents<br/>Full Access]
     Family --> Children[Children<br/>Monitored Devices]
-    
+
     Enterprise --> Admin[Admin Users<br/>Full Access]
     Enterprise --> Employees[Employees<br/>Productivity Tracking]
     Enterprise --> Departments[Departments<br/>Grouped Metrics]
-    
+
     School --> Staff[Teachers/Staff<br/>Management Access]
     School --> Students[Students<br/>Monitored Devices]
     School --> Classrooms[Classrooms<br/>Group Management]
-    
+
     Government --> Institutions[Institutions<br/>Public Facilities]
     Government --> PublicAreas[Public Areas<br/>Kiosk Devices]
 ```
@@ -148,7 +148,7 @@ sequenceDiagram
     participant DB as Supabase
     participant Redis as Redis Cache
     participant Agent as Device Agent
-    
+
     Note over U,Agent: Dashboard Load Sequence
     U->>PWA: Open Dashboard
     PWA->>API: GET /api/dashboard/config
@@ -162,7 +162,7 @@ sequenceDiagram
     end
     API-->>PWA: Dashboard config + widgets
     PWA-->>U: Render customizable dashboard
-    
+
     Note over U,Agent: Real-Time Device Updates
     Agent->>WS: Connect WebSocket
     Agent->>WS: Send heartbeat + telemetry
@@ -170,7 +170,7 @@ sequenceDiagram
     WS->>Redis: Update device_status cache
     WS-->>PWA: Broadcast device update
     PWA-->>U: Update widget (Device Status)
-    
+
     Note over U,Agent: Carbon Footprint Calculation
     Agent->>API: POST /api/carbon/log
     API->>DB: Insert carbon_logs
@@ -199,15 +199,15 @@ CREATE TABLE accounts (
   ),
   account_name TEXT NOT NULL,
   account_avatar_url TEXT,
-  
+
   -- Tenant-specific configuration
   tenant_data JSONB DEFAULT '{}'::jsonb,
   -- Example: {"max_devices": 10, "max_users": 5, "features": ["carbon", "nft"]}
-  
+
   -- Widget layout configuration
   widget_layout JSONB DEFAULT '[]'::jsonb,
   -- Example: [{"id": "device-status", "position": [0,0], "size": "medium", "enabled": true}]
-  
+
   -- Subscription & billing
   subscription_tier TEXT DEFAULT 'free' CHECK (
     subscription_tier IN ('free', 'basic', 'premium', 'enterprise')
@@ -216,12 +216,12 @@ CREATE TABLE accounts (
     subscription_status IN ('active', 'cancelled', 'expired', 'trial')
   ),
   subscription_expires_at TIMESTAMPTZ,
-  
+
   -- Audit fields
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   last_active_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-  
+
   -- Indexes
   CONSTRAINT unique_account_name_per_owner UNIQUE(owner_id, account_name)
 );
@@ -237,32 +237,32 @@ CREATE TABLE account_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  
+
   -- Role within the account
   member_role TEXT NOT NULL CHECK (
     member_role IN (
-      'owner', 'admin', 'parent', 'child', 
-      'employee', 'manager', 'teacher', 'student', 
+      'owner', 'admin', 'parent', 'child',
+      'employee', 'manager', 'teacher', 'student',
       'staff', 'public_user'
     )
   ),
-  
+
   -- Member metadata
   display_name TEXT,
   age INTEGER CHECK (age >= 0 AND age <= 150),
   avatar_url TEXT,
   member_metadata JSONB DEFAULT '{}'::jsonb,
   -- Example: {"department": "Engineering", "grade": "5th", "permissions": ["view_reports"]}
-  
+
   -- Status
   status TEXT DEFAULT 'active' CHECK (status IN ('active', 'suspended', 'removed')),
   invited_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   joined_at TIMESTAMPTZ,
   last_active_at TIMESTAMPTZ,
-  
+
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-  
+
   -- Constraints
   CONSTRAINT unique_user_per_account UNIQUE(account_id, user_id)
 );
@@ -274,7 +274,7 @@ CREATE INDEX idx_account_members_role ON account_members(account_id, member_role
 -- ============================================
 -- DEVICES_UNIFIED (Updated with Account Link)
 -- ============================================
-ALTER TABLE devices_unified 
+ALTER TABLE devices_unified
   ADD COLUMN IF NOT EXISTS account_id UUID REFERENCES accounts(id) ON DELETE CASCADE,
   ADD COLUMN IF NOT EXISTS assigned_member_id UUID REFERENCES account_members(id) ON DELETE SET NULL;
 
@@ -288,7 +288,7 @@ CREATE TABLE widget_layouts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  
+
   -- Layout configuration
   layout_name TEXT DEFAULT 'default',
   widgets JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -303,12 +303,12 @@ CREATE TABLE widget_layouts (
   --     "config": {"show_offline": true, "refresh_interval": 30}
   --   }
   -- ]
-  
+
   is_default BOOLEAN DEFAULT true,
-  
+
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-  
+
   CONSTRAINT unique_layout_per_user UNIQUE(account_id, user_id, layout_name)
 );
 
@@ -322,21 +322,21 @@ CREATE TABLE carbon_logs (
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   device_id TEXT NOT NULL REFERENCES devices_unified(device_id) ON DELETE CASCADE,
   member_id UUID REFERENCES account_members(id) ON DELETE SET NULL,
-  
+
   -- Carbon metrics
   activity_type TEXT NOT NULL CHECK (
     activity_type IN (
-      'screen_off', 'low_brightness', 'wifi_off', 
+      'screen_off', 'low_brightness', 'wifi_off',
       'sleep_mode', 'cloud_sync_optimized', 'efficient_usage'
     )
   ),
   co2_saved_kg DECIMAL(10, 6) NOT NULL CHECK (co2_saved_kg >= 0),
   duration_seconds INTEGER NOT NULL CHECK (duration_seconds >= 0),
-  
+
   -- Context
   calculation_factors JSONB,
   -- Example: {"screen_off_factor": 0.05, "duration_hours": 2.5}
-  
+
   logged_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
@@ -353,23 +353,23 @@ CREATE TABLE carbon_stats (
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   member_id UUID REFERENCES account_members(id) ON DELETE CASCADE,
   device_id TEXT REFERENCES devices_unified(device_id) ON DELETE CASCADE,
-  
+
   -- Aggregation period
   period_type TEXT NOT NULL CHECK (period_type IN ('daily', 'weekly', 'monthly', 'yearly')),
   period_start TIMESTAMPTZ NOT NULL,
   period_end TIMESTAMPTZ NOT NULL,
-  
+
   -- Aggregated metrics
   total_co2_saved_kg DECIMAL(12, 6) NOT NULL DEFAULT 0,
   total_duration_seconds BIGINT NOT NULL DEFAULT 0,
   activity_breakdown JSONB DEFAULT '{}'::jsonb,
   -- Example: {"screen_off": 1.5, "low_brightness": 0.8, "sleep_mode": 2.3}
-  
+
   efficiency_score INTEGER CHECK (efficiency_score >= 0 AND efficiency_score <= 100),
-  
+
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
-  
+
   CONSTRAINT unique_carbon_stat UNIQUE(account_id, COALESCE(member_id::TEXT, 'null'), COALESCE(device_id, 'null'), period_type, period_start)
 );
 
@@ -383,7 +383,7 @@ CREATE TABLE nft_collection (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   owner_member_id UUID NOT NULL REFERENCES account_members(id) ON DELETE CASCADE,
-  
+
   -- NFT details
   nft_type TEXT NOT NULL CHECK (
     nft_type IN ('achievement_badge', 'premium_skin', 'power_up', 'carbon_credit')
@@ -393,23 +393,23 @@ CREATE TABLE nft_collection (
   description TEXT,
   image_url TEXT,
   rarity TEXT CHECK (rarity IN ('common', 'rare', 'epic', 'legendary')),
-  
+
   -- Metadata
   attributes JSONB DEFAULT '{}'::jsonb,
   -- Example: {"power_up_type": "extra_screen_time", "duration_hours": 2, "expiry": "2026-12-31"}
-  
+
   -- Acquisition
   acquisition_type TEXT CHECK (
     acquisition_type IN ('earned', 'purchased', 'gifted', 'reward', 'airdrop')
   ),
   acquisition_date TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   purchase_price_eco_points INTEGER,
-  
+
   -- Status
   is_equipped BOOLEAN DEFAULT false,
   equipped_at TIMESTAMPTZ,
   is_tradeable BOOLEAN DEFAULT true,
-  
+
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
@@ -425,23 +425,23 @@ CREATE TABLE eco_points_transactions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   member_id UUID NOT NULL REFERENCES account_members(id) ON DELETE CASCADE,
-  
+
   -- Transaction details
   transaction_type TEXT NOT NULL CHECK (
     transaction_type IN (
-      'earned_carbon', 'earned_challenge', 'earned_achievement', 
-      'spent_nft', 'spent_power_up', 'spent_offset', 
+      'earned_carbon', 'earned_challenge', 'earned_achievement',
+      'spent_nft', 'spent_power_up', 'spent_offset',
       'gifted', 'admin_adjustment'
     )
   ),
   points INTEGER NOT NULL, -- Positive for earned, negative for spent
   balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
-  
+
   -- Context
   description TEXT,
   metadata JSONB DEFAULT '{}'::jsonb,
   -- Example: {"challenge_id": "xyz", "nft_id": "abc", "co2_kg": 1.5}
-  
+
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
@@ -454,37 +454,37 @@ CREATE INDEX idx_eco_points_member ON eco_points_transactions(member_id, created
 CREATE TABLE family_challenges (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
-  
+
   -- Challenge details
   challenge_type TEXT NOT NULL CHECK (
     challenge_type IN ('daily', 'weekly', 'monthly', 'special_event')
   ),
   challenge_name TEXT NOT NULL,
   challenge_description TEXT,
-  
+
   -- Goals & rewards
   goal_type TEXT NOT NULL CHECK (
     goal_type IN ('screen_time_reduction', 'co2_saved', 'device_usage', 'app_blocking')
   ),
   goal_target JSONB NOT NULL,
   -- Example: {"target_hours": 2, "target_co2_kg": 5, "target_days": 7}
-  
+
   reward_eco_points INTEGER NOT NULL DEFAULT 0,
   reward_nft_id TEXT REFERENCES nft_collection(nft_id) ON DELETE SET NULL,
-  
+
   -- Status & progress
   status TEXT DEFAULT 'active' CHECK (status IN ('active', 'completed', 'expired', 'cancelled')),
   progress JSONB DEFAULT '{}'::jsonb,
   -- Example: {"current_value": 1.5, "percentage": 30, "last_updated": "2026-09-01T12:00:00Z"}
-  
+
   participants JSONB DEFAULT '[]'::jsonb,
   -- Example: [{"member_id": "uuid", "joined_at": "timestamp", "contribution": 0.5}]
-  
+
   -- Timing
   start_date TIMESTAMPTZ NOT NULL,
   end_date TIMESTAMPTZ NOT NULL,
   completed_at TIMESTAMPTZ,
-  
+
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
@@ -498,24 +498,24 @@ CREATE TABLE onboarding_sessions (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   created_by_user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  
+
   -- Session type
   onboarding_method TEXT NOT NULL CHECK (
     onboarding_method IN ('qr_code', 'pin_code', 'deep_link', 'manual')
   ),
-  
+
   -- Authentication
   session_token TEXT NOT NULL UNIQUE,
   pin_code TEXT, -- 6-digit PIN (only for pin_code method)
   qr_data TEXT, -- QR code payload (only for qr_code method)
   deep_link TEXT, -- Deep link URL (only for deep_link method)
-  
+
   -- Target device info
   device_platform TEXT CHECK (
     device_platform IN ('windows', 'macos', 'linux', 'ios', 'android', 'smart_tv')
   ),
   device_metadata JSONB DEFAULT '{}'::jsonb,
-  
+
   -- Status
   status TEXT DEFAULT 'pending' CHECK (
     status IN ('pending', 'active', 'completed', 'expired', 'cancelled')
@@ -523,7 +523,7 @@ CREATE TABLE onboarding_sessions (
   expires_at TIMESTAMPTZ NOT NULL, -- Default: 5 minutes for QR, 24 hours for PIN
   completed_at TIMESTAMPTZ,
   linked_device_id TEXT REFERENCES devices_unified(device_id) ON DELETE SET NULL,
-  
+
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
@@ -559,7 +559,7 @@ CREATE POLICY "Users can view their accounts"
   USING (
     owner_id = auth.uid() OR
     id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -588,7 +588,7 @@ CREATE POLICY "Users can view account members"
   ON account_members FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     ) OR
     account_id IN (
@@ -604,8 +604,8 @@ CREATE POLICY "Owners and admins can add members"
       SELECT id FROM accounts WHERE owner_id = auth.uid()
     ) OR
     account_id IN (
-      SELECT account_id FROM account_members 
-      WHERE user_id = auth.uid() 
+      SELECT account_id FROM account_members
+      WHERE user_id = auth.uid()
       AND member_role IN ('owner', 'admin', 'parent', 'manager', 'teacher')
       AND status = 'active'
     )
@@ -619,8 +619,8 @@ CREATE POLICY "Owners and admins can update members"
       SELECT id FROM accounts WHERE owner_id = auth.uid()
     ) OR
     account_id IN (
-      SELECT account_id FROM account_members 
-      WHERE user_id = auth.uid() 
+      SELECT account_id FROM account_members
+      WHERE user_id = auth.uid()
       AND member_role IN ('owner', 'admin', 'parent', 'manager', 'teacher')
       AND status = 'active'
     )
@@ -640,7 +640,7 @@ CREATE POLICY "Users can create widget layouts"
   WITH CHECK (
     user_id = auth.uid() AND
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -664,7 +664,7 @@ CREATE POLICY "Users can view account carbon logs"
   ON carbon_logs FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -683,7 +683,7 @@ CREATE POLICY "Users can view account carbon stats"
   ON carbon_stats FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -702,7 +702,7 @@ CREATE POLICY "Users can view account NFTs"
   ON nft_collection FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -738,7 +738,7 @@ CREATE POLICY "Users can view account challenges"
   ON family_challenges FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -751,8 +751,8 @@ CREATE POLICY "Owners and admins can manage challenges"
       SELECT id FROM accounts WHERE owner_id = auth.uid()
     ) OR
     account_id IN (
-      SELECT account_id FROM account_members 
-      WHERE user_id = auth.uid() 
+      SELECT account_id FROM account_members
+      WHERE user_id = auth.uid()
       AND member_role IN ('owner', 'admin', 'parent', 'manager', 'teacher')
       AND status = 'active'
     )
@@ -772,8 +772,8 @@ CREATE POLICY "Users can create onboarding sessions"
   WITH CHECK (
     created_by_user_id = auth.uid() AND
     account_id IN (
-      SELECT account_id FROM account_members 
-      WHERE user_id = auth.uid() 
+      SELECT account_id FROM account_members
+      WHERE user_id = auth.uid()
       AND member_role IN ('owner', 'admin', 'parent', 'manager', 'teacher')
       AND status = 'active'
     )
@@ -948,12 +948,14 @@ landing-next/
 ### 4.2 Component Classification (RSC vs RCC)
 
 **Server Components (RSC) - Default:**
+
 - `DashboardShell.tsx` - Fetches initial dashboard config
 - `NFTCard.tsx` - Static NFT display
 - All layout components (`layout.tsx`)
 - All page components (`page.tsx`) - Initial data fetching
 
 **Client Components (RCC) - Interactive:**
+
 - `WidgetGrid.tsx` - Drag & drop (react-grid-layout)
 - `WidgetContainer.tsx` - Widget controls (minimize, maximize, remove)
 - All widget components - Real-time updates, charts, interactions
@@ -966,11 +968,12 @@ landing-next/
 - All form components - User input handling
 
 **Hybrid Pattern:**
+
 ```typescript
 // page.tsx (RSC)
 export default async function DashboardPage() {
   const initialData = await fetchDashboardData();
-  
+
   return (
     <DashboardShell data={initialData}>
       <WidgetGrid widgets={initialData.widgets} />
@@ -984,11 +987,11 @@ export default async function DashboardPage() {
 export function WidgetGrid({ widgets: initialWidgets }) {
   const [widgets, setWidgets] = useState(initialWidgets);
   const { realtimeUpdates } = useRealtime();
-  
+
   useEffect(() => {
     // Subscribe to real-time updates
   }, []);
-  
+
   return (
     <GridLayout onLayoutChange={handleLayoutChange}>
       {widgets.map(widget => (
@@ -1069,9 +1072,12 @@ self.addEventListener('fetch', (event) => {
         .catch(() => {
           // Fallback to cache if network fails
           return caches.match(request).then((cachedResponse) => {
-            return cachedResponse || new Response(
-              JSON.stringify({ error: 'Offline', cached: true }),
-              { status: 503, headers: { 'Content-Type': 'application/json' } }
+            return (
+              cachedResponse ||
+              new Response(JSON.stringify({ error: 'Offline', cached: true }), {
+                status: 503,
+                headers: { 'Content-Type': 'application/json' },
+              })
             );
           });
         })
@@ -1127,7 +1133,7 @@ self.addEventListener('sync', (event) => {
 // Push notifications
 self.addEventListener('push', (event) => {
   const data = event.data.json();
-  
+
   const options = {
     body: data.body,
     icon: '/icons/icon-192x192.png',
@@ -1135,32 +1141,29 @@ self.addEventListener('push', (event) => {
     data: data.data,
     actions: data.actions || [],
   };
-  
-  event.waitUntil(
-    self.registration.showNotification(data.title, options)
-  );
+
+  event.waitUntil(self.registration.showNotification(data.title, options));
 });
 
 // Notification click handler
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  
+
   const urlToOpen = event.notification.data?.url || '/dashboard';
-  
+
   event.waitUntil(
-    clients.matchAll({ type: 'window', includeUncontrolled: true })
-      .then((clientList) => {
-        // Focus existing window if available
-        for (const client of clientList) {
-          if (client.url === urlToOpen && 'focus' in client) {
-            return client.focus();
-          }
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+      // Focus existing window if available
+      for (const client of clientList) {
+        if (client.url === urlToOpen && 'focus' in client) {
+          return client.focus();
         }
-        // Open new window if not found
-        if (clients.openWindow) {
-          return clients.openWindow(urlToOpen);
-        }
-      })
+      }
+      // Open new window if not found
+      if (clients.openWindow) {
+        return clients.openWindow(urlToOpen);
+      }
+    })
   );
 });
 
@@ -1169,7 +1172,7 @@ async function syncCarbonLogs() {
   // Retrieve pending logs from IndexedDB
   const db = await openDB();
   const pendingLogs = await db.getAll('pending-carbon-logs');
-  
+
   // Send to API
   for (const log of pendingLogs) {
     try {
@@ -1189,7 +1192,7 @@ async function syncWidgetLayout() {
   // Retrieve pending layout from IndexedDB
   const db = await openDB();
   const pendingLayout = await db.get('pending-widget-layout', 'latest');
-  
+
   if (pendingLayout) {
     try {
       await fetch('/api/dashboard/widgets', {
@@ -1207,10 +1210,10 @@ async function syncWidgetLayout() {
 function openDB() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('byebut-offline', 1);
-    
+
     request.onerror = () => reject(request.error);
     request.onsuccess = () => resolve(request.result);
-    
+
     request.onupgradeneeded = (event) => {
       const db = event.target.result;
       if (!db.objectStoreNames.contains('pending-carbon-logs')) {
@@ -1235,14 +1238,15 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'ByeBut Dashboard - Digital Wellness Platform',
     short_name: 'ByeBut',
-    description: 'Multi-tenant dashboard for digital wellness, carbon tracking, and parental controls',
+    description:
+      'Multi-tenant dashboard for digital wellness, carbon tracking, and parental controls',
     start_url: '/dashboard',
     display: 'standalone',
     background_color: '#0D1117',
     theme_color: '#10B981',
     orientation: 'portrait-primary',
     scope: '/',
-    
+
     icons: [
       {
         src: '/icons/icon-72x72.png',
@@ -1293,9 +1297,9 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: 'any',
       },
     ],
-    
+
     categories: ['productivity', 'utilities', 'lifestyle', 'education'],
-    
+
     shortcuts: [
       {
         name: 'Dashboard',
@@ -1322,7 +1326,7 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: '/icons/shortcut-add-device.png', sizes: '96x96' }],
       },
     ],
-    
+
     screenshots: [
       {
         src: '/screenshots/dashboard-desktop.png',
@@ -1346,7 +1350,7 @@ export default function manifest(): MetadataRoute.Manifest {
         label: 'NFT Marketplace',
       },
     ],
-    
+
     related_applications: [
       {
         platform: 'play',
@@ -1358,7 +1362,7 @@ export default function manifest(): MetadataRoute.Manifest {
         url: 'https://apps.apple.com/app/byebut-dashboard/id123456789',
       },
     ],
-    
+
     prefer_related_applications: false,
   };
 }
@@ -1373,9 +1377,9 @@ sequenceDiagram
     participant DB as Supabase
     participant Child as Child Device
     participant Agent as Device Agent
-    
+
     Note over Parent,Agent: Method 1: QR Code Onboarding
-    
+
     Parent->>Parent: Click "Add Device"
     Parent->>API: POST /api/onboarding/generate-qr
     API->>DB: INSERT onboarding_session (status: pending, expires: 5min)
@@ -1383,14 +1387,14 @@ sequenceDiagram
     API->>API: Generate QR image (qrcode library)
     API-->>Parent: Return QR code image
     Parent->>Parent: Display QR modal with countdown
-    
+
     Child->>Child: Open camera / QR scanner
     Child->>Child: Scan QR code
     Child->>API: POST /api/onboarding/verify {session_token}
     API->>DB: Validate session (not expired, status pending)
     API->>DB: UPDATE session status = active
     API-->>Child: Return device_agent_download_url + account_id
-    
+
     Child->>Child: Download device agent
     Child->>Child: Install & launch agent
     Agent->>API: POST /devices/register {session_token, device_info}
@@ -1402,9 +1406,9 @@ sequenceDiagram
     Agent->>API: POST /devices/heartbeat {device_jwt}
     API-->>Parent: WebSocket notification (device online)
     Parent->>Parent: Show success ✓ "Device connected!"
-    
+
     Note over Parent,Agent: Method 2: PIN Code Onboarding
-    
+
     Parent->>Parent: Click "Add Device (PIN)"
     Parent->>API: POST /api/onboarding/generate-pin
     API->>API: Generate 6-digit PIN (crypto-random)
@@ -1412,16 +1416,16 @@ sequenceDiagram
     DB-->>API: session_token + pin_code
     API-->>Parent: Return PIN "123-456"
     Parent->>Parent: Display PIN (large font)
-    
+
     Child->>Child: Navigate to byebut.com/setup
     Child->>Child: Enter PIN "123456"
     Child->>API: POST /api/onboarding/verify {pin_code}
     API->>DB: Query session WHERE pin_code = ? AND status = pending
     API->>DB: UPDATE session status = active
     API-->>Child: Return device_agent_download_url + account_id
-    
+
     Note over Child,Agent: (Same flow as QR method from here)
-    
+
     Child->>Child: Download + install agent
     Agent->>API: POST /devices/register {session_token}
     API-->>Agent: device_jwt
@@ -1434,7 +1438,6 @@ sequenceDiagram
 ## 6. API Design (Express.js Backend)
 
 ### 6.1 API Endpoints
-
 
 #### Dashboard API
 
@@ -1844,18 +1847,18 @@ export async function authenticateUser(
 ) {
   try {
     const authHeader = req.headers.authorization;
-    
+
     if (!authHeader?.startsWith('Bearer ')) {
       return res.status(401).json({ error: 'Missing or invalid authorization header' });
     }
-    
+
     const token = authHeader.substring(7);
     const { user, error } = await verifySupabaseToken(token);
-    
+
     if (error || !user) {
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
-    
+
     req.user = user;
     next();
   } catch (error) {
@@ -1867,14 +1870,12 @@ export async function authenticateUser(
 export function requireAccountAccess(allowedRoles?: string[]) {
   return async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-      const { account_id } = req.params.account_id 
-        ? req.params 
-        : req.body;
-      
+      const { account_id } = req.params.account_id ? req.params : req.body;
+
       if (!account_id) {
         return res.status(400).json({ error: 'Account ID required' });
       }
-      
+
       // Query account membership
       const { data: membership, error } = await supabase
         .from('account_members')
@@ -1883,24 +1884,24 @@ export function requireAccountAccess(allowedRoles?: string[]) {
         .eq('user_id', req.user!.id)
         .eq('status', 'active')
         .single();
-      
+
       if (error || !membership) {
         return res.status(403).json({ error: 'Access denied to this account' });
       }
-      
+
       // Check role if specified
       if (allowedRoles && !allowedRoles.includes(membership.member_role)) {
-        return res.status(403).json({ 
-          error: `Requires role: ${allowedRoles.join(' or ')}` 
+        return res.status(403).json({
+          error: `Requires role: ${allowedRoles.join(' or ')}`,
         });
       }
-      
+
       req.account = {
         id: membership.account_id,
         type: membership.accounts.account_type,
-        member_role: membership.member_role
+        member_role: membership.member_role,
       };
-      
+
       next();
     } catch (error) {
       return res.status(500).json({ error: 'Authorization check failed' });
@@ -1909,12 +1910,7 @@ export function requireAccountAccess(allowedRoles?: string[]) {
 }
 
 // Example usage in routes
-app.get(
-  '/api/dashboard/config',
-  authenticateUser,
-  requireAccountAccess(),
-  getDashboardConfig
-);
+app.get('/api/dashboard/config', authenticateUser, requireAccountAccess(), getDashboardConfig);
 
 app.post(
   '/api/challenges',
@@ -1988,13 +1984,13 @@ impl AppState {
             account_channels: Arc::new(RwLock::new(HashMap::new())),
         }
     }
-    
+
     pub async fn get_or_create_channel(
         &self,
         account_id: &str,
     ) -> broadcast::Sender<RealtimeEvent> {
         let mut channels = self.account_channels.write().await;
-        
+
         channels
             .entry(account_id.to_string())
             .or_insert_with(|| {
@@ -2003,7 +1999,7 @@ impl AppState {
             })
             .clone()
     }
-    
+
     pub async fn broadcast_event(
         &self,
         account_id: &str,
@@ -2026,7 +2022,7 @@ pub async fn websocket_handler(
 
 async fn handle_socket(socket: WebSocket, state: Arc<AppState>) {
     let (mut sender, mut receiver) = socket.split();
-    
+
     // Wait for authentication message
     let auth_msg = match receiver.recv().await {
         Some(Ok(Message::Text(text))) => text,
@@ -2037,13 +2033,13 @@ async fn handle_socket(socket: WebSocket, state: Arc<AppState>) {
             return;
         }
     };
-    
+
     #[derive(Deserialize)]
     struct AuthPayload {
         token: String,
         account_id: String,
     }
-    
+
     let auth: AuthPayload = match serde_json::from_str(&auth_msg) {
         Ok(a) => a,
         Err(_) => {
@@ -2053,29 +2049,29 @@ async fn handle_socket(socket: WebSocket, state: Arc<AppState>) {
             return;
         }
     };
-    
+
     // Verify token (call Supabase or validate JWT)
     // ... token verification logic ...
-    
+
     // Subscribe to account's broadcast channel
     let mut rx = state.get_or_create_channel(&auth.account_id).await.subscribe();
-    
+
     // Send connection success
     let _ = sender.send(Message::Text(
         r#"{"status": "connected"}"#.to_string()
     )).await;
-    
+
     // Spawn task to forward broadcast events to WebSocket
     let mut send_task = tokio::spawn(async move {
         while let Ok(event) = rx.recv().await {
             let json = serde_json::to_string(&event).unwrap();
-            
+
             if sender.send(Message::Text(json)).await.is_err() {
                 break;
             }
         }
     });
-    
+
     // Handle incoming messages (heartbeat, ping, etc.)
     let mut recv_task = tokio::spawn(async move {
         while let Some(Ok(msg)) = receiver.recv().await {
@@ -2093,7 +2089,7 @@ async fn handle_socket(socket: WebSocket, state: Arc<AppState>) {
             }
         }
     });
-    
+
     // Wait for either task to finish
     tokio::select! {
         _ = (&mut send_task) => recv_task.abort(),
@@ -2120,7 +2116,7 @@ pub async fn broadcast_endpoint(
 
 pub fn create_router() -> Router {
     let state = Arc::new(AppState::new());
-    
+
     Router::new()
         .route("/ws", get(websocket_handler))
         .route("/broadcast", axum::routing::post(broadcast_endpoint))
@@ -2139,7 +2135,8 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from './useAuth';
 
 export interface RealtimeEvent {
-  type: 'device_status' | 'carbon_update' | 'challenge_progress' | 'nft_purchased' | 'widget_update';
+  type:
+    'device_status' | 'carbon_update' | 'challenge_progress' | 'nft_purchased' | 'widget_update';
   data: any;
   timestamp: string;
 }
@@ -2162,66 +2159,68 @@ export function useRealtime({
   const [lastEvent, setLastEvent] = useState<RealtimeEvent | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   const connect = useCallback(() => {
     if (!session?.access_token || !accountId) return;
-    
+
     // Close existing connection
     if (wsRef.current) {
       wsRef.current.close();
     }
-    
+
     const ws = new WebSocket('ws://localhost:8080/ws');
     wsRef.current = ws;
-    
+
     ws.onopen = () => {
       console.log('[WebSocket] Connected');
-      
+
       // Send authentication
-      ws.send(JSON.stringify({
-        token: session.access_token,
-        account_id: accountId,
-      }));
+      ws.send(
+        JSON.stringify({
+          token: session.access_token,
+          account_id: accountId,
+        })
+      );
     };
-    
+
     ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
-        
+
         if (data.status === 'connected') {
           setIsConnected(true);
           console.log('[WebSocket] Authenticated');
           return;
         }
-        
+
         if (data.error) {
           console.error('[WebSocket] Error:', data.error);
           return;
         }
-        
+
         // Handle real-time event
         const realtimeEvent: RealtimeEvent = {
           type: data.type || 'widget_update',
           data: data,
           timestamp: new Date().toISOString(),
         };
-        
+
         setLastEvent(realtimeEvent);
         onEvent?.(realtimeEvent);
       } catch (error) {
         console.error('[WebSocket] Failed to parse message:', error);
       }
     };
-    
+
     ws.onerror = (error) => {
       console.error('[WebSocket] Error:', error);
       setIsConnected(false);
     };
-    
+
     ws.onclose = () => {
       console.log('[WebSocket] Disconnected');
       setIsConnected(false);
-      
+
       // Auto-reconnect
       if (autoReconnect) {
         reconnectTimeoutRef.current = setTimeout(() => {
@@ -2231,10 +2230,10 @@ export function useRealtime({
       }
     };
   }, [session, accountId, onEvent, autoReconnect, reconnectInterval]);
-  
+
   useEffect(() => {
     connect();
-    
+
     return () => {
       // Cleanup
       if (wsRef.current) {
@@ -2245,13 +2244,13 @@ export function useRealtime({
       }
     };
   }, [connect]);
-  
+
   const sendMessage = useCallback((message: any) => {
     if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(message));
     }
   }, []);
-  
+
   return {
     isConnected,
     lastEvent,
@@ -2282,7 +2281,7 @@ interface Device {
 
 export function DeviceStatusWidget({ accountId }: { accountId: string }) {
   const [devices, setDevices] = useState<Device[]>([]);
-  
+
   const { isConnected, lastEvent } = useRealtime({
     accountId,
     onEvent: (event) => {
@@ -2298,21 +2297,21 @@ export function DeviceStatusWidget({ accountId }: { accountId: string }) {
       }
     },
   });
-  
+
   useEffect(() => {
     // Initial fetch
     fetch(`/api/devices?account_id=${accountId}`)
       .then((res) => res.json())
       .then((data) => setDevices(data.devices));
   }, [accountId]);
-  
+
   return (
     <Card className="p-6">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold">Device Status</h3>
         <div className={`h-2 w-2 rounded-full ${isConnected ? 'bg-green-500' : 'bg-gray-400'}`} />
       </div>
-      
+
       <div className="space-y-2">
         {devices.map((device) => (
           <div key={device.device_id} className="flex items-center justify-between p-3 bg-gray-50 rounded">
@@ -2349,7 +2348,7 @@ export function DeviceStatusWidget({ accountId }: { accountId: string }) {
 /**
  * CO₂ emission factors for device activities
  * Values in kg CO₂ per hour
- * 
+ *
  * Sources:
  * - IEA (International Energy Agency) 2024 data
  * - Average global carbon intensity: 475g CO₂/kWh
@@ -2362,28 +2361,28 @@ export const CARBON_FACTORS = {
   // Weighted average: ~18W = 0.018 kWh
   // 0.018 kWh * 475g/kWh = 8.55g/hour ≈ 0.009 kg/hour
   screen_off: 0.009, // kg CO₂/hour saved
-  
+
   // Low brightness = 50% reduction in display power
   // ~9W saved = 0.009 kWh
   // 0.009 * 475 = 4.28g ≈ 0.004 kg/hour
   low_brightness: 0.004,
-  
+
   // WiFi off = no wireless radio power
   // WiFi chip: ~2W
   // 0.002 kWh * 475 = 0.95g ≈ 0.001 kg/hour
   wifi_off: 0.001,
-  
+
   // Sleep mode = CPU + RAM + minimal components
   // Laptop sleep: ~5W vs active ~45W = 40W saved
   // 0.040 kWh * 475 = 19g ≈ 0.019 kg/hour
   sleep_mode: 0.019,
-  
+
   // Cloud sync optimized = reduced network traffic
   // Estimated 30% reduction in background activity
   // Avg background: 3W, reduced: 2W, saved: 1W
   // 0.001 kWh * 475 = 0.48g ≈ 0.0005 kg/hour
   cloud_sync_optimized: 0.0005,
-  
+
   // Efficient usage = combination of best practices
   // Lower CPU usage, optimized apps, scheduled tasks
   // Estimated 10% overall power reduction
@@ -2394,18 +2393,18 @@ export const CARBON_FACTORS = {
 
 // Device-specific multipliers
 export const DEVICE_MULTIPLIERS = {
-  phone: 0.3,      // Phones use ~30% of laptop power
-  tablet: 0.4,     // Tablets ~40%
-  computer: 1.0,   // Laptops baseline
-  smart_tv: 1.5,   // Smart TVs ~50% more
-  console: 1.8,    // Gaming consoles highest
+  phone: 0.3, // Phones use ~30% of laptop power
+  tablet: 0.4, // Tablets ~40%
+  computer: 1.0, // Laptops baseline
+  smart_tv: 1.5, // Smart TVs ~50% more
+  console: 1.8, // Gaming consoles highest
 } as const;
 
 // Time-of-day multipliers (carbon intensity varies by grid mix)
 export const TIME_MULTIPLIERS = {
-  peak: 1.2,       // 6PM-9PM (highest carbon intensity)
-  standard: 1.0,   // 9AM-6PM
-  off_peak: 0.8,   // 9PM-9AM (more renewable energy)
+  peak: 1.2, // 6PM-9PM (highest carbon intensity)
+  standard: 1.0, // 9AM-6PM
+  off_peak: 0.8, // 9PM-9AM (more renewable energy)
 } as const;
 ```
 
@@ -2437,13 +2436,13 @@ export interface CarbonCalculationResult {
 
 export function calculateCarbonSaved(input: CarbonCalculationInput): CarbonCalculationResult {
   const { activity_type, duration_seconds, device_type, timestamp } = input;
-  
+
   // Get base factor
   const baseFactor = CARBON_FACTORS[activity_type];
-  
+
   // Get device multiplier
   const deviceMultiplier = DEVICE_MULTIPLIERS[device_type];
-  
+
   // Get time-of-day multiplier
   const hour = timestamp.getHours();
   let timeMultiplier = TIME_MULTIPLIERS.standard;
@@ -2452,15 +2451,15 @@ export function calculateCarbonSaved(input: CarbonCalculationInput): CarbonCalcu
   } else if (hour >= 21 || hour < 9) {
     timeMultiplier = TIME_MULTIPLIERS.off_peak;
   }
-  
+
   // Calculate CO₂ saved
   const durationHours = duration_seconds / 3600;
   const co2SavedKg = baseFactor * deviceMultiplier * timeMultiplier * durationHours;
-  
+
   // Calculate equivalents
   const equivalentTreesPlanted = co2SavedKg / (21 / 365); // Daily tree absorption
   const equivalentKmNotDriven = co2SavedKg / 0.12;
-  
+
   return {
     co2_saved_kg: Math.round(co2SavedKg * 1000000) / 1000000, // 6 decimal precision
     calculation_factors: {
@@ -2485,10 +2484,10 @@ export function calculateEfficiencyScore(
   // 3. Calculate CO₂ per hour
   // 4. Compare to benchmark (avg user: 0.01 kg/hour)
   // 5. Score = min(100, (user_rate / benchmark_rate) * 100)
-  
+
   // Example: User saves 0.02 kg/hour, benchmark is 0.01
   // Score = (0.02 / 0.01) * 100 = 200 → capped at 100
-  
+
   // Placeholder - implement with actual DB queries
   return Promise.resolve(75);
 }
@@ -2506,11 +2505,12 @@ export async function generateCarbonRecommendations(
 ): Promise<CarbonRecommendation[]> {
   // Analyze usage patterns and suggest improvements
   // Example recommendations:
-  
+
   return [
     {
       title: 'Enable Auto-Brightness',
-      description: 'Devices with manual brightness could save 15% more CO₂ with automatic adjustment',
+      description:
+        'Devices with manual brightness could save 15% more CO₂ with automatic adjustment',
       potential_savings_kg_per_day: 0.05,
       difficulty: 'easy',
     },
@@ -2642,7 +2642,7 @@ export class NFTService {
     milestoneValue: number
   ): Promise<NFT> {
     const nftId = `badge-${achievementId}-${Date.now()}`;
-    
+
     const { data, error } = await supabase
       .from('nft_collection')
       .insert({
@@ -2665,11 +2665,11 @@ export class NFTService {
       })
       .select()
       .single();
-    
+
     if (error) throw error;
     return data as NFT;
   }
-  
+
   // Purchase NFT from marketplace
   static async purchaseNFT(
     accountId: string,
@@ -2683,11 +2683,11 @@ export class NFTService {
       .eq('nft_id', nftId)
       .eq('status', 'active')
       .single();
-    
+
     if (nftError || !nft) throw new Error('NFT not found or not available');
-    
+
     const priceEcoPoints = nft.price_eco_points;
-    
+
     // 2. Check buyer's eco points balance
     const { data: balance } = await supabase
       .from('eco_points_transactions')
@@ -2696,13 +2696,13 @@ export class NFTService {
       .order('created_at', { ascending: false })
       .limit(1)
       .single();
-    
+
     const currentBalance = balance?.balance_after || 0;
-    
+
     if (currentBalance < priceEcoPoints) {
       throw new Error('Insufficient eco points');
     }
-    
+
     // 3. Deduct eco points from buyer
     await supabase.from('eco_points_transactions').insert({
       account_id: accountId,
@@ -2713,7 +2713,7 @@ export class NFTService {
       description: `Purchased NFT: ${nft.nft_collection.name}`,
       metadata: { nft_id: nftId },
     });
-    
+
     // 4. Add eco points to seller
     const { data: sellerBalance } = await supabase
       .from('eco_points_transactions')
@@ -2722,7 +2722,7 @@ export class NFTService {
       .order('created_at', { ascending: false })
       .limit(1)
       .single();
-    
+
     await supabase.from('eco_points_transactions').insert({
       account_id: nft.seller_account_id,
       member_id: nft.seller_member_id,
@@ -2732,7 +2732,7 @@ export class NFTService {
       description: `Sold NFT: ${nft.nft_collection.name}`,
       metadata: { nft_id: nftId, buyer_member_id: memberId },
     });
-    
+
     // 5. Transfer NFT ownership
     await supabase
       .from('nft_collection')
@@ -2742,7 +2742,7 @@ export class NFTService {
         updated_at: new Date().toISOString(),
       })
       .eq('nft_id', nftId);
-    
+
     // 6. Mark marketplace listing as sold
     await supabase
       .from('marketplace_listings')
@@ -2752,15 +2752,15 @@ export class NFTService {
         buyer_member_id: memberId,
       })
       .eq('nft_id', nftId);
-    
+
     const transactionId = `txn-${Date.now()}`;
-    
+
     return {
       nft: nft.nft_collection as NFT,
       transaction_id: transactionId,
     };
   }
-  
+
   // Equip NFT (e.g., apply premium skin)
   static async equipNFT(memberId: string, nftId: string): Promise<NFT> {
     // 1. Get NFT
@@ -2770,9 +2770,9 @@ export class NFTService {
       .eq('nft_id', nftId)
       .eq('owner_member_id', memberId)
       .single();
-    
+
     if (error || !nft) throw new Error('NFT not found or not owned by member');
-    
+
     // 2. Unequip previous NFT of same type
     await supabase
       .from('nft_collection')
@@ -2783,7 +2783,7 @@ export class NFTService {
       .eq('owner_member_id', memberId)
       .eq('nft_type', nft.nft_type)
       .eq('is_equipped', true);
-    
+
     // 3. Equip new NFT
     const { data: equipped, error: equipError } = await supabase
       .from('nft_collection')
@@ -2794,12 +2794,12 @@ export class NFTService {
       .eq('nft_id', nftId)
       .select()
       .single();
-    
+
     if (equipError) throw equipError;
-    
+
     return equipped as NFT;
   }
-  
+
   // Generate carbon offset certificate
   static async generateCarbonCertificate(
     accountId: string,
@@ -2808,7 +2808,7 @@ export class NFTService {
   ): Promise<NFT> {
     const certificateId = `cert-${Date.now()}`;
     const nftId = `carbon-${certificateId}`;
-    
+
     const { data, error } = await supabase
       .from('nft_collection')
       .insert({
@@ -2819,7 +2819,14 @@ export class NFTService {
         name: `Carbon Offset Certificate`,
         description: `Certificate for offsetting ${co2OffsetKg}kg of CO₂`,
         image_url: `/nft-assets/certificates/${certificateId}.png`,
-        rarity: co2OffsetKg >= 100 ? 'legendary' : co2OffsetKg >= 50 ? 'epic' : co2OffsetKg >= 10 ? 'rare' : 'common',
+        rarity:
+          co2OffsetKg >= 100
+            ? 'legendary'
+            : co2OffsetKg >= 50
+              ? 'epic'
+              : co2OffsetKg >= 10
+                ? 'rare'
+                : 'common',
         attributes: {
           co2_offset_kg: co2OffsetKg,
           certificate_id: certificateId,
@@ -2834,7 +2841,7 @@ export class NFTService {
       })
       .select()
       .single();
-    
+
     if (error) throw error;
     return data as NFT;
   }
@@ -2853,19 +2860,19 @@ graph TD
     Desktop[Desktop Apps] -->|REST API| Backend
     Mobile[Mobile Apps] -->|REST API| Backend
     Agent[Device Agent] -->|REST API| Backend
-    
+
     Backend -->|Read/Write| DB[(Supabase Postgres)]
     Backend -->|Cache| Redis[(Redis)]
     Backend -->|Broadcast| WS[WebSocket Server]
-    
+
     WS -->|Real-time| Web
     WS -->|Real-time| Desktop
     WS -->|Real-time| Mobile
-    
+
     Web -->|Service Worker| Cache[Local Cache]
     Desktop -->|Local Storage| Cache
     Mobile -->|Local Storage| Cache
-    
+
     Cache -.->|Background Sync| Backend
 ```
 
@@ -2884,20 +2891,20 @@ export interface SyncItem {
 
 export class SyncService {
   private db: IDBDatabase | null = null;
-  
+
   async init() {
     return new Promise<void>((resolve, reject) => {
       const request = indexedDB.open('byebut-sync', 1);
-      
+
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         this.db = request.result;
         resolve();
       };
-      
+
       request.onupgradeneeded = (event) => {
         const db = (event.target as IDBOpenDBRequest).result;
-        
+
         if (!db.objectStoreNames.contains('sync_queue')) {
           const store = db.createObjectStore('sync_queue', { keyPath: 'id' });
           store.createIndex('synced', 'synced', { unique: false });
@@ -2906,48 +2913,48 @@ export class SyncService {
       };
     });
   }
-  
+
   async addToQueue(item: Omit<SyncItem, 'id' | 'synced'>): Promise<void> {
     if (!this.db) await this.init();
-    
+
     const syncItem: SyncItem = {
       id: `${item.type}-${Date.now()}-${Math.random().toString(36)}`,
       ...item,
       synced: false,
     };
-    
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(['sync_queue'], 'readwrite');
       const store = transaction.objectStore('sync_queue');
       const request = store.add(syncItem);
-      
+
       request.onsuccess = () => resolve();
       request.onerror = () => reject(request.error);
     });
   }
-  
+
   async getUnsynced(): Promise<SyncItem[]> {
     if (!this.db) await this.init();
-    
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(['sync_queue'], 'readonly');
       const store = transaction.objectStore('sync_queue');
       const index = store.index('synced');
       const request = index.getAll(false);
-      
+
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
   }
-  
+
   async markSynced(id: string): Promise<void> {
     if (!this.db) await this.init();
-    
+
     return new Promise((resolve, reject) => {
       const transaction = this.db!.transaction(['sync_queue'], 'readwrite');
       const store = transaction.objectStore('sync_queue');
       const getRequest = store.get(id);
-      
+
       getRequest.onsuccess = () => {
         const item = getRequest.result;
         if (item) {
@@ -2959,16 +2966,16 @@ export class SyncService {
           resolve();
         }
       };
-      
+
       getRequest.onerror = () => reject(getRequest.error);
     });
   }
-  
+
   async syncAll(): Promise<{ synced: number; failed: number }> {
     const items = await this.getUnsynced();
     let synced = 0;
     let failed = 0;
-    
+
     for (const item of items) {
       try {
         await this.syncItem(item);
@@ -2979,10 +2986,10 @@ export class SyncService {
         failed++;
       }
     }
-    
+
     return { synced, failed };
   }
-  
+
   private async syncItem(item: SyncItem): Promise<void> {
     switch (item.type) {
       case 'widget_layout':
@@ -2992,7 +2999,7 @@ export class SyncService {
           body: JSON.stringify(item.data),
         });
         break;
-        
+
       case 'carbon_log':
         await fetch('/api/carbon/log', {
           method: 'POST',
@@ -3000,7 +3007,7 @@ export class SyncService {
           body: JSON.stringify(item.data),
         });
         break;
-        
+
       case 'device_status':
         await fetch('/api/devices/status', {
           method: 'PUT',
@@ -3008,7 +3015,7 @@ export class SyncService {
           body: JSON.stringify(item.data),
         });
         break;
-        
+
       case 'challenge_progress':
         await fetch('/api/challenges/progress', {
           method: 'PUT',
@@ -3035,97 +3042,97 @@ export const syncService = new SyncService();
 
 :root {
   /* === Brand Colors === */
-  --byebut-primary-blue: #3B82F6;
-  --byebut-emerald: #10B981;
-  --byebut-violet: #8B5CF6;
-  
+  --byebut-primary-blue: #3b82f6;
+  --byebut-emerald: #10b981;
+  --byebut-violet: #8b5cf6;
+
   /* === Wellness Palette === */
-  --byebut-deep-black: #0D1117;
-  --byebut-charcoal: #161B22;
-  --byebut-slate-gray: #21262D;
-  --byebut-medium-gray: #30363D;
-  --byebut-soft-gray: #484F58;
-  --byebut-muted-gray: #6E7681;
-  --byebut-light-gray: #8B949E;
-  
-  --byebut-forest-green: #1A5F1A;
-  --byebut-jade-green: #10B981;
-  --byebut-mint-green: #34D399;
-  
-  --byebut-gold: #C9A227;
-  --byebut-amber: #F59E0B;
-  
+  --byebut-deep-black: #0d1117;
+  --byebut-charcoal: #161b22;
+  --byebut-slate-gray: #21262d;
+  --byebut-medium-gray: #30363d;
+  --byebut-soft-gray: #484f58;
+  --byebut-muted-gray: #6e7681;
+  --byebut-light-gray: #8b949e;
+
+  --byebut-forest-green: #1a5f1a;
+  --byebut-jade-green: #10b981;
+  --byebut-mint-green: #34d399;
+
+  --byebut-gold: #c9a227;
+  --byebut-amber: #f59e0b;
+
   /* === Semantic Colors === */
-  --color-success: #10B981;
-  --color-warning: #F59E0B;
-  --color-error: #EF4444;
-  --color-info: #3B82F6;
-  
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-error: #ef4444;
+  --color-info: #3b82f6;
+
   /* === Gradients === */
-  --gradient-premium: linear-gradient(135deg, #0D1117 0%, #161B22 50%, #1A5F1A 100%);
-  --gradient-fresh: linear-gradient(135deg, #1A5F1A 0%, #10B981 100%);
-  --gradient-sky: linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%);
-  --gradient-sunset: linear-gradient(135deg, #F59E0B 0%, #EF4444 100%);
-  
+  --gradient-premium: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #1a5f1a 100%);
+  --gradient-fresh: linear-gradient(135deg, #1a5f1a 0%, #10b981 100%);
+  --gradient-sky: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  --gradient-sunset: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+
   /* === Typography === */
   --font-display: 'Plus Jakarta Sans', -apple-system, system-ui, sans-serif;
   --font-body: 'Inter', -apple-system, system-ui, sans-serif;
   --font-mono: 'Fira Code', 'Courier New', monospace;
-  
-  --font-size-xs: 0.75rem;    /* 12px */
-  --font-size-sm: 0.875rem;   /* 14px */
-  --font-size-base: 1rem;     /* 16px */
-  --font-size-lg: 1.125rem;   /* 18px */
-  --font-size-xl: 1.25rem;    /* 20px */
-  --font-size-2xl: 1.5rem;    /* 24px */
-  --font-size-3xl: 1.875rem;  /* 30px */
-  --font-size-4xl: 2.25rem;   /* 36px */
-  --font-size-5xl: 3rem;      /* 48px */
-  
+
+  --font-size-xs: 0.75rem; /* 12px */
+  --font-size-sm: 0.875rem; /* 14px */
+  --font-size-base: 1rem; /* 16px */
+  --font-size-lg: 1.125rem; /* 18px */
+  --font-size-xl: 1.25rem; /* 20px */
+  --font-size-2xl: 1.5rem; /* 24px */
+  --font-size-3xl: 1.875rem; /* 30px */
+  --font-size-4xl: 2.25rem; /* 36px */
+  --font-size-5xl: 3rem; /* 48px */
+
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
-  
+
   --line-height-tight: 1.25;
   --line-height-normal: 1.5;
   --line-height-relaxed: 1.75;
-  
+
   /* === Spacing === */
-  --space-1: 0.25rem;   /* 4px */
-  --space-2: 0.5rem;    /* 8px */
-  --space-3: 0.75rem;   /* 12px */
-  --space-4: 1rem;      /* 16px */
-  --space-5: 1.25rem;   /* 20px */
-  --space-6: 1.5rem;    /* 24px */
-  --space-8: 2rem;      /* 32px */
-  --space-10: 2.5rem;   /* 40px */
-  --space-12: 3rem;     /* 48px */
-  --space-16: 4rem;     /* 64px */
-  --space-20: 5rem;     /* 80px */
-  --space-24: 6rem;     /* 96px */
-  
+  --space-1: 0.25rem; /* 4px */
+  --space-2: 0.5rem; /* 8px */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px */
+  --space-8: 2rem; /* 32px */
+  --space-10: 2.5rem; /* 40px */
+  --space-12: 3rem; /* 48px */
+  --space-16: 4rem; /* 64px */
+  --space-20: 5rem; /* 80px */
+  --space-24: 6rem; /* 96px */
+
   /* === Border Radius === */
-  --radius-sm: 0.25rem;   /* 4px */
-  --radius-md: 0.5rem;    /* 8px */
-  --radius-lg: 0.75rem;   /* 12px */
-  --radius-xl: 1rem;      /* 16px */
-  --radius-2xl: 1.5rem;   /* 24px */
+  --radius-sm: 0.25rem; /* 4px */
+  --radius-md: 0.5rem; /* 8px */
+  --radius-lg: 0.75rem; /* 12px */
+  --radius-xl: 1rem; /* 16px */
+  --radius-2xl: 1.5rem; /* 24px */
   --radius-full: 9999px;
-  
+
   /* === Shadows === */
   --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
   --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
   --shadow-2xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  
+
   /* === Glassmorphism === */
   --glass-bg: rgba(255, 255, 255, 0.08);
   --glass-border: rgba(255, 255, 255, 0.15);
   --glass-blur: 16px;
-  
+
   /* === Z-Index Scale === */
   --z-base: 0;
   --z-dropdown: 1000;
@@ -3135,7 +3142,7 @@ export const syncService = new SyncService();
   --z-modal: 1050;
   --z-popover: 1060;
   --z-tooltip: 1070;
-  
+
   /* === Transitions === */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -3226,21 +3233,21 @@ export const SECURITY_MEASURES = {
     refresh_tokens: 'Refresh token expires every 30 days',
     mfa_support: 'Optional 2FA via authenticator app',
   },
-  
+
   authorization: {
     rls_policies: 'Row-Level Security on all tables',
     tenant_isolation: 'Complete account-level isolation',
     role_based_access: 'RBAC for account members',
     api_scoping: 'API endpoints validate account membership',
   },
-  
+
   data_protection: {
     encryption_at_rest: 'Supabase Postgres encryption',
     encryption_in_transit: 'TLS 1.3 for all API calls',
     sensitive_fields: 'PII hashed/encrypted in JSONB',
     password_hashing: 'bcrypt with salt rounds = 12',
   },
-  
+
   api_security: {
     rate_limiting: 'Redis-based rate limiting (100 req/min per user)',
     input_validation: 'Zod schemas on all endpoints',
@@ -3248,14 +3255,14 @@ export const SECURITY_MEASURES = {
     xss_prevention: 'Content Security Policy + sanitization',
     csrf_protection: 'SameSite cookies + CSRF tokens',
   },
-  
+
   device_security: {
     device_registration: 'Requires parent auth + onboarding session',
     device_jwt: 'Signed tokens with short expiry (7 days)',
     device_commands: 'Encrypted commands via secure channel',
     malware_scanning: 'Optional file scan before execution',
   },
-  
+
   privacy: {
     gdpr_compliance: 'Data export + deletion tools',
     coppa_compliance: 'Parental consent for minors',
@@ -3346,7 +3353,7 @@ export const PERFORMANCE_STRATEGY = {
     tree_shaking: 'Automatic with Next.js',
     minification: 'Terser for production builds',
   },
-  
+
   caching: {
     redis_cache: 'Dashboard config cached 15min',
     service_worker: 'Static assets cached indefinitely',
@@ -3354,7 +3361,7 @@ export const PERFORMANCE_STRATEGY = {
     query_caching: 'Supabase query results cached',
     stale_while_revalidate: 'SWR for widget data',
   },
-  
+
   database: {
     indexes: 'Covering indexes on all foreign keys',
     materialized_views: 'Pre-aggregated carbon stats',
@@ -3362,7 +3369,7 @@ export const PERFORMANCE_STRATEGY = {
     query_optimization: 'EXPLAIN ANALYZE on slow queries',
     partitioning: 'Time-series partitioning for logs',
   },
-  
+
   api: {
     response_compression: 'gzip/brotli compression',
     pagination: 'Cursor-based pagination for large lists',
@@ -3370,14 +3377,14 @@ export const PERFORMANCE_STRATEGY = {
     batch_requests: 'Multiple queries in single request',
     prefetching: 'Prefetch next page on scroll',
   },
-  
+
   real_time: {
     websocket_pooling: 'Single WS connection per account',
     event_batching: 'Batch multiple events (100ms window)',
     delta_updates: 'Send only changed fields',
     compression: 'MessagePack for binary protocol',
   },
-  
+
   monitoring: {
     web_vitals: 'LCP < 2.5s, FID < 100ms, CLS < 0.1',
     lighthouse_score: 'Target: 90+ on all metrics',
@@ -3402,12 +3409,12 @@ export function reportWebVitals(metric: any) {
       delta: metric.delta,
       id: metric.id,
     };
-    
+
     // Log to console in development
     if (process.env.NODE_ENV === 'development') {
       console.log('[Web Vital]', vitals);
     }
-    
+
     // Send to analytics in production
     if (process.env.NODE_ENV === 'production') {
       fetch('/api/analytics/vitals', {
@@ -3429,17 +3436,17 @@ export const performanceMarks = {
 
 export function measurePerformance(name: string, startMark: string, endMark?: string) {
   if (typeof window === 'undefined') return;
-  
+
   try {
     if (endMark) {
       performance.measure(name, startMark, endMark);
     } else {
       performance.measure(name, startMark);
     }
-    
+
     const measure = performance.getEntriesByName(name)[0];
     console.log(`[Performance] ${name}: ${measure.duration.toFixed(2)}ms`);
-    
+
     // Send to analytics if > threshold
     if (measure.duration > 1000) {
       fetch('/api/analytics/slow-operation', {
@@ -3469,7 +3476,7 @@ graph TB
     E2E[E2E Tests<br/>10%<br/>Critical user flows]
     Integration[Integration Tests<br/>20%<br/>API + DB interactions]
     Unit[Unit Tests<br/>70%<br/>Business logic & utilities]
-    
+
     E2E --> Integration
     Integration --> Unit
 ```
@@ -3493,7 +3500,7 @@ export const TEST_COVERAGE = {
     framework: 'vitest',
     test_files: '**/*.test.ts',
   },
-  
+
   integration_tests: {
     target_coverage: '70%',
     critical_apis: [
@@ -3507,7 +3514,7 @@ export const TEST_COVERAGE = {
     framework: 'supertest + vitest',
     test_files: '**/*.integration.test.ts',
   },
-  
+
   e2e_tests: {
     critical_flows: [
       '1. Account creation → Family setup → Device onboarding (QR)',
@@ -3520,7 +3527,7 @@ export const TEST_COVERAGE = {
     test_files: 'e2e/**/*.spec.ts',
     browsers: ['chromium', 'firefox', 'webkit'],
   },
-  
+
   property_based_tests: {
     critical_properties: [
       'Carbon calculation always positive',
@@ -3532,7 +3539,7 @@ export const TEST_COVERAGE = {
     framework: 'fast-check',
     test_files: '**/*.property.test.ts',
   },
-  
+
   visual_regression: {
     framework: 'percy.io or chromatic',
     critical_pages: [
@@ -3563,13 +3570,13 @@ describe('Carbon Calculator', () => {
         device_type: 'computer',
         timestamp: new Date('2026-09-01T12:00:00Z'),
       });
-      
+
       expect(result.co2_saved_kg).toBeCloseTo(0.009, 6); // base factor for 1 hour
       expect(result.calculation_factors.device_multiplier).toBe(1.0);
       expect(result.calculation_factors.time_multiplier).toBe(1.0); // standard time
       expect(result.calculation_factors.duration_hours).toBe(1);
     });
-    
+
     it('should apply device multiplier correctly', () => {
       const phoneResult = calculateCarbonSaved({
         activity_type: 'screen_off',
@@ -3577,18 +3584,18 @@ describe('Carbon Calculator', () => {
         device_type: 'phone',
         timestamp: new Date(),
       });
-      
+
       const computerResult = calculateCarbonSaved({
         activity_type: 'screen_off',
         duration_seconds: 3600,
         device_type: 'computer',
         timestamp: new Date(),
       });
-      
+
       // Phone should save ~30% of computer
       expect(phoneResult.co2_saved_kg).toBeCloseTo(computerResult.co2_saved_kg * 0.3, 6);
     });
-    
+
     it('should apply time-of-day multiplier for peak hours', () => {
       const peakResult = calculateCarbonSaved({
         activity_type: 'sleep_mode',
@@ -3596,18 +3603,18 @@ describe('Carbon Calculator', () => {
         device_type: 'computer',
         timestamp: new Date('2026-09-01T19:00:00Z'), // 7PM = peak
       });
-      
+
       const standardResult = calculateCarbonSaved({
         activity_type: 'sleep_mode',
         duration_seconds: 3600,
         device_type: 'computer',
         timestamp: new Date('2026-09-01T12:00:00Z'), // noon = standard
       });
-      
+
       // Peak should be 1.2x standard
       expect(peakResult.co2_saved_kg).toBeCloseTo(standardResult.co2_saved_kg * 1.2, 6);
     });
-    
+
     it('should calculate equivalents correctly', () => {
       const result = calculateCarbonSaved({
         activity_type: 'screen_off',
@@ -3615,13 +3622,13 @@ describe('Carbon Calculator', () => {
         device_type: 'computer',
         timestamp: new Date(),
       });
-      
+
       // 10 hours * 0.009 kg/hour = 0.09 kg CO₂
       expect(result.co2_saved_kg).toBeCloseTo(0.09, 6);
-      
+
       // Trees: 0.09 / (21/365) ≈ 1.56
       expect(result.equivalent_trees_planted).toBeCloseTo(1.56, 2);
-      
+
       // Km: 0.09 / 0.12 = 0.75
       expect(result.equivalent_km_not_driven).toBeCloseTo(0.75, 2);
     });
@@ -3638,7 +3645,7 @@ import { supabase } from '@/server/lib/supabase';
 describe('Onboarding API', () => {
   let authToken: string;
   let accountId: string;
-  
+
   beforeEach(async () => {
     // Setup: Create test user and account
     const { data: authData } = await supabase.auth.signUp({
@@ -3646,7 +3653,7 @@ describe('Onboarding API', () => {
       password: 'testpassword123',
     });
     authToken = authData.session!.access_token;
-    
+
     const { data: account } = await supabase
       .from('accounts')
       .insert({
@@ -3658,12 +3665,12 @@ describe('Onboarding API', () => {
       .single();
     accountId = account.id;
   });
-  
+
   afterEach(async () => {
     // Cleanup: Delete test data
     await supabase.from('accounts').delete().eq('id', accountId);
   });
-  
+
   describe('POST /api/onboarding/generate-qr', () => {
     it('should generate QR code with valid session', async () => {
       const response = await request(app)
@@ -3674,32 +3681,32 @@ describe('Onboarding API', () => {
           device_platform: 'windows',
         })
         .expect(200);
-      
+
       expect(response.body).toHaveProperty('session_token');
       expect(response.body).toHaveProperty('qr_data');
       expect(response.body).toHaveProperty('qr_image_url');
       expect(response.body.expires_in_seconds).toBe(300); // 5 minutes
-      
+
       // Verify session in database
       const { data: session } = await supabase
         .from('onboarding_sessions')
         .select('*')
         .eq('session_token', response.body.session_token)
         .single();
-      
+
       expect(session).toBeDefined();
       expect(session.account_id).toBe(accountId);
       expect(session.onboarding_method).toBe('qr_code');
       expect(session.status).toBe('pending');
     });
-    
+
     it('should reject without authentication', async () => {
       await request(app)
         .post('/api/onboarding/generate-qr')
         .send({ account_id: accountId })
         .expect(401);
     });
-    
+
     it('should reject invalid account_id', async () => {
       await request(app)
         .post('/api/onboarding/generate-qr')
@@ -3708,7 +3715,7 @@ describe('Onboarding API', () => {
         .expect(400);
     });
   });
-  
+
   describe('POST /api/onboarding/verify', () => {
     it('should verify valid QR session', async () => {
       // Generate QR first
@@ -3717,29 +3724,29 @@ describe('Onboarding API', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .send({ account_id: accountId })
         .expect(200);
-      
+
       const { session_token } = generateResponse.body;
-      
+
       // Verify session
       const verifyResponse = await request(app)
         .post('/api/onboarding/verify')
         .send({ session_token })
         .expect(200);
-      
+
       expect(verifyResponse.body.valid).toBe(true);
       expect(verifyResponse.body.account_id).toBe(accountId);
       expect(verifyResponse.body).toHaveProperty('device_agent_download_url');
-      
+
       // Session should be marked as active
       const { data: session } = await supabase
         .from('onboarding_sessions')
         .select('status')
         .eq('session_token', session_token)
         .single();
-      
+
       expect(session.status).toBe('active');
     });
-    
+
     it('should reject expired session', async () => {
       // Create expired session manually
       const { data: expiredSession } = await supabase
@@ -3755,7 +3762,7 @@ describe('Onboarding API', () => {
         })
         .select()
         .single();
-      
+
       await request(app)
         .post('/api/onboarding/verify')
         .send({ session_token: expiredSession.session_token })
@@ -3779,33 +3786,33 @@ test.describe('QR Code Onboarding Flow', () => {
     await page.fill('input[name="password"]', 'password123');
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL('/dashboard');
-    
+
     // 2. Navigate to add device
     await page.click('text=Add Device');
     await expect(page).toHaveURL('/dashboard/onboarding/add-devices');
-    
+
     // 3. Select QR method
     await page.click('button:has-text("QR Code")');
-    
+
     // 4. QR code should be displayed
     await expect(page.locator('img[alt="QR Code"]')).toBeVisible();
     await expect(page.locator('text=Scan this QR code')).toBeVisible();
-    
+
     // 5. Extract QR data
     const qrData = await page.locator('[data-qr-payload]').getAttribute('data-qr-payload');
     expect(qrData).toBeTruthy();
-    
+
     // 6. Simulate child device scanning QR (open new tab)
     const childPage = await context.newPage();
     const qrPayload = JSON.parse(qrData!);
-    
+
     // Navigate to verify endpoint with session token
     await childPage.goto(`/setup?token=${qrPayload.session_token}`);
-    
+
     // 7. Child page should show download instructions
     await expect(childPage.locator('text=Download Device Agent')).toBeVisible();
     await expect(childPage.locator('button:has-text("Download")')).toBeVisible();
-    
+
     // 8. Simulate agent registration (API call)
     const response = await childPage.request.post('/api/devices/register', {
       data: {
@@ -3816,30 +3823,32 @@ test.describe('QR Code Onboarding Flow', () => {
       },
     });
     expect(response.ok()).toBeTruthy();
-    
+
     // 9. Parent page should show success notification
-    await expect(page.locator('text=Device connected successfully')).toBeVisible({ timeout: 10000 });
-    
+    await expect(page.locator('text=Device connected successfully')).toBeVisible({
+      timeout: 10000,
+    });
+
     // 10. New device should appear in device list
     await page.goto('/dashboard/devices');
     await expect(page.locator('text=Test Laptop')).toBeVisible();
     await expect(page.locator('[data-status="online"]')).toBeVisible();
   });
-  
+
   test('should handle QR expiration correctly', async ({ page }) => {
     await page.goto('/dashboard/onboarding/add-devices');
     await page.click('button:has-text("QR Code")');
-    
+
     // QR code visible initially
     await expect(page.locator('img[alt="QR Code"]')).toBeVisible();
-    
+
     // Wait for countdown to reach 0 (or mock time)
     await page.evaluate(() => {
       // Fast-forward time by 5 minutes
       const now = Date.now();
       Date.now = () => now + 5 * 60 * 1000;
     });
-    
+
     // QR should show expired message
     await expect(page.locator('text=QR code expired')).toBeVisible({ timeout: 10000 });
     await expect(page.locator('button:has-text("Generate New QR")')).toBeVisible();
@@ -3851,167 +3860,167 @@ test.describe('QR Code Onboarding Flow', () => {
 
 ## 15. Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+_A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees._
 
 ### Property 1: Account Type Validation
 
-*For any* account creation request, if the account_type is not one of the valid enum values (individual, family, enterprise, school, government), the request SHALL be rejected
+_For any_ account creation request, if the account_type is not one of the valid enum values (individual, family, enterprise, school, government), the request SHALL be rejected
 
 **Validates: Requirements 1.2**
 
 ### Property 2: Account Owner Assignment
 
-*For any* account creation, the creating user SHALL be assigned as the account owner with member_role = owner
+_For any_ account creation, the creating user SHALL be assigned as the account owner with member_role = owner
 
 **Validates: Requirements 1.3**
 
 ### Property 3: Multi-Tenant Query Isolation
 
-*For any* database query executed by a user, all returned rows SHALL have an account_id that matches an account where the user is an active member
+_For any_ database query executed by a user, all returned rows SHALL have an account_id that matches an account where the user is an active member
 
 **Validates: Requirements 2.1, 2.2, 2.7, 2.8, 2.9**
 
 ### Property 4: Unauthorized Access Rejection
 
-*For any* user attempting to access data from an account they are not a member of, the system SHALL return a 403 Forbidden error
+_For any_ user attempting to access data from an account they are not a member of, the system SHALL return a 403 Forbidden error
 
 **Validates: Requirements 2.3**
 
 ### Property 5: Onboarding Session Expiry Validation
 
-*For any* onboarding session verification attempt, if current_time > expires_at, then the verification SHALL fail
+_For any_ onboarding session verification attempt, if current_time > expires_at, then the verification SHALL fail
 
 **Validates: Requirements 4.3, 4.10**
 
 ### Property 6: Widget Layout Round-Trip Preservation
 
-*For any* valid widget layout configuration, saving then loading the layout SHALL produce an equivalent configuration
+_For any_ valid widget layout configuration, saving then loading the layout SHALL produce an equivalent configuration
 
 **Validates: Requirements 5.4, 5.9**
 
 ### Property 7: Widget Rendering Based on Enabled Flag
 
-*For any* widget in a layout, if widget.enabled = true, then the widget SHALL be rendered; if widget.enabled = false, then the widget SHALL NOT be rendered
+_For any_ widget in a layout, if widget.enabled = true, then the widget SHALL be rendered; if widget.enabled = false, then the widget SHALL NOT be rendered
 
 **Validates: Requirements 5.6**
 
 ### Property 8: Carbon Calculation Consistency
 
-*For any* carbon log input with identical activity_type, duration_seconds, device_type, and timestamp, the calculated co2_saved_kg SHALL be identical
+_For any_ carbon log input with identical activity_type, duration_seconds, device_type, and timestamp, the calculated co2_saved_kg SHALL be identical
 
 **Validates: Requirements 6.1, 6.5**
 
 ### Property 9: Carbon Calculation Non-Negativity
 
-*For any* carbon calculation, the resulting co2_saved_kg SHALL be greater than or equal to zero
+_For any_ carbon calculation, the resulting co2_saved_kg SHALL be greater than or equal to zero
 
 **Validates: Requirements 6.5**
 
 ### Property 10: Carbon Equivalent Calculations
 
-*For any* CO₂ value in kilograms, the equivalent trees planted SHALL equal co2_kg / (21/365), and equivalent kilometers not driven SHALL equal co2_kg / 0.12
+_For any_ CO₂ value in kilograms, the equivalent trees planted SHALL equal co2_kg / (21/365), and equivalent kilometers not driven SHALL equal co2_kg / 0.12
 
 **Validates: Requirements 6.10**
 
 ### Property 11: WebSocket Account Channel Isolation
 
-*For any* WebSocket event broadcast, only clients connected with the matching account_id SHALL receive the event
+_For any_ WebSocket event broadcast, only clients connected with the matching account_id SHALL receive the event
 
 **Validates: Requirements 7.3, 7.4, 7.5, 7.6, 7.7**
 
 ### Property 12: NFT Purchase Points Conservation
 
-*For any* NFT purchase transaction, the buyer's eco_points balance SHALL decrease by the purchase price AND the seller's eco_points balance SHALL increase by the purchase price
+_For any_ NFT purchase transaction, the buyer's eco_points balance SHALL decrease by the purchase price AND the seller's eco_points balance SHALL increase by the purchase price
 
 **Validates: Requirements 8.4**
 
 ### Property 13: NFT Purchase Sufficient Balance Validation
 
-*For any* NFT purchase attempt, if the buyer's current balance < purchase price, then the transaction SHALL fail
+_For any_ NFT purchase attempt, if the buyer's current balance < purchase price, then the transaction SHALL fail
 
 **Validates: Requirements 8.5**
 
 ### Property 14: Single Equipped NFT Per Type
 
-*For any* member and NFT type, the count of NFTs where owner_member_id = M AND nft_type = T AND is_equipped = true SHALL be at most one
+_For any_ member and NFT type, the count of NFTs where owner_member_id = M AND nft_type = T AND is_equipped = true SHALL be at most one
 
 **Validates: Requirements 8.8, 8.9**
 
 ### Property 15: Eco Points Balance Non-Negativity
 
-*For any* eco_points transaction, the balance_after value SHALL be greater than or equal to zero
+_For any_ eco_points transaction, the balance_after value SHALL be greater than or equal to zero
 
 **Validates: Requirements 9.4**
 
 ### Property 16: Challenge Progress Bounds
 
-*For any* challenge participant, the contribution value SHALL be >= 0 AND <= goal_target
+_For any_ challenge participant, the contribution value SHALL be >= 0 AND <= goal_target
 
 **Validates: Requirements 10.6, 10.7**
 
 ### Property 17: Challenge Completion Reward Distribution
 
-*For any* challenge that reaches 100% completion, when status transitions to completed, all participants SHALL receive reward_eco_points proportional to their contribution
+_For any_ challenge that reaches 100% completion, when status transitions to completed, all participants SHALL receive reward_eco_points proportional to their contribution
 
 **Validates: Requirements 10.8, 10.9**
 
 ### Property 18: JWT Token Expiry Enforcement
 
-*For any* user access token, if current_time > token.exp, then authentication SHALL fail with 401 Unauthorized
+_For any_ user access token, if current_time > token.exp, then authentication SHALL fail with 401 Unauthorized
 
 **Validates: Requirements 13.3**
 
 ### Property 19: Rate Limit Enforcement
 
-*For any* user making API requests, if the request count exceeds 100 in a 60-second window, then subsequent requests SHALL be rejected with status 429 Too Many Requests
+_For any_ user making API requests, if the request count exceeds 100 in a 60-second window, then subsequent requests SHALL be rejected with status 429 Too Many Requests
 
 **Validates: Requirements 13.7**
 
 ### Property 20: Input Validation Schema Enforcement
 
-*For any* API request, if the input does not conform to the Zod schema, then the request SHALL be rejected with status 400 and field-level error messages
+_For any_ API request, if the input does not conform to the Zod schema, then the request SHALL be rejected with status 400 and field-level error messages
 
 **Validates: Requirements 13.9, 19.3**
 
 ### Property 21: Subscription Tier Device Limit
 
-*For any* account with subscription_tier = free, the count of devices associated with that account SHALL be at most 5
+_For any_ account with subscription_tier = free, the count of devices associated with that account SHALL be at most 5
 
 **Validates: Requirements 17.2**
 
 ### Property 22: Data Export Completeness
 
-*For any* data export request, the generated export SHALL include all of: account details, members, devices, carbon_logs, carbon_stats, nft_collection, eco_points_transactions, and family_challenges
+_For any_ data export request, the generated export SHALL include all of: account details, members, devices, carbon_logs, carbon_stats, nft_collection, eco_points_transactions, and family_challenges
 
 **Validates: Requirements 18.2**
 
 ### Property 23: Device Offline Status Detection
 
-*For any* device where last_seen < (NOW() - 5 minutes), the status SHALL be set to offline
+_For any_ device where last_seen < (NOW() - 5 minutes), the status SHALL be set to offline
 
 **Validates: Requirements 20.6**
 
 ### Property 24: Storage Mode Local Telemetry Rejection
 
-*For any* device with storage_mode = local, telemetry upload requests SHALL be rejected
+_For any_ device with storage_mode = local, telemetry upload requests SHALL be rejected
 
 **Validates: Requirements 20.10**
 
 ### Property 25: Storage Mode Cloud Immediate Persistence
 
-*For any* device with storage_mode = cloud, telemetry data SHALL be immediately stored in Supabase upon receipt
+_For any_ device with storage_mode = cloud, telemetry data SHALL be immediately stored in Supabase upon receipt
 
 **Validates: Requirements 20.11**
 
 ### Property 26: Carbon Stats Aggregation Consistency
 
-*For any* period (daily, weekly, monthly, yearly) and account, SUM(carbon_logs.co2_saved_kg) for that period SHALL equal the corresponding carbon_stats.total_co2_saved_kg
+_For any_ period (daily, weekly, monthly, yearly) and account, SUM(carbon_logs.co2_saved_kg) for that period SHALL equal the corresponding carbon_stats.total_co2_saved_kg
 
 **Validates: Requirements 6.7**
 
 ### Property 27: RLS Policy Universal Enforcement
 
-*For any* query result row from any table with RLS enabled, the row.account_id SHALL match an account where the querying user is an active member
+_For any_ query result row from any table with RLS enabled, the row.account_id SHALL match an account where the querying user is an active member
 
 **Validates: Requirements 2.1, 2.6**
 
@@ -4106,4 +4115,3 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 ---
 
 This completes the comprehensive Technical Design Document for the ByeBut Unified Platform Dashboard. The design covers all requested aspects including multi-tenant architecture, PWA implementation, widget system, carbon tracking, NFT marketplace, real-time sync, security, performance, and testing strategies.
-

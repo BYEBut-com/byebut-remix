@@ -6,6 +6,7 @@
 ## What was implemented
 
 ### Files created:
+
 - `landing-next/src/app/(dashboard)/school/layout.tsx` - School account layout wrapper
 - `landing-next/src/app/(dashboard)/school/students/page.tsx` - Student management page
 - `landing-next/src/app/(dashboard)/school/classrooms/page.tsx` - Classroom management page
@@ -13,6 +14,7 @@
 ### Features implemented:
 
 #### School/Students Page
+
 - **Student overview table** - Shows name, grade, classroom, devices, active devices, screen time
 - **Add student dialog** - With name, email, grade level, and classroom selection
 - **Classroom breakdown** - Shows students and devices per classroom
@@ -20,6 +22,7 @@
 - **Stats summary** - Total students, active devices, avg screen time
 
 #### School/Classrooms Page
+
 - **Classroom cards** - Shows name, teacher, students count, devices count, avg screen time
 - **Compliance display** - Shows device compliance percentage
 - **Create classroom dialog** - With name, teacher, and capacity
@@ -27,6 +30,7 @@
 - **Device usage chart** - Visual progress bars for screen time by classroom
 
 #### School Layout
+
 - Integrates with DashboardShell for consistent navigation
 - Specialized layout for school account type features
 

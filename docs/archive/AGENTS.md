@@ -3,6 +3,7 @@
 ## 🚀 Quick Start Commands
 
 ### Development
+
 ```bash
 npm run dev:all              # Start both frontend and backend
 npm run dev:server           # Backend only
@@ -10,6 +11,7 @@ npm run dev                  # Frontend only
 ```
 
 ### Testing
+
 ```bash
 npm run test                 # Run unit tests
 npm run test:e2e             # Run E2E tests with Playwright
@@ -18,6 +20,7 @@ npm run test:ui              # Run tests with UI
 ```
 
 ### Migrations
+
 ```bash
 npm run migrate:dunning        # FASE 1: Dunning Management
 npm run migrate:upsell         # FASE 3: Upsell Prompts
@@ -29,6 +32,7 @@ npm run migrate:phase4         # FASE 4: Complete (Geo-routing + AI/ML)
 ```
 
 ### Cron Jobs
+
 ```bash
 npm run dunning:cron           # Process dunning management
 npm run retention:cron         # Process retention campaigns
@@ -38,6 +42,7 @@ npm run geo-routing:cron       # Geo-routing health checks
 ```
 
 ### Health & Validation
+
 ```bash
 npm run health:check           # Complete system health check
 npm run validate:config        # Validate configuration
@@ -45,6 +50,7 @@ npm run validate:security      # Validate security features
 ```
 
 ### Database
+
 ```bash
 node --import tsx server/scripts/executeMigrationsDirectly.ts  # Execute migrations directly
 node --import tsx server/scripts/verifyMigrations.ts           # Verify migrations
@@ -56,6 +62,7 @@ npm run verify:phase4                                          # Quick FASE 4 ve
 ## 📁 Project Structure
 
 ### Backend Services (server/services/)
+
 - `dunningService.ts` - Payment retry and dunning management
 - `upsellService.ts` - Contextual upsell prompts
 - `retentionService.ts` - Churn prediction and retention campaigns
@@ -68,6 +75,7 @@ npm run verify:phase4                                          # Quick FASE 4 ve
 - `aiMLService.ts` - FASE 4.3: AI/ML features for churn prediction and personalization
 
 ### Routes (server/routes/)
+
 - `upsell.ts` - Upsell endpoints
 - `abTesting.ts` - A/B testing public endpoints
 - `admin/retention.ts` - Admin retention endpoints
@@ -78,6 +86,7 @@ npm run verify:phase4                                          # Quick FASE 4 ve
 - `aiML.ts` - FASE 4.3: AI/ML features and analytics endpoints
 
 ### Migrations (migrations/)
+
 - `create_dunning_states_table.sql` - Dunning and audit tables
 - `create_upsell_tables.sql` - Upsell and usage tracking tables
 - `create_retention_tables.sql` - Retention and engagement tables
@@ -88,6 +97,7 @@ npm run verify:phase4                                          # Quick FASE 4 ve
 - `create_ai_ml_tables.sql` - FASE 4.3: AI/ML features tables
 
 ### Scripts (server/scripts/)
+
 - `completeHealthCheck.ts` - Complete system health check
 - `validateConfig.ts` - Configuration validation
 - `executeMigrationsDirectly.ts` - Direct migration execution
@@ -98,18 +108,22 @@ npm run verify:phase4                                          # Quick FASE 4 ve
 ## 🔧 Configuration
 
 ### Environment Variables (.env)
+
 Required variables:
+
 - `SUPABASE_URL` - Supabase project URL
 - `SUPABASE_ANON_KEY` - Supabase anonymous key
 - `JWT_SECRET` - JWT signing secret (min 32 characters)
 
 Optional variables for full functionality:
+
 - `SENDGRID_API_KEY` - SendGrid for emails
 - `POSTHOG_API_KEY` - PostHog for analytics
 - `GOOGLE_CLIENT_ID` - Google OAuth
 - `MERCADO_PAGO_ACCESS_TOKEN` - Mercado Pago payments
 
 ### Database
+
 - PostgreSQL via Supabase
 - Connection via `DATABASE_URL` or individual DB_* variables
 - Migrations must be executed manually or via scripts
@@ -117,16 +131,19 @@ Optional variables for full functionality:
 ## 🧪 Testing Guidelines
 
 ### Unit Tests
+
 - Located in `server/services/*.test.ts`
 - Use Vitest as test runner
 - Mock external dependencies (Supabase, email services)
 
 ### Integration Tests
+
 - Located in `server/tests/*.integ.test.ts`
 - Test service integration with database
 - Use test database when possible
 
 ### E2E Tests
+
 - Located in `e2e/*.spec.ts`
 - Use Playwright for browser testing
 - Test complete user flows
@@ -134,17 +151,20 @@ Optional variables for full functionality:
 ## 🛡️ Security Guidelines
 
 ### Never Commit
+
 - `.env` files with real credentials
 - Hardcoded passwords or API keys
 - Private keys or certificates
 
 ### Always Use
+
 - Environment variables for sensitive data
 - `.env.example` for documentation
 - Input validation on all endpoints
 - SQL parameterized queries
 
 ### Security Scripts
+
 ```bash
 npm run validate:security      # Check security features
 npm run validate:config        # Check configuration security
@@ -153,10 +173,13 @@ npm run validate:config        # Check configuration security
 ## 📊 Monitoring
 
 ### Health Check
+
 ```bash
 npm run health:check
 ```
+
 Checks:
+
 - Database connection and migration tables
 - Supabase API connectivity
 - Service file existence
@@ -164,6 +187,7 @@ Checks:
 - Environment variables
 
 ### Performance Monitoring
+
 - Built-in performance monitor in `server/services/performanceMonitor.ts`
 - Track API response times
 - Monitor database query performance
@@ -171,24 +195,28 @@ Checks:
 ## 🚨 Troubleshooting
 
 ### Database Connection Issues
+
 1. Check `DATABASE_URL` in `.env`
 2. Verify Supabase project is active
 3. Run `npm run health:check` to diagnose
 4. Check Supabase dashboard for status
 
 ### Migration Failures
+
 1. Verify database credentials
 2. Check if tables already exist
 3. Run `node --import tsx server/scripts/verifyMigrations.ts`
 4. Check Supabase SQL Editor for manual execution
 
 ### Service Not Starting
+
 1. Check port availability (PORT, WS_PORT)
 2. Verify all environment variables
 3. Run `npm run validate:config`
 4. Check logs for specific errors
 
 ### Email Not Sending
+
 1. Verify `SENDGRID_API_KEY`
 2. Check SendGrid dashboard for API status
 3. Verify email templates exist
@@ -207,6 +235,7 @@ Checks:
 ## 🎯 Current Implementation Status (Agosto 2026)
 
 ### ✅ Completed Phases
+
 - **FASE 1**: Dunning Management (payment retries, notifications)
 - **FASE 2**: Google OAuth (social login, simplified onboarding)
 - **FASE 2 ALTOS**: Security Scanning, Redis, Loki, Graceful Degradation, Performance Testing, MFA
@@ -217,6 +246,7 @@ Checks:
 - **FASE 7**: Deploy en Vercel (https://www.byebut.com)
 
 ### 📊 Project Maturity
+
 - **Overall Completion:** ~85% (FASE 1-4 completadas, infraestructura enterprise-ready)
 - **Production Ready:** Gamification, Data Export, Blind Relay, Rust Sidecar, Geo-routing, AI/ML
 - **Database:** 12 tablas nuevas creadas (FASE 4.1 + FASE 4.3), todos los datos iniciales configurados
@@ -225,17 +255,20 @@ Checks:
 - **Mock Data:** Quality Metrics (no implementado)
 
 ### ✅ FASE 4 Implementation Details
+
 - **FASE 4.1 (Geo-routing)**: 5 regiones configuradas, failover automático, CDN management
 - **FASE 4.2 (Advanced Monitoring)**: OpenTelemetry integration, AI anomaly detection, 40 índices creados
 - **FASE 4.3 (AI/ML)**: 7 tablas ML creadas, 4 segmentos de usuarios, modelo churn prediction (87% accuracy)
 
 ### ⚠️ Critical Gaps
+
 - **Local-First Storage:** Currently cloud-only (Supabase)
 - **E2E Encryption:** Uses development key (not production-ready)
 - **Quality Metrics:** Promised but not implemented
 - **Curfew Context:** Days of week only (no school calendar integration)
 
 ### 📋 Pending Tasks
+
 - Configure Google OAuth in Supabase dashboard
 - Configure SendGrid for email functionality
 - Configure PostHog for analytics
@@ -259,6 +292,7 @@ Checks:
 ## 📞 Support
 
 For issues with:
+
 - **Database**: Check Supabase dashboard and logs
 - **Payments**: Check Mercado Pago dashboard
 - **Email**: Check SendGrid dashboard and activity
@@ -267,12 +301,14 @@ For issues with:
 ## 🔄 Continuous Improvement
 
 ### Regular Tasks
+
 - Run `npm audit` for security vulnerabilities
 - Run `npm run health:check` weekly
 - Review and update dependencies monthly
 - Check logs for errors and warnings
 
 ### Performance Optimization
+
 - Monitor database query performance
 - Review API response times
 - Optimize slow endpoints
@@ -281,10 +317,12 @@ For issues with:
 ## 🐛 TypeScript Errors to Fix (Phase 1 Critical Task)
 
 ### Status: ignoreBuildErrors removed but TypeScript errors exist
+
 **Date:** 2026-08-13
 **Action:** Removed `ignoreBuildErrors: true` from `landing-next/next.config.ts`
 
 ### Current TypeScript Errors (32 total):
+
 1. **Missing Types:**
    - `FamilyChild` type not found (AllDashboard.tsx)
    - `SwarmDecision` type not found (AllDashboard.tsx)
@@ -314,6 +352,7 @@ For issues with:
    - Boolean to number type conversion in SwarmSection
 
 ### Priority Fixes Needed:
+
 1. Define missing TypeScript interfaces
 2. Fix component name references
 3. Update data structure types to match actual API responses
@@ -321,12 +360,15 @@ For issues with:
 5. Fix type incompatibilities in component props
 
 ### Temporary Workaround:
+
 For now, build will fail with TypeScript errors. Options:
+
 1. Fix all 32 TypeScript errors (recommended for production)
 2. Temporarily re-enable `ignoreBuildErrors: true` (not recommended)
 3. Add specific `// @ts-ignore` comments for known non-critical errors
 
 ### Next Steps:
+
 - Schedule dedicated time to fix TypeScript errors
 - Update API types to match actual backend responses
 - Add proper type definitions for all components

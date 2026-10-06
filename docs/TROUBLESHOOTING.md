@@ -45,12 +45,12 @@ curl -X POST http://localhost:3001/api/child-devices/register \
 
 **Solutions**:
 
-| Error | Cause | Fix |
-|-------|-------|-----|
-| `Invalid registration_code` | Code no existe o expiró | Generar nuevo código en Landing |
-| `Invalid platform` | platform no en lista | Usar: windows, mac, android, ios |
-| `Missing device_name` | Nombre vacío | Proporcionar nombre no-vacío |
-| `Invalid JSON` | Payload malformado | Verificar JSON válido (sin comillas en valor) |
+| Error                       | Cause                   | Fix                                           |
+| --------------------------- | ----------------------- | --------------------------------------------- |
+| `Invalid registration_code` | Code no existe o expiró | Generar nuevo código en Landing               |
+| `Invalid platform`          | platform no en lista    | Usar: windows, mac, android, ios              |
+| `Missing device_name`       | Nombre vacío            | Proporcionar nombre no-vacío                  |
+| `Invalid JSON`              | Payload malformado      | Verificar JSON válido (sin comillas en valor) |
 
 **Advanced Debug**:
 
@@ -106,13 +106,13 @@ print(f"Signature: {signature_hex}")
 
 **Solutions**:
 
-| Issue | Fix |
-|-------|-----|
-| Device no tiene public_key en DB | Backend debe generar y guardar public key al registrar |
-| Canonical payload incorrecto | Verificar formato: `device_id\|timestamp\|nonce\|sha256(telemetry)` |
-| Ed25519 keypair inconsistente | Device debe usar el mismo keypair siempre |
-| Timestamp en el futuro | Sincronizar reloj del device: `ntpdate -s ntp.ubuntu.com` |
-| Nonce no es 64 hex chars | Usar: `secrets.token_hex(32)` en Python |
+| Issue                            | Fix                                                                 |
+| -------------------------------- | ------------------------------------------------------------------- |
+| Device no tiene public_key en DB | Backend debe generar y guardar public key al registrar              |
+| Canonical payload incorrecto     | Verificar formato: `device_id\|timestamp\|nonce\|sha256(telemetry)` |
+| Ed25519 keypair inconsistente    | Device debe usar el mismo keypair siempre                           |
+| Timestamp en el futuro           | Sincronizar reloj del device: `ntpdate -s ntp.ubuntu.com`           |
+| Nonce no es 64 hex chars         | Usar: `secrets.token_hex(32)` en Python                             |
 
 **Fix Backend if needed**:
 
@@ -120,18 +120,18 @@ print(f"Signature: {signature_hex}")
 // server/routes/childDevices.ts - Generar public key al registrar
 async function handleRegister(req, res) {
   // ... create device ...
-  
+
   // Generar Ed25519 keypair si no existe
   if (!newDevice.public_key) {
     const { PublicKey } = await import('@noble/ed25519')
     const publicKeyHex = crypto.randomBytes(32).toString('hex')
-    
+
     await supabaseAdmin
       .from('devices_unified')
       .update({ public_key: publicKeyHex })
       .eq('device_id', device_id)
   }
-  
+
   res.json({ device_id, device_token, ... })
 }
 ```
@@ -215,7 +215,7 @@ import secrets
 def send_heartbeat(self):
     # Generate new nonce every time (DON'T reuse!)
     nonce = secrets.token_hex(32)  # 64-char hex, unique every time
-    
+
     # ... rest of heartbeat ...
 ```
 
@@ -258,7 +258,7 @@ const TIMESTAMP_TOLERANCE_MS = 300 * 1000; // 5 minutes instead of 60s
 
 const skew = Math.abs(now - hbTime);
 if (skew > TIMESTAMP_TOLERANCE_MS) {
-  return res.status(400).json({ message: 'Timestamp skew too large' })
+  return res.status(400).json({ message: 'Timestamp skew too large' });
 }
 ```
 

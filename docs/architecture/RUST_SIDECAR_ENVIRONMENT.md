@@ -5,6 +5,7 @@ This document describes the environment variables required for the Rust sidecar 
 ## Backend (Node.js) Variables
 
 ### Required for Production
+
 ```bash
 # Rust Sidecar URL
 RUST_SIDECAR_URL=http://localhost:8080
@@ -24,6 +25,7 @@ JWT_SECRET=your-jwt-secret-key
 ```
 
 ### Optional
+
 ```bash
 # Logging
 LOG_LEVEL=info
@@ -35,6 +37,7 @@ ALLOWED_ORIGINS=https://your-frontend-url.com,https://another-url.com
 ## Rust Sidecar Variables
 
 ### Required
+
 ```bash
 # Server Configuration
 HOST=127.0.0.1
@@ -49,6 +52,7 @@ API_KEY=your-api-key
 ```
 
 ### Optional
+
 ```bash
 # Logging
 RUST_LOG=info
@@ -78,6 +82,7 @@ ENABLE_FRAUD_DETECTION=true
 For local development, use the following minimal configuration:
 
 **Backend (.env):**
+
 ```bash
 RUST_SIDECAR_URL=http://localhost:8080
 PORT=3001
@@ -85,6 +90,7 @@ NODE_ENV=development
 ```
 
 **Sidecar (.env):**
+
 ```bash
 HOST=127.0.0.1
 PORT=8080
@@ -104,16 +110,19 @@ RUST_LOG=info
 ## Troubleshooting
 
 ### Sidecar not responding
+
 - Verify `RUST_SIDECAR_URL` is correct
 - Check sidecar logs for startup errors
 - Ensure port 8080 is not blocked by firewall
 
 ### Bridge timeout errors
+
 - Increase timeout in `RustSidecarBridge` constructor
 - Check network latency between backend and sidecar
 - Verify sidecar is not under heavy load
 
 ### Authentication failures
+
 - Ensure `JWT_SECRET` matches between backend and sidecar
 - Check token expiration times
 - Verify CORS headers are properly configured

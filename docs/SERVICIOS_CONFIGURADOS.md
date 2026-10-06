@@ -17,6 +17,7 @@ VITE_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 ```
 
 **Detalles:**
+
 - **Proyecto:** byebut.com
 - **Equipo:** ByeBut FullStack
 - **Dashboard:** https://dashboard.reown.com/a4b2042c-1f4a-4405-b967-c210f2b02e9f/709ff593-3011-47cd-97da-70c5cda6a89c
@@ -24,12 +25,14 @@ VITE_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 - **Setup Rápido:** `docs/QUICK_WALLETCONNECT_SETUP.md`
 
 **Funcionalidades habilitadas:**
+
 - ✅ Conexión de wallets (MetaMask, WalletConnect, etc.)
 - ✅ Dashboard NFT (`/dashboard/nft`)
 - ✅ Transacciones blockchain
 - ✅ Solana Pay integration
 
 **Pendiente:**
+
 - ⚠️ Agregar domains en Reown Dashboard
 - ⚠️ Configurar en Vercel Environment Variables
 
@@ -47,12 +50,14 @@ SENDGRID_ACCOUNT_ID=113155331
 ```
 
 **Detalles:**
+
 - **Account:** Andrés Pereira (byebut@hotmail.com)
 - **Account ID:** 113155331
 - **Timezone:** America/Chicago (GMT-06:00)
 - **Dashboard:** https://app.sendgrid.com/
 
 **Funcionalidades habilitadas:**
+
 - ✅ Emails transaccionales
 - ✅ Confirmación de registro
 - ✅ Reset de password
@@ -60,10 +65,12 @@ SENDGRID_ACCOUNT_ID=113155331
 - ✅ Newsletters
 
 **Archivos configurados:**
+
 - ✅ `.env` (raíz)
 - ✅ `server/.env` (backend)
 
 **Pendiente:**
+
 - ⚠️ Verificar dominio `byebut.com` en SendGrid
 - ⚠️ Configurar en Vercel/Railway Environment Variables
 - ⚠️ Testing de envío de emails
@@ -81,6 +88,7 @@ SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
 **Funcionalidades:**
+
 - ✅ PostgreSQL Database
 - ✅ Authentication
 - ✅ Storage
@@ -105,12 +113,14 @@ CLOUDFLARE_API_TOKEN=cfat_yF11nYCTDRvpGOxBu5WmDmGHhDMm3LAK9MmSWc7q298c9aec
 ```
 
 **Funcionalidades:**
+
 - ✅ File uploads
 - ✅ Image storage
 - ✅ Asset management
 - ✅ CDN integration
 
 **Seguridad:**
+
 - ✅ Credenciales anteriores revocadas
 - ✅ Nuevas credenciales generadas (25 Agosto 2026)
 - ⚠️ Actualizar en Railway/Vercel
@@ -130,6 +140,7 @@ MERCADOPAGO_PUBLIC_KEY=APP_USR-4ed9b8c9-9cbb-4516-be76-60743a872ead
 ```
 
 **Notas:**
+
 - ✅ Modo simulación activo
 - ⚠️ Cambiar a credenciales de producción cuando esté listo
 - ⚠️ Configurar webhook URL
@@ -150,6 +161,7 @@ NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET=0x0000000000000000000000000000000
 ```
 
 **Notas:**
+
 - ✅ Solana Treasury configurado
 - ⚠️ Smart contracts usando addresses placeholder
 - ⚠️ Necesita deploy de contratos reales en testnet
@@ -168,7 +180,8 @@ TWILIO_AUTH_TOKEN=your_new_twilio_auth_token
 TWILIO_FROM_NUMBER=+1234567890
 ```
 
-**Acción requerida:** 
+**Acción requerida:**
+
 - Crear cuenta en https://twilio.com
 - Obtener credenciales
 - Actualizar `.env`
@@ -185,6 +198,7 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
 **Notas:**
+
 - 🔵 Opcional - Ya existe MercadoPago
 - Solo configurar si se necesita alternativa de pago
 - Dashboard: https://dashboard.stripe.com
@@ -193,16 +207,16 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 
 ## 📊 Resumen por Estado
 
-| Servicio | Estado | Prioridad | Acción |
-|----------|--------|-----------|--------|
-| **WalletConnect** | ✅ Configurado | Alta | Agregar a Vercel |
-| **SendGrid** | ✅ Configurado | Alta | Agregar a Vercel/Railway |
-| **Supabase** | ✅ Configurado | Alta | OK |
-| **Cloudflare R2** | ✅ Configurado | Media | OK |
-| **Mercado Pago** | 🟡 Simulación | Media | Cambiar a producción |
-| **Blockchain** | 🟡 Testnet | Media | Deploy contratos |
-| **Twilio** | ❌ No configurado | Baja | Configurar si necesario |
-| **Stripe** | ❌ No configurado | Baja | Opcional |
+| Servicio          | Estado            | Prioridad | Acción                   |
+| ----------------- | ----------------- | --------- | ------------------------ |
+| **WalletConnect** | ✅ Configurado    | Alta      | Agregar a Vercel         |
+| **SendGrid**      | ✅ Configurado    | Alta      | Agregar a Vercel/Railway |
+| **Supabase**      | ✅ Configurado    | Alta      | OK                       |
+| **Cloudflare R2** | ✅ Configurado    | Media     | OK                       |
+| **Mercado Pago**  | 🟡 Simulación     | Media     | Cambiar a producción     |
+| **Blockchain**    | 🟡 Testnet        | Media     | Deploy contratos         |
+| **Twilio**        | ❌ No configurado | Baja      | Configurar si necesario  |
+| **Stripe**        | ❌ No configurado | Baja      | Opcional                 |
 
 ---
 
@@ -326,15 +340,15 @@ echo "server/.env" >> .gitignore
 
 ### Por Servicio
 
-| Servicio | Doc Oficial | Doc Local |
-|----------|-------------|-----------|
-| **WalletConnect** | https://docs.reown.com | `docs/WALLETCONNECT_CONFIG.md` |
-| **SendGrid** | https://docs.sendgrid.com | Este documento |
-| **Supabase** | https://supabase.com/docs | - |
-| **Cloudflare R2** | https://developers.cloudflare.com/r2 | - |
-| **Mercado Pago** | https://www.mercadopago.com.ar/developers | - |
-| **Solana** | https://docs.solana.com | - |
-| **Polygon** | https://docs.polygon.technology | - |
+| Servicio          | Doc Oficial                               | Doc Local                      |
+| ----------------- | ----------------------------------------- | ------------------------------ |
+| **WalletConnect** | https://docs.reown.com                    | `docs/WALLETCONNECT_CONFIG.md` |
+| **SendGrid**      | https://docs.sendgrid.com                 | Este documento                 |
+| **Supabase**      | https://supabase.com/docs                 | -                              |
+| **Cloudflare R2** | https://developers.cloudflare.com/r2      | -                              |
+| **Mercado Pago**  | https://www.mercadopago.com.ar/developers | -                              |
+| **Solana**        | https://docs.solana.com                   | -                              |
+| **Polygon**       | https://docs.polygon.technology           | -                              |
 
 ### General
 

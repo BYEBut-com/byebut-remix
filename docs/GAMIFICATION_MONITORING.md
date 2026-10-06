@@ -1,11 +1,13 @@
 # Gamification Monitoring Guide
 
 ## Overview
+
 This document describes the monitoring and observability setup for the gamification system implemented in Plan P2.
 
 ## Sentry Integration
 
 ### Breadcrumbs Tracking
+
 The gamification system tracks the following events as breadcrumbs in Sentry:
 
 1. **Event Received**: When a gamification event is received from the Device Agent
@@ -51,6 +53,7 @@ The following custom metrics are tracked in Sentry:
 ### Error Tracking
 
 Errors in the gamification system are captured with:
+
 - **Tags**: `feature: gamification`, `event_type`, `device_id` (anonymized)
 - **Extra**: `userId`, `event_type`, `rule`
 
@@ -101,7 +104,7 @@ Errors in the gamification system are captured with:
 
 ```sql
 -- Recent gamification activity
-SELECT 
+SELECT
   category,
   COUNT(*) as event_count,
   SUM(amount) as total_reward,
@@ -112,7 +115,7 @@ WHERE reference_type = 'gamification_event'
 GROUP BY category;
 
 -- Users with highest XP gain (24h)
-SELECT 
+SELECT
   user_id,
   SUM(amount) as total_xp,
   COUNT(*) as transaction_count
@@ -124,12 +127,12 @@ ORDER BY total_xp DESC
 LIMIT 10;
 
 -- Cooldown hit rate
-SELECT 
+SELECT
   COUNT(CASE WHEN category = 'cooldown' THEN 1 END) as cooldown_events,
   COUNT(*) as total_events,
   ROUND(
-    COUNT(CASE WHEN category = 'cooldown' THEN 1 END)::numeric / 
-    NULLIF(COUNT(*), 0) * 100, 
+    COUNT(CASE WHEN category = 'cooldown' THEN 1 END)::numeric /
+    NULLIF(COUNT(*), 0) * 100,
     2
   ) as cooldown_percentage
 FROM xp_transactions
@@ -141,6 +144,7 @@ WHERE created_at > NOW() - INTERVAL '24 hours';
 ### Health Checks
 
 The Device Agent should report:
+
 - Last successful gamification event sent
 - Number of events in retry queue
 - Connection status to backend
@@ -148,6 +152,7 @@ The Device Agent should report:
 ### Integration Health
 
 Monitor:
+
 - Event submission success rate
 - Average response time from `/api/gamification/events`
 - Authentication token refresh rate
@@ -172,6 +177,7 @@ Monitor:
 ### Anomaly Detection
 
 Monitor for:
+
 - Unusual spike in events from single device
 - Attempts to bypass cooldown
 - Manipulation of XP/coins values
@@ -180,6 +186,7 @@ Monitor for:
 ### Rate Limiting
 
 Current rate limits:
+
 - Events per device: 10/minute
 - Rules endpoint: 100/minute per user
 - Leaderboard endpoint: 60/minute per user

@@ -7,18 +7,22 @@
 ## Tareas Completadas
 
 ### T2.1 - Definir tipos para Scanner ✅
+
 **Archivo**: `src/types/scanner.ts`
 
 Tipos definidos:
+
 - **InfoDelArchivo**: Información detallada de cada archivo (ruta, extensión, tamaño, lenguaje)
 - **ResumenPorTipo**: Agregación de métricas por lenguaje/tipo
 - **InventarioDeArchivos**: Colección completa de archivos y resumen
 - **Módulo**: Agrupación lógica de archivos con lenguaje principal
 
 ### T3.1 - Definir tipos para Analizador ✅
+
 **Archivo**: `src/types/analyzer.ts`
 
 Tipos definidos:
+
 - **Lenguaje (enum)**: TypeScript, JavaScript, Rust, Python, SQL, YAML
 - **MétricasDeComplejidad**: Ciclomática, líneas, cantidad de archivos
 - **SLOCPorLenguaje**: Métrica SLOC por lenguaje individual
@@ -26,26 +30,32 @@ Tipos definidos:
 - **InventarioDeTecnologías**: Frameworks, librerías y patrones detectados
 
 ### T4.1 - Definir tipos para Clasificador ✅
+
 **Archivo**: `src/types/attribution.ts`
 
 Tipos definidos:
+
 - **DatosDeAtribución**: Porcentajes de autoría (fundador, IA, scaffolding)
 - **SobrescrituraDeAtribución**: Overrides por archivo específico
 - **AtribuciónEstimada**: Resultado de análisis con método y confianza
 
 ### T5.1 - Definir tipos para Calculador ✅
+
 **Archivo**: `src/types/costs.ts`
 
 Tipos definidos:
+
 - **EstimacionesDeEsfuerzo**: Personas-mes, personas-horas, rango
 - **EstimacionesDeCosto**: Bajo, medio, alto en moneda base
 - **AnálisisDeDeudaTécnica**: Problemas, costo y días de resolución
 - **CostosDeInfraestructura**: Desglose mensual/anual por servicio
 
 ### T6.1 - Definir tipos para Motor ✅
+
 **Archivo**: `src/types/valuation.ts`
 
 Tipos definidos:
+
 - **CostoDeReposiciónNuevo**: Total y desglose por componentes
 - **CostoDeReposiciónNuevoMenosDepreciación**: RCN, depreciación, resultado
 - **FlujoDeCajaDescontado**: Proyecciones, tasas, VPN, valor terminal
@@ -89,6 +99,7 @@ src/types/
 ## Próximos Pasos
 
 Estos tipos están listos para ser utilizados en:
+
 1. Módulos de lógica de negocio (servicios)
 2. Rutas de API Express
 3. Validación con Zod

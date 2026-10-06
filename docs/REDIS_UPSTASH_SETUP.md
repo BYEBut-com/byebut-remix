@@ -39,6 +39,7 @@ ByeBut uses Redis for distributed rate limiting across multiple server instances
 ### Development (Local)
 
 Leave `REDIS_URL` empty in `.env.local`:
+
 ```bash
 REDIS_URL=""
 ```
@@ -48,6 +49,7 @@ The rate limiter will fall back to in-memory store.
 ### Staging/Production
 
 Set `REDIS_URL` in your environment (use Docker secrets, .env file, or CI/CD):
+
 ```bash
 REDIS_URL="redis://default:your-token@your-host.upstash.io:your-port"
 ```
@@ -57,11 +59,13 @@ REDIS_URL="redis://default:your-token@your-host.upstash.io:your-port"
 ## Step 5: Test Connection
 
 1. Start the server:
+
    ```bash
    npm run dev:server
    ```
 
 2. Check server logs for:
+
    ```
    [RateLimit] Initializing Redis connection from REDIS_URL...
    [RateLimit] ✅ Redis connected successfully
@@ -76,11 +80,13 @@ REDIS_URL="redis://default:your-token@your-host.upstash.io:your-port"
 ## How It Works
 
 ### Local Development
+
 - Uses in-memory rate limiting store
 - Each server instance maintains its own rate limit state
 - Fine for single-server dev
 
 ### Staging/Production
+
 - Uses Upstash Redis for distributed rate limiting
 - All server instances share the same rate limit state
 - Prevents rate limit bypassing by using multiple servers
@@ -113,6 +119,7 @@ webhookRateLimiter: 60 per minute
 ### Application Logs
 
 Check server logs for rate limit events:
+
 ```
 [RateLimit] Auth limit exceeded: { ip: '1.2.3.4', path: '/api/auth/login' }
 ```
@@ -124,6 +131,7 @@ Check server logs for rate limit events:
 **Error**: `Failed to initialize Redis: ECONNREFUSED`
 
 **Solutions**:
+
 1. Verify `REDIS_URL` format is correct
 2. Check Upstash dashboard - database might be paused
 3. Verify your network can reach Upstash (some corporate networks block port 6379)
@@ -151,6 +159,7 @@ Check server logs for rate limit events:
 ## Cost Estimation
 
 ### Free Tier (Upstash)
+
 - **Price**: $0/month
 - **Connections**: Up to 10
 - **Commands**: 1 million commands/month
@@ -160,6 +169,7 @@ Check server logs for rate limit events:
 ### Paid Tiers
 
 If you need more:
+
 - **Starter**: $0.2/day (~$6/month)
 - **Pro**: $0.6/day (~$18/month)
 - **Enterprise**: Custom pricing
@@ -167,6 +177,7 @@ If you need more:
 ## Fallback Behavior
 
 If Redis connection fails:
+
 1. Server logs warning: `Failed to initialize Redis`
 2. Rate limiter switches to in-memory store
 3. Each server instance has independent rate limit state

@@ -152,4 +152,3 @@ ByeBut Storage - Cloudflare R2 (S3-compatible)
 ByeBut Backend - Supabase Client (Service Role)
 
 - **File**: `supabaseClient.ts`
-

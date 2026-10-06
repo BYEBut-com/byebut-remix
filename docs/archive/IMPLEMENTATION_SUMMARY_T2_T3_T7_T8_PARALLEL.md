@@ -9,9 +9,11 @@
 ## 📋 Tareas Implementadas
 
 ### T2.2 - Scanner de Workspace
+
 **Archivo**: `/src/components/ScannerDeWorkspace.ts` (223 líneas)
 
 **Funcionalidades**:
+
 - ✅ Función `escanearWorkspace(raíz, exclusiones)` con recorrido recursivo del filesystem
 - ✅ Filtrado automático de carpetas: `node_modules`, `.git`, `dist`, `build`, `vendor`, `migrations.DEPRECATED`
 - ✅ Detección de lenguaje por extensión: `.ts`, `.js`, `.rs`, `.py`, `.sql`, `.yaml`, `.json`, `.md`
@@ -20,6 +22,7 @@
 - ✅ Exporta constantes de extensiones y exclusiones por defecto
 
 **API Públicas**:
+
 ```typescript
 escanearWorkspace(raíz: string, exclusionesPersonalizadas?: string[]): Promise<InventarioDeArchivos>
 detectarMódulos(inventario: InventarioDeArchivos): Promise<Map<string, InfoDelArchivo[]>>
@@ -28,9 +31,11 @@ detectarMódulos(inventario: InventarioDeArchivos): Promise<Map<string, InfoDelA
 ---
 
 ### T2.4 - Filtrado de Exclusiones
+
 **Archivo**: `/src/utils/filtros.ts` (139 líneas)
 
 **Funcionalidades**:
+
 - ✅ Lista de patrones de exclusión por defecto (20 patrones)
 - ✅ Función `aplicarFiltros(ruta, patrones)` usando minimatch con matchBase
 - ✅ Función `crearPatronesPersonalizados()` para combinar patrones base + adicionales
@@ -39,6 +44,7 @@ detectarMódulos(inventario: InventarioDeArchivos): Promise<Map<string, InfoDelA
 - ✅ Constante `PATRONES_POR_TIPO` con categorías: dependencias, control de versión, compilación, ambiente, testing, CI, deprecated, documentación, logs
 
 **API Públicas**:
+
 ```typescript
 aplicarFiltros(ruta: string, patrones: string[]): boolean
 crearPatronesPersonalizados(adicionalesPatterns?: string[]): string[]
@@ -50,9 +56,11 @@ patronesDelCategoria(categorías: (keyof typeof PATRONES_POR_TIPO)[]): string[]
 ---
 
 ### T3.2 - Analizador de Codebase (Contador SLOC)
+
 **Archivo**: `/src/components/AnalizadorDeCodebase.ts` (221 líneas)
 
 **Funcionalidades**:
+
 - ✅ Función `contarSLOC(contenido, lenguaje)` con lógica específica por lenguaje:
   - TypeScript/JavaScript: Excluye `//`, `/* */`, docstrings
   - Rust: Excluye `//`, `/* */`
@@ -67,6 +75,7 @@ patronesDelCategoria(categorías: (keyof typeof PATRONES_POR_TIPO)[]): string[]
 - ✅ Función `calcularEstadísticasDeComplejidad()` para conjunto de archivos
 
 **API Públicas**:
+
 ```typescript
 contarSLOC(contenido: string, lenguaje: Lenguaje): number
 medirComplejidadCiclomática(contenido: string, lenguaje: Lenguaje): number
@@ -77,9 +86,11 @@ calcularEstadísticasDeComplejidad(archivoConComplejidad): { complejidadPromedio
 ---
 
 ### T7.1 - Estructura de Reportes
+
 **Archivo**: `/src/types/reporting.ts` (180 líneas)
 
 **Tipos Definidos**:
+
 - ✅ `Sección`: Título, contenido, subsecciones, tablas, visualizaciones
 - ✅ `TablaDeReporte`: Encabezados, filas, título, notas
 - ✅ `Visualización`: Tipo (pastel, barras, línea, matriz, heatmap), título, datos, archivo
@@ -97,9 +108,11 @@ calcularEstadísticasDeComplejidad(archivoConComplejidad): { complejidadPromedio
 ---
 
 ### T8.1 - Configuración YAML
+
 **Archivo**: `/config/valuation_config.yaml` (395 líneas)
 
 **Secciones Implementadas**:
+
 1. **Tarifas de Desarrollador** (por región: LatAm, US, EU)
 2. **Factores de Aceleración por IA** (UI: 3-6×, Backend: 2-4×, Sistemas: 1.2-2×, BD: 2-3×)
 3. **Parámetros de COCOMO II** (A=2.94, B=1.08, Factores de escala, EAF=0.756)
@@ -122,6 +135,7 @@ calcularEstadísticasDeComplejidad(archivoConComplejidad): { complejidadPromedio
 ## 🔧 Tipos Actualizados
 
 ### `/src/types/scanner.ts` (Actualizado)
+
 - ✅ Agregado `enum Lenguaje` con 6 lenguajes
 - ✅ Actualizada interfaz `InfoDelArchivo` con campos: ruta, rutaCompleta, lenguaje, tamaño, creado, modificado
 - ✅ Agregada `ResumenDeEscaneo` con estadísticas de escaneo
@@ -129,6 +143,7 @@ calcularEstadísticasDeComplejidad(archivoConComplejidad): { complejidadPromedio
 - ✅ Agregada interfaz `Módulo` para agrupar archivos por módulo
 
 ### `/src/types/index.ts` (Actualizado)
+
 - ✅ Exportaciones limpias sin duplicados
 - ✅ Lenguaje exportado desde scanner.ts
 - ✅ Todas las interfaces principales exportadas
@@ -138,26 +153,30 @@ calcularEstadísticasDeComplejidad(archivoConComplejidad): { complejidadPromedio
 ## ✅ Verificación de Calidad
 
 ### Compilación TypeScript
+
 ```bash
 npx tsc --project tsconfig.valuation.json --noEmit
 ```
+
 **Resultado**: ✅ Sin errores (0 errores, 0 warnings)
 
 ### Estadísticas de Código
+
 - **Líneas de Código Totales**: 946
 - **Archivos Creados**: 5 (+ 1 tsconfig)
 - **Tipos Definidos**: 20+
 - **Funciones Exportadas**: 15+
 
 ### Desglose por Archivo
-| Archivo | Líneas | Tipo |
-|---------|--------|------|
-| AnalizadorDeCodebase.ts | 221 | Componente |
-| ScannerDeWorkspace.ts | 223 | Componente |
-| filtros.ts | 139 | Utilidad |
-| reporting.ts | 180 | Tipos |
-| valuation_config.yaml | 395 | Configuración |
-| **TOTAL** | **1,158** | |
+
+| Archivo                 | Líneas    | Tipo          |
+| ----------------------- | --------- | ------------- |
+| AnalizadorDeCodebase.ts | 221       | Componente    |
+| ScannerDeWorkspace.ts   | 223       | Componente    |
+| filtros.ts              | 139       | Utilidad      |
+| reporting.ts            | 180       | Tipos         |
+| valuation_config.yaml   | 395       | Configuración |
+| **TOTAL**               | **1,158** |               |
 
 ---
 

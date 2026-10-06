@@ -6,6 +6,7 @@ Consulte la guía completa de despliegue en:
 ---
 
 ## 1. Verificación Pre-Flight
+
 1. Ejecutar type-check de backend:
    ```bash
    cd server && npm run type-check
@@ -23,6 +24,7 @@ Consulte la guía completa de despliegue en:
 ---
 
 ## 2. Procedimiento de Despliegue (< 15 minutos)
+
 - **Backend (Railway)**: Push a branch `main` o deploy manual via Railway CLI.
 - **Frontend (Vercel)**: Push a branch `main` con build de Next.js.
 - **Health Check post-deploy**:
@@ -33,7 +35,9 @@ Consulte la guía completa de despliegue en:
 ---
 
 ## 3. Procedimiento de Rollback Inmediato (< 5 minutos)
+
 En caso de fallo en health checks o degradación de latencia (>200ms p50):
-1. **Railway**: Ir a *Deployments* → Seleccionar el deployment anterior estable → Click en **Rollback**.
-2. **Vercel**: Ir a *Deployments* → Seleccionar el commit anterior → Click en **Instant Rollback**.
+
+1. **Railway**: Ir a _Deployments_ → Seleccionar el deployment anterior estable → Click en **Rollback**.
+2. **Vercel**: Ir a _Deployments_ → Seleccionar el commit anterior → Click en **Instant Rollback**.
 3. **Base de Datos**: Las migraciones son retrocompatibles. No revertir DDL a menos que exista corrupción comprobada de datos.

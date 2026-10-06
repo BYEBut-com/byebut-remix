@@ -17,7 +17,7 @@ graph TB
         D --> F[Action Contextual<br/>Retry heartbeat<br/>Investigate anomaly<br/>Fetch missing info]
         E --> F
     end
-    
+
     subgraph "CAPA 2 - EL ALMACÉN Memoria con Contexto"
         F --> G[execute_action]
         G --> H[RuntimeMemory]
@@ -28,7 +28,7 @@ graph TB
         J --> L
         K --> L
     end
-    
+
     subgraph "CAPA 3 - EL EVALUADOR Post-Ejecución"
         G --> M[evaluate_execution]
         M --> N{¿Sirvió?}
@@ -37,7 +37,7 @@ graph TB
         O --> Q[should_mutate = true]
         P --> R[should_mutate = false]
     end
-    
+
     subgraph "CAPA 4 - EL MUTADOR Solo lo Validado Entra"
         Q --> S[execute_with_mutation]
         R --> T[reintentar<br/>max 3]
@@ -48,14 +48,14 @@ graph TB
         V --> X[AddMemory<br/>Action succeeded]
         W --> Y[AddMemory<br/>Action rejected]
     end
-    
+
     subgraph "CAPA 5 - EL SCRAPING Paralelo"
         Z[ScrappingEngine<br/>Paralelo async] --> AA[ScrapedData]
         AA --> AB[ThreatPattern<br/>Detección]
         AB --> AC[KnowledgeIngester]
         AC --> H
     end
-    
+
     style A fill:#e1f5ff
     style B fill:#e1f5ff
     style C fill:#e1f5ff
@@ -97,7 +97,7 @@ sequenceDiagram
     participant System as Sistema
     participant Detector as StateGapDetector
     participant Loop as Main Loop
-    
+
     System->>Detector: update_state(snapshot)
     Detector->>Detector: _detect_state_changes()
     Detector->>Detector: _add_gap() si hay anomaly
@@ -114,7 +114,7 @@ sequenceDiagram
     participant Action as execute_action
     participant Memory as RuntimeMemory
     participant Disk as Persistencia
-    
+
     Action->>Memory: record_decision(decision)
     Memory->>Memory: parse_outcome()
     Memory->>Memory: extract_lessons()
@@ -131,7 +131,7 @@ sequenceDiagram
     participant Exec as execute_action
     participant Eval as evaluate_execution
     participant Criteria as EvaluationCriteria
-    
+
     Exec->>Eval: execution_result
     Eval->>Eval: _evaluate_performance()
     Eval->>Eval: _calculate_overall_score()
@@ -148,7 +148,7 @@ sequenceDiagram
     participant Mutator as execute_with_mutation
     participant Eval as evaluate_execution
     participant Code as Código
-    
+
     loop Max 3 reintentos
         Mutator->>Eval: execute_with_evaluation()
         Eval-->>Mutator: (result, evaluation)
@@ -160,7 +160,7 @@ sequenceDiagram
             Mutator->>Mutator: Reintentar
         end
     end
-    
+
     alt Success
         Mutator->>Mutator: AddMemory succeeded
     else Max reintentos
@@ -177,7 +177,7 @@ sequenceDiagram
     participant Sources as Fuentes Externas
     participant Ingester as KnowledgeIngester
     participant Memory as RuntimeMemory
-    
+
     par Scraping en paralelo
         Scraping->>Sources: Fetch datos
         Sources-->>Scraping: ScrapedData
@@ -197,18 +197,18 @@ graph LR
         A[state_gap_detector.py]
         B[main.py Loop]
     end
-    
+
     subgraph Rust[Rust Sidecar]
         C[runtime_memory.rs]
         D[agent_runtime.rs]
         E[scrapping_engine.rs]
     end
-    
+
     subgraph Storage[Persistencia]
         F[agent_state.json]
         G[runtime_memory.json]
     end
-    
+
     B --> A
     A --> B
     B --> D
@@ -233,25 +233,25 @@ gantt
     Hipótesis avanzado         :cap1c, after cap1b, 14d
     Planificación dinámica     :cap1d, after cap1c, 14d
     Alertas proactivas         :cap1e, after cap1d, 7d
-    
+
     section Capa 2
     Memoria persistente        :done, cap2a, 2026-09-01, 30d
     Indexación y búsqueda      :cap2b, after cap1a, 7d
     Consolidación              :cap2c, after cap2b, 14d
     Retrievability             :cap2d, after cap2c, 7d
-    
+
     section Capa 3
     Evaluador post-ejecución   :done, cap3a, 2026-09-30, 1d
     Sistema de tests reales    :cap3b, after cap2b, 14d
     Validación efectividad     :cap3c, after cap3b, 7d
     Métricas avanzadas         :cap3d, after cap3c, 14d
-    
+
     section Capa 4
     Mutador con reintentos     :done, cap4a, 2026-09-30, 1d
     Mutación real de código    :cap4b, after cap3b, 14d
     Staging y canary          :cap4c, after cap4b, 7d
     Versioning y auditing     :cap4d, after cap4c, 7d
-    
+
     section Capa 5
     Motor de scrapping         :done, cap5a, 2026-09-01, 30d
     Fuentes configurables     :cap5b, after cap1a, 7d
@@ -270,25 +270,25 @@ graph TB
         M2[Acción accuracy]
         M3[Latencia de detección]
     end
-    
+
     subgraph Métricas de Capa 2
         M4[Memory size]
         M5[Recall rate]
         M6[Learning rate]
     end
-    
+
     subgraph Métricas de Capa 3
         M7[Evaluation score]
         M8[Test pass rate]
         M9[Error resolution rate]
     end
-    
+
     subgraph Métricas de Capa 4
         M10[Mutation success rate]
         M11[Retry rate]
         M12[Rollback rate]
     end
-    
+
     subgraph Métricas de Capa 5
         M13[Data quality score]
         M14[Scraping throughput]

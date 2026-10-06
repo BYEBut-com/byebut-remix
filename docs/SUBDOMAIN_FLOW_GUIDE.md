@@ -13,13 +13,16 @@ Usuario → Vercel Edge → Next.js Middleware → Rust Sidecar (Tenant Router) 
 ### Escenario: Usuario accede a `enterprise.byebut.com`
 
 #### 1. Resolución DNS
+
 ```
 enterprise.byebut.com → Vercel Edge Network (us-east-1)
 ```
+
 - DNS CNAME: `*.byebut.com` → `cname.vercel-dns.com`
 - Vercel Edge routing hacia el deployment Next.js
 
 #### 2. Next.js Middleware Intercept
+
 **Archivo**: `landing-next/middleware.ts`
 
 ```typescript
@@ -30,15 +33,15 @@ const subdomain = extractSubdomain(hostname); // "enterprise"
 if (subdomain && SUBDOMAIN_TO_PRODUCT[subdomain]) {
   const productType = SUBDOMAIN_TO_PRODUCT[subdomain]; // "enterprise_corporate"
   const targetRoute = SUBDOMAIN_TO_ROUTE[subdomain]; // "/enterprise"
-  
+
   // Redirect to specific landing if on root path
   if (pathname === '/') {
     return NextResponse.redirect(targetRoute);
   }
-  
+
   // Resolve tenant info from Rust Sidecar
   const tenantInfo = await resolveTenantInfo(hostname, subdomain);
-  
+
   // Add context headers for pages
   response.headers.set('x-tenant-id', tenantInfo.tenant_id);
   response.headers.set('x-product-type', productType);
@@ -47,28 +50,30 @@ if (subdomain && SUBDOMAIN_TO_PRODUCT[subdomain]) {
 ```
 
 #### 3. Rust Sidecar Tenant Resolution
+
 **Archivo**: `rust-sidecar/src/modules/tenant_router.rs`
 
 ```rust
 pub fn resolve_tenant(&self, hostname: &str) -> TenantRouterResult<TenantInfo> {
     // Extract subdomain: "enterprise" from "enterprise.byebut.com"
     let subdomain = self.extract_subdomain(hostname)?;
-    
+
     // Get mapping from in-memory HashMap
     let mapping = self.subdomain_mappings.read()
         .get(&subdomain)
         .ok_or_else(|| TenantRouterError::ProductNotConfigured(subdomain.clone()))?;
-    
+
     // Get tenant configuration
     let tenant_info = self.tenant_configs.read()
         .get(&mapping.tenant_id)
         .ok_or_else(|| TenantRouterError::ProductNotConfigured(mapping.tenant_id.clone()))?;
-    
+
     Ok(tenant_info.clone())
 }
 ```
 
 **Tenant Info Response**:
+
 ```json
 {
   "tenant_id": "enterprise_default",
@@ -97,9 +102,11 @@ pub fn resolve_tenant(&self, hostname: &str) -> TenantRouterResult<TenantInfo> {
 ```
 
 #### 4. Next.js Landing Render
+
 **Archivo**: `landing-next/src/app/enterprise/page.tsx`
 
 El componente de landing puede acceder a los headers de contexto:
+
 ```typescript
 // Headers disponibles en request
 const tenantId = headers.get('x-tenant-id');
@@ -108,6 +115,7 @@ const brandColor = headers.get('x-brand-color');
 ```
 
 #### 5. Ecosistema Showcased
+
 **Archivo**: `landing-next/src/components/sections/EcosystemShowcase.tsx`
 
 La sección de ecosistema muestra los 8 productos con navegación a sus landings específicas, destacando Carbon Footprint/ESG como producto enterprise.
@@ -132,6 +140,7 @@ La sección de ecosistema muestra los 8 productos con navegación a sus landings
 ```
 
 **Test commands**:
+
 ```bash
 # Iniciar Next.js development server
 cd landing-next
@@ -146,6 +155,7 @@ npm run dev
 ### Método 2: nginx Reverse Proxy (Avanzado)
 
 **nginx.conf**:
+
 ```nginx
 server {
     listen 80;
@@ -232,6 +242,7 @@ done
 ### Logs Clave
 
 **Next.js Middleware Logs**:
+
 ```typescript
 console.log('Subdomain detected:', subdomain);
 console.log('Product type:', productType);
@@ -240,6 +251,7 @@ console.log('Tenant info:', tenantInfo);
 ```
 
 **Rust Sidecar Logs**:
+
 ```rust
 tracing::info!("Tenant resolved: {} -> {}", hostname, tenant_id);
 tracing::warn!("Tenant not found: {}", subdomain);
@@ -257,16 +269,19 @@ tracing::error!("Tenant resolution failed: {}", error);
 ### Debugging Common Issues
 
 **Issue**: Subdominio redirige a landing principal
+
 - **Check**: DNS propagation
 - **Check**: Vercel wildcard configuration
 - **Check**: Middleware extractSubdomain() logic
 
 **Issue**: Tenant info no disponible
+
 - **Check**: Rust Sidecar connectivity
 - **Check**: NEXT_PUBLIC_RUST_SIDECAR_URL env var
 - **Check**: Tenant exists in Rust Sidecar config
 
 **Issue**: Landing incorrecta para subdominio
+
 - **Check**: SUBDOMAIN_TO_ROUTE mapping
 - **Check**: Redirect logic en middleware
 - **Check**: Landing page exists

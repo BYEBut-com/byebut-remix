@@ -10,6 +10,7 @@
 ## Overview
 
 This audit framework validates **6 critical areas**:
+
 1. **Security** (auth, RLS, secrets, encryption, compliance)
 2. **Performance** (queries, bundle size, latency, scaling)
 3. **Reliability** (error handling, recovery, monitoring, alerts)
@@ -40,6 +41,7 @@ graph TD
 ```
 
 **Execution Order**:
+
 1. **Database**: Verify migrations applied correctly
 2. **Schema**: Validate tables, indexes, constraints
 3. **Auth**: Test JWT generation, validation, expiry
@@ -52,12 +54,12 @@ graph TD
 
 ### 1.1 Severity Matrix
 
-| Severity | Definition | Response Time | Impact |
-|----------|-----------|---|--------|
-| **P0-CRITICAL** | System down, data loss, security breach | <15 min | Production blocked |
-| **P1-HIGH** | Major feature broken, security risk, SLA miss | <1 hour | Reduced functionality |
-| **P2-MEDIUM** | Minor feature broken, performance issue | <4 hours | Degraded experience |
-| **P3-LOW** | Documentation gap, non-critical feature | <24 hours | No user impact |
+| Severity        | Definition                                    | Response Time | Impact                |
+| --------------- | --------------------------------------------- | ------------- | --------------------- |
+| **P0-CRITICAL** | System down, data loss, security breach       | <15 min       | Production blocked    |
+| **P1-HIGH**     | Major feature broken, security risk, SLA miss | <1 hour       | Reduced functionality |
+| **P2-MEDIUM**   | Minor feature broken, performance issue       | <4 hours      | Degraded experience   |
+| **P3-LOW**      | Documentation gap, non-critical feature       | <24 hours     | No user impact        |
 
 ---
 
@@ -68,6 +70,7 @@ graph TD
 #### 2.1 Security & Compliance Audit
 
 **Components to Audit**:
+
 - JWT validation (user + device tokens)
 - RLS policies enforcement (per-user data isolation)
 - Secrets rotation and storage
@@ -76,12 +79,14 @@ graph TD
 - PII protection and handling
 
 **Severity Matrix**:
+
 - **P0-CRITICAL**: JWT bypass, RLS broken, secrets in code, unencrypted PII
 - **P1-HIGH**: Weak token expiry, incomplete RLS policies, missing deletion triggers
 - **P2-MEDIUM**: Sub-optimal key rotation, incomplete audit logging
 - **P3-LOW**: Documentation gaps, missing alerts
 
 **Checkpoints**:
+
 - [ ] All tokens have explicit TTL (≤15 min for device, ≤24h for user)
 - [ ] RLS policies block cross-user reads on all PII tables
 - [ ] Zero secrets in `.env` or codebase (template only in `.env.example`)
@@ -92,6 +97,7 @@ graph TD
 #### 2.2 Performance & Scalability Audit
 
 **Components to Audit**:
+
 - API response times (p50, p95, p99)
 - Database query plans (N+1, missing indexes)
 - Bundle size (frontend, gzip)
@@ -100,12 +106,14 @@ graph TD
 - Horizontal scaling readiness
 
 **Severity Matrix**:
+
 - **P0-CRITICAL**: API timeout >5s, 500 errors >1%, OOM crashes
 - **P1-HIGH**: API >2s, db queries >100ms, bundle >500KB gzipped
 - **P2-MEDIUM**: Missing indexes, redundant queries, memory leak warnings
 - **P3-LOW**: Suboptimal queries <100ms, documentation only
 
 **Checkpoints**:
+
 - [ ] `GET /devices` returns <200ms for 100 devices
 - [ ] Heartbeat endpoint <100ms (Express)
 - [ ] RLS enforcement <50ms overhead
@@ -117,6 +125,7 @@ graph TD
 #### 2.3 Reliability & Error Handling Audit
 
 **Components to Audit**:
+
 - Graceful shutdown procedures
 - Error recovery paths (network, DB, external services)
 - Fallback mechanisms (Redis missing, Rust sidecar down)
@@ -125,12 +134,14 @@ graph TD
 - Rollback procedures (migrations, deployments)
 
 **Severity Matrix**:
+
 - **P0-CRITICAL**: No rollback, unhandled exceptions crash server, data corruption
 - **P1-HIGH**: Partial rollback (data state mismatch), error messages leak internals
 - **P2-MEDIUM**: Missing retry logic, no idempotency keys, incomplete error handling
 - **P3-LOW**: Error message formatting, log verbosity
 
 **Checkpoints**:
+
 - [ ] Graceful shutdown stops accepting new connections <5s
 - [ ] In-flight requests complete or rollback
 - [ ] Redis failure doesn't crash Express (cache miss fallback)
@@ -142,6 +153,7 @@ graph TD
 #### 2.4 Infrastructure & Deployment Audit
 
 **Components to Audit**:
+
 - Environment isolation (dev, staging, prod)
 - CI/CD pipeline reliability
 - Secrets management (storage, rotation, audit)
@@ -150,12 +162,14 @@ graph TD
 - Disaster recovery (backups, restore testing)
 
 **Severity Matrix**:
+
 - **P0-CRITICAL**: No backups, secrets in CI/CD logs, deploy without rollback plan
 - **P1-HIGH**: Manual secrets management, no staging validation, missing SLA targets
 - **P2-MEDIUM**: Incomplete alerting, sub-optimal deploy timing
 - **P3-LOW**: Missing documentation, slow rollback procedures
 
 **Checkpoints**:
+
 - [ ] Secrets stored in AWS Secrets Manager or equivalent
 - [ ] All deployments have pre-flight checks
 - [ ] Staging mirrors production (DB shape, RLS policies)
@@ -166,6 +180,7 @@ graph TD
 #### 2.5 Data Management & Migrations Audit
 
 **Components to Audit**:
+
 - Migration status (all critical applied, no orphans)
 - Schema validation (FKs, RLS, indexes)
 - Data integrity (constraints, deduplication)
@@ -174,12 +189,14 @@ graph TD
 - Audit logging completeness
 
 **Severity Matrix**:
+
 - **P0-CRITICAL**: Migrations not applied, FK broken, RLS disabled, no backups
 - **P1-HIGH**: Orphaned data, missing indexes, audit trigger broken
 - **P2-MEDIUM**: Retention policies unenforced, incomplete audit logs
 - **P3-LOW**: Suboptimal schema design, documentation gaps
 
 **Checkpoints**:
+
 - [ ] `devices_unified` canonical table exists and populated
 - [ ] Legacy table views (devices, child_devices, smart_tv_devices) working
 - [ ] verification_codes FK points to devices_unified (migrated 20260901)
@@ -191,6 +208,7 @@ graph TD
 #### 2.6 Documentation & Runbooks Audit
 
 **Components to Audit**:
+
 - Architecture diagram (data flow, services, dependencies)
 - Runbooks for common scenarios (deploy, rollback, incident, scaling)
 - Known issues and workarounds
@@ -199,12 +217,14 @@ graph TD
 - Oncall procedures and escalation
 
 **Severity Matrix**:
+
 - **P0-CRITICAL**: No runbooks, incident response unclear, SLA not defined
 - **P1-HIGH**: Incomplete runbooks, unclear escalation, missing SLA targets
 - **P2-MEDIUM**: Outdated documentation, missing architecture detail
 - **P3-LOW**: Documentation formatting, missing examples
 
 **Checkpoints**:
+
 - [ ] Architecture diagram includes all services and data flows
 - [ ] Deploy runbook tested and verified (time to deploy <30 min)
 - [ ] Rollback runbook documented and tested
@@ -291,22 +311,22 @@ DocumentationReport {
 
 ### 3.7 Audit Metrics & KPIs Table
 
-| Metric | Category | Threshold | Status Check |
-|--------|----------|-----------|--------------|
-| API Response Time (p50) | Performance | <200ms | `curl -w "%{time_total}" ...` |
-| API Response Time (p99) | Performance | <1s | Load test results |
-| Heartbeat Latency | Performance | <100ms | Device agent logs |
-| Bundle Size (gzipped) | Performance | <350KB | `npm run build && gzip-size` |
-| Database Query Time (p95) | Performance | <100ms | `pg_stat_statements` |
-| Memory Usage (sustained) | Performance | <100MB (agent), <500MB (server) | `top`, `ps` |
-| Error Rate (<100 users) | Reliability | <1% | Load test output |
-| JWT Expiry | Security | ≤15min (device), ≤24h (user) | Token validation test |
-| RLS Policy Enforcement | Security | 100% (cross-user reads blocked) | Query results |
-| Backup Age | Data Management | <24 hours | AWS Backups list |
-| Recovery Time Objective | Disaster Recovery | <1 hour | Restore test |
-| Recovery Point Objective | Disaster Recovery | <15 minutes | Backup logs |
-| Uptime Target | Reliability | >99.5% | 30-day average |
-| MTTR (Mean Time to Recover) | Reliability | <30 minutes | Incident logs |
+| Metric                      | Category          | Threshold                       | Status Check                  |
+| --------------------------- | ----------------- | ------------------------------- | ----------------------------- |
+| API Response Time (p50)     | Performance       | <200ms                          | `curl -w "%{time_total}" ...` |
+| API Response Time (p99)     | Performance       | <1s                             | Load test results             |
+| Heartbeat Latency           | Performance       | <100ms                          | Device agent logs             |
+| Bundle Size (gzipped)       | Performance       | <350KB                          | `npm run build && gzip-size`  |
+| Database Query Time (p95)   | Performance       | <100ms                          | `pg_stat_statements`          |
+| Memory Usage (sustained)    | Performance       | <100MB (agent), <500MB (server) | `top`, `ps`                   |
+| Error Rate (<100 users)     | Reliability       | <1%                             | Load test output              |
+| JWT Expiry                  | Security          | ≤15min (device), ≤24h (user)    | Token validation test         |
+| RLS Policy Enforcement      | Security          | 100% (cross-user reads blocked) | Query results                 |
+| Backup Age                  | Data Management   | <24 hours                       | AWS Backups list              |
+| Recovery Time Objective     | Disaster Recovery | <1 hour                         | Restore test                  |
+| Recovery Point Objective    | Disaster Recovery | <15 minutes                     | Backup logs                   |
+| Uptime Target               | Reliability       | >99.5%                          | 30-day average                |
+| MTTR (Mean Time to Recover) | Reliability       | <30 minutes                     | Incident logs                 |
 
 ---
 
@@ -320,15 +340,15 @@ DocumentationReport {
 # If a migration fails, rollback the specific migration:
 psql $DATABASE_URL -c "
   -- Mark migration as not applied
-  DELETE FROM _pga_schema_history 
+  DELETE FROM _pga_schema_history
   WHERE script = '20260901000001_fix_verification_codes_fk.sql';
-  
+
   -- Manual rollback (if no automated rollback script):
-  ALTER TABLE verification_codes 
+  ALTER TABLE verification_codes
   DROP CONSTRAINT verification_codes_device_id_fkey;
-  
+
   -- Re-apply to devices (legacy):
-  ALTER TABLE verification_codes 
+  ALTER TABLE verification_codes
   ADD CONSTRAINT verification_codes_device_id_fkey
   FOREIGN KEY (device_id) REFERENCES devices(id) ON DELETE CASCADE;
 "
@@ -420,14 +440,14 @@ SECOND_ID=$(jq '.device.id' /tmp/second.json)
 # Test 1: Verify canonical table exists
 psql $DATABASE_URL -c "
   SELECT EXISTS(
-    SELECT 1 FROM information_schema.tables 
+    SELECT 1 FROM information_schema.tables
     WHERE table_schema='public' AND table_name='devices_unified'
   ) as result;
 " | grep -q "t" && echo "✅ PASS: devices_unified table exists" || echo "❌ FAIL"
 
 # Test 2: Verify legacy views exist
 psql $DATABASE_URL -c "
-  SELECT COUNT(*) as view_count FROM information_schema.views 
+  SELECT COUNT(*) as view_count FROM information_schema.views
   WHERE table_schema='public' AND table_name IN ('devices', 'child_devices', 'smart_tv_devices');
 " | grep -E "3" && echo "✅ PASS: All legacy views exist" || echo "❌ FAIL"
 
@@ -445,7 +465,7 @@ psql $DATABASE_URL -c "
 
 # Test 5: RLS enabled on PII tables
 psql $DATABASE_URL -c "
-  SELECT tablename FROM pg_tables 
+  SELECT tablename FROM pg_tables
   WHERE schemaname='public' AND tablename IN ('profiles', 'users_backup', 'children')
   AND EXISTS(
     SELECT 1 FROM pg_class pc JOIN pg_namespace pn ON pc.relnamespace=pn.oid
@@ -538,7 +558,7 @@ psql $DATABASE_URL -c "
 ```bash
 # Test 1: Check for orphaned device records
 psql $DATABASE_URL -c "
-  SELECT COUNT(*) FROM devices_unified 
+  SELECT COUNT(*) FROM devices_unified
   WHERE user_id NOT IN (SELECT id FROM auth.users)
     AND user_id IS NOT NULL;
 " | grep -q "0" && echo "✅ PASS: No orphaned devices" || echo "❌ FAIL"
@@ -546,8 +566,8 @@ psql $DATABASE_URL -c "
 # Test 2: Detect duplicate device_ids
 psql $DATABASE_URL -c "
   SELECT COUNT(*) FROM (
-    SELECT device_id, COUNT(*) as cnt 
-    FROM devices_unified 
+    SELECT device_id, COUNT(*) as cnt
+    FROM devices_unified
     GROUP BY device_id HAVING COUNT(*) > 1
   ) as duplicates;
 " | grep -q "0" && echo "✅ PASS: No duplicate device IDs" || echo "❌ FAIL"
@@ -556,7 +576,7 @@ psql $DATABASE_URL -c "
 TEST_USER_ID=$(uuidgen)
 psql $DATABASE_URL -c "
   INSERT INTO auth.users (id, email) VALUES ('$TEST_USER_ID', 'test@byebut.com');
-  INSERT INTO devices_unified (id, device_id, user_id) 
+  INSERT INTO devices_unified (id, device_id, user_id)
     VALUES (gen_random_uuid(), 'test-device', '$TEST_USER_ID');
 "
 psql $DATABASE_URL -c "DELETE FROM auth.users WHERE id = '$TEST_USER_ID';"
@@ -566,7 +586,7 @@ psql $DATABASE_URL -c "
 
 # Test 4: Data retention policy test
 psql $DATABASE_URL -c "
-  SELECT COUNT(*) FROM audit_log 
+  SELECT COUNT(*) FROM audit_log
   WHERE event_timestamp < NOW() - INTERVAL '365 days';
 " | grep -q "0" && echo "✅ PASS: Retention policy enforced" || echo "❌ FAIL"
 ```
@@ -668,7 +688,7 @@ echo "✅ Audit complete. Report: $REPORT"
 ```
 ∀ request ∈ {GET /devices, POST /heartbeat}:
   latency(request) ≤ threshold (200ms, 100ms)
-  
+
 ∀ query ∈ database_queries:
   execution_time(query) ≤ 100ms ∨ has_index = true
 
@@ -683,7 +703,7 @@ echo "✅ Audit complete. Report: $REPORT"
   d1.device_id = d2.device_id ⟹ d1.id = d2.id ∧ d1.user_id = d2.user_id
 
 ∀ delete_request ∈ deletion_requests:
-  cascade_delete_user(user_id) ⟹ 
+  cascade_delete_user(user_id) ⟹
     ¬∃ record where user_id = deleted_user_id (across all PII tables)
 
 ∀ device ∈ devices_unified:
@@ -693,6 +713,7 @@ echo "✅ Audit complete. Report: $REPORT"
 ### 6.4 Success Criteria
 
 #### Green Lights (Production Ready)
+
 ```
 ✅ All 8 audit areas complete with <3 P0 violations
 ✅ All P0 violations have mitigation plans
@@ -706,6 +727,7 @@ echo "✅ Audit complete. Report: $REPORT"
 ```
 
 #### Yellow Lights (Conditional Deployment)
+
 ```
 ⚠️  1-2 P1 violations with clear mitigation and timeline
 ⚠️  Sub-optimal performance (API >500ms but <1s)
@@ -714,6 +736,7 @@ echo "✅ Audit complete. Report: $REPORT"
 ```
 
 #### Red Lights (BLOCK Deployment)
+
 ```
 ❌ P0 violations without mitigation
 ❌ API timeout >5s or error rate >5%
@@ -726,14 +749,14 @@ echo "✅ Audit complete. Report: $REPORT"
 
 ### 6.5 Priority Matrix
 
-| Component | P0 (Block) | P1 (High) | P2 (Medium) | P3 (Low) |
-|-----------|-----------|----------|-----------|---------|
-| **Security** | JWT bypass, RLS broken, secrets in code | Weak TTL, incomplete RLS | Missing key rotation | Docs only |
-| **Performance** | API >5s, error >5% | API >2s, bundle >500KB | Suboptimal queries | Non-blocking |
-| **Reliability** | Unhandled crash, no rollback | Partial recovery, P1 logs | Missing idempotency | Docs only |
-| **Infrastructure** | No backups, secrets exposed | Manual deploy, no preflights | Sub-optimal monitoring | Docs only |
-| **Data** | FK broken, RLS off, no backups | Orphaned data, missing indexes | Unoptimized schema | Docs only |
-| **Documentation** | No runbooks, SLA undefined | Incomplete runbooks | Outdated docs | Formatting |
+| Component          | P0 (Block)                              | P1 (High)                      | P2 (Medium)            | P3 (Low)     |
+| ------------------ | --------------------------------------- | ------------------------------ | ---------------------- | ------------ |
+| **Security**       | JWT bypass, RLS broken, secrets in code | Weak TTL, incomplete RLS       | Missing key rotation   | Docs only    |
+| **Performance**    | API >5s, error >5%                      | API >2s, bundle >500KB         | Suboptimal queries     | Non-blocking |
+| **Reliability**    | Unhandled crash, no rollback            | Partial recovery, P1 logs      | Missing idempotency    | Docs only    |
+| **Infrastructure** | No backups, secrets exposed             | Manual deploy, no preflights   | Sub-optimal monitoring | Docs only    |
+| **Data**           | FK broken, RLS off, no backups          | Orphaned data, missing indexes | Unoptimized schema     | Docs only    |
+| **Documentation**  | No runbooks, SLA undefined              | Incomplete runbooks            | Outdated docs          | Formatting   |
 
 ---
 

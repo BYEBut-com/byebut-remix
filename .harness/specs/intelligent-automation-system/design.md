@@ -100,13 +100,13 @@ The IAS consists of five primary components integrated into the existing ByeBut 
 interface EventCollector {
   // RSS/API polling (scheduled via node-cron)
   pollFeeds(): Promise<void>;
-  
+
   // Webhook receiver
   handleWebhook(req: Request, res: Response): Promise<void>;
-  
+
   // Deduplication check
   isDuplicate(sourceId: string, receivedAt: Date): Promise<boolean>;
-  
+
   // Persist event
   storeEvent(event: SecurityEvent): Promise<void>;
 }
@@ -126,7 +126,7 @@ interface SecurityEvent {
 ```typescript
 // Environment variable: AUTOMATION_FEEDS_CONFIG (JSON string)
 interface FeedConfig {
-  type: "RSS" | "REST" | "WEBHOOK";
+  type: 'RSS' | 'REST' | 'WEBHOOK';
   url: string;
   poll_interval_minutes?: number; // Default 5
   auth_header?: string; // Optional Bearer token
@@ -137,11 +137,13 @@ interface FeedConfig {
 ```
 
 **Error Handling:**
+
 - Feed unreachable > 15min: Log warning, continue polling
 - Invalid feed data: Log error, skip event, continue
 - Database insert failure: Log error with event payload for manual recovery
 
 **Performance Targets:**
+
 - Webhook processing: < 2 seconds from receipt to DB insert
 - Memory usage: < 512MB sustained
 - CPU usage: < 10% on 2-core server
@@ -160,10 +162,10 @@ interface FeedConfig {
 interface PatternMatcher {
   // Main evaluation function (called after security_event INSERT)
   evaluateEvent(eventId: string): Promise<MatchResult[]>;
-  
+
   // Rule condition evaluation
   matchesCondition(event: SecurityEvent, condition: RuleCondition): boolean;
-  
+
   // Multi-rule handling
   executeMatchedRules(matches: MatchResult[]): Promise<void>;
 }
@@ -180,14 +182,14 @@ interface AutomationRule {
 }
 
 interface RuleCondition {
-  field: "source" | "event_type" | "severity" | "affected_software";
-  operator: "equals" | "contains" | "regex" | "gte" | "lte";
+  field: 'source' | 'event_type' | 'severity' | 'affected_software';
+  operator: 'equals' | 'contains' | 'regex' | 'gte' | 'lte';
   value: string | number;
 }
 
 interface RuleAction {
-  type: "block_app" | "enable_filter" | "set_time_limit" | "trigger_alert";
-  target_devices: "all" | "children_only" | "device_type[]";
+  type: 'block_app' | 'enable_filter' | 'set_time_limit' | 'trigger_alert';
+  target_devices: 'all' | 'children_only' | 'device_type[]';
   parameters: Record<string, any>; // Action-specific params
 }
 
@@ -204,49 +206,51 @@ interface MatchResult {
 ```typescript
 async function evaluateEvent(eventId: string): Promise<MatchResult[]> {
   const event = await db.query('SELECT * FROM security_events WHERE id = $1', [eventId]);
-  const rules = await db.query('SELECT * FROM automation_rules WHERE active = true ORDER BY created_at ASC');
-  
+  const rules = await db.query(
+    'SELECT * FROM automation_rules WHERE active = true ORDER BY created_at ASC'
+  );
+
   const matches: MatchResult[] = [];
-  
+
   for (const rule of rules) {
-    const allConditionsMet = rule.conditions.every(condition => 
+    const allConditionsMet = rule.conditions.every((condition) =>
       matchesCondition(event, condition)
     );
-    
+
     if (allConditionsMet) {
       matches.push({
         rule_id: rule.id,
         event_id: eventId,
         matched_at: new Date(),
-        actions: rule.actions
+        actions: rule.actions,
       });
     }
   }
-  
+
   // Execute all matched rules in order
   for (const match of matches) {
     await automationEngine.execute(match);
   }
-  
+
   // Mark event as processed
   await db.query('UPDATE security_events SET processed = true WHERE id = $1', [eventId]);
-  
+
   return matches;
 }
 
 function matchesCondition(event: SecurityEvent, condition: RuleCondition): boolean {
   const fieldValue = extractField(event, condition.field);
-  
+
   switch (condition.operator) {
-    case "equals":
+    case 'equals':
       return fieldValue === condition.value;
-    case "contains":
+    case 'contains':
       return String(fieldValue).includes(String(condition.value));
-    case "regex":
+    case 'regex':
       return new RegExp(condition.value as string).test(String(fieldValue));
-    case "gte":
+    case 'gte':
       return Number(fieldValue) >= Number(condition.value);
-    case "lte":
+    case 'lte':
       return Number(fieldValue) <= Number(condition.value);
     default:
       return false;
@@ -255,11 +259,13 @@ function matchesCondition(event: SecurityEvent, condition: RuleCondition): boole
 ```
 
 **Performance Targets:**
+
 - Single event evaluation: < 3 seconds for all active rules
 - 100 rules vs 1 event: < 500ms
 - Throughput: 500 rule evaluations/second sustained
 
 **Error Handling:**
+
 - Invalid regex in rule: Log error, skip rule, continue with remaining rules
 - Database query timeout: Log error, mark event as unprocessed for retry
 - Rule evaluation exception: Log stack trace, skip rule, continue
@@ -278,16 +284,16 @@ function matchesCondition(event: SecurityEvent, condition: RuleCondition): boole
 interface AutomationEngine {
   // Main execution function
   execute(match: MatchResult): Promise<ExecutionResult>;
-  
+
   // Device selection
   selectAffectedDevices(userId: string, targetSpec: string): Promise<Device[]>;
-  
+
   // Policy update
   updateDevicePolicy(deviceId: string, action: RuleAction): Promise<PolicyDiff>;
-  
+
   // Offline device queueing
   queuePolicyChange(deviceId: string, action: RuleAction): Promise<void>;
-  
+
   // Policy validation
   validatePolicy(metadata: DeviceMetadata): boolean;
 }
@@ -296,7 +302,7 @@ interface Device {
   id: string; // UUID
   device_id: string; // Agent identifier
   user_id: string;
-  device_type: "phone" | "tablet" | "computer" | "smart_tv" | "console";
+  device_type: 'phone' | 'tablet' | 'computer' | 'smart_tv' | 'console';
   metadata: DeviceMetadata;
   updated_at: Date;
 }
@@ -332,23 +338,25 @@ interface ExecutionResult {
 async function updateDevicePolicy(deviceId: string, action: RuleAction): Promise<PolicyDiff> {
   // Acquire PostgreSQL advisory lock to prevent concurrent modifications
   await db.query('SELECT pg_advisory_lock($1)', [hashString(deviceId)]);
-  
+
   try {
-    const device = await db.query('SELECT * FROM devices_unified WHERE device_id = $1 FOR UPDATE', [deviceId]);
+    const device = await db.query('SELECT * FROM devices_unified WHERE device_id = $1 FOR UPDATE', [
+      deviceId,
+    ]);
     const before = { ...device.metadata };
-    
+
     // Apply action to metadata
     const after = applyAction(device.metadata, action);
-    
+
     // Validate updated policy against Zod schema
     const validation = DeviceMetadataSchema.safeParse(after);
     if (!validation.success) {
       throw new Error(`Policy validation failed: ${validation.error.message}`);
     }
-    
+
     // Check if device is online (heartbeat within last 5 minutes)
-    const isOnline = (Date.now() - device.last_heartbeat.getTime()) < 300000;
-    
+    const isOnline = Date.now() - device.last_heartbeat.getTime() < 300000;
+
     if (isOnline) {
       // Update immediately
       await db.query(
@@ -360,12 +368,12 @@ async function updateDevicePolicy(deviceId: string, action: RuleAction): Promise
       await redis.lpush(`policy_queue:${deviceId}`, JSON.stringify(action));
       await redis.expire(`policy_queue:${deviceId}`, 604800); // 7 days TTL
     }
-    
+
     return {
       device_id: deviceId,
       before,
       after,
-      changed_fields: Object.keys(after).filter(k => !deepEqual(before[k], after[k]))
+      changed_fields: Object.keys(after).filter((k) => !deepEqual(before[k], after[k])),
     };
   } finally {
     // Release advisory lock
@@ -375,32 +383,35 @@ async function updateDevicePolicy(deviceId: string, action: RuleAction): Promise
 
 function applyAction(metadata: DeviceMetadata, action: RuleAction): DeviceMetadata {
   const updated = { ...metadata };
-  
+
   switch (action.type) {
-    case "block_app":
+    case 'block_app':
       updated.blocked_apps = [...(updated.blocked_apps || []), action.parameters.app_name];
       break;
-    case "enable_filter":
+    case 'enable_filter':
       updated.content_filter_level = Math.max(
         updated.content_filter_level || 0,
         action.parameters.level
       );
       break;
-    case "set_time_limit":
+    case 'set_time_limit':
       updated.time_limits = {
         ...updated.time_limits,
-        [action.parameters.day_type]: action.parameters.minutes
+        [action.parameters.day_type]: action.parameters.minutes,
       };
       break;
-    case "trigger_alert":
-      updated.alerts = [...(updated.alerts || []), {
-        message: action.parameters.message,
-        severity: action.parameters.severity,
-        created_at: new Date()
-      }];
+    case 'trigger_alert':
+      updated.alerts = [
+        ...(updated.alerts || []),
+        {
+          message: action.parameters.message,
+          severity: action.parameters.severity,
+          created_at: new Date(),
+        },
+      ];
       break;
   }
-  
+
   return updated;
 }
 ```
@@ -412,31 +423,32 @@ For bulk updates (e.g., 50 devices), use connection pooling and parallel executi
 ```typescript
 async function executeBatch(match: MatchResult): Promise<ExecutionResult> {
   const devices = await selectAffectedDevices(match.user_id, match.actions[0].target_devices);
-  
+
   // Limit concurrency to prevent database connection exhaustion
   const BATCH_SIZE = 10;
   const diffs: PolicyDiff[] = [];
-  
+
   for (let i = 0; i < devices.length; i += BATCH_SIZE) {
     const batch = devices.slice(i, i + BATCH_SIZE);
     const results = await Promise.all(
-      batch.map(device => updateDevicePolicy(device.device_id, match.actions[0]))
+      batch.map((device) => updateDevicePolicy(device.device_id, match.actions[0]))
     );
     diffs.push(...results);
   }
-  
+
   return {
     execution_id: uuidv4(),
     rule_id: match.rule_id,
     event_id: match.event_id,
     devices_affected: diffs.length,
     policy_diffs: diffs,
-    success: true
+    success: true,
   };
 }
 ```
 
 **Performance Targets:**
+
 - Single device update: < 200ms
 - 50 device batch: < 10 seconds
 - Validation overhead: < 10ms per policy
@@ -455,10 +467,10 @@ async function executeBatch(match: MatchResult): Promise<ExecutionResult> {
 interface AuditLogger {
   // Log successful execution
   logExecution(result: ExecutionResult): Promise<void>;
-  
+
   // Log failed execution
   logFailure(match: MatchResult, error: Error): Promise<void>;
-  
+
   // Query audit history
   queryAuditLog(userId: string, filters: AuditFilters): Promise<AuditEntry[]>;
 }
@@ -484,39 +496,42 @@ interface AuditEntry {
 ```typescript
 async function logExecution(result: ExecutionResult): Promise<void> {
   const startTime = Date.now();
-  
+
   const entry: AuditEntry = {
     id: uuidv4(),
     execution_id: result.execution_id,
     user_id: await getUserIdFromRule(result.rule_id),
     rule_id: result.rule_id,
     event_id: result.event_id,
-    device_ids: result.policy_diffs.map(d => d.device_id),
+    device_ids: result.policy_diffs.map((d) => d.device_id),
     action_taken: summarizeAction(result),
     policy_diff: result.policy_diffs,
     success: result.success,
     error_message: result.error,
-    executed_at: new Date()
+    executed_at: new Date(),
   };
-  
-  await db.query(`
+
+  await db.query(
+    `
     INSERT INTO automation_audit 
     (id, execution_id, user_id, rule_id, event_id, device_ids, action_taken, policy_diff, success, error_message, executed_at)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-  `, [
-    entry.id,
-    entry.execution_id,
-    entry.user_id,
-    entry.rule_id,
-    entry.event_id,
-    entry.device_ids,
-    entry.action_taken,
-    JSON.stringify(entry.policy_diff),
-    entry.success,
-    entry.error_message,
-    entry.executed_at
-  ]);
-  
+  `,
+    [
+      entry.id,
+      entry.execution_id,
+      entry.user_id,
+      entry.rule_id,
+      entry.event_id,
+      entry.device_ids,
+      entry.action_taken,
+      JSON.stringify(entry.policy_diff),
+      entry.success,
+      entry.error_message,
+      entry.executed_at,
+    ]
+  );
+
   const duration = Date.now() - startTime;
   if (duration > 100) {
     logger.warn(`Audit log write exceeded 100ms: ${duration}ms`);
@@ -531,24 +546,26 @@ async function logFailure(match: MatchResult, error: Error): Promise<void> {
     devices_affected: 0,
     policy_diffs: [],
     success: false,
-    error: error.message
+    error: error.message,
   });
-  
+
   logger.error('Automation execution failed', {
     rule_id: match.rule_id,
     event_id: match.event_id,
     error: error.message,
-    stack: error.stack
+    stack: error.stack,
   });
 }
 ```
 
 **Data Retention:**
+
 - Active logs: 365 days in `automation_audit` table
 - Archived logs: After 365 days, move to `automation_audit_archive` (cold storage)
 - Retention policy enforced via PostgreSQL scheduled job (pg_cron)
 
 **Performance Targets:**
+
 - Log write: < 100ms
 - Query with filters: < 200ms (with indexes)
 
@@ -618,7 +635,7 @@ import { z } from 'zod';
 const RuleConditionSchema = z.object({
   field: z.enum(['source', 'event_type', 'severity', 'affected_software']),
   operator: z.enum(['equals', 'contains', 'regex', 'gte', 'lte']),
-  value: z.union([z.string(), z.number()])
+  value: z.union([z.string(), z.number()]),
 });
 
 const RuleActionSchema = z.object({
@@ -626,39 +643,49 @@ const RuleActionSchema = z.object({
   target_devices: z.union([
     z.literal('all'),
     z.literal('children_only'),
-    z.array(z.enum(['phone', 'tablet', 'computer', 'smart_tv', 'console']))
+    z.array(z.enum(['phone', 'tablet', 'computer', 'smart_tv', 'console'])),
   ]),
-  parameters: z.record(z.any())
+  parameters: z.record(z.any()),
 });
 
 const AutomationRuleSchema = z.object({
   name: z.string().min(3).max(100),
   conditions: z.array(RuleConditionSchema).min(1).max(10),
   actions: z.array(RuleActionSchema).min(1).max(5),
-  active: z.boolean().default(false)
+  active: z.boolean().default(false),
 });
 
 // Validation example
 app.post('/automation/rules', authenticateJWT, async (req, res) => {
   const validation = AutomationRuleSchema.safeParse(req.body);
-  
+
   if (!validation.success) {
     return res.status(400).json({
       error: 'Invalid rule definition',
-      details: validation.error.errors
+      details: validation.error.errors,
     });
   }
-  
+
   const rule = validation.data;
   const userId = req.user.id; // From JWT
-  
+
   // Store with versioning
-  const result = await db.query(`
+  const result = await db.query(
+    `
     INSERT INTO automation_rules (id, user_id, name, conditions, actions, active, version, created_at)
     VALUES ($1, $2, $3, $4, $5, $6, 1, NOW())
     RETURNING id, version
-  `, [uuidv4(), userId, rule.name, JSON.stringify(rule.conditions), JSON.stringify(rule.actions), rule.active]);
-  
+  `,
+    [
+      uuidv4(),
+      userId,
+      rule.name,
+      JSON.stringify(rule.conditions),
+      JSON.stringify(rule.actions),
+      rule.active,
+    ]
+  );
+
   res.json({ rule_id: result.rows[0].id, version: result.rows[0].version });
 });
 ```
@@ -666,42 +693,52 @@ app.post('/automation/rules', authenticateJWT, async (req, res) => {
 **Simulation Implementation:**
 
 ```typescript
-async function simulateRule(ruleId: string, testEvent: SecurityEvent, userId: string): Promise<SimulationResult> {
+async function simulateRule(
+  ruleId: string,
+  testEvent: SecurityEvent,
+  userId: string
+): Promise<SimulationResult> {
   // Load rule (verify ownership)
-  const rule = await db.query('SELECT * FROM automation_rules WHERE id = $1 AND user_id = $2', [ruleId, userId]);
+  const rule = await db.query('SELECT * FROM automation_rules WHERE id = $1 AND user_id = $2', [
+    ruleId,
+    userId,
+  ]);
   if (!rule.rows.length) {
     throw new Error('Rule not found or unauthorized');
   }
-  
+
   // Evaluate conditions without affecting production
-  const matched = rule.conditions.every(condition => 
+  const matched = rule.conditions.every((condition) =>
     patternMatcher.matchesCondition(testEvent, condition)
   );
-  
+
   if (!matched) {
     return { matched: false, affected_devices: 0, device_ids: [], proposed_changes: [] };
   }
-  
+
   // Select devices (read-only query)
-  const devices = await automationEngine.selectAffectedDevices(userId, rule.actions[0].target_devices);
-  
+  const devices = await automationEngine.selectAffectedDevices(
+    userId,
+    rule.actions[0].target_devices
+  );
+
   // Generate proposed changes WITHOUT persisting
-  const proposedChanges: PolicyDiff[] = devices.map(device => {
+  const proposedChanges: PolicyDiff[] = devices.map((device) => {
     const before = device.metadata;
     const after = applyAction(device.metadata, rule.actions[0]);
     return {
       device_id: device.device_id,
       before,
       after,
-      changed_fields: Object.keys(after).filter(k => !deepEqual(before[k], after[k]))
+      changed_fields: Object.keys(after).filter((k) => !deepEqual(before[k], after[k])),
     };
   });
-  
+
   return {
     matched: true,
     affected_devices: devices.length,
-    device_ids: devices.map(d => d.device_id),
-    proposed_changes: proposedChanges
+    device_ids: devices.map((d) => d.device_id),
+    proposed_changes: proposedChanges,
   };
 }
 ```
@@ -754,17 +791,17 @@ Response: AuditEntry & {
 async function getStats(userId: string): Promise<AutomationStats> {
   const cacheKey = `automation:stats:${userId}`;
   const cached = await redis.get(cacheKey);
-  
+
   if (cached) {
     return JSON.parse(cached);
   }
-  
+
   // Cache miss - compute from database
   const stats = await computeStats(userId);
-  
+
   // Cache for 60 seconds
   await redis.setex(cacheKey, 60, JSON.stringify(stats));
-  
+
   return stats;
 }
 
@@ -772,21 +809,27 @@ async function computeStats(userId: string): Promise<AutomationStats> {
   const [events, triggers, devices] = await Promise.all([
     db.query('SELECT COUNT(*) FROM security_events WHERE processed = true'),
     db.query('SELECT COUNT(*) FROM automation_audit WHERE user_id = $1', [userId]),
-    db.query(`
+    db.query(
+      `
       SELECT COUNT(DISTINCT unnest(device_ids)) 
       FROM automation_audit 
       WHERE user_id = $1
-    `, [userId])
+    `,
+      [userId]
+    ),
   ]);
-  
-  const last24h = await db.query(`
+
+  const last24h = await db.query(
+    `
     SELECT 
       COUNT(*) as total_triggers,
       COUNT(DISTINCT unnest(device_ids)) as devices_updated
     FROM automation_audit
     WHERE user_id = $1 AND executed_at > NOW() - INTERVAL '24 hours'
-  `, [userId]);
-  
+  `,
+    [userId]
+  );
+
   return {
     total_events_processed: parseInt(events.rows[0].count),
     total_rules_triggered: parseInt(triggers.rows[0].count),
@@ -794,14 +837,15 @@ async function computeStats(userId: string): Promise<AutomationStats> {
     last_24h_activity: {
       events: 0, // Not user-specific
       rules_triggered: parseInt(last24h.rows[0].total_triggers),
-      devices_updated: parseInt(last24h.rows[0].devices_updated)
+      devices_updated: parseInt(last24h.rows[0].devices_updated),
     },
-    cache_timestamp: new Date()
+    cache_timestamp: new Date(),
   };
 }
 ```
 
 **Performance Targets:**
+
 - Stats query with cache hit: < 10ms
 - Stats query with cache miss: < 200ms
 - Recent executions query: < 200ms (paginated)
@@ -923,7 +967,7 @@ SELECT cron.schedule(
     INSERT INTO automation_audit_archive
     SELECT * FROM automation_audit
     WHERE executed_at < NOW() - INTERVAL '365 days';
-    
+
     DELETE FROM automation_audit
     WHERE executed_at < NOW() - INTERVAL '365 days';
   $$
@@ -968,19 +1012,19 @@ app.use('/automation', authenticateJWT, automationRoutes);
 
 ### Endpoint Summary
 
-| Method | Path | Purpose | Auth Required |
-|--------|------|---------|---------------|
-| POST | `/automation/rules` | Create new automation rule | Yes (JWT) |
-| GET | `/automation/rules` | List user's rules | Yes (JWT) |
-| GET | `/automation/rules/:id` | Get rule details | Yes (JWT + ownership) |
-| PATCH | `/automation/rules/:id` | Update rule | Yes (JWT + ownership) |
-| DELETE | `/automation/rules/:id` | Soft delete rule | Yes (JWT + ownership) |
-| POST | `/automation/simulate` | Dry-run rule execution | Yes (JWT) |
-| GET | `/automation/stats` | Get automation stats | Yes (JWT) |
-| GET | `/automation/recent` | Get recent executions | Yes (JWT) |
-| GET | `/automation/audit/:id` | Get audit detail | Yes (JWT + ownership) |
-| POST | `/automation/webhook` | Receive external webhook | **No** (validated by HMAC) |
-| GET | `/automation/health` | Health check | No |
+| Method | Path                    | Purpose                    | Auth Required              |
+| ------ | ----------------------- | -------------------------- | -------------------------- |
+| POST   | `/automation/rules`     | Create new automation rule | Yes (JWT)                  |
+| GET    | `/automation/rules`     | List user's rules          | Yes (JWT)                  |
+| GET    | `/automation/rules/:id` | Get rule details           | Yes (JWT + ownership)      |
+| PATCH  | `/automation/rules/:id` | Update rule                | Yes (JWT + ownership)      |
+| DELETE | `/automation/rules/:id` | Soft delete rule           | Yes (JWT + ownership)      |
+| POST   | `/automation/simulate`  | Dry-run rule execution     | Yes (JWT)                  |
+| GET    | `/automation/stats`     | Get automation stats       | Yes (JWT)                  |
+| GET    | `/automation/recent`    | Get recent executions      | Yes (JWT)                  |
+| GET    | `/automation/audit/:id` | Get audit detail           | Yes (JWT + ownership)      |
+| POST   | `/automation/webhook`   | Receive external webhook   | **No** (validated by HMAC) |
+| GET    | `/automation/health`    | Health check               | No                         |
 
 ### Error Response Format
 
@@ -1012,6 +1056,7 @@ interface ErrorResponse {
 **Existing Heartbeat Endpoint:** `POST /devices/heartbeat`
 
 **Current Behavior:**
+
 ```python
 # device-agent/main.py
 def send_heartbeat():
@@ -1033,39 +1078,46 @@ def send_heartbeat():
 // server/routes/devices.ts
 app.post('/devices/heartbeat', authenticateDeviceJWT, async (req, res) => {
   const { device_id } = req.body;
-  
+
   // Update last_heartbeat timestamp
-  await db.query('UPDATE devices_unified SET last_heartbeat = NOW() WHERE device_id = $1', [device_id]);
-  
+  await db.query('UPDATE devices_unified SET last_heartbeat = NOW() WHERE device_id = $1', [
+    device_id,
+  ]);
+
   // Check for queued policy changes in Redis
   const queueKey = `policy_queue:${device_id}`;
   const queuedActions = await redis.lrange(queueKey, 0, -1);
-  
+
   if (queuedActions.length > 0) {
     // Load current metadata
-    const device = await db.query('SELECT metadata FROM devices_unified WHERE device_id = $1', [device_id]);
+    const device = await db.query('SELECT metadata FROM devices_unified WHERE device_id = $1', [
+      device_id,
+    ]);
     let updatedMetadata = device.rows[0].metadata;
-    
+
     // Apply all queued actions
     for (const actionJson of queuedActions) {
       const action = JSON.parse(actionJson);
       updatedMetadata = applyAction(updatedMetadata, action);
     }
-    
+
     // Persist updated metadata
-    await db.query('UPDATE devices_unified SET metadata = $1 WHERE device_id = $2', [JSON.stringify(updatedMetadata), device_id]);
-    
+    await db.query('UPDATE devices_unified SET metadata = $1 WHERE device_id = $2', [
+      JSON.stringify(updatedMetadata),
+      device_id,
+    ]);
+
     // Clear queue
     await redis.del(queueKey);
-    
+
     // Return updated policy in response
     return res.json({
       status: 'ok',
       policy_updated: true,
-      metadata: updatedMetadata
+      metadata: updatedMetadata,
     });
   }
-  
+
   res.json({ status: 'ok', policy_updated: false });
 });
 ```
@@ -1084,14 +1136,14 @@ def send_heartbeat():
             "telemetry": collect_telemetry()
         }
     )
-    
+
     data = response.json()
-    
+
     # Check for policy updates from IAS
     if data.get('policy_updated'):
         apply_policy_changes(data['metadata'])
         logger.info(f"Applied automation policy update: {data['metadata']}")
-    
+
     return data
 
 def apply_policy_changes(metadata):
@@ -1099,11 +1151,11 @@ def apply_policy_changes(metadata):
     if 'blocked_apps' in metadata:
         for app in metadata['blocked_apps']:
             block_application(app)
-    
+
     # Apply content filter
     if 'content_filter_level' in metadata:
         set_content_filter(metadata['content_filter_level'])
-    
+
     # Enforce time limits
     if 'time_limits' in metadata:
         configure_time_limits(metadata['time_limits'])
@@ -1146,15 +1198,18 @@ async function queuePolicyChange(deviceId: string, action: RuleAction): Promise<
   } catch (error) {
     logger.warn('Redis unavailable, falling back to synchronous policy update', {
       device_id: deviceId,
-      error: error.message
+      error: error.message,
     });
-    
+
     // Fallback: Mark device for immediate update on next heartbeat via DB flag
-    await db.query(`
+    await db.query(
+      `
       UPDATE devices_unified 
       SET metadata = jsonb_set(metadata, '{pending_update}', 'true'::jsonb)
       WHERE device_id = $1
-    `, [deviceId]);
+    `,
+      [deviceId]
+    );
   }
 }
 ```
@@ -1169,27 +1224,27 @@ async function queuePolicyChange(deviceId: string, action: RuleAction): Promise<
 // server/middleware/auth.ts
 import { createClient } from '@supabase/supabase-js';
 
-const supabase = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
 
 export async function authenticateJWT(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  
+
   if (!authHeader?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Missing or invalid Authorization header' });
   }
-  
+
   const token = authHeader.substring(7);
-  
+
   try {
-    const { data: { user }, error } = await supabase.auth.getUser(token);
-    
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser(token);
+
     if (error || !user) {
       return res.status(401).json({ error: 'Invalid or expired token' });
     }
-    
+
     req.user = { id: user.id, email: user.email };
     next();
   } catch (error) {
@@ -1207,19 +1262,19 @@ import jwt from 'jsonwebtoken';
 
 export async function authenticateDeviceJWT(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  
+
   if (!authHeader?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Missing device token' });
   }
-  
+
   const token = authHeader.substring(7);
-  
+
   try {
     const payload = jwt.verify(token, process.env.DEVICE_JWT_SECRET!) as {
       device_id: string;
       user_id: string;
     };
-    
+
     req.device = payload;
     next();
   } catch (error) {
@@ -1241,23 +1296,22 @@ import crypto from 'crypto';
 app.post('/automation/webhook', async (req, res) => {
   const signature = req.headers['x-hub-signature-256'] as string;
   const payload = JSON.stringify(req.body);
-  
+
   // Validate HMAC signature (if provider supports it)
   if (signature) {
-    const expectedSignature = 'sha256=' + crypto
-      .createHmac('sha256', process.env.WEBHOOK_SECRET!)
-      .update(payload)
-      .digest('hex');
-    
+    const expectedSignature =
+      'sha256=' +
+      crypto.createHmac('sha256', process.env.WEBHOOK_SECRET!).update(payload).digest('hex');
+
     if (signature !== expectedSignature) {
       logger.warn('Webhook signature validation failed', {
         received_signature: signature,
-        expected_signature: expectedSignature
+        expected_signature: expectedSignature,
       });
       return res.status(401).json({ error: 'Invalid signature' });
     }
   }
-  
+
   // Process webhook
   await eventCollector.handleWebhook(req, res);
 });
@@ -1267,11 +1321,11 @@ app.post('/automation/webhook', async (req, res) => {
 
 ## Correctness Properties
 
-*A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+_A property is a characteristic or behavior that should hold true across all valid executions of a system—essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees._
 
 ### Property 1: Webhook Processing Latency
 
-*For any* valid webhook notification received by Event_Collector, the processing from receipt to database insertion SHALL complete within 2 seconds.
+_For any_ valid webhook notification received by Event_Collector, the processing from receipt to database insertion SHALL complete within 2 seconds.
 
 **Validates: Requirements 1.2**
 
@@ -1279,7 +1333,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 2: Event Storage Completeness
 
-*For any* security event generated by external feeds, when stored in the security_events table, the entry SHALL contain all required columns (id, source, event_type, payload, received_at, processed) with non-null values.
+_For any_ security event generated by external feeds, when stored in the security_events table, the entry SHALL contain all required columns (id, source, event_type, payload, received_at, processed) with non-null values.
 
 **Validates: Requirements 1.5**
 
@@ -1287,7 +1341,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 3: Event Deduplication
 
-*For any* security event with a given source identifier, if the same event is received twice within a 24-hour window, only one entry SHALL be stored in the security_events table.
+_For any_ security event with a given source identifier, if the same event is received twice within a 24-hour window, only one entry SHALL be stored in the security_events table.
 
 **Validates: Requirements 1.6**
 
@@ -1295,7 +1349,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 4: Rule Evaluation Timeliness
 
-*For any* security event stored in the security_events table, the Pattern_Matcher SHALL complete evaluation of all active automation rules within 3 seconds of the event's insertion.
+_For any_ security event stored in the security_events table, the Pattern_Matcher SHALL complete evaluation of all active automation rules within 3 seconds of the event's insertion.
 
 **Validates: Requirements 2.1**
 
@@ -1303,7 +1357,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 5: Multi-Rule Execution Order
 
-*For any* security event that matches multiple automation rules, the Pattern_Matcher SHALL execute all matching rules in ascending order of their creation timestamps.
+_For any_ security event that matches multiple automation rules, the Pattern_Matcher SHALL execute all matching rules in ascending order of their creation timestamps.
 
 **Validates: Requirements 2.3**
 
@@ -1311,7 +1365,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 6: Pattern Matching Performance
 
-*For any* set of 100 automation rules and any single security event, the Pattern_Matcher SHALL complete evaluation of all rules against that event in under 500 milliseconds.
+_For any_ set of 100 automation rules and any single security event, the Pattern_Matcher SHALL complete evaluation of all rules against that event in under 500 milliseconds.
 
 **Validates: Requirements 2.6**
 
@@ -1319,7 +1373,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 7: Device Selection Correctness
 
-*For any* automation rule with a defined scope (user_id, device_type), when the rule triggers, the Automation_Engine SHALL identify and return only devices that match ALL scope criteria specified in the rule.
+_For any_ automation rule with a defined scope (user_id, device_type), when the rule triggers, the Automation_Engine SHALL identify and return only devices that match ALL scope criteria specified in the rule.
 
 **Validates: Requirements 3.1**
 
@@ -1327,7 +1381,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 8: Offline Device Queueing
 
-*For any* policy update targeting an offline device (last_heartbeat > 5 minutes ago), the Automation_Engine SHALL queue the policy change in Redis with a 7-day TTL instead of immediately updating the database.
+_For any_ policy update targeting an offline device (last_heartbeat > 5 minutes ago), the Automation_Engine SHALL queue the policy change in Redis with a 7-day TTL instead of immediately updating the database.
 
 **Validates: Requirements 3.4**
 
@@ -1335,7 +1389,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 9: Queued Policy Delivery
 
-*For any* device with queued policy changes in Redis, when the device sends a heartbeat, the Automation_Engine SHALL deliver all queued changes and return the updated metadata in the response within 2 seconds.
+_For any_ device with queued policy changes in Redis, when the device sends a heartbeat, the Automation_Engine SHALL deliver all queued changes and return the updated metadata in the response within 2 seconds.
 
 **Validates: Requirements 3.5**
 
@@ -1343,7 +1397,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 10: Policy Validation Enforcement
 
-*For any* policy change applied by the Automation_Engine, the updated DeviceMetadata JSONB SHALL be validated against the Zod schema before being persisted to the database, and invalid updates SHALL be rejected.
+_For any_ policy change applied by the Automation_Engine, the updated DeviceMetadata JSONB SHALL be validated against the Zod schema before being persisted to the database, and invalid updates SHALL be rejected.
 
 **Validates: Requirements 3.6**
 
@@ -1351,7 +1405,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 11: Batch Update Performance
 
-*For any* automation execution affecting up to 50 devices, the Automation_Engine SHALL complete all policy updates (including database writes) in under 10 seconds.
+_For any_ automation execution affecting up to 50 devices, the Automation_Engine SHALL complete all policy updates (including database writes) in under 10 seconds.
 
 **Validates: Requirements 3.7**
 
@@ -1359,7 +1413,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 12: Rule Syntax Validation
 
-*For any* rule definition submitted via the Training_Module API, the rule SHALL be validated against the Zod schema before storage, and invalid rules SHALL be rejected with a 400 status code and detailed error information.
+_For any_ rule definition submitted via the Training_Module API, the rule SHALL be validated against the Zod schema before storage, and invalid rules SHALL be rejected with a 400 status code and detailed error information.
 
 **Validates: Requirements 4.2**
 
@@ -1367,7 +1421,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 13: Rule Ownership Enforcement (RLS)
 
-*For any* automation rule stored in the automation_rules table, when queried by a user, the PostgreSQL RLS policy SHALL ensure only rules where user_id matches the authenticated user's ID are returned.
+_For any_ automation rule stored in the automation_rules table, when queried by a user, the PostgreSQL RLS policy SHALL ensure only rules where user_id matches the authenticated user's ID are returned.
 
 **Validates: Requirements 4.3**
 
@@ -1375,7 +1429,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 14: Simulation Non-Interference
 
-*For any* rule simulation request from an Admin_User, the Training_Module SHALL compute proposed policy changes without modifying any live device metadata in the devices_unified table.
+_For any_ rule simulation request from an Admin_User, the Training_Module SHALL compute proposed policy changes without modifying any live device metadata in the devices_unified table.
 
 **Validates: Requirements 4.4**
 
@@ -1383,7 +1437,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 15: Simulation Output Completeness
 
-*For any* successful rule simulation, the response SHALL include all of: matched rules list, affected device count, device IDs array, and proposed policy changes (PolicyDiff objects).
+_For any_ successful rule simulation, the response SHALL include all of: matched rules list, affected device count, device IDs array, and proposed policy changes (PolicyDiff objects).
 
 **Validates: Requirements 4.5**
 
@@ -1391,7 +1445,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 16: Deactivated Rule Exclusion
 
-*For any* automation rule with active=false, the Pattern_Matcher SHALL exclude it from evaluation against new security events, while the Audit_Logger SHALL preserve all historical execution logs for that rule.
+_For any_ automation rule with active=false, the Pattern_Matcher SHALL exclude it from evaluation against new security events, while the Audit_Logger SHALL preserve all historical execution logs for that rule.
 
 **Validates: Requirements 4.6**
 
@@ -1399,7 +1453,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 17: Audit Entry Completeness
 
-*For any* automation rule execution (successful or failed), the Audit_Logger SHALL create an entry in the automation_audit table containing all required fields: rule_id, event_id, device_ids, action_taken, policy_diff, success, executed_at.
+_For any_ automation rule execution (successful or failed), the Audit_Logger SHALL create an entry in the automation_audit table containing all required fields: rule_id, event_id, device_ids, action_taken, policy_diff, success, executed_at.
 
 **Validates: Requirements 5.1**
 
@@ -1407,7 +1461,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 18: Policy Diff Capture
 
-*For any* device policy update performed by the Automation_Engine, the Audit_Logger SHALL capture the complete before and after state of the DeviceMetadata in the policy_diff JSONB column.
+_For any_ device policy update performed by the Automation_Engine, the Audit_Logger SHALL capture the complete before and after state of the DeviceMetadata in the policy_diff JSONB column.
 
 **Validates: Requirements 5.2**
 
@@ -1415,7 +1469,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 19: Error Audit Logging
 
-*For any* automation action that fails with an exception, the Audit_Logger SHALL record an audit entry with success=false, error_message containing the exception message, and stack_trace containing the full error stack.
+_For any_ automation action that fails with an exception, the Audit_Logger SHALL record an audit entry with success=false, error_message containing the exception message, and stack_trace containing the full error stack.
 
 **Validates: Requirements 5.4**
 
@@ -1423,7 +1477,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 20: Audit User Tagging
 
-*For any* audit entry created by the Audit_Logger, the entry SHALL include the user_id field populated with the owner of the triggered automation rule, enabling RLS filtering.
+_For any_ audit entry created by the Audit_Logger, the entry SHALL include the user_id field populated with the owner of the triggered automation rule, enabling RLS filtering.
 
 **Validates: Requirements 5.5**
 
@@ -1431,7 +1485,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 21: Audit Write Performance
 
-*For any* audit log write operation, the Audit_Logger SHALL complete the database INSERT within 100 milliseconds, and SHALL log a warning if this threshold is exceeded.
+_For any_ audit log write operation, the Audit_Logger SHALL complete the database INSERT within 100 milliseconds, and SHALL log a warning if this threshold is exceeded.
 
 **Validates: Requirements 5.6**
 
@@ -1439,7 +1493,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 22: Concurrent Update Protection
 
-*For any* two concurrent attempts to update the same device's policy, the Automation_Engine SHALL use PostgreSQL advisory locks to ensure only one update transaction proceeds at a time, preventing race conditions.
+_For any_ two concurrent attempts to update the same device's policy, the Automation_Engine SHALL use PostgreSQL advisory locks to ensure only one update transaction proceeds at a time, preventing race conditions.
 
 **Validates: Requirements 8.1**
 
@@ -1447,7 +1501,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 23: Transaction Rollback on Failure
 
-*For any* policy update transaction that encounters an error, the Automation_Engine SHALL rollback all changes and log the error without attempting a retry, preserving data integrity.
+_For any_ policy update transaction that encounters an error, the Automation_Engine SHALL rollback all changes and log the error without attempting a retry, preserving data integrity.
 
 **Validates: Requirements 8.2**
 
@@ -1455,7 +1509,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 24: Execution ID Uniqueness
 
-*For any* two automation rule executions, each SHALL be assigned a unique execution_id (UUID), and no two executions SHALL share the same execution_id value.
+_For any_ two automation rule executions, each SHALL be assigned a unique execution_id (UUID), and no two executions SHALL share the same execution_id value.
 
 **Validates: Requirements 8.3**
 
@@ -1463,7 +1517,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 25: Duplicate Event Skipping
 
-*For any* duplicate security event detected via the deduplication mechanism, the IAS SHALL skip processing entirely and record a reference to the original execution_id in the audit log.
+_For any_ duplicate security event detected via the deduplication mechanism, the IAS SHALL skip processing entirely and record a reference to the original execution_id in the audit log.
 
 **Validates: Requirements 8.4**
 
@@ -1471,7 +1525,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 26: Post-Update Validation
 
-*For any* device policy update committed to the database, the Automation_Engine SHALL immediately validate the persisted JSONB structure against the Zod DeviceMetadata schema to detect corruption.
+_For any_ device policy update committed to the database, the Automation_Engine SHALL immediately validate the persisted JSONB structure against the Zod DeviceMetadata schema to detect corruption.
 
 **Validates: Requirements 8.5**
 
@@ -1479,7 +1533,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 27: JWT Authentication Requirement
 
-*For any* API request to Training_Module endpoints (except /webhook and /health), the server SHALL require a valid Supabase Auth JWT in the Authorization header, and SHALL reject requests with 401 status if the JWT is missing or invalid.
+_For any_ API request to Training_Module endpoints (except /webhook and /health), the server SHALL require a valid Supabase Auth JWT in the Authorization header, and SHALL reject requests with 401 status if the JWT is missing or invalid.
 
 **Validates: Requirements 9.1**
 
@@ -1487,7 +1541,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 28: User ID Ownership Verification
 
-*For any* write operation (CREATE, UPDATE, DELETE) on an automation rule, the Training_Module SHALL verify that the user_id extracted from the JWT matches the user_id field in the rule record before allowing the operation.
+_For any_ write operation (CREATE, UPDATE, DELETE) on an automation rule, the Training_Module SHALL verify that the user_id extracted from the JWT matches the user_id field in the rule record before allowing the operation.
 
 **Validates: Requirements 9.2**
 
@@ -1495,7 +1549,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 29: Dashboard RLS Enforcement
 
-*For any* query to the Dashboard_Service for audit logs, the PostgreSQL RLS policy SHALL ensure the authenticated user receives only automation_audit entries where the user_id field matches their JWT user_id.
+_For any_ query to the Dashboard_Service for audit logs, the PostgreSQL RLS policy SHALL ensure the authenticated user receives only automation_audit entries where the user_id field matches their JWT user_id.
 
 **Validates: Requirements 9.3**
 
@@ -1503,7 +1557,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 30: Input Validation Against Injection
 
-*For any* JSON input received by Training_Module or Automation_Engine endpoints, the input SHALL be validated against the corresponding Zod schema, and requests with invalid structure SHALL be rejected with 400 status, preventing injection attacks.
+_For any_ JSON input received by Training_Module or Automation_Engine endpoints, the input SHALL be validated against the corresponding Zod schema, and requests with invalid structure SHALL be rejected with 400 status, preventing injection attacks.
 
 **Validates: Requirements 9.6**
 
@@ -1511,7 +1565,7 @@ app.post('/automation/webhook', async (req, res) => {
 
 ### Property 31: Error Condition Logging
 
-*For any* error encountered by IAS components (Event_Collector feed fetch failure, Pattern_Matcher regex error, Automation_Engine policy update failure), the system SHALL log an error entry with context including component name, error type, error message, and relevant identifiers (feed URL, rule_id, device_id).
+_For any_ error encountered by IAS components (Event_Collector feed fetch failure, Pattern_Matcher regex error, Automation_Engine policy update failure), the system SHALL log an error entry with context including component name, error type, error message, and relevant identifiers (feed URL, rule_id, device_id).
 
 **Validates: Requirements 12.1, 12.2, 12.3**
 
@@ -1527,24 +1581,24 @@ System: ByeBut IAS
 
 1. [Every 5 minutes] Event_Collector polls NVD RSS feed
    GET https://nvd.nist.gov/feeds/xml/cve/misc/nvd-rss.xml
-   
+
 2. Event_Collector receives new CVE: CVE-2026-1234 (Chrome vulnerability, HIGH severity)
-   
+
 3. Event_Collector checks deduplication
    Redis.exists("event:dedup:NVD:CVE-2026-1234") → FALSE
-   
+
 4. Event_Collector stores event
    INSERT INTO security_events (id, source, source_identifier, event_type, payload, received_at, processed)
    VALUES ('evt_123', 'NVD', 'CVE-2026-1234', 'CVE', {...}, NOW(), false)
-   
+
 5. Event_Collector marks deduplication
    Redis.setex("event:dedup:NVD:CVE-2026-1234", 86400, "true")
 
 6. [Database trigger] Pattern_Matcher receives event notification
-   
+
 7. Pattern_Matcher loads active rules for all users
    SELECT * FROM automation_rules WHERE active = true ORDER BY created_at ASC
-   
+
 8. Pattern_Matcher evaluates Rule #42: "IF source='NVD' AND severity='HIGH' AND affected_software CONTAINS 'Chrome' THEN block Chrome"
    - source='NVD' ✓
    - payload.severity='HIGH' ✓
@@ -1559,7 +1613,7 @@ System: ByeBut IAS
    })
 
 10. Automation_Engine selects affected devices
-    SELECT * FROM devices_unified 
+    SELECT * FROM devices_unified
     WHERE user_id = 'user_abc' AND device_type IN ('phone', 'tablet')
     → Returns 3 devices: tablet_1, tablet_2, phone_1
 
@@ -1572,7 +1626,7 @@ System: ByeBut IAS
       e. Check online status: last_heartbeat = 3 minutes ago → ONLINE
       f. UPDATE devices_unified SET metadata = {...}, updated_at = NOW() WHERE device_id = 'tablet_1'
       g. Release lock: SELECT pg_advisory_unlock(hash('tablet_1'))
-    
+
     (Repeat for tablet_2, phone_1)
 
 12. Audit_Logger records execution
@@ -1599,7 +1653,7 @@ System: ByeBut IAS
 
 16. Backend responds with policy status
     Response: { status: 'ok', policy_updated: false }
-    
+
 17. Device agent reads updated metadata from periodic sync
     GET /devices/tablet_1 → { metadata: { blocked_apps: ['tiktok.apk', 'chrome.exe'] } }
 
@@ -1618,7 +1672,7 @@ System: ByeBut Frontend + Backend IAS
 
 1. Admin navigates to dashboard automation section
    Frontend: GET /automation/rules
-   Backend: 
+   Backend:
      a. Verify JWT from request headers
      b. Extract user_id from JWT: 'user_abc'
      c. Query: SELECT * FROM automation_rules WHERE user_id = 'user_abc' AND deleted_at IS NULL
@@ -1745,6 +1799,7 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 1: No LLM Dependency
 
 **Rationale:** LLMs introduce unpredictable latency, API costs, and potential service outages. For a security-critical system, deterministic rule evaluation using regex and exact matching provides:
+
 - Predictable performance (< 3s evaluation guarantee)
 - Zero external API dependencies
 - Transparent debugging (inspect exact match logic)
@@ -1757,6 +1812,7 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 2: PostgreSQL Advisory Locks for Concurrency
 
 **Rationale:** Device policy updates must be atomic to prevent race conditions where two rules simultaneously modify the same device's metadata. Advisory locks provide:
+
 - Session-scoped locking (automatically released on connection close)
 - No deadlock risk (using deterministic lock IDs via hash)
 - Better performance than row-level locks (no lock escalation)
@@ -1768,6 +1824,7 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 3: Redis for Offline Device Queueing
 
 **Rationale:** Offline devices cannot receive policy updates immediately. Redis provides:
+
 - Fast in-memory queue (LPUSH/LPOP operations)
 - Built-in TTL (7-day expiration for stale policies)
 - Separation of concerns (transient queues vs. persistent DB state)
@@ -1779,6 +1836,7 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 4: JSONB for Device Metadata
 
 **Rationale:** Device policies have flexible schema (blocked apps vary by device type, content filters have nested settings). JSONB provides:
+
 - Schema flexibility without migrations
 - Native PostgreSQL indexing (GIN indexes for queries)
 - Zod validation enforces structure at application layer
@@ -1790,6 +1848,7 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 5: Soft Delete for Automation Rules
 
 **Rationale:** Deleting rules would break historical audit trail (foreign key references in automation_audit). Soft delete via `deleted_at` timestamp:
+
 - Preserves audit integrity
 - Allows rule "undelete" for accidental deletions
 - Simplifies RLS policies (single WHERE deleted_at IS NULL filter)
@@ -1799,6 +1858,7 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 6: Rule Versioning
 
 **Rationale:** When a rule is updated, historical audit logs should reference the rule definition that was active at execution time. Versioning provides:
+
 - Audit compliance (provable "what rule triggered this action?")
 - Rollback capability (revert to previous rule version)
 - Change history for debugging
@@ -1810,11 +1870,13 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 7: Separate Event_Collector Process
 
 **Rationale:** RSS/API polling should not block request handling. Options considered:
+
 1. Background jobs in main Express process (node-cron)
 2. Separate worker process (Bull queue)
 3. Serverless functions (AWS Lambda)
 
 **Selected:** Option 1 (node-cron in Express) because:
+
 - Simplest deployment (no additional processes)
 - Low polling frequency (every 5 minutes)
 - Total events/day < 1000 (within single-process capacity)
@@ -1826,6 +1888,7 @@ System: ByeBut Frontend + Backend IAS
 ### Decision 8: Zod for Schema Validation
 
 **Rationale:** Runtime validation is critical for JSON inputs and JSONB database fields. Zod provides:
+
 - Type safety (TypeScript inference from schemas)
 - Detailed error messages for debugging
 - Composable schemas (reuse RuleCondition in multiple endpoints)
@@ -1839,16 +1902,19 @@ System: ByeBut Frontend + Backend IAS
 ### Bottleneck Analysis
 
 **1. Pattern_Matcher Rule Evaluation**
+
 - **Workload:** 10,000 active rules × 100 events/day = 1M evaluations/day
 - **Optimization:** Index automation_rules(active, created_at) to minimize query time
 - **Caching:** Load all active rules into memory on startup, refresh every 60 seconds
 
 **2. Automation_Engine Database Writes**
+
 - **Workload:** 50 devices/rule × 10 triggered rules/day = 500 writes/day
 - **Optimization:** Batch updates in groups of 10 (parallel execution)
 - **Connection Pooling:** Max 20 DB connections (prevents exhaustion)
 
 **3. Audit_Logger Insertion Rate**
+
 - **Workload:** Same as Automation_Engine (500 inserts/day)
 - **Optimization:** Use COPY for bulk inserts if batch size > 100
 - **Partitioning:** Archive old logs (> 365 days) to separate table monthly
@@ -1857,11 +1923,11 @@ System: ByeBut Frontend + Backend IAS
 
 ### Scaling Projections
 
-| Users | Devices | Rules/User | Events/Day | DB Load | Redis Load | Action |
-|-------|---------|-----------|------------|---------|------------|--------|
-| 1K    | 5K      | 5         | 100        | Low     | Low        | Current setup sufficient |
-| 10K   | 50K     | 10        | 500        | Medium  | Medium     | Add read replica for Dashboard queries |
-| 100K  | 500K    | 15        | 2K         | High    | High       | Migrate to Bull queue + dedicated workers |
+| Users | Devices | Rules/User | Events/Day | DB Load | Redis Load | Action                                    |
+| ----- | ------- | ---------- | ---------- | ------- | ---------- | ----------------------------------------- |
+| 1K    | 5K      | 5          | 100        | Low     | Low        | Current setup sufficient                  |
+| 10K   | 50K     | 10         | 500        | Medium  | Medium     | Add read replica for Dashboard queries    |
+| 100K  | 500K    | 15         | 2K         | High    | High       | Migrate to Bull queue + dedicated workers |
 
 ---
 
@@ -1870,6 +1936,7 @@ System: ByeBut Frontend + Backend IAS
 ### Unit Tests (Vitest/Jest)
 
 **Pattern_Matcher Tests:**
+
 ```typescript
 describe('PatternMatcher.matchesCondition', () => {
   test('exact match condition', () => {
@@ -1877,13 +1944,13 @@ describe('PatternMatcher.matchesCondition', () => {
     const condition = { field: 'source', operator: 'equals', value: 'NVD' };
     expect(matchesCondition(event, condition)).toBe(true);
   });
-  
+
   test('regex match condition', () => {
     const event = { payload: { affected_software: 'Google Chrome 120.0.6099' } };
     const condition = { field: 'affected_software', operator: 'regex', value: 'Chrome \\d+' };
     expect(matchesCondition(event, condition)).toBe(true);
   });
-  
+
   test('no match when condition fails', () => {
     const event = { source: 'CERT' };
     const condition = { field: 'source', operator: 'equals', value: 'NVD' };
@@ -1893,6 +1960,7 @@ describe('PatternMatcher.matchesCondition', () => {
 ```
 
 **Automation_Engine Tests:**
+
 ```typescript
 describe('AutomationEngine.applyAction', () => {
   test('block_app adds to blocked_apps array', () => {
@@ -1901,7 +1969,7 @@ describe('AutomationEngine.applyAction', () => {
     const result = applyAction(metadata, action);
     expect(result.blocked_apps).toEqual(['tiktok.apk', 'chrome.exe']);
   });
-  
+
   test('enable_filter increases content_filter_level', () => {
     const metadata = { content_filter_level: 1 };
     const action = { type: 'enable_filter', parameters: { level: 3 } };
@@ -1916,6 +1984,7 @@ describe('AutomationEngine.applyAction', () => {
 ### Integration Tests (Supertest)
 
 **Training_Module API Tests:**
+
 ```typescript
 describe('POST /automation/rules', () => {
   test('creates rule with valid payload', async () => {
@@ -1925,15 +1994,17 @@ describe('POST /automation/rules', () => {
       .send({
         name: 'Test Rule',
         conditions: [{ field: 'source', operator: 'equals', value: 'NVD' }],
-        actions: [{ type: 'block_app', target_devices: 'all', parameters: { app_name: 'test.exe' } }],
-        active: false
+        actions: [
+          { type: 'block_app', target_devices: 'all', parameters: { app_name: 'test.exe' } },
+        ],
+        active: false,
       });
-    
+
     expect(response.status).toBe(200);
     expect(response.body).toHaveProperty('rule_id');
     expect(response.body).toHaveProperty('version', 1);
   });
-  
+
   test('rejects rule with invalid condition', async () => {
     const response = await request(app)
       .post('/automation/rules')
@@ -1941,9 +2012,9 @@ describe('POST /automation/rules', () => {
       .send({
         name: 'Invalid Rule',
         conditions: [{ field: 'invalid_field', operator: 'equals', value: 'test' }],
-        actions: []
+        actions: [],
       });
-    
+
     expect(response.status).toBe(400);
     expect(response.body.error).toContain('Invalid rule definition');
   });
@@ -1955,6 +2026,7 @@ describe('POST /automation/rules', () => {
 ### Property-Based Tests (fast-check)
 
 **Property 1: Deduplication Correctness**
+
 ```typescript
 import fc from 'fast-check';
 
@@ -1965,17 +2037,17 @@ test('property: duplicate events within 24h are deduplicated', async () => {
         source: fc.constantFrom('NVD', 'CERT', 'GitHub'),
         source_identifier: fc.uuid(),
         event_type: fc.constantFrom('CVE', 'advisory'),
-        payload: fc.object()
+        payload: fc.object(),
       }),
       async (event) => {
         // First insertion should succeed
         const firstId = await eventCollector.storeEvent(event);
         expect(firstId).toBeDefined();
-        
+
         // Second insertion within 24h should be skipped
         const secondId = await eventCollector.storeEvent(event);
         expect(secondId).toBeNull(); // Deduplicated
-        
+
         // Verify only one event in DB
         const count = await db.query(
           'SELECT COUNT(*) FROM security_events WHERE source = $1 AND source_identifier = $2',
@@ -1990,6 +2062,7 @@ test('property: duplicate events within 24h are deduplicated', async () => {
 ```
 
 **Property 2: Audit Log Completeness**
+
 ```typescript
 test('property: all successful executions create audit entries', async () => {
   await fc.assert(
@@ -2000,17 +2073,16 @@ test('property: all successful executions create audit entries', async () => {
         device_ids: fc.array(fc.uuid(), { minLength: 1, maxLength: 10 }),
         action_taken: fc.string(),
         policy_diff: fc.array(fc.object()),
-        success: fc.constant(true)
+        success: fc.constant(true),
       }),
       async (executionResult) => {
         await auditLogger.logExecution(executionResult);
-        
+
         // Verify audit entry exists
-        const audit = await db.query(
-          'SELECT * FROM automation_audit WHERE execution_id = $1',
-          [executionResult.execution_id]
-        );
-        
+        const audit = await db.query('SELECT * FROM automation_audit WHERE execution_id = $1', [
+          executionResult.execution_id,
+        ]);
+
         expect(audit.rows.length).toBe(1);
         expect(audit.rows[0].rule_id).toBe(executionResult.rule_id);
         expect(audit.rows[0].success).toBe(true);
@@ -2026,6 +2098,7 @@ test('property: all successful executions create audit entries', async () => {
 ### Smoke Tests
 
 **Health Check:**
+
 ```bash
 #!/bin/bash
 # scripts/smoke_test_automation.sh
@@ -2090,23 +2163,27 @@ fi
 ### Metrics to Track
 
 **Event Collection:**
+
 - `ias.event_collector.feeds_polled` (count)
 - `ias.event_collector.events_received` (count)
 - `ias.event_collector.events_deduplicated` (count)
 - `ias.event_collector.feed_errors` (count)
 
 **Pattern Matching:**
+
 - `ias.pattern_matcher.events_evaluated` (count)
 - `ias.pattern_matcher.rules_matched` (count)
 - `ias.pattern_matcher.evaluation_duration_ms` (histogram)
 
 **Automation Execution:**
+
 - `ias.automation_engine.devices_updated` (count)
 - `ias.automation_engine.policies_queued` (count)
 - `ias.automation_engine.update_duration_ms` (histogram)
 - `ias.automation_engine.validation_failures` (count)
 
 **Audit Logging:**
+
 - `ias.audit_logger.entries_created` (count)
 - `ias.audit_logger.write_duration_ms` (histogram)
 
@@ -2121,19 +2198,19 @@ groups:
         expr: rate(ias_event_collector_feeds_polled[10m]) == 0
         for: 15m
         annotations:
-          summary: "Event Collector has not polled feeds in 15 minutes"
-      
+          summary: 'Event Collector has not polled feeds in 15 minutes'
+
       - alert: IASPatternMatcherSlowdown
         expr: histogram_quantile(0.95, ias_pattern_matcher_evaluation_duration_ms) > 3000
         for: 5m
         annotations:
-          summary: "Pattern Matcher 95th percentile latency exceeds 3s"
-      
+          summary: 'Pattern Matcher 95th percentile latency exceeds 3s'
+
       - alert: IASAutomationFailureSpike
         expr: rate(ias_automation_engine_validation_failures[5m]) > 10
         for: 2m
         annotations:
-          summary: "High rate of automation validation failures"
+          summary: 'High rate of automation validation failures'
 ```
 
 ---

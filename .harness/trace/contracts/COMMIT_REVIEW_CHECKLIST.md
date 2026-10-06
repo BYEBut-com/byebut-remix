@@ -13,6 +13,7 @@
 **Objetivo:** Schema unificado + registro de dispositivos + autenticación JWT
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Schema de dispositivos
 git diff server/schemas/device.ts
@@ -30,6 +31,7 @@ git status | grep deviceRegistration.ts
 ```
 
 **Tests para correr (Pila 1):**
+
 ```bash
 npx vitest run server/tests/integration/p0-devices.test.ts
 → Esperado: 28 tests PASS (device registration, heartbeat, JWT validation)
@@ -39,12 +41,14 @@ npx vitest run server/tests/device-jwt-validation.test.ts
 ```
 
 **Verificación manual:**
+
 ```bash
 # ¿Schema está sincronizado con DB?
 psql $DATABASE_URL -c "SELECT column_name, data_type FROM information_schema.columns WHERE table_name='devices_unified';"
 ```
 
-**Status:** 
+**Status:**
+
 - [ ] Code review completado
 - [ ] Tests corren (28+ PASS)
 - [ ] No hay secrets en los archivos
@@ -57,6 +61,7 @@ psql $DATABASE_URL -c "SELECT column_name, data_type FROM information_schema.col
 **Objetivo:** Prevenir contabilidad doble de CO₂ con RLS + trigger
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Migración SQL
 git diff supabase/migrations/20260829000001_carbon_double_spending_prevention.sql
@@ -71,6 +76,7 @@ cat supabase/test_p1_2_carbon_double_spending.sql
 ```
 
 **Tests para correr (Pila 2):**
+
 ```bash
 # Requiere DB conectada
 supabase start
@@ -82,6 +88,7 @@ psql $DATABASE_URL < supabase/test_p1_2_carbon_double_spending.sql
 ```
 
 **Status:**
+
 - [ ] SQL review completado (sin vulnerabilidades)
 - [ ] RLS policy permite solo propios datos
 - [ ] Trigger funciona en tiempo real
@@ -94,6 +101,7 @@ psql $DATABASE_URL < supabase/test_p1_2_carbon_double_spending.sql
 **Objetivo:** Servidor Rust para WebSocket, relay de CO₂, mensajes en tiempo real
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Cargo.toml
 git diff rust-sidecar/Cargo.toml
@@ -117,6 +125,7 @@ git status | grep rustBridge.ts
 ```
 
 **Tests para correr (Pila 3):**
+
 ```bash
 # Compilar Rust
 cd rust-sidecar && cargo build --release
@@ -132,6 +141,7 @@ npx vitest run server/services/rustBridge.test.ts
 ```
 
 **Status:**
+
 - [ ] Cargo.toml tiene deps correctas
 - [ ] Rust compila sin warnings (ignorar LF/CRLF)
 - [ ] rustBridge.ts mockea correctamente
@@ -144,6 +154,7 @@ npx vitest run server/services/rustBridge.test.ts
 **Objetivo:** Agente Python que corre en dispositivo, se registra, envía heartbeats
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Agent principal
 git diff device-agent/main.py
@@ -162,6 +173,7 @@ git status | grep "device-agent/tests/"
 ```
 
 **Tests para correr (Pila 4):**
+
 ```bash
 cd device-agent
 python -m pytest tests/ -v
@@ -172,6 +184,7 @@ python -m pytest tests/test_cryptographic_invariants.py -v
 ```
 
 **Status:**
+
 - [ ] main.py compila (python -m py_compile)
 - [ ] Tests corren (pytest)
 - [ ] Conftest mockea servidor correctamente
@@ -184,6 +197,7 @@ python -m pytest tests/test_cryptographic_invariants.py -v
 **Objetivo:** Sistema de análisis + costeo + valoración multiescala
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Config
 git diff .kiro/specs/byebut-technical-financial-valuation/config/valuation_config.yaml
@@ -204,6 +218,7 @@ git status | grep "src/utils/"
 ```
 
 **Tests para correr (Pila 5):**
+
 ```bash
 cd .kiro/specs/byebut-technical-financial-valuation
 npm run test
@@ -215,6 +230,7 @@ npx vitest run src/components/Methodologies/VC.test.ts
 ```
 
 **Verificar build:**
+
 ```bash
 npm run build
 → Esperado: tsc compila sin errores
@@ -222,6 +238,7 @@ npm run build
 ```
 
 **Status:**
+
 - [ ] Config yaml válido (puede parsearse)
 - [ ] Todos los tests pasan (294+)
 - [ ] npm run build funciona
@@ -234,6 +251,7 @@ npm run build
 **Objetivo:** Suite completa de tests: integration, security, E2E
 
 **Archivos a revisar:**
+
 ```bash
 # 1. P0 Devices (refactored to in-process)
 git diff server/tests/integration/p0-devices.test.ts
@@ -256,6 +274,7 @@ git status | grep tests/e2e/
 ```
 
 **Tests para correr (Pila 6):**
+
 ```bash
 # Integration
 npx vitest run server/tests/integration/
@@ -271,6 +290,7 @@ npx vitest run server/tests/ --reporter=verbose
 ```
 
 **Status:**
+
 - [ ] p0-devices.test.ts NO llama a http://localhost:3002
 - [ ] rls-integration.test.ts NO tiene process.exit
 - [ ] Todos los tests de security pasan
@@ -283,6 +303,7 @@ npx vitest run server/tests/ --reporter=verbose
 **Objetivo:** README, AGENTS.md, docs/, steering/, skills/, hooks/
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Root docs
 git diff README.md
@@ -309,6 +330,7 @@ git status | grep ".kiro/hooks/"
 ```
 
 **Verificaciones:**
+
 ```bash
 # ¿Los docs son accesibles?
 ls -la docs/ | wc -l
@@ -324,6 +346,7 @@ grep -E "(P0|Device Agent|Rust|Valoración)" README.md
 ```
 
 **Status:**
+
 - [ ] README.md actualizado y honesto
 - [ ] AGENTS.md refleja estado actual
 - [ ] docs/ tiene 30+ archivos
@@ -338,6 +361,7 @@ grep -E "(P0|Device Agent|Rust|Valoración)" README.md
 **Objetivo:** Nuevo sitio Web3 con Wallet Connect + ReOwnKit
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Nueva carpeta byebut.com/
 git status | grep "^?? byebut.com/"
@@ -358,6 +382,7 @@ cat byebut.com/.cursor/rules/reown-appkit.mdc
 ```
 
 **Verificaciones:**
+
 ```bash
 # ¿El proyecto compila?
 cd byebut.com && npm install && npm run build
@@ -369,6 +394,7 @@ cat byebut.com/next.config.ts
 ```
 
 **Status:**
+
 - [ ] byebut.com/ tiene estructura Next.js
 - [ ] package.json tiene: @reown/appkit, tailwindcss
 - [ ] Config de Wallet Connect presente
@@ -381,6 +407,7 @@ cat byebut.com/next.config.ts
 **Objetivo:** Configuración de Kiro, sensors, hooks, skills, swarm harness
 
 **Archivos a revisar:**
+
 ```bash
 # 1. Kiro settings
 git status | grep ".kiro/settings/"
@@ -408,6 +435,7 @@ git status | grep "^?? KIRO_HARNESS/"
 ```
 
 **Verificaciones:**
+
 ```bash
 # ¿Los hooks son válido JSON?
 jq . .kiro/hooks/*.json | grep -q "error" || echo "OK"
@@ -422,6 +450,7 @@ cd SWARM_HARNESS/crates/swarm-harness && cargo build --release
 ```
 
 **Status:**
+
 - [ ] .kiro/settings/mcp.json está bien formado
 - [ ] .kiro/hooks/ tiene 5 JSON files
 - [ ] .kiro/skills/ tiene 3 MD files
@@ -455,6 +484,7 @@ git status | grep -E "(\.html$|\.js$|reports/|temp-test/)"
 Cuando hayas revisado todas las pilas:
 
 ### Opción A: Commit por pila (recomendado)
+
 ```bash
 # Pila 1
 git add server/schemas/device.ts server/routes/devices-unified.ts server/services/deviceRegistration.ts
@@ -469,6 +499,7 @@ git commit -m "feat(P1.2): carbon double-spending prevention with RLS"
 ```
 
 ### Opción B: Mantener commits existentes
+
 ```bash
 # Si los 47 commits ya están bien organizados:
 git log --oneline | head -10
@@ -523,4 +554,3 @@ git diff --stat | tail -1
 
 **Estado:** 🟡 Listos para revisar pero AÚN NO pusheados  
 **Próximo paso:** Tú revisa esta checklist, ejecuta los comandos, y cuando esté todo OK, me das el OK para stagear + commit formales.
-

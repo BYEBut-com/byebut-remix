@@ -10,37 +10,37 @@
 
 ### ¿Por qué migrar?
 
-| Problema Railway | Solución Hetzner + Coolify |
-|-----------------|---------------------------|
-| Trials que vencen (30 días) | Sin límites de tiempo |
-| Límites de crédito ($5-20 crédito) | Precio fijo mensual, sin credit limits |
-| Pricing por uso (escalable a $500+/mes) | Precio plano ($6-35/mes para TODO) |
-| Bloqueo cuando se agota crédito | Servicio nunca se detiene por crédito |
-| 4 regiones fijas | Cualquier región con Hetzner (EU, US, SG) |
+| Problema Railway                        | Solución Hetzner + Coolify                |
+| --------------------------------------- | ----------------------------------------- |
+| Trials que vencen (30 días)             | Sin límites de tiempo                     |
+| Límites de crédito ($5-20 crédito)      | Precio fijo mensual, sin credit limits    |
+| Pricing por uso (escalable a $500+/mes) | Precio plano ($6-35/mes para TODO)        |
+| Bloqueo cuando se agota crédito         | Servicio nunca se detiene por crédito     |
+| 4 regiones fijas                        | Cualquier región con Hetzner (EU, US, SG) |
 
 ### Costos Comparativos (Octubre 2026)
 
 #### Railway (Estimado para ByeBut Stack)
 
-| Servicio | Railway Pricing | Costo Mensual |
-|----------|----------------|---------------|
-| Express Backend (1 vCPU, 1 GB) | ~$30/mo | $30 |
-| Rust Sidecar (1 vCPU, 2 GB) | ~$40/mo | $40 |
-| PostgreSQL (2 vCPU, 4 GB, 50 GB) | ~$87/mo | $87 |
-| Redis (1 vCPU, 1 GB) | ~$30/mo | $30 |
-| Bandwidth (estimated 50 GB) | $0.05/GB | $2.50 |
-| **TOTAL** | | **~$189.50/mes** |
+| Servicio                         | Railway Pricing | Costo Mensual    |
+| -------------------------------- | --------------- | ---------------- |
+| Express Backend (1 vCPU, 1 GB)   | ~$30/mo         | $30              |
+| Rust Sidecar (1 vCPU, 2 GB)      | ~$40/mo         | $40              |
+| PostgreSQL (2 vCPU, 4 GB, 50 GB) | ~$87/mo         | $87              |
+| Redis (1 vCPU, 1 GB)             | ~$30/mo         | $30              |
+| Bandwidth (estimated 50 GB)      | $0.05/GB        | $2.50            |
+| **TOTAL**                        |                 | **~$189.50/mes** |
 
 #### Hetzner + Coolify (Estimado para ByeBut Stack)
 
-| Servicio | Hetzner Pricing | Costo Mensual |
-|----------|-----------------|---------------|
-| CPX22 (2 vCPU, 4 GB RAM, 80 GB NVMe) | €19.49/mo | ~$21 |
-| PostgreSQL (incluido en Coolify) | GRATIS | $0 |
-| Redis (incluido en Coolify) | GRATIS | $0 |
-| Bandwidth (20 TB incluido) | GRATIS | $0 |
-| Coolify (self-hosted) | GRATIS | $0 |
-| **TOTAL** | | **~$21/mes** |
+| Servicio                             | Hetzner Pricing | Costo Mensual |
+| ------------------------------------ | --------------- | ------------- |
+| CPX22 (2 vCPU, 4 GB RAM, 80 GB NVMe) | €19.49/mo       | ~$21          |
+| PostgreSQL (incluido en Coolify)     | GRATIS          | $0            |
+| Redis (incluido en Coolify)          | GRATIS          | $0            |
+| Bandwidth (20 TB incluido)           | GRATIS          | $0            |
+| Coolify (self-hosted)                | GRATIS          | $0            |
+| **TOTAL**                            |                 | **~$21/mes**  |
 
 **Ahorro: ~$168.50/mes (89% menos)**
 
@@ -78,12 +78,12 @@
 
 ### Dominios y Routing
 
-| Servicio | Dominio | Puerto (interna) | Puerto (externa) |
-|----------|---------|------------------|------------------|
-| Express Backend | api.byebut.com | 3002 | 443 (SSL) |
-| Rust Sidecar | rust.byebut.com | 8080 | 443 (SSL) |
-| Next.js Frontend | www.byebut.com | 3000 | 443 (SSL) |
-| Coolify Dashboard | coolify.byebut.com | 8000 | 443 (SSL) |
+| Servicio          | Dominio            | Puerto (interna) | Puerto (externa) |
+| ----------------- | ------------------ | ---------------- | ---------------- |
+| Express Backend   | api.byebut.com     | 3002             | 443 (SSL)        |
+| Rust Sidecar      | rust.byebut.com    | 8080             | 443 (SSL)        |
+| Next.js Frontend  | www.byebut.com     | 3000             | 443 (SSL)        |
+| Coolify Dashboard | coolify.byebut.com | 8000             | 443 (SSL)        |
 
 ---
 
@@ -415,28 +415,28 @@ CMD ["npm", "start"]
 
 ### Feature Comparison
 
-| Feature | Railway | Hetzner + Coolify |
-|---------|---------|-------------------|
-| **Setup time** | 5 min | 1-2 horas |
-| **Git-based deploy** | ✅ | ✅ |
-| **Auto SSL** | ✅ | ✅ (Let's Encrypt) |
-| **Managed databases** | ✅ | ✅ (one-click) |
-| **Logs UI** | ✅ | ✅ |
-| **Metrics** | ✅ | ✅ (Docker stats) |
-| **Auto-scaling** | ✅ | ❌ (manual resize) |
-| **Multi-region** | 4 regions | Cualquier región Hetzner |
-| **Support** | Email/ticket | Community/GitHub |
-| **SLA** | 99.9% (informal) | No formal SLA |
-| **Learning curve** | Baja | Media |
-| **Ops work** | Cero | Bajo-medio |
+| Feature               | Railway          | Hetzner + Coolify        |
+| --------------------- | ---------------- | ------------------------ |
+| **Setup time**        | 5 min            | 1-2 horas                |
+| **Git-based deploy**  | ✅               | ✅                       |
+| **Auto SSL**          | ✅               | ✅ (Let's Encrypt)       |
+| **Managed databases** | ✅               | ✅ (one-click)           |
+| **Logs UI**           | ✅               | ✅                       |
+| **Metrics**           | ✅               | ✅ (Docker stats)        |
+| **Auto-scaling**      | ✅               | ❌ (manual resize)       |
+| **Multi-region**      | 4 regions        | Cualquier región Hetzner |
+| **Support**           | Email/ticket     | Community/GitHub         |
+| **SLA**               | 99.9% (informal) | No formal SLA            |
+| **Learning curve**    | Baja             | Media                    |
+| **Ops work**          | Cero             | Bajo-medio               |
 
 ### Cost Breakdown Anual
 
-| Platform | Costo Mensual | Costo Anual |
-|----------|--------------|-------------|
-| Railway | ~$189.50 | ~$2,274 |
-| Hetzner + Coolify | ~$21 | ~$252 |
-| **Ahorro** | | **~$2,022/año** |
+| Platform          | Costo Mensual | Costo Anual     |
+| ----------------- | ------------- | --------------- |
+| Railway           | ~$189.50      | ~$2,274         |
+| Hetzner + Coolify | ~$21          | ~$252           |
+| **Ahorro**        |               | **~$2,022/año** |
 
 ---
 
@@ -484,6 +484,7 @@ CMD ["npm", "start"]
 ### Problema: Coolify no conecta al servidor
 
 **Solución**:
+
 ```bash
 # Verificar Docker corriendo
 ssh root@<SERVER_IP>
@@ -499,6 +500,7 @@ ufw allow 8000
 ### Problema: Rust build falla en Coolify
 
 **Solución**:
+
 ```bash
 # Aumentar límite de memoria en Coolify
 # Settings → Application → Build → Memory: 2GB
@@ -507,6 +509,7 @@ ufw allow 8000
 ### Problema: PostgreSQL connection refused
 
 **Solución**:
+
 ```bash
 # Verificar que ambas apps están en la misma red Docker
 # En Coolify: Application → Network → Destination: default
@@ -515,6 +518,7 @@ ufw allow 8000
 ### Problema: SSL certificate no se genera
 
 **Solución**:
+
 ```bash
 # Verificar DNS apunta al IP correcto
 dig api.byebut.com
@@ -537,6 +541,7 @@ dig api.byebut.com
 ## ✅ Checklist de Migración
 
 ### Pre-migración
+
 - [ ] Cuenta Hetzner creada y verificada
 - [ ] VPS CPX22 provisionado
 - [ ] Docker instalado en VPS
@@ -545,6 +550,7 @@ dig api.byebut.com
 - [ ] GitHub App conectado a Coolify
 
 ### Deploy servicios
+
 - [ ] PostgreSQL deployado y healthy
 - [ ] Redis deployado y healthy
 - [ ] Express Backend deployado y healthy
@@ -553,6 +559,7 @@ dig api.byebut.com
 - [ ] SSL certificates generados
 
 ### Verificación
+
 - [ ] Health checks pasan (/health endpoints)
 - [ ] Frontend conecta a backend
 - [ ] Backend conecta a PostgreSQL
@@ -561,6 +568,7 @@ dig api.byebut.com
 - [ ] Logs sin errores críticos
 
 ### Cutover
+
 - [ ] DNS apunta a Hetzner IP
 - [ ] Railway services desactivados
 - [ ] GitHub Secrets actualizados

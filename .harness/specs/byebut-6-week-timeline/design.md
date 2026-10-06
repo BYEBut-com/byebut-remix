@@ -34,6 +34,7 @@ Este documento define el diseño técnico para implementar el timeline de 6 sema
 ## Stack Tecnológico
 
 ### Frontend Dashboard (Next.js 14)
+
 - **Framework**: Next.js 14 con App Router
 - **UI Components**: shadcn/ui + Tailwind CSS
 - **State Management**: React Context + React Query/SWR
@@ -44,6 +45,7 @@ Este documento define el diseño técnico para implementar el timeline de 6 sema
 - **Testing**: Vitest + Playwright E2E
 
 ### Backend API (Express)
+
 - **Framework**: Express.js 4.x
 - **Database Client**: `pg` (PostgreSQL client)
 - **Auth**: Supabase Auth + JWT custom para devices
@@ -53,6 +55,7 @@ Este documento define el diseño técnico para implementar el timeline de 6 sema
 - **Testing**: Supertest + Jest
 
 ### Database (Supabase)
+
 - **Database**: PostgreSQL 14+
 - **ORM**: Ninguno - SQL directo con `pg`
 - **Auth**: Supabase Auth nativo
@@ -61,6 +64,7 @@ Este documento define el diseño técnico para implementar el timeline de 6 sema
 - **Extensions**: pg_cron, pg_graphql (opcional)
 
 ### Mobile App (Flutter)
+
 - **Framework**: Flutter 3.16+
 - **State Management**: Provider/Riverpod
 - **Navigation**: go_router
@@ -74,6 +78,7 @@ Este documento define el diseño técnico para implementar el timeline de 6 sema
 ## Estructura de Datos
 
 ### Tabla Principal: devices_unified
+
 ```sql
 CREATE TABLE devices_unified (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -102,6 +107,7 @@ CREATE POLICY "Users can update their own devices" ON devices_unified
 ```
 
 ### Tabla de Telemetry
+
 ```sql
 CREATE TABLE device_telemetry (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -118,6 +124,7 @@ CREATE INDEX idx_device_telemetry_recorded_at ON device_telemetry(recorded_at DE
 ```
 
 ### Tabla de Alertas
+
 ```sql
 CREATE TABLE alerts (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -136,6 +143,7 @@ CREATE TABLE alerts (
 ## API Endpoints
 
 ### Auth Endpoints
+
 ```
 POST    /api/auth/register        - Registrar usuario padre/madre
 POST    /api/auth/login           - Login usuario
@@ -144,6 +152,7 @@ POST    /api/auth/device-token    - Generar token JWT para device
 ```
 
 ### Device Endpoints
+
 ```
 GET     /api/devices              - Listar todos los devices del usuario
 POST    /api/devices              - Registrar nuevo device
@@ -154,6 +163,7 @@ POST    /api/devices/:id/heartbeat - Enviar heartbeat del device
 ```
 
 ### Telemetry Endpoints
+
 ```
 GET     /api/devices/:id/telemetry - Obtener telemetría del device
 POST    /api/telemetry/bulk       - Bulk upload telemetry
@@ -161,6 +171,7 @@ GET     /api/reports/weekly       - Reporte semanal
 ```
 
 ### Alerts Endpoints
+
 ```
 GET     /api/alerts               - Listar alertas del usuario
 PUT     /api/alerts/:id/read      - Marcar alerta como leída
@@ -171,6 +182,7 @@ DELETE  /api/alerts/:id           - Eliminar alerta
 ## Diseño de Dashboard (Next.js 14)
 
 ### Estructura de Carpetas
+
 ```
 landing-next/
 ├── app/                           # App Router
@@ -221,6 +233,7 @@ landing-next/
 ### Componentes Clave
 
 #### DeviceList Component
+
 ```tsx
 // Componente para lista de devices con estados online/offline
 interface DeviceListProps {
@@ -237,6 +250,7 @@ interface DeviceListProps {
 ```
 
 #### UsageChart Component
+
 ```tsx
 // Gráfica de uso con Recharts o Chart.js
 interface UsageChartProps {
@@ -253,6 +267,7 @@ interface UsageChartProps {
 ```
 
 #### AlertPanel Component
+
 ```tsx
 // Panel de alertas con severity filtering
 interface AlertPanelProps {
@@ -272,6 +287,7 @@ interface AlertPanelProps {
 ## Diseño de PWA
 
 ### Service Worker Configuration
+
 ```javascript
 // next.config.js
 const withPWA = require('next-pwa')({
@@ -287,6 +303,7 @@ module.exports = withPWA({
 ```
 
 ### Manifest Configuration
+
 ```json
 {
   "name": "ByeBut Dashboard",
@@ -314,6 +331,7 @@ module.exports = withPWA({
 ```
 
 ### Offline Strategy
+
 1. **Cache First**: Assets estáticos (CSS, JS, fonts)
 2. **Network First**: Datos dinámicos (devices, telemetry)
 3. **Background Sync**: Cambios offline (edits, dismissals)
@@ -322,6 +340,7 @@ module.exports = withPWA({
 ## Diseño de Flutter App
 
 ### Estructura de Carpetas
+
 ```
 lib/
 ├── main.dart                    # Entry point
@@ -368,6 +387,7 @@ lib/
 ```
 
 ### Navegación
+
 ```dart
 // AppRouter usando go_router
 final router = GoRouter(
@@ -395,6 +415,7 @@ final router = GoRouter(
 ## CI/CD Pipeline
 
 ### GitHub Actions Workflow
+
 ```yaml
 name: CI/CD Pipeline
 on: [push, pull_request]
@@ -453,6 +474,7 @@ jobs:
 ## Timeline de Implementación por Semana
 
 ### Semana 1: Setup + Auth + Conexión
+
 **Objetivo**: Infraestructura base funcionando
 
 1. **Día 1-2**: Configurar repositorios + CI/CD
@@ -474,20 +496,24 @@ jobs:
    - Documentación setup
 
 ### Semana 2-3: Dashboard MVP + PWA → Vercel
+
 **Objetivo**: Dashboard completo deployado como PWA
 
 #### Semana 2 - Core Dashboard
+
 1. **Device Management**: Lista, detalle, CRUD devices
 2. **Telemetry Display**: Gráficas, top apps, timeline
 3. **Alerts System**: Panel, filtering, real-time updates
 
 #### Semana 3 - PWA Features
+
 1. **Service Worker**: Cache assets, offline support
 2. **Push Notifications**: Web Push API + VAPID
 3. **Install Flow**: Manifest, install prompt, standalone mode
 4. **Testing + Deploy**: E2E tests, deploy a Vercel
 
 ### Semana 4: Preparación Flutter
+
 **Objetivo**: Proyecto Flutter configurado y conectado
 
 1. **Setup Flutter Project**: Estructura, dependencies, theme
@@ -497,15 +523,18 @@ jobs:
 5. **CI/CD**: Build pipeline para Flutter
 
 ### Semana 5-6: Flutter → App Store + Play Store
+
 **Objetivo**: App móvil publicada en ambas stores
 
 #### Semana 5 - Features Móvil Completos
+
 1. **Device Management**: Igual funcionalidad que web
 2. **Push Notifications Mobile**: Firebase Cloud Messaging
 3. **Offline Support**: Cache local, sync offline changes
 4. **Polish**: UI refinements, animations, performance
 
 #### Semana 6 - Store Publication
+
 1. **App Store**: Assets, metadata, review submission
 2. **Play Store**: Assets, metadata, review submission
 3. **Release Process**: Versioning, rollout strategies
@@ -514,18 +543,21 @@ jobs:
 ## Consideraciones de Performance
 
 ### Dashboard Web
+
 - **Bundle Size**: Code splitting por ruta, lazy loading
 - **Images**: Next.js Image optimization
 - **API Calls**: React Query caching + optimistic updates
 - **PWA**: Service worker precaching estrategico
 
 ### Backend API
+
 - **Database**: Connection pooling, query optimization
 - **Caching**: Redis para datos frecuentes (opcional)
 - **Rate Limiting**: Implementar en todos los endpoints
 - **Logging**: Structured logs para debugging
 
 ### Flutter App
+
 - **Bundle Size**: Tree shaking, asset optimization
 - **Images**: Caching con cached_network_image
 - **API**: Dio interceptors para retry logic
@@ -534,18 +566,21 @@ jobs:
 ## Seguridad
 
 ### General
+
 - HTTPS/TLS 1.3 en todas las comunicaciones
 - RLS activado en todas las tablas de Supabase
 - Input validation con Zod schemas
 - Rate limiting en backend
 
 ### Auth
+
 - JWT tokens con expiración corta (7 días usuarios, 30 días devices)
 - Refresh token rotation
 - Secure token storage (HttpOnly cookies, flutter_secure_storage)
 - Password hashing con bcrypt
 
 ### Data
+
 - Encryption at rest en Supabase
 - PII encryption en campo (opcional para datos sensibles)
 - Audit logging para operaciones críticas
@@ -554,21 +589,25 @@ jobs:
 ## Testing Strategy
 
 ### Unit Tests
+
 - **Frontend**: Vitest para componentes React
 - **Backend**: Jest para lógica de negocio
 - **Flutter**: widget_test para widgets
 
 ### Integration Tests
+
 - **API**: Supertest para endpoints
 - **Database**: Tests de RLS policies
 - **Auth**: Flujo completo de autenticación
 
 ### E2E Tests
+
 - **Web**: Playwright para flujos críticos
 - **Mobile**: integration_test para flujos móviles
 - **Cross-platform**: Tests que cubren web + mobile
 
 ### Manual QA
+
 - Checklist por release
 - Testing en dispositivos reales
 - User acceptance testing
@@ -576,17 +615,20 @@ jobs:
 ## Monitoreo y Observabilidad
 
 ### Metrics
+
 - **API**: Response time, error rate, request rate
 - **Frontend**: Page load time, bundle size, Core Web Vitals
 - **Mobile**: App startup time, crash rate, user engagement
 - **Database**: Query performance, connection count
 
 ### Logging
+
 - Structured logs (JSON format)
 - Centralizado (Railway logs, Vercel logs)
 - Alerting en errores críticos
 
 ### Error Tracking
+
 - **Web**: Sentry para JavaScript errors
 - **Backend**: Error tracking en logs
 - **Mobile**: Firebase Crashlytics
@@ -594,18 +636,21 @@ jobs:
 ## Deployment Strategy
 
 ### Staging Environment
+
 - Separate Vercel project (staging.byebut.com)
 - Separate Railway service
 - Separate Supabase project
 - CI/CD deploy automático a staging
 
 ### Production Environment
+
 - Manual promotion desde staging
 - Rollout gradual para cambios grandes
 - Rollback plan definido
 - Database migration scripts versionados
 
 ### Mobile Release Strategy
+
 - **Play Store**: Staged rollout (10% → 25% → 50% → 100%)
 - **App Store**: Release inmediato o gradual
 - **Beta Testing**: TestFlight + Play Store internal testing
@@ -614,18 +659,21 @@ jobs:
 ## Documentación
 
 ### Developer Docs
+
 - README.md con setup instructions
 - API documentation con OpenAPI/Swagger
 - Architecture decision records
 - Troubleshooting guide
 
 ### User Docs
+
 - Onboarding guide en app
 - Help center en dashboard
 - Video tutorials
 - FAQ section
 
 ### Operations Docs
+
 - Runbook para incidents
 - Monitoring dashboards
 - Backup/restore procedures
@@ -634,12 +682,14 @@ jobs:
 ## Equipo y Roles
 
 ### Desarrollo (6 semanas full-time)
+
 - **2 Frontend Developers**: Next.js, PWA, UI/UX
 - **2 Backend Developers**: Express, Supabase, APIs
 - **1 Mobile Developer**: Flutter, iOS/Android
 - **1 DevOps/QA**: CI/CD, Testing, Deployment
 
 ### Responsabilidades Semanales
+
 - **Daily standups**: Progress tracking, blockers
 - **Weekly demos**: Showcase features implementadas
 - **Code reviews**: Peer reviews obligatorias
@@ -648,6 +698,7 @@ jobs:
 ## Riesgos y Mitigaciones
 
 ### Técnicos
+
 - **Riesgo**: Performance issues con telemetry large datasets
 - **Mitigación**: Pagination, archiving, query optimization
 
@@ -655,6 +706,7 @@ jobs:
 - **Mitigación**: Pre-submission checklist, beta testing
 
 ### Operacionales
+
 - **Riesgo**: Team velocity slower than expected
 - **Mitigación**: Daily progress tracking, scope adjustment
 
@@ -664,12 +716,14 @@ jobs:
 ## Success Metrics
 
 ### Técnicos
+
 - ✅ All tests passing en CI/CD
 - ✅ Performance targets met (page load <2s, API <200ms)
 - ✅ 0 critical bugs en production
 - ✅ App approval en ambas stores
 
 ### Business
+
 - ✅ Users can register, add devices, see telemetry
 - ✅ PWA installable y funciona offline
 - ✅ Mobile app descargable desde stores

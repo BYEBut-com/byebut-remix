@@ -11,6 +11,7 @@
 Este POC (Proof of Concept) demuestra que la arquitectura LocalFirst de ByeBut **no es solo marketing**, es real y funcional.
 
 **Componentes implementados:**
+
 1. ✅ **Blind Relay en Rust** (`blind_relay.rs`) - Servidor WebSocket que conecta dispositivos sin poder leer contenido
 2. ✅ **Schema SQL** (`001_initial_schema.sql`) - Base de datos que NO almacena datos sensibles de menores
 3. ✅ **Demo visual** (`DataSovereigntyDemo.tsx`) - Componente React que muestra la diferencia LocalFirst vs Cloud-First
@@ -67,6 +68,7 @@ Este POC (Proof of Concept) demuestra que la arquitectura LocalFirst de ByeBut *
 ### Archivo: `rust-sidecar/src/modules/blind_relay.rs`
 
 **Responsabilidades:**
+
 - Aceptar conexiones WebSocket de dispositivos familiares
 - Crear sesiones de relay (familia = grupo de dispositivos)
 - Reenviar mensajes cifrados entre dispositivos de la misma sesión
@@ -87,14 +89,17 @@ pub struct EncryptedEnvelope {
 ```
 
 **Endpoints HTTP:**
+
 - `POST /api/relay/create-session` - Crear sesión para familia
 - `GET /api/relay/session/:id/stats` - Estadísticas (NO contenido)
 - `GET /api/relay/health` - Health check
 
 **Endpoint WebSocket:**
+
 - `WS /ws/relay` - Conexión permanente para envío/recepción de mensajes cifrados
 
 **Tests incluidos:**
+
 - ✅ Crear sesión con 2 dispositivos
 - ✅ Relay exitoso entre dispositivos de misma sesión
 - ✅ Rechazo de relay entre dispositivos de sesiones diferentes
@@ -121,15 +126,16 @@ cargo run --release
 
 **Tablas creadas:**
 
-| Tabla | Propósito | Datos sensibles? |
-|-------|-----------|------------------|
-| `users` | Cuentas de padres/madres | ❌ No (solo email + hash) |
-| `devices` | Dispositivos registrados | ❌ No (solo metadata de conexión) |
-| `relay_sessions` | Sesiones de sync | ❌ No (solo IDs de dispositivos) |
-| `audit_log` | Eventos de seguridad | ❌ No (solo autenticación) |
-| `subscriptions` | Planes de pago | ❌ No (solo billing) |
+| Tabla            | Propósito                | Datos sensibles?                  |
+| ---------------- | ------------------------ | --------------------------------- |
+| `users`          | Cuentas de padres/madres | ❌ No (solo email + hash)         |
+| `devices`        | Dispositivos registrados | ❌ No (solo metadata de conexión) |
+| `relay_sessions` | Sesiones de sync         | ❌ No (solo IDs de dispositivos)  |
+| `audit_log`      | Eventos de seguridad     | ❌ No (solo autenticación)        |
+| `subscriptions`  | Planes de pago           | ❌ No (solo billing)              |
 
 **Lo que NO existe en esta DB:**
+
 - Tabla de `activity_logs` (actividad del menor)
 - Tabla de `browsing_history` (navegación)
 - Tabla de `sentiment_results` (análisis emocional)
@@ -142,6 +148,7 @@ Esos datos viven en los dispositivos de la familia, NO en servidores de ByeBut.
 ### Desplegar
 
 #### PostgreSQL local (Docker)
+
 ```bash
 docker run -d \
   --name byebut-postgres \
@@ -155,12 +162,14 @@ psql -h localhost -U postgres -d byebut_db -f migrations/001_initial_schema.sql
 ```
 
 #### Supabase
+
 1. Crear proyecto en [supabase.com](https://supabase.com)
 2. SQL Editor → pegar contenido de `001_initial_schema.sql`
 3. Ejecutar
 4. Configurar RLS (Row Level Security ya incluido en schema)
 
 #### Railway
+
 ```bash
 railway login
 railway init
@@ -176,10 +185,12 @@ railway run psql < migrations/001_initial_schema.sql
 
 **Propósito:**  
 Mostrar a las familias (de forma visual y animada) la diferencia entre:
+
 - **LocalFirst (ByeBut):** Datos fluyen cifrados entre dispositivos, relay ciego en el medio
 - **Cloud-First (Qustodio/Bark):** Datos fluyen sin cifrar a servidores de la empresa
 
 **Features:**
+
 - Toggle entre arquitecturas
 - Animación de paquetes de datos
 - Explicación clara de cada modelo
@@ -223,7 +234,7 @@ const rustBridge = new RustSidecarBridge('http://localhost:8080', {
 // Crear sesión de relay
 const { session_id } = await rustBridge.createRelaySession([
   'device_parent_phone',
-  'device_child_tablet'
+  'device_child_tablet',
 ]);
 
 // Obtener estadísticas
@@ -243,11 +254,7 @@ const relayClient = new BlindRelayClient(
 await relayClient.connect();
 
 // Enviar mensaje cifrado
-await relayClient.sendEncrypted(
-  'recipient_device_id',
-  encryptedPayload,
-  'sync_request'
-);
+await relayClient.sendEncrypted('recipient_device_id', encryptedPayload, 'sync_request');
 
 // Recibir mensajes cifrados
 relayClient.onMessage('sync_response', (envelope) => {
@@ -259,6 +266,7 @@ relayClient.onMessage('sync_response', (envelope) => {
 **Nota sobre encriptación:**  
 El ejemplo incluye placeholders para `encryptPayload()` y `decryptPayload()`.  
 En producción, usar:
+
 - **Web Crypto API** (navegador)
 - **libsodium.js** (JavaScript)
 - **Signal Protocol** (referencia gold standard)
@@ -270,6 +278,7 @@ En producción, usar:
 ### Fase 1: Levantar el stack completo (1-2 días)
 
 1. **Compilar Rust sidecar**
+
    ```bash
    cd rust-sidecar
    cargo build --release
@@ -338,6 +347,7 @@ cargo test
 ```
 
 **Tests incluidos:**
+
 - `test_create_session` - Crear sesión con múltiples dispositivos
 - `test_relay_message_same_session` - Relay exitoso
 - `test_relay_message_different_session` - Rechazo correcto
@@ -345,25 +355,28 @@ cargo test
 ### Test de integración (E2E)
 
 1. **Levantar Rust server**
+
    ```bash
    cargo run --release
    ```
 
 2. **Crear sesión via curl**
+
    ```bash
    curl -X POST http://localhost:8080/api/relay/create-session \
      -H "Content-Type: application/json" \
      -d '{"device_ids": ["device_a", "device_b"]}'
-   
+
    # Respuesta: {"session_id": "uuid-aqui"}
    ```
 
 3. **Conectar WebSocket y enviar mensaje**
+
    ```bash
    # Usar herramienta como wscat
    npm install -g wscat
    wscat -c ws://localhost:8080/ws/relay
-   
+
    # Enviar mensaje (JSON)
    {
      "message_id": "msg_1",
@@ -412,15 +425,15 @@ cargo test
 
 ## Métricas de Éxito del POC
 
-| Métrica | Objetivo | Status |
-|---------|----------|--------|
-| Relay funcional | Reenviar mensajes entre dispositivos | ✅ Implementado |
-| Relay ciego | NO poder leer contenido | ✅ Implementado |
-| Schema sin datos sensibles | DB sin tablas de actividad | ✅ Implementado |
-| Demo visual | Mostrar diferencia arquitectural | ✅ Implementado |
-| Integración TS-Rust | Bridge funcional | ✅ Implementado |
-| E2E encryption real | Cifrado robusto | ⏳ Pendiente (Fase 2) |
-| Auditoría externa | Validación independiente | ⏳ Pendiente (Q3 2026) |
+| Métrica                    | Objetivo                             | Status                 |
+| -------------------------- | ------------------------------------ | ---------------------- |
+| Relay funcional            | Reenviar mensajes entre dispositivos | ✅ Implementado        |
+| Relay ciego                | NO poder leer contenido              | ✅ Implementado        |
+| Schema sin datos sensibles | DB sin tablas de actividad           | ✅ Implementado        |
+| Demo visual                | Mostrar diferencia arquitectural     | ✅ Implementado        |
+| Integración TS-Rust        | Bridge funcional                     | ✅ Implementado        |
+| E2E encryption real        | Cifrado robusto                      | ⏳ Pendiente (Fase 2)  |
+| Auditoría externa          | Validación independiente             | ⏳ Pendiente (Q3 2026) |
 
 ---
 
@@ -429,18 +442,21 @@ cargo test
 ### Rust Sidecar
 
 **Opción 1: Fly.io** (recomendado para Rust)
+
 ```bash
 fly launch
 fly deploy
 ```
 
 **Opción 2: Railway**
+
 ```bash
 railway init
 railway up
 ```
 
 **Opción 3: Docker + cualquier cloud**
+
 ```dockerfile
 FROM rust:1.75-alpine as builder
 WORKDIR /app

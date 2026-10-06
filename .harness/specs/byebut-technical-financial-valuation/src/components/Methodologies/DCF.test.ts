@@ -18,7 +18,7 @@ import { SupuestosDCF } from '../../types/valuation';
 const supuestosBase: SupuestosDCF = {
   arrActual: 50_000,
   tasaDeCrecimientoAlta: 1.5,
-  tasaDeCrecimientoBaja: 0.80,
+  tasaDeCrecimientoBaja: 0.8,
   margenEbitda: 0.15,
   capexComoFracciónDeIngresos: 0.05,
   wacc: 0.45,
@@ -54,7 +54,11 @@ describe('DCF — proyecciones', () => {
   });
 
   it('valor presente de año 5 < año 1 (descuento crece)', () => {
-    const r = calcularDCF({ ...supuestosBase, tasaDeCrecimientoAlta: 0.5, tasaDeCrecimientoBaja: 0.5 });
+    const r = calcularDCF({
+      ...supuestosBase,
+      tasaDeCrecimientoAlta: 0.5,
+      tasaDeCrecimientoBaja: 0.5,
+    });
     // VP decreases as denominator (1+WACC)^n grows faster
     expect(r.proyecciones[4].valorPresente).toBeLessThan(r.proyecciones[0].valorPresente * 5);
   });
@@ -84,7 +88,7 @@ describe('DCF — valor terminal', () => {
 
 describe('DCF — sensibilidad a WACC', () => {
   it('WACC mayor produce valor empresa menor (para mismos flujos)', () => {
-    const bajoWACC = calcularDCF({ ...supuestosBase, wacc: 0.30 });
+    const bajoWACC = calcularDCF({ ...supuestosBase, wacc: 0.3 });
     const altoWACC = calcularDCF({ ...supuestosBase, wacc: 0.55 });
     expect(bajoWACC.valorEmpresa).toBeGreaterThan(altoWACC.valorEmpresa);
   });
@@ -108,9 +112,10 @@ describe('DCF — sensibilidad a WACC', () => {
     // casoBase is recomputed independently in the sensitivity matrix;
     // both use the same WACC and growth but may differ by rounding across many
     // intermediate steps. We verify they are within 5% of each other.
-    const diffPct = r.valorEmpresa > 0
-      ? Math.abs(r.matrizDeSensibilidad.casoBase - r.valorEmpresa) / r.valorEmpresa
-      : 0;
+    const diffPct =
+      r.valorEmpresa > 0
+        ? Math.abs(r.matrizDeSensibilidad.casoBase - r.valorEmpresa) / r.valorEmpresa
+        : 0;
     expect(diffPct).toBeLessThanOrEqual(0.15);
   });
 });
@@ -125,7 +130,7 @@ describe('DCF — edge cases', () => {
   });
 
   it('WACC muy bajo produce advertencia', () => {
-    const r = calcularDCF({ ...supuestosBase, wacc: 0.10 });
+    const r = calcularDCF({ ...supuestosBase, wacc: 0.1 });
     expect(r.advertencias.some((a) => a.includes('bajo'))).toBe(true);
   });
 
@@ -135,13 +140,13 @@ describe('DCF — edge cases', () => {
   });
 
   it('margen EBITDA optimista produce advertencia', () => {
-    const r = calcularDCF({ ...supuestosBase, margenEbitda: 0.50 });
+    const r = calcularDCF({ ...supuestosBase, margenEbitda: 0.5 });
     expect(r.advertencias.some((a) => a.includes('optimista'))).toBe(true);
   });
 
   it('WACC = tasaDeCrecimientoTerminal no explota (fallback cap)', () => {
     expect(() =>
-      calcularDCF({ ...supuestosBase, wacc: 0.03, tasaDeCrecimientoTerminal: 0.03 }),
+      calcularDCF({ ...supuestosBase, wacc: 0.03, tasaDeCrecimientoTerminal: 0.03 })
     ).not.toThrow();
   });
 });
@@ -154,11 +159,11 @@ describe('valorPresente()', () => {
   });
 
   it('descuenta correctamente año 1', () => {
-    expect(valorPresente(1100, 0.10, 1)).toBeCloseTo(1000, 0);
+    expect(valorPresente(1100, 0.1, 1)).toBeCloseTo(1000, 0);
   });
 
   it('flujo negativo se descuenta correctamente', () => {
-    expect(valorPresente(-500, 0.20, 2)).toBeCloseTo(-500 / 1.44, 0);
+    expect(valorPresente(-500, 0.2, 2)).toBeCloseTo(-500 / 1.44, 0);
   });
 
   it('WACC ≤ -1 lanza error', () => {
@@ -182,8 +187,8 @@ describe('DCF — property-based (fast-check)', () => {
           });
           // Valor empresa ≥ 0 siempre
           return r.valorEmpresa >= 0;
-        },
-      ),
+        }
+      )
     );
   });
 
@@ -194,22 +199,21 @@ describe('DCF — property-based (fast-check)', () => {
         fc.integer({ min: 30, max: 55 }).map((x) => x / 100),
         (arr, wacc) => {
           const r = calcularDCF({ ...supuestosBase, arrActual: arr, wacc });
-          return r.rangoDeValor.bajo <= r.rangoDeValor.medio &&
-                 r.rangoDeValor.medio <= r.rangoDeValor.alto;
-        },
-      ),
+          return (
+            r.rangoDeValor.bajo <= r.rangoDeValor.medio &&
+            r.rangoDeValor.medio <= r.rangoDeValor.alto
+          );
+        }
+      )
     );
   });
 
   it('más años de proyección → más proyecciones', () => {
     fc.assert(
-      fc.property(
-        fc.integer({ min: 1, max: 10 }),
-        (años) => {
-          const r = calcularDCF({ ...supuestosBase, años });
-          return r.proyecciones.length === años;
-        },
-      ),
+      fc.property(fc.integer({ min: 1, max: 10 }), (años) => {
+        const r = calcularDCF({ ...supuestosBase, años });
+        return r.proyecciones.length === años;
+      })
     );
   });
 });

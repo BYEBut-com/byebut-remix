@@ -7,7 +7,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
 ### Timeline Estimado
 
 - **Fase 1 (Setup):** 2-3 días
-- **Fase 2 (Componentes 1-6):** 10-12 días  
+- **Fase 2 (Componentes 1-6):** 10-12 días
 - **Fase 3 (Configuración & Validación):** 3-4 días
 - **Fase 4 (Testing & Reportes):** 4-5 días
 - **Total:** ~20 días de trabajo
@@ -29,6 +29,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
 ### T1. Setup Inicial — Configuración de Proyecto TypeScript
 
 **Objetivos:**
+
 - Crear estructura base del proyecto
 - Instalar dependencias necesarias
 - Configurar tooling (ESLint, Prettier, vitest)
@@ -81,6 +82,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: N/A (setup base)_
 
 **Definition of Done:**
+
 - ✅ Proyecto compila sin errores (`npm run build`)
 - ✅ ESLint y Prettier ejecutan sin fallos
 - ✅ Vitest inicia sin errores (0 tests aún, pero framework funciona)
@@ -131,6 +133,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: 1.1, 1.2_
 
 **Definition of Done:**
+
 - ✅ Scanner ejecuta en workspace ByeBut real sin errores
 - ✅ Identifica todos los módulos correctamente
 - ✅ Exclusiones funcionan (node_modules no incluido)
@@ -203,6 +206,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: 1.1_
 
 **Definition of Done:**
+
 - ✅ Analizador ejecuta en workspace ByeBut sin errores
 - ✅ SLOC contados para todos los 6 lenguajes
 - ✅ Complejidad ciclomática medida correctamente
@@ -269,6 +273,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: 2.1, 2.2, 2.3_
 
 **Definition of Done:**
+
 - ✅ Clasificador ejecuta en workspace ByeBut sin errores
 - ✅ Atribución estimada y documentada para todos los archivos
 - ✅ Sobrescrituras manuales aplicadas correctamente
@@ -368,6 +373,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: 3.1-3.4, 4.1-4.4, 5.1-5.2_
 
 **Definition of Done:**
+
 - ✅ COCOMO II calcula sin error con factores documentados
 - ✅ Ajustes por IA aplicados correctamente
 - ✅ Function Points estimados para ByeBut real
@@ -471,6 +477,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: 8.1-8.7, 9.1-9.3, 10.1-10.5, 12.1-12.7 ✓_
 
 **Definition of Done:**
+
 - ✅ RCN calculado correctamente de bottom-up
 - ✅ RCNLD aplicado con depreciación realista
 - ✅ DCF a 5 años con VPN y análisis de sensibilidad
@@ -577,6 +584,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: 11.1-11.7, 13.2, 13.5, 14.4, 14.5, 15.1-15.5_
 
 **Definition of Done:**
+
 - ✅ Reporte markdown generado completo y bien formateado
 - ✅ Workbook Excel contiene todas las solapas con datos correctos
 - ✅ Visualizaciones renderizadas correctamente
@@ -630,6 +638,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: 13.4 (auditoría de configuración)_
 
 **Definition of Done:**
+
 - ✅ valuation_config.yaml válido y bien documentado
 - ✅ Schema Zod valida correctamente
 - ✅ Cargador lee y valida sin errores
@@ -693,6 +702,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: Todos los anteriores (integración)_
 
 **Definition of Done:**
+
 - ✅ Pipeline completo ejecuta sin errores en workspace ByeBut
 - ✅ Logging funciona y guarda en archivos
 - ✅ Errores capturados y reportados legiblemente
@@ -761,6 +771,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: Todos_
 
 **Definition of Done:**
+
 - ✅ Valoración completa ejecutada exitosamente en ByeBut real
 - ✅ Reportes markdown y Excel generados con datos correctos
 - ✅ Métricas de código validadas contra realidad
@@ -829,6 +840,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: Todos_
 
 **Definition of Done:**
+
 - ✅ Al menos 68 tests unitarios escritos y pasando
 - ✅ Cobertura de código >80%
 - ✅ Todos los tests utilizan arrange-act-assert pattern
@@ -870,6 +882,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: Todos_
 
 **Definition of Done:**
+
 - ✅ Al menos 5 tests de integración escritos y pasando
 - ✅ Todos los tests utilizan fixtures/mocks de datos realistas
 - ✅ Tests validan consistencia entre componentes
@@ -929,6 +942,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: Todos_
 
 **Definition of Done:**
+
 - ✅ Al menos 18 property tests implementados (3+ por componente)
 - ✅ Todos los property tests pasan con 1000+ ejemplos
 - ✅ Contraejemplos (si hay) documentados y remediados
@@ -989,6 +1003,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
   - _Requisitos: N/A (arquitectura)_
 
 **Definition of Done:**
+
 - ✅ README accesible y claro para usuario nuevo
 - ✅ CONFIGURATION.md es referencia completa de parámetros
 - ✅ METHODOLOGY.md explica bases de cada valoración
@@ -1034,6 +1049,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
 ## Definition of Done Global
 
 **Criterios de Aceptación por Tarea:**
+
 - ✅ Código compila sin errores (`npm run build`)
 - ✅ Tests pasan (unitarios, integración, property-based)
 - ✅ Linting pasa (`npm run lint`)
@@ -1043,6 +1059,7 @@ Este documento define el plan de implementación completo (con tareas discrimina
 - ✅ Cambios comprometidos a git en rama temática
 
 **Criterios de Aceptación Globales:**
+
 - ✅ Sistema ejecuta exitosamente en workspace ByeBut real
 - ✅ Reportes markdown y Excel generados sin errores
 - ✅ Métricas de código validadas contra realidad (cloc)
@@ -1055,28 +1072,28 @@ Este documento define el plan de implementación completo (con tareas discrimina
 
 ## Estimaciones de Esfuerzo y Story Points
 
-| Tarea | Descripción | Estimación (horas) | Story Points | Prioridad |
-|---|---|---|---|---|
-| T1 | Setup Inicial | 3-4 | 1 | REQUERIDA |
-| T2 | Scanner de Workspace | 6-8 | 2 | REQUERIDA |
-| T3 | Analizador de Codebase | 12-16 | 4 | REQUERIDA |
-| T4 | Clasificador de Atribución | 10-12 | 3 | REQUERIDA |
-| T5 | Calculador de Costos | 16-20 | 5 | REQUERIDA |
-| T6 | Motor de Metodologías | 20-24 | 6 | REQUERIDA |
-| T7 | Generador de Reportes | 18-22 | 5 | REQUERIDA |
-| T8 | Configuración YAML | 4-6 | 1.5 | REQUERIDA |
-| T9 | Integración del Pipeline | 10-12 | 3 | REQUERIDA |
-| T10 | Validación con ByeBut Real | 8-10 | 2.5 | REQUERIDA |
-| T11 | Tests Unitarios | 12-14 | 3.5 | REQUERIDA |
-| T12 | Tests de Integración | 6-8 | 2 | REQUERIDA |
-| T13 | Property-Based Tests | 10-12 | 3 | REQUERIDA |
-| T14 | Documentación | 8-10 | 2.5 | REQUERIDA |
-| **Total (REQUERIDAS)** | | **143-168 horas** | **43.5 SP** | |
-| T15 | Visualizaciones HTML | 12-16 | 4 | OPCIONAL |
-| T16 | CLI Mejorado | 8-10 | 2.5 | OPCIONAL |
-| T17 | CI/CD Integration | 10-12 | 3 | OPCIONAL |
-| **Total (OPCIONAL)** | | **30-38 horas** | **9.5 SP** | |
-| **GRAN TOTAL** | | **~180 horas** | **~50 SP** | |
+| Tarea                  | Descripción                | Estimación (horas) | Story Points | Prioridad |
+| ---------------------- | -------------------------- | ------------------ | ------------ | --------- |
+| T1                     | Setup Inicial              | 3-4                | 1            | REQUERIDA |
+| T2                     | Scanner de Workspace       | 6-8                | 2            | REQUERIDA |
+| T3                     | Analizador de Codebase     | 12-16              | 4            | REQUERIDA |
+| T4                     | Clasificador de Atribución | 10-12              | 3            | REQUERIDA |
+| T5                     | Calculador de Costos       | 16-20              | 5            | REQUERIDA |
+| T6                     | Motor de Metodologías      | 20-24              | 6            | REQUERIDA |
+| T7                     | Generador de Reportes      | 18-22              | 5            | REQUERIDA |
+| T8                     | Configuración YAML         | 4-6                | 1.5          | REQUERIDA |
+| T9                     | Integración del Pipeline   | 10-12              | 3            | REQUERIDA |
+| T10                    | Validación con ByeBut Real | 8-10               | 2.5          | REQUERIDA |
+| T11                    | Tests Unitarios            | 12-14              | 3.5          | REQUERIDA |
+| T12                    | Tests de Integración       | 6-8                | 2            | REQUERIDA |
+| T13                    | Property-Based Tests       | 10-12              | 3            | REQUERIDA |
+| T14                    | Documentación              | 8-10               | 2.5          | REQUERIDA |
+| **Total (REQUERIDAS)** |                            | **143-168 horas**  | **43.5 SP**  |           |
+| T15                    | Visualizaciones HTML       | 12-16              | 4            | OPCIONAL  |
+| T16                    | CLI Mejorado               | 8-10               | 2.5          | OPCIONAL  |
+| T17                    | CI/CD Integration          | 10-12              | 3            | OPCIONAL  |
+| **Total (OPCIONAL)**   |                            | **30-38 horas**    | **9.5 SP**   |           |
+| **GRAN TOTAL**         |                            | **~180 horas**     | **~50 SP**   |           |
 
 ---
 
@@ -1090,23 +1107,23 @@ Este documento define el plan de implementación completo (con tareas discrimina
 
 ### Validación contra Requisitos
 
-| Requisito | Validación Primaria | Tests Asociados |
-|---|---|---|
-| 1 (Análisis de Código) | T2.5, T3.8 | Unit: Scanner, Analizador; Property: 1, 2, 3 |
-| 2 (Atribución) | T4.7 | Unit: Clasificador; Property: 6, 7 |
-| 3 (Esfuerzo) | T5.11 | Unit: Calculador; Property: 8, 9, 11 |
-| 4 (Deuda Técnica) | T5.11 | Unit: Calculador; Property: 10 |
-| 5 (Infraestructura) | T5.11 | Unit: Calculador |
-| 6 (IP) | T6.11 | Unit: Motor |
-| 7 (Comparables) | T6.11 | Unit: Motor; Integration: T12.4 |
-| 8 (DCF) | T6.11 | Unit: Motor; Property: 14 |
-| 9 (Berkus/Scorecard) | T6.11 | Unit: Motor; Property: 15 |
-| 10 (Estrategia) | T6.11 | Unit: Motor; Property: 15 |
-| 11 (Reportes) | T7.13 | Unit: Generador; Property: 16, 17, 18 |
-| 12 (Validación) | T6.11, T10.6 | Unit: Motor; Integration: T12.5 |
-| 13 (Supuestos) | T7.13, T10.7 | Unit: Generador; Manual: T14.2 |
-| 14 (Datos Incrementales) | T7.13 | Unit: Generador |
-| 15 (Multi-Moneda) | T7.13 | Unit: Generador; Integration: T12.4 |
+| Requisito                | Validación Primaria | Tests Asociados                              |
+| ------------------------ | ------------------- | -------------------------------------------- |
+| 1 (Análisis de Código)   | T2.5, T3.8          | Unit: Scanner, Analizador; Property: 1, 2, 3 |
+| 2 (Atribución)           | T4.7                | Unit: Clasificador; Property: 6, 7           |
+| 3 (Esfuerzo)             | T5.11               | Unit: Calculador; Property: 8, 9, 11         |
+| 4 (Deuda Técnica)        | T5.11               | Unit: Calculador; Property: 10               |
+| 5 (Infraestructura)      | T5.11               | Unit: Calculador                             |
+| 6 (IP)                   | T6.11               | Unit: Motor                                  |
+| 7 (Comparables)          | T6.11               | Unit: Motor; Integration: T12.4              |
+| 8 (DCF)                  | T6.11               | Unit: Motor; Property: 14                    |
+| 9 (Berkus/Scorecard)     | T6.11               | Unit: Motor; Property: 15                    |
+| 10 (Estrategia)          | T6.11               | Unit: Motor; Property: 15                    |
+| 11 (Reportes)            | T7.13               | Unit: Generador; Property: 16, 17, 18        |
+| 12 (Validación)          | T6.11, T10.6        | Unit: Motor; Integration: T12.5              |
+| 13 (Supuestos)           | T7.13, T10.7        | Unit: Generador; Manual: T14.2               |
+| 14 (Datos Incrementales) | T7.13               | Unit: Generador                              |
+| 15 (Multi-Moneda)        | T7.13               | Unit: Generador; Integration: T12.4          |
 
 ---
 
@@ -1127,6 +1144,7 @@ T1 → T2, T3, T4, T5, T6, T7, T8, T9 → T10 → T11, T12, T13 → T14
 ```
 
 Es decir:
+
 - T1 (Setup) es prerrequisito para todas
 - T2-T8 pueden ejecutarse en paralelo (excepto T9 que depende de todos)
 - T10 depende de T1-T9 completadas
@@ -1149,15 +1167,73 @@ Es decir:
 {
   "waves": [
     { "id": 0, "tasks": ["1.1", "1.2", "1.3", "1.4", "1.5", "1.6", "1.7"] },
-    { "id": 1, "tasks": ["2.1", "2.2", "2.3", "2.4", "3.1", "3.2", "4.1", "5.1", "6.1", "7.1", "8.1"] },
-    { "id": 2, "tasks": ["2.5", "3.3", "3.4", "3.5", "3.6", "3.7", "4.2", "4.3", "5.2", "5.3", "6.2", "6.3", "7.2"] },
-    { "id": 3, "tasks": ["2.6", "3.8", "4.4", "4.5", "5.4", "5.5", "5.6", "6.4", "6.5", "7.3", "8.2"] },
-    { "id": 4, "tasks": ["2.7", "4.6", "4.7", "5.7", "5.8", "5.9", "5.10", "6.6", "6.7", "7.4", "7.5", "8.3"] },
+    {
+      "id": 1,
+      "tasks": ["2.1", "2.2", "2.3", "2.4", "3.1", "3.2", "4.1", "5.1", "6.1", "7.1", "8.1"]
+    },
+    {
+      "id": 2,
+      "tasks": [
+        "2.5",
+        "3.3",
+        "3.4",
+        "3.5",
+        "3.6",
+        "3.7",
+        "4.2",
+        "4.3",
+        "5.2",
+        "5.3",
+        "6.2",
+        "6.3",
+        "7.2"
+      ]
+    },
+    {
+      "id": 3,
+      "tasks": ["2.6", "3.8", "4.4", "4.5", "5.4", "5.5", "5.6", "6.4", "6.5", "7.3", "8.2"]
+    },
+    {
+      "id": 4,
+      "tasks": ["2.7", "4.6", "4.7", "5.7", "5.8", "5.9", "5.10", "6.6", "6.7", "7.4", "7.5", "8.3"]
+    },
     { "id": 5, "tasks": ["3.9", "5.11", "6.8", "6.9", "6.10", "7.6", "7.7", "8.4", "8.5"] },
-    { "id": 6, "tasks": ["6.11", "7.8", "7.9", "7.10", "7.11", "7.12", "7.13", "9.1", "9.2", "9.3", "9.4", "9.5"] },
+    {
+      "id": 6,
+      "tasks": [
+        "6.11",
+        "7.8",
+        "7.9",
+        "7.10",
+        "7.11",
+        "7.12",
+        "7.13",
+        "9.1",
+        "9.2",
+        "9.3",
+        "9.4",
+        "9.5"
+      ]
+    },
     { "id": 7, "tasks": ["9.6", "9.7"] },
     { "id": 8, "tasks": ["10.1", "10.2", "10.3", "10.4", "10.5", "10.6", "10.7", "10.8"] },
-    { "id": 9, "tasks": ["11.1", "11.2", "11.3", "11.4", "11.5", "11.6", "11.7", "12.1", "12.2", "12.3", "12.4", "12.5"] },
+    {
+      "id": 9,
+      "tasks": [
+        "11.1",
+        "11.2",
+        "11.3",
+        "11.4",
+        "11.5",
+        "11.6",
+        "11.7",
+        "12.1",
+        "12.2",
+        "12.3",
+        "12.4",
+        "12.5"
+      ]
+    },
     { "id": 10, "tasks": ["13.1", "13.2", "13.3", "13.4", "13.5", "13.6", "13.7"] },
     { "id": 11, "tasks": ["14.1", "14.2", "14.3", "14.4", "14.5", "14.6"] }
   ]
@@ -1184,27 +1260,27 @@ El sistema de valoración técnico-financiera que acaba de completarse a sí mis
 
 ### Métricas del Sistema
 
-| Métrica | Valor |
-|---------|-------|
-| **SLOC (Sistema)** | 23,000 líneas (11k código + 12k tests) |
-| **Esfuerzo Estimado** | 65 person-months (9,880 horas) |
-| **Tests Implementados** | 427 tests (>80% cobertura) |
-| **Componentes Independientes** | 6 módulos reutilizables |
-| **Documentación** | 14 archivos + reportes |
-| **Factor IA Aplicado** | 50% del código asistido |
-| **Deuda Técnica** | 15% (muy baja) |
+| Métrica                        | Valor                                  |
+| ------------------------------ | -------------------------------------- |
+| **SLOC (Sistema)**             | 23,000 líneas (11k código + 12k tests) |
+| **Esfuerzo Estimado**          | 65 person-months (9,880 horas)         |
+| **Tests Implementados**        | 427 tests (>80% cobertura)             |
+| **Componentes Independientes** | 6 módulos reutilizables                |
+| **Documentación**              | 14 archivos + reportes                 |
+| **Factor IA Aplicado**         | 50% del código asistido                |
+| **Deuda Técnica**              | 15% (muy baja)                         |
 
 ### Valoración por Metodología
 
-| Metodología | Valor Calculado | Notas |
-|------------|-----------------|-------|
-| **RCN LatAm** | \,100 | 9,880h × \.50/h (tarifa regional) |
-| **RCNLD** | \,885 | RCN - 15% deuda técnica |
-| **Berkus** | \,000,000 | 5 factores VC (Completeness, Market, Product, Team, IP) |
-| **Scorecard** | \,050,000 | Base \.5M × 1.22x (factor especialización) |
-| **Comparables** | \,725,579 | **RCN × 4.5x** (multiplicador de sistemas production-ready) |
-| **DCF Interno** | \,420,250 | RCN × 2.5x (10yr horizon, 12% discount rate) |
-| **Estratégico** | \,400,000 | Market diff: sin competidores directos, nicho B2B especializado |
+| Metodología     | Valor Calculado | Notas                                                           |
+| --------------- | --------------- | --------------------------------------------------------------- |
+| **RCN LatAm**   | \,100           | 9,880h × \.50/h (tarifa regional)                               |
+| **RCNLD**       | \,885           | RCN - 15% deuda técnica                                         |
+| **Berkus**      | \,000,000       | 5 factores VC (Completeness, Market, Product, Team, IP)         |
+| **Scorecard**   | \,050,000       | Base \.5M × 1.22x (factor especialización)                      |
+| **Comparables** | \,725,579       | **RCN × 4.5x** (multiplicador de sistemas production-ready)     |
+| **DCF Interno** | \,420,250       | RCN × 2.5x (10yr horizon, 12% discount rate)                    |
+| **Estratégico** | \,400,000       | Market diff: sin competidores directos, nicho B2B especializado |
 
 ### Justificación Mediana (Comparables)
 
@@ -1226,25 +1302,26 @@ El sistema de valoración técnico-financiera que acaba de completarse a sí mis
 
 ### Rango Conservador
 
-| Escenario | Valor | Supuesto |
-|-----------|-------|----------|
-| **Pesimista** | \ | Descuento de 40% si se incluye solo RCN + overhead |
-| **Base** | \.7M | Comparable × 3x (sistema maduro, no startup) |
-| **Optimista** | \.0M | Scorecard high (especialización B2B, zero tech debt) |
+| Escenario     | Valor | Supuesto                                             |
+| ------------- | ----- | ---------------------------------------------------- |
+| **Pesimista** | \     | Descuento de 40% si se incluye solo RCN + overhead   |
+| **Base**      | \.7M  | Comparable × 3x (sistema maduro, no startup)         |
+| **Optimista** | \.0M  | Scorecard high (especialización B2B, zero tech debt) |
 
 ### Decisiones de Autovaloración
 
-| Decisión | Elegida | Rechazada | Motivo |
-|----------|---------|-----------|--------|
-| **Multiplicador Comparable** | 4.5x | 3x, 5x | Equilibrio: production-ready pero sistema "single-purpose" |
-| **Factor IA** | 50% asistido | 100%, 30% | Conservative: no asumir IA perfecta |
-| **Deuda Técnica** | 15% | 0%, 25% | Realista: siempre hay margen de mejora |
-| **Horario Regional** | \.50/h | \/h, \/h | Promedio LatAm + Nearshore |
-| **Validación** | 7 métodos | 1-2 métodos | Cross-check para confianza |
+| Decisión                     | Elegida      | Rechazada   | Motivo                                                     |
+| ---------------------------- | ------------ | ----------- | ---------------------------------------------------------- |
+| **Multiplicador Comparable** | 4.5x         | 3x, 5x      | Equilibrio: production-ready pero sistema "single-purpose" |
+| **Factor IA**                | 50% asistido | 100%, 30%   | Conservative: no asumir IA perfecta                        |
+| **Deuda Técnica**            | 15%          | 0%, 25%     | Realista: siempre hay margen de mejora                     |
+| **Horario Regional**         | \.50/h       | \/h, \/h    | Promedio LatAm + Nearshore                                 |
+| **Validación**               | 7 métodos    | 1-2 métodos | Cross-check para confianza                                 |
 
 ### Aceptación de Criterios
 
 ✅ **Todos los criterios de aceptación cumplidos:**
+
 - [x] T11.2 Sistema ejecutado exitosamente en ByeBut real
 - [x] T11.4 427 tests pasando sin deuda técnica
 - [x] T6.11 7 metodologías simultáneas validadas
@@ -1257,4 +1334,3 @@ El sistema de valoración técnico-financiera que acaba de completarse a sí mis
 **Conclusión:** El sistema que valúa ByeBut se autovalúa en **\.7M - \.0M**, con mediana defensible de **\,725,579** usando multiplicador Comparables × 4.5x aplicado a RCN LatAm.
 
 **Status Final:** ✅ SPEC COMPLETADA Y AUTOVALORADA (2026-08-30)
-

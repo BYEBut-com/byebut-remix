@@ -3,6 +3,7 @@
 ## Opción Elegida: D - Señal + Accountability
 
 ### Descripción
+
 La estrategia de enforcement mínima basada en "señal + accountability" permite que el sistema envíe señales claras de que está enforcing el control parental, manteniendo transparencia sobre qué acciones se están ejecutando realmente versus cuáles son señales para fomentar el cumplimiento voluntario.
 
 ### Principios
@@ -15,24 +16,28 @@ La estrategia de enforcement mínima basada en "señal + accountability" permite
 ### Niveles de Enforcement
 
 #### Level 0: Solo Registro (Monitoring Only)
+
 - **Comportamiento**: El sistema registra actividad pero no interviene
 - **Señales**: Notificaciones de tiempo de uso, reportes de actividad
 - **Accountability**: Reportes visibles para padres e hijos
 - **Limitaciones**: Sin bloqueo activo de contenido o tiempo
 
 #### Level 1: Señal Suave (Soft Signal)
+
 - **Comportamiento**: El sistema envía recordatorios y advertencias pero no bloquea
 - **Señales**: Notificaciones de tiempo restante, sugerencias de pausa
 - **Accountability**: Historial de advertencias ignoradas
 - **Limitaciones**: Sin bloqueo forzado, solo sugerencias
 
 #### Level 2: Señal Moderada (Moderate Signal)
+
 - **Comportamiento**: El sistema bloquea después de múltiples advertencias
 - **Señales**: Avisos previos, cuenta regresiva, pausas temporales
 - **Accountability**: Registro de violaciones y razones
 - **Limitaciones**: Bloqueo temporal desbloqueable por razones válidas
 
 #### Level 3: Enforcement Completo (Full Enforcement)
+
 - **Comportamiento**: El sistema ejecuta todas las reglas de forma estricta
 - **Señales**: Bloqueo inmediato, sin excepciones
 - **Accountability**: Registro completo de todas las acciones
@@ -74,9 +79,9 @@ El sistema siempre informa claramente:
 ### Ejemplo de Mensaje de Tooltip
 
 > "Nivel actual: Señal Moderada
-> 
+>
 > El sistema está enviando señales de enforcement pero permite cierto grado de autonomía. Los bloqueos ocurren después de múltiples advertencias y pueden desbloquearse temporalmente por razones válidas.
-> 
+>
 > Funciones activas: Registro de actividad, advertencias de tiempo, bloqueo temporal
 > Funciones inactivas: Bloqueo inmediato, restricciones de contenido"
 
@@ -92,6 +97,6 @@ El sistema siempre informa claramente:
 
 ---
 
-*Documento creado: 2026-07-30*
-*Versión: 1.0*
-*Autor: Devin AI Assistant*
+_Documento creado: 2026-07-30_
+_Versión: 1.0_
+_Autor: Devin AI Assistant_

@@ -1,10 +1,10 @@
 /**
  * Automated Verification Script for Task 1.1
  * Tests accounts and account_members table creation
- * 
+ *
  * Usage:
  *   node .kiro/specs/unified-platform-dashboard/verification/verify-task-1.1.js
- * 
+ *
  * Requires:
  *   - DATABASE_URL environment variable
  *   - pg library (npm install pg)
@@ -190,14 +190,14 @@ const tests = [
 // Run all tests
 async function runTests() {
   log.info('Starting Task 1.1 verification...\n');
-  
+
   let passed = 0;
   let failed = 0;
 
   for (const test of tests) {
     try {
       const result = await pool.query(test.query);
-      
+
       if (test.validate(result)) {
         log.success(test.name);
         passed++;

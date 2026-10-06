@@ -48,6 +48,7 @@ Deberías ver mensajes como:
 **Solución**: Actualizar el FK para apuntar a `devices_unified` (tabla canónica).
 
 **Impacto si NO se ejecuta**:
+
 - ❌ No se pueden crear verification codes para dispositivos
 - ❌ Errores en verificación parental (GDPR Art. 8)
 - ❌ Posible data corruption
@@ -59,6 +60,7 @@ Deberías ver mensajes como:
 **Solución**: Reescribir el trigger para usar el schema correcto consolidado.
 
 **Impacto si NO se ejecuta**:
+
 - ❌ Errores cada vez que se actualiza un DPA provider
 - ❌ No se registran cambios de DPA (compliance GDPR Art. 28 roto)
 - ❌ Posible crash en operaciones de DPA
@@ -92,14 +94,14 @@ Después de ejecutar, verificar:
 
 ```sql
 -- 1. FK de verification_codes actualizado
-SELECT constraint_name, table_name 
+SELECT constraint_name, table_name
 FROM information_schema.table_constraints
 WHERE constraint_name = 'verification_codes_device_id_fkey';
 -- Esperado: 1 fila
 
 -- 2. Trigger de DPA existe
-SELECT tgname 
-FROM pg_trigger 
+SELECT tgname
+FROM pg_trigger
 WHERE tgname = 'audit_dpa_changes';
 -- Esperado: 1 fila
 

@@ -16,6 +16,7 @@ cp .env.example .env
 ```
 
 **Variables mínimas requeridas**:
+
 ```bash
 # Supabase
 SUPABASE_URL=https://your-project.supabase.co
@@ -66,11 +67,13 @@ pip install -r requirements.txt
 ### 4. Run Services
 
 **Opción A: Todo junto (desarrollo)**
+
 ```bash
 npm run dev:all
 ```
 
 **Opción B: Por separado**
+
 ```bash
 # Terminal 1: Backend
 cd server
@@ -94,6 +97,7 @@ python main.py --parent-user-id=<UUID_DEL_PADRE>
 Permite elegir dónde se almacena la telemetría del device agent.
 
 **Modos disponibles**:
+
 - `local`: Solo SQLite en el device, NO envía a server
 - `cloud` (default): Todo a Supabase
 - `hybrid`: Buffer SQLite + sync cada 15min a Supabase
@@ -101,12 +105,14 @@ Permite elegir dónde se almacena la telemetría del device agent.
 **Configuración**:
 
 **Opción A: Variable de entorno**
+
 ```bash
 # .env o system env
 BYEBUT_STORAGE_MODE=local  # o 'cloud' o 'hybrid'
 ```
 
 **Opción B: Flag de CLI**
+
 ```bash
 python device-agent/main.py --storage=local --parent-user-id=<UUID>
 python device-agent/main.py --storage=cloud --parent-user-id=<UUID>
@@ -114,6 +120,7 @@ python device-agent/main.py --storage=hybrid --parent-user-id=<UUID>
 ```
 
 **Cuándo usar cada modo**:
+
 - **local**: Instituciones con restricciones de soberanía de datos (on-prem)
 - **cloud**: Familias (default, más simple)
 - **hybrid**: Empresas que quieren backup local + cloud analytics
@@ -129,6 +136,7 @@ Cifrado end-to-end OPCIONAL para telemetría sensible.
 **Status**: ⚠️ EXPERIMENTAL - Default: OFF
 
 **Activación**:
+
 ```bash
 # .env
 E2E_ENABLED=true
@@ -145,10 +153,12 @@ NEXT_PUBLIC_E2E_ENABLED=true
 **NOTA**: E2E NO reemplaza TLS + AES-256 en reposo. Es una capa adicional.
 
 **Cuándo activar**:
+
 - Compliance estricto (HIPAA, financiero)
 - Zero-knowledge requirement del cliente
 
 **Cuándo NO activar**:
+
 - Familias (innecesario)
 - Contextos donde el overhead no es aceptable
 
@@ -161,22 +171,26 @@ NFT marketplace verifica estado de blockchain on-chain.
 **Status**: ⚠️ OFF-CHAIN por default
 
 **Configuración**:
+
 ```bash
 # .env frontend
 NEXT_PUBLIC_BLOCKCHAIN_ENABLED=false  # o 'true' si contratos desplegados
 ```
 
 **Cuando flag = false**:
+
 - UI muestra "Off-chain (Preview)"
 - NFT minting usa solo Supabase
 - No hay llamadas a contratos
 
 **Cuando flag = true**:
+
 - UI muestra "Verificado On-Chain"
 - Se esperan contratos desplegados en Polygon Amoy
 - Requiere: NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET configurado
 
 **Roadmap**:
+
 1. ✅ Arquitectura off-chain (LIVE)
 2. ⏭️ Deploy contratos a testnet
 3. ⏭️ Integración wagmi/viem
@@ -261,6 +275,7 @@ Antes de producción, verifica:
 **Causa**: Redis es opcional. Solo se necesita para storage modes local/hybrid.
 
 **Solución**:
+
 ```bash
 cd server
 npm install ioredis
@@ -273,12 +288,14 @@ O ignorar si solo usas modo cloud.
 ### Device agent no se conecta
 
 **Causas comunes**:
+
 1. Backend no está corriendo (`npm run dev:server`)
 2. `BACKEND_URL` incorrecto en `.env` del agent
 3. Puerto 3002 bloqueado por firewall
 4. `parent_user_id` inválido
 
 **Debug**:
+
 ```bash
 python device-agent/main.py \
   --backend-url=http://localhost:3002 \
@@ -293,6 +310,7 @@ python device-agent/main.py \
 **Causa**: Permisos de escritura en el directorio.
 
 **Solución**:
+
 ```bash
 # Linux/Mac
 chmod 755 device-agent/
@@ -311,6 +329,7 @@ icacls device-agent\ /grant Everyone:F
 **Solución**: E2E requiere que cada usuario tenga su `userSecret`. En MVP, se deriva de `user_id + DEVICE_JWT_SECRET`. En producción, debe ser una clave gestionada por el usuario.
 
 **Disable temporal**:
+
 ```bash
 E2E_ENABLED=false
 ```
@@ -322,6 +341,7 @@ E2E_ENABLED=false
 **Causa**: `NEXT_PUBLIC_BLOCKCHAIN_ENABLED=false` (comportamiento esperado).
 
 **Solución**: Si tienes contratos desplegados:
+
 ```bash
 # landing-next/.env
 NEXT_PUBLIC_BLOCKCHAIN_ENABLED=true
@@ -362,12 +382,14 @@ git push origin main
 ### Device Agent (Installer)
 
 **Opción A: Python standalone**
+
 ```bash
 pyinstaller --onefile device-agent/main.py
 # Output: dist/main.exe (Windows) o dist/main (Linux/Mac)
 ```
 
 **Opción B: MSI Installer (Windows)**
+
 ```bash
 # Usar WiX Toolset o Inno Setup
 # Incluir:
@@ -393,6 +415,7 @@ tail -f device-agent/agent.log
 ### Metrics (Opcional)
 
 Si tienes Datadog configurado:
+
 ```bash
 DD_API_KEY=your_key npm run dev:server
 ```
@@ -404,18 +427,21 @@ DD_API_KEY=your_key npm run dev:server
 Si algo falla en producción:
 
 ### Backend
+
 ```bash
 # Railway
 railway rollback
 ```
 
 ### Frontend
+
 ```bash
 # Vercel
 vercel rollback
 ```
 
 ### Database
+
 ```bash
 # Supabase: revertir migración manualmente en SQL Editor
 # Ver: supabase/migrations/rollback_scripts/

@@ -10,6 +10,7 @@
 El IDE (`/ide`) es el dashboard interno de desarrollo para trabajar en el monorepo ByeBut Remix. NO es para el usuario final.
 
 **Características principales:**
+
 - Explorador de archivos del monorepo
 - Editor de código con Monaco
 - Terminal integrada (Rust Shell)
@@ -25,11 +26,13 @@ El IDE (`/ide`) es el dashboard interno de desarrollo para trabajar en el monore
 ### 1. Environment Variables - CONVENIO ESTRICTO
 
 **✅ CORRECTO (USAR ESTE):**
+
 ```typescript
 const rustApiUrl = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8080';
 ```
 
 **❌ INCORRECTO (NO USAR):**
+
 ```typescript
 const rustApiUrl = process.env.NEXT_PUBLIC_RUST_API_URL || 'http://localhost:8080';
 ```
@@ -37,6 +40,7 @@ const rustApiUrl = process.env.NEXT_PUBLIC_RUST_API_URL || 'http://localhost:808
 **Razón:** `NEXT_PUBLIC_RUST_SIDECAR_URL` es el nombre estándar en todo el proyecto. `NEXT_PUBLIC_RUST_API_URL` es inconsistente y causa errores de conexión.
 
 **Archivos que deben usar `NEXT_PUBLIC_RUST_SIDECAR_URL`:**
+
 - `AutoDiscoveryPanel.tsx`
 - `TechnicalDebtPanel.tsx`
 - `FullStackPanel.tsx`
@@ -47,11 +51,13 @@ const rustApiUrl = process.env.NEXT_PUBLIC_RUST_API_URL || 'http://localhost:808
 ### 2. Accesibilidad de Form Fields
 
 **TODO input de formulario debe tener:**
+
 - `id` único
 - `name` único
 - `title` o `aria-label` si es icon-only
 
 **Ejemplo correcto:**
+
 ```tsx
 <input
   id="ide-search-input"
@@ -65,6 +71,7 @@ const rustApiUrl = process.env.NEXT_PUBLIC_RUST_API_URL || 'http://localhost:808
 ```
 
 **Inputs ya arreglados (2026-10-04):**
+
 - `ide-search-input` (IDEDashboard.tsx)
 - `ide-terminal-input` (IDEDashboard.tsx)
 - `fullstack-goal` (FullStackPanel.tsx)
@@ -76,10 +83,12 @@ const rustApiUrl = process.env.NEXT_PUBLIC_RUST_API_URL || 'http://localhost:808
 ### 3. Endpoint URLs - CONVENIO ESTRICTO
 
 **DRP Client:**
+
 - ❌ NO usar: `/api/v1/drp` (Express proxy que no existe)
 - ✅ USAR: `${RUST_SIDECAR_URL}/api/v1/drp` (conexión directa a Rust Sidecar)
 
 **Autonomous Panels:**
+
 - ✅ Todos conectan a: `http://localhost:8080/api/v1/autonomous/*`
 - ✅ Variable de entorno: `NEXT_PUBLIC_RUST_SIDECAR_URL`
 
@@ -93,6 +102,7 @@ const rustApiUrl = process.env.NEXT_PUBLIC_RUST_API_URL || 'http://localhost:808
 Los paneles nuevos usaban `NEXT_PUBLIC_RUST_API_URL` en lugar de `NEXT_PUBLIC_RUST_SIDECAR_URL`, causando que las llamadas fallaran cuando la variable no estaba definida.
 
 **Archivos afectados:**
+
 - `AutoDiscoveryPanel.tsx`
 - `TechnicalDebtPanel.tsx`
 - `FullStackPanel.tsx`
@@ -122,6 +132,7 @@ Cambiar base URL de `/api/v1/drp` a `${RUST_SIDECAR_URL}/api/v1/drp` para conexi
 7 inputs de formulario sin `id` ni `name`, causando advertencias de accesibilidad y problemas de autofill.
 
 **Archivos afectados:**
+
 - `IDEDashboard.tsx` (2 inputs)
 - `FullStackPanel.tsx` (3 inputs)
 - `ScientificCalculatorWidget.tsx` (1 input)
@@ -142,6 +153,7 @@ Agregar `id` y `name` únicos a todos los inputs.
 Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 
 **Comandos disponibles:**
+
 1. Go to Explorer (Ctrl+P)
 2. Go to Search (Ctrl+Shift+F)
 3. Go to Diagnostics
@@ -157,6 +169,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 13. Toggle System Health
 
 **Implementación:**
+
 - Estado: `commandPaletteOpen` (boolean)
 - Query: `commandPaletteQuery` (string)
 - Filtro en tiempo real por label
@@ -170,6 +183,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 ### 2. Keyboard Shortcuts Mejorados
 
 **Shortcuts implementados:**
+
 - `Ctrl+Shift+P`: Abrir Command Palette
 - `Ctrl+P`: Abrir Command Palette (legacy)
 - `Ctrl+B`: Toggle Sidebar
@@ -184,6 +198,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 ### 3. UX Visual Mejorada
 
 **Mejoras agregadas:**
+
 - Shortcuts visibles en hover de botones (⌘B, ⌘P, ⌘⇧F, ⌘`)
 - Ring border en botones activos (estado visual más claro)
 - Tooltips informativos en todos los controles
@@ -196,6 +211,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 ### 4. Paneles Colapsables/Cerrables
 
 **Funcionalidades:**
+
 - ✅ Sidebar: Colapsar/expandir (botón chevron)
 - ✅ Terminal: Colapsar/expandir (botón chevron)
 - ✅ System Health: Colapsar/expandir (header clickeable)
@@ -208,20 +224,20 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 
 ## 📊 MAPA DE CONEXIONES END-TO-END
 
-| Panel | Endpoint | Método | Servicio | Estado |
-|-------|----------|--------|----------|--------|
-| Explorer | `/api/ide/tree` | GET | Next.js 3000 | ✅ 200 |
-| Predictions | `/api/imperial-intelligence/scan` | POST | Rust 8080 | ✅ Funciona |
-| Auto Discovery | `/api/v1/autonomous/auto-discover` | POST | Rust 8080 | ✅ Conectado |
-| Technical Debt | `/api/v1/autonomous/technical-debt` | POST | Rust 8080 | ✅ Conectado |
-| Full Stack | `/api/v1/autonomous/full-stack-create` | POST | Rust 8080 | ✅ Conectado |
-| App Generator | `/api/v1/autonomous/apps` | GET | Rust 8080 | ✅ Conectado |
-| App Generator (Delete) | `/api/v1/autonomous/apps/:id` | DELETE | Rust 8080 | ✅ Conectado |
-| App Generator (Download) | `/api/v1/autonomous/apps/:id/download` | GET | Rust 8080 | ✅ Conectado |
-| DRP Status | `/api/v1/drp/status` | GET | Rust 8080 | ✅ Conectado |
-| DRP Smoke Test | `/api/v1/drp/smoke-test` | POST | Rust 8080 | ✅ Conectado |
-| Rust Health | `/health` | GET | Rust 8080 | ✅ Funciona |
-| Agent Capabilities | `/api/agent/capabilities` | GET | Express 3002 | ✅ Funciona |
+| Panel                    | Endpoint                               | Método | Servicio     | Estado       |
+| ------------------------ | -------------------------------------- | ------ | ------------ | ------------ |
+| Explorer                 | `/api/ide/tree`                        | GET    | Next.js 3000 | ✅ 200       |
+| Predictions              | `/api/imperial-intelligence/scan`      | POST   | Rust 8080    | ✅ Funciona  |
+| Auto Discovery           | `/api/v1/autonomous/auto-discover`     | POST   | Rust 8080    | ✅ Conectado |
+| Technical Debt           | `/api/v1/autonomous/technical-debt`    | POST   | Rust 8080    | ✅ Conectado |
+| Full Stack               | `/api/v1/autonomous/full-stack-create` | POST   | Rust 8080    | ✅ Conectado |
+| App Generator            | `/api/v1/autonomous/apps`              | GET    | Rust 8080    | ✅ Conectado |
+| App Generator (Delete)   | `/api/v1/autonomous/apps/:id`          | DELETE | Rust 8080    | ✅ Conectado |
+| App Generator (Download) | `/api/v1/autonomous/apps/:id/download` | GET    | Rust 8080    | ✅ Conectado |
+| DRP Status               | `/api/v1/drp/status`                   | GET    | Rust 8080    | ✅ Conectado |
+| DRP Smoke Test           | `/api/v1/drp/smoke-test`               | POST   | Rust 8080    | ✅ Conectado |
+| Rust Health              | `/health`                              | GET    | Rust 8080    | ✅ Funciona  |
+| Agent Capabilities       | `/api/agent/capabilities`              | GET    | Express 3002 | ✅ Funciona  |
 
 ---
 
@@ -230,6 +246,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 ### Componentes Principales
 
 **IDEDashboard.tsx** (Layout principal):
+
 - Sidebar izquierdo (explorador, search, problems, activity, predictions, autonomous panels)
 - Editor central (Monaco)
 - Terminal inferior (integrada)
@@ -237,6 +254,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 - System Health / DRP (abajo del editor)
 
 **Paneles Autónomos:**
+
 - `PredictionsPanel.tsx` - 7 motores de predicción Rust
 - `AutoDiscoveryPanel.tsx` - Detección automática de necesidades
 - `TechnicalDebtPanel.tsx` - Rastreo de deuda técnica
@@ -244,6 +262,7 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 - `AppGeneratorPanel.tsx` - Generador de apps (admin-only)
 
 **Utilidades:**
+
 - `rust-sidecar-api.ts` - Cliente API para Rust Sidecar
 - `drp-client.ts` - Cliente API para DRP
 - `useDRPStatus.ts` - Hook para estado DRP
@@ -255,12 +274,14 @@ Buscador global de comandos para acceso rápido a todas las funciones del IDE.
 Para que el IDE funcione correctamente, estos servicios deben estar corriendo:
 
 1. **Next.js Frontend** - Puerto 3000
+
    ```bash
    cd landing-next
    npm run dev
    ```
 
 2. **Express Backend** - Puerto 3002
+
    ```bash
    cd server
    npm run dev
@@ -273,6 +294,7 @@ Para que el IDE funcione correctamente, estos servicios deben estar corriendo:
    ```
 
 **Verificación:**
+
 - ✅ Next.js: http://localhost:3000
 - ✅ Express: http://localhost:3002
 - ✅ Rust: http://localhost:8080/health
@@ -304,11 +326,13 @@ Antes de agregar nuevas funcionalidades al IDE:
 ### El panel X muestra error de conexión
 
 **Posibles causas:**
+
 1. Rust Sidecar no está corriendo (verificar puerto 8080)
 2. Environment variable `NEXT_PUBLIC_RUST_SIDECAR_URL` incorrecta
 3. Endpoint no existe en Rust Sidecar
 
 **Solución:**
+
 1. Verificar que Rust Sidecar esté corriendo: `curl http://localhost:8080/health`
 2. Verificar variable de entorno en `.env.local`
 3. Verificar que el endpoint esté montado en `rust-sidecar/src/main.rs`
@@ -316,10 +340,12 @@ Antes de agregar nuevas funcionalidades al IDE:
 ### Keyboard shortcuts no funcionan
 
 **Posibles causas:**
+
 1. Event listener no está montado
 2. Otro componente está interceptando el evento
 
 **Solución:**
+
 1. Verificar el `useEffect` en `IDEDashboard.tsx`
 2. Verificar que no haya otros `keydown` listeners conflictivos
 

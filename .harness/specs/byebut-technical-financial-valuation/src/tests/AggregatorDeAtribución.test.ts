@@ -5,13 +5,8 @@
 
 import { describe, it, expect } from 'vitest';
 import { fc } from 'fast-check';
-import { 
-  agregarAtribuciónPorMódulo 
-} from '../components/AggregatorDeAtribución';
-import type { 
-  InfoDelArchivo, 
-  Lenguaje 
-} from '../types/scanner';
+import { agregarAtribuciónPorMódulo } from '../components/AggregatorDeAtribución';
+import type { InfoDelArchivo, Lenguaje } from '../types/scanner';
 
 // ============================================================================
 // Test Utilities
@@ -36,8 +31,8 @@ function crearArchivo(
     atribución: {
       códigoDeFundador: fundador,
       códigoAsistidoPorIA: ia,
-      códigoDeScaffolding: scaffolding
-    }
+      códigoDeScaffolding: scaffolding,
+    },
   };
 }
 
@@ -48,16 +43,14 @@ function crearArchivo(
 describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
   it('should return empty summary for empty input', () => {
     const resumen = agregarAtribuciónPorMódulo([]);
-    
+
     expect(resumen.tabla).toHaveLength(0);
     expect(resumen.totalSLOCGlobal).toBe(0);
     expect(resumen.archivosAnalizados).toBe(0);
   });
 
   it('should handle single file with 100% founder code', () => {
-    const archivos = [
-      crearArchivo('src/utils.ts', 'typescript', 100, 100, 0, 0)
-    ];
+    const archivos = [crearArchivo('src/utils.ts', 'typescript', 100, 100, 0, 0)];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
 
@@ -70,15 +63,13 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
       slocDeScaffolding: 0,
       porcentajeFundador: 100,
       porcentajeAsistidoPorIA: 0,
-      porcentajeScaffolding: 0
+      porcentajeScaffolding: 0,
     });
     expect(resumen.porcentajeFundadorGlobal).toBe(100);
   });
 
   it('should handle single file with 100% IA-assisted code', () => {
-    const archivos = [
-      crearArchivo('src/component.tsx', 'typescript', 200, 0, 100, 0)
-    ];
+    const archivos = [crearArchivo('src/component.tsx', 'typescript', 200, 0, 100, 0)];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
 
@@ -89,14 +80,12 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
       slocDeScaffolding: 0,
       porcentajeFundador: 0,
       porcentajeAsistidoPorIA: 100,
-      porcentajeScaffolding: 0
+      porcentajeScaffolding: 0,
     });
   });
 
   it('should handle single file with 100% scaffolding code', () => {
-    const archivos = [
-      crearArchivo('src/types.ts', 'typescript', 150, 0, 0, 100)
-    ];
+    const archivos = [crearArchivo('src/types.ts', 'typescript', 150, 0, 0, 100)];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
 
@@ -107,14 +96,14 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
       slocDeScaffolding: 150,
       porcentajeFundador: 0,
       porcentajeAsistidoPorIA: 0,
-      porcentajeScaffolding: 100
+      porcentajeScaffolding: 100,
     });
   });
 
   it('should calculate weighted averages for mixed attribution in single language', () => {
     const archivos = [
-      crearArchivo('src/file1.ts', 'typescript', 100, 100, 0, 0),  // all founder
-      crearArchivo('src/file2.ts', 'typescript', 100, 0, 100, 0)   // all IA
+      crearArchivo('src/file1.ts', 'typescript', 100, 100, 0, 0), // all founder
+      crearArchivo('src/file2.ts', 'typescript', 100, 0, 100, 0), // all IA
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
@@ -125,14 +114,14 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
       slocDeFundador: 100,
       slocAsistidoPorIA: 100,
       porcentajeFundador: 50,
-      porcentajeAsistidoPorIA: 50
+      porcentajeAsistidoPorIA: 50,
     });
   });
 
   it('should calculate weighted averages with different SLOC counts', () => {
     const archivos = [
-      crearArchivo('src/file1.ts', 'typescript', 300, 100, 0, 0),    // 300 founder
-      crearArchivo('src/file2.ts', 'typescript', 100, 0, 100, 0)     // 100 IA
+      crearArchivo('src/file1.ts', 'typescript', 300, 100, 0, 0), // 300 founder
+      crearArchivo('src/file2.ts', 'typescript', 100, 0, 100, 0), // 100 IA
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
@@ -143,22 +132,22 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
       slocDeFundador: 300,
       slocAsistidoPorIA: 100,
       porcentajeFundador: 75,
-      porcentajeAsistidoPorIA: 25
+      porcentajeAsistidoPorIA: 25,
     });
   });
 
   it('should separate aggregation by language', () => {
     const archivos = [
       crearArchivo('src/main.ts', 'typescript', 100, 50, 25, 25),
-      crearArchivo('src/main.py', 'python', 200, 70, 20, 10)
+      crearArchivo('src/main.py', 'python', 200, 70, 20, 10),
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
 
     expect(resumen.tabla).toHaveLength(2);
-    
-    const tsRow = resumen.tabla.find(r => r.lenguaje === 'typescript');
-    const pyRow = resumen.tabla.find(r => r.lenguaje === 'python');
+
+    const tsRow = resumen.tabla.find((r) => r.lenguaje === 'typescript');
+    const pyRow = resumen.tabla.find((r) => r.lenguaje === 'python');
 
     expect(tsRow?.totalSLOC).toBe(100);
     expect(pyRow?.totalSLOC).toBe(200);
@@ -166,8 +155,8 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
 
   it('should calculate global weighted averages across languages', () => {
     const archivos = [
-      crearArchivo('src/main.ts', 'typescript', 200, 100, 0, 0),   // 200 founder
-      crearArchivo('src/main.py', 'python', 100, 0, 100, 0)        // 100 IA
+      crearArchivo('src/main.ts', 'typescript', 200, 100, 0, 0), // 200 founder
+      crearArchivo('src/main.py', 'python', 100, 0, 100, 0), // 100 IA
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
@@ -180,7 +169,7 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
   it('should include per-file details in result', () => {
     const archivos = [
       crearArchivo('src/file1.ts', 'typescript', 100, 80, 10, 10),
-      crearArchivo('src/file2.ts', 'typescript', 50, 50, 30, 20)
+      crearArchivo('src/file2.ts', 'typescript', 50, 50, 30, 20),
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
@@ -189,14 +178,14 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
     expect(resumen.detallesPorArchivo?.[0]).toMatchObject({
       archivo: 'src/file1.ts',
       lenguaje: 'typescript',
-      sloc: 100
+      sloc: 100,
     });
   });
 
   it('should handle files with zero SLOC gracefully', () => {
     const archivos = [
       crearArchivo('src/file1.ts', 'typescript', 0, 100, 0, 0),
-      crearArchivo('src/file2.ts', 'typescript', 100, 50, 30, 20)
+      crearArchivo('src/file2.ts', 'typescript', 100, 50, 30, 20),
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
@@ -209,8 +198,8 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
   it('should count all files in archivosAnalizados', () => {
     const archivos = [
       crearArchivo('src/file1.ts', 'typescript', 100, 100, 0, 0),
-      crearArchivo('src/file2.ts', 'typescript', 0, 50, 50, 0),  // zero SLOC
-      crearArchivo('src/file3.py', 'python', 200, 70, 30, 0)
+      crearArchivo('src/file2.ts', 'typescript', 0, 50, 50, 0), // zero SLOC
+      crearArchivo('src/file3.py', 'python', 200, 70, 30, 0),
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
@@ -221,7 +210,7 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
   it('should handle complex attribution splits', () => {
     const archivos = [
       crearArchivo('src/file1.ts', 'typescript', 100, 60, 20, 20),
-      crearArchivo('src/file2.ts', 'typescript', 200, 40, 40, 20)
+      crearArchivo('src/file2.ts', 'typescript', 200, 40, 40, 20),
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
@@ -231,16 +220,16 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
   });
 
   it('should round SLOC values appropriately', () => {
-    const archivos = [
-      crearArchivo('src/file1.ts', 'typescript', 300, 33, 33, 34)
-    ];
+    const archivos = [crearArchivo('src/file1.ts', 'typescript', 300, 33, 33, 34)];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
 
     // SLOC rounding: 300*0.33 = 99, 300*0.33 = 99, 300*0.34 = 102
-    expect(resumen.tabla[0].slocDeFundador + 
-            resumen.tabla[0].slocAsistidoPorIA + 
-            resumen.tabla[0].slocDeScaffolding).toBe(300);
+    expect(
+      resumen.tabla[0].slocDeFundador +
+        resumen.tabla[0].slocAsistidoPorIA +
+        resumen.tabla[0].slocDeScaffolding
+    ).toBe(300);
   });
 });
 
@@ -251,7 +240,7 @@ describe('agregarAtribuciónPorMódulo - Unit Tests', () => {
 describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
   /**
    * **Property 6: Porcentajes de atribución suman 100%**
-   * 
+   *
    * For any valid input with SLOC > 0, the weighted average percentages
    * across all languages must sum to ~100% (within floating-point tolerance)
    */
@@ -262,7 +251,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
         sloc: fc.integer({ min: 1, max: 10000 }),
         fundador: fc.integer({ min: 0, max: 100 }),
         ia: fc.integer({ min: 0, max: 100 }),
-        scaffolding: fc.integer({ min: 0, max: 100 })
+        scaffolding: fc.integer({ min: 0, max: 100 }),
       }),
       { minLength: 1, maxLength: 50 }
     );
@@ -287,7 +276,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
         const resumen = agregarAtribuciónPorMódulo(archivos);
 
         // Percentages must sum to ~100% (within 0.1%)
-        const suma = 
+        const suma =
           resumen.porcentajeFundadorGlobal +
           resumen.porcentajeAsistidoPorIAGlobal +
           resumen.porcentajeScaffoldingGlobal;
@@ -299,7 +288,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
 
   /**
    * **Property 7: Sobrescrituras manuales reemplazan estimaciones completamente**
-   * 
+   *
    * When attribution data is manually overridden, the result should reflect
    * the manual values, not any previous estimates (implicit in this case since
    * we're aggregating given attribution data)
@@ -310,7 +299,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
         lenguaje: fc.constantFrom('typescript', 'python', 'rust'),
         sloc: fc.integer({ min: 1, max: 5000 }),
         fundador: fc.integer({ min: 0, max: 100 }),
-        ia: fc.integer({ min: 0, max: 100 })
+        ia: fc.integer({ min: 0, max: 100 }),
       }),
       { minLength: 1, maxLength: 20 }
     );
@@ -335,10 +324,8 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
 
         // Each language row must have percentages summing to ~100%
         return resumen.tabla.every((fila) => {
-          const suma = 
-            fila.porcentajeFundador + 
-            fila.porcentajeAsistidoPorIA + 
-            fila.porcentajeScaffolding;
+          const suma =
+            fila.porcentajeFundador + fila.porcentajeAsistidoPorIA + fila.porcentajeScaffolding;
           return Math.abs(suma - 100) < 0.1;
         });
       })
@@ -347,7 +334,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
 
   /**
    * **Invariant: SLOC conservation**
-   * 
+   *
    * The sum of attributed SLOC (founder + IA + scaffolding) for each language
    * must equal the total SLOC for that language
    */
@@ -357,7 +344,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
         ruta: fc.string(),
         sloc: fc.integer({ min: 1, max: 10000 }),
         fundador: fc.integer({ min: 0, max: 100 }),
-        ia: fc.integer({ min: 0, max: 100 })
+        ia: fc.integer({ min: 0, max: 100 }),
       }),
       { minLength: 1, maxLength: 50 }
     );
@@ -382,10 +369,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
 
         // For each language row, SLOC components must sum to total
         return resumen.tabla.every((fila) => {
-          const suma = 
-            fila.slocDeFundador +
-            fila.slocAsistidoPorIA +
-            fila.slocDeScaffolding;
+          const suma = fila.slocDeFundador + fila.slocAsistidoPorIA + fila.slocDeScaffolding;
 
           // Allow small rounding error (±1 SLOC)
           return Math.abs(suma - fila.totalSLOC) <= 1;
@@ -396,7 +380,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
 
   /**
    * **Invariant: Weighted average is within component range**
-   * 
+   *
    * The global weighted average for any attribution type must be between
    * the minimum and maximum values for that type across all languages
    */
@@ -407,7 +391,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
         lenguaje: fc.constantFrom('typescript', 'python', 'rust'),
         sloc: fc.integer({ min: 1, max: 10000 }),
         fundador: fc.integer({ min: 0, max: 100 }),
-        ia: fc.integer({ min: 0, max: 100 })
+        ia: fc.integer({ min: 0, max: 100 }),
       }),
       { minLength: 2, maxLength: 50 }
     );
@@ -431,10 +415,10 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
         const resumen = agregarAtribuciónPorMódulo(archivos);
 
         // Global average should be within min/max of language rows
-        const fundadorMin = Math.min(...resumen.tabla.map(r => r.porcentajeFundador));
-        const fundadorMax = Math.max(...resumen.tabla.map(r => r.porcentajeFundador));
+        const fundadorMin = Math.min(...resumen.tabla.map((r) => r.porcentajeFundador));
+        const fundadorMax = Math.max(...resumen.tabla.map((r) => r.porcentajeFundador));
 
-        const esValido = 
+        const esValido =
           resumen.porcentajeFundadorGlobal >= fundadorMin - 0.1 &&
           resumen.porcentajeFundadorGlobal <= fundadorMax + 0.1;
 
@@ -445,7 +429,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
 
   /**
    * **Invariant: Aggregation is deterministic**
-   * 
+   *
    * Running the aggregation function twice with the same input must produce
    * identical results
    */
@@ -455,7 +439,7 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
         ruta: fc.string(),
         sloc: fc.integer({ min: 1, max: 10000 }),
         fundador: fc.integer({ min: 0, max: 100 }),
-        ia: fc.integer({ min: 0, max: 100 })
+        ia: fc.integer({ min: 0, max: 100 }),
       }),
       { minLength: 1, maxLength: 50 }
     );
@@ -491,24 +475,24 @@ describe('agregarAtribuciónPorMódulo - Property-Based Tests', () => {
 
   /**
    * **Invariant: Inversibility check**
-   * 
-   * From aggregation result, we should be able to reconstruct bounds on 
+   *
+   * From aggregation result, we should be able to reconstruct bounds on
    * the original file data (at least the aggregate SLOC per attribution type)
    */
   it('Invariant: Results are reconstructible from aggregation', () => {
     const archivos = [
       crearArchivo('src/file1.ts', 'typescript', 400, 60, 30, 10),
       crearArchivo('src/file2.ts', 'typescript', 200, 40, 40, 20),
-      crearArchivo('src/main.py', 'python', 300, 50, 50, 0)
+      crearArchivo('src/main.py', 'python', 300, 50, 50, 0),
     ];
 
     const resumen = agregarAtribuciónPorMódulo(archivos);
 
     // Verify we can compute back the original totals
-    const tsRow = resumen.tabla.find(r => r.lenguaje === 'typescript');
+    const tsRow = resumen.tabla.find((r) => r.lenguaje === 'typescript');
     expect(tsRow?.totalSLOC).toBe(600);
 
-    const pyRow = resumen.tabla.find(r => r.lenguaje === 'python');
+    const pyRow = resumen.tabla.find((r) => r.lenguaje === 'python');
     expect(pyRow?.totalSLOC).toBe(300);
 
     // Global total should match sum of languages

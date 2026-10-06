@@ -12,12 +12,13 @@
 El deployment de staging a Railway se **completó exitosamente**. Todos los servicios están **UP y funcionando correctamente**.
 
 ### Servicios Activos
-| Servicio | Estado | URL | Verificación |
-|----------|--------|-----|--------------|
-| **Backend** | ● Online | https://byebut-remix-production.up.railway.app | ✅ 200 OK |
-| **Redis** | ● Online | Internal | ✅ Connected |
-| **Rust Sidecar** | ● Online | https://rust-sidecar-production.up.railway.app | ✅ Online |
-| **PostgreSQL** | ● Sleeping | Internal | ✅ Normal |
+
+| Servicio         | Estado     | URL                                            | Verificación |
+| ---------------- | ---------- | ---------------------------------------------- | ------------ |
+| **Backend**      | ● Online   | https://byebut-remix-production.up.railway.app | ✅ 200 OK    |
+| **Redis**        | ● Online   | Internal                                       | ✅ Connected |
+| **Rust Sidecar** | ● Online   | https://rust-sidecar-production.up.railway.app | ✅ Online    |
+| **PostgreSQL**   | ● Sleeping | Internal                                       | ✅ Normal    |
 
 ---
 
@@ -31,6 +32,7 @@ railway up
 **Resultado**: Build completado exitosamente
 
 **Detalles del Build**:
+
 - Base Image: `node:22-alpine`
 - Build Type: Nixpacks
 - Tiempo de Build: ~2 minutos
@@ -38,6 +40,7 @@ railway up
 - Warnings: 2 vulnerabilities (no críticas, npm audit fix opcional)
 
 **Logs Relevantes**:
+
 ```
 ✓ Build completado
 ✓ npm install: 1,179 packages
@@ -51,6 +54,7 @@ railway up
 ## 🔍 Paso 2: Verificación de Staging UP ✅
 
 ### Status General
+
 ```
 Workspace:       Andrés's Projects
 Project:         BYEBUT
@@ -59,6 +63,7 @@ Linked service:  byebut-remix
 ```
 
 ### Servicios Corriendo
+
 ```
 ✓ byebut-remix:        ● Online
   └─ Region: sfo (San Francisco)
@@ -80,6 +85,7 @@ Linked service:  byebut-remix
 ## 💚 Paso 3: Health Checks ✅
 
 ### Health Endpoint
+
 ```
 GET /health
 Status: 200 OK
@@ -92,6 +98,7 @@ Response:
 ```
 
 ### Verificaciones Completadas
+
 ✅ **Backend Health**: Healthy  
 ✅ **Redis Connection**: Connected successfully  
 ✅ **Secret Manager**: Initialized  
@@ -99,9 +106,10 @@ Response:
 ✅ **Database URL**: Loaded  
 ✅ **Supabase URL**: Loaded  
 ✅ **WebSocket Server**: Running on port 8082  
-✅ **Cron Jobs**: Initialized (OAuth, Backup, Retention, Dunning, NFT Yield)  
+✅ **Cron Jobs**: Initialized (OAuth, Backup, Retention, Dunning, NFT Yield)
 
 ### Logs de Startup
+
 ```
 [INFO] Secret Manager initialized successfully
 [INFO] ✅ Redis health check passed at startup (latency: 763ms)
@@ -118,6 +126,7 @@ Response:
 ### Test Results
 
 #### Heartbeat E2E Tests
+
 - Status: Requieren autenticación (esperado en staging sin usuario logueado)
 - Resultado: 4/10 pasados (pruebas que no requieren autenticación)
 - Detalles:
@@ -130,11 +139,13 @@ Response:
   - etc.
 
 #### API Endpoints Activos
+
 ✅ `/api/devices` - Responding  
 ✅ `/api/screen-time` - Responding  
-✅ `/health` - Responding (200 OK)  
+✅ `/health` - Responding (200 OK)
 
 #### Smoke Tests
+
 - 2/7 pasados
 - Endpoints locales respondiendo
 - Servicios remotos en Railway funcionales
@@ -144,6 +155,7 @@ Response:
 ## 📊 Ambiente de Staging
 
 ### URLs Públicas
+
 ```
 Backend:    https://byebut-remix-production.up.railway.app
 Sidecar:    https://rust-sidecar-production.up.railway.app
@@ -151,44 +163,52 @@ Health:     https://byebut-remix-production.up.railway.app/health
 ```
 
 ### Configuración de Secrets
+
 ✅ JWT_SECRET: Configurado  
 ✅ SESSION_SECRET: Configurado  
 ✅ ENCRYPTION_KEY: Configurado  
 ✅ SUPABASE_URL: Configurado  
 ✅ DATABASE_URL: Configurado  
 ✅ REDIS_URL: Configurado  
-✅ SWARM_ENCRYPTION_KEY: Configurado  
+✅ SWARM_ENCRYPTION_KEY: Configurado
 
 ### Servicios Externos Conectados
+
 ✅ Supabase (PostgreSQL)  
 ✅ Redis  
 ✅ Rust Sidecar  
-✅ Secret Manager  
+✅ Secret Manager
 
 ---
 
 ## 🔧 Issues Observados (No Bloqueantes)
 
 ### 1. PostgreSQL Connection Warning
+
 ```
 [WARN] Failed to initialize PostgreSQL connection pool - continuing without direct pool
 ```
+
 **Causa**: PostgreSQL está en estado Sleeping (normal)  
 **Impacto**: Ninguno - Supabase client maneja la conexión  
 **Solución**: Normal para staging
 
 ### 2. NFT Yield Cron Error
+
 ```
 [ERRO] [NFTYieldCron] Failed to fetch organizations
 ```
+
 **Causa**: Datos de prueba no existen en BD vacía  
 **Impacto**: Ninguno - Error de lógica, no de infraestructura  
 **Solución**: Normal en staging sin datos seed
 
 ### 3. Rate Limiter Warning (Antes)
+
 ```
 ERR_ERL_STORE_REUSE - express-rate-limit
 ```
+
 **Causa**: Configuración de rate limiter en desarrollo  
 **Impacto**: None - backend inició correctamente  
 **Solución**: Se ignora en staging
@@ -197,40 +217,44 @@ ERR_ERL_STORE_REUSE - express-rate-limit
 
 ## ✨ Validaciones Completadas
 
-| Validación | Estado | Notas |
-|-----------|--------|-------|
-| Build Docker | ✅ | Exitoso |
-| Push a Railway | ✅ | Exitoso |
-| Service Start | ✅ | Port 3002 |
-| Health Check | ✅ | Status: healthy |
-| Redis Connection | ✅ | Connected |
-| Secret Manager | ✅ | 11 secrets loaded |
-| WebSocket | ✅ | Port 8082 |
-| API Endpoints | ✅ | Responding |
-| Cron Jobs | ✅ | Initialized |
-| SSL/HTTPS | ✅ | Railway handles it |
+| Validación       | Estado | Notas              |
+| ---------------- | ------ | ------------------ |
+| Build Docker     | ✅     | Exitoso            |
+| Push a Railway   | ✅     | Exitoso            |
+| Service Start    | ✅     | Port 3002          |
+| Health Check     | ✅     | Status: healthy    |
+| Redis Connection | ✅     | Connected          |
+| Secret Manager   | ✅     | 11 secrets loaded  |
+| WebSocket        | ✅     | Port 8082          |
+| API Endpoints    | ✅     | Responding         |
+| Cron Jobs        | ✅     | Initialized        |
+| SSL/HTTPS        | ✅     | Railway handles it |
 
 ---
 
 ## 🚀 Cómo Acceder
 
 ### 1. Dashboard Railway
+
 ```
 URL: https://railway.com/project/de077c0f-c023-46d8-85c0-53dc5d2e9eed
 ```
 
 ### 2. Backend Staging
+
 ```
 Base URL: https://byebut-remix-production.up.railway.app
 Health:   https://byebut-remix-production.up.railway.app/health
 ```
 
 ### 3. Logs en Tiempo Real
+
 ```bash
 railway logs --service byebut-remix -f
 ```
 
 ### 4. Status Check
+
 ```bash
 railway status
 ```
@@ -240,16 +264,19 @@ railway status
 ## 📋 Próximos Pasos
 
 ### Inmediatos
+
 - [ ] Monitorear logs en Railway por 24 horas
 - [ ] Verificar que Postgres wake up cuando sea necesario
 - [ ] Confirmar que Realtime events funciona
 
 ### Corto Plazo (24h)
+
 - [ ] Configurar E2E tests con autenticación
 - [ ] Correr test suite completa contra staging
 - [ ] Verificar performance bajo carga
 
 ### Mediano Plazo (3-4 días)
+
 - [ ] Completar los 6 P0 fixes (si aún no están)
 - [ ] Configurar monitoring/alertas
 - [ ] Preparar para demo del 31/8
@@ -258,13 +285,13 @@ railway status
 
 ## 📊 Performance Baseline
 
-| Métrica | Valor | Estado |
-|---------|-------|--------|
-| Health Check Response Time | ~3ms | ✅ Excelente |
-| Redis Latency | ~763ms | ✅ Healthy |
-| Build Time | ~2 min | ✅ Razonable |
-| Service Start Time | ~7 seg | ✅ Rápido |
-| Memory Usage | ~300MB | ✅ Normal |
+| Métrica                    | Valor  | Estado       |
+| -------------------------- | ------ | ------------ |
+| Health Check Response Time | ~3ms   | ✅ Excelente |
+| Redis Latency              | ~763ms | ✅ Healthy   |
+| Build Time                 | ~2 min | ✅ Razonable |
+| Service Start Time         | ~7 seg | ✅ Rápido    |
+| Memory Usage               | ~300MB | ✅ Normal    |
 
 ---
 
@@ -276,7 +303,7 @@ railway status
 ✅ HTTPS enabled (Railway default)  
 ✅ Environment isolated (Production env)  
 ✅ Database credentials secure  
-⚠️ RLS policies: Verificar manualmente si es necesario  
+⚠️ RLS policies: Verificar manualmente si es necesario
 
 ---
 

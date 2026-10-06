@@ -1,4 +1,5 @@
 # 🗺️ PROJECT MAP - ByeBut Remix
+
 ## Mapa conceptual del sistema
 
 ---
@@ -306,17 +307,17 @@ Frontend Components:
 
 ## 📊 ESTADO DEL PROYECTO
 
-| Área | Componentes | Estado |
-|------|-------------|--------|
-| **Auth** | 4 | ✅ |
-| **Privacidad/GDPR** | 7 | ✅ |
-| **Dashboards** | 5 | ✅ |
-| **Pagos** | 3 | ✅ |
-| **Dispositivos** | 5 | ✅ |
-| **Economía** | 5 | ✅ |
-| **Onboarding** | 5 | ✅ |
-| **Simuladores** | 3 | ✅ |
-| **Total** | **60+** | **✅** |
+| Área                | Componentes | Estado |
+| ------------------- | ----------- | ------ |
+| **Auth**            | 4           | ✅     |
+| **Privacidad/GDPR** | 7           | ✅     |
+| **Dashboards**      | 5           | ✅     |
+| **Pagos**           | 3           | ✅     |
+| **Dispositivos**    | 5           | ✅     |
+| **Economía**        | 5           | ✅     |
+| **Onboarding**      | 5           | ✅     |
+| **Simuladores**     | 3           | ✅     |
+| **Total**           | **60+**     | **✅** |
 
 ---
 

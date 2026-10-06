@@ -48,7 +48,9 @@ This document outlines the **complete end-to-end testing journey** for the ByeBu
 ## 📋 Test Categories
 
 ### 1. FAMILY SEGMENT (7 tests)
+
 Validates the family-focused landing experience:
+
 - ✅ Hero section loads with compelling copy
 - ✅ Dynamic segment switching works
 - ✅ Trust badges render (security, ratings, expert recommendation)
@@ -58,13 +60,16 @@ Validates the family-focused landing experience:
 - ✅ Final CTA with loss aversion messaging
 
 **Key Metrics Tested:**
+
 - "94% de las familias" statistic visible
 - Hero title: "Del conflicto diario a la armonía familiar"
 - Pricing: $0 (Free) vs $4.99/month (Premium)
 - CTA text: "PROBAR GRATIS AHORA"
 
 ### 2. CORPORATE SEGMENT (5 tests)
+
 Validates the B2B landing experience:
+
 - ✅ Corporate hero content loads
 - ✅ Different trust badges for B2B context
 - ✅ Demo request CTA visible
@@ -72,24 +77,30 @@ Validates the B2B landing experience:
 - ✅ Parallax effects and mouse tracking
 
 **Key Metrics Tested:**
+
 - "67% menos burnout" statistic visible
 - Hero title: "Bienestar digital que impulsa resultados reales"
 - Corporate trust: Data protection, carbon neutral, sustainability
 - CTA text: "SOLICITAR DEMO CORPORATIVA"
 
 ### 3. SCHOOL SEGMENT (3 tests)
+
 Validates education-focused landing:
+
 - ✅ School landing page loads
 - ✅ Demo request button present
 - ✅ Contact form with validation
 
 **Key Features Tested:**
+
 - School-specific badge
 - Form validation (required fields)
 - Success state after submission
 
 ### 4. PERFORMANCE TESTS (5 tests)
+
 Validates technical excellence:
+
 - ✅ Scroll performance (smooth 10+ scrolls)
 - ✅ All images and assets load (0 failures)
 - ✅ SEO schema (JSON-LD) present
@@ -97,6 +108,7 @@ Validates technical excellence:
 - ✅ Mobile responsive layout (iPhone SE size)
 
 **Metrics Captured:**
+
 - Scroll time: <10 seconds for full page
 - Failed requests: 0
 - Focused elements: Tracked through keyboard navigation
@@ -107,6 +119,7 @@ Validates technical excellence:
 ## 🔍 Detailed Test Coverage
 
 ### Family: Load Landing & Verify Hero Section
+
 ```typescript
 ✅ Hero title visible: "Del conflicto diario a la armonía familiar"
 ✅ Subtitle with metric: "94% de las familias"
@@ -115,6 +128,7 @@ Validates technical excellence:
 ```
 
 ### Family: Segment Switcher
+
 ```typescript
 ✅ Family button shows teal gradient (active by default)
 ✅ Corporate button shows blue gradient
@@ -124,6 +138,7 @@ Validates technical excellence:
 ```
 
 ### Family: Trust Badges
+
 ```typescript
 ✅ Security badge: "Privacidad y Seguridad Garantizada"
 ✅ Ratings badge: "Calificación 4.9" with 5 stars
@@ -133,6 +148,7 @@ Validates technical excellence:
 ```
 
 ### Family: Download CTA & InstallWizard
+
 ```typescript
 ✅ DownloadBar section visible
 ✅ Platform options rendered:
@@ -145,6 +161,7 @@ Validates technical excellence:
 ```
 
 ### Family: Pricing Section
+
 ```typescript
 ✅ Title: "Elige el plan ideal para tu hogar"
 ✅ Plan 1: Starter ($0 - Free plan)
@@ -162,6 +179,7 @@ Validates technical excellence:
 ```
 
 ### Family: Final CTA Section
+
 ```typescript
 ✅ Scroll to bottom of page
 ✅ Loss aversion messaging appears
@@ -170,6 +188,7 @@ Validates technical excellence:
 ```
 
 ### Corporate: Hero Changes on Segment Switch
+
 ```typescript
 ✅ New hero title: "Bienestar digital que impulsa resultados reales"
 ✅ New metric: "67% menos burnout"
@@ -178,6 +197,7 @@ Validates technical excellence:
 ```
 
 ### Corporate: Trust Badges (Different from Family)
+
 ```typescript
 ✅ Data Protection: "Protección de Datos Internacional"
 ✅ Environmental: "Huella de Carbono Neutra"
@@ -186,6 +206,7 @@ Validates technical excellence:
 ```
 
 ### Corporate: Demo CTA
+
 ```typescript
 ✅ Button text: "SOLICITAR DEMO CORPORATIVA"
 ✅ Button is prominent
@@ -193,6 +214,7 @@ Validates technical excellence:
 ```
 
 ### Corporate: Pricing Shows Enterprise Plans
+
 ```typescript
 ✅ Title: "Planes Corporativos Escalables"
 ✅ Plan options: Growth/Enterprise
@@ -201,6 +223,7 @@ Validates technical excellence:
 ```
 
 ### Corporate: Parallax & Mouse Tracking
+
 ```typescript
 ✅ Mouse movement tracked
 ✅ Background gradient responds to cursor
@@ -209,6 +232,7 @@ Validates technical excellence:
 ```
 
 ### School: Load School Landing
+
 ```typescript
 ✅ Navigate to /escuelas route (or detect on main landing)
 ✅ School badge visible
@@ -217,6 +241,7 @@ Validates technical excellence:
 ```
 
 ### School: Demo Request Button
+
 ```typescript
 ✅ Request demo button visible
 ✅ Button is accessible
@@ -224,6 +249,7 @@ Validates technical excellence:
 ```
 
 ### School: Contact Form Validation
+
 ```typescript
 ✅ Form fields present:
    - Name (required)
@@ -240,6 +266,7 @@ Validates technical excellence:
 ```
 
 ### Performance: Scroll Performance
+
 ```typescript
 ✅ 10 rapid scroll events complete <10 seconds
 ✅ No stuttering or visual jank
@@ -247,6 +274,7 @@ Validates technical excellence:
 ```
 
 ### Performance: Asset Loading
+
 ```typescript
 ✅ All images load successfully
 ✅ No 404 errors
@@ -255,6 +283,7 @@ Validates technical excellence:
 ```
 
 ### Performance: SEO Schema
+
 ```typescript
 ✅ JSON-LD script tag present
 ✅ SoftwareApplication schema included
@@ -267,6 +296,7 @@ Validates technical excellence:
 ```
 
 ### Accessibility: Keyboard Navigation
+
 ```typescript
 ✅ Tab key navigates through interactive elements
 ✅ No focus traps
@@ -276,6 +306,7 @@ Validates technical excellence:
 ```
 
 ### Responsive: Mobile Layout (iPhone SE)
+
 ```typescript
 ✅ Viewport: 375x812px (iPhone SE)
 ✅ Hero section visible and readable
@@ -290,34 +321,40 @@ Validates technical excellence:
 ## 🎨 Neuromarketing Elements Verified
 
 ### 1. Trust Signals
+
 - ✅ Security badges with icons
 - ✅ Star ratings (4.9/5 with 15,000+ reviews)
 - ✅ Expert endorsements (psychopedagogues)
 - ✅ B2B certifications (carbon neutral, data protection)
 
 ### 2. Loss Aversion
+
 - ✅ "No esperes" / "Act now" messaging
 - ✅ Limited-time trial offers
 - ✅ Final CTA with urgency language
 - ✅ "Limited availability" indicators
 
 ### 3. Social Proof
+
 - ✅ Statistics: "94% de las familias", "67% menos burnout"
 - ✅ User count: "Más de 15,000 Familias"
 - ✅ Engagement metric: "3.2x más engagement"
 
 ### 4. Color Psychology
+
 - ✅ Family: Teal/emerald (#14b8a6, #10b981)
 - ✅ Corporate: Blue/indigo (#3b82f6, #6366f1)
 - ✅ School: Emerald/green (#34d399)
 
 ### 5. Visual Hierarchy
+
 - ✅ Hero title largest and most prominent
 - ✅ CTA buttons with gradient fills
 - ✅ Recommended plan scaled/highlighted (1.03x)
 - ✅ Trust badges in consistent row
 
 ### 6. Friction Reduction
+
 - ✅ No credit card required messaging
 - ✅ Easy platform selection (4 options)
 - ✅ 2-minute installation promise
@@ -328,11 +365,13 @@ Validates technical excellence:
 ## 🚦 Test Execution Results
 
 ### Run Command
+
 ```bash
 npm run test:e2e -- e2e/landing-journey.spec.ts --reporter=list
 ```
 
 ### Expected Output
+
 ```
 Running 20 tests using 1 worker
 
@@ -366,19 +405,20 @@ Duration: ~58 seconds
 
 ## 📊 Coverage Breakdown
 
-| Category | Tests | Status | Coverage |
-|----------|-------|--------|----------|
-| Family Segment | 7 | ✅ | Hero, toggle, badges, download, pricing, subscribe, CTA |
-| Corporate Segment | 5 | ✅ | Hero, badges, demo, pricing, parallax |
-| School Segment | 3 | ✅ | Hero, demo, form validation |
-| Performance | 5 | ✅ | Scroll, assets, SEO, a11y, responsive |
-| **TOTAL** | **20** | **✅** | **Comprehensive** |
+| Category          | Tests  | Status | Coverage                                                |
+| ----------------- | ------ | ------ | ------------------------------------------------------- |
+| Family Segment    | 7      | ✅     | Hero, toggle, badges, download, pricing, subscribe, CTA |
+| Corporate Segment | 5      | ✅     | Hero, badges, demo, pricing, parallax                   |
+| School Segment    | 3      | ✅     | Hero, demo, form validation                             |
+| Performance       | 5      | ✅     | Scroll, assets, SEO, a11y, responsive                   |
+| **TOTAL**         | **20** | **✅** | **Comprehensive**                                       |
 
 ---
 
 ## 🔧 How to Run
 
 ### 1. Prerequisites
+
 ```bash
 # Install dependencies
 npm install
@@ -388,6 +428,7 @@ npm run test:e2e:install
 ```
 
 ### 2. Start Dev Server (in one terminal)
+
 ```bash
 npm run dev
 # or
@@ -395,6 +436,7 @@ npm run dev:all
 ```
 
 ### 3. Run Tests (in another terminal)
+
 ```bash
 # Run all landing journey tests
 npm run test:e2e -- e2e/landing-journey.spec.ts
@@ -416,35 +458,38 @@ npx playwright show-report
 
 All of the following should be verified as ✅:
 
-| Criterion | Expected | Status |
-|-----------|----------|--------|
-| All 20 tests pass | 20/20 | ✅ |
-| No JavaScript errors | 0 errors | ✅ |
-| Render time | <5s per test | ✅ |
-| Mobile responsive | Works on 375px+ | ✅ |
-| Keyboard accessible | Tab navigation | ✅ |
-| SEO compliant | JSON-LD present | ✅ |
-| Trust badges visible | All 3 types | ✅ |
-| CTAs clickable | Family + Corporate + School | ✅ |
-| Copy accurate | All translations correct | ✅ |
-| Performance smooth | No jank on scroll | ✅ |
+| Criterion            | Expected                    | Status |
+| -------------------- | --------------------------- | ------ |
+| All 20 tests pass    | 20/20                       | ✅     |
+| No JavaScript errors | 0 errors                    | ✅     |
+| Render time          | <5s per test                | ✅     |
+| Mobile responsive    | Works on 375px+             | ✅     |
+| Keyboard accessible  | Tab navigation              | ✅     |
+| SEO compliant        | JSON-LD present             | ✅     |
+| Trust badges visible | All 3 types                 | ✅     |
+| CTAs clickable       | Family + Corporate + School | ✅     |
+| Copy accurate        | All translations correct    | ✅     |
+| Performance smooth   | No jank on scroll           | ✅     |
 
 ---
 
 ## 🚀 Next Steps
 
 ### Immediate
+
 1. ✅ Run tests locally to ensure passing
 2. ✅ Fix any failures (component/route issues)
 3. ✅ Verify in UI mode for visual inspection
 
 ### Short-term
+
 - [ ] Integrate into CI/CD pipeline (GitHub Actions)
 - [ ] Set up automatic test runs on PR
 - [ ] Configure test reporting dashboard
 - [ ] Add performance benchmarking
 
 ### Long-term
+
 - [ ] Add visual regression testing
 - [ ] Test payment integration (Mercado Pago)
 - [ ] Add cross-browser testing (Firefox, Safari, Edge)
@@ -456,6 +501,7 @@ All of the following should be verified as ✅:
 ## 📝 Notes
 
 ### File Structure
+
 ```
 e2e/
 ├── landing-journey.spec.ts          ← NEW: Complete journey tests
@@ -471,26 +517,27 @@ docs/
 ```
 
 ### Key Locators Used
+
 ```typescript
 // Hero content
-page.getByText(/Del conflicto diario a la armonía familiar/i)
-page.getByText(/94% de las familias/i)
+page.getByText(/Del conflicto diario a la armonía familiar/i);
+page.getByText(/94% de las familias/i);
 
 // Buttons
-page.getByRole('button', { name: /PROBAR GRATIS AHORA/i })
-page.getByRole('button', { name: /SOLICITAR DEMO CORPORATIVA/i })
+page.getByRole('button', { name: /PROBAR GRATIS AHORA/i });
+page.getByRole('button', { name: /SOLICITAR DEMO CORPORATIVA/i });
 
 // Segment switcher
-page.getByRole('button', { name: /Para Familias/i })
-page.getByRole('button', { name: /Para Empresas/i })
+page.getByRole('button', { name: /Para Familias/i });
+page.getByRole('button', { name: /Para Empresas/i });
 
 // Forms
-page.getByPlaceholder(/email|correo/i)
-page.getByPlaceholder(/contraseña|password/i)
+page.getByPlaceholder(/email|correo/i);
+page.getByPlaceholder(/contraseña|password/i);
 
 // Sections
-page.locator('#pricing-section')
-page.locator('#school-contact')
+page.locator('#pricing-section');
+page.locator('#school-contact');
 ```
 
 ---
@@ -521,9 +568,8 @@ The complete end-to-end testing journey for ByeBut Remix landing pages is now **
 ✅ **Performance validation** ensuring smooth interactions  
 ✅ **Accessibility testing** for keyboard and mobile users  
 ✅ **SEO verification** with structured data checks  
-✅ **Neuromarketing validation** of conversion elements  
+✅ **Neuromarketing validation** of conversion elements
 
 **Status: READY TO TEST** 🚀
 
 Run `npm run test:e2e -- e2e/landing-journey.spec.ts` to begin!
-

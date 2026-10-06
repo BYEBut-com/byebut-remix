@@ -9,11 +9,12 @@ This document describes the implementation of timing-safe comparison utilities t
 **Timing Attacks** are a class of security vulnerabilities where an attacker measures the response time of sensitive operations to infer information about secret values (passwords, tokens, codes).
 
 ### Example Attack
+
 ```
 Traditional (UNSAFE) comparison:
 if (user.password === providedPassword) { ... }
 
-If comparison is done character-by-character, the time taken depends on how many 
+If comparison is done character-by-character, the time taken depends on how many
 characters match before a mismatch occurs:
 - "a123456" vs "b123456" → returns false FAST (first char mismatch)
 - "p123456" vs "p223456" → returns false SLOWER (first char matches)
@@ -22,6 +23,7 @@ An attacker can measure response times and reconstruct the secret value byte-by-
 ```
 
 ### Impact
+
 - Attackers can brute-force credentials with fewer attempts
 - Email verification codes can be compromised
 - Session tokens can be targeted
@@ -48,6 +50,7 @@ timingSafeDelay(baseMs?: number, variance?: number): Promise<void>
 ```
 
 **Key Implementation Details:**
+
 - Uses Node.js built-in `crypto.timingSafeEqual()` for all comparisons
 - Compares lengths in constant-time before comparing content
 - If lengths differ, performs dummy comparison to avoid length leak
@@ -75,6 +78,7 @@ getRemainingAttempts(email, purpose): number
 ```
 
 **Security Features:**
+
 - Timing-safe code comparison
 - Max attempts: 3 (prevents brute force)
 - Code TTL: 10 minutes (prevents replay)
@@ -110,6 +114,7 @@ All security functions have comprehensive tests:
 - `server/services/verificationCodeService.test.ts` ✅ (All verification scenarios)
 
 ### Test Cases
+
 - ✅ Code generation produces valid 6-digit format
 - ✅ Code verification with correct code succeeds
 - ✅ Code verification with incorrect code fails
@@ -132,6 +137,7 @@ All security functions have comprehensive tests:
 ## 📝 Code Changes Summary
 
 ### New Files
+
 ```
 server/lib/timingSafeUtils.ts                    (103 lines)
 server/services/verificationCodeService.ts       (215 lines)
@@ -139,11 +145,13 @@ server/services/verificationCodeService.test.ts  (150 lines)
 ```
 
 ### Modified Files
+
 ```
 server/lib/authStore.ts                          (Updated JWT & password verification)
 ```
 
 ### Files NOT Changed (Already Secure)
+
 - `server/middleware/auth.ts` - Delegates to Supabase (already uses timingSafeEqual)
 - `server/middleware/deviceAuth.ts` - Uses jwt.verify() with secure comparison
 - `src/lib/crypto/simpleE2E.ts` - Web Crypto API (internally constant-time)
@@ -151,6 +159,7 @@ server/lib/authStore.ts                          (Updated JWT & password verific
 ## 🚀 Deploy Instructions
 
 ### Pre-deployment
+
 ```bash
 # Build
 npm run build
@@ -163,6 +172,7 @@ npm run type-check
 ```
 
 ### Post-deployment
+
 - Monitor auth error rates (should remain consistent)
 - Check response time variance is normal (~50-100ms range)
 - Verify no timing-related security alerts

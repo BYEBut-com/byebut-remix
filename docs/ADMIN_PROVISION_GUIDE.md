@@ -3,6 +3,7 @@
 ## Fecha: 2026-08-03
 
 ## Resumen
+
 Esta guía documenta el procedimiento para configurar y usar la provisión automática de roles de administrador en el sistema ByeBut.
 
 ---
@@ -20,6 +21,7 @@ ADMIN_EMAILS="admin@byebut.com,dev@byebut.com,founder@byebut.com"
 ```
 
 **Notas:**
+
 - Los emails deben estar en minúsculas (el sistema los normaliza)
 - Si está vacío (`ADMIN_EMAILS=""`), nadie recibe rol admin automáticamente
 - No incluir espacios entre los emails
@@ -53,6 +55,7 @@ curl -X POST http://localhost:3002/api/auth/register \
 ```
 
 **Respuesta esperada:**
+
 ```json
 {
   "message": "User registered successfully",
@@ -65,6 +68,7 @@ curl -X POST http://localhost:3002/api/auth/register \
 ```
 
 **En el servidor verás:**
+
 ```
 [Auth] Auto-provisioned admin role for: admin@byebut.com
 ```
@@ -93,18 +97,21 @@ curl -X GET http://localhost:3002/api/monitoring/logs \
 ## Ambientes
 
 ### Desarrollo Local
+
 ```bash
 # .env.local o .env
 ADMIN_EMAILS="tu-email-dev@byebut.com,otro-dev@byebut.com"
 ```
 
 ### Staging
+
 ```bash
 # Variables de entorno en servicio de staging
 ADMIN_EMAILS="dev-lead@byebut.com,qa-lead@byebut.com"
 ```
 
 ### Producción
+
 ```bash
 # Variables de entorno en servicio de producción
 ADMIN_EMAILS="founder@byebut.com,cto@byebut.com,ops@byebut.com"
@@ -117,12 +124,14 @@ ADMIN_EMAILS="founder@byebut.com,cto@byebut.com,ops@byebut.com"
 ### El usuario no recibió rol admin
 
 **Posibles causas:**
+
 1. Email no está en `ADMIN_EMAILS` (verificar spelling y minúsculas)
 2. Variable de entorno no está configurada correctamente
 3. Servidor no se reinició después del cambio
 4. El usuario ya existía antes de configurar `ADMIN_EMAILS`
 
 **Solución para usuarios existentes:**
+
 ```bash
 # Usar Supabase Dashboard o SQL Editor para actualizar manualmente
 UPDATE auth.users
@@ -137,6 +146,7 @@ WHERE email = 'admin@byebut.com';
 ### Error 403 en rutas de monitoreo
 
 **Verificar:**
+
 1. Que el JWT token es válido y no expiró
 2. Que el usuario tiene `app_metadata.role = 'admin'`
 3. Que el middleware `requireRole('admin')` está funcionando correctamente
@@ -175,6 +185,7 @@ O usar el endpoint manual de promoción (Fase 2 - pendiente de implementación).
 ## Pruebas
 
 ### Test 1: Registro con email admin
+
 ```bash
 # 1. Configurar ADMIN_EMAILS con tu email
 # 2. Registrar usuario
@@ -183,6 +194,7 @@ O usar el endpoint manual de promoción (Fase 2 - pendiente de implementación).
 ```
 
 ### Test 2: Registro con email normal
+
 ```bash
 # 1. Registrar usuario con email NO en ADMIN_EMAILS
 # 2. Verificar rol en /api/auth/me
@@ -190,6 +202,7 @@ O usar el endpoint manual de promoción (Fase 2 - pendiente de implementación).
 ```
 
 ### Test 3: Acceso a rutas protegidas
+
 ```bash
 # 1. Con token admin: GET /api/monitoring/logs
 # Expected: 200 OK

@@ -28,10 +28,11 @@ La landing-next **NO se conecta a Supabase** ni a ninguna base de datos. Es un s
 La landing-next está optimizada para deploy en Vercel:
 
 **Configuración en `next.config.ts`:**
+
 ```typescript
 const nextConfig: NextConfig = {
-  output: "export",  // Genera archivos estáticos HTML/CSS/JS
-  assetPrefix: "",    // Prefijo de assets para CDN
+  output: 'export', // Genera archivos estáticos HTML/CSS/JS
+  assetPrefix: '', // Prefijo de assets para CDN
   images: {
     unoptimized: true, // Deshabilita optimización de imágenes (requiere servidor)
   },
@@ -40,6 +41,7 @@ const nextConfig: NextConfig = {
 ```
 
 **Configuración en `vercel.json`:**
+
 ```json
 {
   "buildCommand": "npm run build",
@@ -104,9 +106,10 @@ La landing tiene botones que redirigen a `/auth`:
 
 ```typescript
 const handleAuthRedirect = () => {
-  const appUrl = typeof window !== 'undefined' && window.location.hostname === 'localhost'
-    ? 'http://localhost:3000/auth'  // Redirige al app principal en dev
-    : '/auth';                       // Redirige al mismo dominio en prod
+  const appUrl =
+    typeof window !== 'undefined' && window.location.hostname === 'localhost'
+      ? 'http://localhost:3000/auth' // Redirige al app principal en dev
+      : '/auth'; // Redirige al mismo dominio en prod
   window.location.href = appUrl;
 };
 ```
@@ -126,6 +129,7 @@ npm run build
 ### Deploy Automático
 
 Vercel detecta automáticamente:
+
 - Framework: Next.js
 - Output Directory: `out/`
 - Build Command: `npm run build`
@@ -133,6 +137,7 @@ Vercel detecta automáticamente:
 ### Configuración de Dominio
 
 El dominio `byebut.com` está configurado en Cloudflare → Vercel:
+
 - **A record**: `byebut.com` → IPs de Vercel
 - **CNAME**: `www` → `byebut.vercel.app`
 - **Proxy**: Cloudflare (nube naranja 🟠)
@@ -151,12 +156,14 @@ ${isAnnual ? "4.16" : "5.99"} /mes
 ```
 
 **NOTA**: Estos precios deben coincidir con la configuración del servidor:
+
 - `server/config/pricing.ts`
 - `src/lib/pricing.ts`
 
 ### Características (Hardcoded)
 
 Todas las features y beneficios están hardcoded en arrays dentro de cada componente:
+
 - `freeFeatures[]` en Pricing.tsx
 - `familyFeatures[]` en Pricing.tsx
 - `institutionalFeatures[]` en Pricing.tsx
@@ -207,17 +214,17 @@ Todas las features y beneficios están hardcoded en arrays dentro de cada compon
 
 ## Comparación con App Principal
 
-| Aspecto | landing-next | App Principal (src/) |
-|---------|--------------|----------------------|
-| **Framework** | Next.js 16 | React 19 + Vite |
-| **Port** | 3002 | 3000 |
-| **Backend** | ❌ No | ✅ Yes (Express) |
-| **Supabase** | ❌ No | ✅ Yes |
-| **Auth** | ❌ Redirige a /auth | ✅ Real auth flow |
-| **Database** | ❌ No | ✅ Yes (PostgreSQL) |
-| **Deploy** | Vercel estático | Vercel + Railway |
-| **Datos** | Estáticos (hardcoded) | Dinámicos (DB) |
-| **Precios** | Hardcoded en código | Desde config/pricing.ts |
+| Aspecto       | landing-next          | App Principal (src/)    |
+| ------------- | --------------------- | ----------------------- |
+| **Framework** | Next.js 16            | React 19 + Vite         |
+| **Port**      | 3002                  | 3000                    |
+| **Backend**   | ❌ No                 | ✅ Yes (Express)        |
+| **Supabase**  | ❌ No                 | ✅ Yes                  |
+| **Auth**      | ❌ Redirige a /auth   | ✅ Real auth flow       |
+| **Database**  | ❌ No                 | ✅ Yes (PostgreSQL)     |
+| **Deploy**    | Vercel estático       | Vercel + Railway        |
+| **Datos**     | Estáticos (hardcoded) | Dinámicos (DB)          |
+| **Precios**   | Hardcoded en código   | Desde config/pricing.ts |
 
 ## Mantenimiento
 
@@ -255,6 +262,7 @@ Todas las features y beneficios están hardcoded en arrays dentro de cada compon
 ### Migración a App Principal
 
 Si se decide unificar con el app principal:
+
 1. Migrar componentes de landing-next a `src/components/`
 2. Integrar en routing de React Router
 3. Mantener datos dinámicos desde Supabase

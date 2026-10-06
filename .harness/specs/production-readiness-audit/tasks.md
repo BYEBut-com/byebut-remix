@@ -1,18 +1,19 @@
 # Implementation Plan: Production Readiness Audit
 
 **STATUS: COMPLETE (30/30 - 100% PASSED) — 2026-09-03**  
-**Final Report**: [EXECUTION_FINAL_AUDIT_REPORT_2026-09-03.md](EXECUTION_FINAL_AUDIT_REPORT_2026-09-03.md)  
+**Final Report**: [EXECUTION_FINAL_AUDIT_REPORT_2026-09-03.md](EXECUTION_FINAL_AUDIT_REPORT_2026-09-03.md)
 
 **Date**: 2026-09-01 (Updated 2026-09-03)  
 **Total Tasks**: 30 (mapped 1:1 to requirements) — **All 30 Completed**  
 **Execution Model**: Audit & Verification  
-**Success Criteria**: Met — 0 P0 violations, all tasks validated  
+**Success Criteria**: Met — 0 P0 violations, all tasks validated
 
 ---
 
 ## Overview
 
 This audit validates 6 critical areas before production deployment:
+
 1. **Security** (5 tasks: T1-T5)
 2. **Performance** (5 tasks: T6-T10)
 3. **Reliability** (5 tasks: T11-T15)
@@ -43,6 +44,7 @@ Before running ANY audit tasks, **T21 must complete successfully**. Without it, 
 ### PHASE 1: SECURITY AUDIT (Tasks T1-T5)
 
 #### T1: Verify JWT Token Generation & Validation
+
 **Requirement**: Req 1  
 **Severity**: P0-CRITICAL  
 **Time**: 8 min  
@@ -52,12 +54,14 @@ Before running ANY audit tasks, **T21 must complete successfully**. Without it, 
 
 **What To Do**:
 Run the JWT validation test script to verify:
+
 1. Device JWT generates with ≤15min TTL
 2. Expired JWT rejected with 401
 3. Missing auth header rejected with 401
 4. Invalid JWT signature rejected with 401
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 # Test 1: Device JWT generation with correct TTL
@@ -117,6 +121,7 @@ fi
 ❌ FAIL: Any test fails
 
 **If T1 Fails**:
+
 - Check: Is Express backend running? (`curl http://localhost:3002/health`)
 - Check: Is `DEVICE_JWT_SECRET` env var set in server/.env?
 - Check: Is user JWT valid? (non-expired, valid signature)
@@ -125,6 +130,7 @@ fi
 ---
 
 #### T2: Audit RLS Cross-User Isolation
+
 **Requirement**: Req 2  
 **Severity**: P0-CRITICAL  
 **Time**: 12 min  
@@ -136,6 +142,7 @@ fi
 Create two test users, register devices for each, verify User B cannot access User A's devices via RLS.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -196,7 +203,7 @@ fi
 
 # Test 5: Verify RLS policy exists in database
 RLS_ENABLED=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_class 
+  SELECT COUNT(*) FROM pg_class
   WHERE relname='devices_unified' AND relrowsecurity=true;
 " 2>/dev/null || echo "0")
 
@@ -223,6 +230,7 @@ fi
 ❌ FAIL: User B sees User A data or RLS disabled
 
 **If T2 Fails**:
+
 - Check: Is RLS enabled on devices_unified? (`\d devices_unified` in psql)
 - Check: Do RLS policies exist? (`SELECT * FROM pg_policies WHERE tablename='devices_unified'`)
 - **DO NOT IMPLEMENT FIX** — Document
@@ -230,6 +238,7 @@ fi
 ---
 
 #### T3: Scan for Hardcoded Secrets
+
 **Requirement**: Req 3  
 **Severity**: P0-CRITICAL  
 **Time**: 5 min  
@@ -241,6 +250,7 @@ fi
 Scan codebase and git history for hardcoded secrets (DATABASE_URL, API keys, JWT secrets).
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -305,12 +315,14 @@ fi
 ❌ FAIL: Secrets found in source, git, or CI
 
 **If T3 Fails**:
+
 - Check: Use `git log -p | grep -i SECRET` to find where secrets were committed
 - **DO NOT DELETE FROM GIT** — Refer to security team for git history rotation
 
 ---
 
 #### T4: Test GDPR Deletion Cascade
+
 **Requirement**: Req 4  
 **Severity**: P0-CRITICAL  
 **Time**: 15 min  
@@ -322,6 +334,7 @@ fi
 Create test user + device, delete user, verify cascade delete removes all related records.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -333,13 +346,13 @@ TEST_USER_ID=$(python3 -c "import uuid; print(str(uuid.uuid4()))")
 TEST_EMAIL="gdpr-test-$(date +%s)@byebut.com"
 
 psql "$DATABASE_URL" -c "
-  INSERT INTO auth.users (id, email, raw_user_meta_data) 
+  INSERT INTO auth.users (id, email, raw_user_meta_data)
   VALUES ('$TEST_USER_ID', '$TEST_EMAIL', '{}');
 " 2>/dev/null || echo "Note: User already exists or auth schema not accessible"
 
 # Test 2: Create test device
 psql "$DATABASE_URL" -c "
-  INSERT INTO devices_unified (id, device_id, user_id, device_type) 
+  INSERT INTO devices_unified (id, device_id, user_id, device_type)
   VALUES (gen_random_uuid(), 'gdpr-cascade-test-$(date +%s)', '$TEST_USER_ID', 'phone');
 "
 
@@ -372,7 +385,7 @@ fi
 
 # Test 5: Verify cascade trigger exists
 TRIGGER_EXISTS=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_trigger 
+  SELECT COUNT(*) FROM pg_trigger
   WHERE tgname LIKE '%cascade%delete%user%devices%' OR tgname LIKE '%delete_user%';
 " 2>/dev/null || echo "0")
 
@@ -399,12 +412,14 @@ fi
 ❌ FAIL: Orphaned devices remain or cascade not working
 
 **If T4 Fails**:
+
 - Check: Does FK have `ON DELETE CASCADE`? (`\d devices_unified` in psql)
 - Check: Is migration applied? (`SELECT * FROM _pga_schema_history WHERE script LIKE '%cascade%'`)
 
 ---
 
 #### T5: Verify Encryption (TLS + At-Rest)
+
 **Requirement**: Req 5  
 **Severity**: P1-HIGH  
 **Time**: 8 min  
@@ -418,6 +433,7 @@ fi
 Verify TLS 1.2+ connection to database and confirm encryption enabled.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -487,6 +503,7 @@ fi
 ### PHASE 2: PERFORMANCE AUDIT (Tasks T6-T10)
 
 #### T6: Benchmark API Latency
+
 **Requirement**: Req 6  
 **Severity**: P1-HIGH  
 **Time**: 12 min  
@@ -498,6 +515,7 @@ fi
 Measure response time for `GET /devices` (target <200ms) and `POST /heartbeat` (target <100ms).
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -591,8 +609,8 @@ _[Continues with T7-T30 in next section...]_
 - P1 failures require mitigation plan
 - P2/P3 failures acceptable with documented workarounds
 
-
 #### T7: Profile Database Query Performance
+
 **Requirement**: Req 7  
 **Severity**: P1-HIGH  
 **Time**: 10 min  
@@ -604,6 +622,7 @@ _[Continues with T7-T30 in next section...]_
 Analyze query execution times; identify slow queries (>100ms); check for N+1 patterns and missing indexes.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -612,7 +631,7 @@ echo "Analyzing query performance..."
 
 # Test 1: Check mean query time
 SLOW_QUERIES=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_stat_statements 
+  SELECT COUNT(*) FROM pg_stat_statements
   WHERE mean_time > 100;
 " 2>/dev/null || echo "N/A")
 
@@ -630,16 +649,16 @@ fi
 # Test 2: Show top slow queries
 echo "Top slow queries:"
 psql "$DATABASE_URL" -c "
-  SELECT query, calls, total_time, mean_time 
-  FROM pg_stat_statements 
-  WHERE mean_time > 50 
-  ORDER BY mean_time DESC 
+  SELECT query, calls, total_time, mean_time
+  FROM pg_stat_statements
+  WHERE mean_time > 50
+  ORDER BY mean_time DESC
   LIMIT 5;
 " 2>/dev/null || echo "(pg_stat_statements not available)"
 
 # Test 3: Check for missing indexes (tables with high seq_scan to idx_scan ratio)
 MISSING_INDEXES=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_stat_user_tables 
+  SELECT COUNT(*) FROM pg_stat_user_tables
   WHERE seq_scan > idx_scan * 10 AND seq_scan > 100;
 " 2>/dev/null || echo "0")
 
@@ -669,6 +688,7 @@ fi
 ---
 
 #### T8: Analyze Frontend Bundle Size
+
 **Requirement**: Req 8  
 **Severity**: P2-MEDIUM  
 **Time**: 8 min  
@@ -680,6 +700,7 @@ fi
 Build frontend and measure gzipped bundle size; target <350KB total.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -748,6 +769,7 @@ fi
 ---
 
 #### T9: Measure WebSocket Latency
+
 **Requirement**: Req 9  
 **Severity**: P2-MEDIUM  
 **Time**: 10 min  
@@ -759,6 +781,7 @@ fi
 Test WebSocket round-trip latency; target <50ms p50.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -775,7 +798,7 @@ import sys
 try:
     uri = "ws://localhost:8080/subscribe"
     ws = websocket.create_connection(uri, timeout=5)
-    
+
     latencies = []
     for i in range(10):
         start = time.time() * 1000  # ms
@@ -787,13 +810,13 @@ try:
             print(f"  Latency: {latency:.2f}ms")
         except websocket.WebSocketTimeoutException:
             print(f"  Timeout on request {i}")
-    
+
     if latencies:
         latencies.sort()
         p50 = latencies[len(latencies)//2]
         p95 = latencies[int(len(latencies)*0.95)]
         print(f"p50: {p50:.2f}ms, p95: {p95:.2f}ms")
-        
+
         if p50 <= 50:
             print("✅ PASS: WebSocket latency within SLA")
             sys.exit(0)
@@ -803,7 +826,7 @@ try:
     else:
         print("❌ FAIL: No latency measurements")
         sys.exit(1)
-        
+
     ws.close()
 except Exception as e:
     print(f"❌ ERROR: {e}")
@@ -821,6 +844,7 @@ python3 /tmp/ws-test.py || echo "⚠️ WebSocket test failed (Rust sidecar may 
 ---
 
 #### T10: Baseline Memory & CPU Usage
+
 **Requirement**: Req 10  
 **Severity**: P2-MEDIUM  
 **Time**: 15 min  
@@ -832,6 +856,7 @@ python3 /tmp/ws-test.py || echo "⚠️ WebSocket test failed (Rust sidecar may 
 Record memory and CPU baseline for idle state; verify no memory leaks under sustained load.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -845,7 +870,7 @@ if [ -n "$PS_OUTPUT" ]; then
   MEM_KB=$(echo $PS_OUTPUT | awk '{print $6}')
   MEM_MB=$((MEM_KB / 1024))
   echo "  Memory: ${MEM_MB}MB"
-  
+
   if [ $MEM_MB -le 500 ]; then
     echo "✅ PASS: Express memory < 500MB"
     TEST1_PASS=1
@@ -865,7 +890,7 @@ if [ -n "$PS_OUTPUT" ]; then
   MEM_KB=$(echo $PS_OUTPUT | awk '{print $6}')
   MEM_MB=$((MEM_KB / 1024))
   echo "  Memory: ${MEM_MB}MB"
-  
+
   if [ $MEM_MB -le 100 ]; then
     echo "✅ PASS: Device agent memory < 100MB"
     TEST2_PASS=1
@@ -885,7 +910,7 @@ if [ -n "$PS_OUTPUT" ]; then
   MEM_KB=$(echo $PS_OUTPUT | awk '{print $6}')
   MEM_MB=$((MEM_KB / 1024))
   echo "  Memory: ${MEM_MB}MB"
-  
+
   if [ $MEM_MB -le 100 ]; then
     echo "✅ PASS: Rust sidecar memory < 100MB"
     TEST3_PASS=1
@@ -913,6 +938,7 @@ exit 0
 ### PHASE 3: RELIABILITY AUDIT (Tasks T11-T15)
 
 #### T11: Test Graceful Shutdown & Request Draining
+
 **Requirement**: Req 11  
 **Severity**: P1-HIGH  
 **Time**: 12 min  
@@ -924,6 +950,7 @@ exit 0
 Start backend, send slow request, SIGTERM, verify request completes before process exits.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -972,6 +999,7 @@ fi
 ---
 
 #### T12: Verify Redis Fallback
+
 **Requirement**: Req 12  
 **Severity**: P1-HIGH  
 **Time**: 10 min  
@@ -983,6 +1011,7 @@ fi
 Stop Redis, send request, verify backend continues working (database fallback).
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1043,6 +1072,7 @@ fi
 ---
 
 #### T13: Verify Rust Sidecar Fallback
+
 **Requirement**: Req 13  
 **Severity**: P1-HIGH  
 **Time**: 10 min  
@@ -1054,6 +1084,7 @@ fi
 Stop Rust sidecar, send heartbeat, verify metrics persisted to database.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1117,6 +1148,7 @@ fi
 ---
 
 #### T14: Test Idempotency & Duplicate Handling
+
 **Requirement**: Req 14  
 **Severity**: P1-HIGH  
 **Time**: 10 min  
@@ -1128,6 +1160,7 @@ fi
 Send identical request twice with same Idempotency-Key; verify same result without duplicates.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1185,6 +1218,7 @@ fi
 ---
 
 #### T15: Verify Error Handling (No Unhandled Crashes)
+
 **Requirement**: Req 15  
 **Severity**: P0-CRITICAL  
 **Time**: 8 min  
@@ -1196,6 +1230,7 @@ fi
 Trigger various errors (validation, 404, invalid JSON); verify all return proper status codes and no stack traces.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1261,6 +1296,7 @@ fi
 ### PHASE 4: INFRASTRUCTURE AUDIT (Tasks T16-T20)
 
 #### T16: Verify Environment Isolation
+
 **Requirement**: Req 16  
 **Severity**: P1-HIGH  
 **Time**: 8 min  
@@ -1272,6 +1308,7 @@ fi
 Verify production/staging/dev environments use separate databases and are strictly isolated.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1302,7 +1339,7 @@ fi
 
 # Test 3: Verify RLS policies
 RLS_TABLES=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_class pc 
+  SELECT COUNT(*) FROM pg_class pc
   WHERE relrowsecurity=true AND relkind='r';
 " 2>/dev/null || echo "0")
 
@@ -1331,6 +1368,7 @@ fi
 ---
 
 #### T17: Audit Secrets Management
+
 **Requirement**: Req 17  
 **Severity**: P1-HIGH  
 **Time**: 10 min  
@@ -1342,6 +1380,7 @@ fi
 Verify secrets stored in AWS Secrets Manager (not .env in production); check rotation mechanism.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1406,6 +1445,7 @@ fi
 ---
 
 #### T18: Verify Pre-Flight Deployment Checks
+
 **Requirement**: Req 18  
 **Severity**: P1-HIGH  
 **Time**: 8 min  
@@ -1417,6 +1457,7 @@ fi
 Verify CI/CD runs type-check, lint, and tests before allowing merge/deploy.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1478,6 +1519,7 @@ fi
 ---
 
 #### T19: Test Automated Backups & Restore
+
 **Requirement**: Req 19  
 **Severity**: P0-CRITICAL  
 **Time**: 20 min  
@@ -1489,6 +1531,7 @@ fi
 Verify backup frequency (<1h old), backup location, and restore procedure tested.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1503,7 +1546,7 @@ if [ -n "$LATEST_BACKUP" ]; then
   echo "Latest backup: $LATEST_BACKUP"
   BACKUP_DATE=$(echo $LATEST_BACKUP | awk '{print $1}')
   TODAY=$(date +%Y-%m-%d)
-  
+
   if [ "$BACKUP_DATE" = "$TODAY" ]; then
     echo "✅ PASS: Recent backup (today)"
     TEST1_PASS=1
@@ -1561,6 +1604,7 @@ fi
 ---
 
 #### T20: Verify Monitoring & Alerting
+
 **Requirement**: Req 20  
 **Severity**: P1-HIGH  
 **Time**: 12 min  
@@ -1572,6 +1616,7 @@ fi
 Verify P0 alerts configured and alert delivery time <15 minutes.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1628,6 +1673,7 @@ fi
 ### PHASE 5: DATA MANAGEMENT AUDIT (Tasks T21-T25)
 
 #### T21: Execute Critical Migrations
+
 **Requirement**: Req 21  
 **Severity**: P0-CRITICAL  
 **Time**: 15 min  
@@ -1640,6 +1686,7 @@ Execute critical migrations (devices_unified, verification_codes FK, DPA trigger
 **THIS MUST COMPLETE BEFORE PROCEEDING WITH ANY OTHER AUDIT TASKS.**
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1669,7 +1716,7 @@ echo "  Running: supabase/EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql"
 # Read and execute migrations
 if [ -f "supabase/EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql" ]; then
   psql "$DATABASE_URL" -f "supabase/EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql" 2>&1 | tee /tmp/migration-output.log
-  
+
   # Check for success
   if grep -q "✅.*COMPLETADA\|✅.*COMPLETED" /tmp/migration-output.log; then
     echo "✅ PASS: Migrations executed successfully"
@@ -1690,7 +1737,7 @@ echo "Step 3: Verifying migrations..."
 # Test devices_unified table
 TABLE_EXISTS=$(psql "$DATABASE_URL" -t -c "
   SELECT EXISTS(
-    SELECT 1 FROM information_schema.tables 
+    SELECT 1 FROM information_schema.tables
     WHERE table_schema='public' AND table_name='devices_unified'
   );
 ")
@@ -1722,7 +1769,7 @@ fi
 
 # Test DPA audit trigger
 TRIGGER_EXISTS=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_trigger 
+  SELECT COUNT(*) FROM pg_trigger
   WHERE tgname LIKE '%dpa%audit%' OR tgname = 'audit_dpa_changes';
 ")
 
@@ -1757,9 +1804,8 @@ fi
 
 _[Continues with T22-T30 in next section...]_
 
-
-
 #### T22: Audit Schema Integrity
+
 **Requirement**: Req 22  
 **Severity**: P1-HIGH  
 **Time**: 10 min  
@@ -1771,6 +1817,7 @@ _[Continues with T22-T30 in next section...]_
 Verify all foreign keys present, RLS enabled on PII tables, indexes created.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1796,7 +1843,7 @@ fi
 # Test 2: Check RLS on tables
 echo "Checking RLS policies..."
 RLS_TABLES=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_class pc 
+  SELECT COUNT(*) FROM pg_class pc
   WHERE relrowsecurity=true AND relkind='r';
 ")
 
@@ -1840,6 +1887,7 @@ fi
 ---
 
 #### T23: Check Data Integrity
+
 **Requirement**: Req 23  
 **Severity**: P1-HIGH  
 **Time**: 12 min  
@@ -1851,6 +1899,7 @@ fi
 Verify no orphaned records, no duplicates, and FK constraints enforced.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1877,8 +1926,8 @@ fi
 echo "Checking for duplicate device_ids..."
 DUPLICATES=$(psql "$DATABASE_URL" -t -c "
   SELECT COUNT(*) FROM (
-    SELECT device_id, COUNT(*) as cnt 
-    FROM devices_unified 
+    SELECT device_id, COUNT(*) as cnt
+    FROM devices_unified
     GROUP BY device_id HAVING COUNT(*) > 1
   ) as dups;
 ")
@@ -1908,6 +1957,7 @@ fi
 ---
 
 #### T24: Verify PII Protection
+
 **Requirement**: Req 24  
 **Severity**: P0-CRITICAL  
 **Time**: 10 min  
@@ -1919,6 +1969,7 @@ fi
 Verify PII encrypted at rest, retention policies enforced, TLS in transit.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -1938,7 +1989,7 @@ fi
 # Test 2: Verify RLS on PII tables
 echo "Checking RLS on PII tables..."
 PII_TABLES=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM pg_class pc 
+  SELECT COUNT(*) FROM pg_class pc
   WHERE relname IN ('profiles', 'users_backup', 'children')
     AND relrowsecurity=true;
 ")
@@ -1954,7 +2005,7 @@ fi
 # Test 3: Check retention policy
 echo "Checking retention policy..."
 OLD_RECORDS=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM audit_log 
+  SELECT COUNT(*) FROM audit_log
   WHERE created_at < NOW() - INTERVAL '365 days';
 " 2>/dev/null || echo "0")
 
@@ -1983,6 +2034,7 @@ fi
 ---
 
 #### T25: Audit Logging Completeness
+
 **Requirement**: Req 25  
 **Severity**: P1-HIGH  
 **Time**: 8 min  
@@ -1994,6 +2046,7 @@ fi
 Verify audit_log records DPA changes; trigger fires on modifications.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -2035,7 +2088,7 @@ fi
 # Test 3: Check recent audit logs
 echo "Checking audit log entries..."
 RECENT_LOGS=$(psql "$DATABASE_URL" -t -c "
-  SELECT COUNT(*) FROM audit_log 
+  SELECT COUNT(*) FROM audit_log
   WHERE created_at > NOW() - INTERVAL '24 hours';
 " 2>/dev/null || echo "0")
 
@@ -2061,6 +2114,7 @@ fi
 ### PHASE 6: DOCUMENTATION AUDIT (Tasks T26-T30)
 
 #### T26: Review Architecture Documentation
+
 **Requirement**: Req 26  
 **Severity**: P2-MEDIUM  
 **Time**: 10 min  
@@ -2072,6 +2126,7 @@ fi
 Verify architecture diagram exists, data flows documented, all services included.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -2128,6 +2183,7 @@ fi
 ---
 
 #### T27: Test Deploy Runbook
+
 **Requirement**: Req 27  
 **Severity**: P1-HIGH  
 **Time**: 15 min  
@@ -2139,6 +2195,7 @@ fi
 Verify deploy runbook exists, includes rollback procedures, takes <30 min.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -2189,6 +2246,7 @@ fi
 ---
 
 #### T28: Review Incident Response Plan
+
 **Requirement**: Req 28  
 **Severity**: P2-MEDIUM  
 **Time**: 8 min  
@@ -2200,6 +2258,7 @@ fi
 Verify incident response plan defines severity levels, SLAs, escalation paths.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -2250,6 +2309,7 @@ fi
 ---
 
 #### T29: Review Known Issues & Workarounds
+
 **Requirement**: Req 29  
 **Severity**: P3-LOW  
 **Time**: 5 min  
@@ -2261,6 +2321,7 @@ fi
 Review documented known issues, workarounds, and resolved issues.
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -2271,14 +2332,14 @@ echo "Reviewing known issues..."
 if [ -f "docs/KNOWN_ISSUES.md" ]; then
   echo "✅ PASS: Known issues documentation found"
   TEST1_PASS=1
-  
+
   # Test 2: Workarounds documented
   if grep -q "workaround\|Workaround" docs/KNOWN_ISSUES.md; then
     echo "✅ PASS: Workarounds documented"
   else
     echo "⚠️ WARNING: No workarounds found"
   fi
-  
+
   # Test 3: Resolved issues tracked
   if grep -q "resolved\|Resolved\|fixed" docs/KNOWN_ISSUES.md; then
     echo "✅ PASS: Resolved issues tracked"
@@ -2303,6 +2364,7 @@ exit 0
 ---
 
 #### T30: Verify SLA Targets
+
 **Requirement**: Req 30  
 **Severity**: P2-MEDIUM  
 **Time**: 5 min  
@@ -2314,6 +2376,7 @@ exit 0
 Verify SLA targets documented (99.5% uptime, latency SLA, RTO/RPO).
 
 **Execution Command**:
+
 ```bash
 #!/bin/bash
 set -e
@@ -2324,21 +2387,21 @@ echo "Verifying SLA targets..."
 if [ -f "docs/SLA.md" ] || grep -q "SLA\|uptime" docs/*.md 2>/dev/null | head -1 | grep -q .; then
   echo "✅ PASS: SLA documentation found"
   TEST1_PASS=1
-  
+
   # Test 2: Uptime target
   if grep -q "99.5\|99\.5" docs/SLA.md 2>/dev/null; then
     echo "✅ PASS: Uptime target 99.5% defined"
   else
     echo "⚠️ WARNING: Uptime target not explicitly defined"
   fi
-  
+
   # Test 3: Latency SLA
   if grep -q "latency\|response.*time\|p50\|p95" docs/SLA.md 2>/dev/null; then
     echo "✅ PASS: Latency SLA defined"
   else
     echo "⚠️ WARNING: Latency SLA unclear"
   fi
-  
+
   # Test 4: RTO/RPO
   if grep -q "RTO\|RPO\|recovery" docs/SLA.md 2>/dev/null; then
     echo "✅ PASS: RTO/RPO defined"
@@ -2434,6 +2497,7 @@ exit 0
 ### Running All Tasks (Recommended Order)
 
 **Phase 0** (0 min - Prerequisite):
+
 ```bash
 # T21: Execute critical migrations
 bash scripts/audit-production-readiness.sh T21
@@ -2441,6 +2505,7 @@ bash scripts/audit-production-readiness.sh T21
 ```
 
 **Phase 1** (10 min - Security parallel):
+
 ```bash
 # Can run in parallel
 bash scripts/audit-production-readiness.sh T1  # JWT
@@ -2449,6 +2514,7 @@ bash scripts/audit-production-readiness.sh T5  # Encryption
 ```
 
 **Phase 2** (15 min - Security dependent):
+
 ```bash
 # Must wait for Phase 1
 bash scripts/audit-production-readiness.sh T2  # RLS
@@ -2498,6 +2564,7 @@ bash scripts/audit-production-readiness.sh --category documentation
 ## Success Criteria
 
 ### Green Light (Production Ready) ✅
+
 - ✅ All P0 tasks PASS
 - ✅ P1 tasks PASS or have documented mitigation
 - ✅ <3 P2 failures
@@ -2506,11 +2573,13 @@ bash scripts/audit-production-readiness.sh --category documentation
 - ✅ Monitoring configured
 
 ### Yellow Light (Conditional) ⚠️
+
 - ⚠️ 1-2 P1 warnings with clear mitigation plan
 - ⚠️ Sub-optimal performance (acceptable with monitoring)
 - ⚠️ Incomplete documentation (<20% missing)
 
 ### Red Light (BLOCK) ❌
+
 - ❌ ANY P0 task fails
 - ❌ >3 P1 failures
 - ❌ No backups or restore failed
@@ -2522,6 +2591,7 @@ bash scripts/audit-production-readiness.sh --category documentation
 ## Tracking Progress
 
 Create audit report:
+
 ```bash
 # After running all tasks
 bash scripts/audit-production-readiness.sh --report > AUDIT_REPORT_2026-09-01.md
@@ -2538,4 +2608,3 @@ echo "🚀 Ready for production deployment"
 **Total Tasks**: 30 (all executable with bash/SQL scripts)  
 **Estimated Time**: 5-7 hours (sequential) | 2-3 hours (parallelized)  
 **Next Step**: Execute tasks in order following dependency graph
-

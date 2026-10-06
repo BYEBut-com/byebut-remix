@@ -10,68 +10,75 @@
 ## 📦 Lo que Hicimos en Esta Sesión
 
 ### ✅ Tarea Principal
+
 Organizamos **47 commits + 96 archivos** en **9 pilas temáticas coherentes** sin hacer push a origin/main.
 
 ### ✅ Entregables Creados
 
 #### 1️⃣ **COMMITS_ORGANIZATION_2026_08_31.md**
-   - Detalle de cada una de las 9 pilas
-   - Archivos modificados y nuevos por pila
-   - Dependencias entre pilas
-   - Recomendación de orden de commit
-   - **Ubicación:** `.kiro/trace/contracts/`
+
+- Detalle de cada una de las 9 pilas
+- Archivos modificados y nuevos por pila
+- Dependencias entre pilas
+- Recomendación de orden de commit
+- **Ubicación:** `.kiro/trace/contracts/`
 
 #### 2️⃣ **COMMIT_REVIEW_CHECKLIST.md**
-   - 9 secciones de review con comandos listos para ejecutar
-   - Tests específicos por pila
-   - Criterios de aceptación
-   - Archivos críticos para NO commitear
-   - **Ubicación:** `.kiro/trace/contracts/`
+
+- 9 secciones de review con comandos listos para ejecutar
+- Tests específicos por pila
+- Criterios de aceptación
+- Archivos críticos para NO commitear
+- **Ubicación:** `.kiro/trace/contracts/`
 
 #### 3️⃣ **NEXT_STEPS_31_AUG.md**
-   - 5 pasos concretos para ti (humano):
-     1. Verifica pilas (5-10 min)
-     2. Abre & revisa 3 archivos críticos (10-15 min)
-     3. Ejecuta tests críticos (10-15 min)
-     4. Decide orden de stageo (2-3 min)
-     5. Haz OK final y push (1 min)
-   - Quick reference de comandos
-   - **Ubicación:** `.kiro/trace/contracts/`
+
+- 5 pasos concretos para ti (humano):
+  1.  Verifica pilas (5-10 min)
+  2.  Abre & revisa 3 archivos críticos (10-15 min)
+  3.  Ejecuta tests críticos (10-15 min)
+  4.  Decide orden de stageo (2-3 min)
+  5.  Haz OK final y push (1 min)
+- Quick reference de comandos
+- **Ubicación:** `.kiro/trace/contracts/`
 
 #### 4️⃣ **VISUAL_SUMMARY_PILAS.md**
-   - Diagrama de arquitectura de pilas
-   - Matriz de dependencias visual
-   - Vista rápida de cada pila (1 línea c/u)
-   - Verificación rápida (30 segundos)
-   - **Ubicación:** `.kiro/trace/contracts/`
+
+- Diagrama de arquitectura de pilas
+- Matriz de dependencias visual
+- Vista rápida de cada pila (1 línea c/u)
+- Verificación rápida (30 segundos)
+- **Ubicación:** `.kiro/trace/contracts/`
 
 #### 5️⃣ **scripts/verify-commits.ps1**
-   - Script PowerShell automático
-   - Valida cada pila sin ejecutar tests
-   - Uso: `.\scripts\verify-commits.ps1` o `.\scripts\verify-commits.ps1 -Pila 1`
-   - Colorizado: ✅ OK, ❌ Error, ⚠️ Warning
-   - **Ubicación:** `scripts/`
+
+- Script PowerShell automático
+- Valida cada pila sin ejecutar tests
+- Uso: `.\scripts\verify-commits.ps1` o `.\scripts\verify-commits.ps1 -Pila 1`
+- Colorizado: ✅ OK, ❌ Error, ⚠️ Warning
+- **Ubicación:** `scripts/`
 
 #### 6️⃣ **ACTIVE.md actualizado**
-   - Reflejado estado actual (COMPLETE 2026-08-29 + update 2026-08-31)
-   - Links a nuevos documentos
-   - **Ubicación:** `.kiro/trace/contracts/`
+
+- Reflejado estado actual (COMPLETE 2026-08-29 + update 2026-08-31)
+- Links a nuevos documentos
+- **Ubicación:** `.kiro/trace/contracts/`
 
 ---
 
 ## 🎯 Las 9 Pilas — Resumen Ejecutivo
 
-| # | Tema | Status | Commits | Files | Tests | Depende |
-|---|------|--------|---------|-------|-------|---------|
-| 1️⃣ | **P0 Core** — Device Registration + JWT | ✅ Ready | 3 | 4 | 28 PASS | — |
-| 2️⃣ | **P1.2** — Carbon Double-Spending | ✅ Ready | 1 | 3 | SQL ✓ | P1 |
-| 3️⃣ | **Rust** — WebSocket Sidecar | ✅ Ready | 2 | 7 | cargo OK | P1 |
-| 4️⃣ | **Device Agent** — Python | ✅ Ready | 3 | 10 | pytest ✓ | P1 |
-| 5️⃣ | **Valoración** — Spec | ✅ Ready | 2 | 55+ | 294 PASS | — |
-| 6️⃣ | **Tests & Sec** — Integration | ✅ Ready | 3 | 20 | vitest ✓ | P1 |
-| 7️⃣ | **Docs** — Steering + Skills | ✅ Ready | 8 | 55+ | manual | All |
-| 8️⃣ | **Web3** — byebut.com | ✅ Ready | 2 | 37 | build OK | — |
-| 9️⃣ | **Harness** — Tooling | ✅ Ready | 1 | 100+ | JSON ✓ | — |
+| #   | Tema                                    | Status   | Commits | Files | Tests    | Depende |
+| --- | --------------------------------------- | -------- | ------- | ----- | -------- | ------- |
+| 1️⃣  | **P0 Core** — Device Registration + JWT | ✅ Ready | 3       | 4     | 28 PASS  | —       |
+| 2️⃣  | **P1.2** — Carbon Double-Spending       | ✅ Ready | 1       | 3     | SQL ✓    | P1      |
+| 3️⃣  | **Rust** — WebSocket Sidecar            | ✅ Ready | 2       | 7     | cargo OK | P1      |
+| 4️⃣  | **Device Agent** — Python               | ✅ Ready | 3       | 10    | pytest ✓ | P1      |
+| 5️⃣  | **Valoración** — Spec                   | ✅ Ready | 2       | 55+   | 294 PASS | —       |
+| 6️⃣  | **Tests & Sec** — Integration           | ✅ Ready | 3       | 20    | vitest ✓ | P1      |
+| 7️⃣  | **Docs** — Steering + Skills            | ✅ Ready | 8       | 55+   | manual   | All     |
+| 8️⃣  | **Web3** — byebut.com                   | ✅ Ready | 2       | 37    | build OK | —       |
+| 9️⃣  | **Harness** — Tooling                   | ✅ Ready | 1       | 100+  | JSON ✓   | —       |
 
 **Total:** 47 commits, ~96 archivos, 9 pilas temáticas coherentes.
 
@@ -120,6 +127,7 @@ Fase E — Complementaria (Independientes)
 ## ⚠️ Cosas Críticas a Recordar
 
 ### ❌ NO commitear estos archivos:
+
 ```
 - node_modules/
 - .env, .env.local (secrets)
@@ -130,6 +138,7 @@ Fase E — Complementaria (Independientes)
 ```
 
 ### ✅ Verificar antes de push:
+
 ```
 - AGENTS.md actualizado y honesto
 - server/tests/integration/p0-devices.test.ts NO usa localhost:3002
@@ -139,6 +148,7 @@ Fase E — Complementaria (Independientes)
 ```
 
 ### 🔒 Protecciones de AGENTS.md:
+
 ```
 - No tocar rustsidecar/ sin contract
 - No tocar device-agent/ sin contract
@@ -151,12 +161,14 @@ Fase E — Complementaria (Independientes)
 ## 🎬 Próximos 5 Pasos (TÚ)
 
 ### Paso 1: Valida pilas (5-10 min)
+
 ```bash
 .\scripts\verify-commits.ps1
 → Esperado: ✅ todas las pilas
 ```
 
 ### Paso 2: Revisa 3 archivos críticos (10-15 min)
+
 ```bash
 # ¿AGENTS.md está actualizado?
 cat AGENTS.md | head -50
@@ -171,6 +183,7 @@ grep "process.exit" server/tests/rls-integration.test.ts
 ```
 
 ### Paso 3: Ejecuta tests críticos (10-15 min)
+
 ```bash
 # P0 core (más importante)
 npx vitest run server/tests/integration/p0-devices.test.ts
@@ -186,6 +199,7 @@ cd device-agent && pytest tests/ -v
 ```
 
 ### Paso 4: Decide stageo (2-3 min)
+
 ```bash
 # Opción A: Mantener 47 commits
 git log --oneline | head -10
@@ -201,6 +215,7 @@ git push -u origin organized-commits-2026-08-31
 ```
 
 ### Paso 5: Push (1 min)
+
 ```bash
 # Si confiás en commits:
 git push -u origin main
@@ -257,6 +272,7 @@ Cambios por pila:
 ## 📞 Si Algo Falla
 
 **Reporte rápido:**
+
 ```
 Pila: X (ej: 1 — P0 Core)
 Comando: npx vitest run server/tests/integration/p0-devices.test.ts

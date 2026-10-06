@@ -13,49 +13,45 @@
 ```typescript
 // server/routes/devices-unified.ts - Línea 245-306
 
-router.patch(
-  '/:id/storage-mode',
-  authMiddleware,
-  async (req: Request, res: Response) => {
-    try {
-      const { id } = req.params;
-      const userId = req.user?.id;
-      const { storage_mode } = req.body;
+router.patch('/:id/storage-mode', authMiddleware, async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user?.id;
+    const { storage_mode } = req.body;
 
-      // ✅ Validación storage_mode
-      if (!['local', 'cloud', 'hybrid'].includes(storage_mode)) {
-        return res.status(400).json({
-          error: 'storage_mode inválido. Debe ser: local, cloud o hybrid'
-        });
-      }
-
-      // ✅ Verificar pertenencia del dispositivo
-      const { data: existingDevice } = await supabaseAdmin
-        .from('devices_unified')
-        .select('*')
-        .eq('id', id)
-        .single();
-
-      if (existingDevice.owner_id !== userId) {
-        return res.status(403).json({ 
-          error: 'No tienes permiso para modificar este dispositivo' 
-        });
-      }
-
-      // ✅ Actualizar storage_mode
-      const { data } = await supabaseAdmin
-        .from('devices_unified')
-        .update({ storage_mode })
-        .eq('id', id)
-        .select()
-        .single();
-
-      res.json({ ok: true, storage_mode: data.storage_mode, device: data });
-    } catch (error) {
-      res.status(500).json({ error: 'Error interno del servidor' });
+    // ✅ Validación storage_mode
+    if (!['local', 'cloud', 'hybrid'].includes(storage_mode)) {
+      return res.status(400).json({
+        error: 'storage_mode inválido. Debe ser: local, cloud o hybrid',
+      });
     }
+
+    // ✅ Verificar pertenencia del dispositivo
+    const { data: existingDevice } = await supabaseAdmin
+      .from('devices_unified')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (existingDevice.owner_id !== userId) {
+      return res.status(403).json({
+        error: 'No tienes permiso para modificar este dispositivo',
+      });
+    }
+
+    // ✅ Actualizar storage_mode
+    const { data } = await supabaseAdmin
+      .from('devices_unified')
+      .update({ storage_mode })
+      .eq('id', id)
+      .select()
+      .single();
+
+    res.json({ ok: true, storage_mode: data.storage_mode, device: data });
+  } catch (error) {
+    res.status(500).json({ error: 'Error interno del servidor' });
   }
-);
+});
 ```
 
 **Verificación**: ✅ Endpoint implementado correctamente
@@ -112,13 +108,13 @@ export interface DeviceTokenPayload {
 
 export function requireDeviceAuth(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  
+
   if (!authHeader?.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'MISSING_TOKEN' });
   }
 
   const token = authHeader.substring(7);
-  
+
   try {
     const decoded = jwt.verify(token, DEVICE_JWT_SECRET as string) as unknown as DeviceTokenPayload;
     req.device = decoded;
@@ -133,7 +129,8 @@ export function requireDeviceAuth(req: Request, res: Response, next: NextFunctio
 }
 ```
 
-**Verificación**: 
+**Verificación**:
+
 - ✅ Lee de environment (no hardcoded)
 - ✅ No contiene "user-123"
 - ✅ Error handling completo
@@ -158,9 +155,9 @@ RETURNS TABLE(
 ) AS $$
 BEGIN
   RETURN QUERY
-  SELECT 
+  SELECT
     'devices'::TEXT,
-    EXISTS(SELECT 1 FROM information_schema.tables 
+    EXISTS(SELECT 1 FROM information_schema.tables
            WHERE table_name = 'devices' AND table_schema = 'public'),
     CASE WHEN NOT EXISTS(...) THEN '✅ DROPPED' ELSE '❌ STILL EXISTS' END;
   -- ... más checks
@@ -181,13 +178,15 @@ async function startServer() {
   try {
     // Redis Health Check (FAIL-FAST)
     const redisHealthAtStartup = await checkRedisHealth();
-    
+
     if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true') {
       // Production: Redis OBLIGATORIO
       if (redisHealthAtStartup.status !== 'healthy') {
         logger.error('🚨 CRITICAL: Redis health check failed at startup');
-        logger.error('❌ Redis is REQUIRED for this environment. Cannot proceed without a healthy Redis connection.');
-        process.exit(1);  // ✅ FAIL-FAST
+        logger.error(
+          '❌ Redis is REQUIRED for this environment. Cannot proceed without a healthy Redis connection.'
+        );
+        process.exit(1); // ✅ FAIL-FAST
       }
     } else {
       // Development: Redis opcional (warning)
@@ -218,7 +217,8 @@ DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5i
 DEVICE_JWT_SECRET=your_64_character_device_jwt_secret_here_different_from_jwt_secret
 ```
 
-**Verificación**: 
+**Verificación**:
+
 - ✅ Presente en .env
 - ✅ Documentado en .env.example
 - ✅ Longitud > 64 caracteres
@@ -262,6 +262,7 @@ curl https://your-app.railway.app/api/health
 ```
 
 **Ventajas**:
+
 - ✅ No requiere Docker local
 - ✅ Builds automáticos
 - ✅ PostgreSQL managed
@@ -339,16 +340,19 @@ npm run test:all:staging
 ### **Plan Recomendado:**
 
 1. **Aplicar migraciones a Supabase hosted** (1 min)
+
    ```bash
    supabase db push
    ```
 
 2. **Iniciar backend Node.js solo** (30 seg)
+
    ```bash
    npm run local:server
    ```
 
 3. **En otra terminal: Correr tests** (15 min)
+
    ```bash
    npm run test:all:staging
    ```
@@ -406,6 +410,7 @@ grep "DROP TABLE" supabase/migrations/20260827000002_drop_legacy_tables.sql
 ## 🚀 Cómo Proceder Ahora
 
 ### **Opción A: Deploy a Railway (RECOMENDADO)**
+
 ```bash
 npm run railway:deploy
 # Espera 5-10 minutos
@@ -413,6 +418,7 @@ npm run railway:deploy
 ```
 
 ### **Opción B: Tests con Supabase Hosted + Local Node.js**
+
 ```bash
 # Terminal 1:
 npm run local:server
@@ -422,6 +428,7 @@ npm run test:all:staging
 ```
 
 ### **Opción C: Instalar Docker y usar staging-deploy.ps1**
+
 ```bash
 # Descargar Docker Desktop
 # Ejecutar:
@@ -450,6 +457,7 @@ Todos los 6 P0s están **implementados, validados y verificados en código**.
 No hay errores, no hay hardcoding, no hay seguridad comprometida.
 
 **Próximo paso**:
+
 1. Elegir método de deploy (Railway / Supabase / Docker)
 2. Ejecutar deploy
 3. Correr tests

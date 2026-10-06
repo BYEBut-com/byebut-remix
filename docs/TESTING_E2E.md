@@ -138,26 +138,26 @@ tests/
 ### Anatomía de un Test
 
 ```typescript
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import E2EHarness from './harness'
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import E2EHarness from './harness';
 
 describe('E2E: My Feature', () => {
-  let harness: E2EHarness
+  let harness: E2EHarness;
 
   beforeAll(async () => {
     // Setup: inicializa harness y limpia BD
-    harness = new E2EHarness(3001)
-    await harness.setup()
-  })
+    harness = new E2EHarness(3001);
+    await harness.setup();
+  });
 
   afterAll(async () => {
     // Teardown: elimina recursos creados
-    await harness.teardown()
-  })
+    await harness.teardown();
+  });
 
   it('should do something', async () => {
     // Arrange
-    const device = await harness.registerDevice('Test', 'windows', 'CODE123')
+    const device = await harness.registerDevice('Test', 'windows', 'CODE123');
 
     // Act
     const result = await harness.sendHeartbeat(
@@ -166,12 +166,12 @@ describe('E2E: My Feature', () => {
       new Date().toISOString(),
       'a'.repeat(64),
       'signature'
-    )
+    );
 
     // Assert
-    expect(result.status).toBe(200)
-  })
-})
+    expect(result.status).toBe(200);
+  });
+});
 ```
 
 ### El Harness E2E
@@ -208,27 +208,23 @@ harness.teardown() // Limpia recursos
 
 ```typescript
 describe('E2E: Complete Device Workflow', () => {
-  let harness: E2EHarness
+  let harness: E2EHarness;
 
   beforeAll(async () => {
-    harness = new E2EHarness(3001)
-    await harness.setup()
-  })
+    harness = new E2EHarness(3001);
+    await harness.setup();
+  });
 
   afterAll(async () => {
-    await harness.teardown()
-  })
+    await harness.teardown();
+  });
 
   it('should complete full device lifecycle', async () => {
     // 1. Registro
-    const regResult = await harness.registerDevice(
-      'My Device',
-      'windows',
-      'PAIRING123'
-    )
-    expect(regResult.status).toBe(201)
+    const regResult = await harness.registerDevice('My Device', 'windows', 'PAIRING123');
+    expect(regResult.status).toBe(201);
 
-    const { device_id, device_token } = regResult
+    const { device_id, device_token } = regResult;
 
     // 2. Heartbeat
     const hbResult = await harness.sendHeartbeat(
@@ -237,45 +233,34 @@ describe('E2E: Complete Device Workflow', () => {
       new Date().toISOString(),
       crypto.randomBytes(32).toString('hex'), // 64-char nonce
       signature // Ed25519 signature
-    )
-    expect(hbResult.status).toBe(200)
+    );
+    expect(hbResult.status).toBe(200);
 
     // 3. Obtener reglas de enforcement
-    const rulesResult = await harness.getEnforcementRules(
-      device_id,
-      device_token
-    )
-    expect(rulesResult.status).toBe(200)
-    expect(rulesResult.rules).toBeDefined()
+    const rulesResult = await harness.getEnforcementRules(device_id, device_token);
+    expect(rulesResult.status).toBe(200);
+    expect(rulesResult.rules).toBeDefined();
 
     // 4. Pausar (como padre)
-    const parentToken = createMockParentToken()
-    const pauseResult = await harness.pauseDevice(
-      device_id,
-      parentToken
-    )
-    expect(pauseResult.status).toBe(200)
+    const parentToken = createMockParentToken();
+    const pauseResult = await harness.pauseDevice(device_id, parentToken);
+    expect(pauseResult.status).toBe(200);
 
     // 5. Reanudar
-    const resumeResult = await harness.resumeDevice(
-      device_id,
-      parentToken
-    )
-    expect(resumeResult.status).toBe(200)
+    const resumeResult = await harness.resumeDevice(device_id, parentToken);
+    expect(resumeResult.status).toBe(200);
 
     // 6. Eliminar
-    const deleteResult = await harness.deleteDevice(
-      device_id,
-      parentToken
-    )
-    expect(deleteResult.status).toBe(200)
-  })
-})
+    const deleteResult = await harness.deleteDevice(device_id, parentToken);
+    expect(deleteResult.status).toBe(200);
+  });
+});
 ```
 
 ### Mejores Prácticas
 
 ✅ **DO:**
+
 - Usar `beforeAll` para setup y `afterAll` para cleanup
 - Hacer assertions específicas (no solo `toBeDefined()`)
 - Probar casos exitosos Y de error
@@ -283,6 +268,7 @@ describe('E2E: Complete Device Workflow', () => {
 - Simular datos realistas (nonces válidos, timestamps ISO 8601)
 
 ❌ **DON'T:**
+
 - Dejar datos basura en la BD (siempre cleanup)
 - Tests que dependen el uno del otro (cada uno debe ser independiente)
 - Hardcodear values (usar factories/fixtures)
@@ -316,10 +302,10 @@ En tus tests, usa `console.log()`:
 
 ```typescript
 it('should register device', async () => {
-  const result = await harness.registerDevice('Test', 'windows', 'CODE')
-  console.log('Registration response:', JSON.stringify(result, null, 2))
-  expect(result.status).toBe(201)
-})
+  const result = await harness.registerDevice('Test', 'windows', 'CODE');
+  console.log('Registration response:', JSON.stringify(result, null, 2));
+  expect(result.status).toBe(201);
+});
 ```
 
 ### Conectar Debugger
@@ -423,7 +409,7 @@ Error: Timeout of 30000ms exceeded
 
 ```typescript
 test: {
-  testTimeout: 60000 // 60 segundos
+  testTimeout: 60000; // 60 segundos
 }
 ```
 

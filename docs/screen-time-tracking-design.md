@@ -77,19 +77,19 @@ Response: {
 CREATE TABLE screen_time_sessions (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     child_device_id UUID NOT NULL REFERENCES child_devices(id) ON DELETE CASCADE,
-    
+
     -- Session data
     start_time TIMESTAMP WITH TIME ZONE NOT NULL,
     end_time TIMESTAMP WITH TIME ZONE NOT NULL,
     duration_minutes INTEGER NOT NULL,
-    
+
     -- Optional: active window/app
     active_window VARCHAR(255),
     app_name VARCHAR(100),
-    
+
     -- Metadata
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    
+
     CONSTRAINT duration_positive CHECK (duration_minutes > 0)
 );
 
@@ -104,22 +104,22 @@ CREATE INDEX idx_screen_time_sessions_device_date ON screen_time_sessions(child_
 CREATE TABLE screen_time_daily_summary (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     child_device_id UUID NOT NULL REFERENCES child_devices(id) ON DELETE CASCADE,
-    
+
     -- Date
     date DATE NOT NULL,
-    
+
     -- Aggregated data
     total_minutes INTEGER NOT NULL DEFAULT 0,
     session_count INTEGER NOT NULL DEFAULT 0,
-    
+
     -- Limits
     daily_limit_minutes INTEGER,
     limit_exceeded BOOLEAN DEFAULT FALSE,
-    
+
     -- Metadata
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-    
+
     UNIQUE(child_device_id, date)
 );
 
@@ -140,21 +140,21 @@ class ActivityMonitor:
         self.last_active_time = time.time()
         self.current_session_start = time.time()
         self.current_session_minutes = 0
-    
+
     def update_activity(self):
         """Update last activity timestamp"""
         self.last_active_time = time.time()
-    
+
     def is_idle(self):
         """Check if device is idle"""
         return (time.time() - self.last_active_time) > self.idle_timeout
-    
+
     def get_session_minutes(self):
         """Get minutes in current session"""
         if self.is_idle():
             return 0
         return int((time.time() - self.current_session_start) / 60)
-    
+
     def start_new_session(self):
         """Start a new session"""
         self.current_session_start = time.time()
@@ -167,7 +167,7 @@ class ActivityMonitor:
 def send_heartbeat_with_screen_time(self):
     """Send heartbeat with screen time data"""
     session_minutes = self.activity_monitor.get_session_minutes()
-    
+
     url = f"{self.backend_url}/api/child-devices/{self.device_id}/heartbeat"
     headers = {'Authorization': f'Bearer {self.device_token}'}
     payload = {
@@ -176,14 +176,14 @@ def send_heartbeat_with_screen_time(self):
         'screen_time_minutes': session_minutes,
         'active_window': self.get_active_window()  # Opcional
     }
-    
+
     response = requests.post(url, json=payload, headers=headers, timeout=10)
-    
+
     if response.ok:
         # Reset session if successful
         if session_minutes > 0:
             self.activity_monitor.start_new_session()
-    
+
     return response
 ```
 
@@ -196,7 +196,7 @@ def get_active_window(self):
     """Get active window title (Windows only)"""
     if self.platform != 'windows':
         return None
-    
+
     try:
         hwnd = ctypes.windll.user32.GetForegroundWindow()
         length = ctypes.windll.user32.GetWindowTextLengthW(hwnd)
@@ -210,6 +210,7 @@ def get_active_window(self):
 ## MVP - Alcance Inicial
 
 **Incluye**:
+
 - Detección de actividad básica (mouse/keyboard events)
 - Heartbeats con screen time acumulado
 - Almacenamiento de sesiones en backend
@@ -217,6 +218,7 @@ def get_active_window(self):
 - Display de screen time real en dashboard
 
 **No incluye en MVP**:
+
 - Detección de aplicaciones específicas
 - Categorización de apps (juegos, redes sociales, etc.)
 - Gráficos detallados por aplicación

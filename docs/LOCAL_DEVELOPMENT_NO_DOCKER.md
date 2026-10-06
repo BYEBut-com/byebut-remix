@@ -5,20 +5,24 @@ Este documento explica cómo ejecutar el proyecto ByeBut localmente sin usar Doc
 ## Requisitos Previos
 
 ### Node.js
+
 - Node.js 20+ instalado
 - npm o bun
 
 ### Rust (para el sidecar)
+
 - Rust toolchain instalado: https://rustup.rs/
 - Cargo (viene con Rust)
 
 ### PostgreSQL
+
 - PostgreSQL 15+ instalado y ejecutándose
 - **macOS**: `brew install postgresql@15` y `brew services start postgresql@15`
 - **Linux**: `sudo apt install postgresql-15` y `sudo systemctl start postgresql`
 - **Windows**: Instalar desde https://www.postgresql.org/download/windows/
 
 ### Variables de Entorno
+
 Copia el archivo `.env.example` a `.env` y configura las variables necesarias:
 
 ```bash
@@ -26,6 +30,7 @@ cp .env.example .env
 ```
 
 Variables mínimas requeridas:
+
 - `DATABASE_URL=postgresql://usuario:password@localhost:5432/nombre_db`
 - `JWT_SECRET=tu_secreto_jwt`
 - `RUST_SIDECAR_URL=http://localhost:8080`
@@ -36,16 +41,19 @@ Variables mínimas requeridas:
 ### Opción 1: Script Automatizado (Recomendado)
 
 #### Linux/macOS:
+
 ```bash
 npm run local:start
 ```
 
 #### Windows:
+
 ```cmd
 npm run local:start:win
 ```
 
 Este script:
+
 1. Verifica que PostgreSQL esté ejecutándose
 2. Ejecuta las migraciones de base de datos
 3. Inicia el Rust sidecar en el puerto 8080
@@ -55,6 +63,7 @@ Este script:
 ### Opción 2: Manual (Paso a Paso)
 
 #### 1. Base de Datos
+
 Asegúrate de que PostgreSQL esté ejecutándose y crea la base de datos si es necesario:
 
 ```bash
@@ -67,12 +76,15 @@ CREATE DATABASE byebut;
 ```
 
 #### 2. Ejecuta Migraciones
+
 ```bash
 npm run migrate:db
 ```
 
 #### 3. Inicia Rust Sidecar
+
 En una terminal:
+
 ```bash
 cd rust-sidecar
 cargo run
@@ -81,7 +93,9 @@ cargo run
 El sidecar se ejecutará en `http://localhost:8080`
 
 #### 4. Inicia Servidor Node.js
+
 En otra terminal:
+
 ```bash
 npm run local:server
 ```
@@ -89,7 +103,9 @@ npm run local:server
 El servidor se ejecutará en `http://localhost:3002`
 
 #### 5. Inicia Frontend Next.js
+
 En otra terminal:
+
 ```bash
 cd landing-next
 npm run dev
@@ -122,13 +138,17 @@ Una vez que todos los servicios estén ejecutándose, verifica:
 ## Troubleshooting
 
 ### PostgreSQL no está ejecutándose
+
 ```
 ⚠️  PostgreSQL is not running. Please start PostgreSQL first.
 ```
+
 **Solución**: Inicia PostgreSQL según tu sistema operativo.
 
 ### Puerto ya en uso
+
 Si obtienes un error de puerto en uso:
+
 ```bash
 # Linux/macOS
 lsof -i :3000
@@ -142,10 +162,13 @@ netstat -ano | findstr :8080
 ```
 
 ### Migraciones fallan
+
 Asegúrate de que `DATABASE_URL` en `.env` sea correcta y que la base de datos exista.
 
 ### Rust sidecar no compila
+
 Asegúrate de tener Rust instalado:
+
 ```bash
 rustc --version
 cargo --version
@@ -154,12 +177,14 @@ cargo --version
 ## Diferencias con Docker
 
 ### Sin Docker:
+
 - Servicios ejecutan directamente en tu máquina
 - Más rápido para desarrollo (sin overhead de contenedores)
 - Depuración más sencilla
 - Requiere instalación manual de dependencias (PostgreSQL, Rust)
 
 ### Con Docker:
+
 - Todo en contenedores aislados
 - Entorno consistente entre máquinas
 - Requiere Docker instalado
@@ -176,6 +201,7 @@ Los scripts Docker originales se mantienen en el proyecto para deployment en sta
 - `scripts/deploy-staging.sh` - Deployment a staging
 
 Para usar Docker:
+
 ```bash
 npm run staging:deploy
 ```
@@ -183,12 +209,14 @@ npm run staging:deploy
 ## Desarrollo vs Producción
 
 ### Desarrollo (Sin Docker)
+
 - Usa `npm run local:start` o comandos individuales
 - Variables de entorno en `.env`
 - Logs en terminal
 - Hot reload activo
 
 ### Producción (Con Docker)
+
 - Usa `npm run staging:deploy`
 - Variables de entorno en `.env.staging`
 - Logs via `docker-compose logs`

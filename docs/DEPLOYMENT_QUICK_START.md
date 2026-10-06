@@ -31,6 +31,7 @@ chmod +x scripts/validation/pre-staging-checklist.sh
 ```
 
 **Expected Output:**
+
 ```
 ✅ All checks passed! Ready for staging deployment.
 ```
@@ -55,6 +56,7 @@ chmod +x scripts/deployment/staging-deploy.sh
 ```
 
 **What this does:**
+
 1. ✅ Validates prerequisites (Docker, .env, Supabase)
 2. ✅ Checks configuration validity
 3. ✅ Builds Docker images (if `--build` flag used)
@@ -64,6 +66,7 @@ chmod +x scripts/deployment/staging-deploy.sh
 7. ✅ Executes smoke tests
 
 **Typical Timeline:**
+
 - Verify config: ~2 seconds
 - Build images: ~5-10 minutes (first time)
 - Start services: ~30 seconds
@@ -124,6 +127,7 @@ npx tsx scripts/testing/heartbeat-e2e.ts
 ```
 
 **Expected Tests:**
+
 ```
 ✅ Device Registration
 ✅ Generate Device JWT
@@ -152,6 +156,7 @@ npx tsx scripts/testing/rls-verification.ts
 ```
 
 **Expected Tests:**
+
 ```
 ✅ User A registers device A
 ✅ User B registers device B
@@ -180,6 +185,7 @@ npx tsx scripts/testing/smoke-test.ts
 ```
 
 **Expected Output:**
+
 ```
 ✅ Backend Health Check
 ✅ Backend Metrics Endpoint
@@ -317,11 +323,11 @@ openssl rand -base64 48
 
 ```bash
 # Check RLS is enabled in Supabase
-SELECT * FROM information_schema.tables 
+SELECT * FROM information_schema.tables
 WHERE table_name = 'devices_unified';
 
 # Verify policies exist
-SELECT * FROM pg_policies 
+SELECT * FROM pg_policies
 WHERE tablename = 'devices_unified';
 ```
 
@@ -385,13 +391,13 @@ Your staging deployment is successful when:
 
 ## 📚 Documentation References
 
-| Document | Purpose |
-|----------|---------|
+| Document                          | Purpose                                     |
+| --------------------------------- | ------------------------------------------- |
 | `docs/STAGING_DEPLOYMENT_PLAN.md` | Detailed deployment planning & architecture |
-| `docs/MONITORING_SETUP.md` | Prometheus, Grafana, alerting setup |
-| `docs/SOURCE_OF_TRUTH.md` | Architecture overview & stack |
-| `docs/TROUBLESHOOTING.md` | Common issues and solutions |
-| `.env.example` | Environment variable template |
+| `docs/MONITORING_SETUP.md`        | Prometheus, Grafana, alerting setup         |
+| `docs/SOURCE_OF_TRUTH.md`         | Architecture overview & stack               |
+| `docs/TROUBLESHOOTING.md`         | Common issues and solutions                 |
+| `.env.example`                    | Environment variable template               |
 
 ---
 
@@ -408,13 +414,13 @@ If deployment fails:
 
 ## ⏱️ Time Breakdown
 
-| Phase | Duration | Description |
-|-------|----------|-------------|
-| Prerequisites | 2-5 min | Verify config, check .env |
-| Build & Deploy | 10-20 min | Docker build, compose up |
-| Health Checks | 1-2 min | Endpoint verification |
-| E2E Tests | 3-5 min | Heartbeat, RLS, smoke tests |
-| **Total** | **16-32 min** | **Typical: ~25 minutes** |
+| Phase          | Duration      | Description                 |
+| -------------- | ------------- | --------------------------- |
+| Prerequisites  | 2-5 min       | Verify config, check .env   |
+| Build & Deploy | 10-20 min     | Docker build, compose up    |
+| Health Checks  | 1-2 min       | Endpoint verification       |
+| E2E Tests      | 3-5 min       | Heartbeat, RLS, smoke tests |
+| **Total**      | **16-32 min** | **Typical: ~25 minutes**    |
 
 ---
 
@@ -430,4 +436,3 @@ If deployment fails:
 
 **Last Updated**: 2026-08-27  
 **Next Review**: 2026-08-31 (Pre-demo verification)
-

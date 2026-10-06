@@ -23,6 +23,7 @@ Donde <device_jwt_token> es el JWT recibido en /register
 ```
 
 Payload del JWT:
+
 ```json
 {
   "device_id": "d4fb3c5a-8b19-...",
@@ -80,6 +81,7 @@ Content-Type: application/json
 ```
 
 Errores posibles:
+
 - `invalid_platform` — Platform no en [windows, mac, android, ios]
 - `missing_registration_code` — registration_code vacío o no proporcionado
 - `expired_registration_code` — Código expiró (>30 minutos)
@@ -138,6 +140,7 @@ Content-Type: application/json
 ```
 
 Errores posibles:
+
 - `timestamp_skew_too_large` — |now - timestamp| > 60 segundos
 - `invalid_nonce_format` — Nonce no es 64 hex characters
 - `nonce_already_used` — Nonce usado en últimos 5 minutos (replay protection)
@@ -151,6 +154,7 @@ Errores posibles:
 ```
 
 Errores posibles:
+
 - `invalid_jwt` — Token JWT inválido o expirado
 - `invalid_signature` — Ed25519 signature no verifica
 - `missing_public_key` — Device no tiene public key en DB
@@ -469,23 +473,25 @@ Authorization: Bearer <parent_jwt_token>
 
 ## Error Codes
 
-| Code | Meaning | Solution |
-|------|---------|----------|
-| 400 | Bad Request | Verifica validación de input (schema Zod) |
-| 401 | Unauthorized | Verifica JWT y firma Ed25519 |
-| 404 | Not Found | Verifica que el resource existe |
-| 429 | Rate Limited | Espera 60 segundos antes de reintentar |
-| 500 | Server Error | Contacta soporte, incluye error ID del log |
+| Code | Meaning      | Solution                                   |
+| ---- | ------------ | ------------------------------------------ |
+| 400  | Bad Request  | Verifica validación de input (schema Zod)  |
+| 401  | Unauthorized | Verifica JWT y firma Ed25519               |
+| 404  | Not Found    | Verifica que el resource existe            |
+| 429  | Rate Limited | Espera 60 segundos antes de reintentar     |
+| 500  | Server Error | Contacta soporte, incluye error ID del log |
 
 ---
 
 ## Rate Limiting
 
 Heartbeats están limitados a:
+
 - **Max**: 10 por dispositivo
 - **Window**: 60 segundos
 
 Respuesta cuando se excede:
+
 ```json
 {
   "status": 429,
@@ -502,28 +508,28 @@ Respuesta cuando se excede:
 
 ```typescript
 interface Device {
-  device_id: string              // UUID único
-  device_uuid: string            // UUID del dispositivo
-  user_id: string                // FK a parent user
-  device_name: string            // Nombre legible (e.g., "iPad de Juan")
-  platform: Platform             // windows | mac | android | ios
-  device_type: string            // Tipo de dispositivo
-  status: DeviceStatus           // active | paused | offline
-  locked: boolean                // ¿Está bloqueado?
-  last_heartbeat: ISO8601        // Último heartbeat recibido
-  last_telemetry: Telemetry      // Última telemetría
-  public_key: string             // Ed25519 public key (hex)
-  created_at: ISO8601
-  updated_at: ISO8601
+  device_id: string; // UUID único
+  device_uuid: string; // UUID del dispositivo
+  user_id: string; // FK a parent user
+  device_name: string; // Nombre legible (e.g., "iPad de Juan")
+  platform: Platform; // windows | mac | android | ios
+  device_type: string; // Tipo de dispositivo
+  status: DeviceStatus; // active | paused | offline
+  locked: boolean; // ¿Está bloqueado?
+  last_heartbeat: ISO8601; // Último heartbeat recibido
+  last_telemetry: Telemetry; // Última telemetría
+  public_key: string; // Ed25519 public key (hex)
+  created_at: ISO8601;
+  updated_at: ISO8601;
 }
 
-type Platform = "windows" | "mac" | "android" | "ios"
-type DeviceStatus = "active" | "paused" | "offline"
+type Platform = 'windows' | 'mac' | 'android' | 'ios';
+type DeviceStatus = 'active' | 'paused' | 'offline';
 
 interface Telemetry {
-  cpu_usage: number              // 0-100 porcentaje
-  memory_usage: number           // 0-100 porcentaje
-  active_apps: string[]          // Apps activas
+  cpu_usage: number; // 0-100 porcentaje
+  memory_usage: number; // 0-100 porcentaje
+  active_apps: string[]; // Apps activas
 }
 ```
 
@@ -531,40 +537,35 @@ interface Telemetry {
 
 ```typescript
 interface Command {
-  id: string                     // command ID
-  device_id: string              // Device a la que va
-  type: CommandType              // pause | resume | update_rules | etc.
-  params: Record<string, any>    // Parámetros específicos del comando
-  status: CommandStatus          // pending | executed | failed
-  created_at: ISO8601
-  executed_at: ISO8601 | null
-  retry_count: number
-  last_error: string | null
+  id: string; // command ID
+  device_id: string; // Device a la que va
+  type: CommandType; // pause | resume | update_rules | etc.
+  params: Record<string, any>; // Parámetros específicos del comando
+  status: CommandStatus; // pending | executed | failed
+  created_at: ISO8601;
+  executed_at: ISO8601 | null;
+  retry_count: number;
+  last_error: string | null;
 }
 
-type CommandType = "pause" | "resume" | "update_rules" | "restart"
-type CommandStatus = "pending" | "executing" | "executed" | "failed"
+type CommandType = 'pause' | 'resume' | 'update_rules' | 'restart';
+type CommandStatus = 'pending' | 'executing' | 'executed' | 'failed';
 ```
 
 ### Rule
 
 ```typescript
 interface Rule {
-  id: string
-  device_id: string
-  type: RuleType
-  enabled: boolean
-  params: Record<string, any>
-  created_at: ISO8601
-  updated_at: ISO8601
+  id: string;
+  device_id: string;
+  type: RuleType;
+  enabled: boolean;
+  params: Record<string, any>;
+  created_at: ISO8601;
+  updated_at: ISO8601;
 }
 
-type RuleType = 
-  | "screen_time_limit"
-  | "bedtime_block"
-  | "app_block"
-  | "content_filter"
-  | "geofence"
+type RuleType = 'screen_time_limit' | 'bedtime_block' | 'app_block' | 'content_filter' | 'geofence';
 ```
 
 ---

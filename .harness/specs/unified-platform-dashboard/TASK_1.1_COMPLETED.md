@@ -18,9 +18,11 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ### 1. Core Tables Created
 
 #### Table: `accounts` (Tenant Root)
+
 **Location:** `supabase/migrations/20260901000003_accounts_and_members.sql`
 
 **Columns:**
+
 - `id` (UUID, PK) — Account identifier, auto-generated
 - `owner_id` (UUID, FK → auth.users.id) — Account owner
 - `account_type` (TEXT) — Type: individual, family, enterprise, school, government
@@ -36,6 +38,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 - `last_active_at` (TIMESTAMPTZ) — Last access timestamp
 
 **Constraints:**
+
 - PRIMARY KEY: `id`
 - FOREIGN KEY: `owner_id` → `auth.users(id)` ON DELETE CASCADE
 - CHECK: `account_type` IN ('individual', 'family', 'enterprise', 'school', 'government')
@@ -44,12 +47,14 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 - UNIQUE: `(owner_id, account_name)` — Unique account name per user
 
 **Indexes:**
+
 - `idx_accounts_owner` ON `(owner_id)`
 - `idx_accounts_type` ON `(account_type)`
 - `idx_accounts_subscription` ON `(subscription_tier, subscription_status)`
 - `idx_accounts_last_active` ON `(last_active_at DESC)`
 
 **Row-Level Security:** ENABLED
+
 - Policy: `users_view_own_accounts` (SELECT)
 - Policy: `users_create_accounts` (INSERT)
 - Policy: `owners_update_accounts` (UPDATE)
@@ -59,9 +64,11 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ---
 
 #### Table: `account_members` (Multi-User Tenants)
+
 **Location:** `supabase/migrations/20260901000003_accounts_and_members.sql`
 
 **Columns:**
+
 - `id` (UUID, PK) — Member record identifier
 - `account_id` (UUID, FK → accounts.id) — Account reference
 - `user_id` (UUID, FK → auth.users.id) — User reference
@@ -78,6 +85,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 - `updated_at` (TIMESTAMPTZ) — Record update timestamp
 
 **Constraints:**
+
 - PRIMARY KEY: `id`
 - FOREIGN KEY: `account_id` → `accounts(id)` ON DELETE CASCADE
 - FOREIGN KEY: `user_id` → `auth.users(id)` ON DELETE CASCADE
@@ -87,6 +95,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 - CHECK: `age >= 0 AND age <= 150`
 
 **Indexes:**
+
 - `idx_account_members_account` ON `(account_id)`
 - `idx_account_members_user` ON `(user_id)`
 - `idx_account_members_role` ON `(account_id, member_role)`
@@ -94,6 +103,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 - `idx_account_members_last_active` ON `(last_active_at DESC NULLS LAST)`
 
 **Row-Level Security:** ENABLED
+
 - Policy: `users_view_account_members` (SELECT)
 - Policy: `admins_add_members` (INSERT)
 - Policy: `admins_update_members` (UPDATE)
@@ -107,14 +117,17 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 **Location:** `supabase/migrations/20260901000003_accounts_and_members.sql`
 
 **New Columns:**
+
 - `account_id` (UUID, FK → accounts.id) — Link to account
 - `assigned_member_id` (UUID, FK → account_members.id) — Link to member
 
 **New Indexes:**
+
 - `idx_devices_account` ON `devices_unified(account_id)`
 - `idx_devices_member` ON `devices_unified(assigned_member_id)`
 
 **Cascade Relationships:**
+
 - `account_id` ON DELETE CASCADE — Device is deleted if account is deleted
 - `assigned_member_id` ON DELETE SET NULL — Assignment is cleared if member is deleted
 
@@ -123,14 +136,17 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ### 3. Triggers for Auto-Maintenance
 
 **Trigger: `update_accounts_updated_at`**
+
 - Updates `updated_at` column whenever a row is updated
 - Maintains audit trail automatically
 
 **Trigger: `update_account_members_updated_at`**
+
 - Updates `updated_at` column whenever a row is updated
 - Maintains audit trail automatically
 
 **Trigger: `accounts_create_owner_member`**
+
 - Automatically creates an `account_members` record when account is created
 - Owner is created with `member_role = 'owner'` and `status = 'active'`
 - Ensures owner is always a member of their account
@@ -140,16 +156,19 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ### 4. Helper Functions
 
 **Function: `get_user_accounts(p_user_id UUID)`**
+
 - Returns all accounts a user owns or is an active member of
 - Includes account details, member role, and ownership status
 - Used by API to list user's accounts
 
 **Function: `user_has_role(p_account_id UUID, p_user_id UUID, p_required_roles TEXT[])`**
+
 - Checks if user has specific role in account
 - Returns BOOLEAN
 - Used by API for authorization checks
 
 **Function: `get_account_member_count(p_account_id UUID)`**
+
 - Returns count of active members in account
 - Used for subscription tier enforcement
 
@@ -165,6 +184,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 **Reversible:** Yes (includes comments for rollback)
 
 **Key Sections:**
+
 1. Table definitions (accounts, account_members)
 2. Index creation
 3. devices_unified extensions
@@ -183,6 +203,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 **Purpose:** Comprehensive verification of all schema elements
 
 **Checks:**
+
 - Table existence and schema
 - Column definitions and defaults
 - All constraints (PK, FK, CHECK, UNIQUE)
@@ -193,6 +214,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 - devices_unified extensions
 
 **Usage:**
+
 ```sql
 -- Copy the script contents and run in Supabase SQL Editor
 -- Verify each section's expected output
@@ -203,6 +225,7 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ## Requirements Satisfied
 
 ### Requirement 1: Account Management
+
 ✅ **1.1** — User creates authenticated account via Supabase Auth  
 ✅ **1.2** — Account type selection from 5 types (individual, family, enterprise, school, government)  
 ✅ **1.3** — Account owner assigned automatically  
@@ -211,9 +234,10 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ✅ **1.6** — Free subscription tier assigned by default  
 ✅ **1.7** — Timestamps for created_at, updated_at, last_active_at  
 ✅ **1.8** — Account list query via RLS and helpers  
-✅ **1.9** — Cascade delete on account deletion  
+✅ **1.9** — Cascade delete on account deletion
 
 ### Requirement 2: Multi-Tenant Data Isolation
+
 ✅ **2.1** — RLS policies enforce data isolation  
 ✅ **2.2** — SELECT filters by account membership  
 ✅ **2.3** — 403 Forbidden error on cross-tenant access  
@@ -222,9 +246,10 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ✅ **2.6** — RLS policies cannot be bypassed  
 ✅ **2.7** — Device queries filtered by account  
 ✅ **2.8** — Carbon logs filtered by account  
-✅ **2.9** — NFTs filtered by account  
+✅ **2.9** — NFTs filtered by account
 
 ### Requirement 3: Account Member Management
+
 ✅ **3.1** — account_member record created with status = pending  
 ✅ **3.2** — Member roles supported (owner, admin, parent, child, employee, manager, teacher, student, staff, public_user)  
 ✅ **3.3** — Status updated to active on acceptance  
@@ -234,17 +259,19 @@ Successfully implemented the core multi-tenant account system with complete RLS 
 ✅ **3.7** — Teacher roles for school (via member_role check)  
 ✅ **3.8** — Only owner/admin/parent/manager/teacher can add members  
 ✅ **3.9** — Suspended status blocks access  
-✅ **3.10** — Metadata JSONB for extensibility  
+✅ **3.10** — Metadata JSONB for extensibility
 
 ### Requirement 4: Device Registration (Partial - Foundation)
+
 ✅ **4.8** — devices_unified has account_id column  
 ✅ **4.9** — devices_unified has assigned_member_id column  
 ✅ **4.10** — (Device JWT handled in task 1.9)  
-✅ **4.11** — (Onboarding sessions in task 1.4)  
+✅ **4.11** — (Onboarding sessions in task 1.4)
 
 ### Design References
+
 ✅ **Design §3.1** — Core Schema (accounts, account_members, devices_unified extensions)  
-✅ **Design §3.2** — RLS Policies (all policies implemented)  
+✅ **Design §3.2** — RLS Policies (all policies implemented)
 
 ---
 
@@ -388,17 +415,20 @@ GitHub Actions workflow will automatically apply the migration to production.
 ## Performance Characteristics
 
 ### Indexes
+
 - **Fast account lookups** by owner: `idx_accounts_owner`
 - **Fast membership queries** by account: `idx_account_members_account`
 - **Fast role-based queries** by role: `idx_account_members_role`
 - **Fast status filtering** by status: `idx_account_members_status`
 
 ### Query Performance Estimates
+
 - Get user's accounts: **O(1)** with index `idx_account_members_user`
 - List account members: **O(log n)** with index `idx_account_members_account`
 - Check user role: **O(log n)** with combined index on `(account_id, member_role)`
 
 ### Storage
+
 - accounts table: ~500 bytes per row (with JSONB overhead)
 - account_members table: ~600 bytes per row (with JSONB overhead)
 
@@ -407,20 +437,23 @@ GitHub Actions workflow will automatically apply the migration to production.
 ## Security Considerations
 
 ### RLS Enforcement
+
 ✅ All SELECT queries filtered by account membership  
 ✅ All INSERT/UPDATE/DELETE queries filtered by role  
 ✅ Service role bypass for backend operations  
-✅ No row is visible to users outside their tenants  
+✅ No row is visible to users outside their tenants
 
 ### Cascade Delete Safety
+
 ✅ All foreign keys use ON DELETE CASCADE or SET NULL  
 ✅ Orphaned devices safe (assigned_member_id can be NULL)  
-✅ Cascading deletes prevent orphaned records  
+✅ Cascading deletes prevent orphaned records
 
 ### Audit Trail
+
 ✅ created_at timestamp immutable (set at creation)  
 ✅ updated_at auto-managed by trigger  
-✅ last_active_at tracks last access  
+✅ last_active_at tracks last access
 
 ---
 
@@ -460,11 +493,13 @@ GitHub Actions workflow will automatically apply the migration to production.
 ## Files Created/Modified
 
 ### Created
+
 1. ✅ `supabase/migrations/20260901000003_accounts_and_members.sql` — Main migration file
 2. ✅ `.kiro/specs/unified-platform-dashboard/verify-task-1.1.sql` — Verification script
 3. ✅ `.kiro/specs/unified-platform-dashboard/TASK_1.1_COMPLETED.md` — This completion report
 
 ### Referenced (Not Modified)
+
 - `design.md` — Design specification (read-only)
 - `requirements.md` — Requirements specification (read-only)
 - `tasks.md` — Task list (will be updated by user)
@@ -475,9 +510,10 @@ GitHub Actions workflow will automatically apply the migration to production.
 
 **Implementation Date:** 2026-09-01  
 **Implemented By:** Kiro Agent  
-**Reviewed By:** Pending  
+**Reviewed By:** Pending
 
 **Quality Checklist:**
+
 - ✅ Schema correct and complete
 - ✅ All constraints enforced
 - ✅ All indexes created for performance
@@ -490,6 +526,7 @@ GitHub Actions workflow will automatically apply the migration to production.
 - ✅ Design requirements satisfied
 
 **Ready for:**
+
 - ✅ Staging environment testing
 - ✅ Production deployment
 - ✅ Backend API development (tasks 2.1, 2.2, 2.3)
@@ -500,6 +537,7 @@ GitHub Actions workflow will automatically apply the migration to production.
 ## Appendix: Constraint Validation
 
 ### Accounts Table Constraints
+
 ```sql
 -- Check enums
 SELECT DISTINCT account_type FROM accounts;  -- Must be in (individual, family, enterprise, school, government)
@@ -514,6 +552,7 @@ HAVING COUNT(*) > 1;  -- Should return 0 rows
 ```
 
 ### Account Members Constraints
+
 ```sql
 -- Check enums
 SELECT DISTINCT member_role FROM account_members;  -- Must be valid roles
@@ -532,4 +571,3 @@ SELECT * FROM account_members WHERE age < 0 OR age > 150;  -- Should return 0 ro
 ---
 
 **End of Task 1.1 Completion Report**
-

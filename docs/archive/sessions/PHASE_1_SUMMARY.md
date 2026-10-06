@@ -9,6 +9,7 @@
 ## 📊 Logros Realizados
 
 ### 1. **Landing.html Fixes** ✅
+
 - Tabla comparativa MVP vs Roadmap (4 columnas, 6 filas)
 - Segmento FAMILIA optimizado (Hero + CTA + testimonial)
 - Landing-next con SSG en Next.js 15
@@ -16,6 +17,7 @@
 - **Líneas**: +89 / -12
 
 ### 2. **Consolidación Documentación** ✅
+
 - **Reducción**: 67 archivos `.md` → 30 archivos + 1 root
 - **Impacto**: 95% reducción de ruido documental
 - **Estructura**: 9 categorías profesionales
@@ -30,6 +32,7 @@
   - `/docs/legacy/` (archived docs)
 
 ### 3. **Test Coverage Audit** ✅
+
 - **Baseline**: 15% → **Objetivo**: 25%
 - **Plan identificado**: 50 tests en 4 fases
 - **Documento**: `TEST_COVERAGE_AUDIT.md` con roadmap detallado
@@ -43,18 +46,19 @@
 
 ## ⏳ Pendiente (Próxima Sesión)
 
-| Item | Complejidad | Tiempo Est. | ROI | Prioridad |
-|------|-------------|------------|-----|-----------|
-| **MercadoPago flow testing** | 🔴 Alta | 3-4h | CRÍTICA (revenue) | 🔥 P0 |
-| **Bundle optimization** | 🟡 Media | 2-3h | Visible (performance) | P1 |
-| **50 nuevos tests** | 🔴 Alta | 15-20h | Confianza técnica | P2 |
-| **Performance metrics** | 🟡 Media | 1-2h | Monitoreo | P2 |
+| Item                         | Complejidad | Tiempo Est. | ROI                   | Prioridad |
+| ---------------------------- | ----------- | ----------- | --------------------- | --------- |
+| **MercadoPago flow testing** | 🔴 Alta     | 3-4h        | CRÍTICA (revenue)     | 🔥 P0     |
+| **Bundle optimization**      | 🟡 Media    | 2-3h        | Visible (performance) | P1        |
+| **50 nuevos tests**          | 🔴 Alta     | 15-20h      | Confianza técnica     | P2        |
+| **Performance metrics**      | 🟡 Media    | 1-2h        | Monitoreo             | P2        |
 
 ---
 
 ## 🎯 Recomendación Próxima Sesión
 
 ### Orden Recomendado:
+
 1. **MercadoPago flow testing** (P0)
    - Validar flujo completo: checkout → pago → webhook
    - Tests de scenarios fallidos

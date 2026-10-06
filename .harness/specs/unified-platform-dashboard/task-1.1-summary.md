@@ -9,45 +9,49 @@
 ## What Was Done
 
 ### 1. Created Two Core Tables
+
 - **`accounts`** — Multi-tenant account root entity (tenant isolation)
 - **`account_members`** — Role-based membership and access control
 
 ### 2. Added 13 Columns to `accounts`
-| Column | Type | Purpose |
-|--------|------|---------|
-| id | UUID | Account ID (PK) |
-| owner_id | UUID | Account owner (FK → auth.users) |
-| account_type | TEXT | individual, family, enterprise, school, government |
-| account_name | TEXT | User-friendly name |
-| account_avatar_url | TEXT | Avatar image URL |
-| tenant_data | JSONB | Tenant-specific config |
-| widget_layout | JSONB | Default dashboard layout |
-| subscription_tier | TEXT | free, basic, premium, enterprise |
-| subscription_status | TEXT | active, cancelled, expired, trial |
-| subscription_expires_at | TIMESTAMPTZ | Expiry date |
-| created_at | TIMESTAMPTZ | Creation timestamp |
-| updated_at | TIMESTAMPTZ | Update timestamp |
-| last_active_at | TIMESTAMPTZ | Last access timestamp |
+
+| Column                  | Type        | Purpose                                            |
+| ----------------------- | ----------- | -------------------------------------------------- |
+| id                      | UUID        | Account ID (PK)                                    |
+| owner_id                | UUID        | Account owner (FK → auth.users)                    |
+| account_type            | TEXT        | individual, family, enterprise, school, government |
+| account_name            | TEXT        | User-friendly name                                 |
+| account_avatar_url      | TEXT        | Avatar image URL                                   |
+| tenant_data             | JSONB       | Tenant-specific config                             |
+| widget_layout           | JSONB       | Default dashboard layout                           |
+| subscription_tier       | TEXT        | free, basic, premium, enterprise                   |
+| subscription_status     | TEXT        | active, cancelled, expired, trial                  |
+| subscription_expires_at | TIMESTAMPTZ | Expiry date                                        |
+| created_at              | TIMESTAMPTZ | Creation timestamp                                 |
+| updated_at              | TIMESTAMPTZ | Update timestamp                                   |
+| last_active_at          | TIMESTAMPTZ | Last access timestamp                              |
 
 ### 3. Added 14 Columns to `account_members`
-| Column | Type | Purpose |
-|--------|------|---------|
-| id | UUID | Member record ID (PK) |
-| account_id | UUID | Account reference (FK) |
-| user_id | UUID | User reference (FK → auth.users) |
-| member_role | TEXT | owner, admin, parent, child, employee, manager, teacher, student, staff, public_user |
-| display_name | TEXT | Member's display name |
-| age | INTEGER | Member age (0-150) |
-| avatar_url | TEXT | Member avatar URL |
-| member_metadata | JSONB | Department, grade, custom permissions |
-| status | TEXT | pending, active, suspended, removed |
-| invited_at | TIMESTAMPTZ | Invitation timestamp |
-| joined_at | TIMESTAMPTZ | Acceptance timestamp |
-| last_active_at | TIMESTAMPTZ | Last activity timestamp |
-| created_at | TIMESTAMPTZ | Creation timestamp |
-| updated_at | TIMESTAMPTZ | Update timestamp |
+
+| Column          | Type        | Purpose                                                                              |
+| --------------- | ----------- | ------------------------------------------------------------------------------------ |
+| id              | UUID        | Member record ID (PK)                                                                |
+| account_id      | UUID        | Account reference (FK)                                                               |
+| user_id         | UUID        | User reference (FK → auth.users)                                                     |
+| member_role     | TEXT        | owner, admin, parent, child, employee, manager, teacher, student, staff, public_user |
+| display_name    | TEXT        | Member's display name                                                                |
+| age             | INTEGER     | Member age (0-150)                                                                   |
+| avatar_url      | TEXT        | Member avatar URL                                                                    |
+| member_metadata | JSONB       | Department, grade, custom permissions                                                |
+| status          | TEXT        | pending, active, suspended, removed                                                  |
+| invited_at      | TIMESTAMPTZ | Invitation timestamp                                                                 |
+| joined_at       | TIMESTAMPTZ | Acceptance timestamp                                                                 |
+| last_active_at  | TIMESTAMPTZ | Last activity timestamp                                                              |
+| created_at      | TIMESTAMPTZ | Creation timestamp                                                                   |
+| updated_at      | TIMESTAMPTZ | Update timestamp                                                                     |
 
 ### 4. Created 9 Indexes for Query Performance
+
 - `idx_accounts_owner` — Fast owner lookups
 - `idx_accounts_type` — Fast type filtering
 - `idx_accounts_subscription` — Fast subscription queries
@@ -59,6 +63,7 @@
 - `idx_account_members_last_active` — Fast activity queries
 
 ### 5. Set Up Cascade Delete Relationships
+
 - `accounts.owner_id` → `auth.users.id` [ON DELETE CASCADE]
 - `account_members.account_id` → `accounts.id` [ON DELETE CASCADE]
 - `account_members.user_id` → `auth.users.id` [ON DELETE CASCADE]
@@ -66,34 +71,42 @@
 - `devices_unified.assigned_member_id` → `account_members.id` [ON DELETE SET NULL]
 
 ### 6. Implemented 3 Auto-Maintenance Triggers
+
 - **`update_accounts_updated_at`** — Auto-update `updated_at` on accounts
 - **`update_account_members_updated_at`** — Auto-update `updated_at` on members
 - **`accounts_create_owner_member`** — Auto-create owner member record on account creation
 
 ### 7. Created 3 Helper Functions
+
 - **`get_user_accounts()`** — Get user's accounts with role info
 - **`user_has_role()`** — Check if user has role in account
 - **`get_account_member_count()`** — Get active member count
 
 ### 8. Enabled Row-Level Security (RLS)
+
 **On `accounts` table:**
+
 - Users can view: accounts they own + accounts they're active members of
 - Users can create: accounts (become owner)
 - Only owners can update/delete: their own accounts
 - Service role can perform all operations (backend)
 
 **On `account_members` table:**
+
 - Users can view: members of accounts they belong to
 - Only admins/owners/parents/managers/teachers can add members
 - Only admins/owners/parents/managers/teachers can update members
 - Service role can perform all operations (backend)
 
 ### 9. Extended `devices_unified` Table
+
 Added 2 new columns:
+
 - `account_id` (UUID) — Links device to account
 - `assigned_member_id` (UUID) — Links device to member (parent/child assignment)
 
 Added 2 new indexes:
+
 - `idx_devices_account` — Fast device lookup by account
 - `idx_devices_member` — Fast device lookup by member
 
@@ -101,12 +114,12 @@ Added 2 new indexes:
 
 ## Files Created
 
-| File | Lines | Purpose |
-|------|-------|---------|
-| `supabase/migrations/20260901000003_accounts_and_members.sql` | 450+ | Main migration with schema, RLS, triggers, functions |
-| `.kiro/specs/unified-platform-dashboard/verify-task-1.1.sql` | 180+ | Comprehensive verification script |
-| `.kiro/specs/unified-platform-dashboard/TASK_1.1_COMPLETED.md` | 550+ | Detailed completion report |
-| `.kiro/specs/unified-platform-dashboard/task-1.1-summary.md` | This file | Quick reference summary |
+| File                                                           | Lines     | Purpose                                              |
+| -------------------------------------------------------------- | --------- | ---------------------------------------------------- |
+| `supabase/migrations/20260901000003_accounts_and_members.sql`  | 450+      | Main migration with schema, RLS, triggers, functions |
+| `.kiro/specs/unified-platform-dashboard/verify-task-1.1.sql`   | 180+      | Comprehensive verification script                    |
+| `.kiro/specs/unified-platform-dashboard/TASK_1.1_COMPLETED.md` | 550+      | Detailed completion report                           |
+| `.kiro/specs/unified-platform-dashboard/task-1.1-summary.md`   | This file | Quick reference summary                              |
 
 ---
 
@@ -117,19 +130,21 @@ Added 2 new indexes:
 ✅ **Requirement 3.1-3.10** — Member management (roles, status, metadata, permissions)  
 ✅ **Requirement 4.8-4.9** — Device registration foundation (account/member linking)  
 ✅ **Design §3.1** — Core Schema (both tables with correct structure)  
-✅ **Design §3.2** — RLS Policies (comprehensive multi-tenant isolation)  
+✅ **Design §3.2** — RLS Policies (comprehensive multi-tenant isolation)
 
 ---
 
 ## What This Enables
 
 ### Immediate Next Tasks
+
 - **Task 1.2** — devices_unified extensions (already prepared)
 - **Task 2.1** — Account creation API endpoint
 - **Task 2.2** — Account management API endpoints
 - **Task 2.3** — Member management API endpoints
 
 ### Downstream Features
+
 - **Multi-tenant isolation** for all future tables
 - **Role-based access control** for all features
 - **Family accounts** with parent/child relationships
@@ -150,9 +165,10 @@ Added 2 new indexes:
 ✅ Triggers are active for auto-maintenance  
 ✅ Helper functions are available for backend  
 ✅ Cascade delete relationships are correct  
-✅ devices_unified extensions are in place  
+✅ devices_unified extensions are in place
 
 **Verification Command:**
+
 ```sql
 -- Run in Supabase SQL Editor
 SELECT COUNT(*) as tables_created
@@ -192,7 +208,7 @@ WHERE trigger_schema = 'public'
 ✅ **Role-based access:** 10 role types with permission checks  
 ✅ **Cascade safety:** Orphaned records prevented  
 ✅ **Audit trail:** created_at, updated_at, last_active_at tracked  
-✅ **Service role bypass:** Backend can bypass RLS for maintenance  
+✅ **Service role bypass:** Backend can bypass RLS for maintenance
 
 ---
 
@@ -215,4 +231,3 @@ WHERE trigger_schema = 'public'
 ---
 
 **✅ Task 1.1 is ready for production deployment.**
-

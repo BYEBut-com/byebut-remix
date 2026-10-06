@@ -14,6 +14,7 @@
 **Forms**: React Hook Form + Zod validation
 
 **NO usar**:
+
 - ❌ Remix (nombre legacy del repo, pero es Next.js)
 - ❌ Vite (no es el bundler)
 
@@ -26,11 +27,13 @@
 **Deploy**: Railway (configurado)
 
 **Endpoints críticos**:
+
 - `/devices/register`
 - `/devices/heartbeat`
 - `/auth/device-token`
 
 **NO usar**:
+
 - ❌ NestJS (no está en el proyecto)
 - ❌ tRPC (no configurado)
 
@@ -45,6 +48,7 @@
 **Schema validator**: Zod (en rutas Express)
 
 **NO usar**:
+
 - ❌ Drizzle ORM
 - ❌ Prisma
 - ❌ TypeORM
@@ -85,6 +89,7 @@
 ## Logs / Observability
 
 **Un logger**, no tres:
+
 - Backend Express → `winston` o `pino`
 - Rust → `tracing`
 - Python → `logging` stdlib
@@ -96,10 +101,12 @@
 ## Testing
 
 **Pendiente setup estable**. Hasta entonces:
+
 - `bench.py` mide lo que existe (git, schema, sensores, claims)
 - `skip` ≠ `pass`
 
 Cuando haya runner confiable:
+
 - Node: `vitest` o `jest`
 - Rust: `cargo test`
 - Python: `pytest`
@@ -110,6 +117,7 @@ Cuando haya runner confiable:
 
 **GitHub Actions** (pendiente configurar harness hooks en CI)  
 **Deploy**:
+
 - Landing → Vercel (push a `main`)
 - Backend → Railway (push a `main`)
 
@@ -118,6 +126,7 @@ Cuando haya runner confiable:
 ## Env
 
 **Variables críticas** (no commitear):
+
 - `DATABASE_URL` (Supabase)
 - `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `DEVICE_JWT_SECRET`

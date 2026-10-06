@@ -10,34 +10,34 @@
 
 ### Métricas de Código
 
-| MÉTRICA | Ago 7, 2026 | Ago 8, 2026 | CAMBIO | STATUS |
-|---------|-------------|-------------|--------|--------|
-| **Componentes Frontend** | 79 | 62 | -17 (-21.5%) | ✅ Reducción |
-| **Archivos Backend** | ~64 | 64 | 0 | ➡️ Estable |
-| **Migraciones SQL** | 112 | 35 | -77 (-68.8%) | ✅ Consolidación |
-| **Tests Unitarios** | 15% coverage | 33/79 passed | +18 tests | ✅ Mejora |
-| **Tests E2E** | 0 | 11/11 passed | +11 tests | ✅ Nuevo |
-| **Tests MercadoPago** | 0 | 26/26 passed | +26 tests | ✅ Nuevo |
-| **Archivos .md** | 67 | ~30 | -37 (-55%) | ✅ Consolidación |
-| **Landing Pages** | 4 | 1 (landing-next) | -3 | ✅ Simplificación |
+| MÉTRICA                  | Ago 7, 2026  | Ago 8, 2026      | CAMBIO       | STATUS            |
+| ------------------------ | ------------ | ---------------- | ------------ | ----------------- |
+| **Componentes Frontend** | 79           | 62               | -17 (-21.5%) | ✅ Reducción      |
+| **Archivos Backend**     | ~64          | 64               | 0            | ➡️ Estable        |
+| **Migraciones SQL**      | 112          | 35               | -77 (-68.8%) | ✅ Consolidación  |
+| **Tests Unitarios**      | 15% coverage | 33/79 passed     | +18 tests    | ✅ Mejora         |
+| **Tests E2E**            | 0            | 11/11 passed     | +11 tests    | ✅ Nuevo          |
+| **Tests MercadoPago**    | 0            | 26/26 passed     | +26 tests    | ✅ Nuevo          |
+| **Archivos .md**         | 67           | ~30              | -37 (-55%)   | ✅ Consolidación  |
+| **Landing Pages**        | 4            | 1 (landing-next) | -3           | ✅ Simplificación |
 
 ### Valuación del Código (IPR)
 
-| COMPONENTE | Ago 7, 2026 | Ago 8, 2026 | CAMBIO | JUSTIFICACIÓN |
-|------------|-------------|-------------|--------|----------------|
-| **Backend** | $100-150K | $120-160K | +$20K | Tests MercadoPago +26, mejor coverage |
-| **Rust Agent** | $150-250K | $150-250K | $0 | Sin cambios significativos |
-| **Frontend** | $80-120K | $90-130K | +$10K | Landing-next integrada, menos deuda técnica |
-| **Legal/Compliance** | $60-100K | $70-110K | +$10K | GDPR audit trail mejorado |
-| **TOTAL** | **$390-620K** | **$430-650K** | **+$40K** | **+6.5%** |
+| COMPONENTE           | Ago 7, 2026   | Ago 8, 2026   | CAMBIO    | JUSTIFICACIÓN                               |
+| -------------------- | ------------- | ------------- | --------- | ------------------------------------------- |
+| **Backend**          | $100-150K     | $120-160K     | +$20K     | Tests MercadoPago +26, mejor coverage       |
+| **Rust Agent**       | $150-250K     | $150-250K     | $0        | Sin cambios significativos                  |
+| **Frontend**         | $80-120K      | $90-130K      | +$10K     | Landing-next integrada, menos deuda técnica |
+| **Legal/Compliance** | $60-100K      | $70-110K      | +$10K     | GDPR audit trail mejorado                   |
+| **TOTAL**            | **$390-620K** | **$430-650K** | **+$40K** | **+6.5%**                                   |
 
 ### Valuación del Proyecto (Como Negocio)
 
-| ESCENARIO | Ago 7, 2026 | Ago 8, 2026 | CAMBIO | JUSTIFICACIÓN |
-|-----------|-------------|-------------|--------|----------------|
-| **HOY (Sin tracción)** | $1.0-1.5M | $1.2-1.7M | +$200K | Landing integrada, tests mejorados |
-| **Q4 2026 (Roadmap)** | $3.0-5.0M | $3.5-5.5M | +$500K | Landing SEO-ready, tests E2E |
-| **Q1 2027 (Series A)** | $8-15M | $9-16M | +$1M | Mejor fundación técnica |
+| ESCENARIO              | Ago 7, 2026 | Ago 8, 2026 | CAMBIO | JUSTIFICACIÓN                      |
+| ---------------------- | ----------- | ----------- | ------ | ---------------------------------- |
+| **HOY (Sin tracción)** | $1.0-1.5M   | $1.2-1.7M   | +$200K | Landing integrada, tests mejorados |
+| **Q4 2026 (Roadmap)**  | $3.0-5.0M   | $3.5-5.5M   | +$500K | Landing SEO-ready, tests E2E       |
+| **Q1 2027 (Series A)** | $8-15M      | $9-16M      | +$1M   | Mejor fundación técnica            |
 
 ---
 
@@ -46,6 +46,7 @@
 ### 1. FRONTEND (React + Vite)
 
 #### Estado Actual
+
 ```
 Componentes: 62 archivos .tsx
 Landing: landing-next (Next.js 16, SSG)
@@ -54,6 +55,7 @@ Tests: 33/79 passed (41.8%)
 ```
 
 #### Lo Bueno ✅
+
 - **Landing-next integrada**: Sistema de descargas con detección de SO
 - **Precios sincronizados**: $4.16/mes anual, $5.99/mes mensual (consistente con backend)
 - **Scroll reset**: Solucionado problema de scroll al recargar
@@ -62,6 +64,7 @@ Tests: 33/79 passed (41.8%)
 - **Tests E2E**: 11/11 passed para dashboards
 
 #### Lo Malo ❌
+
 - **62 componentes todavía**: Sobre-engineered vs 30-40 óptimo
 - **SPA React → Lighthouse 45/100**: SEO todavía muerto
 - **4 dashboards vs 1 segmento**: Confusión de producto
@@ -69,6 +72,7 @@ Tests: 33/79 passed (41.8%)
 - **Mobile UX**: No responsive en algunos dashboards
 
 #### Valuación Realista
+
 **Ago 7**: $80-120K  
 **Ago 8**: $90-130K (+$10K)  
 **Justificación**: Landing integrada, tests E2E, menos deuda técnica
@@ -78,6 +82,7 @@ Tests: 33/79 passed (41.8%)
 ### 2. BACKEND (Express + PostgreSQL)
 
 #### Estado Actual
+
 ```
 Archivos: 64 archivos .ts
 Migraciones: 35 archivos SQL (consolidadas)
@@ -86,6 +91,7 @@ Tests: MercadoPago 26/26 passed, Rust Bridge 2/12 passed
 ```
 
 #### Lo Bueno ✅
+
 - **35 migraciones consolidadas**: GDPR-compliant, audit trails
 - **MercadoPago tests**: 26/26 passed, 92% coverage critical paths
 - **API REST versionada**: Webhooks, rate limiting, error tracking
@@ -93,12 +99,14 @@ Tests: MercadoPago 26/26 passed, Rust Bridge 2/12 passed
 - **Database design**: users, organizations, devices, sessions
 
 #### Lo Malo ❌
+
 - **Rust Bridge tests**: 2/12 passed (sidecar no corriendo en tests)
 - **Test coverage total**: 33/79 passed (41.8%)
 - **Error handling inconsistente**: Algunas rutas sin proper error handling
 - **Performance queries**: Sin índices estratégicos en queries grandes
 
 #### Valuación Realista
+
 **Ago 7**: $100-150K  
 **Ago 8**: $120-160K (+$20K)  
 **Justificación**: Tests MercadoPago +26, mejor coverage, security hardened
@@ -108,6 +116,7 @@ Tests: MercadoPago 26/26 passed, Rust Bridge 2/12 passed
 ### 3. DEVICE AGENT (Python)
 
 #### Estado Actual
+
 ```
 Ubicación: device-agent/
 Lenguaje: Python
@@ -117,6 +126,7 @@ Tests: 0 (no tests unitarios)
 ```
 
 #### Lo Bueno ✅
+
 - **Anti-tampering real**: Ed25519 signing
 - **Screen time tracking**: Kernel-level en Windows
 - **Auto-update mechanism**: Crítico para enforcement
@@ -125,6 +135,7 @@ Tests: 0 (no tests unitarios)
 - **Instaladores copiados**: landing-next/public/downloads/
 
 #### Lo Malo ❌
+
 - **0 tests unitarios**: Riesgo en refactors
 - **Complejidad mantenimiento**: Pocos Rust/Python devs en LATAM
 - **No telemetría crashes**: Sin crash reporting
@@ -132,6 +143,7 @@ Tests: 0 (no tests unitarios)
 - **Instalador nativo pendiente**: Solo ZIP hoy, no MSI/DMG
 
 #### Valuación Realista
+
 **Ago 7**: $150-250K  
 **Ago 8**: $150-250K ($0)  
 **Justificación**: Sin cambios significativos, riesgo mantenimiento alto
@@ -141,6 +153,7 @@ Tests: 0 (no tests unitarios)
 ### 4. RUST SIDECAR
 
 #### Estado Actual
+
 ```
 Ubicación: rust-sidecar/
 Lenguaje: Rust
@@ -149,18 +162,21 @@ Tests: 2/12 passed (sidecar no corriendo)
 ```
 
 #### Lo Bueno ✅
+
 - **Swarm decision engine**: IA distribuida
 - **Autonomy management**: Niveles de autonomía configurables
 - **Event dispatch**: Integración con backend
 - **Anti-tampering**: Ed25519 signing
 
 #### Lo Malo ❌
+
 - **Tests 2/12 passed**: Sidecar no corriendo en tests
 - **Complejidad alta**: Pocos Rust devs en LATAM
 - **Documentación escasa**: Hard debugging
 - **No telemetría**: Sin crash reporting
 
 #### Valuación Realista
+
 **Ago 7**: Incluido en Rust Agent  
 **Ago 8**: $50-80K (separado)  
 **Justificación**: Componente separado, riesgo mantenimiento alto
@@ -170,6 +186,7 @@ Tests: 2/12 passed (sidecar no corriendo)
 ### 5. LANDING-NEXT (Next.js 16)
 
 #### Estado Actual
+
 ```
 Stack: Next.js 16, React 19, Tailwind CSS 4
 Mode: Static Site Generation (SSG)
@@ -178,6 +195,7 @@ Features: Descargas con detección SO, precios, FAQ
 ```
 
 #### Lo Bueno ✅
+
 - **SSG estático**: SEO-friendly, CDN edge network
 - **Detección SO automática**: Windows/macOS/Linux
 - **Precios sincronizados**: Consistente con backend
@@ -186,12 +204,14 @@ Features: Descargas con detección SO, precios, FAQ
 - **Instaladores copiados**: /public/downloads/
 
 #### Lo Malo ❌
+
 - **Sin backend connections**: Estática pura, no dinámica
 - **Sin analytics**: No tracking de conversiones
 - **Sin A/B testing**: No optimización de landing
 - **Sin i18n**: Solo español
 
 #### Valuación Realista
+
 **Ago 7**: Incluido en Frontend  
 **Ago 8**: $30-50K (separado)  
 **Justificación**: Landing profesional, pero sin backend connections
@@ -201,6 +221,7 @@ Features: Descargas con detección SO, precios, FAQ
 ### 6. LEGAL/COMPLIANCE
 
 #### Estado Actual
+
 ```
 GDPR: Audit trail documented
 RoPA: Completado
@@ -210,6 +231,7 @@ Breach notification: Plan documentado
 ```
 
 #### Lo Bueno ✅
+
 - **GDPR audit trail**: 35 migraciones con logs
 - **RoPA + DPIA**: Documentados
 - **Data retention policies**: Claros
@@ -217,11 +239,13 @@ Breach notification: Plan documentado
 - **Consent management**: GDPRComplianceHub component
 
 #### Lo Malo ❌
+
 - **No validado abogado externo**: Risk legal
 - **Sin seguros cibernéticos**: Risk compliance
 - **Cumplimiento LATAM vs EU**: Diferente esfuerzo
 
 #### Valuación Realista
+
 **Ago 7**: $60-100K  
 **Ago 8**: $70-110K (+$10K)  
 **Justificación**: GDPR audit trail mejorado, consent management
@@ -232,17 +256,18 @@ Breach notification: Plan documentado
 
 ### Estado Actual
 
-| TIPO | Ago 7 | Ago 8 | CAMBIO | STATUS |
-|------|-------|-------|--------|--------|
-| **Unit Tests** | 15% | 33/79 (41.8%) | +26.8% | ✅ Mejora |
-| **E2E Tests** | 0 | 11/11 (100%) | +11 | ✅ Nuevo |
-| **MercadoPago Tests** | 0 | 26/26 (100%) | +26 | ✅ Nuevo |
-| **Rust Bridge Tests** | 0 | 2/12 (16.7%) | +2 | ❌ Bajo |
-| **TOTAL** | 15% | 41.8% | +26.8% | ✅ Mejora |
+| TIPO                  | Ago 7 | Ago 8         | CAMBIO | STATUS    |
+| --------------------- | ----- | ------------- | ------ | --------- |
+| **Unit Tests**        | 15%   | 33/79 (41.8%) | +26.8% | ✅ Mejora |
+| **E2E Tests**         | 0     | 11/11 (100%)  | +11    | ✅ Nuevo  |
+| **MercadoPago Tests** | 0     | 26/26 (100%)  | +26    | ✅ Nuevo  |
+| **Rust Bridge Tests** | 0     | 2/12 (16.7%)  | +2     | ❌ Bajo   |
+| **TOTAL**             | 15%   | 41.8%         | +26.8% | ✅ Mejora |
 
 ### Análisis por Área
 
 #### ✅ MercadoPago (92% coverage)
+
 - 26 tests, 100% passing
 - Security: HMAC-SHA256, replay prevention
 - Idempotency: Duplicate prevention
@@ -250,6 +275,7 @@ Breach notification: Plan documentado
 - Error handling: Edge cases
 
 #### ✅ Dashboards (100% E2E)
+
 - 11 tests, 100% passing
 - Family dashboard flow
 - Privacy dashboard flow
@@ -257,11 +283,13 @@ Breach notification: Plan documentado
 - Corporate dashboard flow
 
 #### ❌ Rust Bridge (16.7%)
+
 - 2/12 tests passing
 - Sidecar no corriendo en tests
 - Necesita mock o sidecar en CI
 
 #### 🟡 Unit Tests (41.8%)
+
 - Mejoró de 15% a 41.8%
 - Objetivo: 70%
 - Falta: Device Agent, Rust Sidecar, Utils
@@ -271,6 +299,7 @@ Breach notification: Plan documentado
 ## 🚀 PROGRESO DESDE AUDITORÍA ANTERIOR
 
 ### Fase 1 (Ago 6) - Landing + Docs
+
 ```
 ✅ Landing page optimizado
 ✅ Documentación profesional (30 docs)
@@ -278,6 +307,7 @@ Breach notification: Plan documentado
 ```
 
 ### Fase 2 (Ago 6) - MercadoPago
+
 ```
 ✅ 26 tests MercadoPago (100% passing)
 ✅ 92% coverage critical paths
@@ -286,6 +316,7 @@ Breach notification: Plan documentado
 ```
 
 ### Fase 3 (Ago 8) - Landing Integration
+
 ```
 ✅ Landing-next integrada con descargas
 ✅ Detección de SO automática
@@ -297,6 +328,7 @@ Breach notification: Plan documentado
 ```
 
 ### Progreso Total
+
 ```
 Tests agregados: 37 (26 MercadoPago + 11 E2E)
 Coverage: 15% → 41.8% (+26.8%)
@@ -311,19 +343,19 @@ Valuación código: $390-620K → $430-650K (+$40K)
 
 ### Ago 7, 2026 vs Ago 8, 2026
 
-| MÉTRICA | Ago 7 | Ago 8 | CAMBIO | COMENTARIO |
-|---------|-------|-------|--------|-----------|
-| **Problema real** | 9/10 | 9/10 | ➡️ | Sigue siendo real |
-| **Tech quality** | 7/10 | 7.5/10 | +0.5 | Tests mejorados |
-| **Honestidad** | 2/10 | 8/10 | +6 | Landing sincronizada |
-| **Tracción** | 0/10 | 0/10 | ➡️ | Sin usuarios en prod |
-| **Team capability** | 8/10 | 8/10 | ➡️ | Sigue siendo fuerte |
-| **Market size** | 9/10 | 9/10 | ➡️ | LATAM sigue siendo grande |
-| **Fundraisability** | 6/10 | 7/10 | +1 | Mejor fundación técnica |
-| **Valuation defensible** | 5/10 | 6/10 | +1 | Código mejorado |
-| **12-month upside** | 9/10 | 9/10 | ➡️ | $9-16M posible |
-| **Execution risk** | 6/10 | 5/10 | -1 | Menos riesgo técnico |
-| **PROMEDIO** | **6.1/10** | **7.0/10** | **+0.9** | **🟢 MEJORÓ** |
+| MÉTRICA                  | Ago 7      | Ago 8      | CAMBIO   | COMENTARIO                |
+| ------------------------ | ---------- | ---------- | -------- | ------------------------- |
+| **Problema real**        | 9/10       | 9/10       | ➡️       | Sigue siendo real         |
+| **Tech quality**         | 7/10       | 7.5/10     | +0.5     | Tests mejorados           |
+| **Honestidad**           | 2/10       | 8/10       | +6       | Landing sincronizada      |
+| **Tracción**             | 0/10       | 0/10       | ➡️       | Sin usuarios en prod      |
+| **Team capability**      | 8/10       | 8/10       | ➡️       | Sigue siendo fuerte       |
+| **Market size**          | 9/10       | 9/10       | ➡️       | LATAM sigue siendo grande |
+| **Fundraisability**      | 6/10       | 7/10       | +1       | Mejor fundación técnica   |
+| **Valuation defensible** | 5/10       | 6/10       | +1       | Código mejorado           |
+| **12-month upside**      | 9/10       | 9/10       | ➡️       | $9-16M posible            |
+| **Execution risk**       | 6/10       | 5/10       | -1       | Menos riesgo técnico      |
+| **PROMEDIO**             | **6.1/10** | **7.0/10** | **+0.9** | **🟢 MEJORÓ**             |
 
 ---
 
@@ -332,6 +364,7 @@ Valuación código: $390-620K → $430-650K (+$40K)
 ### Q3 2026 (Próximas 8 Semanas)
 
 #### Semana 1-2 (AHORA)
+
 ```
 OBJETIVO: Reposicionamiento Landing + SEO
 ACCIÓN:
@@ -347,6 +380,7 @@ COSTO: ~$5K (frontend + SEO)
 ```
 
 #### Semana 3-4
+
 ```
 OBJETIVO: Test Coverage 70%
 ACCIÓN:
@@ -358,6 +392,7 @@ COSTO: ~$15K (testing)
 ```
 
 #### Semana 5-6
+
 ```
 OBJETIVO: Beta privada 20 usuarios
 ACCIÓN:
@@ -369,6 +404,7 @@ COSTO: ~$10K (marketing)
 ```
 
 #### Semana 7-8
+
 ```
 OBJETIVO: Mobile App POC
 ACCIÓN:
@@ -427,16 +463,19 @@ Valuation             $1.2M    $3.5M      $9M        $25-50M
 ## 🔴 RIESGOS ACTUALIZADOS
 
 ### P0 - Critical (Actualizado)
+
 - **Tracción CERO**: Burn rate $10K/mes = 12 meses runway
 - **Posicionamiento confuso**: Landing no comunica "transformación de hábitos + sustentabilidad"
 
 ### P1 - High (Mejorados)
+
 - ~~Tests 15% coverage~~ → **Tests 41.8% coverage** ✅ Mejoró
 - ~~79 componentes~~ → **62 componentes** ✅ Mejoró
 - **Rust agent complexity**: Pocos devs LATAM pueden mantener
 - **Market timing**: Familias saturadas con Netflix/TikTok
 
 ### P2 - Medium (Nuevos)
+
 - **Landing SEO**: Lighthouse 45/100 (objetivo 80)
 - **Analytics**: Sin tracking de conversiones
 - **Mobile app**: No existe (competencia tiene)
@@ -446,6 +485,7 @@ Valuation             $1.2M    $3.5M      $9M        $25-50M
 ## 💡 RECOMENDACIÓN FINAL
 
 ### El Veredicto
+
 ```
 ┌─────────────────────────────────────────┐
 │ ByeBut Remix MEJORÓ 0.9 PUNTOS EN 1 DÍA  │
@@ -460,6 +500,7 @@ Valuation             $1.2M    $3.5M      $9M        $25-50M
 ### Tres Caminos (Actualizados)
 
 **CAMINO A: Founders Ejecutan (Recomendado)**
+
 ```
 1. Landing SEO + Analytics (Semana 1-2)
 2. Test Coverage 70% (Semana 3-4)
@@ -472,6 +513,7 @@ OUTCOME: $25-50M en 3-5 años (si traction holds)
 ```
 
 **CAMINO B: Venta del código/IPR hoy**
+
 ```
 1. Shopping VC (product add-on)
 2. Bark? Qustodio? EdTech funds?
@@ -481,6 +523,7 @@ OUTCOME: Dinero ahora, upside limitado
 ```
 
 **CAMINO C: Mantener como proyecto (❌ No recomendado)**
+
 ```
 OUTCOME: Burn $10K/mes, 12 meses runway, pivot/death
 ```
@@ -490,6 +533,7 @@ OUTCOME: Burn $10K/mes, 12 meses runway, pivot/death
 ## 🎯 ACCIONES CONCRETAS (ESTA SEMANA)
 
 ### Semana 1 (AHORA)
+
 - [ ] Actualizar Hero: "Transformación de hábitos digitales + sustentabilidad" (1 hora)
 - [ ] Añadir sección Sustentabilidad Digital (2 horas)
 - [ ] Casos de uso: Familias, Escuelas, Empresas como features (2 horas)
@@ -499,6 +543,7 @@ OUTCOME: Burn $10K/mes, 12 meses runway, pivot/death
 - [ ] Sitemap.xml (1 hora)
 
 ### Semana 2
+
 - [ ] Actualizar onboarding: Preguntar objetivo (no segmento) (2 horas)
 - [ ] Adaptar dashboard según objetivo del usuario (4 horas)
 - [ ] Device Agent tests (10 tests)
@@ -506,6 +551,7 @@ OUTCOME: Burn $10K/mes, 12 meses runway, pivot/death
 - [ ] Utils tests (5 tests)
 
 ### Semana 3-4
+
 - [ ] Destacar sustentabilidad digital como diferenciador único (2 horas)
 - [ ] Email marketing setup
 - [ ] Case study escuela 1

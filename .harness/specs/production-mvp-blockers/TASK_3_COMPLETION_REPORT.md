@@ -4,7 +4,7 @@
 **Status**: ✅ COMPLETED  
 **Date**: 2026-09-06  
 **Estimated Time**: 0.5h  
-**Actual Time**: 0.5h  
+**Actual Time**: 0.5h
 
 ---
 
@@ -19,26 +19,31 @@ Created migration file `20260906000002_add_external_reference.sql` to add the `e
 ## Files Created
 
 ### 1. Migration File
+
 **Path**: `supabase/migrations/20260906000002_add_external_reference.sql`
 
 **Contents**:
+
 - Adds `external_reference TEXT` column (idempotent with `IF NOT EXISTS`)
 - Adds UNIQUE constraint to prevent duplicate payment IDs
 - Creates partial index for fast lookup (only indexes non-NULL values)
 - Includes documentation comment explaining purpose
 
 **Key Features**:
+
 - ✅ Idempotent (safe to run multiple times)
 - ✅ Uses conditional logic to avoid errors if constraint already exists
 - ✅ Partial index optimizes query performance for webhook deduplication
 - ✅ Proper documentation comment for database schema
 
 ### 2. Verification Script
+
 **Path**: `scripts/verify-task3-migration.sql`
 
 **Purpose**: SQL script to verify the migration was applied successfully
 
 **Checks**:
+
 1. Column exists with correct data type
 2. UNIQUE constraint is present
 3. Index exists and is properly configured
@@ -48,12 +53,12 @@ Created migration file `20260906000002_add_external_reference.sql` to add the `e
 
 ## Acceptance Criteria Verification
 
-| Criterion | Status | Evidence |
-|-----------|--------|----------|
-| Column added with UNIQUE constraint | ✅ | Migration includes `ADD COLUMN IF NOT EXISTS` and UNIQUE constraint logic |
-| Index created for fast lookup | ✅ | Partial index `idx_subscriptions_external_reference` created |
-| Existing rows have NULL external_reference | ✅ | Column allows NULL, existing rows unaffected |
-| Index speeds up webhook deduplication | ✅ | Partial index on non-NULL values optimizes lookup queries |
+| Criterion                                  | Status | Evidence                                                                  |
+| ------------------------------------------ | ------ | ------------------------------------------------------------------------- |
+| Column added with UNIQUE constraint        | ✅     | Migration includes `ADD COLUMN IF NOT EXISTS` and UNIQUE constraint logic |
+| Index created for fast lookup              | ✅     | Partial index `idx_subscriptions_external_reference` created              |
+| Existing rows have NULL external_reference | ✅     | Column allows NULL, existing rows unaffected                              |
+| Index speeds up webhook deduplication      | ✅     | Partial index on non-NULL values optimizes lookup queries                 |
 
 ---
 
@@ -70,6 +75,7 @@ psql $DATABASE_URL -c "SELECT column_name, data_type, is_nullable FROM informati
 ```
 
 **Expected Output**:
+
 ```
  column_name        | data_type | is_nullable
 --------------------+-----------+-------------
@@ -89,11 +95,13 @@ psql $DATABASE_URL -f scripts/verify-task3-migration.sql
 
 1. Open Supabase SQL Editor
 2. Run query:
+
 ```sql
-SELECT column_name, data_type, is_nullable 
-FROM information_schema.columns 
+SELECT column_name, data_type, is_nullable
+FROM information_schema.columns
 WHERE table_name='subscriptions' AND column_name='external_reference';
 ```
+
 3. Verify output shows the column exists
 
 ---
@@ -101,6 +109,7 @@ WHERE table_name='subscriptions' AND column_name='external_reference';
 ## Implementation Details
 
 ### Column Specification
+
 - **Name**: `external_reference`
 - **Type**: `TEXT`
 - **Nullable**: `YES` (allows NULL for backward compatibility)
@@ -108,6 +117,7 @@ WHERE table_name='subscriptions' AND column_name='external_reference';
 - **Index**: Partial index on non-NULL values for performance
 
 ### Usage Pattern
+
 This column is used by the backend payment webhook handler (`server/routes/payments.ts`) to implement idempotency:
 
 ```typescript
@@ -126,7 +136,9 @@ if (existingSubscription.rows.length > 0) {
 ```
 
 ### Why Idempotent?
+
 The migration checks if the constraint already exists before adding it. This is necessary because:
+
 1. The column was added in migration `20260730000002` (July 30, 2026)
 2. This migration (Sept 6, 2026) formalizes the requirement for Task 3
 3. Running this migration on existing databases will be a no-op
@@ -140,13 +152,13 @@ This column is required for the following tasks in the Production MVP Blockers s
 
 - **Task 4**: Create Mercado Pago Checkout API Route
   - Uses this column to store payment ID when creating preference
-  
+
 - **Task 5**: Implement Billing Page Checkout Handler
   - Reads this column to prevent duplicate checkout initiations
-  
+
 - **Task 6**: Add Payment Success/Failure Handler
   - Backend webhook validates against this column
-  
+
 - **Task 7**: Configure Mercado Pago Webhook URLs
   - Webhook handler checks this column for idempotency
 
@@ -155,23 +167,24 @@ This column is required for the following tasks in the Production MVP Blockers s
 ## Testing
 
 ### Unit Test Pattern (for Task 7)
+
 ```typescript
 describe('Payment Webhook Idempotency', () => {
   it('should not process duplicate webhook with same external_reference', async () => {
     const paymentId = 'MP_TEST_12345';
-    
+
     // First webhook
     const response1 = await request(app)
       .post('/api/v1/payments/webhook')
       .send({ data: { id: paymentId, status: 'approved' } });
     expect(response1.status).toBe(200);
-    
+
     // Duplicate webhook (same payment ID)
     const response2 = await request(app)
       .post('/api/v1/payments/webhook')
       .send({ data: { id: paymentId, status: 'approved' } });
     expect(response2.status).toBe(200); // Idempotent
-    
+
     // Verify only one subscription update
     const subscriptions = await db.query(
       'SELECT * FROM subscriptions WHERE external_reference = $1',
@@ -205,6 +218,7 @@ describe('Payment Webhook Idempotency', () => {
 If this migration causes issues, rollback steps:
 
 ### Option 1: Manual Rollback (not recommended)
+
 ```sql
 -- Drop index
 DROP INDEX IF EXISTS idx_subscriptions_external_reference;
@@ -217,6 +231,7 @@ ALTER TABLE subscriptions DROP CONSTRAINT IF EXISTS subscriptions_external_refer
 ```
 
 ### Option 2: Use Supabase Migration Rollback
+
 ```bash
 # Revert to previous migration
 supabase migration list
@@ -231,11 +246,13 @@ supabase db reset
 ## Next Steps
 
 1. **Deploy Migration** (Manual step by human user):
+
    ```bash
    supabase db push
    ```
 
 2. **Verify Deployment**:
+
    ```bash
    psql $DATABASE_URL -f scripts/verify-task3-migration.sql
    ```
@@ -256,6 +273,7 @@ supabase db reset
 ---
 
 **Completion Checklist**:
+
 - [x] Migration file created with correct timestamp
 - [x] Migration is idempotent (safe to run multiple times)
 - [x] UNIQUE constraint added to prevent duplicates

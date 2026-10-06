@@ -42,9 +42,11 @@
 ## 🚀 MODOS DE DESPLIEGUE
 
 ### MODO 1: CLOUD (TOTALMENTE ONLINE)
+
 **Uso:** Familias estándar, multi-dispositivo
 
 **Flujo:**
+
 ```
 1. Padre accede dashboard web (Vercel)
 2. Dashboard se conecta a backend (Vercel serverless)
@@ -54,20 +56,24 @@
 ```
 
 **Ventajas:**
+
 - ✅ Acceso desde cualquier dispositivo
 - ✅ Backup automático
 - ✅ Analytics centralizados
 - ✅ Colaboración familiar
 
 **Desventajas:**
+
 - ❌ Requiere internet constante
 - ❌ Costos de servidor
 - ❌ Menos privacidad
 
 ### MODO 2: LOCAL-FIRST (MÁXIMA PRIVACIDAD)
+
 **Uso:** Plan Ceibal, entornos sensibles, máxima privacidad
 
 **Flujo:**
+
 ```
 1. Padre accede dashboard web (Vercel)
 2. Dashboard selecciona modo "Local-First"
@@ -78,20 +84,24 @@
 ```
 
 **Ventajas:**
+
 - ✅ Máxima privacidad
 - ✅ Funciona sin internet
 - ✅ Sin costos de servidor para datos críticos
 - ✅ Cumplimiento perfecto GDPR/LGPD
 
 **Desventajas:**
+
 - ❌ Datos no accesibles desde otros dispositivos
 - ❌ Pérdida de datos si dispositivo falla
 - ❌ Limited a un dispositivo por usuario
 
 ### MODO 3: HÍBRIDO (BALANCE)
+
 **Uso:** Enterprise, balance entre privacidad y conveniencia
 
 **Flujo:**
+
 ```
 1. Padre accede dashboard web (Vercel)
 2. Dashboard selecciona modo "Híbrido"
@@ -103,12 +113,14 @@
 ```
 
 **Ventajas:**
+
 - ✅ Privacidad de datos sensibles
 - ✅ Conveniencia de analytics en nube
 - ✅ Funciona offline para datos críticos
 - ✅ Backup automático de analytics
 
 **Desventajas:**
+
 - ❌ Complejidad de configuración
 - ❌ Costos moderados de servidor
 - ❌ Más complejo de mantener
@@ -118,6 +130,7 @@
 ### FLUJO PARENTAL (PADRE)
 
 #### PASO 1: REGISTRO
+
 ```
 1. Padre accede landing page (Vercel)
 2. Click en "Registrarse"
@@ -129,11 +142,13 @@
 ```
 
 **Technical:**
+
 - Frontend: `landing-next/src/app/page.tsx`
 - Auth: Supabase Auth (JWT)
 - Backend: `server/routes/auth.ts`
 
 #### PASO 2: ONBOARDING
+
 ```
 1. Dashboard inicial muestra wizard
 2. Selección de storage mode (LocalFirst/Cloud/Híbrido)
@@ -145,11 +160,13 @@
 ```
 
 **Technical:**
+
 - Component: `StorageModeSelector.tsx`
 - Hook: `useStorageModeSelector.ts`
 - Backend: `server/routes/storage.ts`
 
 #### PASO 3: DEVICE ENROLLMENT
+
 ```
 1. Padre accede "Agregar Dispositivo"
 2. Wizard Device Enrollment se abre
@@ -164,12 +181,14 @@
 ```
 
 **Technical:**
+
 - Component: `DeviceEnrollmentWizard.tsx`
 - Hook: `useDeviceEnrollment.ts`
 - Backend: `server/routes/deviceEnrollment.ts`
 - Installer: `device-agent/installer/`
 
 #### PASO 4: DASHBOARD MONITORING
+
 ```
 1. Dashboard muestra estado del dispositivo
 2. WebSocket connection para real-time updates
@@ -183,11 +202,13 @@
 ```
 
 **Technical:**
+
 - Component: `AllDashboard.tsx`
 - WebSocket: `server/services/websocketServer.ts`
 - Real-time: WebSocket + Polling fallback
 
 #### PASO 5: CONTROL PARENTAL
+
 ```
 1. Padre configura rules:
    - Screen time limits
@@ -201,11 +222,13 @@
 ```
 
 **Technical:**
+
 - Storage: IndexedDB (local) o Supabase (cloud)
 - Sync: WebSocket + SyncEngine
 - Enforcement: Device agent Python
 
 #### PASO 6: GAMIFICACIÓN
+
 ```
 1. Padre configura challenges/rewards
 2. Hijo completa challenges
@@ -216,10 +239,12 @@
 ```
 
 **Technical:**
+
 - Component: `GamificationPanel.tsx`
 - Backend: `server/routes/challenges.ts`, `rewards.ts`
 
 #### PASO 7: DIFERENCIADORES IMPERIALES
+
 ```
 1. Swarm AI Dashboard:
    - Decisiones AI en tiempo real
@@ -243,12 +268,14 @@
 ```
 
 **Technical:**
+
 - Components: `SwarmAIDashboard.tsx`, `DigitalDNADashboard.tsx`, etc.
 - Hooks: `useSwarmAIReal.ts`, `useDigitalDNA.ts`, etc.
 
 ### FLUJO HIJO (DISPOSITIVO)
 
 #### PASO 1: INSTALACIÓN
+
 ```
 1. Padre inicia enrollment en dashboard
 2. Installer se descarga automáticamente
@@ -263,11 +290,13 @@
 ```
 
 **Technical:**
+
 - Installer: `device-agent/installer/build_windows/install.bat`
 - Agent: `device-agent/main.py`
 - Service: systemd (Linux), launchd (macOS), Windows Service
 
 #### PASO 2: LINKING
+
 ```
 Opción A - QR Code:
 1. PWA de padres muestra QR code
@@ -284,11 +313,13 @@ Opción B - Código Manual:
 ```
 
 **Technical:**
+
 - QR: `useDeviceEnrollment.ts` genera QR
 - Backend: `server/routes/deviceEnrollment.ts`
 - Agent: `device-agent/main.py` handles linking
 
 #### PASO 3: ENFORCEMENT
+
 ```
 1. Device agent:
    - Check rules cada 30 segundos
@@ -310,11 +341,13 @@ Opción B - Código Manual:
 ```
 
 **Technical:**
+
 - Agent: `device-agent/screen_time_tracker.py`
 - Enforcement: `device-agent/windows_enforcement.py`
 - Backend: `server/routes/childDevices.ts`
 
 #### PASO 4: SYNC
+
 ```
 1. Device agent mantiene queue de sync
 2. Cuando hay internet:
@@ -328,6 +361,7 @@ Opción B - Código Manual:
 ```
 
 **Technical:**
+
 - Sync: `landing-next/src/lib/lib/syncEngine.ts`
 - Queue: IndexedDB `syncQueue` store
 - Backend: WebSocket para real-time sync
@@ -335,6 +369,7 @@ Opción B - Código Manual:
 ## 🌐 DEPLOYMENT DETALLADO
 
 ### DESPLIEGUE ACTUAL (LOCAL/DEV)
+
 ```
 Frontend: localhost:3000 (Next.js dev server)
 Backend: localhost:3002 (Node.js/Express)
@@ -346,6 +381,7 @@ Database: Supabase cloud
 ### DESPLIEGUE PRODUCCIÓN RECOMENDADO
 
 #### OPCIÓN 1: VERCEL + VPS (RECOMENDADO)
+
 ```
 Frontend: Vercel (Next.js)
 Backend: Vercel serverless functions + VPS opcional
@@ -356,6 +392,7 @@ Device Agent: Instalado en dispositivos del hijo
 ```
 
 **Ventajas:**
+
 - ✅ Frontend gratis en Vercel
 - ✅ Backend serverless (pay-per-use)
 - ✅ Rust sidecar económico en VPS
@@ -363,26 +400,25 @@ Device Agent: Instalado en dispositivos del hijo
 - ✅ Fácil deployment
 
 **Configuración:**
+
 ```yaml
 # vercel.json
 {
-  "functions": {
-    "api/**/*.js": {
-      "memory": 1024,
-      "maxDuration": 30
-    }
-  },
-  "build": {
-    "env": {
-      "RUST_SIDECAR_URL": "@rust-sidecar-url",
-      "SUPABASE_URL": "@supabase-url",
-      "SUPABASE_ANON_KEY": "@supabase-anon-key"
-    }
-  }
+  'functions': { 'api/**/*.js': { 'memory': 1024, 'maxDuration': 30 } },
+  'build':
+    {
+      'env':
+        {
+          'RUST_SIDECAR_URL': '@rust-sidecar-url',
+          'SUPABASE_URL': '@supabase-url',
+          'SUPABASE_ANON_KEY': '@supabase-anon-key',
+        },
+    },
 }
 ```
 
 #### OPCIÓN 2: TOTAL VPS (ALTERNATIVA)
+
 ```
 Frontend: VPS (DigitalOcean $6/mes)
 Backend: Mismo VPS
@@ -393,17 +429,20 @@ Device Agent: Instalado en dispositivos del hijo
 ```
 
 **Ventajas:**
+
 - ✅ Todo en un VPS
 - ✅ Control total
 - ✅ Más económico a escala
 
 **Desventajas:**
+
 - ❌ Requiere más DevOps
 - ❌ Menos escalable
 
 ## 📊 DIAGRAMA DE FLUJO DE DATOS
 
 ### MODO CLOUD
+
 ```
 Dashboard (Browser)
     ↓ HTTP/HTTPS
@@ -415,6 +454,7 @@ Device Agent (Child Device)
 ```
 
 ### MODO LOCAL-FIRST
+
 ```
 Dashboard (Browser)
     ↓ IndexedDB
@@ -428,6 +468,7 @@ Device Agent (Child Device)
 ```
 
 ### MODO HÍBRIDO
+
 ```
 Dashboard (Browser)
     ↓ IndexedDB (critical data)
@@ -443,18 +484,21 @@ Device Agent (Child Device)
 ## 🔐 SEGURIDAD
 
 ### AUTENTICACIÓN
+
 - Supabase Auth (JWT tokens)
 - Refresh tokens automáticos
 - RLS policies en Supabase
 - Rate limiting en backend
 
 ### ENCRYPTACIÓN
+
 - Datos en tránsito: TLS 1.3
 - Datos en reposo: AES-256 (Supabase)
 - Local storage: Ed25519 signatures
 - Zero-knowledge proofs (opcional)
 
 ### ANTI-TAMPERING
+
 - Code signing de installer
 - Agent signature verification
 - Tamper detection en device agent
@@ -463,6 +507,7 @@ Device Agent (Child Device)
 ## 🎯 RESUMEN DE FLUJO
 
 **PADRE:**
+
 1. Registro → Dashboard
 2. Onboarding → Storage mode
 3. Device enrollment → Wizard QR/Manual
@@ -472,12 +517,14 @@ Device Agent (Child Device)
 7. Diferenciadores → AI/DNA/Quantum/Metaverse
 
 **HIJO:**
+
 1. Instalación → Installer
 2. Linking → QR/Manual
 3. Enforcement → Agent local
 4. Sync → Queue + WebSocket
 
 **SISTEMA:**
+
 - Frontend: Vercel (Next.js)
 - Backend: Vercel serverless + VPS
 - Rust Sidecar: VPS
@@ -486,6 +533,7 @@ Device Agent (Child Device)
 - LocalFirst: IndexedDB + SyncEngine
 
 **ESTADO ACTUAL:** 75% COMPLETO
+
 - ✅ Frontend y backend funcionales
 - ✅ LocalFirst implementado
 - ✅ Device agent funcional

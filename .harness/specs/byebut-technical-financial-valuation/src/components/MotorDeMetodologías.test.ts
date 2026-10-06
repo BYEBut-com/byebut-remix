@@ -40,7 +40,7 @@ const COCOMO_DEFECTO: EstimacionesDeCOCOMO = {
 const SUPUESTOS_DCF_DEFECTO: SupuestosDCF = {
   arrActual: 50_000,
   tasaDeCrecimientoAlta: 1.5,
-  tasaDeCrecimientoBaja: 0.80,
+  tasaDeCrecimientoBaja: 0.8,
   margenEbitda: 0.15,
   capexComoFracciónDeIngresos: 0.05,
   wacc: 0.45,
@@ -240,7 +240,7 @@ describe('Comparables & Strategic Scenarios — Unit Tests', () => {
       {
         perfil: 'EdTech',
         tipoAdquirente: 'EdTech' as const,
-        primaEstrategica: 0.50,
+        primaEstrategica: 0.5,
         valorSinergia: 200_000,
         justificación: 'Cross-sell',
       },
@@ -255,7 +255,7 @@ describe('Comparables & Strategic Scenarios — Unit Tests', () => {
       {
         perfil: 'Telco',
         tipoAdquirente: 'Telco' as const,
-        primaEstrategica: 0.30,
+        primaEstrategica: 0.3,
         valorSinergia: 150_000,
         justificación: 'Bundle',
       },
@@ -274,10 +274,7 @@ describe('Property-Based Tests', () => {
   // ─── Property 12: RCN nunca es cero ───────────────────────────────────────
   it('P12: RCN nunca es cero (100+ runs)', () => {
     const prop = fc.property(
-      fc.tuple(
-        fc.integer({ min: 5, max: 40 }),
-        fc.integer({ min: 40, max: 100 }),
-      ),
+      fc.tuple(fc.integer({ min: 5, max: 40 }), fc.integer({ min: 40, max: 100 })),
       ([pm, rate]) => {
         const cocomo: EstimacionesDeCOCOMO = {
           personMesesBajo: Math.max(1, pm - 5),
@@ -291,7 +288,7 @@ describe('Property-Based Tests', () => {
         const rcn = calcularRCN(cocomo, tasas);
 
         return rcn.costoLatAm.medio > 0 && rcn.costoUS.medio > 0;
-      },
+      }
     );
 
     fc.assert(prop, { numRuns: 100 });
@@ -300,10 +297,7 @@ describe('Property-Based Tests', () => {
   // ─── Property 13: RCNLD siempre ≤ RCN ──────────────────────────────────────
   it('P13: RCNLD siempre ≤ RCN (100+ runs)', () => {
     const prop = fc.property(
-      fc.tuple(
-        fc.integer({ min: 5, max: 50 }),
-        fc.integer({ min: 10, max: 30 }),
-      ),
+      fc.tuple(fc.integer({ min: 5, max: 50 }), fc.integer({ min: 10, max: 30 })),
       ([pm, debtPct]) => {
         const cocomo: EstimacionesDeCOCOMO = {
           personMesesBajo: Math.max(1, pm - 5),
@@ -319,7 +313,7 @@ describe('Property-Based Tests', () => {
         const rcnld = rcn.costoLatAm.medio * (1 - debtPct / 100);
 
         return rcnld <= rcn.costoLatAm.medio && rcnld >= 0;
-      },
+      }
     );
 
     fc.assert(prop, { numRuns: 100 });
@@ -331,13 +325,13 @@ describe('Property-Based Tests', () => {
       fc.tuple(
         fc.integer({ min: 10_000, max: 500_000 }),
         fc.double({ min: 0.3, max: 0.6, noNaN: true }),
-        fc.double({ min: 0.08, max: 0.25, noNaN: true }),
+        fc.double({ min: 0.08, max: 0.25, noNaN: true })
       ),
       ([arr, wacc, margen]) => {
         const supuestos: SupuestosDCF = {
           arrActual: arr,
           tasaDeCrecimientoAlta: 1.5,
-          tasaDeCrecimientoBaja: 0.80,
+          tasaDeCrecimientoBaja: 0.8,
           margenEbitda: margen,
           capexComoFracciónDeIngresos: 0.05,
           wacc: wacc,
@@ -348,11 +342,10 @@ describe('Property-Based Tests', () => {
         // En etapa temprana, VPN puede ser negativo o pequeño positivo
         // Criterion: si ARR es bajo y WACC alto, VPN debe ser razonable
         const estaRazonable =
-          dcf.vpnFlujos >= -dcf.supuestos.arrActual * 10 &&
-          dcf.valorEmpresa >= 0;
+          dcf.vpnFlujos >= -dcf.supuestos.arrActual * 10 && dcf.valorEmpresa >= 0;
 
         return estaRazonable;
-      },
+      }
     );
 
     fc.assert(prop, { numRuns: 100 });
@@ -368,20 +361,20 @@ describe('Property-Based Tests', () => {
             primaEstrategica: fc.double({ min: 0.1, max: 1.0, noNaN: true }),
             valorSinergia: fc.integer({ min: 50_000, max: 500_000 }),
           }),
-          { minLength: 1, maxLength: 3 },
-        ),
+          { minLength: 1, maxLength: 3 }
+        )
       ),
       ([valorBase, sinergias]) => {
         const escenarios = calcularEscenariosDEAdquirentes(
           valorBase,
           sinergias.map((s, i) => ({
             perfil: `Tipo${i}`,
-            tipoAdquirente: (
-              ['EdTech', 'Telco', 'OEM', 'ParentalControl', 'Other'] as const
-            )[i % 5],
+            tipoAdquirente: (['EdTech', 'Telco', 'OEM', 'ParentalControl', 'Other'] as const)[
+              i % 5
+            ],
             justificación: 'Test',
             ...s,
-          })),
+          }))
         );
 
         // Cuando hay sinergias, valor total debe ser >= valor base
@@ -389,7 +382,7 @@ describe('Property-Based Tests', () => {
           escenarios.mejorEscenario.valorTotal >= valorBase &&
           escenarios.mejorEscenario.primaEstrategica > 0
         );
-      },
+      }
     );
 
     fc.assert(prop, { numRuns: 100 });
@@ -426,7 +419,7 @@ describe('Edge Cases & Extreme Scenarios', () => {
   it('E3: DCF con WACC realista para LatAm', () => {
     const supuestos: SupuestosDCF = {
       ...SUPUESTOS_DCF_DEFECTO,
-      wacc: 0.50,
+      wacc: 0.5,
     };
     const dcf = calcularDCF(supuestos);
     // WACC = 50% es realista pero no debería generar advertencia de ser "muy alto"
@@ -470,7 +463,7 @@ describe('Edge Cases & Extreme Scenarios', () => {
       {
         perfil: 'EdTech',
         tipoAdquirente: 'EdTech' as const,
-        primaEstrategica: 0.50,
+        primaEstrategica: 0.5,
         valorSinergia: 200_000,
         justificación: 'Cross-sell',
       },

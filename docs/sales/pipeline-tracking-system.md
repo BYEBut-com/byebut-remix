@@ -1,4 +1,5 @@
 # Pipeline Tracking System for Tech Startups Sales
+
 ## Simple CRM implementation using existing Supabase infrastructure
 
 ---
@@ -6,8 +7,10 @@
 ## 📊 PIPELINE STAGES DEFINITION
 
 ### Stage 1: LEAD IDENTIFICATION
+
 **Criteria:** Prospect identified via LinkedIn, research completed
 **Data needed:**
+
 - Company name, funding stage, employee count
 - Contact name, role, LinkedIn profile
 - Source (LinkedIn, referral, event)
@@ -18,8 +21,10 @@
 ---
 
 ### Stage 2: OUTREACH INITIATED
+
 **Criteria:** Connection request sent or first email sent
 **Data needed:**
+
 - Outreach method (LinkedIn, email)
 - Template used
 - Date sent
@@ -30,8 +35,10 @@
 ---
 
 ### Stage 3: ENGAGEMENT
+
 **Criteria:** Prospect responded (accepted connection, replied to email)
 **Data needed:**
+
 - Response type (positive, neutral, objection)
 - Response content summary
 - Interest level (1-10)
@@ -42,8 +49,10 @@
 ---
 
 ### Stage 4: DEMO BOOKED
+
 **Criteria:** Demo call scheduled
 **Data needed:**
+
 - Demo date/time
 - Attendees (roles)
 - Demo type (technical, business, both)
@@ -54,8 +63,10 @@
 ---
 
 ### Stage 5: DEMO COMPLETED
+
 **Criteria:** Demo call conducted
 **Data needed:**
+
 - Demo outcome (positive, neutral, negative)
 - Objections raised
 - Interest level (1-10)
@@ -66,8 +77,10 @@
 ---
 
 ### Stage 6: PIOT PROPOSED
+
 **Criteria:** Pilot proposal sent
 **Data needed:**
+
 - Proposal date sent
 - Pilot scope (team size, duration)
 - Pricing proposed
@@ -78,8 +91,10 @@
 ---
 
 ### Stage 7: PIOT ACTIVE
+
 **Criteria:** Pilot in progress
 **Data needed:**
+
 - Pilot start date
 - Pilot end date
 - Active users count
@@ -91,8 +106,10 @@
 ---
 
 ### Stage 8: PIOT COMPLETED
+
 **Criteria:** Pilot finished, results reviewed
 **Data needed:**
+
 - Pilot results (productivity improvement, energy savings)
 - User satisfaction score
 - ROI achieved
@@ -103,8 +120,10 @@
 ---
 
 ### Stage 9: NEGOTIATION
+
 **Criteria:** Enterprise deal discussion
 **Data needed:**
+
 - Deal size proposed
 - Contract terms
 - Legal review status
@@ -115,8 +134,10 @@
 ---
 
 ### Stage 10: CLOSED WON
+
 **Criteria:** Contract signed, deal closed
 **Data needed:**
+
 - Contract value
 - Contract length
 - Implementation start date
@@ -129,6 +150,7 @@
 ## 🗄️ SUPABASE TABLE STRUCTURE
 
 ### Table: sales_leads
+
 ```sql
 CREATE TABLE sales_leads (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -151,6 +173,7 @@ CREATE TABLE sales_leads (
 ```
 
 ### Table: sales_activities
+
 ```sql
 CREATE TABLE sales_activities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -167,6 +190,7 @@ CREATE TABLE sales_activities (
 ```
 
 ### Table: sales_pipeline_metrics
+
 ```sql
 CREATE TABLE sales_pipeline_metrics (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -184,6 +208,7 @@ CREATE TABLE sales_pipeline_metrics (
 ## 📈 WEEKLY PIPELINE REVIEW TEMPLATE
 
 ### Review Questions:
+
 1. **New Leads:** How many new leads added this week?
 2. **Stage Movement:** Which leads moved stages? Why?
 3. **Bottlenecks:** Where are leads getting stuck?
@@ -192,6 +217,7 @@ CREATE TABLE sales_pipeline_metrics (
 6. **Time Investment:** Are we spending time on right activities?
 
 ### Action Items:
+
 - **Follow-ups needed:** Which leads need immediate follow-up?
 - **Process improvements:** What needs to change in our process?
 - **Template optimization:** Which templates need revision?
@@ -202,6 +228,7 @@ CREATE TABLE sales_pipeline_metrics (
 ## 🎯 DAILY SALES ACTIVITY TRACKING
 
 ### Daily Checklist:
+
 - [ ] **Lead Research:** 10-15 new prospects researched
 - [ ] **Connection Requests:** 20-25 LinkedIn requests sent
 - [ ] **Email Outreach:** 5-10 follow-up emails sent
@@ -211,6 +238,7 @@ CREATE TABLE sales_pipeline_metrics (
 - [ ] **Follow-up Scheduling:** Next actions scheduled
 
 ### Daily Metrics to Track:
+
 - **New leads identified:** Count
 - **Outreach initiated:** Count
 - **Responses received:** Count
@@ -224,6 +252,7 @@ CREATE TABLE sales_pipeline_metrics (
 ## 📊 MONTHLY SALES REPORT TEMPLATE
 
 ### Executive Summary:
+
 - **Total leads added:** [Number]
 - **Total demos conducted:** [Number]
 - **Total pilots started:** [Number]
@@ -232,6 +261,7 @@ CREATE TABLE sales_pipeline_metrics (
 - **Pipeline value:** [$ Amount]
 
 ### Conversion Funnel:
+
 ```
 Stage 1 (Identification): [Number] leads → Stage 2: [X]% conversion
 Stage 2 (Outreach): [Number] leads → Stage 3: [X]% conversion
@@ -246,6 +276,7 @@ Stage 10 (Closed Won): [Number] deals
 ```
 
 ### Performance vs Targets:
+
 - **Lead Generation:** [Actual] vs [Target] ([X]%)
 - **Demo Booking Rate:** [Actual] vs [Target] ([X]%)
 - **Pilot Conversion:** [Actual] vs [Target] ([X]%)
@@ -254,6 +285,7 @@ Stage 10 (Closed Won): [Number] deals
 - **Sales Cycle Length:** [Actual] vs [Target] ([X]%)
 
 ### Key Insights:
+
 - **What's working:** [Successful strategies]
 - **What's not working:** [Challenges encountered]
 - **Recommendations:** [Action items for next month]
@@ -265,28 +297,32 @@ Stage 10 (Closed Won): [Number] deals
 ### If Supabase implementation takes time, use this structure:
 
 **Sheet 1: Leads Pipeline**
-| Company | Contact | Role | Stage | Interest (1-10) | Last Contact | Next Action | Notes |
-|---------|---------|------|-------|-----------------|--------------|-------------|-------|
-| Company A | John Doe | CTO | Demo Booked | 8 | 2024-01-15 | Demo call 2024-01-20 | Interested in ESG |
-| Company B | Jane Smith | VP Eng | Outreach | 5 | 2024-01-14 | Email follow-up | No response yet |
+
+| Company   | Contact    | Role   | Stage       | Interest (1-10) | Last Contact | Next Action          | Notes             |
+| --------- | ---------- | ------ | ----------- | --------------- | ------------ | -------------------- | ----------------- |
+| Company A | John Doe   | CTO    | Demo Booked | 8               | 2024-01-15   | Demo call 2024-01-20 | Interested in ESG |
+| Company B | Jane Smith | VP Eng | Outreach    | 5               | 2024-01-14   | Email follow-up      | No response yet   |
 
 **Sheet 2: Activities Log**
-| Date | Company | Activity Type | Template | Outcome | Notes |
-|------|---------|--------------|----------|---------|-------|
-| 2024-01-15 | Company A | LinkedIn DM | DM #1 | Positive | Agreed to demo |
-| 2024-01-14 | Company B | Email | Email #1 | No response | Will follow up in 3 days |
+
+| Date       | Company   | Activity Type | Template | Outcome     | Notes                    |
+| ---------- | --------- | ------------- | -------- | ----------- | ------------------------ |
+| 2024-01-15 | Company A | LinkedIn DM   | DM #1    | Positive    | Agreed to demo           |
+| 2024-01-14 | Company B | Email         | Email #1 | No response | Will follow up in 3 days |
 
 **Sheet 3: Weekly Metrics**
-| Week | New Leads | Outreach Sent | Responses | Demos | Pilots | Deals |
-|------|------------|---------------|-----------|-------|--------|-------|
-| Week 1 | 25 | 100 | 20 | 5 | 2 | 0 |
-| Week 2 | 30 | 120 | 25 | 7 | 3 | 1 |
+
+| Week   | New Leads | Outreach Sent | Responses | Demos | Pilots | Deals |
+| ------ | --------- | ------------- | --------- | ----- | ------ | ----- |
+| Week 1 | 25        | 100           | 20        | 5     | 2      | 0     |
+| Week 2 | 30        | 120           | 25        | 7     | 3      | 1     |
 
 ---
 
 ## 📱 DAILY ROUTINE WITH TRACKING
 
 ### Morning (9:00-11:00 AM):
+
 1. **Review yesterday's activities** - Update pipeline
 2. **Plan today's outreach** - Select targets
 3. **Send LinkedIn requests** - Log each request
@@ -294,12 +330,14 @@ Stage 10 (Closed Won): [Number] deals
 5. **Check for responses** - Update stages accordingly
 
 ### Midday (2:00-3:00 PM):
+
 1. **Conduct demo calls** - Log outcomes
 2. **Send post-demo follow-ups** - Schedule next actions
 3. **Research new prospects** - Add to pipeline
 4. **Review pipeline** - Identify stuck leads
 
 ### End of Day (5:00-5:30 PM):
+
 1. **Update all activities** - Ensure data is current
 2. **Plan tomorrow** - Schedule outreach
 3. **Review metrics** - Compare to targets
@@ -310,6 +348,7 @@ Stage 10 (Closed Won): [Number] deals
 ## 🎯 KEY PERFORMANCE INDICATORS (KPIs)
 
 ### Activity KPIs:
+
 - **Daily connection requests:** 20-25
 - **Daily emails sent:** 5-10
 - **Daily DMs sent:** 5-10
@@ -317,6 +356,7 @@ Stage 10 (Closed Won): [Number] deals
 - **Weekly pilots started:** 2-3
 
 ### Pipeline KPIs:
+
 - **Lead → Demo conversion:** 5-8%
 - **Demo → Pilot conversion:** 50-60%
 - **Pilot → Deal conversion:** 70-80%
@@ -324,6 +364,7 @@ Stage 10 (Closed Won): [Number] deals
 - **Average deal size:** $25K-50K annual
 
 ### Revenue KPIs:
+
 - **Monthly recurring revenue (MRR):** Target $10K by month 3
 - **Annual recurring revenue (ARR):** Target $120K by month 6
 - **Pipeline value:** Target $500K by month 3
@@ -334,18 +375,21 @@ Stage 10 (Closed Won): [Number] deals
 ## 🚨 PIPELINE HEALTH ALERTS
 
 ### Red Flags (Immediate Action Required):
+
 - **Stage 3 bottleneck:** <15% conversion from outreach to engagement
 - **Demo no-show rate:** >30% of booked demos
 - **Pilot cancellation rate:** >20% of active pilots
 - **Deal stall rate:** >40% of deals stuck >2 weeks in negotiation
 
 ### Yellow Flags (Monitor Closely):
+
 - **Lead quality decline:** Qualification score dropping
 - **Response rate dropping:** Below 20% for outreach
 - **Demo booking rate dropping:** Below 30% of engaged leads
 - **Pilot success rate dropping:** Below 70% successful pilots
 
 ### Green Flags (Continue/Scale):
+
 - **Conversion rates at or above target**
 - **Deal size increasing**
 - **Sales cycle shortening**
@@ -360,7 +404,7 @@ Stage 10 (Closed Won): [Number] deals
 ```sql
 -- Pipeline Funnel View
 CREATE VIEW pipeline_funnel AS
-SELECT 
+SELECT
   current_stage,
   COUNT(*) as lead_count,
   AVG(qualification_score) as avg_qualification,
@@ -368,7 +412,7 @@ SELECT
 FROM sales_leads
 WHERE created_at >= NOW() - INTERVAL '30 days'
 GROUP BY current_stage
-ORDER BY 
+ORDER BY
   CASE current_stage
     WHEN 'identification' THEN 1
     WHEN 'outreach' THEN 2
@@ -386,7 +430,7 @@ ORDER BY
 ```sql
 -- Weekly Activity Summary
 CREATE VIEW weekly_activity_summary AS
-SELECT 
+SELECT
   DATE_TRUNC('week', activity_date) as week,
   activity_type,
   COUNT(*) as activity_count,
@@ -402,24 +446,28 @@ ORDER BY week DESC, activity_type;
 ## 🎯 NEXT STEPS FOR IMPLEMENTATION
 
 ### Week 1: Setup
+
 - [ ] Create Supabase tables for sales tracking
 - [ ] Set up simple spreadsheet as backup
 - [ ] Define lead qualification criteria
 - [ ] Create activity logging process
 
 ### Week 2: Training
+
 - [ ] Train on daily tracking routine
 - [ ] Set up weekly review process
 - [ ] Create monthly report template
 - [ ] Define KPI targets
 
 ### Week 3: Optimization
+
 - [ ] Analyze first 2 weeks of data
 - [ ] Identify bottlenecks in pipeline
 - [ ] Optimize outreach templates
 - [ ] Adjust targets based on reality
 
 ### Week 4: Scaling
+
 - [ ] Automate repetitive tasks
 - [ ] Implement advanced reporting
 - [ ] Scale successful strategies

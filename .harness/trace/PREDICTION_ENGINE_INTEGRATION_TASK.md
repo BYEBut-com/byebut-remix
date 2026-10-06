@@ -32,39 +32,49 @@ Generar **3 archivos TypeScript/React** que expongan los 7 motores de predicció
 
 ```typescript
 // Code Analysis (ImperialIntelligence)
-export async function scanCodebase(): Promise<CodeScanResult>
+export async function scanCodebase(): Promise<CodeScanResult>;
 // POST /api/imperial-intelligence/scan
 
-export async function getVulnerabilities(limit: number): Promise<Vulnerability[]>
+export async function getVulnerabilities(limit: number): Promise<Vulnerability[]>;
 // GET /api/imperial-intelligence/vulnerabilities?limit=N
 
-export async function getOpportunities(limit: number): Promise<OptimizationOpportunity[]>
+export async function getOpportunities(limit: number): Promise<OptimizationOpportunity[]>;
 // GET /api/imperial-intelligence/opportunities?limit=N
 
 // Predictions
-export async function generatePredictions(source: 'code' | 'market', limit?: number): Promise<OptimizationPrediction[]>
+export async function generatePredictions(
+  source: 'code' | 'market',
+  limit?: number
+): Promise<OptimizationPrediction[]>;
 // POST /api/imperial-intelligence/predictions/generate
 
-export async function getPredictionsByPriority(limit: number): Promise<OptimizationPrediction[]>
+export async function getPredictionsByPriority(limit: number): Promise<OptimizationPrediction[]>;
 // GET /api/imperial-intelligence/predictions/priority?limit=N
 
 // Insights (IntelligenceCore)
-export async function getInsights(context: string, insightType?: string): Promise<ComprehensiveInsight[]>
+export async function getInsights(
+  context: string,
+  insightType?: string
+): Promise<ComprehensiveInsight[]>;
 // POST /api/agent/insights
 
 // Frontend Analysis
-export async function analyzeFrontend(frontendPath: string, analysisType: string): Promise<FrontendAnalysisResponse>
+export async function analyzeFrontend(
+  frontendPath: string,
+  analysisType: string
+): Promise<FrontendAnalysisResponse>;
 // POST /api/imperial-intelligence/frontend/analyze
 
 // Agent Status
-export async function getAgentStatus(): Promise<AgentStatusResponse>
+export async function getAgentStatus(): Promise<AgentStatusResponse>;
 // GET /api/agent/status
 
-export async function getAgentCapabilities(): Promise<AgentCapabilities>
+export async function getAgentCapabilities(): Promise<AgentCapabilities>;
 // GET /api/agent/capabilities
 ```
 
 **Requerimientos técnicos**:
+
 - ✓ Importar types desde `../components/ide/types`
 - ✓ Base URL: `http://localhost:8080` (configurable via `NEXT_PUBLIC_RUST_SIDECAR_URL` env var, default localhost:8080)
 - ✓ Timeout: 30s
@@ -73,6 +83,7 @@ export async function getAgentCapabilities(): Promise<AgentCapabilities>
 - ✓ Fallback: si Rust Sidecar no responde, return mock data con warning (NO silent fail)
 
 **Patrón de error** (ejemplo):
+
 ```typescript
 try {
   const res = await fetch(...);
@@ -97,7 +108,7 @@ export default function PredictionsPanel() {
   // State hooks
   const [activeTab, setActiveTab] = useState<PredictionsTab>('code_analysis');
   const [state, dispatch] = useReducer(predictionsReducer, initialState);
-  
+
   // Tabs:
   // 1. code_analysis  → CodeAnalysisTab
   // 2. predictions    → PredictionsTab
@@ -112,13 +123,14 @@ export default function PredictionsPanel() {
       {/* Tab bar */}
       {/* Tab content */}
     </div>
-  )
+  );
 }
 ```
 
 **Requisitos por Tab**:
 
 #### Tab 1: Code Analysis
+
 - **Button**: "Escanear Codebase" (spinner while loading)
 - **Display si no hay datos**: "Haz clic para escanear"
 - **Display si hay datos**:
@@ -130,6 +142,7 @@ export default function PredictionsPanel() {
     - Cada item: priority badge, title, description, effort level
 
 #### Tab 2: Predictions
+
 - **Button**: "Generar Predicciones" (spinner while loading)
 - **Display**: Cards (grid 2-3 cols)
   - Cada card: title, description, badges (impact, risk, ROI)
@@ -137,16 +150,19 @@ export default function PredictionsPanel() {
   - Click → expande detalles (implementation_steps, metrics, etc.)
 
 #### Tab 3: Insights
+
 - **Button**: "Obtener Insights" (spinner while loading)
 - **Display**: Cards
   - Cada card: insight_type badge, title, description, urgency badge
   - Actionable items como sub-list con checkboxes
 
 #### Tabs 4-7 (Workflow, Creativity, Technology, Market)
+
 - **Similar a Predictions**: Cards con datos relevantes
 - Botones "Analizar Workflow", "Generar Ideas", "Explorar Tech", "Buscar Oportunidades"
 
 **Estilos Requeridos**:
+
 - ✓ Tailwind CSS (mismo que IDEDashboard.tsx): bg-slate-900, text-white, hover:bg-slate-800
 - ✓ Loading spinner: rotación simple (o usar icono existente)
 - ✓ Error alert: fondo rojo, icono X, mensaje, retry button
@@ -154,6 +170,7 @@ export default function PredictionsPanel() {
 - ✓ Cards: border-l-4 (accent color), padding, shadow
 
 **Hooks internos**:
+
 ```tsx
 function usePredictionsState() {
   const [state, dispatch] = useReducer(predictionsReducer, initialState);
@@ -172,6 +189,7 @@ function predictionsReducer(state, action) {
 **Cambios**:
 
 1. **Agregar 'predictions' al enum activePanel** (línea ~303):
+
    ```tsx
    const [activePanel, setActivePanel] = useState<
      'explorer' | 'search' | 'git' | 'problems' | 'activity' | 'predictions'
@@ -179,13 +197,17 @@ function predictionsReducer(state, action) {
    ```
 
 2. **Importar PredictionsPanel** (arriba):
+
    ```tsx
    import PredictionsPanel from './PredictionsPanel';
    ```
 
 3. **Agregar botón en sidebar** (buscar línea con "Activity" / "Actividad"):
+
    ```tsx
-   {/* Predictions */}
+   {
+     /* Predictions */
+   }
    <button
      onClick={() => setActivePanel('predictions')}
      className={`w-full px-3 py-2 text-sm font-medium rounded transition ${
@@ -197,12 +219,14 @@ function predictionsReducer(state, action) {
    >
      <Sparkles size={16} className="inline mr-2" />
      Predictions
-   </button>
+   </button>;
    ```
 
 4. **Renderizar PredictionsPanel** (donde está el renderizado de otros panels):
    ```tsx
-   {activePanel === 'predictions' && <PredictionsPanel />}
+   {
+     activePanel === 'predictions' && <PredictionsPanel />;
+   }
    ```
 
 ---
@@ -232,11 +256,13 @@ function predictionsReducer(state, action) {
 ## ENTREGA ESPERADA
 
 3 archivos completos en formato TypeScript/React, listos para:
+
 - Ser compilados sin errores (`npm run type-check`)
 - Ser commiteados en un solo PR
 - Ser testeados manualmente en el IDE Dashboard
 
 **Commit message**:
+
 ```
 feat(ide): integrate 7 rust prediction engines into dashboard
 

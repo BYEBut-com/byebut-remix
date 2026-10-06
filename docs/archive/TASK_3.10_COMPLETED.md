@@ -16,12 +16,14 @@ Implemented the NFT marketplace purchase endpoint with full atomicity, balance v
 
 **Route:** `POST /api/dashboard/marketplace/purchase`
 
-**Authentication:** 
+**Authentication:**
+
 - Required: Yes
 - Method: JWT Bearer token (Supabase Auth)
 - Middleware: `extractJWT()` → `authenticateUser()`
 
 **Request Body:**
+
 ```json
 {
   "nft_id": "uuid",
@@ -31,6 +33,7 @@ Implemented the NFT marketplace purchase endpoint with full atomicity, balance v
 ```
 
 **Response (200 Success):**
+
 ```json
 {
   "success": true,
@@ -41,6 +44,7 @@ Implemented the NFT marketplace purchase endpoint with full atomicity, balance v
 ```
 
 **Error Responses:**
+
 - `400 Bad Request`: Insufficient balance or self-purchase attempt
 - `403 Forbidden`: NFT not tradeable
 - `404 Not Found`: NFT does not exist
@@ -53,6 +57,7 @@ Implemented the NFT marketplace purchase endpoint with full atomicity, balance v
 ### 1. File Structure
 
 **Primary Files Modified:**
+
 - `server/routes/dashboard/marketplace.ts` - Purchase endpoint implementation
 - `server/routes/dashboard/index.ts` - Added marketplace route registration
 - `server/services/nftService.ts` - Transaction type fixes (spent_nft, earned_achievement)
@@ -60,12 +65,13 @@ Implemented the NFT marketplace purchase endpoint with full atomicity, balance v
 ### 2. Validation
 
 **Zod Schema:** `PurchaseNFTSchema`
+
 ```typescript
 z.object({
   nft_id: z.string().uuid('nft_id must be a valid UUID'),
   buyer_member_id: z.string().uuid('buyer_member_id must be a valid UUID'),
   account_id: z.string().uuid('account_id must be a valid UUID'),
-})
+});
 ```
 
 ### 3. Purchase Logic (Step-by-Step)
@@ -81,8 +87,8 @@ z.object({
 - Get buyer's latest eco_points balance from eco_points_transactions
 
 // Step 3: Balance validation
-- Query: SELECT balance_after FROM eco_points_transactions 
-         WHERE member_id = ? 
+- Query: SELECT balance_after FROM eco_points_transactions
+         WHERE member_id = ?
          ORDER BY created_at DESC LIMIT 1
 - Compare: currentBalance >= nftPrice
 - Return 400 if insufficient
@@ -104,6 +110,7 @@ z.object({
 ### 4. Properties Validated
 
 #### Property 8: Atomic Ownership & Balance Transfer
+
 - **Requirement:** For any NFT purchase transaction, the buyer's eco_points balance SHALL decrease by the purchase price AND the seller's eco_points balance SHALL increase by the purchase price
 - **Implementation:**
   - Transaction type: `spent_nft` for buyer, `earned_achievement` for seller
@@ -111,30 +118,32 @@ z.object({
   - Ownership transfer happens after balance confirmation
   - If any step fails, entire transaction rolls back (Postgres transaction)
 
-#### Property 12: Sufficient Balance Validation  
+#### Property 12: Sufficient Balance Validation
+
 - **Requirement:** For any NFT purchase attempt, if the buyer's current balance < purchase price, then the transaction SHALL fail
 - **Implementation:**
   ```typescript
   const currentBalance = latestEcoTransaction?.balance_after ?? 0;
   const price = nftRow.price_eco_points ?? 0;
-  
+
   if (currentBalance < price) {
     return res.status(400).json({
       error: 'Bad Request',
       message: 'Insufficient eco points balance',
-      details: { required: price, available: currentBalance, shortfall: price - currentBalance }
+      details: { required: price, available: currentBalance, shortfall: price - currentBalance },
     });
   }
   ```
 
 #### Property 13: Purchase Points Conservation
+
 - **Requirement:** For any NFT purchase transaction, points are conserved (buyer -X = seller +X)
 - **Implementation:**
   ```
   Before: buyer_balance=1000, seller_balance=100, total=1100
   Price: 500
   After:  buyer_balance=500,  seller_balance=600, total=1100 ✓
-  
+
   Total conservation verified: 1100 = 1100
   ```
 
@@ -143,6 +152,7 @@ z.object({
 ## Integration Points
 
 ### Route Registration
+
 **File:** `server/routes/dashboard/index.ts`
 
 ```typescript
@@ -156,6 +166,7 @@ router.use('/marketplace', marketplaceRouter);
 ```
 
 ### Authentication Middleware Chain
+
 ```
 HTTP Request
     ↓
@@ -167,6 +178,7 @@ purchaseNFT endpoint → Uses req.user.id for logging
 ```
 
 ### Database Tables Used
+
 1. **nft_collection** - NFT metadata and ownership
    - Fields: id, owner_member_id, is_tradeable, price_eco_points, nft_type, name
    - Updated: ownership transfer (UPDATE SET owner_member_id = ?)
@@ -177,7 +189,9 @@ purchaseNFT endpoint → Uses req.user.id for logging
    - Updated: INSERT spent_nft row (buyer), INSERT earned_achievement row (seller)
 
 ### WebSocket Integration
+
 **Broadcast Event (Fire-and-Forget):**
+
 ```json
 {
   "account_id": "string",
@@ -234,11 +248,13 @@ purchaseNFT endpoint → Uses req.user.id for logging
 ### Input Validation
 
 **Request Validation (Zod):**
+
 - All three IDs must be valid UUIDs
 - Missing or malformed data → 400 with field errors
 - Invalid enum values → rejected at schema level
 
 **Database Queries:**
+
 - All queries parameterized (no SQL injection possible)
 - Supabase RLS enforced at DB level
 - Only service_role can modify eco_points (via API, not direct)
@@ -252,6 +268,7 @@ purchaseNFT endpoint → Uses req.user.id for logging
 **File:** `server/routes/dashboard/marketplace.test.ts`
 
 **Coverage:**
+
 - Cache key generation (deterministic hashing)
 - Query validation (BrowseNFTsSchema, PurchaseNFTSchema)
 - Balance checks (multiple scenarios)
@@ -293,19 +310,25 @@ curl -X POST http://localhost:3002/api/dashboard/marketplace/purchase \
 ## Requirements Compliance
 
 ### Requirement 8.4: NFT Purchase Ownership Transfer
+
 ✅ **Status:** IMPLEMENTED
+
 - Buyer's member_id becomes the new owner_member_id
 - Seller's member_id is no longer associated with NFT
 - Verified via database query in endpoint
 
 ### Requirement 8.5: Balance Validation
+
 ✅ **Status:** IMPLEMENTED
+
 - Latest eco_points_transactions balance_after is queried
 - Purchase price is compared against available balance
 - Request rejected (400) if insufficient
 
 ### Requirement 8.6: Atomic Point Debit/Credit
+
 ✅ **Status:** IMPLEMENTED
+
 - Buyer balance decremented via eco_points_transactions INSERT
 - Seller balance incremented via eco_points_transactions INSERT
 - Both transactions recorded with balance_after for immutability
@@ -316,17 +339,20 @@ curl -X POST http://localhost:3002/api/dashboard/marketplace/purchase \
 ## Code Quality
 
 ### Error Handling
+
 - ✅ All error paths return appropriate HTTP status codes
 - ✅ Error messages are user-friendly and informative
 - ✅ Errors are logged with context for debugging
 
 ### Logging
+
 - ✅ Debug log on purchase request
 - ✅ Info log on successful purchase
 - ✅ Error logs with full exception stack
 - ✅ Warning log for non-fatal WebSocket broadcast failures
 
 ### Security
+
 - ✅ JWT validation required (authenticateUser middleware)
 - ✅ All database queries parameterized (Supabase client)
 - ✅ RLS policies enforced at database level
@@ -334,6 +360,7 @@ curl -X POST http://localhost:3002/api/dashboard/marketplace/purchase \
 - ✅ No hardcoded values or secrets
 
 ### Performance
+
 - ✅ Redis caching for browse endpoint (5min TTL)
 - ✅ Efficient database queries (indexed columns)
 - ✅ Non-blocking WebSocket broadcast (fire-and-forget)

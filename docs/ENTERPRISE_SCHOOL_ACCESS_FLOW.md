@@ -9,11 +9,13 @@ Las empresas y escuelas acceden a ByeBut de forma diferente a las familias. Este
 ### 1. Familias (B2C)
 
 **Fljo**:
+
 ```
 Landing (byebut.com) → Registro → Auth Supabase → Dashboard Familiar
 ```
 
 **Características**:
+
 - Registro individual
 - Plan free o premium
 - Gestión de dispositivos hijos
@@ -24,11 +26,13 @@ Landing (byebut.com) → Registro → Auth Supabase → Dashboard Familiar
 ### 2. Empresas (B2B)
 
 **Flujo**:
+
 ```
 Landing (byebut.com/enterprise) → Contacto Sales → Demo → Contrato → Onboarding → Dashboard Corporativo
 ```
 
 **Características**:
+
 - Registro por empresa (no individual)
 - Plan por seats (usuarios)
 - Dashboard corporativo con métricas
@@ -60,6 +64,7 @@ Landing (byebut.com/enterprise) → Contacto Sales → Demo → Contrato → Onb
    - Vinculación automática a organización
 
 **Dashboard Corporativo Features**:
+
 - Métricas de productividad
 - ESG reports (Environmental, Social, Governance)
 - Gestión de seats y billing
@@ -71,11 +76,13 @@ Landing (byebut.com/enterprise) → Contacto Sales → Demo → Contrato → Onb
 ### 3. Escuelas (B2G/Education)
 
 **Flujo**:
+
 ```
 Landing (byebut.com/schools) → Registro Institución → Onboarding → Dashboard Escolar → Deploy en Aulas
 ```
 
 **Características**:
+
 - Registro por institución educativa
 - Plan por estudiante
 - Dashboard de directivo
@@ -113,6 +120,7 @@ Landing (byebut.com/schools) → Registro Institución → Onboarding → Dashbo
    - Docente termina sesión
 
 **Dashboard Escolar Features**:
+
 - Vista de todas las aulas
 - Estado de dispositivos online/offline
 - Reportes semanales de uso
@@ -169,6 +177,7 @@ msiexec /i ByeButAgent.msi BYEBUT_BACKEND_URL="https://api.byebut.com" BYEBUT_OR
 ```
 
 **Variables disponibles**:
+
 - `BYEBUT_BACKEND_URL`: URL del backend
 - `BYEBUT_ORG_ID`: ID de organización (auto-vinculación)
 - `BYEBUT_DEVICE_NAME`: Nombre personalizado
@@ -219,20 +228,24 @@ GET  /api/schools/enforcement/:deviceId     - Polling enforcement
 ### Tablas por Segmento
 
 **Comunes**:
+
 - `profiles` - Usuarios (todos los segmentos)
 - `devices` - Dispositivos (todos los segmentos)
 
 **Familias**:
+
 - `child_devices` - Dispositivos de hijos
 - `screen_time_logs` - Logs de tiempo de pantalla
 
 **Empresas**:
+
 - `organizations` - Organizaciones
 - `organization_members` - Miembros de org
 - `organization_metrics` - Métricas time-series
 - `esg_reports` - Reportes ESG
 
 **Escuelas**:
+
 - `school_institutions` - Instituciones
 - `school_classrooms` - Aulas
 - `school_sessions` - Sesiones de clase
@@ -245,11 +258,13 @@ GET  /api/schools/enforcement/:deviceId     - Polling enforcement
 ### Isolación de Datos
 
 **RLS (Row Level Security) en Supabase**:
+
 - Familias solo ven sus dispositivos
 - Empresas solo ven sus métricas
 - Escuelas solo ven sus aulas
 
 **Backend Middleware**:
+
 - `requireAuth` - Verifica autenticación
 - `requireOrgAdmin` - Verifica admin de organización
 - `requireSchoolAdmin` - Verifica admin de escuela
@@ -257,6 +272,7 @@ GET  /api/schools/enforcement/:deviceId     - Polling enforcement
 ### Device Agent Auth
 
 **Tokens**:
+
 - Device agents usan JWT tokens
 - Tokens incluyen `org_id` o `school_id`
 - Backend valida tenant antes de enforcement
@@ -319,12 +335,14 @@ GET  /api/schools/enforcement/:deviceId     - Polling enforcement
 **Archivo**: `tests/integration/dashboard-flow.test.ts`
 
 **Cobertura**:
+
 - ✅ Family Dashboard flow
 - ✅ Privacy Dashboard flow
 - ✅ School Dashboard flow
 - ✅ Corporate Dashboard flow
 
 **Ejecutar**:
+
 ```bash
 npm run test tests/integration/dashboard-flow.test.ts
 ```
@@ -332,11 +350,13 @@ npm run test tests/integration/dashboard-flow.test.ts
 ### E2E Tests
 
 **Playwright tests**:
+
 - `e2e/landing-journey.spec.ts` - Landing a dashboard
 - `e2e/child-management.spec.ts` - Gestión de dispositivos
 - `e2e/enforcement.spec.ts` - Enforcement flow
 
 **Ejecutar**:
+
 ```bash
 npm run test:e2e
 ```
@@ -348,11 +368,13 @@ npm run test:e2e
 ### Problema: Dashboard no carga datos
 
 **Causas**:
+
 - Backend no corriendo
 - Supabase connection error
 - RLS policy bloqueando acceso
 
 **Solución**:
+
 1. Verificar backend: `curl http://localhost:3002/api/health`
 2. Verificar Supabase: Check RLS policies
 3. Verificar auth token: Check localStorage
@@ -360,11 +382,13 @@ npm run test:e2e
 ### Problema: Device Agent no se vincula
 
 **Causas**:
+
 - Backend URL incorrecto
 - Org/School ID inválido
 - Network firewall
 
 **Solución**:
+
 1. Verificar `BYEBUT_BACKEND_URL`
 2. Verificar `BYEBUT_ORG_ID` o `BYEBUT_SCHOOL_ID`
 3. Check firewall rules
@@ -372,11 +396,13 @@ npm run test:e2e
 ### Problema: Enforcement no funciona
 
 **Causas**:
+
 - Device Agent no corriendo
 - Token expirado
 - Backend no responde
 
 **Solución**:
+
 1. Verificar Device Agent status
 2. Verificar token validity
 3. Verificar backend health

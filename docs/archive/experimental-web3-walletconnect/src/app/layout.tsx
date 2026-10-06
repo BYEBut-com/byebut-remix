@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
+import type { Metadata } from 'next';
 
-
-import { headers } from 'next/headers' // added
+import { headers } from 'next/headers'; // added
 import './globals.css';
-import ContextProvider from '@/context'
+import ContextProvider from '@/context';
 
 export const metadata: Metadata = {
-  title: "AppKit in Next.js + wagmi",
-  description: "AppKit example dApp",
+  title: 'AppKit in Next.js + wagmi',
+  description: 'AppKit example dApp',
 };
 
 export default async function RootLayout({

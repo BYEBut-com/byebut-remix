@@ -343,9 +343,21 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
         }),
         (props) => {
           const análisis: AnálisisDeFunctionPoints = {
-            entradasExternas: { simple: props.eiSimple, promedio: props.eiPromedio, compleja: props.eiCompleja },
-            salidasExternas: { simple: props.eoSimple, promedio: props.eoPromedio, compleja: props.eoCompleja },
-            consultasExternas: { simple: props.eqSimple, promedio: props.eqPromedio, compleja: props.eqCompleja },
+            entradasExternas: {
+              simple: props.eiSimple,
+              promedio: props.eiPromedio,
+              compleja: props.eiCompleja,
+            },
+            salidasExternas: {
+              simple: props.eoSimple,
+              promedio: props.eoPromedio,
+              compleja: props.eoCompleja,
+            },
+            consultasExternas: {
+              simple: props.eqSimple,
+              promedio: props.eqPromedio,
+              compleja: props.eqCompleja,
+            },
             archivosLógicosInternos: {
               simple: props.ilfSimple,
               promedio: props.ilfPromedio,
@@ -361,22 +373,21 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
           const resultado = calcularFunctionPoints(análisis);
 
           // Calculate expected total manually
-          const expectedTotal =
-            (props.eiSimple * 3 +
-              props.eiPromedio * 4 +
-              props.eiCompleja * 6 +
-              props.eoSimple * 4 +
-              props.eoPromedio * 5 +
-              props.eoCompleja * 7 +
-              props.eqSimple * 3 +
-              props.eqPromedio * 4 +
-              props.eqCompleja * 6 +
-              props.ilfSimple * 7 +
-              props.ilfPromedio * 10 +
-              props.ilfCompleja * 15 +
-              props.eifSimple * 5 +
-              props.eifPromedio * 7 +
-              props.eifCompleja * 10) as number;
+          const expectedTotal = (props.eiSimple * 3 +
+            props.eiPromedio * 4 +
+            props.eiCompleja * 6 +
+            props.eoSimple * 4 +
+            props.eoPromedio * 5 +
+            props.eoCompleja * 7 +
+            props.eqSimple * 3 +
+            props.eqPromedio * 4 +
+            props.eqCompleja * 6 +
+            props.ilfSimple * 7 +
+            props.ilfPromedio * 10 +
+            props.ilfCompleja * 15 +
+            props.eifSimple * 5 +
+            props.eifPromedio * 7 +
+            props.eifCompleja * 10) as number;
 
           expect(resultado.fpSinAjustar).toBe(expectedTotal);
         }
@@ -411,9 +422,21 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
         }),
         (props) => {
           const análisis: AnálisisDeFunctionPoints = {
-            entradasExternas: { simple: props.eiSimple, promedio: props.eiPromedio, compleja: props.eiCompleja },
-            salidasExternas: { simple: props.eoSimple, promedio: props.eoPromedio, compleja: props.eoCompleja },
-            consultasExternas: { simple: props.eqSimple, promedio: props.eqPromedio, compleja: props.eqCompleja },
+            entradasExternas: {
+              simple: props.eiSimple,
+              promedio: props.eiPromedio,
+              compleja: props.eiCompleja,
+            },
+            salidasExternas: {
+              simple: props.eoSimple,
+              promedio: props.eoPromedio,
+              compleja: props.eoCompleja,
+            },
+            consultasExternas: {
+              simple: props.eqSimple,
+              promedio: props.eqPromedio,
+              compleja: props.eqCompleja,
+            },
             archivosLógicosInternos: {
               simple: props.ilfSimple,
               promedio: props.ilfPromedio,
@@ -477,9 +500,21 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
         }),
         (props) => {
           const análisis: AnálisisDeFunctionPoints = {
-            entradasExternas: { simple: props.eiSimple, promedio: props.eiPromedio, compleja: props.eiCompleja },
-            salidasExternas: { simple: props.eoSimple, promedio: props.eoPromedio, compleja: props.eoCompleja },
-            consultasExternas: { simple: props.eqSimple, promedio: props.eqPromedio, compleja: props.eqCompleja },
+            entradasExternas: {
+              simple: props.eiSimple,
+              promedio: props.eiPromedio,
+              compleja: props.eiCompleja,
+            },
+            salidasExternas: {
+              simple: props.eoSimple,
+              promedio: props.eoPromedio,
+              compleja: props.eoCompleja,
+            },
+            consultasExternas: {
+              simple: props.eqSimple,
+              promedio: props.eqPromedio,
+              compleja: props.eqCompleja,
+            },
             archivosLógicosInternos: {
               simple: props.ilfSimple,
               promedio: props.ilfPromedio,
@@ -530,8 +565,16 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
         }),
         (props) => {
           const análisis: AnálisisDeFunctionPoints = {
-            entradasExternas: { simple: props.eiSimple, promedio: props.eiPromedio, compleja: props.eiCompleja },
-            salidasExternas: { simple: props.eoSimple, promedio: props.eoPromedio, compleja: props.eoCompleja },
+            entradasExternas: {
+              simple: props.eiSimple,
+              promedio: props.eiPromedio,
+              compleja: props.eiCompleja,
+            },
+            salidasExternas: {
+              simple: props.eoSimple,
+              promedio: props.eoPromedio,
+              compleja: props.eoCompleja,
+            },
             consultasExternas: { simple: 0, promedio: 0, compleja: 0 },
             archivosLógicosInternos: { simple: 0, promedio: 0, compleja: 0 },
             archivosDeInterfazExterna: { simple: 0, promedio: 0, compleja: 0 },
@@ -563,9 +606,18 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
         const resultado = convertirFunctionPointsAPersonHoras(fp);
 
         // Verify: person-months = hours / 152
-        expect(resultado.personMesesEstimados.bajo).toBeCloseTo(resultado.horasEstimadas.bajo / 152, 5);
-        expect(resultado.personMesesEstimados.medio).toBeCloseTo(resultado.horasEstimadas.medio / 152, 5);
-        expect(resultado.personMesesEstimados.alto).toBeCloseTo(resultado.horasEstimadas.alto / 152, 5);
+        expect(resultado.personMesesEstimados.bajo).toBeCloseTo(
+          resultado.horasEstimadas.bajo / 152,
+          5
+        );
+        expect(resultado.personMesesEstimados.medio).toBeCloseTo(
+          resultado.horasEstimadas.medio / 152,
+          5
+        );
+        expect(resultado.personMesesEstimados.alto).toBeCloseTo(
+          resultado.horasEstimadas.alto / 152,
+          5
+        );
       }),
       { numRuns: 100 }
     );
@@ -612,12 +664,15 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
           const resultadoTotal = convertirFunctionPointsAPersonHoras(fpTotal);
 
           // Assert: sum of individual hours = total hours
-          const sumaHorasMedio = r1.horasEstimadas.medio + r2.horasEstimadas.medio + r3.horasEstimadas.medio;
+          const sumaHorasMedio =
+            r1.horasEstimadas.medio + r2.horasEstimadas.medio + r3.horasEstimadas.medio;
           expect(sumaHorasMedio).toBe(resultadoTotal.horasEstimadas.medio);
 
           // Assert: sum of individual person-months ≈ total person-months
           const sumaPersonMesesMedio =
-            r1.personMesesEstimados.medio + r2.personMesesEstimados.medio + r3.personMesesEstimados.medio;
+            r1.personMesesEstimados.medio +
+            r2.personMesesEstimados.medio +
+            r3.personMesesEstimados.medio;
           expect(sumaPersonMesesMedio).toBeCloseTo(resultadoTotal.personMesesEstimados.medio, 5);
         }
       ),
@@ -639,8 +694,12 @@ describe('FunctionPointsCalculator - Property-Based Tests', () => {
         expect(resultado.horasEstimadas.medio).toBeLessThanOrEqual(resultado.horasEstimadas.alto);
 
         // Person-meses ordering
-        expect(resultado.personMesesEstimados.bajo).toBeLessThanOrEqual(resultado.personMesesEstimados.medio);
-        expect(resultado.personMesesEstimados.medio).toBeLessThanOrEqual(resultado.personMesesEstimados.alto);
+        expect(resultado.personMesesEstimados.bajo).toBeLessThanOrEqual(
+          resultado.personMesesEstimados.medio
+        );
+        expect(resultado.personMesesEstimados.medio).toBeLessThanOrEqual(
+          resultado.personMesesEstimados.alto
+        );
       }),
       { numRuns: 100 }
     );

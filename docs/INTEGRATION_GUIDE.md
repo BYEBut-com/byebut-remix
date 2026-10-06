@@ -48,13 +48,13 @@ Guía técnica completa sobre cómo se integran los tres componentes principales
 
 ### Stack Técnico
 
-| Componente | Tecnología | Lenguaje | Deploy |
-|-----------|-----------|----------|--------|
-| Device Agent | requests, PyNaCl, APScheduler | Python 3.8+ | Device local |
-| Backend | Express.js, Supabase SDK | TypeScript/Node | Railway |
-| Landing | Next.js 14, React | TypeScript/React | Vercel |
-| Database | Supabase (Postgres) | SQL | Supabase Cloud |
-| Cache | Redis | - | Railway (addon) |
+| Componente   | Tecnología                    | Lenguaje         | Deploy          |
+| ------------ | ----------------------------- | ---------------- | --------------- |
+| Device Agent | requests, PyNaCl, APScheduler | Python 3.8+      | Device local    |
+| Backend      | Express.js, Supabase SDK      | TypeScript/Node  | Railway         |
+| Landing      | Next.js 14, React             | TypeScript/React | Vercel          |
+| Database     | Supabase (Postgres)           | SQL              | Supabase Cloud  |
+| Cache        | Redis                         | -                | Railway (addon) |
 
 ---
 
@@ -128,21 +128,21 @@ class DeviceAgent:
             'platform': self.platform,
             'registration_code': pairing_code
         }
-        
+
         response = requests.post(
             f'{self.backend_url}/api/child-devices/register',
             json=payload,
             timeout=10
         )
-        
+
         if response.status_code == 201:
             data = response.json()
             self.device_id = data['device_id']
             self.device_token = data['device_token']
-            
+
             # Guardar token de forma segura
             self._save_token_securely()
-            
+
             return True
         else:
             print(f'❌ Registration failed: {response.status_code}')
@@ -152,16 +152,16 @@ class DeviceAgent:
         """Guarda el JWT de forma segura (cifrado en producción)."""
         config_path = Path.home() / '.byebut' / 'device.json'
         config_path.parent.mkdir(exist_ok=True, mode=0o700)
-        
+
         config = {
             'device_id': self.device_id,
             'device_token': self.device_token,
             'registered_at': datetime.now().isoformat()
         }
-        
+
         with open(config_path, 'w') as f:
             json.dump(config, f)
-        
+
         # Proteger archivo (Linux/Mac)
         os.chmod(config_path, 0o600)
 ```
@@ -169,59 +169,62 @@ class DeviceAgent:
 #### Código Backend (server/routes/childDevices.ts)
 
 ```typescript
-router.post('/register', asyncHandler(async (req: Request, res: Response) => {
-  const { device_name, platform, registration_code } = req.body
+router.post(
+  '/register',
+  asyncHandler(async (req: Request, res: Response) => {
+    const { device_name, platform, registration_code } = req.body;
 
-  // 1. Validar entrada
-  if (!registration_code || registration_code.length < 6) {
-    return res.status(400).json({ message: 'Invalid registration_code' })
-  }
+    // 1. Validar entrada
+    if (!registration_code || registration_code.length < 6) {
+      return res.status(400).json({ message: 'Invalid registration_code' });
+    }
 
-  // 2. Verificar código en base de datos
-  const { data: parentData, error: lookupError } = await supabaseAdmin
-    .from('devices_unified')
-    .select('user_id')
-    .eq('registration_code', registration_code)
-    .single()
+    // 2. Verificar código en base de datos
+    const { data: parentData, error: lookupError } = await supabaseAdmin
+      .from('devices_unified')
+      .select('user_id')
+      .eq('registration_code', registration_code)
+      .single();
 
-  if (lookupError || !parentData) {
-    return res.status(400).json({ message: 'Invalid or expired registration code' })
-  }
+    if (lookupError || !parentData) {
+      return res.status(400).json({ message: 'Invalid or expired registration code' });
+    }
 
-  // 3. Crear dispositivo
-  const device_uuid = crypto.randomUUID()
-  const device_id = req.body.device_id || crypto.randomUUID()
+    // 3. Crear dispositivo
+    const device_uuid = crypto.randomUUID();
+    const device_id = req.body.device_id || crypto.randomUUID();
 
-  const { data: newDevice, error: insertError } = await supabaseAdmin
-    .from('devices_unified')
-    .insert({
+    const { data: newDevice, error: insertError } = await supabaseAdmin
+      .from('devices_unified')
+      .insert({
+        device_id,
+        device_uuid,
+        user_id: parentData.user_id,
+        device_name,
+        platform,
+        device_type: platform,
+        registration_code: null, // Single-use code
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (insertError) {
+      return res.status(500).json({ message: 'Failed to create device' });
+    }
+
+    // 4. Generar JWT
+    const device_token = generateDeviceToken(device_id, parentData.user_id, platform, device_uuid);
+
+    // 5. Responder
+    res.status(201).json({
       device_id,
       device_uuid,
-      user_id: parentData.user_id,
-      device_name,
-      platform,
-      device_type: platform,
-      registration_code: null, // Single-use code
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .select()
-    .single()
-
-  if (insertError) {
-    return res.status(500).json({ message: 'Failed to create device' })
-  }
-
-  // 4. Generar JWT
-  const device_token = generateDeviceToken(device_id, parentData.user_id, platform, device_uuid)
-
-  // 5. Responder
-  res.status(201).json({
-    device_id,
-    device_uuid,
-    device_token,
+      device_token,
+    });
   })
-}))
+);
 ```
 
 ---
@@ -231,6 +234,7 @@ router.post('/register', asyncHandler(async (req: Request, res: Response) => {
 #### Qué es un Heartbeat
 
 Un heartbeat es un mensaje periódico que el device agent envía al backend para:
+
 - ✅ Confirmar que el dispositivo está en línea
 - ✅ Reportar telemetría (CPU, memoria, apps activas)
 - ✅ Recibir nuevas reglas de enforcement
@@ -278,11 +282,11 @@ Device Agent                           Backend
     │                      ✅ Genera nuevo unlock token
     │                                 │
     │  Response 200 + new_unlock_token ◄─────
-    │  {                                    
-    │    heartbeat_id: "hb_xyz",           
-    │    new_unlock_token: "tok_abc",      
-    │    rules: [...]                      
-    │  }                                    
+    │  {
+    │    heartbeat_id: "hb_xyz",
+    │    new_unlock_token: "tok_abc",
+    │    rules: [...]
+    │  }
     │                                       │
     ▼                                       ▼
 ```
@@ -306,24 +310,24 @@ class DeviceAgent:
         """Envía heartbeat con firma Ed25519."""
         timestamp = datetime.now(timezone.utc).isoformat()
         nonce = secrets.token_hex(32)  # 64 hex chars
-        
+
         telemetry = {
             'cpu_usage': psutil.cpu_percent(),
             'memory_usage': psutil.virtual_memory().percent,
             'active_apps': get_active_apps(),
         }
-        
+
         # Crear payload canónico
         telemetry_hash = hashlib.sha256(
             json.dumps(telemetry).encode()
         ).hexdigest()
-        
+
         canonical_payload = f"{self.device_id}|{timestamp}|{nonce}|{telemetry_hash}"
-        
+
         # Firmar con Ed25519
         signed = self.signing_key.sign(canonical_payload.encode())
         signature_hex = signed.signature.hex()
-        
+
         # Enviar heartbeat
         response = requests.post(
             f'{self.backend_url}/api/child-devices/{self.device_id}/heartbeat',
@@ -337,7 +341,7 @@ class DeviceAgent:
             },
             timeout=10
         )
-        
+
         if response.status_code == 200:
             data = response.json()
             self.unlock_token = data.get('new_unlock_token')
@@ -349,14 +353,14 @@ class DeviceAgent:
     def start_heartbeat_loop(self, interval_seconds=30):
         """Inicia loop periódico de heartbeats."""
         scheduler = APScheduler()
-        
+
         scheduler.add_job(
             self.send_heartbeat,
             'interval',
             seconds=interval_seconds,
             id='heartbeat_job'
         )
-        
+
         scheduler.start()
 ```
 
@@ -372,66 +376,64 @@ function verifyHeartbeatSignature(
   publicKeyHex: string
 ): boolean {
   // 1. Crear payload canónico
-  const canonicalPayload = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`
-  
+  const canonicalPayload = `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
+
   // 2. Verificar Ed25519 signature
   try {
-    const publicKey = nacl.sign.open.keyType(Buffer.from(publicKeyHex, 'hex'))
-    const signatureBuffer = Buffer.from(signature, 'hex')
-    
-    nacl.sign.detached.verify(
-      Buffer.from(canonicalPayload),
-      signatureBuffer,
-      publicKey
-    )
-    
-    return true
+    const publicKey = nacl.sign.open.keyType(Buffer.from(publicKeyHex, 'hex'));
+    const signatureBuffer = Buffer.from(signature, 'hex');
+
+    nacl.sign.detached.verify(Buffer.from(canonicalPayload), signatureBuffer, publicKey);
+
+    return true;
   } catch (err) {
-    return false
+    return false;
   }
 }
 
-router.post('/:device_id/heartbeat', 
+router.post(
+  '/:device_id/heartbeat',
   heartbeatRateLimiter,
   requireDeviceAuth,
   asyncHandler(async (req: Request, res: Response) => {
-    const { device_id, timestamp, nonce, device_signature, telemetry } = req.body
-    
+    const { device_id, timestamp, nonce, device_signature, telemetry } = req.body;
+
     // 1. Validar timestamp (±60 segundos)
-    const now = Date.now()
-    const hbTime = new Date(timestamp).getTime()
+    const now = Date.now();
+    const hbTime = new Date(timestamp).getTime();
     if (Math.abs(now - hbTime) > 60000) {
-      return res.status(400).json({ message: 'Timestamp skew too large' })
+      return res.status(400).json({ message: 'Timestamp skew too large' });
     }
-    
+
     // 2. Validar nonce formato (64 hex chars)
     if (!/^[0-9a-f]{64}$/i.test(nonce)) {
-      return res.status(400).json({ message: 'Invalid nonce format' })
+      return res.status(400).json({ message: 'Invalid nonce format' });
     }
-    
+
     // 3. Chequear replay (nonce usado en últimos 5 minutos)
-    const nonceUsed = await nonceStore.check(nonce)
+    const nonceUsed = await nonceStore.check(nonce);
     if (nonceUsed) {
-      return res.status(400).json({ message: 'Nonce already used (replay protection)' })
+      return res.status(400).json({ message: 'Nonce already used (replay protection)' });
     }
-    await nonceStore.add(nonce, 5 * 60 * 1000) // 5 min window
-    
+    await nonceStore.add(nonce, 5 * 60 * 1000); // 5 min window
+
     // 4. Obtener dispositivo y public key
     const { data: device, error } = await supabaseAdmin
       .from('devices_unified')
       .select('*')
       .eq('device_id', device_id)
-      .single()
-    
+      .single();
+
     if (!device?.public_key) {
-      return res.status(401).json({ message: 'Missing public key' })
+      return res.status(401).json({ message: 'Missing public key' });
     }
-    
+
     // 5. Verificar Ed25519 signature
-    const telemetryHash = crypto.createHash('sha256')
+    const telemetryHash = crypto
+      .createHash('sha256')
       .update(JSON.stringify(telemetry))
-      .digest('hex')
-    
+      .digest('hex');
+
     const isValid = verifyHeartbeatSignature(
       device_id,
       timestamp,
@@ -439,12 +441,12 @@ router.post('/:device_id/heartbeat',
       device_signature,
       telemetryHash,
       device.public_key
-    )
-    
+    );
+
     if (!isValid) {
-      return res.status(401).json({ message: 'Invalid signature' })
+      return res.status(401).json({ message: 'Invalid signature' });
     }
-    
+
     // 6. Actualizar heartbeat en DB
     await supabaseAdmin
       .from('devices_unified')
@@ -452,21 +454,21 @@ router.post('/:device_id/heartbeat',
         last_heartbeat: timestamp,
         last_telemetry: telemetry,
       })
-      .eq('device_id', device_id)
-    
+      .eq('device_id', device_id);
+
     // 7. Generar nuevo unlock token
-    const unlockToken = await issueUnlockToken(device_id)
-    
+    const unlockToken = await issueUnlockToken(device_id);
+
     // 8. Obtener reglas de enforcement
-    const rules = await getEnforcementRules(device_id)
-    
+    const rules = await getEnforcementRules(device_id);
+
     res.json({
       heartbeat_id: `hb_${nanoid()}`,
       new_unlock_token: unlockToken,
       rules,
-    })
+    });
   })
-)
+);
 ```
 
 ---
@@ -833,6 +835,7 @@ HEARTBEAT_INTERVAL=30
 **Symptom**: `400 Invalid or expired registration code`
 
 **Solution**:
+
 1. Verify code is valid (max 30 minutes old)
 2. Check database has entry with that code
 3. Verify backend is reachable from device network
@@ -842,6 +845,7 @@ HEARTBEAT_INTERVAL=30
 **Symptom**: `401 Unauthorized - Invalid signature`
 
 **Solution**:
+
 1. Verify device's Ed25519 keypair is consistent
 2. Check canonical payload format: `device_id|timestamp|nonce|sha256(telemetry)`
 3. Ensure backend has device's public_key stored
@@ -852,6 +856,7 @@ HEARTBEAT_INTERVAL=30
 **Symptom**: Device list includes devices from other parents
 
 **Solution**:
+
 1. Check RLS policies on `devices_unified` table
 2. Verify JWT contains correct `user_id`
 3. Ensure `user_id` column exists and is populated

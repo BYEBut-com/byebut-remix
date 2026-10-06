@@ -4,13 +4,14 @@
 **Task:** 3.11 Implement NFT collection endpoint  
 **Status:** ✅ COMPLETED  
 **Date:** 2026-09-02  
-**Implementation Time:** ~1.5 hours  
+**Implementation Time:** ~1.5 hours
 
 ---
 
 ## Objective
 
 Implement GET /api/marketplace/collection endpoint to retrieve a user's NFT collection with:
+
 - All NFTs owned by a member
 - total_value_eco_points: sum of all NFT prices
 - rarity_breakdown: count by rarity level
@@ -97,15 +98,18 @@ Response: {
 ### Properties Validated
 
 **Property 4 (Ownership):**
+
 - Only NFTs where `owner_member_id = requested member_id` are returned
 - Test: `should filter NFTs by member_id (Property 4: Ownership)` ✅
 
 **Property 7 (Rarity):**
+
 - Returns exact rarity_breakdown count by level
 - Supports all four levels: common, rare, epic, legendary
 - Test: `should count rarity breakdown correctly (Property 7: Rarity)` ✅
 
 **Property 8 (NFT Conservation):**
+
 - total_value_eco_points calculated as sum of purchase_price_eco_points
 - No NFT value is lost or duplicated
 - Test: `should calculate total_value_eco_points correctly` ✅
@@ -289,4 +293,4 @@ Status: 500
 
 **Implemented by:** Kiro Agent  
 **Date Completed:** 2026-09-02  
-**Time Spent:** ~1.5 hours  
+**Time Spent:** ~1.5 hours

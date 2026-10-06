@@ -64,6 +64,7 @@ scripts/ejecutar-con-service-role.ps1:36
 ### 3. Test Fixtures (Low Priority - Intentional)
 
 Test fixtures with example secrets are **intentional** and safe:
+
 - `server/tests/integration/device-registration.test.ts`
 - `server/tests/integration/p0-devices.test.ts`
 - `server/vitest.setup.ts`
@@ -75,6 +76,7 @@ These use **test-only patterns** (clearly marked) and do NOT match production cr
 ## REMEDIATION ACTIONS REQUIRED
 
 ### Immediate (Before Production)
+
 1. ✅ **Rotate all exposed Supabase passwords**:
    - `r_g8QxQ.7V4E2cD` → New password via Supabase Console
    - `cvBJLSICHB0Oowtj` → New password via Supabase Console
@@ -82,6 +84,7 @@ These use **test-only patterns** (clearly marked) and do NOT match production cr
    - `NWf8dq9KB:P_znN` → New password via Supabase Console
 
 2. ✅ **Delete legacy scripts folder**:
+
    ```bash
    git rm -r scripts/legacy/
    git rm scripts/migrations/apply_migrations.js
@@ -97,6 +100,7 @@ These use **test-only patterns** (clearly marked) and do NOT match production cr
    - Edit `local/migrations/README.md` → replace with placeholder
 
 ### Short-term (This Week)
+
 - Set up `detect-secrets` pre-commit hook
 - Audit git history for any uncommitted secrets
 - Update CI/CD to fail on secret detection
@@ -105,13 +109,13 @@ These use **test-only patterns** (clearly marked) and do NOT match production cr
 
 ## Test Results Matrix
 
-| Test | Result | Requirement | Status |
-|------|--------|-------------|--------|
-| 1. Zero hardcoded secrets in main code | ✅ PASS | Req 3.1 | Active source files clean |
-| 2. Zero secrets in git history | ✅ PASS | Req 3.2 | Not in recent commits |
-| 3. .env in .gitignore | ✅ PASS | Req 3.3 | Proper configuration |
-| 4. .env.example only placeholders | ✅ PASS | Req 3.4 | Safe for public repo |
-| **5. No secrets in legacy/docs** | ❌ FAIL | Req 3.1 | **REQUIRES ACTION** |
+| Test                                   | Result  | Requirement | Status                    |
+| -------------------------------------- | ------- | ----------- | ------------------------- |
+| 1. Zero hardcoded secrets in main code | ✅ PASS | Req 3.1     | Active source files clean |
+| 2. Zero secrets in git history         | ✅ PASS | Req 3.2     | Not in recent commits     |
+| 3. .env in .gitignore                  | ✅ PASS | Req 3.3     | Proper configuration      |
+| 4. .env.example only placeholders      | ✅ PASS | Req 3.4     | Safe for public repo      |
+| **5. No secrets in legacy/docs**       | ❌ FAIL | Req 3.1     | **REQUIRES ACTION**       |
 
 ---
 
@@ -121,7 +125,8 @@ These use **test-only patterns** (clearly marked) and do NOT match production cr
 
 **Reason**: While the **active codebase is clean**, legacy scripts and documentation contain **production credentials** that must be rotated immediately.
 
-**Recommendation**: 
+**Recommendation**:
+
 - Treat this as **P0 CRITICAL** blocker for production readiness
 - Execute remediation steps above before any production deployment
 - After remediation, T3 will **PASS**

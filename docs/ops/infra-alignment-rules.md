@@ -5,6 +5,7 @@
 Este documento define el flujo operativo que debe mantenerse para que lo que se ve en producción y lo que realmente funciona sean consistentes.
 
 Aplica a:
+
 - Vercel
 - Cloudflare
 - Railway
@@ -17,6 +18,7 @@ Aplica a:
 ## Principio base
 
 No se acepta un entorno donde:
+
 - el frontend apunta a un host equivocado
 - el webhook de Mercado Pago apunta al frontend
 - la API está mezclada con el sitio público
@@ -32,21 +34,26 @@ La regla de oro es:
 ## Arquitectura mínima correcta
 
 ### Dominio principal
+
 - `byebut.com` → dominio real principal
 
 ### Frontend
+
 - `app.byebut.com` → frontend de la app
 - si no existe aún, debe configurarse como dominio custom en Vercel
 
 ### Backend
+
 - `api.byebut.com` → backend Express / API / webhook
 - debe estar publicado en Railway
 
 ### Página pública / marketing
+
 - `byebut.com` puede ser landing o raíz pública
 - no debe mezclarse con la API ni con el dashboard autenticado
 
 ### Webhook de pagos
+
 - `https://api.byebut.com/api/payments/webhook`
 - nunca apuntar a Vercel ni al frontend
 
@@ -55,13 +62,16 @@ La regla de oro es:
 ## Propiedad de cada capa
 
 ### Vercel
+
 Responsable de:
+
 - frontend Next.js
 - dominio de app
 - deployment del sitio visible
 - variables del frontend
 
 Nunca debe ser la fuente de verdad para:
+
 - backend secreto
 - webhook privado
 - token de acceso a Mercado Pago
@@ -69,19 +79,24 @@ Nunca debe ser la fuente de verdad para:
 - service role de Supabase
 
 ### Cloudflare
+
 Responsable de:
+
 - DNS
 - SSL / HTTPS
 - dominio principal
 - routing del dominio hacia Vercel o Railway
 
 Debe registrar y validar:
+
 - `byebut.com`
 - `app.byebut.com`
 - `api.byebut.com`
 
 ### Railway
+
 Responsable de:
+
 - backend Express
 - API REST
 - webhook
@@ -89,24 +104,30 @@ Responsable de:
 - servicio HTTP real para la app
 
 ### Supabase
+
 Responsable de:
+
 - auth
 - base de datos
 - storage y tablas
 - claves de acceso
 
 Separación necesaria:
+
 - frontend usa anon / publishable
 - backend usa service role
 
 ### Mercado Pago
+
 Responsable de:
+
 - pagos reales
 - suscripciones
 - webhook callback
 - validación del ciclo de pago
 
 Debe manejarse con:
+
 - public key para frontend
 - access token para backend
 - webhook secret para backend
@@ -121,6 +142,7 @@ Debe manejarse con:
 Cada variable debe cumplir una sola función y estar en el entorno correcto.
 
 Ejemplo:
+
 - `NEXT_PUBLIC_SUPABASE_URL` → frontend
 - `SUPABASE_URL` → backend
 - `NEXT_PUBLIC_API_URL` → frontend
@@ -133,6 +155,7 @@ No se usan varias variables con el mismo propósito bajo nombres distintos sin j
 ### Regla 2: producción no se mezcla con preview
 
 Cada entorno debe quedar aislado:
+
 - production
 - preview
 - development
@@ -144,9 +167,11 @@ Si una variable existe en preview y production con el mismo nombre, debe justifi
 Todo webhook que reciba notificaciones de terceros debe apuntar al backend real.
 
 Ejemplo correcto:
+
 - `https://api.byebut.com/api/payments/webhook`
 
 Ejemplo incorrecto:
+
 - `https://byebut.com/api/mercado-pago/webhook`
 - `https://app.byebut.com/api/payments/webhook`
 - `https://byebut-remix.vercel.app/...`
@@ -154,6 +179,7 @@ Ejemplo incorrecto:
 ### Regla 4: cada capa debe tener una sola fuente de verdad
 
 Cuando se pregunta “¿qué apunta a qué?”, la respuesta debe ser verificable en:
+
 - Vercel domains
 - Cloudflare DNS
 - Railway service URL
@@ -165,6 +191,7 @@ No vale "creo que es así".
 ### Regla 5: antes de tocar producción, se valida la arquitectura
 
 Antes de cambiar dominios, env vars o webhook:
+
 1. comprobar dominio actual
 2. comprobar servicio que lo responde
 3. comprobar qué entorno corresponde
@@ -175,6 +202,7 @@ Antes de cambiar dominios, env vars o webhook:
 ### Regla 6: no se borran variables sin separar legacy y activo
 
 Si una variable es legacy:
+
 - se etiqueta como legacy
 - no se elimina en caliente si puede afectar producción
 - se mueve a una lista de limpieza segura
@@ -184,6 +212,7 @@ Esto evita bloqueos por cambios bruscos.
 ### Regla 7: el dominio y la URL real deben ser coherentes
 
 Si el backend es `api.byebut.com`, entonces:
+
 - `NEXT_PUBLIC_API_URL` debe apuntar a `https://api.byebut.com`
 - el webhook en Mercado Pago debe apuntar a `https://api.byebut.com/...`
 - la app de Vercel no debe “fingir” ser API
@@ -193,6 +222,7 @@ Si el backend es `api.byebut.com`, entonces:
 ## Matriz de entorno recomendada
 
 ### Frontend (Vercel)
+
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<public-key>
@@ -204,6 +234,7 @@ NEXT_PUBLIC_SITE_URL=https://byebut.com
 ```
 
 ### Backend (Railway)
+
 ```env
 PORT=3002
 NODE_ENV=production
@@ -223,24 +254,29 @@ MERCADOPAGO_PUBLIC_KEY=<public-key>
 ## Flujo operativo recomendado
 
 ### A. Preparación
+
 - revisar dominio actual
 - revisar DNS actual
 - revisar env vars actuales
 - identificar duplicados y legacies
 
 ### B. Alineación
+
 - asignar `byebut.com` a landing o root principal
 - asignar `app.byebut.com` al frontend de Vercel
 - asignar `api.byebut.com` al backend de Railway
 - ajustar `NEXT_PUBLIC_API_URL` a `https://api.byebut.com`
 
 ### C. Pagos
+
 - dejar Mercado Pago con webhook apuntando al backend
 - separar sandbox/production
 - validar con entorno de prueba antes de producción real
 
 ### D. Verificación
+
 Se considera correcto solo cuando:
+
 - frontend responde en el dominio esperado
 - API responde en `api.byebut.com`
 - webhook de Mercado Pago llega al backend
@@ -252,22 +288,26 @@ Se considera correcto solo cuando:
 ## Checklist de validación antes de abrir producción
 
 ### Dominio
+
 - [ ] `byebut.com` está apuntando al sitio correcto
 - [ ] `app.byebut.com` apunta a Vercel
 - [ ] `api.byebut.com` apunta a Railway
 
 ### Frontend
+
 - [ ] `NEXT_PUBLIC_API_URL` apunta a `https://api.byebut.com`
 - [ ] `NEXT_PUBLIC_SUPABASE_*` es público
 - [ ] no hay claves secretas en frontend
 
 ### Backend
+
 - [ ] `DATABASE_URL` es la correcta
 - [ ] `SUPABASE_SERVICE_ROLE_KEY` está en backend
 - [ ] `MERCADOPAGO_WEBHOOK_SECRET` coincide con panel de MP
 - [ ] `MERCADOPAGO_WEBHOOK_URL` apunta al endpoint backend correcto
 
 ### Pagos
+
 - [ ] webhook de sandbox validado
 - [ ] webhook de producción validado
 - [ ] entorno de prueba separado de producción
@@ -277,6 +317,7 @@ Se considera correcto solo cuando:
 ## Reglas para agentes y devs futuros
 
 ### Todo cambio de infra debe incluir:
+
 1. objetivo del cambio
 2. dominio afectado
 3. variables implicadas
@@ -285,6 +326,7 @@ Se considera correcto solo cuando:
 6. confirmación del resultado
 
 ### No se acepta:
+
 - cambiar variables sin listar el impactado
 - usar host del frontend como webhook
 - mezclar `NEXT_PUBLIC_*` con secretos reales
@@ -311,6 +353,7 @@ Si no se pueden responder con evidencia, el sistema no está alineado.
 ## Estado recomendado
 
 El estado correcto es:
+
 - frontend en Vercel
 - backend en Railway
 - DNS en Cloudflare

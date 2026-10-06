@@ -65,22 +65,14 @@ describe('Cargador de Configuración (T8.3)', () => {
     });
 
     it('debe lanzar error si archivo no existe', () => {
-      const rutaNoExistente = path.join(
-        directorioTemporal,
-        'no_existe.yaml'
-      );
+      const rutaNoExistente = path.join(directorioTemporal, 'no_existe.yaml');
 
-      expect(() => leerArchivoYAML(rutaNoExistente)).toThrow(
-        ErrorDeCargaDEConfiguración
-      );
+      expect(() => leerArchivoYAML(rutaNoExistente)).toThrow(ErrorDeCargaDEConfiguración);
     });
 
     it('debe lanzar error si YAML es inválido', () => {
       // Crear archivo YAML inválido
-      const rutaYAMLInvalido = path.join(
-        directorioTemporal,
-        'test_invalid.yaml'
-      );
+      const rutaYAMLInvalido = path.join(directorioTemporal, 'test_invalid.yaml');
       const contenidoInvalido = `
         clave sin valor:
         [estructura inválida
@@ -88,9 +80,7 @@ describe('Cargador de Configuración (T8.3)', () => {
       fs.writeFileSync(rutaYAMLInvalido, contenidoInvalido, 'utf-8');
 
       // Intentar leer
-      expect(() => leerArchivoYAML(rutaYAMLInvalido)).toThrow(
-        ErrorDeCargaDEConfiguración
-      );
+      expect(() => leerArchivoYAML(rutaYAMLInvalido)).toThrow(ErrorDeCargaDEConfiguración);
     });
   });
 
@@ -140,19 +130,14 @@ describe('Cargador de Configuración (T8.3)', () => {
         },
       };
 
-      expect(() => aplicarValoresDefecto(configInvalida)).toThrow(
-        ErrorDeCargaDEConfiguración
-      );
+      expect(() => aplicarValoresDefecto(configInvalida)).toThrow(ErrorDeCargaDEConfiguración);
     });
   });
 
   describe('cargarConfiguración', () => {
     it('debe cargar configuración válida exitosamente', () => {
       // Crear archivo de configuración válido
-      const rutaConfig = path.join(
-        directorioTemporal,
-        'test_valid_config.yaml'
-      );
+      const rutaConfig = path.join(directorioTemporal, 'test_valid_config.yaml');
       const config: ConfigDEValoración = obtenerConfigPredeterminada();
       const contenido = yaml.dump(config);
       fs.writeFileSync(rutaConfig, contenido, 'utf-8');
@@ -167,10 +152,7 @@ describe('Cargador de Configuración (T8.3)', () => {
 
     it('debe aplicar valores por defecto cuando campos faltan en YAML', () => {
       // Crear archivo YAML con solo algunos campos
-      const rutaConfig = path.join(
-        directorioTemporal,
-        'test_partial_config.yaml'
-      );
+      const rutaConfig = path.join(directorioTemporal, 'test_partial_config.yaml');
       const contenido = `
 tasasDEDesarrollador:
   latAm:
@@ -201,10 +183,7 @@ tasasDEDesarrollador:
 
     it('debe lanzar error descriptivo si configuración es inválida', () => {
       // Crear archivo con configuración inválida
-      const rutaConfig = path.join(
-        directorioTemporal,
-        'test_invalid_config.yaml'
-      );
+      const rutaConfig = path.join(directorioTemporal, 'test_invalid_config.yaml');
       const contenido = `
 tasasDEDesarrollador:
   latAm:
@@ -223,9 +202,7 @@ tasasDEDesarrollador:
       fs.writeFileSync(rutaConfig, contenido, 'utf-8');
 
       // Intentar cargar configuración
-      expect(() => cargarConfiguración(rutaConfig)).toThrow(
-        ErrorDeCargaDEConfiguración
-      );
+      expect(() => cargarConfiguración(rutaConfig)).toThrow(ErrorDeCargaDEConfiguración);
 
       // Verificar que el error incluye mensaje descriptivo
       try {
@@ -250,10 +227,7 @@ tasasDEDesarrollador:
 
     it('debe validar rangos de valores (ejemplo: WACC dentro de límites)', () => {
       // Crear archivo con WACC fuera de rango
-      const rutaConfig = path.join(
-        directorioTemporal,
-        'test_wacc_invalid.yaml'
-      );
+      const rutaConfig = path.join(directorioTemporal, 'test_wacc_invalid.yaml');
       const configPredeterminada = obtenerConfigPredeterminada();
       configPredeterminada.rangoDeWACC.latAm.bajo = 0.05; // Muy bajo, debe estar >= 0.25
 
@@ -261,18 +235,13 @@ tasasDEDesarrollador:
       fs.writeFileSync(rutaConfig, contenido, 'utf-8');
 
       // Intentar cargar
-      expect(() => cargarConfiguración(rutaConfig)).toThrow(
-        ErrorDeCargaDEConfiguración
-      );
+      expect(() => cargarConfiguración(rutaConfig)).toThrow(ErrorDeCargaDEConfiguración);
     });
   });
 
   describe('Sobrescrituras parciales', () => {
     it('debe permitir sobrescribir solo tasas latAm sin afectar otros campos', () => {
-      const rutaConfig = path.join(
-        directorioTemporal,
-        'test_override_latam.yaml'
-      );
+      const rutaConfig = path.join(directorioTemporal, 'test_override_latam.yaml');
       const contenido = `
 tasasDEDesarrollador:
   latAm:
@@ -302,10 +271,7 @@ tasasDEDesarrollador:
     });
 
     it('debe permitir sobrescribir factores IA sin afectar WACC', () => {
-      const rutaConfig = path.join(
-        directorioTemporal,
-        'test_override_ia.yaml'
-      );
+      const rutaConfig = path.join(directorioTemporal, 'test_override_ia.yaml');
       const config = obtenerConfigPredeterminada();
       config.factoresDEaceleraciónDEIA.ui.bajo = 5; // Override
 
@@ -334,9 +300,8 @@ tasasDEDesarrollador:
       const rutaNoExistente = '/ruta/que/no/existe/config.yaml';
       const advertencias: string[] = [];
 
-      const config = cargarConfiguracióConFallback(
-        rutaNoExistente,
-        (msg) => advertencias.push(msg)
+      const config = cargarConfiguracióConFallback(rutaNoExistente, (msg) =>
+        advertencias.push(msg)
       );
 
       expect(config.horasDEPersonMes).toBe(152);
@@ -345,17 +310,11 @@ tasasDEDesarrollador:
     });
 
     it('debe retornar valores por defecto y registrar advertencia si hay error', () => {
-      const rutaConfig = path.join(
-        directorioTemporal,
-        'test_fallback_invalid.yaml'
-      );
+      const rutaConfig = path.join(directorioTemporal, 'test_fallback_invalid.yaml');
       fs.writeFileSync(rutaConfig, 'invalid: [yaml', 'utf-8'); // YAML inválido
 
       const advertencias: string[] = [];
-      const config = cargarConfiguracióConFallback(
-        rutaConfig,
-        (msg) => advertencias.push(msg)
-      );
+      const config = cargarConfiguracióConFallback(rutaConfig, (msg) => advertencias.push(msg));
 
       expect(config).toEqual(obtenerConfigPredeterminada());
       expect(advertencias.length).toBeGreaterThan(0);
@@ -375,7 +334,7 @@ tasasDEDesarrollador:
       expect(config.rangoDeWACC.latAm.alto).toBeLessThanOrEqual(0.55);
 
       // US: 10-25%
-      expect(config.rangoDeWACC.us.bajo).toBeGreaterThanOrEqual(0.10);
+      expect(config.rangoDeWACC.us.bajo).toBeGreaterThanOrEqual(0.1);
       expect(config.rangoDeWACC.us.bajo).toBeLessThanOrEqual(0.25);
 
       // EU: 8-22%

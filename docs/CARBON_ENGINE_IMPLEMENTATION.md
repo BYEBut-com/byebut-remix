@@ -11,8 +11,9 @@
 El **Carbon Engine** es un microservicio Go de alta performance que calcula, rastrea y monetiza la huella de carbono generada por el uso digital responsable. Este sistema convierte el bienestar digital en créditos de carbono verificables y puntajes ESG para empresas.
 
 **Impacto del Negocio:**
+
 - 🌍 **Mercado ESG:** $35B+ anual
-- 💰 **Carbon Credits:** $100B+ anual  
+- 💰 **Carbon Credits:** $100B+ anual
 - 🏆 **Certificaciones:** Valor de marca y compliance
 - 📊 **ROI Corporativo:** Ahorro energético + productividad + carbon credits
 
@@ -25,7 +26,7 @@ El **Carbon Engine** es un microservicio Go de alta performance que calcula, ras
 ```
 Go Backend (Carbon Engine) - Puerto 8081
 ├── Carbon Calculation Engine
-├── ESG Scoring System  
+├── ESG Scoring System
 ├── Carbon Credits Generator
 ├── Real-time Telemetry Processing
 └── API REST Endpoints
@@ -89,6 +90,7 @@ ESG Score = (Environmental × 0.4) + (Social × 0.3) + (Governance × 0.3)
 ```
 
 **Niveles de Certificación:**
+
 - 🥇 **Platinum:** 90+ puntos
 - 🥈 **Gold:** 80-89 puntos
 - 🥉 **Silver:** 70-79 puntos
@@ -96,6 +98,7 @@ ESG Score = (Environmental × 0.4) + (Social × 0.3) + (Governance × 0.3)
 - 📈 **Developing:** <60 puntos
 
 **Métricas Detalladas:**
+
 - **Environmental:** Carbon intensity, energy efficiency, waste reduction
 - **Social:** Employee wellness, work-life balance, digital wellbeing
 - **Governance:** ESG compliance, reporting accuracy, certifications
@@ -132,7 +135,7 @@ Calcula la huella de carbono completa para un dispositivo.
 ```json
 {
   "device_id": "device-123",
-  "user_id": "user-456", 
+  "user_id": "user-456",
   "organization_id": "org-789",
   "screen_time_reduction_kwh": 5.2,
   "battery_optimization_kwh": 1.8,
@@ -142,6 +145,7 @@ Calcula la huella de carbono completa para un dispositivo.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "calculated",
@@ -171,6 +175,7 @@ Genera créditos de carbono para una organización en un período específico.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "generated",
@@ -193,6 +198,7 @@ Genera créditos de carbono para una organización en un período específico.
 Obtiene el puntaje ESG actual de una organización.
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-789",
@@ -215,6 +221,7 @@ Obtiene el puntaje ESG actual de una organización.
 Obtiene métricas agregadas de carbono para una organización.
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-789",
@@ -237,12 +244,14 @@ Obtiene métricas agregadas de carbono para una organización.
 ### Product Tiers
 
 **1. Basic ($99/mes):**
+
 - Reportes mensuales de carbono
 - Dashboard básico
 - ESG score básico
 - Email support
 
 **2. Pro ($499/mes):**
+
 - Analytics en tiempo real
 - ESG scoring avanzado
 - Carbon credits básicos
@@ -250,6 +259,7 @@ Obtiene métricas agregadas de carbono para una organización.
 - Priority support
 
 **3. Enterprise ($1,999/mes):**
+
 - White label solution
 - Carbon credits marketplace
 - ESG certification platinum
@@ -266,6 +276,7 @@ Obtiene métricas agregadas de carbono para una organización.
 5. **Consulting Services:** $150 - $300/hora
 
 **Proyección de Ingresos (Año 1):**
+
 - 50 organizaciones Basic: $59,400/año
 - 20 organizaciones Pro: $119,760/año
 - 5 organizaciones Enterprise: $119,940/año
@@ -355,6 +366,7 @@ CREATE TABLE esg_scores (
 ## 🎯 Próximos Pasos
 
 ### Inmediatos (Semana 1)
+
 - ✅ Implementar Carbon Engine en Go Backend
 - ✅ Crear API endpoints
 - ✅ Implementar algoritmos de cálculo
@@ -362,6 +374,7 @@ CREATE TABLE esg_scores (
 - ⏳ Frontend dashboard development
 
 ### Corto Plazo (Mes 1-2)
+
 - Database schema implementation
 - Real-time data integration
 - Frontend Carbon Dashboard
@@ -369,6 +382,7 @@ CREATE TABLE esg_scores (
 - Carbon credits marketplace MVP
 
 ### Mediano Plazo (Mes 3-6)
+
 - External API integrations (carbon databases)
 - ESG certification partnerships
 - White label solution
@@ -376,6 +390,7 @@ CREATE TABLE esg_scores (
 - Mobile app integration
 
 ### Largo Plazo (Mes 6-12)
+
 - Carbon credits blockchain verification
 - AI-powered carbon optimization
 - Global expansion
@@ -387,12 +402,14 @@ CREATE TABLE esg_scores (
 ## 🌍 Impacto Ambiental Esperado
 
 **Proyección de Ahorro (Año 1 con 100 organizaciones):**
+
 - Energía ahorrada: 1,567,850 kWh
 - CO2 reducido: 705.5 toneladas
 - E-waste reducido: 4,580 kg
 - Valor económico: $575,000 USD
 
 **Impacto Equivalente:**
+
 - 🌳 32,000 árboles plantados
 - 🚗 150 autos retirados de circulación
 - 🏠 75 hogares energizados con energía limpia

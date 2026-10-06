@@ -30,17 +30,17 @@
 
 ### Funciones Principales
 
-| # | Función | Descripción | Prioridad |
-|---|---------|-------------|-----------|
-| 1 | **Mind Maps** | Visualización de temas y relaciones como diagrama ramificado | 🟡 Media |
-| 2 | **Audio Overview** | Resúmenes de audio con discusiones entre hosts AI | 🔴 Alta |
-| 3 | **Video Overviews** | Resúmenes en video | 🔴 Alta |
-| 4 | **Flashcards & Quizzes** | Ayudas de estudio interactivas con seguimiento de progreso | 🟢 Baja |
-| 5 | **Infographics** | Generación de infografías | 🟡 Media |
-| 6 | **Slide Decks** | Generación de presentaciones | 🟡 Media |
-| 7 | **Reports** | Reportes interactivos o documentos estructurados | 🟢 Baja |
-| 8 | **Chat with Sources** | Chat con fuentes con citas en línea | 🟢 Baja |
-| 9 | **Notebook Management** | Creación y gestión de notebooks con múltiples fuentes | 🟢 Baja |
+| #   | Función                  | Descripción                                                  | Prioridad |
+| --- | ------------------------ | ------------------------------------------------------------ | --------- |
+| 1   | **Mind Maps**            | Visualización de temas y relaciones como diagrama ramificado | 🟡 Media  |
+| 2   | **Audio Overview**       | Resúmenes de audio con discusiones entre hosts AI            | 🔴 Alta   |
+| 3   | **Video Overviews**      | Resúmenes en video                                           | 🔴 Alta   |
+| 4   | **Flashcards & Quizzes** | Ayudas de estudio interactivas con seguimiento de progreso   | 🟢 Baja   |
+| 5   | **Infographics**         | Generación de infografías                                    | 🟡 Media  |
+| 6   | **Slide Decks**          | Generación de presentaciones                                 | 🟡 Media  |
+| 7   | **Reports**              | Reportes interactivos o documentos estructurados             | 🟢 Baja   |
+| 8   | **Chat with Sources**    | Chat con fuentes con citas en línea                          | 🟢 Baja   |
+| 9   | **Notebook Management**  | Creación y gestión de notebooks con múltiples fuentes        | 🟢 Baja   |
 
 ---
 
@@ -138,6 +138,7 @@ rust-sidecar/src/
 **Entrada**: Texto o documento(s) fuente  
 **Salida**: Grafo JSON serializable + visualización SVG/DOT  
 **Tecnologías**:
+
 - `petgraph` (nueva dependencia) para estructuras de grafo
 - `modules/intelligence_engine.rs` para NLP y extracción de temas
 - `ml/topic_modeling.rs` para extracción de tópicos
@@ -145,11 +146,13 @@ rust-sidecar/src/
 - `utils/graph_renderer.rs` para visualización (SVG/DOT)
 
 **Integración con ByeBut**:
+
 - Extender `LearningMemory` para almacenar mapas mentales
 - Usar `AutonomousAgent` para generar insights de temas
 - Dashboard `/ide` → visualización interactiva de mind maps
 
 **API Rust**:
+
 ```rust
 pub struct MindMap {
     pub id: Uuid,
@@ -187,17 +190,20 @@ impl MindMapGenerator {
 **Entrada**: Texto o documento(s) fuente  
 **Salida**: Audio WAV/MP3 con discusión entre hosts AI  
 **Tecnologías**:
+
 - `ml/tts.rs` (Candle TTS) para síntesis de voz
 - `ml/summarization.rs` para resumen del contenido
 - `symphonia` para procesamiento de audio
 - `candle-transformers` para modelado de lenguaje
 
 **Integración con ByeBut**:
+
 - Usar `candle-examples` Whisper para transcripción inversa
 - Extender `AutonomousAgent` para generar diálogo entre hosts
 - Dashboard `/ide` → player de audio con controles
 
 **API Rust**:
+
 ```rust
 pub struct AudioOverview {
     pub id: Uuid,
@@ -234,16 +240,19 @@ impl AudioOverviewGenerator {
 **Entrada**: Texto o documento(s) fuente  
 **Salida**: Video MP4/WebM con slides + audio  
 **Tecnologías**:
+
 - `byebut_notebook/slide_deck.rs` para generación de slides
 - `byebut_notebook/audio_overview.rs` para audio
 - `image` para procesamiento de frames
 - `ffmpeg-sys-next` (nueva dependencia) para encoding de video
 
 **Integración con ByeBut**:
+
 - Combinar `SlideDeckGenerator` + `AudioOverviewGenerator`
 - Dashboard `/ide` → player de video
 
 **API Rust**:
+
 ```rust
 pub struct VideoOverview {
     pub id: Uuid,
@@ -272,15 +281,18 @@ impl VideoOverviewGenerator {
 **Entrada**: Texto o documento(s) fuente  
 **Salida**: Deck de flashcards + quizzes con seguimiento de progreso  
 **Tecnologías**:
+
 - `ml/topic_modeling.rs` para extracción de conceptos clave
 - `autonomous/agent_runtime.rs` → `LearningMemory` para seguimiento de progreso
 - `sqlx` para persistencia local de progreso
 
 **Integración con ByeBut**:
+
 - Extender `LearningMemory` con `FlashcardProgress`
 - Dashboard `/ide` → interfaz de estudio interactiva
 
 **API Rust**:
+
 ```rust
 pub struct FlashcardDeck {
     pub id: Uuid,
@@ -319,16 +331,19 @@ impl FlashcardGenerator {
 **Entrada**: Texto o documento(s) fuente  
 **Salida**: Imagen PNG/SVG con infografía  
 **Tecnologías**:
+
 - `image` para procesamiento de imágenes
 - `utils/image_generator.rs` para generación de elementos visuales
 - `ml/topic_modeling.rs` para estructura de datos
 - `resvg` (nueva dependencia) para rendering SVG
 
 **Integración con ByeBut**:
+
 - Dashboard `/ide` → galería de infografías
 - Usar `IntelligenceEngine` para extracción de datos clave
 
 **API Rust**:
+
 ```rust
 pub struct Infographic {
     pub id: Uuid,
@@ -365,16 +380,19 @@ impl InfographicGenerator {
 **Entrada**: Texto o documento(s) fuente  
 **Salida**: Presentación PDF/PPTX  
 **Tecnologías**:
+
 - `image` para generación de slides
 - `pptx` (nueva dependencia) para exportación PPTX
 - `lopdf` para exportación PDF
 - `ml/summarization.rs` para contenido de slides
 
 **Integración con ByeBut**:
+
 - Dashboard `/ide` → viewer de presentaciones
 - Usar para Investor Pack (AGENTS.md)
 
 **API Rust**:
+
 ```rust
 pub struct SlideDeck {
     pub id: Uuid,
@@ -409,17 +427,20 @@ impl SlideDeckGenerator {
 **Entrada**: Texto o documento(s) fuente  
 **Salida**: Reporte interactivo o documento estructurado  
 **Tecnologías**:
+
 - `byebut_notebook/slide_deck.rs` para contenido visual
 - `byebut_notebook/mind_map.rs` para estructura
 - `sqlx` para persistencia
 - `IntelligenceEngine` para análisis
 
 **Integración con ByeBut**:
+
 - Extender `EsgReportingEngine` para reportes ESG
 - Extender `DrpOrchestrator` para reportes DRP
 - Dashboard `/ide` → viewer de reportes
 
 **API Rust**:
+
 ```rust
 pub struct Report {
     pub id: Uuid,
@@ -452,17 +473,20 @@ impl ReportGenerator {
 **Entrada**: Pregunta del usuario + fuentes  
 **Salida**: Respuesta con citas en línea  
 **Tecnologías**:
+
 - `modules/intelligence_engine.rs` para NLP
 - `byebut_notebook/citations.rs` para extracción de citas
 - RAG (Retrieval-Augmented Generation) con SQLite local
 - `dashmap` para caching de embeddings
 
 **Integración con ByeBut**:
+
 - WebSocket endpoint en `axum` para chat en tiempo real
 - Extender `AutonomousAgent` para contexto de chat
 - Dashboard `/ide` → interfaz de chat
 
 **API Rust**:
+
 ```rust
 pub struct ChatSession {
     pub id: Uuid,
@@ -505,15 +529,18 @@ impl ChatEngine {
 **Entrada**: Múltiples fuentes (PDF, docx, web, audio, video)  
 **Salida**: Notebook estructurado con metadatos  
 **Tecnologías**:
+
 - `byebut_notebook/sources.rs` para ingestión de fuentes
 - `sqlx` para persistencia de notebooks
 - `autonomous/agent_runtime.rs` para metadata
 
 **Integración con ByeBut**:
+
 - Dashboard `/ide` → gestor de notebooks
 - Integración con `LongTermMemory` para persistencia
 
 **API Rust**:
+
 ```rust
 pub struct Notebook {
     pub id: Uuid,
@@ -580,6 +607,7 @@ impl NotebookManager {
    - Modelos pre-entrenados (BART, T5)
 
 **Criterios de Aceptación**:
+
 - [ ] Notebook CRUD funcional
 - [ ] Ingestión de PDF, DOCX, HTML funcional
 - [ ] Topic extraction con >80% accuracy en test set
@@ -610,6 +638,7 @@ impl NotebookManager {
    - Validación de fuentes
 
 **Criterios de Aceptación**:
+
 - [ ] Mind map exportable a SVG/DOT
 - [ ] Chat con respuestas con citas
 - [ ] WebSocket endpoint funcional
@@ -641,6 +670,7 @@ impl NotebookManager {
    - Formatos MP4/WebM
 
 **Criterios de Aceptación**:
+
 - [ ] TTS con calidad natural (MOS >3.5)
 - [ ] Audio overview con múltiples hosts
 - [ ] Slide deck exportable a PDF/PPTX
@@ -668,6 +698,7 @@ impl NotebookManager {
    - Integración con ESG/DRP
 
 **Criterios de Aceptación**:
+
 - [ ] Flashcards con seguimiento de progreso
 - [ ] Infografías exportables a PNG/SVG
 - [ ] Reportes interactivos funcionales
@@ -685,6 +716,7 @@ impl NotebookManager {
 4. **Tests E2E** completos
 
 **Criterios de Aceptación**:
+
 - [ ] Todos los componentes en `/ide`
 - [ ] WebSocket funcional
 - [ ] API endpoints documentados
@@ -792,14 +824,14 @@ notebook_manager.add_artifact(notebook_id, Artifact::MindMap(graph)).await?;
 
 ## 📊 ESTIMACIÓN DE ESFUERZO
 
-| Fase | Duración | Complejidad | Riesgo |
-|------|----------|-------------|--------|
-| Fase 1: Fundamentos | 1-2 semanas | 🟡 Media | 🟢 Bajo |
-| Fase 2: Mind Maps + Chat | 1 semana | 🟢 Baja | 🟢 Bajo |
-| Fase 3: Audio + Video | 2 semanas | 🔴 Alta | 🟡 Medio |
-| Fase 4: Flashcards + ... | 1 semana | 🟡 Media | 🟢 Bajo |
-| Fase 5: Dashboard | 1 semana | 🟡 Media | 🟡 Medio |
-| **Total** | **6-7 semanas** | - | - |
+| Fase                     | Duración        | Complejidad | Riesgo   |
+| ------------------------ | --------------- | ----------- | -------- |
+| Fase 1: Fundamentos      | 1-2 semanas     | 🟡 Media    | 🟢 Bajo  |
+| Fase 2: Mind Maps + Chat | 1 semana        | 🟢 Baja     | 🟢 Bajo  |
+| Fase 3: Audio + Video    | 2 semanas       | 🔴 Alta     | 🟡 Medio |
+| Fase 4: Flashcards + ... | 1 semana        | 🟡 Media    | 🟢 Bajo  |
+| Fase 5: Dashboard        | 1 semana        | 🟡 Media    | 🟡 Medio |
+| **Total**                | **6-7 semanas** | -           | -        |
 
 ---
 

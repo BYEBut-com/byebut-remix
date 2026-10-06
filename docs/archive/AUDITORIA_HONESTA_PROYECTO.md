@@ -9,13 +9,16 @@
 ## PARTE 1: ¿QUÉ HEMOS CREADO?
 
 ### La Idea en 30 Segundos
+
 **ByeBut** es una plataforma de bienestar digital que ajusta el uso de pantallas (web, apps, gaming) en familia, escuelas y empresas mediante:
+
 - **Enforcement técnico**: Agent local en dispositivo que bloquea/ralentiza apps
 - **Gamificación**: Recompensas por usar menos pantalla = menos fricción que "prohibir"
 - **Datos honestos**: Padres/administradores ven qué hace el usuario sin espionaje invasivo
 - **Soporte 3 segmentos**: Familias (padres vs hijos adolescentes), Colegios (protección), Empresas (bienestar ESG)
 
 ### La Pila Técnica (Lo Serio)
+
 ```
 FRONTEND          → React 19 + TypeScript + Vite (79 componentes)
 BACKEND           → Node.js + Express + PostgreSQL (112 migraciones, GDPR-ready)
@@ -28,7 +31,8 @@ CI/CD             → GitHub Actions (tests, linting, deploy)
 MONITOREO         → Sentry + Datadog + PostHog
 ```
 
-**Evidencia técnica:** 
+**Evidencia técnica:**
+
 - 112 migraciones SQL bien documentadas
 - TypeScript strict mode (0 `any`)
 - Tests configurados (aunque coverage baja: 15%)
@@ -36,12 +40,12 @@ MONITOREO         → Sentry + Datadog + PostHog
 
 ### Lo Que Realmente Soluciona (Sin Mentiras)
 
-| PARA | SOLUCIONA | HOW | REALIDAD |
-|-----|-----------|-----|---------|
-| **Padres** | Conflicto pantalla sin culpa | Gamificación reduce fricción | ✅ Funciona en teoria, no validado con usuarios |
-| **Colegios** | Datos para reportes + protección | Dashboard con screen time + bloqueos | ✅ Validado en 1 escuela (caso de uso principal) |
-| **Empresas** | Bienestar digital + ESG | Monitoreo anónimo + alertas burnout | 🟡 Técnicamente posible, sin tracción real |
-| **Usuarios/Niños** | Alternativas a pantalla | Retos gamificados, conexión familia | ❌ UX todavía no es irresistible |
+| PARA               | SOLUCIONA                        | HOW                                  | REALIDAD                                         |
+| ------------------ | -------------------------------- | ------------------------------------ | ------------------------------------------------ |
+| **Padres**         | Conflicto pantalla sin culpa     | Gamificación reduce fricción         | ✅ Funciona en teoria, no validado con usuarios  |
+| **Colegios**       | Datos para reportes + protección | Dashboard con screen time + bloqueos | ✅ Validado en 1 escuela (caso de uso principal) |
+| **Empresas**       | Bienestar digital + ESG          | Monitoreo anónimo + alertas burnout  | 🟡 Técnicamente posible, sin tracción real       |
+| **Usuarios/Niños** | Alternativas a pantalla          | Retos gamificados, conexión familia  | ❌ UX todavía no es irresistible                 |
 
 **Lo bueno:** Tiene un problema REAL que resuelve.  
 **Lo malo:** Solo escaló case de uso (escuelas). Familia/Empresas = promesas sin validación.
@@ -53,6 +57,7 @@ MONITOREO         → Sentry + Datadog + PostHog
 ### Valuación del CÓDIGO (IPR + Tech Stack)
 
 #### Componente 1: Infraestructura Backend
+
 - **112 migraciones SQL** GDPR-compliant + audit trails
 - **API REST** con webhooks, rate limiting, error tracking
 - **Database design** (users, organizations, devices, sessions)
@@ -62,6 +67,7 @@ MONITOREO         → Sentry + Datadog + PostHog
 **Valor en mercado:** $100-150K
 
 #### Componente 2: Rust Agent (Anti-Tampering)
+
 - **Binary signed** con Ed25519
 - **Enforcement system** (bloquea apps, ralentiza navegación)
 - **Screen time tracking** (kernel level en Windows)
@@ -71,6 +77,7 @@ MONITOREO         → Sentry + Datadog + PostHog
 **Valor en mercado:** $150-250K
 
 #### Componente 3: React Frontend (79 componentes)
+
 - **DashboardLanding** (escuelas, familias, empresas)
 - **DeviceManagement** (parent view, enforcement)
 - **Analytics** (screen time graphs, reportes)
@@ -80,6 +87,7 @@ MONITOREO         → Sentry + Datadog + PostHog
 **Valor en mercado:** $80-120K
 
 #### Componente 4: Legal/Compliance
+
 - **GDPR audit trail** (112 migraciones)
 - **Data retention policies**
 - **RoPA + DPIA** documentados
@@ -89,6 +97,7 @@ MONITOREO         → Sentry + Datadog + PostHog
 **Valor en mercado:** $60-100K
 
 ### Valuación TOTAL del Código/IPR
+
 ```
 Backend              $100-150K
 Rust Agent          $150-250K
@@ -101,6 +110,7 @@ TOTAL CODE VALUE    $390-620K
 ### Valuación del PROYECTO (Como Negocio)
 
 #### Escenario A: HOY (Sin tracción)
+
 ```
 Código/IPR (reproducible)        $390-620K
 Usuarios pagos                   0
@@ -114,6 +124,7 @@ VALUACIÓN PROYECTO = $1.0M - $1.5M
 ```
 
 #### Escenario B: Q4 2026 (Si ejecutan roadmap)
+
 ```
 Usuarios pagos                   100-200
 MoM growth                       25-30%
@@ -127,6 +138,7 @@ VALUACIÓN PROYECTO = $3.0M - $5.0M
 ```
 
 #### Escenario C: Q1 2027 (Series A ready)
+
 ```
 Usuarios pagos                   2,000-5,000
 ARR                             $300K-500K
@@ -146,13 +158,16 @@ VALUACIÓN PROYECTO = $8M - $15M
 ### ¿Cuánto Vale Cada Pieza?
 
 #### FRONTEND: $80-120K
+
 **Bueno:**
+
 - 79 componentes (trabajo sustancial)
 - Tailwind CSS (mantenible, moderno)
 - Responsive design (mobile-first)
 - Micro-interactions (Lucide React icons)
 
 **Malo:**
+
 - Sobre-engineered (79 vs 30-40 óptimo)
 - 4 landing pages para 4 segmentos = confusión
 - SPA React → Lighthouse 45/100 (SEO muerto)
@@ -161,13 +176,16 @@ VALUACIÓN PROYECTO = $8M - $15M
 **Valuación realista:** $80K (código existe, mantenimiento futuro penalizado por complejidad)
 
 #### BACKEND: $100-150K
+
 **Bueno:**
+
 - 112 migraciones (meticuloso)
 - REST API con versionado
 - Webhook idempotency (hardened)
 - Rate limiting + JWT auth
 
 **Malo:**
+
 - 15% test coverage (riesgo en refactors)
 - LocalFirst en papel pero WebSocket centralizado en realidad
 - Error handling inconsistente en algunas rutas
@@ -176,13 +194,16 @@ VALUACIÓN PROYECTO = $8M - $15M
 **Valuación realista:** $120K (código sólido pero necesita pulir tests)
 
 #### RUST AGENT: $150-250K
+
 **Bueno:**
+
 - Anti-tampering real (Ed25519 signing)
 - Screen time tracking kernel-level
 - Auto-update mechanism (crítico para enfants)
 - Windows + macOS + Linux (multiplataforma)
 
 **Malo:**
+
 - Complejidad de mantenimiento (pocos Rust devs en LATAM)
 - Instalador nativo pendiente (solo ZIP hoy)
 - No hay telemetría de crashes
@@ -191,13 +212,16 @@ VALUACIÓN PROYECTO = $8M - $15M
 **Valuación realista:** $180K (trabajo importante, pero riesgo de mantenimiento)
 
 #### LEGAL/COMPLIANCE: $60-100K
+
 **Bueno:**
+
 - GDPR audit trail documented
 - RoPA + DPIA completados
 - Data retention policies claros
 - Breach notification plan
 
 **Malo:**
+
 - No validado por abogado externo
 - No hay seguros de cibernetica (risk)
 - Cumplimiento LATAM vs EU ≠ mismo esfuerzo
@@ -209,6 +233,7 @@ VALUACIÓN PROYECTO = $8M - $15M
 ## PARTE 4: PERSPECTIVA DE FUTURO (12 MESES)
 
 ### Q3 2026 (Próximas 8 Semanas)
+
 ```
 OBJETIVO            Honestidad + MVP limpio + 100 usuarios
 ACCIÓN              Fix tabla comparativa, kill 4 landings → 1, deploy landing estático
@@ -218,6 +243,7 @@ COSTO DEVS          ~$20K (frontend cleanup + landing SEO)
 ```
 
 ### Q4 2026 (Meses 4-5)
+
 ```
 OBJETIVO            Beta privada + primeros ingresos + Case studies
 ACCIÓN              20 colegios + 50 familias + 30 empresas en beta
@@ -227,6 +253,7 @@ COSTO DEVS          ~$40K (features, mobile app, payment dashboard)
 ```
 
 ### Q1 2027 (Meses 6-9)
+
 ```
 OBJETIVO            Escala + fundraising + producto profundo
 ACCIÓN              Lanzar mobile app, integrar con Slack/Teams, SEO strategy
@@ -253,6 +280,7 @@ Valuation             $1.0M    $3.5M      $10M       $25-50M
 ```
 
 **Reality check:** Estos números son achievables SI:
+
 - ✅ Ejecutan roadmap (90 días)
 - ✅ Colegios se convierten (escuela 1 = case study)
 - ✅ Familia/Empresas responden a landing mejorada
@@ -264,11 +292,11 @@ Valuation             $1.0M    $3.5M      $10M       $25-50M
 
 No hemos metido números al equipo founder, así que lo hago:
 
-| ROL | VALOR ACTUAL | VALOR Q1'27 | MÉTODO |
-|-----|----------------|-------------|--------|
-| **Founder (fullstack)** | $300-500K | $1-2M | Equity 5% (standard seed) + salary $60K |
-| **Founder (product/ops)** | $200-400K | $600-900K | Equity 5% (standard seed) + salary $40K |
-| **Contractor devs** | $0 (cost) | $200K+ | Horas actuales: ~$15K/mes |
+| ROL                       | VALOR ACTUAL | VALOR Q1'27 | MÉTODO                                  |
+| ------------------------- | ------------ | ----------- | --------------------------------------- |
+| **Founder (fullstack)**   | $300-500K    | $1-2M       | Equity 5% (standard seed) + salary $60K |
+| **Founder (product/ops)** | $200-400K    | $600-900K   | Equity 5% (standard seed) + salary $40K |
+| **Contractor devs**       | $0 (cost)    | $200K+      | Horas actuales: ~$15K/mes               |
 
 **Valor del EQUIPO (si nace empresa):** $500K-900K hoy  
 **Valor del EQUIPO (Series A):** $2-3M (dilución nuevo round)
@@ -278,18 +306,21 @@ No hemos metido números al equipo founder, así que lo hago:
 ## PARTE 6: RIESGOS REALES (Sin Sugarcoat)
 
 ### 🔴 P0 - Critical
+
 - **Tabla comparativa falsa** → Legal liability si alguien suena campana (FTC, LATAM regulators)
 - **Tracción CERO** → Burn rate $10K/mes = 12 meses de runway
 - **4 segmentos = confusión** → PMF nunca llega si aim a todo
 - **LocalFirst promesa/realidad** → Desilusión en pitch a inversores
 
 ### 🟠 P1 - High
+
 - **Tests 15% coverage** → Bugs escondidos, refactors arriesgados
 - **79 componentes** → Deuda técnica, mantenimiento costoso
 - **Rust agent complexity** → Pocos devs LATAM pueden mantener
 - **Market timing** → Familias saturadas con Netflix/TikTok, decisión difícil
 
 ### 🟡 P2 - Medium
+
 - **Competencia:** Bark, Qustodio, Opal existen (pero ByeBut es más flexible)
 - **Privacy paranoia:** Padres desconfían del monitoreo (messaging problem)
 - **Enterprise B2B sales:** No hay sales team, conversiones = founder effort
@@ -299,6 +330,7 @@ No hemos metido números al equipo founder, así que lo hago:
 ## PARTE 7: RECOMENDACIÓN FINAL (TL;DR)
 
 ### El Veredicto
+
 ```
 ┌─────────────────────────────────────────┐
 │ ByeBut Remix es INVERSIBLE EN Q1 2027   │
@@ -313,6 +345,7 @@ No hemos metido números al equipo founder, así que lo hago:
 ### Tres Caminos
 
 **CAMINO A: Founders Ejecutan (Mi recomendación)**
+
 ```
 1. Fix honestidad (tabla + landing)
 2. Matar 4 segmentos → elegir FAMILIA o ESCUELAS
@@ -324,6 +357,7 @@ OUTCOME: $25-50M en 3-5 años (si traction holds)
 ```
 
 **CAMINO B: Venta del código/IPR hoy**
+
 ```
 1. Shopping VC (como product add-on)
 2. Bark? Qustodio? EdTech funds?
@@ -333,6 +367,7 @@ OUTCOME: Dinero ahora, pero upside limitado
 ```
 
 **CAMINO C: Mantener como proyecto (❌ No recomendado)**
+
 ```
 OUTCOME: Burn $10K/mes, 12 meses de runway, entonces pivot/death
 ```
@@ -344,16 +379,19 @@ OUTCOME: Burn $10K/mes, 12 meses de runway, entonces pivot/death
 ### TAM (Total Addressable Market)
 
 **FAMILIA (LATAM)**
+
 - 150M familias con internet
 - 5-8% tiene hijos adolescentes = 8-12M TAM
 - $5/mes ARPU = $40-60M market
 
 **ESCUELAS (LATAM)**
+
 - 300K escuelas
 - 50% publicas + 50% privadas = 150K viable
 - $500/mes/escuela ARPU = $75M market
 
 **EMPRESAS (LATAM)**
+
 - 50K empresas medianas/grandes
 - 10% adopta wellness digital = 5K TAM
 - $1-5K/mes ARPU = $50-250M market
@@ -374,35 +412,38 @@ Q3'27: 5,000 users = 0.05% market = $25M valuation ✓
 
 ## PARTE 9: SCORECARD FINAL
 
-| MÉTRICA | SCORE | COMENTARIO |
-|---------|-------|-----------|
-| **Problema real** | 9/10 | Familia + escuelas lo necesitan |
-| **Tech quality** | 7/10 | Sólido, pero tests bajos |
-| **Honestidad** | 2/10 | Tabla falsa = red flag |
-| **Tracción** | 0/10 | CERO usuarios en prod |
-| **Team capability** | 8/10 | Saben de tech, falta sales |
-| **Market size** | 9/10 | LATAM es grande + crecimiento |
-| **Fundraisability** | 6/10 | Hoy no. Q1'27 sí. |
-| **Valuation defensible** | 5/10 | Código sí, traction no |
-| **12-month upside** | 9/10 | $8-15M posible |
-| **Execution risk** | 6/10 | Roadmap claro, pero no garantizado |
-| **PROMEDIO** | **6.1/10** | 🟡 **INVESTIBLE CON CAVEATS** |
+| MÉTRICA                  | SCORE      | COMENTARIO                         |
+| ------------------------ | ---------- | ---------------------------------- |
+| **Problema real**        | 9/10       | Familia + escuelas lo necesitan    |
+| **Tech quality**         | 7/10       | Sólido, pero tests bajos           |
+| **Honestidad**           | 2/10       | Tabla falsa = red flag             |
+| **Tracción**             | 0/10       | CERO usuarios en prod              |
+| **Team capability**      | 8/10       | Saben de tech, falta sales         |
+| **Market size**          | 9/10       | LATAM es grande + crecimiento      |
+| **Fundraisability**      | 6/10       | Hoy no. Q1'27 sí.                  |
+| **Valuation defensible** | 5/10       | Código sí, traction no             |
+| **12-month upside**      | 9/10       | $8-15M posible                     |
+| **Execution risk**       | 6/10       | Roadmap claro, pero no garantizado |
+| **PROMEDIO**             | **6.1/10** | 🟡 **INVESTIBLE CON CAVEATS**      |
 
 ---
 
 ## PARTE 10: ACCIONES CONCRETAS (ESTE MES)
 
 ### Semana 1 (AHORA)
+
 - [ ] Remover tabla comparativa falsa (30 min)
 - [ ] Deploy landing estático + SEO (1 día)
 - [ ] Email a inversionistas: "Honestidad + Roadmap" (1 día)
 
 ### Semana 2
+
 - [ ] Refactor: 79 componentes → 40 (elegir segmento)
 - [ ] Tests: +30 cases (cobertura 15% → 25%)
 - [ ] LocalFirst v0.1 (IndexedDB POC)
 
 ### Semana 3-4
+
 - [ ] Alcanzar 20 usuarios en beta
 - [ ] Recopilar feedback + NPS
 - [ ] Preparar case study (escuela 1)

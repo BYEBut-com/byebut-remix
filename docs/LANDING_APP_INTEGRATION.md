@@ -14,12 +14,14 @@ ByeBut tiene una arquitectura híbrida con dos frontend separados que trabajan j
 **Propósito**: Marketing, captación de usuarios, descargas de instaladores
 
 **Stack**:
+
 - Next.js 16.3.0 (App Router)
 - React 19.2.8
 - Tailwind CSS 4.1.14
 - Static Site Generation (SSG)
 
 **Características**:
+
 - Sitio estático puro (sin backend, sin database)
 - Deploy en Vercel con CDN edge network
 - Precios hardcoded en componentes
@@ -27,6 +29,7 @@ ByeBut tiene una arquitectura híbrida con dos frontend separados que trabajan j
 - Redirige a `/auth` para autenticación
 
 **Conexiones**:
+
 - ❌ NO se conecta a Supabase
 - ❌ NO se conecta a backend
 - ✅ Redirige a app principal para acciones dinámicas
@@ -37,12 +40,14 @@ ByeBut tiene una arquitectura híbrida con dos frontend separados que trabajan j
 **Propósito**: Dashboard, autenticación, gestión de dispositivos, pagos
 
 **Stack**:
+
 - React 19.2.8 + Vite 6.2.3
 - Express backend (port 3001)
 - Supabase (PostgreSQL)
 - Rust Sidecar (port 8080)
 
 **Características**:
+
 - Autenticación real con Supabase Auth
 - Dashboard de gestión familiar
 - Integración con Mercado Pago
@@ -50,6 +55,7 @@ ByeBut tiene una arquitectura híbrida con dos frontend separados que trabajan j
 - Base de datos en Supabase
 
 **Conexiones**:
+
 - ✅ Supabase (auth, database, realtime)
 - ✅ Backend Express (API)
 - ✅ Rust Sidecar (swarm decisions)
@@ -96,6 +102,7 @@ Dispositivo vinculado y monitoreado
 ### Fuente Única de Verdad
 
 **`src/lib/pricing.ts`** es la fuente única de precios para:
+
 - Frontend (app principal)
 - Backend (Express)
 - Tests
@@ -133,6 +140,7 @@ Premium Familiar:
 ### Tablas Relevantes
 
 **Supabase Migrations**:
+
 - `profiles`: Extiende auth.users
 - `devices`: Dispositivos vinculados
 - `child_devices`: Dispositivos de hijos
@@ -149,12 +157,14 @@ Premium Familiar:
 **Componente**: `landing-next/src/components/sections/Downloads.tsx`
 
 **Funcionalidades**:
+
 - Detección automática de SO (Windows/macOS/Linux)
 - Tarjetas de descarga para cada plataforma
 - Badge "Recomendado" para el SO detectado
 - Instrucciones de instalación
 
 **Archivos**:
+
 - `landing-next/public/downloads/ByeButAgent_Windows.zip`
 - `landing-next/public/downloads/ByeButAgent_macOS.tar.gz`
 - `landing-next/public/downloads/ByeButAgent_Linux.tar.gz`
@@ -164,6 +174,7 @@ Premium Familiar:
 **Ubicación**: `device-agent/`
 
 **Características**:
+
 - Python-based enforcement agent
 - Registro automático con backend
 - Generación de código de vinculación
@@ -171,6 +182,7 @@ Premium Familiar:
 - Anti-tampering protection
 
 **Integración**:
+
 - Landing descarga instalador
 - Usuario instala en dispositivo
 - Agent se registra con backend (port 3001)
@@ -181,16 +193,19 @@ Premium Familiar:
 ### Resultados (August 8, 2026)
 
 **Total Tests**: 79
+
 - ✅ Passed: 33
 - ❌ Failed: 35
 - ⏸️ Skipped: 11
 
 **Fallas Principales**:
+
 - Rust sidecar no corriendo (10 tests fallados)
 - Mercado Pago API key inválida en tests (3 tests fallados)
 - Tests de API sin backend corriendo (8 tests fallados)
 
 **Tests Exitosos**:
+
 - Tests de pricing
 - Tests de auth
 - Tests de crypto
@@ -251,13 +266,13 @@ vercel --prod server/
 
 ## Configuración de Puertos
 
-| Servicio | Puerto Local | Puerto Prod | URL |
-|----------|--------------|-------------|-----|
-| Landing-Next | 3002 | 443 | https://byebut.com |
-| App Frontend | 3000 | 443 | https://byebut.com |
-| Backend | 3001 | 443 | https://api.byebut.com |
-| Rust Sidecar | 8080 | 443 | https://sidecar.api.byebut.com |
-| Supabase | 5432 | 5432 | byebut.supabase.co |
+| Servicio     | Puerto Local | Puerto Prod | URL                            |
+| ------------ | ------------ | ----------- | ------------------------------ |
+| Landing-Next | 3002         | 443         | https://byebut.com             |
+| App Frontend | 3000         | 443         | https://byebut.com             |
+| Backend      | 3001         | 443         | https://api.byebut.com         |
+| Rust Sidecar | 8080         | 443         | https://sidecar.api.byebut.com |
+| Supabase     | 5432         | 5432        | byebut.supabase.co             |
 
 ## Futuras Mejoras
 

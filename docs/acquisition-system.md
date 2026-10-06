@@ -6,12 +6,12 @@ Construir una máquina de adquisición que priorice mensajes claros, contenido �
 
 ## 1) Mapa de canales
 
-| Canal | Audiencia | Mensaje principal | CTA | Responsable |
-| --- | --- | --- | --- | --- |
-| SEO + contenido editorial | Padres con ansiedad digital | Reducir la batalla por la pantalla sin violencia ni conflicto | Leer guía / suscribirse | Marketing + editorial |
-| Redes sociales y comunidad | Familias con dudas prácticas | No hace falta vigilar todo; hace falta estructura | Ver caso / CTA a prueba | Community + growth |
-| Partners y escuelas | Comunidades especialistas | La salud digital se aprende con estructura | Solicitar demo / piloto | Sales + institutional |
-| Referidos | Personas ya resueltas | La clave es reglas claras y apoyo persistente | Compartir + activar descuento | Lifecycle + community |
+| Canal                      | Audiencia                    | Mensaje principal                                             | CTA                           | Responsable           |
+| -------------------------- | ---------------------------- | ------------------------------------------------------------- | ----------------------------- | --------------------- |
+| SEO + contenido editorial  | Padres con ansiedad digital  | Reducir la batalla por la pantalla sin violencia ni conflicto | Leer guía / suscribirse       | Marketing + editorial |
+| Redes sociales y comunidad | Familias con dudas prácticas | No hace falta vigilar todo; hace falta estructura             | Ver caso / CTA a prueba       | Community + growth    |
+| Partners y escuelas        | Comunidades especialistas    | La salud digital se aprende con estructura                    | Solicitar demo / piloto       | Sales + institutional |
+| Referidos                  | Personas ya resueltas        | La clave es reglas claras y apoyo persistente                 | Compartir + activar descuento | Lifecycle + community |
 
 ## 2) Regla de mensaje
 
@@ -91,4 +91,3 @@ Este sistema debe ser la fuente de verdad del crecimiento, y no una “idea” d
 - landing-next/src/components/sections/AcquisitionSystem.tsx
 - landing-next/src/components/sections/CommercialExecution.tsx
 - landing-next/src/lib/lib/crmIntegration.ts
-

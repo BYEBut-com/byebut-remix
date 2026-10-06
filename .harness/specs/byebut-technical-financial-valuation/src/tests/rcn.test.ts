@@ -255,23 +255,26 @@ describe('Property Tests: RCN Calculation', () => {
    */
   it('Property 13: Cost increases monotonically with effort', () => {
     fc.assert(
-      fc.property(fc.tuple(fc.integer({ min: 100, max: 50000 }), fc.integer({ min: 100, max: 50000 })), ([sloc1, sloc2]) => {
-        if (sloc1 === sloc2) return true; // Skip equal case
+      fc.property(
+        fc.tuple(fc.integer({ min: 100, max: 50000 }), fc.integer({ min: 100, max: 50000 })),
+        ([sloc1, sloc2]) => {
+          if (sloc1 === sloc2) return true; // Skip equal case
 
-        const datos1: DatosDeProyecto = { sloc: sloc1, módulo: 'Test' };
-        const datos2: DatosDeProyecto = { sloc: sloc2, módulo: 'Test' };
+          const datos1: DatosDeProyecto = { sloc: sloc1, módulo: 'Test' };
+          const datos2: DatosDeProyecto = { sloc: sloc2, módulo: 'Test' };
 
-        const cocomo1 = calcularCOCOMOII(sloc1, datos1);
-        const cocomo2 = calcularCOCOMOII(sloc2, datos2);
+          const cocomo1 = calcularCOCOMOII(sloc1, datos1);
+          const cocomo2 = calcularCOCOMOII(sloc2, datos2);
 
-        const rcn1 = calcularRCN(cocomo1, undefined, sloc1);
-        const rcn2 = calcularRCN(cocomo2, undefined, sloc2);
+          const rcn1 = calcularRCN(cocomo1, undefined, sloc1);
+          const rcn2 = calcularRCN(cocomo2, undefined, sloc2);
 
-        // Higher SLOC should result in higher cost (for LatAm)
-        if (sloc1 > sloc2) {
-          expect(rcn1.costoLatAm.medio).toBeGreaterThan(rcn2.costoLatAm.medio);
+          // Higher SLOC should result in higher cost (for LatAm)
+          if (sloc1 > sloc2) {
+            expect(rcn1.costoLatAm.medio).toBeGreaterThan(rcn2.costoLatAm.medio);
+          }
         }
-      }),
+      ),
       { numRuns: 30 }
     );
   });

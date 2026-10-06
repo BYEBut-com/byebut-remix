@@ -11,6 +11,7 @@
 ## What Was Done
 
 ### 1. Created Migration File
+
 - **File:** `supabase/migrations/20260901000003_devices_unified_extensions.sql`
 - **Timestamp:** 20260901000003 (follows Supabase convention)
 - **Purpose:** Extend devices_unified table to support multi-tenant account architecture
@@ -18,6 +19,7 @@
 ### 2. Schema Changes
 
 #### Added Columns
+
 1. **`account_id`** (UUID, nullable)
    - Links device to an account (family, enterprise, school, government, individual)
    - Will reference `accounts(id)` table (to be created in Task 1.1)
@@ -29,6 +31,7 @@
    - Nullable because not all devices are assigned to specific members
 
 #### Created Indexes
+
 1. **`idx_devices_unified_account`**
    - Pattern: `account_id WHERE account_id IS NOT NULL`
    - Purpose: Primary lookup for account-based device queries
@@ -45,12 +48,14 @@
    - Composite partial index
 
 ### 3. Documentation
+
 - Added inline SQL comments explaining each column
 - Added COMMENT ON COLUMN statements for PostgreSQL metadata
 - Documented future constraint additions (to be applied after accounts tables exist)
 - Included example migration query for linking existing devices to accounts
 
 ### 4. Migration Strategy
+
 - **Non-breaking:** Columns are nullable, won't break existing functionality
 - **Idempotent:** Uses `IF NOT EXISTS` for safe re-runs
 - **Forward-compatible:** Ready for foreign key constraints when tables are created
@@ -61,18 +66,22 @@
 ## Verification
 
 ### Manual Verification Steps
+
 Run the verification script in Supabase SQL Editor:
+
 ```bash
 # Location: .kiro/specs/unified-platform-dashboard/task-1.2-verification.sql
 ```
 
 Expected results:
+
 1. ✅ `account_id` column exists (UUID, nullable)
 2. ✅ `assigned_member_id` column exists (UUID, nullable)
 3. ✅ Three new indexes created
 4. ✅ `SELECT * FROM devices_unified LIMIT 1` succeeds
 
 ### To Apply Migration
+
 ```bash
 # Local (development)
 supabase migration up
@@ -88,14 +97,17 @@ git push origin main
 ## Dependencies
 
 ### Blocked By
+
 - None (this task adds nullable columns)
 
 ### Blocks
+
 - Task 1.1 (accounts & account_members tables will reference these columns)
 - Task 1.3 (widget_layouts table will use account_id)
 - Task 1.4 (carbon tracking will use account_id)
 
 ### Related Migrations
+
 - `20260827000001_devices_unified_master.sql` - Original table creation
 - Future: Foreign key constraints will be added after accounts tables exist
 
@@ -116,17 +128,20 @@ git push origin main
 ## Implementation Details
 
 ### SQL Features Used
+
 - `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` - Idempotent column addition
 - `CREATE INDEX IF NOT EXISTS ... WHERE` - Partial indexes for efficiency
 - `COMMENT ON COLUMN` - Self-documenting schema
 - Inline comments for migration documentation
 
 ### Performance Considerations
+
 - Partial indexes reduce index size and maintenance overhead
 - Composite index for common query patterns (account + status)
 - Nullable columns don't require default values (no table scan)
 
 ### Security Considerations
+
 - No RLS changes needed (existing policies still apply via `owner_id`)
 - New columns will be covered by future RLS policies on accounts table
 - Comments don't expose sensitive information
@@ -134,6 +149,7 @@ git push origin main
 ---
 
 ## Related Files
+
 - **Migration:** `supabase/migrations/20260901000003_devices_unified_extensions.sql`
 - **Verification:** `.kiro/specs/unified-platform-dashboard/task-1.2-verification.sql`
 - **Design Doc:** `.kiro/specs/unified-platform-dashboard/design.md` (§3.1)

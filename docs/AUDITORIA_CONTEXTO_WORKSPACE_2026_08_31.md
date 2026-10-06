@@ -11,6 +11,7 @@
 He completado una auditoría exhaustiva del workspace **ByeBut Remix**, explorando TODAS las carpetas cerradas y archivos de configuración críticos que no había evaluado previamente.
 
 **Hallazgos principales**:
+
 1. ✅ **Harness instalado y funcional** (`.kiro/` completo con hooks, steering, contracts)
 2. ✅ **Proyecto LISTO para deploy** (documentado en `READY-TO-DEPLOY.md`)
 3. ⚠️ **Spec activo de valoración** pendiente (80% completo)
@@ -64,6 +65,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 ```
 
 **Validación**:
+
 - ✅ Hooks funcionan (session-start inyecta contexto)
 - ✅ Pretooluse guard bloquea writes a producto sin contract
 - ✅ Bench smoke tests: 14/14 passed (2026-08-31)
@@ -78,34 +80,40 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 **Categorías**:
 
 #### A. Hygiene & Cleanup
+
 - `hygiene.ps1` — Mueve docs viejos a `docs/_archive/`
 - `cleanup-workspace.cjs` — Limpia archivos temporales
 - `clean-ports.js` — Mata procesos en puertos 3000/3002
 
 #### B. Smoke Tests
+
 - `smoke-test-health.ps1` — Health check backend
 - `smoke-test-railway-prod.ps1` — Verifica Railway prod
 - `smoke-test-storage-modes.ps1` — Prueba local/cloud/hybrid (✅ 14/14 passed)
 - `smoke-e2e.ts` — E2E smoke tests
 
 #### C. Migraciones
+
 - `apply-carbon-migration-pg.cjs` — Carbon engine
 - `apply-legacy-drop-migration.cjs` — Drop tablas legacy
 - `apply-realtime-migration.cjs` — Realtime features
 - `run-migration-pg.mjs` — Migración manual Postgres
 
 #### D. Testing
+
 - `test-device-jwt.mjs` — Prueba JWT de devices
 - `test-devices-unified.mjs` — Prueba tabla canónica
 - `test-register-http.mjs` — Prueba registro HTTP
 
 #### E. Deployment
+
 - `deploy-production.md` — Checklist de producción
 - `setup-secure-environment.ts` — Setup de env vars
 - `railway-deploy.sh` — Deploy a Railway
 - `vercel-deploy.ps1` — Deploy a Vercel
 
 #### F. Seeds & Demo
+
 - `seed-demo-parent.ts` — Crea usuario demo
 - `seed_parent_user.js` — Seed DB con datos de prueba
 
@@ -122,6 +130,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 **Categorías principales**:
 
 #### Auth & Users (11 rutas)
+
 - `auth.ts` — Login, register, JWT
 - `oauth.ts` — Google/Facebook OAuth
 - `sso.ts` — Enterprise SSO
@@ -135,6 +144,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `settings.ts` — Configuración de cuenta
 
 #### Devices (7 rutas)
+
 - `devices-unified.ts` — **TABLA CANÓNICA** (prioridad)
 - `deviceRules.ts` — Reglas de enforcement
 - `deviceUpdates.ts` — Updates OTA
@@ -144,6 +154,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `tampering.ts` — Detección de tampering
 
 #### Payments (5 rutas)
+
 - `payments.ts` — Mercado Pago principal
 - `stripe.ts` — Stripe (alternativo)
 - `webhooks.ts` — Webhooks de pago
@@ -151,6 +162,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `subscriptions.ts` — Gestión de suscripciones
 
 #### Gamification (8 rutas)
+
 - `challenges.ts` — Desafíos
 - `quests.ts` — Misiones
 - `rewards.ts` — Recompensas
@@ -161,16 +173,19 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `sponsoredChallenges.ts` — Desafíos patrocinados
 
 #### NFT & Blockchain (3 rutas)
+
 - `nftMarketplace.ts` — Marketplace NFT (off-chain)
 - `enterpriseNFT.ts` — NFTs para empresas
 - `metaverse.ts` — Integración metaverso (placeholder)
 
 #### Carbon & CO₂ (3 rutas)
+
 - `carbon.ts` — Carbon engine
 - `carbonCredits.ts` — Créditos de carbono
 - `co2.ts` — Cálculo de CO₂
 
 #### Analytics & Monitoring (6 rutas)
+
 - `analytics.ts` — Analytics general
 - `dashboardAnalytics.ts` — Métricas de dashboard
 - `monitoring.ts` — Monitoreo de sistema
@@ -179,6 +194,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `qualityMetrics.ts` — Métricas de calidad
 
 #### Organizations & Enterprise (7 rutas)
+
 - `organizations.ts` — CRUD de organizaciones
 - `schools.ts` — Escuelas
 - `enterpriseMetrics.ts` — Métricas empresariales
@@ -188,6 +204,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `minorDataProtection.ts` — Protección de datos de menores
 
 #### Content & Social (6 rutas)
+
 - `content.ts` — Gestión de contenido
 - `community.ts` — Comunidad
 - `messages.ts` — Mensajería
@@ -196,6 +213,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `familyAgreements.ts` — Acuerdos familiares
 
 #### Misc (16 rutas)
+
 - `health.ts` — Health check
 - `state.ts` — Estado del sistema
 - `storage.ts` — Storage modes
@@ -214,6 +232,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 - `dataOperations.ts` — Operaciones de datos
 
 **Archivadas** (`server/routes/archived/`):
+
 - Rutas deprecadas (no montadas en `server/index.ts`)
 
 **Status**: ✅ Backend extenso pero bien organizado. Tabla canónica correctamente implementada en `devices-unified.ts`.
@@ -227,6 +246,7 @@ He completado una auditoría exhaustiva del workspace **ByeBut Remix**, exploran
 **Deploy**: Vercel (auto-deploy activado)
 
 **Estructura**:
+
 ```
 landing-next/
 ├── src/
@@ -241,11 +261,12 @@ landing-next/
 ```
 
 **Feature flags críticos**:
+
 ```typescript
 // .env.local
-NEXT_PUBLIC_BLOCKCHAIN_ENABLED=false  // Default: off-chain
-NEXT_PUBLIC_E2E_ENABLED=false         // Default: TLS + AES-256
-NEXT_PUBLIC_STORAGE_MODE=cloud        // Default: cloud mode
+NEXT_PUBLIC_BLOCKCHAIN_ENABLED = false; // Default: off-chain
+NEXT_PUBLIC_E2E_ENABLED = false; // Default: TLS + AES-256
+NEXT_PUBLIC_STORAGE_MODE = cloud; // Default: cloud mode
 ```
 
 **Status**: ✅ Landing honesto (claims corregidos 2026-08-31)
@@ -258,6 +279,7 @@ NEXT_PUBLIC_STORAGE_MODE=cloud        // Default: cloud mode
 **Deploy**: Se instala en laptop/TV del menor
 
 **Módulos principales**:
+
 - `main.py` — Entrypoint
 - `register_and_heartbeat.py` — Registro + heartbeat
 - `storage_manager.py` — Storage modes (local/cloud/hybrid)
@@ -269,6 +291,7 @@ NEXT_PUBLIC_STORAGE_MODE=cloud        // Default: cloud mode
 - `tray_icon.py` — Icono de bandeja
 
 **Storage modes**:
+
 ```bash
 python main.py --storage=local   # SQLite only
 python main.py --storage=cloud   # Supabase only (default)
@@ -286,6 +309,7 @@ python main.py --storage=hybrid  # SQLite + sync 15min
 **Status**: ⚠️ **EXPERIMENTAL** (NO productivo)
 
 **Agentes del swarm** (6):
+
 1. Curfew Agent — Horarios de curfew
 2. Sentiment Agent — Análisis de sentimiento
 3. CO₂ Agent — Cálculo de CO₂
@@ -302,6 +326,7 @@ python main.py --storage=hybrid  # SQLite + sync 15min
 **Tabla canónica**: `devices_unified`
 
 **Schema**:
+
 ```sql
 CREATE TABLE devices_unified (
   id UUID PRIMARY KEY,
@@ -330,37 +355,44 @@ CREATE TABLE devices_unified (
 **Categorías principales**:
 
 #### Deployment
+
 - `DEPLOYMENT-GUIDE-2026-08-31.md` — Guía completa deployment
 - `READY-TO-DEPLOY.md` — Checklist de deploy
 - `RAILWAY_DEPLOYMENT_GUIDE.md` — Railway específico
 - `VERCEL_DEPLOYMENT_GUIDE.md` — Vercel específico
 
 #### Arquitectura
+
 - `ARCHITECTURE.md` — Arquitectura general
 - `ARCHITECTURE_BACKEND.md` — Backend Express
 - `ARCHITECTURE_FRONTEND.md` — Frontend Next.js
 - `ARCHITECTURE_RUST_SIDECAR.md` — Rust sidecar
 
 #### Auditorías
+
 - `AUDITORIA_COMPLETA_AGOSTO_2026_V2.md` — Auditoría general
 - `AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md` — Claims audit
 - `audit-landing-copy-2026-08-31.md` — Claims corregidos
 
 #### Estado del Proyecto
+
 - `PROGRESO_FINAL_21AGO2026.md` — Progreso hasta 21 Ago
 - `COMPLETION-SUMMARY-2026-08-31.md` — Resumen de completitud
 - `SOURCE_OF_TRUTH.md` — Fuente de verdad general
 
 #### Compliance & Legal
+
 - `GDPR_LGPD_COMPLIANCE_GUIDE.md` — GDPR + LGPD
 - `MINOR_DATA_PROTECTION_POLICY.md` — Protección de datos de menores
 - `ISO_27001_SECURITY_GUIDE.md` — ISO 27001
 - `DATA_RETENTION_POLICY.md` — Retención de datos
 
 #### Pagos (Mercado Pago)
+
 - 30+ documentos sobre integración Mercado Pago
 
 #### Testing
+
 - `TESTING_STRATEGY.md` — Estrategia de testing
 - `TESTING_E2E_RESULTADOS_21AGO2026.md` — Resultados E2E
 
@@ -375,6 +407,7 @@ CREATE TABLE devices_unified (
 ### 1. ✅ Proyecto LISTO para Deploy
 
 **Evidencia**:
+
 - `READY-TO-DEPLOY.md` — Checklist completo
 - `.kiro/trace/STATUS.md` — Status: READY TO DEPLOY
 - `docs/COMPLETION-SUMMARY-2026-08-31.md` — Features 100% completas
@@ -383,6 +416,7 @@ CREATE TABLE devices_unified (
 **Bloqueadores**: ❌ NINGUNO
 
 **Pendiente** (opcional):
+
 - Configurar vars en Railway + Vercel
 - Ejecutar `supabase db push`
 - Git push a main (auto-deploy)
@@ -396,6 +430,7 @@ CREATE TABLE devices_unified (
 **Estado**: 🟡 80% completo (6 de 7 fases implementadas)
 
 **Tasks completadas**:
+
 - ✅ T1. Setup inicial (TypeScript project)
 - ✅ T2. Scanner de workspace
 - ✅ T3. Analizador de codebase (SLOC, complejidad)
@@ -407,10 +442,12 @@ CREATE TABLE devices_unified (
 **Timeline estimado**: 1-2 días para cerrar T7
 
 **Archivos**:
+
 - `tasks.md` — Plan de implementación (590+ líneas)
 - `tasks.meta.json` — Tracking de progreso (2000+ líneas)
 
 **Decisión requerida**:
+
 - ¿Continuar con spec de valoración?
 - ¿O enfocar en deployment de producto?
 
@@ -419,12 +456,14 @@ CREATE TABLE devices_unified (
 ### 3. ✅ Harness Instalado y Funcional
 
 **Evidencia**:
+
 - 6 hooks instalados (session-start, pretooluse-guard, etc.)
 - Steering files actualizados (2026-08-31)
 - Bench smoke tests: ✅ 14/14 passed
 - Contracts archivados correctamente
 
 **Hooks activos**:
+
 1. **SessionStart** → Inyecta context (contract activo, decisions, deviations)
 2. **PreToolUse** → Bloquea writes a `.env` y producto sin contract
 3. **PostFileSave** → Escanea claims en archivos guardados
@@ -432,6 +471,7 @@ CREATE TABLE devices_unified (
 5. **Stop** → Recuerda tildar tasks completadas
 
 **Workflow**:
+
 ```
 Tarea nueva → Crear `.kiro/trace/contracts/ACTIVE.md` → Implementar → Verificar → Archivar
 ```
@@ -449,6 +489,7 @@ Tarea nueva → Crear `.kiro/trace/contracts/ACTIVE.md` → Implementar → Veri
 **Impacto**: ❌ **CERO** (tests no corren en producción)
 
 **Ejemplo**:
+
 ```typescript
 // src/test/setup.ts:12
 const mockSupabase = createMockSupabase(); // Property 'from' does not exist
@@ -464,16 +505,17 @@ const mockSupabase = createMockSupabase(); // Property 'from' does not exist
 
 **Verificado en disco**:
 
-| Componente       | Tech Stack Real          | Puerto | Deploy         |
-|------------------|--------------------------|--------|----------------|
-| Frontend         | Next.js 14 (App Router)  | 3000   | Vercel         |
-| Backend          | Express.js               | 3002   | Railway        |
-| Database         | Supabase Postgres        | 5432   | Supabase Cloud |
-| Cache            | Redis (Railway addon)    | 6379   | Railway        |
-| Device Agent     | Python 3.8+              | N/A    | Client install |
-| Rust Sidecar     | Axum + Tokio             | 8080   | Railway (exp)  |
+| Componente   | Tech Stack Real         | Puerto | Deploy         |
+| ------------ | ----------------------- | ------ | -------------- |
+| Frontend     | Next.js 14 (App Router) | 3000   | Vercel         |
+| Backend      | Express.js              | 3002   | Railway        |
+| Database     | Supabase Postgres       | 5432   | Supabase Cloud |
+| Cache        | Redis (Railway addon)   | 6379   | Railway        |
+| Device Agent | Python 3.8+             | N/A    | Client install |
+| Rust Sidecar | Axum + Tokio            | 8080   | Railway (exp)  |
 
 **NO usar**:
+
 - ❌ Remix (nombre legacy del repo)
 - ❌ Drizzle/Prisma (SQL directo con `pg`)
 - ❌ NestJS (es Express)
@@ -487,11 +529,11 @@ const mockSupabase = createMockSupabase(); // Property 'from' does not exist
 
 **Claims corregidos**:
 
-| Claim anterior (FALSO)          | Claim nuevo (HONESTO)                        |
-|---------------------------------|----------------------------------------------|
-| "Sin datos en la nube"          | "Opción de deployment on-prem disponible"    |
-| "Encriptación E2E completa"     | "Cifrado TLS + AES-256" + flag condicional   |
-| "Blockchain on-chain live"      | "Off-chain (Preview)" + flag condicional     |
+| Claim anterior (FALSO)      | Claim nuevo (HONESTO)                      |
+| --------------------------- | ------------------------------------------ |
+| "Sin datos en la nube"      | "Opción de deployment on-prem disponible"  |
+| "Encriptación E2E completa" | "Cifrado TLS + AES-256" + flag condicional |
+| "Blockchain on-chain live"  | "Off-chain (Preview)" + flag condicional   |
 
 **Riesgo legal**: ✅ **RESUELTO**
 
@@ -504,11 +546,13 @@ const mockSupabase = createMockSupabase(); // Property 'from' does not exist
 **Fecha**: 2026-08-31
 
 **Modos**:
+
 - `local` — SQLite only, NO cloud
 - `cloud` — Supabase only (default)
 - `hybrid` — Buffer local + sync 15min
 
 **Archivos**:
+
 - `server/services/storageService.ts` — Lógica de backend
 - `device-agent/storage_manager.py` — Lógica de agent
 - `supabase/migrations/20260831000001_device_telemetry.sql` — Tabla nueva
@@ -624,6 +668,7 @@ Tests:                  ~150 archivos
 **Los archivos "en gris" NO son un problema** — simplemente están organizados en carpetas cerradas (`.kiro/`, `node_modules/`, `.git/`, etc.) que no requieren exploración continua.
 
 **Todo el contexto crítico está en**:
+
 - `AGENTS.md` — Manual operativo
 - `.kiro/steering/` — Steering files always-on
 - `.kiro/trace/STATUS.md` — Estado actual

@@ -17,9 +17,9 @@
 3. **Verificar la instalación**
    ```sql
    -- Verificar que los jobs de pg_cron están activos
-   SELECT * FROM cron.job 
+   SELECT * FROM cron.job
    WHERE jobname LIKE '%retention%' OR jobname LIKE '%purge%' OR jobname LIKE '%archive%';
-   
+
    -- Verificar la función de reporte de compliance
    SELECT * FROM generate_retention_compliance_report();
    ```
@@ -53,8 +53,8 @@ curl -X POST 'https://bcnlkieshcjseyyqnrwx.supabase.co/rest/v1/rpc/exec_sql' \
 
 ```sql
 -- Listar todos los jobs programados
-SELECT jobname, schedule, command 
-FROM cron.job 
+SELECT jobname, schedule, command
+FROM cron.job
 WHERE jobname LIKE '%retention%' OR jobname LIKE '%purge%';
 ```
 
@@ -85,14 +85,14 @@ SELECT * FROM generate_retention_compliance_report();
 
 ```sql
 -- Verificar que se están registrando eventos de retención
-SELECT * FROM audit_log 
+SELECT * FROM audit_log
 WHERE event_type IN (
   'child_data_anonymized',
   'device_telemetry_purged',
   'carbon_logs_purged',
   'consent_records_retention_check'
 )
-ORDER BY event_timestamp DESC 
+ORDER BY event_timestamp DESC
 LIMIT 10;
 ```
 
@@ -109,12 +109,12 @@ El endpoint `/api/v1/compliance/status` ya está configurado para consultar el e
 
 ## Políticas de Retención Implementadas
 
-| Tabla | Política de Retención | Job Schedule | Justificación |
-|-------|----------------------|--------------|---------------|
-| children | 2 años después de mayoría de edad | Diario 3 AM | GDPR Art. 8 - Protección de datos de menores |
-| device_telemetry | 90 días | Diario 4 AM | Minimización de datos GDPR Art. 5(1)(e) |
-| carbon_logs | 7 años | Semanal domingo 5 AM | Auditoría ESG corporativa |
-| data_consent_records | 7 años (audit trail) | Mensual 1° 6 AM | Audit trail inmutable compliance |
+| Tabla                | Política de Retención             | Job Schedule         | Justificación                                |
+| -------------------- | --------------------------------- | -------------------- | -------------------------------------------- |
+| children             | 2 años después de mayoría de edad | Diario 3 AM          | GDPR Art. 8 - Protección de datos de menores |
+| device_telemetry     | 90 días                           | Diario 4 AM          | Minimización de datos GDPR Art. 5(1)(e)      |
+| carbon_logs          | 7 años                            | Semanal domingo 5 AM | Auditoría ESG corporativa                    |
+| data_consent_records | 7 años (audit trail)              | Mensual 1° 6 AM      | Audit trail inmutable compliance             |
 
 ## Troubleshooting
 
@@ -140,9 +140,9 @@ GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO postgres;
 
 ```sql
 -- Verificar que las funciones fueron creadas
-SELECT routine_name, routine_type 
-FROM information_schema.routines 
-WHERE routine_schema = 'public' 
+SELECT routine_name, routine_type
+FROM information_schema.routines
+WHERE routine_schema = 'public'
 AND routine_name LIKE '%retention%' OR routine_name LIKE '%purge%';
 ```
 

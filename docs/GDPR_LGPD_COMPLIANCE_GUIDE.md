@@ -3,16 +3,19 @@
 ## 📋 Alcance de GDPR y LGPD
 
 ### GDPR (General Data Protection Regulation)
+
 - **Región:** Unión Europea
 - **Aplicación:** Cualquier empresa que procese datos de residentes de la UE
 - **Requisitos:** Consentimiento, derechos del usuario, breach reporting, DPO
 
 ### LGPD (Lei Geral de Proteção de Dados)
+
 - **Región:** Brasil
 - **Aplicación:** Cualquier empresa que procese datos de residentes de Brasil
 - **Requisitos:** Similar a GDPR, con algunas diferencias específicas
 
 **Para ByeBut:**
+
 - Usuarios en Uruguay, Argentina, Brasil, Chile, Colombia, Perú
 - Aplica GDPR para usuarios europeos (si aplica)
 - Aplica LGPD para usuarios brasileños
@@ -23,6 +26,7 @@
 ## 🎯 Clasificación de Datos Personales
 
 ### Datos Personales Identificables (PII)
+
 - Nombre completo
 - Email
 - Teléfono
@@ -32,12 +36,14 @@
 - User agent
 
 ### Datos Sensibles
+
 - Información de salud (si aplica)
 - Datos biométricos (si aplica)
 - Datos de niños (protección especial)
 - Datos financieros (tarjetas de crédito - **NO almacenados**)
 
 ### Datos No Sensibles
+
 - Preferencias de dispositivo
 - Datos de actividad de pantalla
 - Configuraciones de aplicación
@@ -50,29 +56,30 @@
 ### 1. Consentimiento y Cookie Policy
 
 #### 1.1 Cookie Consent Banner
+
 ```typescript
 // landing-next/src/components/CookieConsent.tsx
 export function CookieConsent() {
   const [consent, setConsent] = useState(false);
-  
+
   const handleAccept = () => {
     localStorage.setItem('cookie-consent', 'true');
     setConsent(true);
   };
-  
+
   const handleReject = () => {
     localStorage.setItem('cookie-consent', 'false');
     setConsent(true);
   };
-  
+
   if (consent || localStorage.getItem('cookie-consent')) {
     return null;
   }
-  
+
   return (
     <div className="cookie-banner">
       <p>
-        Utilizamos cookies para mejorar tu experiencia. 
+        Utilizamos cookies para mejorar tu experiencia.
         Al continuar navegando, aceptas nuestra política de cookies.
       </p>
       <button onClick={handleAccept}>Aceptar</button>
@@ -83,13 +90,16 @@ export function CookieConsent() {
 ```
 
 **Requisitos:**
+
 - ✅ Banner visible en primera visita
 - ✅ Opción de aceptar/rechazar
 - ✅ Cookie consent tracking
 - ✅ Respeto de preferencias del usuario
 
 #### 1.2 Privacy Policy
+
 **Contenido requerido:**
+
 - ✅ Qué datos recopilamos
 - ✅ Por qué recopilamos datos
 - ✅ Cómo usamos los datos
@@ -104,12 +114,13 @@ export function CookieConsent() {
 ### 2. Derechos del Usuario (GDPR Art. 15-21)
 
 #### 2.1 Derecho de Acceso (Art. 15)
+
 ```typescript
 // server/routes/me.ts
 router.get('/me/data-export', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
-    
+
     // Get all user data
     const [profile, devices, subscriptions, payments, logs] = await Promise.all([
       supabaseAdmin.from('profiles').select('*').eq('id', userId).single(),
@@ -118,7 +129,7 @@ router.get('/me/data-export', requireAuth, async (req: Request, res: Response) =
       supabaseAdmin.from('payments').select('*').eq('user_id', userId),
       supabaseAdmin.from('audit_log').select('*').eq('user_id', userId),
     ]);
-    
+
     const userData = {
       profile,
       devices,
@@ -127,7 +138,7 @@ router.get('/me/data-export', requireAuth, async (req: Request, res: Response) =
       logs,
       exportedAt: new Date().toISOString(),
     };
-    
+
     res.status(200).json({
       success: true,
       data: userData,
@@ -142,19 +153,21 @@ router.get('/me/data-export', requireAuth, async (req: Request, res: Response) =
 ```
 
 **Requisitos:**
+
 - ✅ Exportación de todos los datos del usuario
 - ✅ Formato JSON portable
 - ✅ Incluye logs de auditoría
 - ✅ Tiempo de respuesta: 30 días (GDPR)
 
 #### 2.2 Derecho de Rectificación (Art. 16)
+
 ```typescript
 // server/routes/me.ts
 router.put('/me/profile', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
     const { name, email, phone, address } = req.body;
-    
+
     const { data, error } = await supabaseAdmin
       .from('profiles')
       .update({
@@ -167,11 +180,11 @@ router.put('/me/profile', requireAuth, async (req: Request, res: Response) => {
       .eq('id', userId)
       .select()
       .single();
-    
+
     if (error) {
       return res.status(400).json({ error: 'UPDATE_FAILED', message: error.message });
     }
-    
+
     // Log the change
     await auditLog(supabaseAdmin, {
       userId,
@@ -181,7 +194,7 @@ router.put('/me/profile', requireAuth, async (req: Request, res: Response) => {
       success: true,
       additionalMetadata: { fields: ['name', 'email', 'phone', 'address'] },
     });
-    
+
     res.status(200).json({
       success: true,
       profile: data,
@@ -196,40 +209,42 @@ router.put('/me/profile', requireAuth, async (req: Request, res: Response) => {
 ```
 
 **Requisitos:**
+
 - ✅ Usuario puede actualizar sus datos
 - ✅ Validación de datos
 - ✅ Logging de cambios
 - ✅ Tiempo de respuesta: 30 días (GDPR)
 
 #### 2.3 Derecho de Supresión (Art. 17) - "Right to be Forgotten"
+
 ```typescript
 // server/routes/me.ts
 router.delete('/me/account', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
     const { confirmation } = req.body;
-    
+
     if (confirmation !== 'DELETE_MY_ACCOUNT') {
       return res.status(400).json({
         error: 'INVALID_CONFIRMATION',
         message: 'Please type DELETE_MY_ACCOUNT to confirm',
       });
     }
-    
+
     // Check for active subscriptions
     const { data: subscriptions } = await supabaseAdmin
       .from('subscriptions')
       .select('*')
       .eq('user_id', userId)
       .eq('status', 'active');
-    
+
     if (subscriptions && subscriptions.length > 0) {
       return res.status(400).json({
         error: 'ACTIVE_SUBSCRIPTIONS',
         message: 'Please cancel active subscriptions before deleting account',
       });
     }
-    
+
     // Anonymize data instead of hard delete (for audit purposes)
     const anonymizedData = {
       email: `deleted-${userId}@deleted.local`,
@@ -238,18 +253,15 @@ router.delete('/me/account', requireAuth, async (req: Request, res: Response) =>
       address: null,
       deleted_at: new Date().toISOString(),
     };
-    
-    await supabaseAdmin
-      .from('profiles')
-      .update(anonymizedData)
-      .eq('id', userId);
-    
+
+    await supabaseAdmin.from('profiles').update(anonymizedData).eq('id', userId);
+
     // Anonymize related data
     await supabaseAdmin
       .from('child_devices')
       .update({ device_name: 'Deleted Device' })
       .eq('parent_user_id', userId);
-    
+
     // Log the deletion
     await auditLog(supabaseAdmin, {
       userId,
@@ -259,7 +271,7 @@ router.delete('/me/account', requireAuth, async (req: Request, res: Response) =>
       success: true,
       additionalMetadata: { deletionType: 'anonymization' },
     });
-    
+
     res.status(200).json({
       success: true,
       message: 'Account deleted successfully',
@@ -274,6 +286,7 @@ router.delete('/me/account', requireAuth, async (req: Request, res: Response) =>
 ```
 
 **Requisitos:**
+
 - ✅ Usuario puede solicitar supresión
 - ✅ Verificación de activos (suscripciones)
 - ✅ Anonimización en lugar de hard delete
@@ -281,13 +294,14 @@ router.delete('/me/account', requireAuth, async (req: Request, res: Response) =>
 - ✅ Tiempo de respuesta: 30 días (GDPR)
 
 #### 2.4 Derecho de Limitación (Art. 18)
+
 ```typescript
 // server/routes/me.ts
 router.post('/me/limit-processing', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
     const { limit } = req.body;
-    
+
     await supabaseAdmin
       .from('profiles')
       .update({
@@ -295,7 +309,7 @@ router.post('/me/limit-processing', requireAuth, async (req: Request, res: Respo
         updated_at: new Date().toISOString(),
       })
       .eq('id', userId);
-    
+
     res.status(200).json({
       success: true,
       message: limit ? 'Processing limited' : 'Processing enabled',
@@ -310,28 +324,32 @@ router.post('/me/limit-processing', requireAuth, async (req: Request, res: Respo
 ```
 
 **Requisitos:**
+
 - ✅ Usuario puede limitar procesamiento
 - ✅ Flag en base de datos
 - ✅ Respeto de preferencia en operaciones
 
 #### 2.5 Derecho de Portabilidad (Art. 20)
+
 ```typescript
 // server/routes/me.ts
 router.get('/me/data-portability', requireAuth, async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
-    
+
     // Get all user data in machine-readable format
     const userData = await getUserDataForExport(userId);
-    
+
     // Convert to CSV or JSON based on request
     const format = req.query.format === 'csv' ? 'csv' : 'json';
-    const exportedData = format === 'csv' 
-      ? convertToCSV(userData) 
-      : JSON.stringify(userData, null, 2);
-    
+    const exportedData =
+      format === 'csv' ? convertToCSV(userData) : JSON.stringify(userData, null, 2);
+
     res.setHeader('Content-Type', format === 'csv' ? 'text/csv' : 'application/json');
-    res.setHeader('Content-Disposition', `attachment; filename="byebut-data-export-${userId}.${format}"`);
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="byebut-data-export-${userId}.${format}"`
+    );
     res.send(exportedData);
   } catch (error) {
     res.status(500).json({
@@ -343,6 +361,7 @@ router.get('/me/data-portability', requireAuth, async (req: Request, res: Respon
 ```
 
 **Requisitos:**
+
 - ✅ Exportación en formato portátil
 - ✅ Soporte para JSON y CSV
 - ✅ Datos estructurados y legibles
@@ -353,6 +372,7 @@ router.get('/me/data-portability', requireAuth, async (req: Request, res: Respon
 ### 3. Protección de Datos Sensibles
 
 #### 3.1 Encriptación de Documentos de Identidad
+
 ```typescript
 // server/services/validation.ts
 import crypto from 'crypto';
@@ -363,64 +383,75 @@ const ALGORITHM = 'aes-256-gcm';
 export function encryptDocument(documentNumber: string): string {
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(ALGORITHM, ENCRYPTION_KEY, iv);
-  
+
   let encrypted = cipher.update(documentNumber, 'utf8', 'hex');
   encrypted += cipher.final('hex');
-  
+
   const authTag = cipher.getAuthTag();
-  
+
   return `${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted}`;
 }
 
 export function decryptDocument(encryptedDocument: string): string {
   const [ivHex, authTagHex, encrypted] = encryptedDocument.split(':');
-  
+
   const iv = Buffer.from(ivHex, 'hex');
   const authTag = Buffer.from(authTagHex, 'hex');
-  
+
   const decipher = crypto.createDecipheriv(ALGORITHM, ENCRYPTION_KEY, iv);
   decipher.setAuthTag(authTag);
-  
+
   let decrypted = decipher.update(encrypted, 'hex', 'utf8');
   decrypted += decipher.final('utf8');
-  
+
   return decrypted;
 }
 ```
 
 **Requisitos:**
+
 - ✅ Encriptación AES-256-GCM
 - ✅ IV único por encriptación
 - ✅ Auth tag para integridad
 - ✅ Key management seguro
 
 #### 3.2 Anonimización de Logs
+
 ```typescript
 // server/services/logger.ts
 export function sanitizeLogData(data: any): any {
   if (typeof data !== 'object' || data === null) {
     return data;
   }
-  
+
   const sanitized = { ...data };
-  
+
   // Remove sensitive fields
   const sensitiveFields = [
-    'password', 'token', 'secret', 'apiKey', 'cardNumber',
-    'cvv', 'documentNumber', 'email', 'phone', 'address'
+    'password',
+    'token',
+    'secret',
+    'apiKey',
+    'cardNumber',
+    'cvv',
+    'documentNumber',
+    'email',
+    'phone',
+    'address',
   ];
-  
-  sensitiveFields.forEach(field => {
+
+  sensitiveFields.forEach((field) => {
     if (sanitized[field]) {
       sanitized[field] = '[REDACTED]';
     }
   });
-  
+
   return sanitized;
 }
 ```
 
 **Requisitos:**
+
 - ✅ Sanitización de logs
 - ✅ No logging de datos sensibles
 - ✅ PII redaction en logs
@@ -430,6 +461,7 @@ export function sanitizeLogData(data: any): any {
 ### 4. Breach Reporting (GDPR Art. 33)
 
 #### 4.1 Procedimiento de Notificación de Breach
+
 ```typescript
 // server/services/breachHandler.ts
 export async function handleDataBreach(params: {
@@ -439,7 +471,7 @@ export async function handleDataBreach(params: {
   description: string;
 }) {
   const { severity, affectedUsers, dataTypes, description } = params;
-  
+
   // Log the breach
   await supabaseAdmin.from('security_incidents').insert({
     severity,
@@ -449,7 +481,7 @@ export async function handleDataBreach(params: {
     reported_at: new Date().toISOString(),
     status: 'investigating',
   });
-  
+
   // Notify authorities if high/critical (GDPR: 72 hours)
   if (severity === 'high' || severity === 'critical') {
     await notifyAuthorities({
@@ -459,7 +491,7 @@ export async function handleDataBreach(params: {
       description,
     });
   }
-  
+
   // Notify affected users
   await notifyAffectedUsers(affectedUsers, {
     severity,
@@ -470,6 +502,7 @@ export async function handleDataBreach(params: {
 ```
 
 **Requisitos:**
+
 - ✅ Notificación a autoridades: 72 horas (GDPR)
 - ✅ Notificación a usuarios: Sin demora injustificada
 - ✅ Documentación del breach
@@ -480,40 +513,41 @@ export async function handleDataBreach(params: {
 ### 5. Data Retention Policy
 
 #### 5.1 Política de Retención
+
 ```typescript
 // server/services/dataRetention.ts
 export const RETENTION_POLICIES = {
   // Datos de usuario: 2 años después de última actividad
   userProfile: { retention: '2_years', after: 'last_activity' },
-  
+
   // Logs de auditoría: 1 año
   auditLogs: { retention: '1_year', after: 'creation' },
-  
+
   // Datos de pagos: 7 años (requisitos fiscales)
   paymentData: { retention: '7_years', after: 'creation' },
-  
+
   // Logs de aplicación: 6 meses
   appLogs: { retention: '6_months', after: 'creation' },
-  
+
   // Cookies: 1 año
   cookies: { retention: '1_year', after: 'creation' },
 };
 
 export async function applyRetentionPolicies() {
   const now = new Date();
-  
+
   // Delete expired user profiles
   await supabaseAdmin
     .from('profiles')
     .delete()
     .lt('last_activity', new Date(now.getTime() - 2 * 365 * 24 * 60 * 60 * 1000));
-  
+
   // Delete expired audit logs
   await supabaseAdmin
     .from('audit_log')
     .delete()
     .lt('created_at', new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000));
-  
+
   // Delete expired app logs
   await supabaseAdmin
     .from('app_logs')
@@ -523,6 +557,7 @@ export async function applyRetentionPolicies() {
 ```
 
 **Requisitos:**
+
 - ✅ Política de retención documentada
 - ✅ Aplicación automática de políticas
 - ✅ Excepciones para requisitos legales
@@ -533,7 +568,9 @@ export async function applyRetentionPolicies() {
 ### 6. Data Protection Officer (DPO)
 
 #### 6.1 Rol de DPO
+
 **Responsabilidades:**
+
 - Supervisar compliance GDPR/LGPD
 - Punto de contacto para autoridades
 - Punto de contacto para usuarios
@@ -541,6 +578,7 @@ export async function applyRetentionPolicies() {
 - Training de equipo
 
 **Contacto:**
+
 - Email: dpo@byebut.com
 - Teléfono: +598 99 123 456
 - Dirección: Montevideo, Uruguay
@@ -550,6 +588,7 @@ export async function applyRetentionPolicies() {
 ## 📋 Checklist de Compliance GDPR/LGPD
 
 ### Legal y Política
+
 - [ ] Privacy Policy completa
 - [ ] Cookie Policy
 - [ ] Terms of Service
@@ -559,6 +598,7 @@ export async function applyRetentionPolicies() {
 - [ ] DPO appointment
 
 ### Técnico
+
 - [ ] Cookie consent banner
 - [ ] Data export functionality
 - [ ] Data rectification functionality
@@ -569,6 +609,7 @@ export async function applyRetentionPolicies() {
 - [ ] Data retention automation
 
 ### Operacional
+
 - [ ] User rights dashboard
 - [ ] Access request process
 - [ ] Deletion request process
@@ -579,6 +620,7 @@ export async function applyRetentionPolicies() {
 - [ ] Privacy impact assessments
 
 ### Auditoría
+
 - [ ] Annual compliance audit
 - [ ] Data mapping documentation
 - [ ] Data flow documentation
@@ -593,6 +635,7 @@ export async function applyRetentionPolicies() {
 **Estado Actual:** 🟡 PARCIALMENTE CUMPLIDO
 
 **Cumplimientos Actuales:**
+
 - ✅ Encriptación de datos sensibles
 - ✅ Logging de auditoría
 - ✅ RLS policies
@@ -602,6 +645,7 @@ export async function applyRetentionPolicies() {
 - ⚠️ User rights endpoints (pendiente)
 
 **Pendientes:**
+
 - ⚠️ Privacy Policy completa
 - ⚠️ Cookie consent banner
 - ⚠️ User rights dashboard
@@ -616,17 +660,20 @@ export async function applyRetentionPolicies() {
 ## 📞 Recursos y Soporte
 
 ### Documentación Oficial
+
 - [GDPR Regulation](https://gdpr.eu/)
 - [LGPD Brazil](https://www.gov.br/anp/pt-br/assuntos/legislacao/lgpd)
 - [GDPR Checklist](https://gdpr.eu/checklist/)
 - [LGPD Checklist](https://www.gov.br/anp/pt-br/assuntos/legislacao/lgpd)
 
 ### Autoridades de Protección de Datos
+
 - **UE:** Data Protection Authorities nacionales
 - **Brasil:** ANPD (Autoridade Nacional de Proteção de Dados)
 - **Uruguay:** URCDP (Unidad Reguladora y de Control de Datos Personales)
 
 ### Consultoría
+
 - [OneTrust](https://www.onetrust.com/)
 - [TrustArc](https://www.trustarc.com/)
 - [DataGuidance](https://www.dataguidance.com/)
@@ -642,6 +689,7 @@ export async function applyRetentionPolicies() {
 **Estimación:** 2-3 meses para compliance completo
 
 **Beneficios:**
+
 - Compliance legal
 - Confianza del usuario
 - Ventaja competitiva

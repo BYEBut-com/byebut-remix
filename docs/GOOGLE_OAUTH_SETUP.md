@@ -99,16 +99,19 @@ Redirect URLs:
 ## 🔍 Solución de Problemas
 
 ### "Error during authentication"
+
 - Verifica que el **Client ID** y **Client Secret** estén correctamente configurados en Supabase
 - Confirma que la **Redirect URL** está registrada en Google Cloud Console
 - Revisa los logs de Supabase en la consola
 
 ### "Redirect URL mismatch"
+
 - Asegúrate de que la URL en el navegador coincide exactamente con una de las Redirect URLs configuradas
 - Los puertos deben coincidir (3000 para desarrollo)
 - El protocolo debe ser HTTP en desarrollo y HTTPS en producción
 
 ### Usuario no acepta consentimientos
+
 - El usuario puede hacer clic en "Omitir por ahora" en el modal de consentimientos
 - Los consentimientos pueden ser aceptados posteriormente desde el panel de privacidad
 - Los consentimientos requeridos son:
@@ -117,6 +120,7 @@ Redirect URLs:
   - Consentimiento Parental
 
 ### Sesión no persiste después de callback
+
 - Supabase tiene `persistSession: true` habilitado por defecto
 - Verifica que el localStorage está disponible en el navegador
 - Comprueba que no hay conflictos de CORS
@@ -150,7 +154,9 @@ export async function signInWithGoogle() {
 
 ```typescript
 // 1. Verifica la sesión
-const { data: { session } } = await supabase.auth.getSession();
+const {
+  data: { session },
+} = await supabase.auth.getSession();
 
 // 2. Verifica consentimientos
 const consentsOk = await checkAndAcceptConsents(session.user.id);

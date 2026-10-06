@@ -93,7 +93,7 @@ export interface ResultadosOrquestador {
  * ```
  */
 export async function ejecutarValoración(
-  opciones: OpcionesDeOrquestador,
+  opciones: OpcionesDeOrquestador
 ): Promise<ResultadosOrquestador> {
   const inicio = Date.now();
   const fases: FaseResultado[] = [];
@@ -154,14 +154,14 @@ export async function ejecutarValoración(
       sloc: slocEstimado,
       módulo: 'ByeBut Full Stack',
     };
-    
+
     const estimacion = calcularCOCOMOII(slocEstimado, datosDeProyecto, config);
     const horas = estimacion.horasCentrales;
     costoBase = Math.round(horas * config.tasasDEDesarrollador!.latAm.medio);
-    
+
     // Estimate files analyzed (rough approximation: 1 file per 150 SLOC)
     filesAnalyzed = Math.max(Math.round(slocEstimado / 150), 1);
-    
+
     logger.info(`  Person-months (central): ${estimacion.personMesesCentral.toFixed(1)}`);
     logger.info(`  Costo base LatAm: USD ${costoBase.toLocaleString()}`);
     reportarProgreso('Costos', 60, `USD ${costoBase.toLocaleString()}`);
@@ -176,14 +176,15 @@ export async function ejecutarValoración(
     metodologías['RCN'] = costoBase;
 
     // RCNLD: descuento deuda técnica + obsolescencia (20% por defecto)
-    metodologías['RCNLD'] = Math.round(costoBase * 0.80);
+    metodologías['RCNLD'] = Math.round(costoBase * 0.8);
 
     // DCF — using config assumptions (now fully configurable via YAML)
     const dcfConfig = config.dcfAssumptions!;
     const supuestosDCF = {
       arrActual: dcfConfig.arrInicial,
       tasaDeCrecimientoAlta: dcfConfig.crecimientoDERevenue[0], // First year multiplier
-      tasaDeCrecimientoBaja: dcfConfig.crecimientoDERevenue[dcfConfig.crecimientoDERevenue.length - 1], // Last year
+      tasaDeCrecimientoBaja:
+        dcfConfig.crecimientoDERevenue[dcfConfig.crecimientoDERevenue.length - 1], // Last year
       margenEbitda: dcfConfig.margenEbitda,
       capexComoFracciónDeIngresos: dcfConfig.capexRatio,
       wacc: config.rangoDeWACC!.latAm.medio,
@@ -197,7 +198,11 @@ export async function ejecutarValoración(
 
     // Berkus (valores por defecto moderados para ByeBut)
     const berkus = calcularBerkus([
-      { factor: BERKUS_FACTORES[0], valor: 400_000, justificación: 'Mercado validado, app funcional' },
+      {
+        factor: BERKUS_FACTORES[0],
+        valor: 400_000,
+        justificación: 'Mercado validado, app funcional',
+      },
       { factor: BERKUS_FACTORES[1], valor: 450_000, justificación: 'Prototipo en producción real' },
       { factor: BERKUS_FACTORES[2], valor: 300_000, justificación: 'Equipo técnico fundador' },
       { factor: BERKUS_FACTORES[3], valor: 200_000, justificación: 'Early partnerships' },
@@ -208,15 +213,15 @@ export async function ejecutarValoración(
     // Scorecard
     const scorecard = calcularScorecard(
       [
-        { factor: 'Equipo y liderazgo',          puntaje: 1.2, justificación: 'Fundador técnico' },
-        { factor: 'Tamaño de mercado y timing',  puntaje: 1.4, justificación: 'TAM $5B+' },
+        { factor: 'Equipo y liderazgo', puntaje: 1.2, justificación: 'Fundador técnico' },
+        { factor: 'Tamaño de mercado y timing', puntaje: 1.4, justificación: 'TAM $5B+' },
         { factor: 'Tecnología y diferenciación', puntaje: 1.3, justificación: 'Stack moderno' },
-        { factor: 'Entorno competitivo',          puntaje: 1.0, justificación: 'Mercado fragmentado' },
-        { factor: 'Tracción y ventas',            puntaje: 0.8, justificación: 'Etapa seed' },
-        { factor: 'Necesidad de financiamiento',  puntaje: 1.1, justificación: 'Ronda semilla' },
-        { factor: 'Otros factores',               puntaje: 1.0, justificación: 'Sin datos adicionales' },
+        { factor: 'Entorno competitivo', puntaje: 1.0, justificación: 'Mercado fragmentado' },
+        { factor: 'Tracción y ventas', puntaje: 0.8, justificación: 'Etapa seed' },
+        { factor: 'Necesidad de financiamiento', puntaje: 1.1, justificación: 'Ronda semilla' },
+        { factor: 'Otros factores', puntaje: 1.0, justificación: 'Sin datos adicionales' },
       ],
-      LÍNEAS_BASE_DEFECTO,
+      LÍNEAS_BASE_DEFECTO
     );
     metodologías['Scorecard'] = scorecard.valoración.latAm;
 
@@ -226,14 +231,29 @@ export async function ejecutarValoración(
     metodologías['Comparables'] = comparables.valoraciónAjustada.medio;
 
     // Escenarios estratégicos
-    const escenarios = calcularEscenariosDEAdquirentes(
-      metodologías['DCF'] || metodologías['RCN'],
-      [
-        { perfil: 'EdTech Global', tipoAdquirente: 'EdTech', primaEstrategica: 0.50, valorSinergia: 500_000, justificación: 'Expansión LatAm' },
-        { perfil: 'Telco LatAm',   tipoAdquirente: 'Telco',  primaEstrategica: 0.30, valorSinergia: 200_000, justificación: 'Bundle familiar' },
-        { perfil: 'OEM Device',    tipoAdquirente: 'OEM',    primaEstrategica: 0.25, valorSinergia: 150_000, justificación: 'Pre-install deal' },
-      ],
-    );
+    const escenarios = calcularEscenariosDEAdquirentes(metodologías['DCF'] || metodologías['RCN'], [
+      {
+        perfil: 'EdTech Global',
+        tipoAdquirente: 'EdTech',
+        primaEstrategica: 0.5,
+        valorSinergia: 500_000,
+        justificación: 'Expansión LatAm',
+      },
+      {
+        perfil: 'Telco LatAm',
+        tipoAdquirente: 'Telco',
+        primaEstrategica: 0.3,
+        valorSinergia: 200_000,
+        justificación: 'Bundle familiar',
+      },
+      {
+        perfil: 'OEM Device',
+        tipoAdquirente: 'OEM',
+        primaEstrategica: 0.25,
+        valorSinergia: 150_000,
+        justificación: 'Pre-install deal',
+      },
+    ]);
     metodologías['Estratégico (mejor)'] = escenarios.mejorEscenario.valorTotal;
 
     reportarProgreso('Metodologías', 75, `${Object.keys(metodologías).length} métodos`);
@@ -242,11 +262,10 @@ export async function ejecutarValoración(
 
   // ─── Fase 6: Síntesis de valoración ──────────────────────────────────────
   const valores = Object.values(metodologías).filter((v) => v > 0);
-  const valorMedio = valores.length > 0
-    ? Math.round(valores.reduce((a, b) => a + b, 0) / valores.length)
-    : 0;
-  const valorBajo  = valores.length > 0 ? Math.min(...valores) : 0;
-  const valorAlto  = valores.length > 0 ? Math.max(...valores) : 0;
+  const valorMedio =
+    valores.length > 0 ? Math.round(valores.reduce((a, b) => a + b, 0) / valores.length) : 0;
+  const valorBajo = valores.length > 0 ? Math.min(...valores) : 0;
+  const valorAlto = valores.length > 0 ? Math.max(...valores) : 0;
 
   // ─── Fase 7: Generador de Reportes ───────────────────────────────────────
   const faseReportes = ejecutarFase('Generación de reportes', () => {
@@ -255,7 +274,13 @@ export async function ejecutarValoración(
       fs.mkdirSync(reportDir, { recursive: true });
 
       const markdownPath = path.join(reportDir, 'valuation_report.md');
-      const markdownContent = generarMarkdown(metodologías, valorBajo, valorMedio, valorAlto, config);
+      const markdownContent = generarMarkdown(
+        metodologías,
+        valorBajo,
+        valorMedio,
+        valorAlto,
+        config
+      );
       fs.writeFileSync(markdownPath, markdownContent, 'utf-8');
       archivosGenerados.push(markdownPath);
       logger.info(`  Reporte: ${markdownPath}`);
@@ -269,12 +294,7 @@ export async function ejecutarValoración(
   const exitoso = fases.filter((f) => f.fase !== 'Generación de reportes').every((f) => f.éxito);
 
   // ─── Generate Metadata ────────────────────────────────────────────────────
-  const metadata = generarMetadata(
-    config,
-    opciones.rutaWorkspace,
-    slocEstimado,
-    filesAnalyzed
-  );
+  const metadata = generarMetadata(config, opciones.rutaWorkspace, slocEstimado, filesAnalyzed);
 
   // Save metadata alongside the report
   if (!opciones.dryRun && archivosGenerados.length > 0) {
@@ -354,14 +374,19 @@ function estimarSLOCDesdeWorkspace(rutaWorkspace: string): number {
     }
     for (const entry of entries) {
       if (entry.name.startsWith('.')) continue;
-      if (['node_modules', 'dist', 'build', '.next', 'target', '.git'].includes(entry.name)) continue;
+      if (['node_modules', 'dist', 'build', '.next', 'target', '.git'].includes(entry.name))
+        continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full, depth + 1);
       } else if (entry.isFile() && EXTENSIONES.has(path.extname(entry.name))) {
         try {
           const content = fs.readFileSync(full, 'utf-8');
-          const lines = content.split('\n').filter((l) => l.trim().length > 0 && !l.trim().startsWith('//') && !l.trim().startsWith('#'));
+          const lines = content
+            .split('\n')
+            .filter(
+              (l) => l.trim().length > 0 && !l.trim().startsWith('//') && !l.trim().startsWith('#')
+            );
           sloc += lines.length;
         } catch {
           // Skip unreadable files
@@ -382,7 +407,7 @@ function generarMarkdown(
   bajo: number,
   medio: number,
   alto: number,
-  config: ConfigDEValoración,
+  config: ConfigDEValoración
 ): string {
   const fecha = new Date().toISOString().split('T')[0];
 
@@ -430,7 +455,7 @@ function construirResultadoFallido(
   fases: FaseResultado[],
   inicio: number,
   advertencias: string[],
-  archivosGenerados: string[],
+  archivosGenerados: string[]
 ): ResultadosOrquestador {
   return {
     config: obtenerConfigPredeterminada(),

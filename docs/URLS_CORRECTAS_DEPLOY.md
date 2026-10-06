@@ -10,17 +10,17 @@ El proyecto en Vercel es **`byebut-remix`** (NO `landing-next`)
 
 ### Frontend (Vercel)
 
-| Tipo | URL | Estado |
-|------|-----|--------|
-| **Dominio Principal** | `https://www.byebut.com` | ✅ Activo |
-| **Dominio Alternativo** | `https://byebut.com` | ✅ Activo (redirect a www) |
-| **URL Vercel** | `https://byebut-remix.vercel.app` | ✅ Activo |
-| **URL Deployment** | `https://byebut-remix-m91y3pdqi-byebut.vercel.app` | ✅ Latest |
+| Tipo                    | URL                                                | Estado                     |
+| ----------------------- | -------------------------------------------------- | -------------------------- |
+| **Dominio Principal**   | `https://www.byebut.com`                           | ✅ Activo                  |
+| **Dominio Alternativo** | `https://byebut.com`                               | ✅ Activo (redirect a www) |
+| **URL Vercel**          | `https://byebut-remix.vercel.app`                  | ✅ Activo                  |
+| **URL Deployment**      | `https://byebut-remix-m91y3pdqi-byebut.vercel.app` | ✅ Latest                  |
 
 ### Backend (Railway)
 
-| Tipo | URL | Estado |
-|------|-----|--------|
+| Tipo            | URL                                              | Estado    |
+| --------------- | ------------------------------------------------ | --------- |
 | **API Backend** | `https://byebut-remix-production.up.railway.app` | ✅ Activo |
 
 ---
@@ -28,23 +28,27 @@ El proyecto en Vercel es **`byebut-remix`** (NO `landing-next`)
 ## 📋 Configuración de URLs por Archivo
 
 ### `.env.example` (Raíz)
+
 ```bash
 MERCADOPAGO_WEBHOOK_URL=https://www.byebut.com/api/mercado-pago/webhook
 ```
 
 ### `landing-next/.env.vercel`
+
 ```bash
 MERCADOPAGO_WEBHOOK_URL=https://www.byebut.com/api/mercado-pago/webhook
 BACKEND_URL=https://byebut-remix-production.up.railway.app
 ```
 
 ### `landing-next/.env.example`
+
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:3002
 NEXT_PUBLIC_BACKEND_URL=http://localhost:3002
 ```
 
 ### `landing-next/.env.local` (Development)
+
 ```bash
 NEXT_PUBLIC_API_URL=http://localhost:3002
 NEXT_PUBLIC_BACKEND_URL=http://localhost:3002
@@ -54,11 +58,11 @@ NEXT_PUBLIC_BACKEND_URL=http://localhost:3002
 
 ## 🚫 URLs Incorrectas (NO USAR)
 
-| URL Incorrecta | Razón |
-|----------------|-------|
-| `https://byebut.vercel.app` | Proyecto legacy/deprecated |
-| `https://landing-next-*.vercel.app` | Proyecto pausado |
-| `https://landing-next.vercel.app` | No existe |
+| URL Incorrecta                      | Razón                      |
+| ----------------------------------- | -------------------------- |
+| `https://byebut.vercel.app`         | Proyecto legacy/deprecated |
+| `https://landing-next-*.vercel.app` | Proyecto pausado           |
+| `https://landing-next.vercel.app`   | No existe                  |
 
 ---
 
@@ -88,6 +92,7 @@ https://www.byebut.com ✅
 ## 🛠️ Comandos de Deploy
 
 ### Desde la Raíz (Recomendado)
+
 ```bash
 cd "c:\Users\byebu\Desktop\ByeBut Remix"
 git add .
@@ -96,6 +101,7 @@ git push origin main
 ```
 
 ### Deploy Manual (CLI)
+
 ```bash
 cd "c:\Users\byebu\Desktop\ByeBut Remix"
 vercel --prod

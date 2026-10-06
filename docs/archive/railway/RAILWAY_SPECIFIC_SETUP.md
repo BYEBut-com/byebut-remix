@@ -1,6 +1,7 @@
 # 🔧 Railway Specific Setup - Your Project
 
 **Your Railway Project Details:**
+
 - **Project Name:** BYEBUT
 - **Project ID:** de077c0f-c023-46d8-85c0-53dc5d2e9eed
 - **Service Name:** byebut-remix
@@ -13,6 +14,7 @@
 ## 🎯 **IMMEDIATE ACTION - CONFIGURE ENVIRONMENT VARIABLES**
 
 ### **STEP 1: Go to Service Variables**
+
 1. Click on the service "byebut-remix"
 2. Go to "Settings" → "Variables"
 3. Click "New Variable"
@@ -22,24 +24,29 @@
 **Add these 4 variables first:**
 
 **Variable 1:**
+
 - **Name:** `SUPABASE_URL`
 - **Value:** `https://bcnlkieshcjseyyqnrwx.supabase.co`
 
 **Variable 2:**
+
 - **Name:** `SUPABASE_SERVICE_ROLE_KEY`
 - **Value:** `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc2hvYW9zcnRqaHN4dndza3hlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4NDY4OTA4NSwiZXhwIjoyMTAwMjY1MDg1fQ.SDHo14GRiDBiSqsg_6VuIkccE9nZY2TT4ig3Xc_QF0A`
 
 **Variable 3:**
+
 - **Name:** `DATABASE_URL`
 - **Value:** `postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
 
 **Variable 4:**
+
 - **Name:** `JWT_SECRET`
 - **Value:** `02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66`
 
 ### **STEP 3: Add Additional Variables (For Full Functionality)**
 
 **Core Configuration:**
+
 ```
 PORT=3002
 NODE_ENV=production
@@ -49,6 +56,7 @@ VITE_LANDING_URL=https://byebut.com
 ```
 
 **Additional Supabase:**
+
 ```
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
 SUPABASE_SECRET_KEY=sb_secret_JkRuglcip9nxbR78SiOfDw_rkX2BNWH
@@ -60,6 +68,7 @@ SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
 ```
 
 **Security:**
+
 ```
 SESSION_SECRET=ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b
 ENCRYPTION_KEY=f8a2c3d4e5f6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2
@@ -67,12 +76,14 @@ SWARM_ENCRYPTION_KEY=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a
 ```
 
 **Rust Sidecar:**
+
 ```
 RUST_SIDECAR_URL=http://rust-sidecar:8080
 SWARM_DATA_DIR=/var/lib/byebut/swarm
 ```
 
 **Mercado Pago:**
+
 ```
 MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
 MERCADOPAGO_ACCESS_TOKEN=APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460
@@ -84,6 +95,7 @@ MERCADOPAGO_USER_ID=3427916460
 ```
 
 **Cloudflare R2:**
+
 ```
 R2_ACCOUNT_ID=3855e5c720be5faa832a4e663172a56e
 R2_ACCESS_KEY_ID=12dd9295fe6f637d9bb19b9cdeeca51c
@@ -95,12 +107,14 @@ CLOUDFLARE_API_TOKEN=cfat_SzDyxTDESUq87HP1ULlYNV7dpAy3hU9GFRokCxFUe33d2dd9
 ```
 
 **SendGrid:**
+
 ```
 SENDGRID_FROM_EMAIL=noreply@byebut.com
 SENDGRID_FROM_NAME=ByeBut
 ```
 
 **Twilio:**
+
 ```
 TWILIO_ACCOUNT_SID=AC7a2b8202a4f7c3a4991757f834475819
 TWILIO_AUTH_TOKEN=2adf0a565fed7ea0811aa497d73a7b9d
@@ -110,11 +124,13 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 ```
 
 **CORS:**
+
 ```
 ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 ### **STEP 4: Redeploy Service**
+
 1. After adding all variables, click "Redeploy"
 2. Wait for deployment to complete
 3. Check that logs show no Supabase errors
@@ -126,11 +142,13 @@ ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-p
 **Your Railway URL:** `https://byebut-remix-production.up.railway.app`
 
 **Test Health Check:**
+
 ```bash
 curl https://byebut-remix-production.up.railway.app/health
 ```
 
 **Expected Response:**
+
 ```json
 {
   "status": "healthy",
@@ -146,6 +164,7 @@ curl https://byebut-remix-production.up.railway.app/health
 ## 🎯 **NEXT STEPS AFTER SUCCESSFUL DEPLOYMENT**
 
 ### **1. Add Rust Sidecar Service**
+
 1. Click "New Service" in Railway
 2. Select "Deploy from GitHub repo"
 3. Select `byebut-remix` again
@@ -153,11 +172,13 @@ curl https://byebut-remix-production.up.railway.app/health
 5. Add Rust-specific environment variables
 
 ### **2. Update Vercel Frontend**
+
 1. Go to Vercel dashboard
 2. Update `NEXT_PUBLIC_API_URL` to: `https://byebut-remix-production.up.railway.app`
 3. Deploy Vercel
 
 ### **3. Test Integration**
+
 1. Open https://www.byebut.com
 2. Navigate to dashboard
 3. Verify backend integration

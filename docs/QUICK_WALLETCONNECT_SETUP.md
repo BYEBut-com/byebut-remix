@@ -72,12 +72,12 @@ git push origin main
 
 ## 🔗 Links Importantes
 
-| Recurso | URL |
-|---------|-----|
-| **Reown Dashboard** | https://dashboard.reown.com/a4b2042c-1f4a-4405-b967-c210f2b02e9f/709ff593-3011-47cd-97da-70c5cda6a89c |
-| **Vercel Settings** | https://vercel.com/your-team/byebut/settings/environment-variables |
-| **Dashboard NFT** | https://byebut.com/dashboard/nft |
-| **Documentación Completa** | `docs/WALLETCONNECT_CONFIG.md` |
+| Recurso                    | URL                                                                                                   |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Reown Dashboard**        | https://dashboard.reown.com/a4b2042c-1f4a-4405-b967-c210f2b02e9f/709ff593-3011-47cd-97da-70c5cda6a89c |
+| **Vercel Settings**        | https://vercel.com/your-team/byebut/settings/environment-variables                                    |
+| **Dashboard NFT**          | https://byebut.com/dashboard/nft                                                                      |
+| **Documentación Completa** | `docs/WALLETCONNECT_CONFIG.md`                                                                        |
 
 ---
 
@@ -87,7 +87,7 @@ git push origin main
 # Error: "Missing Project ID"
 → Reiniciar dev server: npm run dev
 
-# Error: "Domain not allowed"  
+# Error: "Domain not allowed"
 → Agregar domain en Reown Dashboard
 
 # Error: No abre modal de wallet

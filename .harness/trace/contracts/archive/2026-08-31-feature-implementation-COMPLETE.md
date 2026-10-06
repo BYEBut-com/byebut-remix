@@ -30,34 +30,41 @@ Implementar completamente las features core del proyecto ByeBut que tienen arqui
 ### 1. Storage Modes Implementation
 
 **Backend**:
+
 - `server/services/deviceService.ts` (agregar lógica storage mode)
 - `server/routes/devices-unified.ts` (ya valida enum, expandir funcionalidad)
 - `server/services/storageService.ts` (NUEVO: abstracción local/cloud/hybrid)
 
 **Device Agent**:
+
 - `device-agent/main.py` (agregar SQLite local + sync logic)
 - `device-agent/storage_manager.py` (NUEVO: gestor de storage modes)
 - `device-agent/requirements.txt` (agregar SQLite libs si necesario)
 
 **Config**:
+
 - `.env.example` (documentar vars de storage mode)
 
 ### 2. E2E Encryption (opcional via flag)
 
 **Backend**:
+
 - `server/services/encryptionService.ts` (NUEVO: E2E encryption wrapper)
 - `server/middleware/encryption.ts` (NUEVO: middleware opcional)
 
 **Device Agent**:
+
 - `device-agent/encryption.py` (NUEVO: módulo E2E para agent)
 
 **Config**:
+
 - `.env.example` (agregar `E2E_ENABLED`, `E2E_KEY_DERIVATION`)
 - `landing-next/.env.example` (agregar `NEXT_PUBLIC_E2E_ENABLED`)
 
 ### 3. Blockchain Verification
 
 **Investigar**:
+
 - `server/routes/nftMarketplace.ts` (verificar si llama contratos)
 - `server/services/nftMarketplaceService.ts` (verificar on-chain vs off-chain)
 - `landing-next/src/hooks/useMarketplace.ts` (si existe, verificar web3 calls)
@@ -86,21 +93,23 @@ Implementar completamente las features core del proyecto ByeBut que tienen arqui
    - Confirmar: ¿hay alguna lógica de storage mode ya implementada?
 
 2. **Backend: Crear StorageService**:
+
    ```typescript
    // server/services/storageService.ts
    class StorageService {
-     async save(mode: 'local' | 'cloud' | 'hybrid', data: any): Promise<void>
-     async retrieve(mode: string, deviceId: string): Promise<any>
+     async save(mode: 'local' | 'cloud' | 'hybrid', data: any): Promise<void>;
+     async retrieve(mode: string, deviceId: string): Promise<any>;
    }
    ```
 
 3. **Device Agent: SQLite local**:
+
    ```python
    # device-agent/storage_manager.py
    class StorageManager:
        def __init__(self, mode: str):
            self.mode = mode  # 'local' | 'cloud' | 'hybrid'
-       
+
        def save_telemetry(self, data: dict):
            if self.mode == 'local':
                # SQLite
@@ -119,11 +128,11 @@ Implementar completamente las features core del proyecto ByeBut que tienen arqui
    # Local mode
    python device-agent/main.py --storage=local
    # Verificar: crea SQLite local, NO llama server
-   
+
    # Cloud mode
    python device-agent/main.py --storage=cloud
    # Verificar: llama /devices/heartbeat
-   
+
    # Hybrid mode
    python device-agent/main.py --storage=hybrid
    # Verificar: SQLite + sync queue
@@ -132,6 +141,7 @@ Implementar completamente las features core del proyecto ByeBut que tienen arqui
 ### FASE 2: E2E Encryption (OPCIONAL)
 
 1. **Feature flag**:
+
    ```bash
    # .env
    E2E_ENABLED=false
@@ -139,23 +149,25 @@ Implementar completamente las features core del proyecto ByeBut que tienen arqui
    ```
 
 2. **Backend: EncryptionService**:
+
    ```typescript
    // server/services/encryptionService.ts
    class EncryptionService {
-     async encrypt(plaintext: string, publicKey: string): Promise<string>
-     async decrypt(ciphertext: string, privateKey: string): Promise<string>
+     async encrypt(plaintext: string, publicKey: string): Promise<string>;
+     async decrypt(ciphertext: string, privateKey: string): Promise<string>;
    }
    ```
 
 3. **Device Agent: Encryption module**:
+
    ```python
    # device-agent/encryption.py
    from cryptography.fernet import Fernet
-   
+
    class E2EEncryption:
        def encrypt(self, data: str) -> str:
            # Implementar E2E con clave del usuario
-       
+
        def decrypt(self, encrypted: str) -> str:
            pass
    ```
@@ -174,19 +186,23 @@ Implementar completamente las features core del proyecto ByeBut que tienen arqui
 ### FASE 3: Blockchain Verification
 
 1. **Investigar**:
+
    ```bash
    grep -r "ethers\|viem\|wagmi" server/routes/nftMarketplace.ts
    grep -r "contract" server/services/nftMarketplaceService.ts
    ```
 
 2. **Si NO hay web3 calls → Agregar feature flag UI**:
+
    ```tsx
    // landing-next/src/app/dashboard/nft/page.tsx
-   {process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true' ? (
-     <Badge>Verificado On-Chain</Badge>
-   ) : (
-     <Badge variant="outline">Blockchain Preview</Badge>
-   )}
+   {
+     process.env.NEXT_PUBLIC_BLOCKCHAIN_ENABLED === 'true' ? (
+       <Badge>Verificado On-Chain</Badge>
+     ) : (
+       <Badge variant="outline">Blockchain Preview</Badge>
+     );
+   }
    ```
 
 3. **Si HAY web3 calls → Verificar funciona**:
@@ -253,6 +269,7 @@ grep "NEXT_PUBLIC_BLOCKCHAIN_ENABLED" landing-next/.env.example
 Cada fase es independiente:
 
 **Fase 1 (Storage Modes)**:
+
 ```bash
 git restore server/services/storageService.ts
 git restore device-agent/storage_manager.py
@@ -260,6 +277,7 @@ git restore server/routes/devices-unified.ts
 ```
 
 **Fase 2 (E2E)**:
+
 ```bash
 git restore server/services/encryptionService.ts
 git restore device-agent/encryption.py
@@ -267,6 +285,7 @@ git restore device-agent/encryption.py
 ```
 
 **Fase 3 (Blockchain)**:
+
 ```bash
 git restore landing-next/src/app/dashboard/nft/page.tsx
 # O revertir feature flag en .env
@@ -297,11 +316,13 @@ git restore landing-next/src/app/dashboard/nft/page.tsx
 ### 1. Storage Modes: ¿SQLite o archivos JSON?
 
 **Opción A**: SQLite local (`.db` file)
+
 - ✅ Query eficiente
 - ✅ Schema consistency
 - ❌ Requiere sqlite3 lib
 
 **Opción B**: JSON files (`.json` por día)
+
 - ✅ Cero dependencias
 - ❌ Sin queries complejas
 
@@ -310,10 +331,12 @@ git restore landing-next/src/app/dashboard/nft/page.tsx
 ### 2. E2E: ¿Libsodium o Node crypto?
 
 **Opción A**: libsodium (NaCl)
+
 - ✅ Más seguro (crypto moderna)
 - ❌ Dependencia nativa
 
 **Opción B**: Node crypto + Web Crypto API
+
 - ✅ Built-in
 - ✅ Cross-platform
 - ❌ Necesita key management cuidadoso
@@ -333,22 +356,26 @@ git restore landing-next/src/app/dashboard/nft/page.tsx
 ### ✅ FASE 1: Storage Modes (IMPLEMENTADO)
 
 **Backend**:
+
 - ✅ `server/services/storageService.ts` creado (abstracción local/cloud/hybrid)
 - ✅ Soporta Redis local, Supabase cloud, y hybrid sync
 - ✅ Sync automático cada 15min para hybrid mode
 
 **Device Agent**:
+
 - ✅ `device-agent/storage_manager.py` creado (SQLite local + sync)
 - ✅ `device-agent/main.py` integrado con StorageManager
 - ✅ Flag `--storage` agregado (local/cloud/hybrid)
 - ✅ Cleanup automático de datos viejos (30 días)
 
 **Database**:
+
 - ✅ Migración `supabase/migrations/20260831000001_device_telemetry.sql` creada
 - ✅ Tabla `device_telemetry` con RLS policies
 - ✅ Indexes para performance
 
 **Config**:
+
 - ✅ Variables documentadas en `.env.example`:
   - `BYEBUT_STORAGE_MODE` (local/cloud/hybrid)
   - `SYNC_INTERVAL_MS` (15 min default)
@@ -358,15 +385,18 @@ git restore landing-next/src/app/dashboard/nft/page.tsx
 ### ✅ FASE 2: E2E Encryption (IMPLEMENTADO - OPCIONAL)
 
 **Backend**:
+
 - ✅ `server/services/encryptionService.ts` creado (AES-256-GCM)
 - ✅ PBKDF2 key derivation (100k iterations)
 - ✅ Feature flag: `E2E_ENABLED` (default: false)
 
 **Device Agent**:
+
 - ✅ `device-agent/encryption.py` creado (Fernet symmetric encryption)
 - ✅ Integración con main.py (pending - se activa via flag)
 
 **Config**:
+
 - ✅ Variables documentadas en `.env.example`:
   - `E2E_ENABLED` (false default)
   - `E2E_KEY_DERIVATION` (pbkdf2)
@@ -379,17 +409,20 @@ git restore landing-next/src/app/dashboard/nft/page.tsx
 ### ✅ FASE 3: Blockchain Verification (CONFIRMADO OFF-CHAIN)
 
 **Investigación**:
+
 - ✅ Confirmado: NFT minting es OFF-CHAIN (solo Supabase)
 - ✅ NO hay llamadas a contratos (ethers/viem/wagmi)
 - ✅ `server/services/nftMinting.ts` genera metadata pero no mintea on-chain
 
 **Honestidad aplicada**:
+
 - ✅ `landing-next/src/app/dashboard/nft/page.tsx` actualizado con feature flags
 - ✅ Textos cambian según `NEXT_PUBLIC_BLOCKCHAIN_ENABLED`:
   - `false` (default): "Off-chain (Preview)" / "Blockchain on-chain próximamente"
   - `true`: Mensajes originales de on-chain
 
 **Config**:
+
 - ✅ Variable documentada en `.env.example`:
   - `NEXT_PUBLIC_BLOCKCHAIN_ENABLED` (false default)
 
@@ -406,10 +439,10 @@ git restore landing-next/src/app/dashboard/nft/page.tsx
    ```bash
    # Local mode
    python device-agent/main.py --storage=local --parent-user-id=<UUID>
-   
+
    # Cloud mode (default)
    python device-agent/main.py --storage=cloud --parent-user-id=<UUID>
-   
+
    # Hybrid mode
    python device-agent/main.py --storage=hybrid --parent-user-id=<UUID>
    ```

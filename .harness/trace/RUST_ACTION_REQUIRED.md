@@ -3,7 +3,7 @@
 **Date**: 2026-09-27  
 **Status**: WAITING_ON_RUST  
 **Priority**: CRITICAL  
-**Assignee**: Rust Sidecar CodeGenerationEngine  
+**Assignee**: Rust Sidecar CodeGenerationEngine
 
 ---
 
@@ -38,28 +38,34 @@ const BASE_URL = process.env.NEXT_PUBLIC_RUST_SIDECAR_URL || 'http://localhost:8
 const TIMEOUT_MS = 30000;
 
 // Función fetch con retry
-async function fetchWithRetry(
-  url: string,
-  options?: RequestInit,
-  retries = 1
-): Promise<Response> {
+async function fetchWithRetry(url: string, options?: RequestInit, retries = 1): Promise<Response> {
   // implementar timeout + retry 1x
   // si falla: throw Error con mensaje explícito
 }
 
 // EXPORTAR:
-export async function scanCodebase(): Promise<CodeScanResult>
-export async function getVulnerabilities(limit: number): Promise<Vulnerability[]>
-export async function getOpportunities(limit: number): Promise<OptimizationOpportunity[]>
-export async function generatePredictions(source: 'code' | 'market', limit?: number): Promise<OptimizationPrediction[]>
-export async function getPredictionsByPriority(limit: number): Promise<OptimizationPrediction[]>
-export async function getInsights(context: string, insightType?: string): Promise<ComprehensiveInsight[]>
-export async function analyzeFrontend(frontendPath: string, analysisType: string): Promise<FrontendAnalysisResponse>
-export async function getAgentStatus(): Promise<AgentStatusResponse>
-export async function getAgentCapabilities(): Promise<AgentCapabilities>
+export async function scanCodebase(): Promise<CodeScanResult>;
+export async function getVulnerabilities(limit: number): Promise<Vulnerability[]>;
+export async function getOpportunities(limit: number): Promise<OptimizationOpportunity[]>;
+export async function generatePredictions(
+  source: 'code' | 'market',
+  limit?: number
+): Promise<OptimizationPrediction[]>;
+export async function getPredictionsByPriority(limit: number): Promise<OptimizationPrediction[]>;
+export async function getInsights(
+  context: string,
+  insightType?: string
+): Promise<ComprehensiveInsight[]>;
+export async function analyzeFrontend(
+  frontendPath: string,
+  analysisType: string
+): Promise<FrontendAnalysisResponse>;
+export async function getAgentStatus(): Promise<AgentStatusResponse>;
+export async function getAgentCapabilities(): Promise<AgentCapabilities>;
 ```
 
 **Error Handling**:
+
 - ✓ Catch all errors
 - ✓ Log to console.error con timestamp
 - ✓ Throw con mensaje: `'Rust Sidecar unavailable at ${BASE_URL}: ${error.message}'`
@@ -159,6 +165,7 @@ function InsightsTab({ state, onGetInsights }: any) {
 ```
 
 **Requisitos Tailwind**:
+
 - `bg-slate-900` (background)
 - `text-white` (texto)
 - `border-slate-700` (bordes)
@@ -169,10 +176,12 @@ function InsightsTab({ state, onGetInsights }: any) {
 - Cards: `border-l-4 border-blue-500`, `p-4`, `rounded`
 
 **Loading States**:
+
 - Spinner simple (rotación CSS)
 - Mensaje "Analizando..." o similar
 
 **Error States**:
+
 - Background rojo
 - Icono X
 - Mensaje de error explícito
@@ -194,7 +203,9 @@ const [activePanel, setActivePanel] = useState<
 import PredictionsPanel from './PredictionsPanel';
 
 // CAMBIO 3: Agregar botón en sidebar (buscar donde están otros botones como Activity)
-{/* Predictions */}
+{
+  /* Predictions */
+}
 <button
   onClick={() => setActivePanel('predictions')}
   className={`w-full px-3 py-2 text-sm font-medium rounded transition ${
@@ -206,10 +217,12 @@ import PredictionsPanel from './PredictionsPanel';
 >
   <Sparkles size={16} className="inline mr-2" />
   Predictions
-</button>
+</button>;
 
 // CAMBIO 4: Renderizar panel (donde están otros panels como explorer, search, etc.)
-{activePanel === 'predictions' && <PredictionsPanel />}
+{
+  activePanel === 'predictions' && <PredictionsPanel />;
+}
 ```
 
 ---

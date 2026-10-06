@@ -14,6 +14,7 @@ Vercel Speed Insights proporciona métricas de rendimiento reales de usuarios (R
 ### ¿Qué es RUM?
 
 **RUM (Real User Monitoring)** recopila métricas de:
+
 - Usuarias reales de producción
 - Diferentes dispositivos y conexiones
 - Diferentes geografías
@@ -23,13 +24,13 @@ Vercel Speed Insights proporciona métricas de rendimiento reales de usuarios (R
 
 ## Métricas Recopiladas
 
-| Métrica | Descripción | Target | Importancia |
-|---------|-------------|--------|-------------|
-| **FCP** (First Contentful Paint) | Tiempo hasta que el primer contenido visible se renderiza | < 1.8s | ⭐⭐⭐⭐⭐ |
-| **LCP** (Largest Contentful Paint) | Tiempo hasta que el contenido principal se carga | < 2.5s | ⭐⭐⭐⭐⭐ |
-| **CLS** (Cumulative Layout Shift) | Estabilidad visual durante la carga | < 0.1 | ⭐⭐⭐⭐ |
-| **TTFB** (Time to First Byte) | Tiempo de respuesta del servidor | < 600ms | ⭐⭐⭐⭐ |
-| **INP** (Input Next Paint) | Responsividad a interacciones del usuario | < 200ms | ⭐⭐⭐⭐⭐ |
+| Métrica                            | Descripción                                               | Target  | Importancia |
+| ---------------------------------- | --------------------------------------------------------- | ------- | ----------- |
+| **FCP** (First Contentful Paint)   | Tiempo hasta que el primer contenido visible se renderiza | < 1.8s  | ⭐⭐⭐⭐⭐  |
+| **LCP** (Largest Contentful Paint) | Tiempo hasta que el contenido principal se carga          | < 2.5s  | ⭐⭐⭐⭐⭐  |
+| **CLS** (Cumulative Layout Shift)  | Estabilidad visual durante la carga                       | < 0.1   | ⭐⭐⭐⭐    |
+| **TTFB** (Time to First Byte)      | Tiempo de respuesta del servidor                          | < 600ms | ⭐⭐⭐⭐    |
+| **INP** (Input Next Paint)         | Responsividad a interacciones del usuario                 | < 200ms | ⭐⭐⭐⭐⭐  |
 
 ---
 
@@ -46,7 +47,7 @@ npm install @vercel/speed-insights
 
 ```tsx
 // landing-next/src/app/layout.tsx
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -89,12 +90,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ## Privacidad y Compliance
 
-| Requisito | Estado | Notas |
-|-----------|--------|-------|
-| **GDPR** | ✅ | Datos procesados en UE |
-| **CCPA** | ✅ | No se recopilan datos personales |
-| **COPPA** | ✅ | No se recopilan datos de menores de 13 años |
-| **LocalFirst** | ✅ | Datos directamente a Vercel, sin nuestros servidores |
+| Requisito      | Estado | Notas                                                |
+| -------------- | ------ | ---------------------------------------------------- |
+| **GDPR**       | ✅     | Datos procesados en UE                               |
+| **CCPA**       | ✅     | No se recopilan datos personales                     |
+| **COPPA**      | ✅     | No se recopilan datos de menores de 13 años          |
+| **LocalFirst** | ✅     | Datos directamente a Vercel, sin nuestros servidores |
 
 ### Tipos de Datos Recopilados
 
@@ -108,14 +109,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ## Comparación con Otras Herramientas
 
-| Herramienta | Tipo | Datos |Ubicación |
-|-------------|------|-------|----------|
-| **Speed Insights** | RUM | Rendimiento (FCP/LCP/CLS/TTFB/INP) | Landing (Vercel) |
-| **PostHog** | Analytics | Eventos, funnels, cohorts | Backend + Frontend |
-| **Sentry** | Error tracking | Exceptions, logs | Backend + Frontend |
-| **Datadog** | APM | Logs, metrics, traces | Backend (Railway) |
-| **Lighthouse** | Synthetic | Simulación de carga | Local/CI |
-| **WebPageTest** | Synthetic | Pruebas de carga | Manual/CI |
+| Herramienta        | Tipo           | Datos                              | Ubicación          |
+| ------------------ | -------------- | ---------------------------------- | ------------------ |
+| **Speed Insights** | RUM            | Rendimiento (FCP/LCP/CLS/TTFB/INP) | Landing (Vercel)   |
+| **PostHog**        | Analytics      | Eventos, funnels, cohorts          | Backend + Frontend |
+| **Sentry**         | Error tracking | Exceptions, logs                   | Backend + Frontend |
+| **Datadog**        | APM            | Logs, metrics, traces              | Backend (Railway)  |
+| **Lighthouse**     | Synthetic      | Simulación de carga                | Local/CI           |
+| **WebPageTest**    | Synthetic      | Pruebas de carga                   | Manual/CI          |
 
 ---
 
@@ -123,62 +124,67 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
 ### Familia (Home Users)
 
-| Métrica | Target | Real (Ej.) | Estado |
-|---------|--------|------------|--------|
-| FCP | < 1.8s | 1.6s | ✅ |
-| LCP | < 2.5s | 2.2s | ✅ |
-| CLS | < 0.1 | 0.05 | ✅ |
-| TTFB | < 600ms | 450ms | ✅ |
-| INP | < 200ms | 120ms | ✅ |
+| Métrica | Target  | Real (Ej.) | Estado |
+| ------- | ------- | ---------- | ------ |
+| FCP     | < 1.8s  | 1.6s       | ✅     |
+| LCP     | < 2.5s  | 2.2s       | ✅     |
+| CLS     | < 0.1   | 0.05       | ✅     |
+| TTFB    | < 600ms | 450ms      | ✅     |
+| INP     | < 200ms | 120ms      | ✅     |
 
 ### Corporate / Enterprise
 
-| Métrica | Target | Real (Ej.) | Estado |
-|---------|--------|------------|--------|
-| FCP | < 1.5s | 1.4s | ✅ |
-| LCP | < 2.0s | 1.8s | ✅ |
-| CLS | < 0.1 | 0.03 | ✅ |
-| TTFB | < 400ms | 320ms | ✅ |
-| INP | < 150ms | 100ms | ✅ |
+| Métrica | Target  | Real (Ej.) | Estado |
+| ------- | ------- | ---------- | ------ |
+| FCP     | < 1.5s  | 1.4s       | ✅     |
+| LCP     | < 2.0s  | 1.8s       | ✅     |
+| CLS     | < 0.1   | 0.03       | ✅     |
+| TTFB    | < 400ms | 320ms      | ✅     |
+| INP     | < 150ms | 100ms      | ✅     |
 
 ### Escuelas / Colegios
 
-| Métrica | Target | Real (Ej.) | Estado |
-|---------|--------|------------|--------|
-| FCP | < 2.0s | 1.7s | ✅ |
-| LCP | < 3.0s | 2.4s | ✅ |
-| CLS | < 0.15 | 0.08 | ✅ |
-| TTFB | < 800ms | 600ms | ✅ |
-| INP | < 250ms | 150ms | ✅ |
+| Métrica | Target  | Real (Ej.) | Estado |
+| ------- | ------- | ---------- | ------ |
+| FCP     | < 2.0s  | 1.7s       | ✅     |
+| LCP     | < 3.0s  | 2.4s       | ✅     |
+| CLS     | < 0.15  | 0.08       | ✅     |
+| TTFB    | < 800ms | 600ms      | ✅     |
+| INP     | < 250ms | 150ms      | ✅     |
 
 ---
 
 ## Optmización Basada en Datos
 
 ### Si FCP es alto
+
 - Minificar CSS/JS
 - Usar CDN
 - Reducir tamaño de imágenes
 - Priorizar contenido crítico
 
 ### Si LCP es alto
+
 - Optimizar imágenes del hero
 - Usar lazy loading
 - Preload recursos críticos
 - Reducir tiempo de servidor
 
 ### Si CLS es alto
+
 - Reservar espacio para imágenes
 - Evitar fuentes web que causan FOIT
 - Evitar anuncios o widgets dinámicos
 
 ### Si TTFB es alto
+
 - Optimizar queries de base de datos
 - Usar caching
 - Reducir lógica en server-side render
 - Usar edge functions
 
 ### Si INP es alto
+
 - Reducir JS que bloquea el main thread
 - Usar web workers
 - Optimizar eventos de click/tap
@@ -216,6 +222,7 @@ curl -H "Authorization: Bearer $VERCEL_TOKEN" \
 ### No hay datos después de 30 segundos
 
 1. Verificar que el script se cargó:
+
    ```bash
    # En consola del navegador
    window.__vercelSpeedInsights

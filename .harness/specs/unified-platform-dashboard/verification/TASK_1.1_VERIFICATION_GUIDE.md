@@ -90,6 +90,7 @@ Run in SQL Editor:
 ```
 
 **Expected output should show:**
+
 - CHECK constraints on `account_type`, `subscription_tier`, `subscription_status`
 - UNIQUE constraint on `(owner_id, account_name)`
 - Foreign key to `auth.users(id)`
@@ -99,6 +100,7 @@ Run in SQL Editor:
 ```
 
 **Expected output should show:**
+
 - CHECK constraints on `member_role`, `status`, `age`
 - UNIQUE constraint on `(account_id, user_id)`
 - Foreign keys to `accounts(id)` and `auth.users(id)`
@@ -106,8 +108,8 @@ Run in SQL Editor:
 ### Step 3: Verify Indexes
 
 ```sql
-SELECT indexname, indexdef 
-FROM pg_indexes 
+SELECT indexname, indexdef
+FROM pg_indexes
 WHERE tablename IN ('accounts', 'account_members')
 ORDER BY tablename, indexname;
 ```
@@ -115,12 +117,14 @@ ORDER BY tablename, indexname;
 **Expected indexes:**
 
 **accounts:**
+
 - `idx_accounts_owner` ON owner_id
 - `idx_accounts_type` ON account_type
 - `idx_accounts_subscription` ON (subscription_tier, subscription_status)
 - `idx_accounts_last_active` ON last_active_at DESC
 
 **account_members:**
+
 - `idx_account_members_account` ON account_id
 - `idx_account_members_user` ON user_id
 - `idx_account_members_role` ON (account_id, member_role)
@@ -131,7 +135,7 @@ ORDER BY tablename, indexname;
 
 ```sql
 SELECT tablename, policyname, cmd
-FROM pg_policies 
+FROM pg_policies
 WHERE tablename IN ('accounts', 'account_members')
 ORDER BY tablename, policyname;
 ```
@@ -139,6 +143,7 @@ ORDER BY tablename, policyname;
 **Expected policies:**
 
 **accounts (5 policies):**
+
 1. `users_view_own_accounts` - SELECT
 2. `users_create_accounts` - INSERT
 3. `owners_update_accounts` - UPDATE
@@ -146,6 +151,7 @@ ORDER BY tablename, policyname;
 5. `service_role_all_accounts` - ALL
 
 **account_members (5 policies):**
+
 1. `users_view_account_members` - SELECT
 2. `admins_add_members` - INSERT
 3. `admins_update_members` - UPDATE
@@ -178,6 +184,7 @@ ORDER BY event_object_table, trigger_name;
 ```
 
 **Expected triggers:**
+
 - `update_accounts_updated_at` on accounts (BEFORE UPDATE)
 - `accounts_create_owner_member` on accounts (AFTER INSERT)
 - `update_account_members_updated_at` on account_members (BEFORE UPDATE)
@@ -188,15 +195,15 @@ This test requires an authenticated Supabase session. Use the Supabase Dashboard
 
 ```sql
 -- Insert test account
-INSERT INTO accounts (owner_id, account_type, account_name) 
+INSERT INTO accounts (owner_id, account_type, account_name)
 VALUES (
   (SELECT id FROM auth.users LIMIT 1), -- Replace with real user ID
-  'family', 
+  'family',
   'Test Family Account'
 ) RETURNING *;
 
 -- Verify owner was auto-added as member
-SELECT 
+SELECT
   am.id,
   am.member_role,
   am.status,
@@ -207,7 +214,8 @@ JOIN accounts a ON am.account_id = a.id
 WHERE a.account_name = 'Test Family Account';
 ```
 
-**Expected:** 
+**Expected:**
+
 - Account created successfully
 - Owner automatically added to `account_members` with `member_role = 'owner'` and `status = 'active'`
 
@@ -217,7 +225,7 @@ WHERE a.account_name = 'Test Family Account';
 
 ```sql
 -- As User A: Create account
-INSERT INTO accounts (owner_id, account_type, account_name) 
+INSERT INTO accounts (owner_id, account_type, account_name)
 VALUES (auth.uid(), 'individual', 'User A Account');
 
 -- As User B: Try to view User A's account
@@ -240,6 +248,7 @@ psql "$DATABASE_URL" -f .kiro/specs/unified-platform-dashboard/verification/test
 ## Success Criteria
 
 ✅ **All checks pass when:**
+
 1. `accounts` table exists with all columns and constraints
 2. `account_members` table exists with all columns and constraints
 3. `devices_unified` has `account_id` and `assigned_member_id` columns
@@ -261,7 +270,7 @@ DROP TABLE IF EXISTS account_members CASCADE;
 DROP TABLE IF EXISTS accounts CASCADE;
 
 -- Remove columns from devices_unified
-ALTER TABLE devices_unified 
+ALTER TABLE devices_unified
   DROP COLUMN IF EXISTS account_id,
   DROP COLUMN IF EXISTS assigned_member_id;
 
@@ -275,6 +284,7 @@ DROP FUNCTION IF EXISTS create_owner_member();
 ## Next Steps
 
 After verifying this migration:
+
 1. Proceed to Task 1.2: Create widget and carbon tracking tables
 2. Test account creation via API endpoints (Phase 2)
 3. Implement frontend account management UI (Phase 2)

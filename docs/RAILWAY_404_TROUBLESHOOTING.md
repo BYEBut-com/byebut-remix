@@ -24,7 +24,9 @@ curl https://byebut-remix-production.up.railway.app/salud
 ## 🎯 Causas Posibles
 
 ### 1. Servidor No Arrancó
+
 **Señales:**
+
 - Logs no muestran "Server listening on port X"
 - Health checks fallan constantemente
 - No hay tráfico HTTP en logs de red
@@ -33,18 +35,23 @@ curl https://byebut-remix-production.up.railway.app/salud
 Revisar logs de build y runtime para encontrar el error
 
 ### 2. Build Falló
+
 **Señales:**
+
 - Deployment marcado como "FAILED"
 - Errores de compilación TypeScript
 - Dependencias faltantes
 
 **Solución:**
+
 ```bash
 railway logs --filter "build"
 ```
 
 ### 3. Variables de Entorno Faltantes
+
 **Señales:**
+
 - Error: "JWT_SECRET is required"
 - Error: "DATABASE_URL is required"
 - Server se cierra inmediatamente
@@ -53,7 +60,9 @@ railway logs --filter "build"
 Verificar que todas las variables estén configuradas
 
 ### 4. Puerto Incorrecto
+
 **Señales:**
+
 - Server arranca pero no responde
 - Health checks timeout
 - EADDRINUSE error
@@ -62,7 +71,9 @@ Verificar que todas las variables estén configuradas
 Verificar que `PORT` variable esté configurada
 
 ### 5. Start Command Incorrecto
+
 **Señales:**
+
 - Build exitoso pero runtime falla
 - "Cannot find module" errors
 - Process exits immediately
@@ -81,6 +92,7 @@ railway status
 ```
 
 **Resultado esperado:**
+
 ```
 ✓ Service is deployed
 ✓ Health checks passing
@@ -93,6 +105,7 @@ railway logs --filter "build" --tail 100
 ```
 
 **Buscar:**
+
 - ✅ `npm install` completado
 - ✅ `tsc` compilación exitosa
 - ❌ Errores de npm
@@ -105,6 +118,7 @@ railway logs --tail 100
 ```
 
 **Buscar:**
+
 - ✅ `Server listening on port 3002`
 - ✅ `Database connected`
 - ❌ `Error:` cualquier error
@@ -117,6 +131,7 @@ railway variables list
 ```
 
 **Variables críticas:**
+
 - `PORT` = 3002 (o vacío para que Railway asigne)
 - `NODE_ENV` = production
 - `DATABASE_URL` = postgresql://...
@@ -182,6 +197,7 @@ app.get('/ping', (req, res) => {
 ```
 
 Luego en Railway Settings:
+
 - Health Check Path: `/ping`
 
 ### Solución 5: Verificar TypeScript Build
@@ -199,24 +215,28 @@ npm run build
 ## 📊 Checklist de Verificación
 
 ### Build
+
 - [ ] `npm install` completa sin errores
 - [ ] TypeScript compila sin errores (`tsc`)
 - [ ] No hay dependencias faltantes
 - [ ] `node_modules` se genera correctamente
 
 ### Runtime
+
 - [ ] Server arranca (`Server listening on port...`)
 - [ ] Database se conecta
 - [ ] Redis se conecta (si aplica)
 - [ ] No hay errores en logs
 
 ### Configuración
+
 - [ ] `PORT` variable configurada (o vacía)
 - [ ] `NODE_ENV=production`
 - [ ] Todas las variables de entorno configuradas
 - [ ] `railway.toml` correcto
 
 ### Networking
+
 - [ ] Puerto correcto expuesto
 - [ ] Health check path correcto
 - [ ] Domain configurado
@@ -231,6 +251,7 @@ npm run build
 **Causa:** Reverse proxy o routing incorrecto
 
 **Solución:**
+
 ```typescript
 // Asegúrate de tener esto en server/index.ts
 app.set('trust proxy', 1);
@@ -241,6 +262,7 @@ app.set('trust proxy', 1);
 **Causa:** Build output en directorio incorrecto
 
 **Solución en package.json:**
+
 ```json
 {
   "main": "server/index.js",
@@ -253,6 +275,7 @@ app.set('trust proxy', 1);
 **Causa:** Puerto ya ocupado o variable PORT incorrecta
 
 **Solución:**
+
 ```typescript
 const PORT = process.env.PORT || 3002;
 // NO usar solo: const PORT = 3002;
@@ -263,6 +286,7 @@ const PORT = process.env.PORT || 3002;
 **Causa:** Dependencia no instalada
 
 **Solución:**
+
 ```bash
 npm install @supabase/supabase-js
 git add package.json package-lock.json
@@ -382,6 +406,7 @@ railway logs --tail
 ## 📧 Si Nada Funciona
 
 1. **Rollback a deployment anterior:**
+
    ```bash
    railway rollback
    ```

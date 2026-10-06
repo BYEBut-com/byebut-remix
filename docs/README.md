@@ -8,6 +8,7 @@
 ## 🚀 Quick Start por Rol
 
 ### 👨‍💼 **Para CEO / Founder**
+
 ```
 1. docs/phases/fase-4-bajos-completa.md     (5 min) - Últimas capacidades enterprise
 2. docs/AUDITORIA_PROMESAS_VS_REALIDAD_AGOSTO_2026.md  (10 min) - Estado actual
@@ -15,6 +16,7 @@
 ```
 
 ### 👨‍💻 **Para Dev Lead / Engineering**
+
 ```
 1. AGENTS.md                            (10 min) - Guía rápida de desarrollo
 2. docs/phases/fase-3-medios-completa.md  (10 min) - FASE 3 implementación
@@ -23,6 +25,7 @@
 ```
 
 ### 🛡️ **Para Legal / Compliance**
+
 ```
 1. security/                             (30 min) - Estado de seguridad
 2. legal/RoPA.md + DPIA.md              (15 min) - GDPR docs
@@ -30,6 +33,7 @@
 ```
 
 ### 📊 **Para Product / Marketing**
+
 ```
 1. docs/phases/fase-4-bajos-completa.md   (10 min) - Nuevas capacidades AI/ML
 2. docs/ANALISIS_ESTRATEGICO_SEGMENTOS.md  (15 min) - Estrategia de segmentos
@@ -40,6 +44,7 @@
 ## 📁 Estructura de Carpetas
 
 ### 🔍 **phases/** — Documentación por fases (NUEVO)
+
 ```
 fase-2-altos-completa.md       ⭐ FASE 2: Security, Redis, Loki, MFA
 fase-3-medios-completa.md      ⭐ FASE 3: Dashboard, Backup, Cookies, Tests
@@ -49,6 +54,7 @@ fase-4-bajos-completa.md        ⭐ FASE 4: Geo-routing, Monitoring, AI/ML
 **Propósito:** Documentación detallada de implementación de cada fase.
 
 ### 🔍 **audit/** — Auditoría, decisiones, roadmap
+
 ```
 00-index.md                    ⭐ COMIENZA AQUÍ
 01-detailed-audit.md
@@ -64,6 +70,7 @@ audit-archive-deprecated/      (auditorías antiguas, referencia solamente)
 ---
 
 ### 🏗️ **architecture/** — Diseño técnico y decisiones
+
 ```
 ARCHITECTURE_BACKEND.md
 ARCHITECTURE_FRONTEND.md
@@ -80,6 +87,7 @@ screen-time-tracking-design.md
 ---
 
 ### 🧪 **testing/** — Estrategia y guías de testing
+
 ```
 E2E_TESTING_GUIDE.md
 TESTING_STRATEGY.md
@@ -95,6 +103,7 @@ WEBHOOK_IDEMPOTENCY.md
 ---
 
 ### 🚀 **deployment/** — Deployment, releases, ops
+
 ```
 DEPLOYMENT_GUIDE.md
 VERCEL_DEPLOYMENT_GUIDE.md
@@ -111,6 +120,7 @@ HARDENING_LOAD_BETA_CHECKLIST.md
 ---
 
 ### 📄 **landing/** — Landing page (legacy: HTML static)
+
 ```
 LANDING_PAGE_IMPLEMENTATION.md
 00-legacy-checklist.md
@@ -125,6 +135,7 @@ POSICIONAMIENTO_VS_COMPETENCIA.md
 ---
 
 ### 🔐 **security/** — Seguridad, compliance, GDPR
+
 ```
 MONITORING_SECURITY.md
 TAMPERING_DETECTION_REPORTING.md
@@ -141,6 +152,7 @@ DATA_RETENTION_POLICY.md
 ---
 
 ### 📝 **changes/** — Code reviews, cambios, refactors
+
 ```
 01-timing-attack-fix.md
 02-timing-attack-summary.md
@@ -153,6 +165,7 @@ CORRECCIONES_SEGURIDAD_RENDIMIENTO_DB.md
 ---
 
 ### 📊 **analysis/** — Análisis, estrategia, insights
+
 ```
 ANALISIS_ESTRATEGICO_SEGMENTOS.md
 01-current-status.md
@@ -171,6 +184,7 @@ PAIRING_AND_SECURITY_CONTRACT.md
 ---
 
 ### 🔗 **integrations/** — Third-party integrations
+
 ```
 MERCADOPAGO_INTEGRATION.md
 MERCADOPAGO_QUICKSTART.md
@@ -189,6 +203,7 @@ DATADOG_SETUP_GUIDE.md
 ---
 
 ### 📋 **api/** — API documentation
+
 ```
 (Archivos de OpenAPI/Swagger aquí)
 ```
@@ -198,6 +213,7 @@ DATADOG_SETUP_GUIDE.md
 ---
 
 ### ⚖️ **legal/** — Legal, compliance, GDPR
+
 ```
 LEGAL_COMPLIANCE_STATUS.md
 RoPA.md
@@ -213,6 +229,7 @@ ACCESIBILIDAD_WCAG_AA.md
 ---
 
 ### 🛠️ **operations/** — Operaciones, setup, deployment
+
 ```
 LOCAL_DEVELOPMENT_NO_DOCKER.md
 DATABASE_SETUP.md
@@ -225,6 +242,7 @@ ADMIN_PROVISION_GUIDE.md
 ---
 
 ### 🗺️ **roadmap/** — Roadmap y planning
+
 ```
 STUB_VS_RUST_AGENT_ROADMAP.md
 POC_LOCALFIRST_IMPLEMENTACION.md
@@ -236,6 +254,7 @@ IMPLEMENTACION_COMPLETADA.md
 ---
 
 ### ⚙️ **rust-implementation/** — Rust sidecar specifics
+
 ```
 (Docs específicos del Rust agent aquí)
 ```
@@ -245,6 +264,7 @@ IMPLEMENTACION_COMPLETADA.md
 ---
 
 ### 👶 **guides/** — Guías generales
+
 ```
 GUIA_CONSENTIMIENTO_PARENTAL.md
 MONITORING_DESIGN.md

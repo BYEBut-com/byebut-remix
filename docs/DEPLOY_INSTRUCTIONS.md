@@ -21,6 +21,7 @@ Todos los archivos de configuración están actualizados y listos:
 ## 📋 Variables Configuradas
 
 ### Servicios Críticos
+
 1. **WalletConnect:** Project ID configurado
 2. **SendGrid:** API Key configurado
 3. **Cloudflare R2:** Credenciales rotadas (seguridad)
@@ -36,6 +37,7 @@ Como los CLIs requieren autenticación interactiva, aquí están las instruccion
 ### 1️⃣ Vercel (10 minutos)
 
 **Paso A: Acceder al Dashboard**
+
 ```
 URL: https://vercel.com/
 → Login con tu cuenta
@@ -77,12 +79,14 @@ NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET=0x0000000000000000000000000000000
 **Paso C: Aplicar a Todos los Ambientes**
 
 Para cada variable:
+
 - ☑️ Marcar: **Production**
 - ☑️ Marcar: **Preview**
 - ☑️ Marcar: **Development**
 - Click **Save**
 
 **Paso D: Redeploy**
+
 ```
 En el dashboard de Vercel:
 → Deployments
@@ -95,6 +99,7 @@ En el dashboard de Vercel:
 ### 2️⃣ Railway (10 minutos)
 
 **Paso A: Acceder al Dashboard**
+
 ```
 URL: https://railway.app/
 → Login con tu cuenta
@@ -166,6 +171,7 @@ SOLANA_TREASURY_ADDRESS=7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU
 ## ✅ Checklist de Verificación
 
 ### Antes de Deploy
+
 - [x] Archivos `.env` actualizados localmente
 - [x] Variables sin duplicados
 - [x] Credenciales de seguridad rotadas (R2)
@@ -175,6 +181,7 @@ SOLANA_TREASURY_ADDRESS=7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU
 - [ ] Dominios configurados
 
 ### Después de Deploy
+
 - [ ] Verificar build exitoso en Vercel
 - [ ] Verificar build exitoso en Railway
 - [ ] Probar wallet connection en production
@@ -228,6 +235,7 @@ curl https://byebut-backend-production.railway.app/health
 **Síntoma:** Modal de wallet no abre  
 **Causa:** Variable no configurada en Vercel  
 **Solución:**
+
 1. Verificar variable en Vercel Dashboard
 2. Debe ser `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`
 3. Redeploy después de agregar
@@ -237,6 +245,7 @@ curl https://byebut-backend-production.railway.app/health
 **Síntoma:** No llegan emails  
 **Causa:** API Key incorrecta o dominio no verificado  
 **Solución:**
+
 1. Verificar `SENDGRID_API_KEY` en Railway
 2. Verificar dominio en SendGrid Dashboard
 3. Revisar Activity Feed en SendGrid
@@ -246,6 +255,7 @@ curl https://byebut-backend-production.railway.app/health
 **Síntoma:** Error al subir archivos  
 **Causa:** Credenciales antiguas en Railway  
 **Solución:**
+
 1. Verificar que uses las NUEVAS credenciales (25 Agosto)
 2. Access Key debe empezar con: `eab67fe69ad6...`
 3. Redeploy Railway si necesario
@@ -255,6 +265,7 @@ curl https://byebut-backend-production.railway.app/health
 **Síntoma:** Error en wallet connection  
 **Causa:** Dominio no configurado en Reown  
 **Solución:**
+
 1. Ir a Reown Dashboard → Settings → Allowed Domains
 2. Agregar tu dominio exacto
 3. Esperar 1-2 minutos para propagación
@@ -263,14 +274,14 @@ curl https://byebut-backend-production.railway.app/health
 
 ## 📚 Archivos de Referencia
 
-| Archivo | Propósito |
-|---------|-----------|
-| `landing-next/.env.vercel` | Variables para copiar a Vercel |
-| `.env.railway.production` | Variables para copiar a Railway |
-| `docs/SERVICIOS_CONFIGURADOS.md` | Estado de todos los servicios |
-| `docs/WALLETCONNECT_CONFIG.md` | Guía completa WalletConnect |
-| `docs/CREDENCIALES_RESUMEN.md` | 🔒 Referencia de credenciales |
-| `docs/CONFIGURACION_FINAL_RESUMEN.md` | Resumen ejecutivo |
+| Archivo                               | Propósito                       |
+| ------------------------------------- | ------------------------------- |
+| `landing-next/.env.vercel`            | Variables para copiar a Vercel  |
+| `.env.railway.production`             | Variables para copiar a Railway |
+| `docs/SERVICIOS_CONFIGURADOS.md`      | Estado de todos los servicios   |
+| `docs/WALLETCONNECT_CONFIG.md`        | Guía completa WalletConnect     |
+| `docs/CREDENCIALES_RESUMEN.md`        | 🔒 Referencia de credenciales   |
+| `docs/CONFIGURACION_FINAL_RESUMEN.md` | Resumen ejecutivo               |
 
 ---
 
@@ -293,6 +304,7 @@ Tiempo para 100%: ~25 minutos
 ## 🎉 Cuando Termines
 
 Una vez completados los pasos:
+
 1. Todo estará funcionando en producción
 2. Usuarios podrán conectar wallets
 3. Emails se enviarán correctamente

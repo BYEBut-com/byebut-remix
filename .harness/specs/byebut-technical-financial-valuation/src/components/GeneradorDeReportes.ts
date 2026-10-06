@@ -1,16 +1,23 @@
 /**
  * GeneradorDeReportes.ts
- * 
+ *
  * Responsabilidad: Generar reportes en formatos markdown y Excel
  * con todas las valoraciones, supuestos y análisis de sensibilidad.
- * 
+ *
  * Validar:
  * - Property 16: Todas las valoraciones en markdown están dentro de rangos esperados
  * - Property 17: Excel contiene todas las solapas especificadas
  * - Property 18: Supuestos documentados abarcan todos los parámetros de configuración
  */
 
-import type { FlujoDeCajaDescontado, ValoraciónBerkus, ValoraciónScorecard, ComparacionesDeMercado, EscenariosDEAdquirentes, ReporteDeValidación } from '../types/valuation';
+import type {
+  FlujoDeCajaDescontado,
+  ValoraciónBerkus,
+  ValoraciónScorecard,
+  ComparacionesDeMercado,
+  EscenariosDEAdquirentes,
+  ReporteDeValidación,
+} from '../types/valuation';
 import type { CostoDeReposiciónNuevo } from '../types/costs';
 
 /**
@@ -219,10 +226,10 @@ export function validarMarkdownGenerado(markdown: string): { válido: boolean; e
   }
 
   // Validar tablas: si empiezan, deben tener estructura básica
-  const líneasConPipe = markdown.split('\n').filter(l => l.includes('|'));
+  const líneasConPipe = markdown.split('\n').filter((l) => l.includes('|'));
   if (líneasConPipe.length > 0) {
     // Si hay pipes, verificar que tengan estructura básica (no es error si no hay tablas)
-    const tablasIncompletas = líneasConPipe.filter(l => {
+    const tablasIncompletas = líneasConPipe.filter((l) => {
       const pipes = l.split('|');
       return pipes.length < 2; // menos de 2 pipes significa tabla incompleta
     });
@@ -243,7 +250,10 @@ export function validarMarkdownGenerado(markdown: string): { válido: boolean; e
 /**
  * Validar que Excel tenga todas las solapas esperadas
  */
-export function validarExcelGenerado(solapas: Map<string, any[][]>): { válido: boolean; errores: string[] } {
+export function validarExcelGenerado(solapas: Map<string, any[][]>): {
+  válido: boolean;
+  errores: string[];
+} {
   const errores: string[] = [];
   const solapasEsperadas = [
     'Resumen',
@@ -297,7 +307,11 @@ function formatearNumero(valor: number | undefined, precisión: number = 2): str
   });
 }
 
-function formatearMoneda(valor: number | undefined, moneda: 'USD' | 'EUR' | 'UYU' = 'USD', precisión: number = 0): string {
+function formatearMoneda(
+  valor: number | undefined,
+  moneda: 'USD' | 'EUR' | 'UYU' = 'USD',
+  precisión: number = 0
+): string {
   const v = valor ?? 0;
   const símbolo = { USD: '$', EUR: '€', UYU: '$U' }[moneda];
   return `${símbolo} ${formatearNumero(v, precisión)}`;
@@ -323,13 +337,13 @@ function formatearRangoValuación(resultados: ResultadosValuación, config: Conf
 function generarSeccióRCN(rcn: CostoDeReposiciónNuevo, config: ConfigGenerador): string {
   // Calculate total from costoLatAm medio (default region)
   const rcnTotal = rcn?.costoLatAm?.medio || 0;
-  
+
   // Calculate module costs from porMódulo map
   const getModuloCosto = (moduleName: string): number => {
     const moduloData = rcn?.porMódulo?.get(moduleName);
     return moduloData?.costoLatAm?.medio || 0;
   };
-  
+
   return `
 El costo de reposición nuevo (RCN) es la estimación bottom-up del costo de reconstruir
 el producto desde cero usando tasas de desarrollador actuales.
@@ -345,7 +359,10 @@ el producto desde cero usando tasas de desarrollador actuales.
 `;
 }
 
-function generarSeccióRCNLD(rcnld: CostoDeReposiciónNuevoMenosDepreciación | undefined, config: ConfigGenerador): string {
+function generarSeccióRCNLD(
+  rcnld: CostoDeReposiciónNuevoMenosDepreciación | undefined,
+  config: ConfigGenerador
+): string {
   if (!rcnld) return 'RCNLD: No disponible';
   return `
 RCNLD ajusta RCN por:
@@ -370,7 +387,9 @@ Valoración por flujos de caja descontados a 5 años con WACC de ${(dcf.supuesto
 }
 
 function generarSeccióBerkus(berkus: ValoraciónBerkus, config: ConfigGenerador): string {
-  const líneas = berkus.factores.map((f) => `- ${f.factor}: ${formatearMoneda(f.valor, config.moneda)}`).join('\n');
+  const líneas = berkus.factores
+    .map((f) => `- ${f.factor}: ${formatearMoneda(f.valor, config.moneda)}`)
+    .join('\n');
   return `
 Método Berkus suma 5 factores hasta un máximo de USD 2.5M.
 
@@ -390,7 +409,10 @@ Método Scorecard basado en línea de USD 2-5M ajustada por 7 factores.
 `;
 }
 
-function generarSeccióComparables(comparables: ComparacionesDeMercado, config: ConfigGenerador): string {
+function generarSeccióComparables(
+  comparables: ComparacionesDeMercado,
+  config: ConfigGenerador
+): string {
   return `
 Comparable s de mercado SaaS en verticales similares.
 
@@ -400,9 +422,15 @@ Comparable s de mercado SaaS en verticales similares.
 `;
 }
 
-function generarSeccióAdquirentes(adquirentes: EscenariosDEAdquirentes, config: ConfigGenerador): string {
+function generarSeccióAdquirentes(
+  adquirentes: EscenariosDEAdquirentes,
+  config: ConfigGenerador
+): string {
   const líneas = adquirentes.escenarios
-    .map((e) => `- ${e.perfil}: ${formatearMoneda(e.valorTotal, config.moneda)} (prima: ${(e.primaEstrategica * 100).toFixed(0)}%)`)
+    .map(
+      (e) =>
+        `- ${e.perfil}: ${formatearMoneda(e.valorTotal, config.moneda)} (prima: ${(e.primaEstrategica * 100).toFixed(0)}%)`
+    )
     .join('\n');
   return `
 Escenarios de compradores estratégicos con sinergias.
@@ -415,7 +443,9 @@ ${líneas}
 
 function generarSeccióValidación(validación: ReporteDeValidación): string {
   const estado = validación.consistente ? '✅ CONSISTENTE' : '⚠️ INCONSISTENCIAS DETECTADAS';
-  const alertas = validación.alertas.map((a) => `- [${a.severidad.toUpperCase()}] ${a.metodología}: ${a.mensaje}`).join('\n');
+  const alertas = validación.alertas
+    .map((a) => `- [${a.severidad.toUpperCase()}] ${a.metodología}: ${a.mensaje}`)
+    .join('\n');
   return `
 Estado: ${estado}
 
@@ -458,7 +488,7 @@ function generarSolapaRCN(rcn: CostoDeReposiciónNuevo, _config: ConfigGenerador
     const moduloData = rcn?.porMódulo?.get(moduleName);
     return moduloData?.costoLatAm?.medio || 0;
   };
-  
+
   return [
     ['Módulo', 'Costo'],
     ['Landing Next', getModuloCosto('Landing_Next')],
@@ -466,8 +496,15 @@ function generarSolapaRCN(rcn: CostoDeReposiciónNuevo, _config: ConfigGenerador
   ];
 }
 
-function generarSolapaRCNLD(rcnld: CostoDeReposiciónNuevoMenosDepreciación, _config: ConfigGenerador): any[][] {
-  return [['RCN Bajo', rcnld.rcnld.bajo], ['RCN Medio', rcnld.rcnld.medio], ['RCN Alto', rcnld.rcnld.alto]];
+function generarSolapaRCNLD(
+  rcnld: CostoDeReposiciónNuevoMenosDepreciación,
+  _config: ConfigGenerador
+): any[][] {
+  return [
+    ['RCN Bajo', rcnld.rcnld.bajo],
+    ['RCN Medio', rcnld.rcnld.medio],
+    ['RCN Alto', rcnld.rcnld.alto],
+  ];
 }
 
 function generarSolapaDCF(dcf: FlujoDeCajaDescontado, _config: ConfigGenerador): any[][] {
@@ -482,18 +519,30 @@ function generarSolapaScorecard(scorecard: ValoraciónScorecard, _config: Config
   return scorecard.factores.map((f) => [f.factor, f.peso, f.puntaje]);
 }
 
-function generarSolapaComparables(comparables: ComparacionesDeMercado, _config: ConfigGenerador): any[][] {
+function generarSolapaComparables(
+  comparables: ComparacionesDeMercado,
+  _config: ConfigGenerador
+): any[][] {
   return comparables.comparables.map((c) => [c.empresa, c.múltiploARR, c.tasaDeCrecimiento]);
 }
 
-function generarSolapaAdquirentes(adquirentes: EscenariosDEAdquirentes, _config: ConfigGenerador): any[][] {
+function generarSolapaAdquirentes(
+  adquirentes: EscenariosDEAdquirentes,
+  _config: ConfigGenerador
+): any[][] {
   return adquirentes.escenarios.map((e) => [e.perfil, e.valorTotal, e.primaEstrategica]);
 }
 
 function generarSolapaSupuestos(supuestos: SupuestoDocumentado[]): any[][] {
-  return [['Parámetro', 'Valor', 'Fuente', 'Confianza'], ...supuestos.map((s) => [s.parámetro, s.valor, s.fuente, s.confianza])];
+  return [
+    ['Parámetro', 'Valor', 'Fuente', 'Confianza'],
+    ...supuestos.map((s) => [s.parámetro, s.valor, s.fuente, s.confianza]),
+  ];
 }
 
 function generarSolapaValidación(validación: ReporteDeValidación): any[][] {
-  return [['Alerta', 'Severidad', 'Mensaje'], ...validación.alertas.map((a) => [a.metodología, a.severidad, a.mensaje])];
+  return [
+    ['Alerta', 'Severidad', 'Mensaje'],
+    ...validación.alertas.map((a) => [a.metodología, a.severidad, a.mensaje]),
+  ];
 }

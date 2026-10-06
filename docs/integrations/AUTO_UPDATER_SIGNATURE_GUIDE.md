@@ -7,6 +7,7 @@
 ## Cambios Implementados en `device-agent/auto_updater.py`
 
 ### ✅ 1. Clave pública configurable
+
 ```python
 # Carga desde variable de entorno o usa placeholder con advertencias
 PUBLIC_KEY_HEX = os.getenv('DEVICE_AGENT_PUBLIC_KEY', "0000...")
@@ -17,6 +18,7 @@ if PUBLIC_KEY_HEX == "0000...":
 ```
 
 ### ✅ 2. Implementación real de _verify_signature()
+
 - ✅ Usa PyNaCl para verificación Ed25519
 - ✅ Rechaza actualizaciones sin firma
 - ✅ Rechaza firmas inválidas (fail-secure)
@@ -25,17 +27,20 @@ if PUBLIC_KEY_HEX == "0000...":
 - ✅ Manejo robusto de errores
 
 ### ✅ 3. Verificación obligatoria en download_update()
+
 - ✅ Firma Ed25519 se verifica PRIMERO (autenticidad)
 - ✅ SHA-256 checksum se verifica SEGUNDO (integridad)
 - ✅ Sin firma = actualización rechazada
 - ✅ Firma inválida = actualización rechazada
 
 ### ✅ 4. Scripts de utilidad creados
+
 - ✅ `generate_ed25519_keys.py` - Genera par de claves
 - ✅ `sign_release.py` - Firma binarios de release
 - ✅ Documentación completa en cada script
 
 ### ✅ 5. PyNaCl agregado a requirements.txt
+
 ```python
 PyNaCl>=1.5.0
 ```
@@ -65,6 +70,7 @@ python generate_ed25519_keys.py
 ```
 
 **Salida:**
+
 - `private_key.hex` - Clave privada (MANTENER SECRETA)
 - `public_key.hex` - Clave pública (distribuir con agent)
 - `keys_info.txt` - Instrucciones detalladas
@@ -74,11 +80,13 @@ python generate_ed25519_keys.py
 ### 2. Configurar Clave Pública en Device Agent
 
 **Opción A: Variable de entorno (desarrollo/staging)**
+
 ```bash
 export DEVICE_AGENT_PUBLIC_KEY="tu_clave_publica_hex_aqui"
 ```
 
 **Opción B: Embebida en código (producción)**
+
 ```python
 # En device-agent/auto_updater.py, reemplazar la línea:
 PUBLIC_KEY_HEX = os.getenv('DEVICE_AGENT_PUBLIC_KEY', "TU_CLAVE_PUBLICA_AQUI")
@@ -104,6 +112,7 @@ python sign_release.py agent_update_1.2.0.exe \
 ```
 
 **Salida:**
+
 - Signature hex string
 - SHA-256 checksum
 - `version_info_1.2.0.json` con metadata completa
@@ -126,6 +135,7 @@ python sign_release.py agent_update_1.2.0.exe \
 ## Testing
 
 ### Test 1: Verificar Firma Válida
+
 ```bash
 # Con clave correcta configurada
 python -c "from auto_updater import AutoUpdater; u = AutoUpdater(); print(u._verify_signature('test_file.exe', 'valid_signature_hex'))"
@@ -133,12 +143,14 @@ python -c "from auto_updater import AutoUpdater; u = AutoUpdater(); print(u._ver
 ```
 
 ### Test 2: Rechazar Firma Inválida
+
 ```bash
 python -c "from auto_updater import AutoUpdater; u = AutoUpdater(); print(u._verify_signature('test_file.exe', 'invalid_signature'))"
 # Esperado: False + log "🔴 SIGNATURE VERIFICATION FAILED"
 ```
 
 ### Test 3: Rechazar Sin Firma
+
 ```python
 update_info = UpdateInfo(version='1.0', ..., signature='')
 result = updater.download_update(update_info)
@@ -146,6 +158,7 @@ result = updater.download_update(update_info)
 ```
 
 ### Test 4: Detectar Placeholder Key
+
 ```bash
 # Sin configurar DEVICE_AGENT_PUBLIC_KEY
 python auto_updater.py
@@ -155,12 +168,14 @@ python auto_updater.py
 ## Seguridad
 
 ### ✅ Propiedades Garantizadas
+
 - **Autenticidad**: Solo ByeBut puede firmar actualizaciones válidas
 - **Integridad**: Cualquier modificación invalida la firma
 - **No repudio**: Cada firma es única y rastreable
 - **Fail-secure**: Sin firma válida = actualización rechazada
 
 ### 🔐 Gestión de Claves
+
 1. **Clave Privada**:
    - Almacenar en AWS Secrets Manager
    - Acceso restringido solo a servidor de releases
@@ -184,6 +199,7 @@ Si necesitas rotar las claves:
 6. Después de 90%+ adopción, deprecar clave vieja
 
 ## Referencias
+
 - PyNaCl: https://pynacl.readthedocs.io/
 - Ed25519: https://ed25519.cr.yp.to/
 - Cryptography best practices: https://cryptography.io/

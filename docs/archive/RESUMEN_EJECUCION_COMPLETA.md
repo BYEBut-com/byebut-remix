@@ -3,11 +3,13 @@
 ## ✅ Tareas Completadas
 
 ### 1. Verificación de Dependencias
+
 - ✅ `npm install` ejecutado exitosamente
 - ✅ 855 paquetes instalados y actualizados
 - ⚠️ 2 vulnerabilidades de alta severidad detectadas (requieren `npm audit fix --force`)
 
 ### 2. Ejecución de Migraciones
+
 Se ejecutaron los scripts de migración, pero requieren ejecución manual en Supabase SQL Editor:
 
 - ✅ **FASE 1 - Dunning:** Script ejecutado, requiere manual en Supabase
@@ -16,9 +18,11 @@ Se ejecutaron los scripts de migración, pero requieren ejecución manual en Sup
 - ✅ **FASE 5 - A/B Testing:** Script ejecutado, requiere manual en Supabase
 
 **Archivos de guía creados:**
+
 - `GUIA_MIGRACIONES_SUPABASE.md` - Guía paso a paso para ejecutar migraciones manualmente
 
 ### 3. Corrección de Errores de Código
+
 Se corrigieron errores de TypeScript en los servicios:
 
 - ✅ **upsellService.ts:** Variables duplicadas renombradas (`triggered` → `trialTriggered`, `engagementTriggered`)
@@ -27,15 +31,18 @@ Se corrigieron errores de TypeScript en los servicios:
 - ✅ **admin/abTesting.ts:** Importación de `DEFAULT_EXPERIMENTS` corregida
 
 ### 4. Inicio del Servidor Backend
+
 - ✅ Servidor iniciado exitosamente en `http://localhost:3002`
 - ✅ WebSocket server en puerto 8082
 - ⚠️ PostgreSQL pool falló (auth error), pero Supabase API funciona
 - ✅ Todos los endpoints registrados correctamente
 
 ### 5. Pruebas de Endpoints
+
 Script de prueba creado y ejecutado: `test_fases_implementation.ts`
 
 **Resultados:**
+
 - ✅ Endpoint público de A/B testing funcionó (`/api/ab-testing/active-experiments`)
 - ⚠️ Endpoints protegidos requieren autenticación (responden 401 - esperado)
 - ⚠️ Endpoint OAuth requiere parámetro `redirect_to` (esperado)
@@ -43,28 +50,34 @@ Script de prueba creado y ejecutado: `test_fases_implementation.ts`
 ## 📋 Pasos Pendientes para Despliegue Completo
 
 ### 1. Ejecutar Migraciones en Supabase (CRÍTICO)
+
 Las tablas de base de datos no se crearon automáticamente. Debes ejecutarlas manualmente:
 
 **Instrucciones:**
+
 1. Ve a [supabase.com](https://supabase.com)
 2. Ingresa a tu proyecto
 3. Navega a **SQL Editor**
 4. Ejecuta los bloques SQL del archivo `GUIA_MIGRACIONES_SUPABASE.md`
 
 **Tablas a crear:**
+
 - `dunning_states`, `admin_audit_log` (FASE 1)
 - `upsell_interactions`, `screen_time_logs`, `feature_usage_logs` (FASE 3)
 - `churn_risk_profiles`, `retention_campaign_events`, `engagement_logs`, `support_tickets` (FASE 4)
 - `experiment_assignments`, `experiment_events` (FASE 5)
 
 ### 2. Configurar Google OAuth en Supabase
+
 1. Crea proyecto en [console.cloud.google.com](https://console.cloud.google.com)
 2. Crea credenciales OAuth 2.0 Client ID
 3. Configura en Supabase: Authentication > Providers > Google
 4. Agrega redirect URL: `https://[tu-proyecto].supabase.co/auth/v1/callback`
 
 ### 3. Configurar SendGrid para Emails
+
 Variables de entorno necesarias en `.env`:
+
 ```
 SENDGRID_API_KEY=...
 SENDGRID_FROM_EMAIL=...
@@ -72,12 +85,15 @@ SENDGRID_FROM_NAME=...
 ```
 
 ### 4. Configurar PostHog para Analytics
+
 Variables de entorno necesarias en `.env`:
+
 ```
 POSTHOG_API_KEY=...
 ```
 
 ### 5. Integrar Providers en Frontend
+
 Agregar en `landing-next/src/app/layout.tsx` o raíz de la app:
 
 ```tsx
@@ -87,15 +103,14 @@ import UpsellProvider from '@/components/upsell/upsell-provider';
 function RootLayout({ children }) {
   return (
     <ABTestingProvider>
-      <UpsellProvider>
-        {children}
-      </UpsellProvider>
+      <UpsellProvider>{children}</UpsellProvider>
     </ABTestingProvider>
   );
 }
 ```
 
 ### 6. Configurar Cron Jobs
+
 Para ejecución automática de procesos:
 
 ```bash
@@ -109,6 +124,7 @@ Para ejecución automática de procesos:
 ## 📊 Archivos Creados/Modificados por Fase
 
 ### FASE 1: Dunning Management
+
 - `server/services/dunningService.ts` (559 líneas)
 - `server/routes/admin/subscriptions.ts` (nuevo)
 - `server/services/mercadoPago.ts` (modificado)
@@ -118,6 +134,7 @@ Para ejecución automática de procesos:
 - `server/scripts/runDunningMigration.ts` (nuevo)
 
 ### FASE 2: Google OAuth
+
 - `landing-next/src/components/auth/authentication-form.tsx` (modificado)
 - `landing-next/src/components/auth/google-oauth-button.tsx` (nuevo)
 - `server/routes/auth.ts` (modificado)
@@ -127,6 +144,7 @@ Para ejecución automática de procesos:
 - `landing-next/src/contexts/auth-store.ts` (modificado)
 
 ### FASE 3: Upsell Prompts Contextuales
+
 - `server/services/upsellService.ts` (565 líneas)
 - `landing-next/src/components/upsell/upsell-modal.tsx` (219 líneas)
 - `landing-next/src/hooks/useUpsell.ts` (155 líneas)
@@ -137,6 +155,7 @@ Para ejecución automática de procesos:
 - `landing-next/src/components/upsell/upsell-provider.tsx` (nuevo)
 
 ### FASE 4: Retention Campaigns
+
 - `server/services/retentionService.ts` (954 líneas)
 - `migrations/create_retention_tables.sql` (142 líneas)
 - `server/routes/admin/retention.ts` (366 líneas)
@@ -144,6 +163,7 @@ Para ejecución automática de procesos:
 - `server/scripts/runRetentionMigration.ts` (nuevo)
 
 ### FASE 5: A/B Testing Framework
+
 - `server/services/abTestingService.ts` (610 líneas)
 - `landing-next/src/contexts/ab-testing-context.tsx` (125 líneas)
 - `landing-next/src/hooks/useAbTest.ts` (115 líneas)
@@ -153,10 +173,12 @@ Para ejecución automática de procesos:
 - `server/scripts/runAbTestingMigration.ts` (nuevo)
 
 ### Archivos de Configuración
+
 - `server/index.ts` (modificado - rutas registradas)
 - `package.json` (modificado - scripts agregados)
 
 ### Archivos de Documentación
+
 - `GUIA_MIGRACIONES_SUPABASE.md` (nuevo)
 - `test_fases_implementation.ts` (nuevo)
 - `RESUMEN_EJECUCION_COMPLETA.md` (este archivo)

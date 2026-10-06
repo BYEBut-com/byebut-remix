@@ -26,6 +26,7 @@ Sin decision log, el proyecto tiene amnesia. El siguiente agente (o humano en 3 
 ## 1. CREAR decision log
 
 ### Trigger
+
 - Reviewer dio PASS
 - Bench cumple (pass o skip justificado)
 - Success criteria del contract chequeados
@@ -37,6 +38,7 @@ copy .kiro\harness\templates\DECISION.md .kiro\trace\decisions\YYYY-MM-DD-titulo
 ```
 
 **Naming**:
+
 - `2026-08-27-registro-device.md` ✅
 - `decision-1.md` ❌ (no dice qué)
 - `fix-bug.md` ❌ (no tiene fecha)
@@ -64,17 +66,20 @@ copy .kiro\harness\templates\DECISION.md .kiro\trace\decisions\YYYY-MM-DD-titulo
 Implementé endpoint `/devices/register` con JWT device y RLS.
 
 **Commits**:
+
 - `abc1234` — feat: endpoint /devices/register con validación Zod
 - `def5678` — feat: migration devices_unified con RLS policy
 - `ghi9012` — fix: validación device_id opcional en registro
 
 **Archivos modificados**:
+
 - `server/routes/devices.ts` — endpoint POST /register, genera JWT
 - `supabase/migrations/20260827_devices_unified.sql` — tabla + RLS
 - `server/middleware/auth.ts` — verificación JWT device
 ```
 
 **NO escribas**:
+
 - "Primero intenté X pero no funcionó" (eso va en deviation)
 - "El código anterior estaba mal" (innecesario)
 - "Fue difícil" (nadie lo va a leer)
@@ -104,8 +109,11 @@ Implementé endpoint `/devices/register` con JWT device y RLS.
 
 **Bench result**:
 ```
-PASS: 5  FAIL: 0  SKIP: 2 (claims skip porque no toqué landing, schema skip porque no hay findstr en WSL)
+
+PASS: 5 FAIL: 0 SKIP: 2 (claims skip porque no toqué landing, schema skip porque no hay findstr en WSL)
+
 ```
+
 ```
 
 ### Out-of-scope respetado
@@ -114,11 +122,13 @@ PASS: 5  FAIL: 0  SKIP: 2 (claims skip porque no toqué landing, schema skip por
 ## Out-of-scope respetado
 
 **Cosas que NO se tocaron** (como prometió el contract):
+
 - ✅ Landing (no se tocó)
 - ✅ Testing E2E (pendiente para otro contract)
 - ✅ Deploy a Railway (manual, no automático)
 
 **Cosas que se salieron de scope**:
+
 - ⚠️ `server/middleware/auth.ts` — no estaba en in-scope original, pero fue necesario para verificar JWT. Justificación: sin middleware, cada route duplica la lógica.
 ```
 
@@ -130,12 +140,14 @@ Si te saliste de scope, **justificalo**. Si no había justificación, es deviati
 ## Reviewer feedback
 
 **PASS reasons**:
+
 - Success criteria cumplen
 - Diff solo toca in-scope (+ middleware justificado)
 - Bench smoke pasa
 - No claims falsos detectados
 
 **Warnings** (no bloqueantes):
+
 - Falta test unitario de JWT (pero contract no lo pedía)
 - Migration no tiene rollback (agregar en siguiente contract)
 ```
@@ -145,10 +157,10 @@ Si te saliste de scope, **justificalo**. Si no había justificación, es deviati
 ```markdown
 ## Deviation loop
 
-| Intento | Qué falló | Fix aplicado | Resultado |
-|---------|-----------|--------------|-----------|
-| 1       | Bench FAIL: devices_unified no existe en server/ | Agregué import en routes/devices.ts | FAIL (import correcto pero faltaba migration) |
-| 2       | Migration sin ejecutar | Corrí migration en Supabase dashboard | PASS |
+| Intento | Qué falló                                        | Fix aplicado                          | Resultado                                     |
+| ------- | ------------------------------------------------ | ------------------------------------- | --------------------------------------------- |
+| 1       | Bench FAIL: devices_unified no existe en server/ | Agregué import en routes/devices.ts   | FAIL (import correcto pero faltaba migration) |
+| 2       | Migration sin ejecutar                           | Corrí migration en Supabase dashboard | PASS                                          |
 
 **Lecciones**: Ejecutar migrations antes de tocar código. Bench schema debería detectar esto.
 ```
@@ -161,11 +173,13 @@ Si no hubo deviation, omitir sección.
 ## Qué queda pendiente
 
 **Para el siguiente contract** (no bugs, features nuevas):
+
 - [ ] Heartbeat endpoint `/devices/heartbeat`
 - [ ] Migration rollback script
 - [ ] Test unitario de JWT generation
 
 **Bugs conocidos** (si encontraste algo roto que no era del scope):
+
 - [ ] Endpoint `/auth/login` responde 500 si user no existe (severidad: low, no bloqueante para registro)
 ```
 
@@ -192,10 +206,12 @@ git commit -m "decision: registro de device cumple contract"
 ```
 
 **NO commitees**:
+
 - Session logs (`.kiro/trace/sessions/` está gitignored)
 - Trace tmp (`.kiro/trace/tmp/` está gitignored)
 
 **SÍ commitea**:
+
 - Decisions (son ledger)
 - Deviations (son aprendizajes)
 - Contracts archivados (son historia)
@@ -231,6 +247,7 @@ Contract archivado, decision log completo, tarea cerrada.
 ## Qué NO escribir
 
 ### ❌ Narrativa
+
 ```markdown
 Primero pensé en usar cookies, pero después me di cuenta de que...
 ```
@@ -238,23 +255,28 @@ Primero pensé en usar cookies, pero después me di cuenta de que...
 Nadie lee eso. Decisión directa: "JWT > cookies porque el device agent no maneja cookies."
 
 ### ❌ Código duplicado
-```markdown
+
+````markdown
 El código quedó así:
+
 ```js
 function register() { ... }
 ```
-```
+````
+
+````
 
 El código está en git. No lo dupliques en el decision log.
 
 ### ❌ Proceso obvio
 ```markdown
 Leí el archivo, después lo edité, después corrí el bench...
-```
+````
 
 El proceso es siempre el mismo (contract → implementer → reviewer → bench). No lo narres.
 
 ### ❌ Emociones
+
 ```markdown
 Fue difícil pero lo logramos!
 ```
@@ -266,11 +288,13 @@ Decision log es técnico, no motivacional.
 ## Checklist rápido
 
 ### Al CREAR:
+
 - [ ] Copiar template
 - [ ] Naming: `YYYY-MM-DD-titulo-corto.md`
 - [ ] Fecha + contract + reviewer + resultado
 
 ### Al COMPLETAR:
+
 - [ ] Qué se hizo (commits + files)
 - [ ] Por qué se hizo así (decisiones clave)
 - [ ] Success criteria check
@@ -281,6 +305,7 @@ Decision log es técnico, no motivacional.
 - [ ] Qué queda pendiente
 
 ### Al CERRAR:
+
 - [ ] Archivar ACTIVE.md → archive/
 - [ ] Commitear decision + archive
 - [ ] NO commitear sessions ni tmp

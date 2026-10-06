@@ -1,11 +1,13 @@
 # Configuración de SendGrid para ByeBut
 
 ## Estado Actual
+
 ✅ **Configuración completada** - SendGrid está integrado en el proyecto y listo para usar.
 
 ## Configuración Implementada
 
 ### 1. Variables de Entorno
+
 Las siguientes variables de entorno han sido configuradas en `.env`:
 
 ```env
@@ -15,14 +17,16 @@ SENDGRID_FROM_NAME=ByeBut
 ```
 
 ### 2. Servicio de Email
+
 - **Archivo**: `server/services/emailService.ts`
-- **Funcionalidad**: 
+- **Funcionalidad**:
   - Envío de códigos de verificación por email
   - Soporte para múltiples propósitos (verificación parental, recuperación de cuenta, cambio de email)
   - Lógica de reintentos con backoff exponencial
   - Plantillas HTML y texto plano
 
 ### 3. Endpoints API
+
 - **Ruta**: `server/routes/verification.ts`
 - **Endpoints disponibles**:
   - `POST /api/verification/generate` - Generar y enviar código de verificación
@@ -43,7 +47,7 @@ La clave API actual (`SK2d95260b6b552c54432db0eb96740807`) **no es válida** seg
    - Navega a Settings → API Keys
    - Click en "Create API Key"
    - Nombre: "ByeBut Production"
-   - Permisos: 
+   - Permisos:
      - Mail Send: Full Access
      - Templates: Read Access (opcional)
    - Click en "Create & View"
@@ -71,7 +75,7 @@ const result = await sendVerificationEmail({
   purpose: 'parental_verification',
   recipientName: 'María García',
   childName: 'Juan',
-  expiresInMinutes: 15
+  expiresInMinutes: 15,
 });
 
 if (result.success) {
@@ -135,6 +139,7 @@ Para mejor deliverabilidad, configura tu dominio en SendGrid:
 ## Monitoreo
 
 SendGrid proporciona métricas detalladas:
+
 - Tasa de apertura
 - Tasa de clics
 - Bounces y complaints
@@ -145,6 +150,7 @@ Accede a: https://app.sendgrid.com/activity
 ## Soporte
 
 Para problemas con SendGrid:
+
 - Documentación: https://docs.sendgrid.com/
 - Soporte: https://support.sendgrid.com/
 - Estado del servicio: https://status.sendgrid.com/
@@ -154,6 +160,7 @@ Para problemas con SendGrid:
 Se ha creado un script de prueba: `test-sendgrid.js`
 
 Para ejecutarlo después de configurar la API key válida:
+
 ```bash
 node --import tsx test-sendgrid.js
 ```

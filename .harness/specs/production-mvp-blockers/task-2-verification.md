@@ -19,6 +19,7 @@
 ### ✅ 1. Migration creates table successfully
 
 The migration includes:
+
 ```sql
 CREATE TABLE IF NOT EXISTS user_profiles (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS user_profiles (
 ```
 
 **Verification**:
+
 - Uses `CREATE TABLE IF NOT EXISTS` for idempotency
 - `user_id` is PRIMARY KEY (ensures one profile per user)
 - Includes all required columns per design spec
@@ -39,6 +41,7 @@ user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE
 ```
 
 **Verification**:
+
 - Foreign key constraint: `REFERENCES auth.users(id)`
 - Cascade delete: `ON DELETE CASCADE` (when user is deleted, profile is deleted)
 - Pattern matches existing migrations (e.g., `20260903000001_data_consent_records.sql`)
@@ -62,6 +65,7 @@ CREATE POLICY "Users can insert own profile"
 ```
 
 **Verification**:
+
 - RLS enabled on table
 - Three policies created: SELECT, UPDATE, INSERT
 - Policy enforcement: `auth.uid() = user_id` (user can only access their own record)
@@ -70,12 +74,14 @@ CREATE POLICY "Users can insert own profile"
 ### ✅ 4. Migration idempotent (can run multiple times)
 
 **Idempotency mechanisms**:
+
 1. `CREATE TABLE IF NOT EXISTS` - Won't fail if table exists
 2. `CREATE POLICY` - Policies are named, won't duplicate (Postgres handles this)
 3. `ALTER TABLE ... ENABLE ROW LEVEL SECURITY` - Idempotent operation
 4. `GRANT` statements - Idempotent (can be run multiple times)
 
 **Verification approach**:
+
 - All DDL statements use idempotent patterns
 - No `DROP TABLE` or destructive operations
 - Safe to run `supabase db push` multiple times
@@ -120,6 +126,7 @@ supabase db reset
 ```
 
 **Note**: These commands require Docker/Podman for local testing. In production, they will be executed via:
+
 - Manual deployment: Supabase Dashboard > SQL Editor > Run migration
 - CI/CD: GitHub Actions workflow `supabase-migrations.yml`
 
@@ -180,4 +187,3 @@ After running `supabase db push` in production:
 - [ ] Test INSERT: Can insert record with `user_id = auth.uid()`
 - [ ] Test RLS: User A cannot read User B's profile
 - [ ] Run migration twice: No errors on second run (idempotency confirmed)
-

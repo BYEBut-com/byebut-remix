@@ -11,6 +11,7 @@
 All requirements from task 1.4 have been successfully implemented:
 
 #### Core Fields (All Present)
+
 - ✅ `id` - UUID primary key
 - ✅ `user_id` - UUID with foreign key to auth.users
 - ✅ `requested_at` - Timestamp of deletion request
@@ -20,10 +21,12 @@ All requirements from task 1.4 have been successfully implemented:
 - ✅ `last_error` - Error message from failed attempts
 
 #### Foreign Key Constraints
+
 - ✅ `user_id` → `auth.users(id)` with ON DELETE CASCADE
 - ✅ `cancelled_by` → `auth.users(id)` (bonus constraint)
 
 #### GDPR Requirements Mapping
+
 - ✅ **Requirement 3.1**: 7-day grace period (configurable via `grace_period_days` field)
 - ✅ **Requirement 3.2**: Mark account as "pending_deletion" (status field with proper enum)
 - ✅ **Requirement 3.5**: Update status to "completed" on success
@@ -35,6 +38,7 @@ All requirements from task 1.4 have been successfully implemented:
 The migration includes comprehensive functionality beyond the basic requirements:
 
 #### Extended Status Values
+
 - `pending` - In grace period
 - `pending_deletion` - Grace period expired, ready to process
 - `processing` - Currently being deleted
@@ -43,12 +47,14 @@ The migration includes comprehensive functionality beyond the basic requirements
 - `failed` - Failed after max retries (admin escalation needed)
 
 #### Helper Functions (4 total)
+
 1. `create_deletion_request()` - Creates new deletion request
 2. `cancel_deletion_request()` - Allows users to cancel during grace period
 3. `process_pending_deletions()` - Batch processing with retry logic
 4. `audit_deletion_request_changes()` - Automatic audit logging trigger
 
 #### Security & Isolation
+
 - ✅ Row Level Security (RLS) enabled
 - ✅ 3 RLS policies:
   - Service role can view all requests
@@ -56,6 +62,7 @@ The migration includes comprehensive functionality beyond the basic requirements
   - Users can only view their own requests
 
 #### Performance Optimization
+
 - ✅ 4 indexes created:
   - `idx_deletion_requests_user` - Fast user lookups
   - `idx_deletion_requests_status` - Status filtering
@@ -63,6 +70,7 @@ The migration includes comprehensive functionality beyond the basic requirements
   - `idx_deletion_requests_next_retry` - Retry scheduling
 
 #### Audit Trail
+
 - ✅ Automatic trigger logs all status changes to audit_log table
 - ✅ Tracks: old status, new status, grace period, attempts, requestor type
 
@@ -84,7 +92,7 @@ CREATE TABLE deletion_requests (
     grace_period_days INTEGER DEFAULT 7 CHECK (grace_period_days >= 0 AND grace_period_days <= 90),
     grace_period_ends_at TIMESTAMP WITH TIME ZONE NOT NULL,
     effective_deletion_at TIMESTAMP WITH TIME ZONE,
-    status TEXT NOT NULL DEFAULT 'pending' 
+    status TEXT NOT NULL DEFAULT 'pending'
         CHECK (status IN ('pending', 'pending_deletion', 'processing', 'completed', 'cancelled', 'failed')),
     processed_at TIMESTAMP WITH TIME ZONE,
     cancelled_at TIMESTAMP WITH TIME ZONE,
@@ -104,9 +112,11 @@ CREATE TABLE deletion_requests (
 ### Known Issues & Notes
 
 #### Cron Job Not Scheduled
+
 The migration includes a cron job scheduling section using `cron.schedule()` to run `process_pending_deletions()` daily at 02:00 UTC. However, the `pg_cron` extension is not available in the current database environment.
 
 **Resolution**: The cron job was commented out during migration. To enable:
+
 1. Enable pg_cron extension: `CREATE EXTENSION IF NOT EXISTS pg_cron;`
 2. Manually schedule the job:
    ```sql
@@ -141,6 +151,7 @@ A reusable migration script was created:
 **File**: `scripts/apply-deletion-migration-no-cron.ts`
 
 This script:
+
 - Loads the migration SQL
 - Removes the cron scheduling section (if pg_cron not available)
 - Applies the migration in a transaction
@@ -182,6 +193,7 @@ To complete the GDPR deletion workflow:
 ### Compliance Notes
 
 This implementation satisfies:
+
 - **GDPR Article 17** - Right to Erasure
 - **7-day grace period** (configurable 0-90 days)
 - **Retry logic** with exponential backoff (1min, 5min, 15min + jitter)

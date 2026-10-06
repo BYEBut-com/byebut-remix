@@ -9,6 +9,7 @@
 ## Phase 1 — Auth + Login (Fin Semana 2)
 
 ### Backend Checklist
+
 - [ ] POST /auth/signup → validado con Zod
 - [ ] POST /auth/login → devuelve JWT válido
 - [ ] JWT firmado con JWT_SECRET
@@ -21,6 +22,7 @@
 - [ ] Logs: cada login loguea (para auditoría)
 
 ### PWA Checklist
+
 - [ ] Login page renders
 - [ ] Conexión a backend en POST /auth/login
 - [ ] JWT se guarda en localStorage
@@ -32,6 +34,7 @@
 - [ ] HTTPS en dev (self-signed OK)
 
 ### Flutter Checklist
+
 - [ ] Login screen renders (Dart)
 - [ ] Conexión a backend en POST /auth/login
 - [ ] JWT se guarda en flutter_secure_storage
@@ -43,6 +46,7 @@
 - [ ] iOS app builds sin error (simulator OK)
 
 ### Integration Test
+
 - [ ] PWA login → backend /auth/login → JWT
 - [ ] Flutter login → backend /auth/login → JWT
 - [ ] Ambos usan el MISMO endpoint
@@ -54,6 +58,7 @@
 ## Phase 2 — Dashboard (Fin Semana 3)
 
 ### Backend Checklist
+
 - [ ] GET /dashboard/summary → devuelve { children_count, devices_online, alerts_pending }
 - [ ] GET /devices → lista todos los devices del user
 - [ ] GET /devices/:id → detalles de 1 device
@@ -66,6 +71,7 @@
 - [ ] Tests: 5+ unit tests en routes
 
 ### PWA Checklist
+
 - [ ] Dashboard page carga
 - [ ] GET /dashboard/summary funciona
 - [ ] Muestra: children_count, devices_online, alerts_pending
@@ -76,6 +82,7 @@
 - [ ] Accessibility: WCAG AA (h1, labels, alt text)
 
 ### Flutter Checklist
+
 - [ ] Dashboard screen carga
 - [ ] GET /dashboard/summary funciona
 - [ ] Muestra datos en cards (Material Design)
@@ -86,6 +93,7 @@
 - [ ] Error handling: muestra error message si backend down
 
 ### Integration Test
+
 - [ ] PWA y Flutter muestran MISMOS datos
 - [ ] Backend order: creado device → ambos clientes lo ven
 - [ ] Backend delete device → ambos clientes actualiza
@@ -96,6 +104,7 @@
 ## Phase 3 — Alerts + Real-time (Fin Semana 4)
 
 ### Backend Checklist
+
 - [ ] GET /dashboard/alerts → lista alertas
 - [ ] POST /dashboard/alerts/:id/acknowledge → marca como read
 - [ ] Websocket /ws → conexión real-time abierta
@@ -107,6 +116,7 @@
 - [ ] Load: 100 concurrent WS connections OK
 
 ### PWA Checklist
+
 - [ ] Alerts page carga
 - [ ] GET /dashboard/alerts lista alertas
 - [ ] Alerta: tipo, severity, mensaje, timestamp
@@ -116,6 +126,7 @@
 - [ ] Badge muestra count (rojo si > 0)
 
 ### Flutter Checklist
+
 - [ ] Alerts screen funciona
 - [ ] GET /dashboard/alerts lista alertas
 - [ ] WS connection: escucha alertas nuevas
@@ -124,6 +135,7 @@
 - [ ] Badge en ícono (iOS) + numero (Android)
 
 ### Integration Test
+
 - [ ] Device agent envía alert vía API
 - [ ] Backend registra en DB
 - [ ] Rust sidecar emite WS event
@@ -135,6 +147,7 @@
 ## Phase 4 — Testing + Performance (Fin Semana 5)
 
 ### Backend
+
 - [ ] Unit tests: 80%+ coverage
 - [ ] E2E tests: 3+ critical paths (auth, devices, alerts)
 - [ ] Load test: 100 req/s = latency < 100ms
@@ -142,6 +155,7 @@
 - [ ] Security scan: OWASP ZAP 0 críticos
 
 ### PWA
+
 - [ ] E2E tests: Playwright 3+ flows (login, view dashboard, acknowledge alert)
 - [ ] Lighthouse: 90+ (Performance, Accessibility, Best Practices, SEO)
 - [ ] Mobile test: iPhone 12, Pixel 5 (responsive OK)
@@ -149,6 +163,7 @@
 - [ ] Bundle size: JS < 200KB (gzip)
 
 ### Flutter
+
 - [ ] Unit tests: 5+ (API service, auth logic)
 - [ ] Widget tests: LoginScreen, DashboardScreen
 - [ ] Integration tests: Detox 2+ critical paths
@@ -160,6 +175,7 @@
 ## Phase 5 — Deployment Prep (Fin Semana 5)
 
 ### Backend
+
 - [ ] Railway env vars completadas
 - [ ] DATABASE_URL, JWT_SECRET, DEVICE_JWT_SECRET = configurados
 - [ ] Health check endpoint: GET /health → { status: ok }
@@ -170,6 +186,7 @@
 - [ ] Test: curl https://api.byebut.com/health
 
 ### PWA
+
 - [ ] Vercel project creado
 - [ ] GitHub conectado (auto-deploy en push main)
 - [ ] .env vars: NEXT_PUBLIC_API_URL, Supabase keys
@@ -179,6 +196,7 @@
 - [ ] Test: https://byebut-pwa.vercel.app accesible
 
 ### Flutter
+
 - [ ] Play Store account creado
 - [ ] App Store account creado (si iOS)
 - [ ] App signing keys generadas (Android)
@@ -193,6 +211,7 @@
 ## Phase 6 — Production Launch (Semana 6)
 
 ### Pre-Launch (24h antes)
+
 - [ ] Todos los tests en VERDE
 - [ ] Load test: 500 req/s = latency < 200ms
 - [ ] Backup de Supabase hecho
@@ -201,6 +220,7 @@
 - [ ] Comunicación a beta testers
 
 ### Launch Day
+
 - [ ] Deploy backend en Railway (main → prod)
 - [ ] Deploy PWA en Vercel (main → https://byebut-pwa.vercel.app)
 - [ ] Flutter: Envía APK/IPA a Play Store + App Store
@@ -208,6 +228,7 @@
 - [ ] Beta testers reportan issues
 
 ### Post-Launch (48h)
+
 - [ ] PWA: Lighthouse = verde
 - [ ] Backend: zero 5xx errors en últimas 24h
 - [ ] Flutter: App Store review pending/approved
@@ -218,44 +239,43 @@
 
 ## ✅ Sign-Off Criteria
 
-| Phase | Backend | PWA | Flutter | Go/No-Go |
-|-------|---------|-----|---------|----------|
-| 1 (Auth) | Tests ✅ | UI ✅ | UI ✅ | GO |
-| 2 (Dashboard) | 5 endpoints ✅ | Responsive ✅ | Material ✅ | GO |
-| 3 (Alerts) | WS ✅ | Badge ✅ | Notifications ✅ | GO |
-| 4 (Testing) | Coverage 80% ✅ | Lighthouse 90+ ✅ | E2E ✅ | GO |
-| 5 (Deployment) | Railway ready ✅ | Vercel ready ✅ | Store ready ✅ | GO |
-| 6 (Production) | Live ✅ | Live ✅ | Store review | LAUNCH |
+| Phase          | Backend          | PWA               | Flutter          | Go/No-Go |
+| -------------- | ---------------- | ----------------- | ---------------- | -------- |
+| 1 (Auth)       | Tests ✅         | UI ✅             | UI ✅            | GO       |
+| 2 (Dashboard)  | 5 endpoints ✅   | Responsive ✅     | Material ✅      | GO       |
+| 3 (Alerts)     | WS ✅            | Badge ✅          | Notifications ✅ | GO       |
+| 4 (Testing)    | Coverage 80% ✅  | Lighthouse 90+ ✅ | E2E ✅           | GO       |
+| 5 (Deployment) | Railway ready ✅ | Vercel ready ✅   | Store ready ✅   | GO       |
+| 6 (Production) | Live ✅          | Live ✅           | Store review     | LAUNCH   |
 
 ---
 
 ## 🚨 Failure Criteria (Stop & Fix)
 
-| Issue | Severity | Action |
-|-------|----------|--------|
-| Backend 401 en auth login | 🔴 CRITICAL | Stop → fix en dev → re-test |
+| Issue                                 | Severity    | Action                      |
+| ------------------------------------- | ----------- | --------------------------- |
+| Backend 401 en auth login             | 🔴 CRITICAL | Stop → fix en dev → re-test |
 | RLS policy bypass (user ve otro user) | 🔴 CRITICAL | Stop → security audit → fix |
-| Lighthouse < 60 (PWA) | 🟠 HIGH | Stop → optimization sprint |
-| Flutter APK size > 100MB | 🟠 HIGH | Stop → dependency audit |
-| Load test: p95 > 1s | 🟠 HIGH | Stop → db query tuning |
-| Any 500 error en API | 🟠 HIGH | Stop → fix → redeploy |
+| Lighthouse < 60 (PWA)                 | 🟠 HIGH     | Stop → optimization sprint  |
+| Flutter APK size > 100MB              | 🟠 HIGH     | Stop → dependency audit     |
+| Load test: p95 > 1s                   | 🟠 HIGH     | Stop → db query tuning      |
+| Any 500 error en API                  | 🟠 HIGH     | Stop → fix → redeploy       |
 
 ---
 
 ## 📋 Sign-Off
 
-| Role | Name | Approval | Date | Notes |
-|------|------|----------|------|-------|
-| Backend Lead | ___________ | [ ] | ______ | |
-| PWA Lead | ___________ | [ ] | ______ | |
-| Flutter Lead | ___________ | [ ] | ______ | |
-| Tech Lead | ___________ | [ ] | ______ | |
-| Product Manager | ___________ | [ ] | ______ | |
+| Role            | Name        | Approval | Date   | Notes |
+| --------------- | ----------- | -------- | ------ | ----- |
+| Backend Lead    | ___________ | [ ]      | ______ |       |
+| PWA Lead        | ___________ | [ ]      | ______ |       |
+| Flutter Lead    | ___________ | [ ]      | ______ |       |
+| Tech Lead       | ___________ | [ ]      | ______ |       |
+| Product Manager | ___________ | [ ]      | ______ |       |
 
 ---
 
 **Date Completed:** __________  
-**Ready for Launch:** [ ] YES [ ] NO  
+**Ready for Launch:** [ ] YES [ ] NO
 
 **If NO, blocker:** ___________________________________________________________
-

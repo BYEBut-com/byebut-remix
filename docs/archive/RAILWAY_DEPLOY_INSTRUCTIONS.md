@@ -150,6 +150,7 @@ npm run test:all:staging
 ## 🚨 Si Algo Falla
 
 ### Deploy no inicia
+
 ```bash
 # Ver logs detallados
 railway logs --tail=100
@@ -159,6 +160,7 @@ railway variables
 ```
 
 ### Health endpoint returns 500
+
 ```bash
 # Verificar que Supabase variables están correctas
 railway variables | grep SUPABASE
@@ -168,6 +170,7 @@ railway variables | grep REDIS
 ```
 
 ### Migrations no ejecutan
+
 ```bash
 # Las migraciones de Supabase se aplican automáticamente
 # Si no aparecen datos, revisar en Supabase UI:
@@ -209,16 +212,19 @@ railway docs
 ## 🎯 Próximas Tareas
 
 ### Inmediato (después del deploy)
+
 1. ✅ Verificar que staging está UP
 2. ✅ Hacer health checks
 3. ✅ Ver logs para errores
 
 ### Antes de Demo (30-31 agosto)
+
 1. ✅ Última ronda de testing
 2. ✅ Performance checks
 3. ✅ Práctica de demo
 
 ### Day of Demo (31 agosto)
+
 1. ✅ Final health checks
 2. ✅ Live demonstration
 3. ✅ Success! 🎉

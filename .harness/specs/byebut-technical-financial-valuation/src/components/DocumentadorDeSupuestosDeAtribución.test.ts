@@ -1,6 +1,6 @@
 /**
  * Tests for DocumentadorDeSupuestosDeAtribución
- * 
+ *
  * Validates:
  * - Requirements 2.4 (documentación de supuestos)
  * - Property 6: Porcentajes de atribución suman 100%
@@ -116,9 +116,7 @@ describe('DocumentadorDeSupuestosDeAtribución', () => {
 
       // Verify each file appears in assumptions
       for (const archivo of archivos) {
-        const encontrado = reporte.supuestosPorArchivo.find(
-          (s) => s.archivo === archivo.ruta
-        );
+        const encontrado = reporte.supuestosPorArchivo.find((s) => s.archivo === archivo.ruta);
         expect(encontrado).toBeDefined();
       }
     });
@@ -169,9 +167,7 @@ describe('DocumentadorDeSupuestosDeAtribución', () => {
     });
 
     it('debe marcar archivos pequeños sin git como método porDefecto', () => {
-      const archivos: InfoDelArchivo[] = [
-        crearArchivo('new-file.ts', 5, { git: false }),
-      ];
+      const archivos: InfoDelArchivo[] = [crearArchivo('new-file.ts', 5, { git: false })];
 
       const reporte = documentarSupuestos(archivos);
       const supuesto = reporte.supuestosPorArchivo[0];
@@ -182,9 +178,7 @@ describe('DocumentadorDeSupuestosDeAtribución', () => {
     });
 
     it('debe incluir justificación legible para cada archivo', () => {
-      const archivos: InfoDelArchivo[] = [
-        crearArchivo('utils.ts', 100, { git: true }),
-      ];
+      const archivos: InfoDelArchivo[] = [crearArchivo('utils.ts', 100, { git: true })];
 
       const reporte = documentarSupuestos(archivos);
       const supuesto = reporte.supuestosPorArchivo[0];
@@ -197,23 +191,17 @@ describe('DocumentadorDeSupuestosDeAtribución', () => {
 
   describe('Banderas de Alto Riesgo', () => {
     it('debe marcar archivos sin histórico de git con bandera de riesgo', () => {
-      const archivos: InfoDelArchivo[] = [
-        crearArchivo('untracked.ts', 100, { git: false }),
-      ];
+      const archivos: InfoDelArchivo[] = [crearArchivo('untracked.ts', 100, { git: false })];
 
       const reporte = documentarSupuestos(archivos);
       const supuesto = reporte.supuestosPorArchivo[0];
 
       expect(supuesto.banderasDeAltoRiesgo.length).toBeGreaterThan(0);
-      expect(
-        supuesto.banderasDeAltoRiesgo.some((b) => b.includes('git'))
-      ).toBe(true);
+      expect(supuesto.banderasDeAltoRiesgo.some((b) => b.includes('git'))).toBe(true);
     });
 
     it('debe marcar archivos muy pequeños con bandera de riesgo', () => {
-      const archivos: InfoDelArchivo[] = [
-        crearArchivo('tiny.ts', 3, { git: true }),
-      ];
+      const archivos: InfoDelArchivo[] = [crearArchivo('tiny.ts', 3, { git: true })];
 
       const reporte = documentarSupuestos(archivos);
       const supuesto = reporte.supuestosPorArchivo[0];
@@ -272,9 +260,7 @@ describe('DocumentadorDeSupuestosDeAtribución', () => {
     });
 
     it('debe incluir sección de archivos con banderas si existen', () => {
-      const archivos: InfoDelArchivo[] = [
-        crearArchivo('flagged.ts', 5, { git: false }),
-      ];
+      const archivos: InfoDelArchivo[] = [crearArchivo('flagged.ts', 5, { git: false })];
 
       const reporte = documentarSupuestos(archivos);
 
@@ -299,9 +285,7 @@ describe('DocumentadorDeSupuestosDeAtribución', () => {
     });
 
     it('debe ser generado para archivo simple sin errores', () => {
-      const archivos: InfoDelArchivo[] = [
-        crearArchivo('simple.js', 50, { git: true }),
-      ];
+      const archivos: InfoDelArchivo[] = [crearArchivo('simple.js', 50, { git: true })];
 
       expect(() => {
         documentarSupuestos(archivos);

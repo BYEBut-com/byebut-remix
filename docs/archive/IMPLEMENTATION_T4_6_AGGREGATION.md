@@ -28,9 +28,11 @@ Se implementó la función `agregarAtribuciónPorMódulo()` que calcula promedio
 ## Archivos Creados/Modificados
 
 ### 1. Tipos (Spec)
+
 **Archivo:** `.kiro/specs/byebut-technical-financial-valuation/src/types/attribution.ts`
 
 **Cambios:**
+
 - ➕ Interfaz `FilasDelResumenPorLenguaje`: Representa una fila de la tabla agregada por lenguaje
   - `lenguaje`: Nombre del lenguaje
   - `totalSLOC`: SLOC total para el lenguaje
@@ -44,19 +46,19 @@ Se implementó la función `agregarAtribuciónPorMódulo()` que calcula promedio
   - `detallesPorArchivo`: Desglose por archivo para verificación
 
 ### 2. Tipos (Proyecto Principal)
+
 **Archivo:** `src/types/attribution.ts`
 
 **Cambios:** Idénticos a los del spec, sincronizados
 
 ### 3. Implementación (Spec)
+
 **Archivo:** `.kiro/specs/byebut-technical-financial-valuation/src/components/AggregatorDeAtribución.ts`
 
 **Exportaciones principales:**
 
 ```typescript
-export function agregarAtribuciónPorMódulo(
-  archivos: InfoDelArchivo[]
-): ResumenDeAtribución
+export function agregarAtribuciónPorMódulo(archivos: InfoDelArchivo[]): ResumenDeAtribución;
 ```
 
 **Algoritmo:**
@@ -89,11 +91,13 @@ export function agregarAtribuciónPorMódulo(
    - Facilita auditoría de cálculos
 
 ### 4. Implementación (Proyecto Principal)
+
 **Archivo:** `src/components/AggregatorDeAtribución.ts`
 
 Idéntica al spec, integrada en el proyecto principal.
 
 ### 5. Tests (Spec)
+
 **Archivo:** `.kiro/specs/byebut-technical-financial-valuation/src/tests/AggregatorDeAtribución.test.ts`
 
 **Tests Unitarios (13 casos):**
@@ -137,6 +141,7 @@ Idéntica al spec, integrada en el proyecto principal.
    - Permite auditoría y verificación de cálculos
 
 ### 6. Tests (Proyecto Principal)
+
 **Archivo:** `src/components/AggregatorDeAtribución.test.ts`
 
 Idénticos al spec, integrados en el proyecto principal.
@@ -148,18 +153,32 @@ Idénticos al spec, integrados en el proyecto principal.
 ### Ejemplo Paso a Paso
 
 Entrada:
+
 ```typescript
 [
-  { ruta: 'file1.ts', lenguaje: 'typescript', sloc: 300, 
-    atribución: { fundador: 60, ia: 30, scaffolding: 10 } },
-  { ruta: 'file2.ts', lenguaje: 'typescript', sloc: 200,
-    atribución: { fundador: 40, ia: 40, scaffolding: 20 } },
-  { ruta: 'script.py', lenguaje: 'python', sloc: 100,
-    atribución: { fundador: 50, ia: 50, scaffolding: 0 } }
-]
+  {
+    ruta: 'file1.ts',
+    lenguaje: 'typescript',
+    sloc: 300,
+    atribución: { fundador: 60, ia: 30, scaffolding: 10 },
+  },
+  {
+    ruta: 'file2.ts',
+    lenguaje: 'typescript',
+    sloc: 200,
+    atribución: { fundador: 40, ia: 40, scaffolding: 20 },
+  },
+  {
+    ruta: 'script.py',
+    lenguaje: 'python',
+    sloc: 100,
+    atribución: { fundador: 50, ia: 50, scaffolding: 0 },
+  },
+];
 ```
 
 Cálculos (TypeScript):
+
 ```
 totalSLOC = 300 + 200 = 500
 slocDeFundador = (300*60/100) + (200*40/100) = 180 + 80 = 260
@@ -172,6 +191,7 @@ porcentajeScaffolding = (70/500)*100 = 14%
 ```
 
 Cálculos (Python):
+
 ```
 totalSLOC = 100
 slocDeFundador = 50
@@ -184,6 +204,7 @@ porcentajeScaffolding = 0%
 ```
 
 Globales:
+
 ```
 totalSLOCGlobal = 500 + 100 = 600
 slocDeFundadorGlobal = 260 + 50 = 310
@@ -207,7 +228,7 @@ Suma: 51.67 + 36.67 + 11.67 = 100.01% ✓
 
 - **Tabla por lenguaje:** `FilasDelResumenPorLenguaje[]`
   - Muestra un desglose por cada lenguaje en el proyecto
-  
+
 - **Columnas requeridas:**
   - ✅ Lenguaje
   - ✅ SLOC de fundador
@@ -228,23 +249,27 @@ Suma: 51.67 + 36.67 + 11.67 = 100.01% ✓
 ## Propiedades Matemáticas Garantizadas
 
 ### Identidad de Suma Ponderada
+
 ```
 Porcentaje_Lenguaje = Σ(SLOC_i × Atribución_i) / SLOC_Total_Lenguaje
 ```
 
 ### Conservación de SLOC
+
 ```
 SLOC_Total = SLOC_Fundador + SLOC_IA + SLOC_Scaffolding
 (dentro de tolerancia de redondeo ±1 SLOC)
 ```
 
 ### Normalización de Porcentajes
+
 ```
 Porcentaje_Fundador + Porcentaje_IA + Porcentaje_Scaffolding = 100%
 (dentro de tolerancia ±0.01%)
 ```
 
 ### Determinismo
+
 ```
 f(entrada1) = f(entrada2) si entrada1 = entrada2
 ```
@@ -253,24 +278,26 @@ f(entrada1) = f(entrada2) si entrada1 = entrada2
 
 ## Casos Extremos Manejados
 
-| Caso | Comportamiento |
-|------|---|
-| Entrada vacía | Retorna resumen vacío (0 archivos, 0% atribuciones) |
-| SLOC = 0 en archivo | Se ignora el archivo en cálculos |
-| Sin datos de atribución | Se ignora el archivo |
-| Atribuciones inconsistentes (no suman 100%) | Se procesan igualmente, advertencia en logs |
-| Un lenguaje | Tabla con 1 fila, globales = valores de lenguaje |
-| Múltiples lenguajes | Tabla con múltiples filas, globales ponderados |
+| Caso                                        | Comportamiento                                      |
+| ------------------------------------------- | --------------------------------------------------- |
+| Entrada vacía                               | Retorna resumen vacío (0 archivos, 0% atribuciones) |
+| SLOC = 0 en archivo                         | Se ignora el archivo en cálculos                    |
+| Sin datos de atribución                     | Se ignora el archivo                                |
+| Atribuciones inconsistentes (no suman 100%) | Se procesan igualmente, advertencia en logs         |
+| Un lenguaje                                 | Tabla con 1 fila, globales = valores de lenguaje    |
+| Múltiples lenguajes                         | Tabla con múltiples filas, globales ponderados      |
 
 ---
 
 ## Tests: Resultados Esperados
 
 ### Unit Tests
+
 - **Total:** 13 tests
 - **Esperado:** ✅ TODOS PASAN
 
 ### Property-Based Tests
+
 - **Total:** 5 propiedades (100+ ejemplos por propiedad)
 - **Estrategia:**
   - Genera archivos aleatorios con SLOC, lenguaje, atribuciones

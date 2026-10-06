@@ -28,23 +28,24 @@
 
 ## 🎯 Las 9 Pilas (Quick Reference)
 
-| # | Tema | Status | Tests | Depende |
-|---|------|--------|-------|---------|
-| 1️⃣ | Core P0 — Device Reg | ✅ Ready | 28 PASS | — |
-| 2️⃣ | P1.2 Carbon — RLS | ✅ Ready | SQL OK | P1 |
-| 3️⃣ | Rust Sidecar — WebSocket | ✅ Ready | Cargo OK | P1 |
-| 4️⃣ | Device Agent — Python | ✅ Ready | pytest | P1 |
-| 5️⃣ | Spec Valoración | ✅ Ready | 294 PASS | — |
-| 6️⃣ | Tests & Security | ✅ Ready | vitest | P1 |
-| 7️⃣ | Docs & Config | ✅ Ready | — | All |
-| 8️⃣ | Web3 byebut.com | ✅ Ready | build | — |
-| 9️⃣ | Harness & Tooling | ✅ Ready | JSON OK | — |
+| #   | Tema                     | Status   | Tests    | Depende |
+| --- | ------------------------ | -------- | -------- | ------- |
+| 1️⃣  | Core P0 — Device Reg     | ✅ Ready | 28 PASS  | —       |
+| 2️⃣  | P1.2 Carbon — RLS        | ✅ Ready | SQL OK   | P1      |
+| 3️⃣  | Rust Sidecar — WebSocket | ✅ Ready | Cargo OK | P1      |
+| 4️⃣  | Device Agent — Python    | ✅ Ready | pytest   | P1      |
+| 5️⃣  | Spec Valoración          | ✅ Ready | 294 PASS | —       |
+| 6️⃣  | Tests & Security         | ✅ Ready | vitest   | P1      |
+| 7️⃣  | Docs & Config            | ✅ Ready | —        | All     |
+| 8️⃣  | Web3 byebut.com          | ✅ Ready | build    | —       |
+| 9️⃣  | Harness & Tooling        | ✅ Ready | JSON OK  | —       |
 
 ---
 
 ## 🚀 Acciones Inmediatas (TÚ)
 
 ### Paso 1: Verifica las Pilas (5-10 min)
+
 ```bash
 # Corre el script de validación:
 .\scripts\verify-commits.ps1
@@ -62,12 +63,14 @@
 ### Paso 2: Abre & Revisa 3 Archivos Críticos (10-15 min)
 
 **Archivo 1:** Lee tu `AGENTS.md`
+
 ```bash
 # ¿Está actualizado? ¿Refleja cambios de hoy?
 cat AGENTS.md | head -50
 ```
 
 **Archivo 2:** Verifica `server/tests/integration/p0-devices.test.ts`
+
 ```bash
 # ¿NO está usando localhost:3002?
 # ¿Está usando app in-process?
@@ -79,6 +82,7 @@ grep -c "describe\|it(" server/tests/integration/p0-devices.test.ts
 ```
 
 **Archivo 3:** Verifica `server/tests/rls-integration.test.ts`
+
 ```bash
 # ¿NO tiene process.exit?
 grep -n "process.exit" server/tests/rls-integration.test.ts
@@ -111,6 +115,7 @@ npx vitest run server/tests/ --reporter=verbose
 ```
 
 **Si algo falla:**
+
 - Avísame ANTES de stagear
 - NO hagas fixes sin contract
 - Pueden quedarse pending para Fase 2
@@ -120,6 +125,7 @@ npx vitest run server/tests/ --reporter=verbose
 ### Paso 4: Decide el Orden de Stageo (2-3 min)
 
 **Opción A — Mantener commits existentes** (recomendado)
+
 ```bash
 # Los 47 commits ya existen. Solo revisar:
 git log --oneline | head -20
@@ -130,6 +136,7 @@ git log --oneline | head -20
 ```
 
 **Opción B — Re-stagear por pila** (más control)
+
 ```bash
 # Empezar desde cero:
 git reset HEAD~47  # Unstage los 47 commits
@@ -150,6 +157,7 @@ git commit -m "core(P0): device registration + JWT + unified schema"
 Cuando termines de revisar y tests pasen:
 
 **Opción A — Push directo** (si confías en los commits)
+
 ```bash
 git push -u origin main
 # O si hay protección de branch:
@@ -158,6 +166,7 @@ git push -u origin feature/organized-commits
 ```
 
 **Opción B — Crear una rama de control** (más seguro)
+
 ```bash
 git checkout -b organized-commits-2026-08-31
 git push -u origin organized-commits-2026-08-31
@@ -174,7 +183,7 @@ Total de cambios:
   - 26 archivos modificados (staged)
   - 23 archivos nuevos (staged)
   - ~200 cambios totales
-  
+
 Líneas de código:
   - 85,514 insertions (+)
   - 25,694 deletions (-)
@@ -193,10 +202,11 @@ Pilas principales:
 ```
 
 ---
-                                                                                                
+
 ## ⚠️ Cosas que NO tocar (Protecciones)
 
 ### NO Commitear:
+
 ```
 ❌ node_modules/          (gitignored)
 ❌ .env, .env.local       (secrets)
@@ -207,6 +217,7 @@ Pilas principales:
 ```
 
 ### NO Modificar (Fuera de scope):
+
 ```
 ❌ rust-sidecar/src/ — solo review, no commitear cambios sin contract
 ❌ device-agent/ — solo tests, no cambiar agent mismo
@@ -215,6 +226,7 @@ Pilas principales:
 ```
 
 ### NO Hacer sin Notificación:
+
 ```
 ❌ npm run build — puede ejecutar predeploy (destructivo)
 ❌ git force-push — rompe history
@@ -231,11 +243,11 @@ Tú hoy (31 Ago):
   └─ Revisar pilas (5 min per pila, ~45 min total)
   └─ Correr tests críticos (20-30 min)
   └─ Decidir orden de stageo (2-3 min)
-  
+
 Resultado:
   ├─ Si OK → git push origin main (o PR)
   └─ Si problema → Avísame con error específico
-  
+
 Rol del agente Kiro (próximo turno):
   └─ Fix de errors si los hay
   └─ Push y seguimiento CI/CD
@@ -246,6 +258,7 @@ Rol del agente Kiro (próximo turno):
 ## 🎬 Quick Reference — Comandos
 
 ### Verificar estado:
+
 ```bash
 git status                              # Estado working dir
 git log --oneline -10                  # Últimos 10 commits
@@ -254,12 +267,14 @@ git diff --stat                        # Resumen de stats
 ```
 
 ### Revisar pilas:
+
 ```bash
 .\scripts\verify-commits.ps1           # Validar todas
 .\scripts\verify-commits.ps1 -Pila 1  # Validar Pila 1
 ```
 
 ### Correr tests:
+
 ```bash
 npx vitest run server/tests/integration/p0-devices.test.ts
 cd device-agent && pytest tests/ -v
@@ -267,6 +282,7 @@ cd .kiro/specs/byebut-technical-financial-valuation && npm run test
 ```
 
 ### Stagear & commit:
+
 ```bash
 git add .                              # Stage all
 git status                             # Revisar
@@ -292,6 +308,7 @@ git push -u origin main                # Push
 ## 📞 Si Algo Falla
 
 **Formato de reporte:**
+
 ```
 Pila: X (nombre)
 Comando fallido: ...
@@ -311,13 +328,13 @@ Antes (hoy 31 Ago @ 00:00):
   - 47 commits sin organizar
   - 96 archivos mezclados
   - Sin claridad de qué depende de qué
-  
+
 Después (hoy 31 Ago @ 02:00):
   - 9 pilas temáticas claras
   - Cada pila con tests y verificación
   - Orden de commit recomendado
   - Listo para revisar SIN PUSH
-  
+
 Siguiente (próximas horas):
   - TÚ revisa & ejecutas Pasos 1-5
   - Confirmación = Push to main
@@ -330,7 +347,6 @@ Siguiente (próximas horas):
 **Responsable:** Humano (sesión actual)  
 **Estado:** ⏳ Esperando tu revisión de los pasos 1-5
 
-
 ---
 
 ## 🚀 STATUS FINAL — SESIÓN 2026-08-31 (MULTI-TURNO)
@@ -341,7 +357,7 @@ Siguiente (próximas horas):
 
 **RITUAL AGENTS.md COMPLETADO:**
 
-1. **RECON Mínimo (§1.1)** ✅ 
+1. **RECON Mínimo (§1.1)** ✅
    - Git status: clean, main branch
    - Árbol validado: 9 pilas identificadas
    - Schema devices_unified: CONFIRMADA
@@ -391,19 +407,20 @@ Siguiente (próximas horas):
 
 ### ⚠️ Hallazgos Categorizados
 
-| # | Hallazgo | Severidad | Scope | Estado | Acción |
-|---|----------|-----------|-------|--------|--------|
-| H1 | TypeScript errors en `src/` | 🔴 HIGH | Out-of-scope | Registrado | T.Future |
-| H2 | Network errors (JSDOM tests) | 🟡 MEDIUM | Expected | Registrado | No-bloqueante |
-| H3 | Schema devices_unified OK | ✅ PASS | In-scope | Verificado | N/A |
-| H4 | Rutas /devices/* OK | ✅ PASS | In-scope | Verificado | N/A |
-| H5 | JWT secret referenciado | ✅ PASS | In-scope | Verificado | N/A |
-| H6 | RLS documentada | ✅ PASS | In-scope | Verificado | N/A |
-| H7 | No secrets en commits | ✅ PASS | In-scope | Verificado | N/A |
+| #   | Hallazgo                     | Severidad | Scope        | Estado     | Acción        |
+| --- | ---------------------------- | --------- | ------------ | ---------- | ------------- |
+| H1  | TypeScript errors en `src/`  | 🔴 HIGH   | Out-of-scope | Registrado | T.Future      |
+| H2  | Network errors (JSDOM tests) | 🟡 MEDIUM | Expected     | Registrado | No-bloqueante |
+| H3  | Schema devices_unified OK    | ✅ PASS   | In-scope     | Verificado | N/A           |
+| H4  | Rutas /devices/* OK          | ✅ PASS   | In-scope     | Verificado | N/A           |
+| H5  | JWT secret referenciado      | ✅ PASS   | In-scope     | Verificado | N/A           |
+| H6  | RLS documentada              | ✅ PASS   | In-scope     | Verificado | N/A           |
+| H7  | No secrets en commits        | ✅ PASS   | In-scope     | Verificado | N/A           |
 
 ### 🟢 DECISIÓN FINAL: AUTORIZADO PARA PUSH
 
 **Criterios de Aceptación (ACTIVE.md §3):**
+
 - [x] RECON completado
 - [x] Contrato creado
 - [x] Schema devices_unified confirmada
@@ -413,6 +430,7 @@ Siguiente (próximas horas):
 - [x] Decisiones documentadas
 
 **Criterios No-Bloqueantes:**
+
 - ⏳ Tests de infraestructura (requieren servidor vivo)
 - ⏳ TypeScript errors en src/ (out-of-scope)
 
@@ -438,6 +456,7 @@ gh pr create --title "chore: organize 73 changes + finalize device registration"
 ```
 
 **Post-push (Fase 2):**
+
 1. Validación end-to-end en staging (con DB viva)
 2. Tests de integración (294 tests valoración + 28 tests P0)
 3. Validación de RLS en Postgres
@@ -450,7 +469,6 @@ gh pr create --title "chore: organize 73 changes + finalize device registration"
 **Documentos Actualizados:** NEXT_STEPS_31_AUG.md (este)  
 **Status:** ✅ AUTORIZADO PARA PUSH
 
-
 ---
 
 ## 🔍 TURNO 2: Opción B — Diagnóstico de Hallazgos No-Bloqueantes
@@ -462,28 +480,33 @@ gh pr create --title "chore: organize 73 changes + finalize device registration"
 ### Tareas Ejecutadas
 
 #### ✅ Task #1: RECON TypeScript errors
+
 - Identificados 43 errores TypeScript
 - Distribuidos en: src/components (7), src/test (10), server/ (10), tests/ (10), misc (6)
 - Todos catalogados con línea exacta y error code
 
 #### ✅ Task #2: Investigar Network errors
+
 - Encontrados 4 tests que fallan por JSDOM environment
 - Root cause: vitest.config.ts (raíz) usa JSDOM pero tests HTTP requieren `node`
 - **No es bug real**, es false negative de configuración
 
 #### ✅ Task #3: Clasificar por severidad
+
 - 🔴 CRÍTICO: 1 error (device_type enum desincronizado)
 - 🟡 MEDIO: 30 errores (spec, tests, config)
 - 🟢 BAJO: 2 warnings (limpieza)
 - **CONCLUSIÓN:** NO BLOQUEANTE, pero requiere atención Phase 2
 
 #### ✅ Task #4: Crear T.Future tickets
+
 - 11 tickets creados
 - Cada uno con: descripción, root cause, soluciones, código de ejemplo, acceptance criteria
 - Agrupados por timeline: CRÍTICO, MEDIO (Phase 2), BAJO (deuda)
 - Esfuerzo estimado: ~10-11 horas total
 
 #### ✅ Task #5: Actualizar documentación
+
 - ✅ FINDINGS_CLASSIFICATION_2026_08_31.md (tabla exhaustiva, 43+4 hallazgos)
 - ✅ T_FUTURE_TICKETS_2026_08_31.md (11 tickets, soluciones, código)
 - ✅ DECISION_LOG_2026_08_31.md (decisiones D5-D10, explicaciones)
@@ -491,26 +514,29 @@ gh pr create --title "chore: organize 73 changes + finalize device registration"
 
 ### Documentos Generados
 
-| Documento | Propósito | Tamaño | Usuarios |
-|-----------|-----------|--------|----------|
+| Documento                             | Propósito                     | Tamaño      | Usuarios    |
+| ------------------------------------- | ----------------------------- | ----------- | ----------- |
 | FINDINGS_CLASSIFICATION_2026_08_31.md | Clasificación de 43+4 errores | ~150 líneas | Técnico, PM |
-| T_FUTURE_TICKETS_2026_08_31.md | 11 tickets ejecutables | ~500 líneas | Dev, Kiro |
-| DECISION_LOG_2026_08_31.md | Decisiones D5-D10 | +200 líneas | Auditoría |
+| T_FUTURE_TICKETS_2026_08_31.md        | 11 tickets ejecutables        | ~500 líneas | Dev, Kiro   |
+| DECISION_LOG_2026_08_31.md            | Decisiones D5-D10             | +200 líneas | Auditoría   |
 
 ### Conclusiones
 
 #### ¿Bloqueante?
+
 - ❌ **NO bloquea push** (ya sucedió)
 - ❌ **NO bloquea Phase 1** (ya cerrada)
 - ⚠️ **SÍ requiere atención** antes de Phase 2
 - 🔴 **1 CRÍTICO:** device_type enum debe sincronizarse
 
 #### Próximos Pasos
+
 1. **Producto:** Confirmar si `device_type: "tv"` es válido (T.Future-1)
 2. **Dev (Phase 2):** Ejecutar T.Future-2 a T.Future-9 (~10 horas)
 3. **Dev (Phase 3):** Reorganizar tests HTTP + cleanup
 
 #### Status Actualizado
+
 - ✅ Push a main: exitoso (commit ea0630a)
 - ✅ Hallazgos: documentados y clasificados
 - ✅ Soluciones: propuestas con código de ejemplo
@@ -529,6 +555,7 @@ gh pr create --title "chore: organize 73 changes + finalize device registration"
 - [x] Timeline: Planificación para Phase 2-3 clara
 
 ### Autorización
+
 - ✅ **LISTO PARA PHASE 2**
 - ⏳ **REQUIERE:** Confirmación de device_type enum (T.Future-1)
 - 🟢 **STATUS:** Hallazgos no-bloqueantes, documentados, priorizados
@@ -538,4 +565,3 @@ gh pr create --title "chore: organize 73 changes + finalize device registration"
 **Sesión Multi-Turno Completada:** 2026-08-31 UTC  
 **Turno 1:** Validación de 9 pilas → Push exitoso  
 **Turno 2:** Opción B — Diagnóstico → Documentado y Priorizad
-

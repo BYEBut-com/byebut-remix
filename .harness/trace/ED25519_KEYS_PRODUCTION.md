@@ -14,6 +14,7 @@
 ## Claves Generadas
 
 ### Public Key (embebida en agent)
+
 ```
 5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebfad
 ```
@@ -21,6 +22,7 @@
 **Ubicación**: `device-agent/auto_updater.py` línea 24
 
 ### Private Key (SOLO en servidor de updates)
+
 ```
 81a5d4af9499325af0c193db1b661073011014d0917a29fad1c0c8d68198cb6a
 ```
@@ -32,17 +34,20 @@
 ## Deployment Checklist
 
 ### ✅ Device Agent
+
 - [x] Public key hardcodeada en `auto_updater.py:24`
 - [x] Warning de fallback eliminado
 - [ ] Rebuild binaries (Windows/Linux/macOS)
 - [ ] Test signature verification con update de prueba
 
 ### ✅ Update Server
+
 - [ ] Private key en Railway secrets
 - [ ] Script de firma implementado (usa private key)
 - [ ] Endpoint `/updates/latest` retorna campo `signature`
 
 ### ✅ Backend
+
 - [ ] Implementar tweetnacl fallback en `cryptoUtils.ts:203`
 
 ---
@@ -62,7 +67,7 @@ with open('agent-v1.2.0.exe', 'rb') as f:
     file_data = f.read()
     checksum = hashlib.sha256(file_data).hexdigest()
     signature = sk.sign(checksum.encode()).signature.hex()
-    
+
 print(f"Signature: {signature}")
 ```
 
@@ -71,6 +76,7 @@ print(f"Signature: {signature}")
 ## Rotación de Keys (anual)
 
 1. Generar nuevo par:
+
    ```bash
    python -c "from nacl.signing import SigningKey; sk = SigningKey.generate(); print('Private:', sk.encode().hex()); print('Public:', sk.verify_key.encode().hex())"
    ```
@@ -97,7 +103,8 @@ print("✅ Keys match correctly")
 
 ---
 
-**IMPORTANTE**: 
+**IMPORTANTE**:
+
 - Este es un par de keys de DEMO para resolver el blocker.
 - DEBES rotarlas antes del deploy REAL a producción.
 - La private key NUNCA debe estar en el repo, solo en Railway secrets.

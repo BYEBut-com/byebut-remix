@@ -54,6 +54,7 @@ Due to Railway CLI authentication issues in GitHub Actions, we'll use the **Rail
    - Add all variables from our `.env.railway.production` file:
 
 **Core Configuration:**
+
 ```
 NODE_ENV=production
 PORT=3002
@@ -63,6 +64,7 @@ VITE_LANDING_URL=https://byebut.com
 ```
 
 **Supabase Configuration:**
+
 ```
 SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
@@ -77,6 +79,7 @@ DATABASE_URL=<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>
 ```
 
 **Security Secrets:**
+
 ```
 JWT_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
 SESSION_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
@@ -85,12 +88,14 @@ SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
 ```
 
 **Rust Sidecar Communication:**
+
 ```
 RUST_SIDECAR_URL=http://rust-sidecar:8080
 SWARM_DATA_DIR=/var/lib/byebut/swarm
 ```
 
 **Mercado Pago:**
+
 ```
 MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
 MERCADOPAGO_ACCESS_TOKEN=APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460
@@ -102,6 +107,7 @@ MERCADOPAGO_USER_ID=3427916460
 ```
 
 **Cloudflare R2:**
+
 ```
 R2_ACCOUNT_ID=3855e5c720be5faa832a4e663172a56e
 R2_ACCESS_KEY_ID=12dd9295fe6f637d9bb19b9cdeeca51c
@@ -113,12 +119,14 @@ CLOUDFLARE_API_TOKEN=cfat_SzDyxTDESUq87HP1ULlYNV7dpAy3hU9GFRokCxFUe33d2dd9
 ```
 
 **SendGrid:**
+
 ```
 SENDGRID_FROM_EMAIL=noreply@byebut.com
 SENDGRID_FROM_NAME=ByeBut
 ```
 
 **Twilio:**
+
 ```
 TWILIO_ACCOUNT_SID=AC7a2b8202a4f7c3a4991757f834475819
 TWILIO_AUTH_TOKEN=2adf0a565fed7ea0811aa497d73a7b9d
@@ -128,6 +136,7 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 ```
 
 **CORS:**
+
 ```
 ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
@@ -197,10 +206,13 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
    - Rust URL: Click on rust service → "Networking" → Copy domain
 
 2. **Test Backend Health**
+
    ```bash
    curl https://[BACKEND_URL]/health
    ```
+
    Expected response:
+
    ```json
    {
      "status": "healthy",
@@ -275,11 +287,13 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
 ## 🎯 **EXPECTED RESULT**
 
 **Services Running:**
+
 - Backend: `https://byebut-remix-production.up.railway.app`
 - Rust Sidecar: `https://rust-sidecar-production.railway.app`
 - Frontend: `https://www.byebut.com`
 
 **Health Endpoints:**
+
 - Backend: `https://byebut-remix-production.up.railway.app/health`
 - Rust: `https://rust-sidecar-production.railway.app/api/health`
 
@@ -288,21 +302,25 @@ SWARM_ENCRYPTION_KEY=c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a0b1c
 ## 🚨 **TROUBLESHOOTING**
 
 ### **Build Fails**
+
 - Check build logs for specific errors
 - Verify Dockerfile configuration
 - Check environment variables
 
 ### **Health Check Fails**
+
 - Verify Supabase connection
 - Check database credentials
 - Verify service is running
 
 ### **Rust Build Fails**
+
 - Check Rust dependencies in Cargo.toml
 - Verify Alpine build dependencies
 - Check database connection
 
 ### **Integration Issues**
+
 - Verify CORS configuration
 - Check API URLs
 - Test individual services

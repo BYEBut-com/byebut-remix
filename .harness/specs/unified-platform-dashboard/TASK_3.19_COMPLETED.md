@@ -6,9 +6,11 @@
 ## What was implemented
 
 ### Primary File Updated
+
 - `landing-next/src/app/(dashboard)/family/challenges/page.tsx` - Enhanced family challenges page
 
 ### Supporting Components Created
+
 - `landing-next/src/components/ui/textarea.tsx` - Textarea input component (shadcn/ui)
 - `landing-next/src/components/ui/select.tsx` - Select dropdown component (shadcn/ui with Radix UI)
 - `landing-next/src/hooks/use-toast.ts` - Toast notification hook
@@ -16,12 +18,14 @@
 ### Features Implemented
 
 #### 1. Real Data Fetching
+
 - Fetches challenges from backend API `/api/challenges?account_id={accountId}`
 - Supports filtering by account ID (passed via query param)
 - Error handling with user-friendly toast notifications
 - Loading states with spinner feedback
 
 #### 2. Challenge Display with Three Tabs
+
 - **Active Tab**: Shows ongoing challenges with current progress
 - **Completed Tab**: Shows successfully completed challenges with rewards distributed
 - **Expired Tab**: Shows challenges that ended without completion
@@ -29,6 +33,7 @@
 - Empty states for each tab
 
 #### 3. Challenge Cards with Rich Information
+
 - Challenge name, description, and status badge
 - Visual progress bar showing completion percentage
 - Participant count with drill-down to top 3 contributors
@@ -38,12 +43,14 @@
 - "Join Challenge" button for users not yet enrolled (active challenges only)
 
 #### 4. Statistics Dashboard
+
 - **Active Challenges**: Count of ongoing challenges with total participants
 - **Total Rewards**: Sum of eco points distributed from completed challenges
 - **Completion Rate**: Percentage of challenges completed (X of Y)
 - All stats update in real-time as challenges change
 
 #### 5. Challenge Creation Form (Parents Only)
+
 - Dialog-based form with validation
 - Fields:
   - Challenge Title (required)
@@ -59,24 +66,28 @@
 - Access control: only owner/admin/parent/manager/teacher roles can create
 
 #### 6. Real-Time Updates
+
 - Supabase real-time subscriptions for `family_challenges` table
 - Subscribes to changes filtered by `account_id`
 - Auto-refreshes challenge list when data changes
 - Unsubscribes on component unmount (cleanup)
 
 #### 7. User Role Management
+
 - Detects current user role in the account
 - Shows/hides "Create Challenge" button based on role
 - Supports roles: owner, admin, parent, manager, teacher
 - Fetches user info from Supabase Auth on mount
 
 #### 8. Challenge Participation
+
 - "Join Challenge" button visible for non-participants in active challenges
 - POST to `/api/challenges/{id}/join` to register participation
 - Updates participant list in real-time after joining
 - Prevents joining if already a participant
 
 ### Database Schema Integration
+
 - Integrates with `family_challenges` table structure:
   - `id`, `account_id`, `challenge_type`, `challenge_name`
   - `challenge_description`, `goal_type`, `goal_target`
@@ -98,7 +109,7 @@
 ✅ **10.8**: Challenge completion detection  
 ✅ **10.9**: Reward distribution (displayed on completed challenges)  
 ✅ **10.10**: NFT reward support (reward_nft_id field tracked)  
-✅ **10.11**: Challenge expiration handling  
+✅ **10.11**: Challenge expiration handling
 
 ### Design Compliance
 
@@ -113,17 +124,20 @@
 ### API Integration Points
 
 **Endpoints Used**:
+
 - `GET /api/challenges?account_id={id}` - List challenges
 - `GET /api/challenges?account_id={id}&status={status}` - Filter by status
 - `POST /api/challenges` - Create new challenge
 - `POST /api/challenges/{id}/join` - Join challenge
 
 **Authentication**:
+
 - Uses Supabase Browser Client for auth
 - Validates user JWT token on API calls
 - Enforces account membership via RLS policies
 
 **Real-Time Subscriptions**:
+
 - Supabase Realtime channel: `challenges:{account_id}`
 - Filters on `family_challenges` table
 - Auto-refreshes UI on INSERT, UPDATE, DELETE
@@ -205,12 +219,14 @@ landing-next/src/hooks/use-toast.ts
 ### Dependencies
 
 **Already Available**:
+
 - @supabase/ssr (browser client)
 - lucide-react (icons)
 - shadcn/ui components (card, button, badge, tabs, dialog, input, label)
 - @radix-ui/react-select (for Select component)
 
 **May Need to Install**:
+
 ```bash
 npm install --save @radix-ui/react-select
 ```
@@ -220,6 +236,7 @@ npm install --save @radix-ui/react-select
 ## Summary
 
 The family challenges page is now fully functional with:
+
 - Real backend data integration
 - Real-time WebSocket updates via Supabase
 - Comprehensive challenge management UI
@@ -231,4 +248,3 @@ The family challenges page is now fully functional with:
 - Proper error handling and user feedback
 
 The implementation meets all acceptance criteria for Requirements 10.1-10.11 and integrates seamlessly with the existing backend API infrastructure.
-

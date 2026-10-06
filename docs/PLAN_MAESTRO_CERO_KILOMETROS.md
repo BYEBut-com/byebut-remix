@@ -10,6 +10,7 @@
 ## 🎯 Visión Ejecutiva
 
 ByeBut Remix es una plataforma DePIN + ESG que fusiona:
+
 - **Agentes nativos de OS** (Python/Rust) para control de dispositivos
 - **Swarm AI** (Rust) para decisiones autónomas de bienestar
 - **Tokenomics Web3** ($BYE en Polygon + Solana SPL)
@@ -25,25 +26,25 @@ ByeBut Remix es una plataforma DePIN + ESG que fusiona:
 
 ### 🔴 Crítico (Bloqueantes de Producción)
 
-| # | Problema | Impacto | Ubicación | Tiempo |
-|---|----------|---------|-----------|--------|
-| 1 | **8 puntos de datos simulados** | Métricas falsas (ESG=78.5 fijo, Metaverso con Math.random()) | `go-backend/main.go`, `rust-sidecar/metaverse.rs` | 3 días |
-| 2 | **WebSocket sin autenticación real** | Acepta cualquier token, usuario hardcodeado "user-123" | `rust-sidecar/src/websocket/handler.rs` | 2 días |
-| 3 | **3 tablas de dispositivos duplicadas** | `devices`, `child_devices`, `smart_tv_devices` causan caos en endpoints | Supabase migrations | 1 semana |
-| 4 | **CI/CD roto** | `ci-simple.yml` falta checkout, E2E usa Vite en vez de Next.js | `.github/workflows/` | 1 día |
-| 5 | **4 Dockerfiles contradictorios** | Rust 1.75 vs 1.88, Alpine vs Debian, healthcheck roto | `docker/`, `Dockerfile.*` | 2 días |
+| #   | Problema                                | Impacto                                                                 | Ubicación                                         | Tiempo   |
+| --- | --------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------- | -------- |
+| 1   | **8 puntos de datos simulados**         | Métricas falsas (ESG=78.5 fijo, Metaverso con Math.random())            | `go-backend/main.go`, `rust-sidecar/metaverse.rs` | 3 días   |
+| 2   | **WebSocket sin autenticación real**    | Acepta cualquier token, usuario hardcodeado "user-123"                  | `rust-sidecar/src/websocket/handler.rs`           | 2 días   |
+| 3   | **3 tablas de dispositivos duplicadas** | `devices`, `child_devices`, `smart_tv_devices` causan caos en endpoints | Supabase migrations                               | 1 semana |
+| 4   | **CI/CD roto**                          | `ci-simple.yml` falta checkout, E2E usa Vite en vez de Next.js          | `.github/workflows/`                              | 1 día    |
+| 5   | **4 Dockerfiles contradictorios**       | Rust 1.75 vs 1.88, Alpine vs Debian, healthcheck roto                   | `docker/`, `Dockerfile.*`                         | 2 días   |
 
 **Total Crítico:** ~2 semanas
 
 ### 🟡 Medio (Deuda Técnica)
 
-| # | Problema | Cantidad | Impacto | Tiempo |
-|---|----------|----------|---------|--------|
-| 6 | **TODO/FIXME/HACK activos** | 42+ comentarios | Funcionalidades vacías (sentiment analyzer, policy validator) | 1 semana |
-| 7 | **console.log en producción** | 100+ llamadas | Saturación de logs, exposición de datos (MercadoPago) | 2 días |
-| 8 | **PostHog duplicado** | 2 configs | EE.UU. vs Europa, sin API keys válidas | 1 día |
-| 9 | **featureFlags.ts huérfano** | 1 archivo | Código muerto, nunca importado | 1 día |
-| 10 | **Componentes "Fantasma"** | 3+ rutas | `quantum-security`, `digital-dna`, `metaverse` sin UI real | 3 días |
+| #   | Problema                      | Cantidad        | Impacto                                                       | Tiempo   |
+| --- | ----------------------------- | --------------- | ------------------------------------------------------------- | -------- |
+| 6   | **TODO/FIXME/HACK activos**   | 42+ comentarios | Funcionalidades vacías (sentiment analyzer, policy validator) | 1 semana |
+| 7   | **console.log en producción** | 100+ llamadas   | Saturación de logs, exposición de datos (MercadoPago)         | 2 días   |
+| 8   | **PostHog duplicado**         | 2 configs       | EE.UU. vs Europa, sin API keys válidas                        | 1 día    |
+| 9   | **featureFlags.ts huérfano**  | 1 archivo       | Código muerto, nunca importado                                | 1 día    |
+| 10  | **Componentes "Fantasma"**    | 3+ rutas        | `quantum-security`, `digital-dna`, `metaverse` sin UI real    | 3 días   |
 
 **Total Medio:** ~2 semanas
 
@@ -62,11 +63,13 @@ ByeBut Remix es una plataforma DePIN + ESG que fusiona:
 ### **FASE 1: Saneamiento de Base de Datos** (Semana 1-2)
 
 #### Objetivo
+
 Crear un nuevo proyecto Supabase limpio con esquema consolidado y políticas RLS robustas.
 
 #### Tareas
 
 **1.1 Crear Nuevo Proyecto Supabase**
+
 ```bash
 # Desde Supabase Dashboard
 1. Crear nuevo proyecto: "byebut-production-v2"
@@ -88,6 +91,7 @@ Archivo: `supabase/migrations/20260826_create_clean_schema.sql`
 ```
 
 **1.3 Migrar Variables de Entorno**
+
 ```bash
 # Actualizar en todos los ambientes:
 NEXT_PUBLIC_SUPABASE_URL=https://[nuevo-proyecto].supabase.co
@@ -96,6 +100,7 @@ SUPABASE_SERVICE_ROLE_KEY=[nuevo-service-role-key]
 ```
 
 **1.4 Eliminar Tablas Obsoletas**
+
 ```sql
 -- Ejecutar SOLO después de confirmar migración exitosa
 DROP TABLE IF EXISTS devices CASCADE;
@@ -104,6 +109,7 @@ DROP TABLE IF EXISTS smart_tv_devices CASCADE;
 ```
 
 #### Entregables
+
 - [x] Nuevo proyecto Supabase configurado
 - [x] Script SQL consolidado ejecutado
 - [ ] Variables de entorno actualizadas (Vercel, Railway, local)
@@ -114,6 +120,7 @@ DROP TABLE IF EXISTS smart_tv_devices CASCADE;
 ### **FASE 2: Desminado del Backend** (Semana 2-3)
 
 #### Objetivo
+
 Eliminar datos simulados, unificar endpoints y estabilizar la capa de servicios.
 
 #### Tareas
@@ -127,13 +134,14 @@ grep -r "console.log" server/ --include="*.ts" | wc -l
 ```
 
 **Acción:**
+
 ```typescript
 // ANTES (incorrecto)
-console.log("Payment data:", paymentData);
+console.log('Payment data:', paymentData);
 
 // DESPUÉS (correcto)
 import { lokiLogger } from '../services/lokiLogger';
-lokiLogger.info("Payment processed", { 
+lokiLogger.info('Payment processed', {
   transactionId: paymentData.id,
   amount: paymentData.amount,
   // NO incluir datos sensibles
@@ -141,6 +149,7 @@ lokiLogger.info("Payment processed", {
 ```
 
 **Script de automatización:**
+
 ```bash
 # Ejecutar desde raíz
 node scripts/replace-console-logs.js
@@ -148,12 +157,12 @@ node scripts/replace-console-logs.js
 
 **2.2 Eliminar Datos Simulados**
 
-| Archivo | Línea | Cambio Requerido |
-|---------|-------|------------------|
-| `go-backend/main.go` | ~145 | Eliminar `carbonGenerated: 500` fijo, leer de Rust sidecar |
-| `go-backend/compliance.go` | ~89 | Reemplazar JSON mock por generación real de PDF |
-| `rust-sidecar/src/metaverse/mod.rs` | Todo | Eliminar archivo completo o reemplazar `Math.random()` por lógica real |
-| `server/services/esgScore.ts` | ~67 | Eliminar retorno fijo `{ score: 78.5 }`, calcular dinámicamente |
+| Archivo                             | Línea | Cambio Requerido                                                       |
+| ----------------------------------- | ----- | ---------------------------------------------------------------------- |
+| `go-backend/main.go`                | ~145  | Eliminar `carbonGenerated: 500` fijo, leer de Rust sidecar             |
+| `go-backend/compliance.go`          | ~89   | Reemplazar JSON mock por generación real de PDF                        |
+| `rust-sidecar/src/metaverse/mod.rs` | Todo  | Eliminar archivo completo o reemplazar `Math.random()` por lógica real |
+| `server/services/esgScore.ts`       | ~67   | Eliminar retorno fijo `{ score: 78.5 }`, calcular dinámicamente        |
 
 **2.3 Autenticación Real en WebSocket**
 
@@ -186,7 +195,7 @@ const router = express.Router();
 // Mapear endpoints viejos a la nueva tabla devices_unified
 router.post('/child-devices/register', async (req, res) => {
   const { device_id, child_id, device_category, os_type } = req.body;
-  
+
   const result = await supabaseAdmin
     .from('devices_unified')
     .insert({
@@ -195,11 +204,11 @@ router.post('/child-devices/register', async (req, res) => {
       device_category,
       device_type: os_type, // Mapeo de campo viejo a nuevo
       status: 'paired',
-      enforcement_enabled: true
+      enforcement_enabled: true,
     })
     .select()
     .single();
-    
+
   res.status(201).json(result);
 });
 
@@ -207,11 +216,13 @@ router.post('/child-devices/register', async (req, res) => {
 ```
 
 **Archivos a consolidar:**
+
 - `server/routes/childDevices.ts` → `devices.ts`
 - `server/routes/smartTv.ts` → `devices.ts`
 - `server/routes/devices.ts` (actualizar)
 
 #### Entregables
+
 - [ ] 0 console.log en producción (usar lokiLogger)
 - [ ] 0 datos simulados en Go backend
 - [ ] WebSocket con JWT real verificado
@@ -222,6 +233,7 @@ router.post('/child-devices/register', async (req, res) => {
 ### **FASE 3: Limpieza del Frontend** (Semana 3-4)
 
 #### Objetivo
+
 Activar feature flags, unificar analytics y ocultar componentes no funcionales.
 
 #### Tareas
@@ -285,7 +297,7 @@ import { useFeatureFlags } from '@/lib/featureFlags';
 
 export function DashboardNav() {
   const flags = useFeatureFlags();
-  
+
   const navItems = [
     { label: 'Overview', href: '/dashboard', show: true },
     { label: 'Devices', href: '/dashboard/devices', show: true },
@@ -296,12 +308,13 @@ export function DashboardNav() {
     { label: 'Digital DNA', href: '/dashboard/dna', show: false },
     { label: 'Metaverse', href: '/dashboard/metaverse', show: false },
   ].filter(item => item.show);
-  
+
   return <nav>{/* renderizar navItems */}</nav>;
 }
 ```
 
 #### Entregables
+
 - [ ] Feature flags activos y conectados a Zustand
 - [ ] 1 configuración PostHog (EU)
 - [ ] Componentes fantasma ocultos en UI
@@ -312,6 +325,7 @@ export function DashboardNav() {
 ### **FASE 4: Estabilización de CI/CD** (Semana 4)
 
 #### Objetivo
+
 Reparar flujos de GitHub Actions y consolidar Dockerfiles.
 
 #### Tareas
@@ -328,7 +342,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3  # ✅ AGREGAR ESTO
+      - uses: actions/checkout@v3 # ✅ AGREGAR ESTO
       - uses: actions/setup-node@v3
         with:
           node-version: '20'
@@ -349,6 +363,7 @@ mv docker/rust-sidecar.Dockerfile Dockerfile
 ```
 
 **Dockerfile unificado:**
+
 ```dockerfile
 # Dockerfile (raíz del proyecto)
 FROM rust:1.88-slim as builder
@@ -375,12 +390,13 @@ CMD ["rust-sidecar"]
     npm run build
     npm run start &  # ✅ NO usar vite
     sleep 10
-    
+
 - name: Run Playwright Tests
   run: npx playwright test
 ```
 
 #### Entregables
+
 - [ ] CI passing en todas las ramas
 - [ ] 1 Dockerfile unificado para Rust sidecar
 - [ ] E2E tests ejecutándose correctamente
@@ -392,23 +408,23 @@ CMD ["rust-sidecar"]
 
 ### Flujos de Ingreso Actuales (Post-Limpieza)
 
-| Fuente | Tipo | Pricing | Implementación |
-|--------|------|---------|----------------|
-| **Suscripciones SaaS** | Recurrente | $9.99-$49.99/mes | MercadoPago + Stripe ✅ |
-| **Carbon NFT Yield** | Pasivo | 120% ROI anual | Polygon L2 ✅ |
-| **Marketplace Fee** | Transaccional | 5% + 2.5% royalty | Smart contract ✅ |
-| **Staking APY** | Financiero | 3.2%-18% | $BYE token ✅ |
-| **Token Burn** | Deflacionario | 0.5% por tx | Automático ✅ |
+| Fuente                 | Tipo          | Pricing           | Implementación          |
+| ---------------------- | ------------- | ----------------- | ----------------------- |
+| **Suscripciones SaaS** | Recurrente    | $9.99-$49.99/mes  | MercadoPago + Stripe ✅ |
+| **Carbon NFT Yield**   | Pasivo        | 120% ROI anual    | Polygon L2 ✅           |
+| **Marketplace Fee**    | Transaccional | 5% + 2.5% royalty | Smart contract ✅       |
+| **Staking APY**        | Financiero    | 3.2%-18%          | $BYE token ✅           |
+| **Token Burn**         | Deflacionario | 0.5% por tx       | Automático ✅           |
 
 ### Nuevas Vías de Monetización (Por Implementar)
 
-| Fuente | Potencial Anual | Complejidad | Prioridad |
-|--------|----------------|-------------|-----------|
-| **Data Products** | $50K-$200K | Media | Alta |
-| **ESG Certificates** | $100K-$500K | Baja | Alta |
-| **White-Label Licensing** | $200K-$1M | Alta | Media |
-| **Premium Privacy Mode** | $30K-$150K | Media | Media |
-| **Swarm AI Consulting** | $75K-$300K | Alta | Baja |
+| Fuente                    | Potencial Anual | Complejidad | Prioridad |
+| ------------------------- | --------------- | ----------- | --------- |
+| **Data Products**         | $50K-$200K      | Media       | Alta      |
+| **ESG Certificates**      | $100K-$500K     | Baja        | Alta      |
+| **White-Label Licensing** | $200K-$1M       | Alta        | Media     |
+| **Premium Privacy Mode**  | $30K-$150K      | Media       | Media     |
+| **Swarm AI Consulting**   | $75K-$300K      | Alta        | Baja      |
 
 ---
 
@@ -416,12 +432,12 @@ CMD ["rust-sidecar"]
 
 ### Perfil de Compradores y Valoración
 
-| Tipo de Comprador | Interés Principal | Valoración | Tiempo Due Diligence |
-|-------------------|-------------------|------------|---------------------|
-| **ISP / Telco** | Agentes OS + Control Parental | $300K-$500K | 4-6 meses |
-| **Consultoría ESG** | Carbon NFTs + Reportes | $150K-$350K | 3-4 meses |
-| **Startup Web3/DePIN** | Tokenomics + Arquitectura | $200K-$600K | 2-4 meses |
-| **Fondo de Inversión** | Equipo + IP (Acqui-hire) | $500K-$1.2M | 6-12 meses |
+| Tipo de Comprador      | Interés Principal             | Valoración  | Tiempo Due Diligence |
+| ---------------------- | ----------------------------- | ----------- | -------------------- |
+| **ISP / Telco**        | Agentes OS + Control Parental | $300K-$500K | 4-6 meses            |
+| **Consultoría ESG**    | Carbon NFTs + Reportes        | $150K-$350K | 3-4 meses            |
+| **Startup Web3/DePIN** | Tokenomics + Arquitectura     | $200K-$600K | 2-4 meses            |
+| **Fondo de Inversión** | Equipo + IP (Acqui-hire)      | $500K-$1.2M | 6-12 meses           |
 
 ### Factores que Aumentan el Valor
 
@@ -429,15 +445,17 @@ CMD ["rust-sidecar"]
 ✅ **+20%:** 3-5 clientes piloto activos  
 ✅ **+25%:** Integración real con Verra/Gold Standard  
 ✅ **+15%:** Cobertura de tests >60%  
-✅ **+20%:** Equipo completo (no solo fundador)  
+✅ **+20%:** Equipo completo (no solo fundador)
 
 ### Recomendación Estratégica
 
 **No vender ahora.** Con el código limpio + 3-5 clientes piloto en 6 meses:
+
 - Valoración actual limpia: $250K-$750K
 - Valoración con tracción: $1.25M-$3.75M (5-10x)
 
 **Alternativa:** Levantar Pre-Seed de $150K-$300K para:
+
 1. Completar limpieza técnica (2 meses)
 2. Conseguir clientes piloto (4 meses)
 3. Validar monetización de data products
@@ -447,6 +465,7 @@ CMD ["rust-sidecar"]
 ## 🎯 Checklist "Cero Kilómetros"
 
 ### Infraestructura
+
 - [ ] Nuevo proyecto Supabase con esquema consolidado
 - [ ] Tabla `devices_unified` como única fuente de verdad
 - [ ] Tabla `data_products` creada y documentada
@@ -454,6 +473,7 @@ CMD ["rust-sidecar"]
 - [ ] Variables de entorno actualizadas (Vercel, Railway, local)
 
 ### Backend
+
 - [ ] 0 console.log en producción
 - [ ] 0 datos simulados (ESG, CO2, Metaverso)
 - [ ] WebSocket con autenticación JWT real
@@ -462,6 +482,7 @@ CMD ["rust-sidecar"]
 - [ ] PDFs generados realmente (no JSON mock)
 
 ### Frontend
+
 - [ ] Feature flags activos y funcionales
 - [ ] PostHog unificado (1 región, 1 config)
 - [ ] Componentes fantasma ocultos
@@ -469,12 +490,14 @@ CMD ["rust-sidecar"]
 - [ ] Carbon NFT minting con EIP-712 real
 
 ### CI/CD
+
 - [ ] GitHub Actions pasando (lint, test, build)
 - [ ] 1 Dockerfile unificado para Rust
 - [ ] E2E tests con Playwright funcionando
 - [ ] Healthcheck de Go reparado
 
 ### Documentación
+
 - [ ] README actualizado con arquitectura limpia
 - [ ] API docs generados (Swagger/OpenAPI)
 - [ ] Guía de deployment paso a paso
@@ -485,24 +508,28 @@ CMD ["rust-sidecar"]
 ## 📞 Próximos Pasos Inmediatos
 
 ### Esta Semana (Días 1-3)
+
 1. ✅ Crear tabla `data_products` en Supabase
 2. [ ] Crear nuevo proyecto Supabase limpio
 3. [ ] Ejecutar migración consolidada
 4. [ ] Actualizar variables de entorno locales
 
 ### Semana 2-3
+
 1. [ ] Eliminar console.log (script automatizado)
 2. [ ] Limpiar datos simulados de Go backend
 3. [ ] Implementar JWT real en WebSocket Rust
 4. [ ] Unificar endpoints de dispositivos
 
 ### Semana 4
+
 1. [ ] Activar feature flags en frontend
 2. [ ] Unificar PostHog
 3. [ ] Ocultar componentes fantasma
 4. [ ] Reparar CI/CD
 
 ### Mes 2
+
 1. [ ] Implementar tests (objetivo 60% coverage)
 2. [ ] Documentar APIs con Swagger
 3. [ ] Preparar pitch deck técnico
@@ -520,10 +547,10 @@ CMD ["rust-sidecar"]
 ✅ Documentación completa para compradores  
 ✅ Valoración aumentada 3-10x  
 ✅ Listo para due diligence técnica  
-✅ Preparado para levantar inversión o venta  
+✅ Preparado para levantar inversión o venta
 
 **Valor de venta realista:** $250,000 - $750,000 USD (sin traction)  
-**Valor con 5 clientes piloto (6 meses):** $1.25M - $3.75M USD  
+**Valor con 5 clientes piloto (6 meses):** $1.25M - $3.75M USD
 
 ---
 

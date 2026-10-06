@@ -23,6 +23,7 @@ ByeBut Remix has **two landing page implementations**:
 ### ✅ CHOSEN: Next.js Landing (`landing-next/`)
 
 **Rationale:**
+
 - Modern Next.js 16 with App Router
 - Static site generation for optimal performance
 - Deployed to Vercel with CDN edge network
@@ -31,6 +32,7 @@ ByeBut Remix has **two landing page implementations**:
 - Separate build process (isolated from main app)
 
 **Architecture:**
+
 - **Static Site**: No backend, no database connections
 - **Vercel Deploy**: Automatic via `output: "export"`
 - **Port 3002**: Local development (no conflict with backend)
@@ -39,6 +41,7 @@ ByeBut Remix has **two landing page implementations**:
 ### ⚠️ LEGACY: React/Vite Landing (`src/components/FamilyLanding.tsx`)
 
 **Status:**
+
 - Kept as alternative/fallback
 - Multi-language support (ES/EN/PT) - not in landing-next yet
 - Can be used if i18n is needed urgently
@@ -94,6 +97,7 @@ FamilyLanding.tsx (main container)
 ```
 
 ### Key Features
+
 - ✅ Multi-language (ES/EN/PT)
 - ✅ Dark mode gradient background
 - ✅ Mouse-tracking background effect
@@ -104,6 +108,7 @@ FamilyLanding.tsx (main container)
 ## Routing
 
 ### Current (Vite + React Router)
+
 ```
 GET /                → FamilyLanding
 GET /features        → Features page
@@ -113,6 +118,7 @@ GET /auth            → Authentication
 ```
 
 ### Future (Stable)
+
 ```
 GET /                → FamilyLanding (main entry point)
 GET /auth            → Authentication
@@ -124,6 +130,7 @@ GET /privacy-center  → GDPR/Privacy controls
 ## SEO Considerations
 
 The current `FamilyLanding.tsx` includes:
+
 - ✅ Meta tags (title, description, OG tags)
 - ✅ Schema.org FAQPage structured data
 - ✅ Schema.org SoftwareApplication data
@@ -134,10 +141,12 @@ The current `FamilyLanding.tsx` includes:
 ## Performance
 
 ### Bundle Size
+
 - Vite React landing: ~50-60 KB gzipped (including React)
 - Lazy-loaded sections: Minimal impact on TTI
 
 ### Lighthouse Scores (Target)
+
 - Performance: 90+
 - Accessibility: 95+
 - Best Practices: 95+
@@ -155,12 +164,14 @@ If `landing-next/` has custom features not in `FamilyLanding.tsx`:
 ## Deployment
 
 ### Development
+
 ```bash
 npm run dev
 # Vite starts at http://localhost:3000
 ```
 
 ### Production
+
 ```bash
 npm run build
 # Builds to dist/
@@ -169,6 +180,7 @@ npm run preview
 ```
 
 ### Vercel Deployment
+
 - Single deployment: ByeBut main app
 - No separate `landing-next/` build needed
 - Automatic via `main` branch push

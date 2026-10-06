@@ -15,31 +15,31 @@ import {
   validarConfigDEValoraciónSegura,
   obtenerConfigPredeterminada,
   calcularHashDeConfig,
-  ConfigDEValoración
+  ConfigDEValoración,
 } from './schema';
 
 describe('Esquema de Validación (T8.2)', () => {
   describe('obtenerConfigPredeterminada', () => {
     it('debe retornar una configuración predeterminada válida', () => {
       const configPredeterminada = obtenerConfigPredeterminada();
-      
+
       // Verificar estructura básica
       expect(configPredeterminada).toBeDefined();
       expect(configPredeterminada.tasasDEDesarrollador).toBeDefined();
       expect(configPredeterminada.tasasDEDesarrollador.latAm).toBeDefined();
       expect(configPredeterminada.tasasDEDesarrollador.latAm.medio).toBeGreaterThan(0);
-      
+
       expect(configPredeterminada.parámetrosDECOCOMO).toBeDefined();
       expect(configPredeterminada.parámetrosDECOCOMO.a).toBeGreaterThan(0);
       expect(configPredeterminada.parámetrosDECOCOMO.b).toBeGreaterThanOrEqual(0.9);
-      
+
       expect(configPredeterminada.dcfAssumptions).toBeDefined();
       expect(configPredeterminada.dcfAssumptions.crecimientoDERevenue).toBeDefined();
     });
 
     it('la configuración predeterminada debe ser válida según el esquema', () => {
       const configPredeterminada = obtenerConfigPredeterminada();
-      
+
       // Debe pasar validación sin errores
       const resultado = validarConfigDEValoraciónSegura(configPredeterminada);
       expect(resultado.éxito).toBe(true);
@@ -50,7 +50,7 @@ describe('Esquema de Validación (T8.2)', () => {
   describe('validarConfigDEValoración', () => {
     it('debe aceptar una configuración completa válida', () => {
       const configCompleta = obtenerConfigPredeterminada();
-      
+
       const resultado = validarConfigDEValoración(configCompleta);
       expect(resultado).toEqual(configCompleta); // Devolver los mismos datos validados
     });
@@ -61,12 +61,12 @@ describe('Esquema de Validación (T8.2)', () => {
         tasasDEDesarrollador: {
           latAm: { bajo: 40, medio: 50, alto: 60 },
           us: { bajo: 100, medio: 130, alto: 170 },
-          eu: { bajo: 90, medio: 120, alto: 160 }
-        }
+          eu: { bajo: 90, medio: 120, alto: 160 },
+        },
       } as any; // Simular entrada parcial
 
       const resultado = validarConfigDEValoración(configMínima);
-      
+
       // Debe tener todos los campos con valores por defecto aplicados
       expect(resultado.parámetrosDECOCOMO).toBeDefined();
       expect(resultado.dcfAssumptions).toBeDefined();
@@ -79,8 +79,8 @@ describe('Esquema de Validación (T8.2)', () => {
         tasasDEDesarrollador: {
           latAm: { bajo: -10, medio: 50, alto: 60 }, // Valor negativo
           us: { bajo: 100, medio: 130, alto: 170 },
-          eu: { bajo: 90, medio: 120, alto: 160 }
-        }
+          eu: { bajo: 90, medio: 120, alto: 160 },
+        },
       };
 
       expect(() => validarConfigDEValoración(configInvalida)).toThrow();
@@ -91,8 +91,8 @@ describe('Esquema de Validación (T8.2)', () => {
         ...obtenerConfigPredeterminada(),
         parámetrosDECOCOMO: {
           a: -1.0, // Parámetro A negativo
-          b: 0.5   // Parámetro B menor a 0.9
-        }
+          b: 0.5, // Parámetro B menor a 0.9
+        },
       };
 
       expect(() => validarConfigDEValoración(configInvalida)).toThrow();
@@ -102,7 +102,7 @@ describe('Esquema de Validación (T8.2)', () => {
   describe('validarConfigDEValoraciónSegura', () => {
     it('debe retornar éxito:true para config válida', () => {
       const configCompleta = obtenerConfigPredeterminada();
-      
+
       const resultado = validarConfigDEValoraciónSegura(configCompleta);
       expect(resultado.éxito).toBe(true);
       expect(resultado.datos).toEqual(configCompleta);
@@ -112,8 +112,8 @@ describe('Esquema de Validación (T8.2)', () => {
     it('debe retornar éxito:false para config inválida', () => {
       const configInvalida = {
         tasasDEDesarrollador: {
-          latAm: { bajo: -10, medio: -20, alto: -30 } // Todos negativos
-        }
+          latAm: { bajo: -10, medio: -20, alto: -30 }, // Todos negativos
+        },
       };
 
       const resultado = validarConfigDEValoraciónSegura(configInvalida);
@@ -125,17 +125,17 @@ describe('Esquema de Validación (T8.2)', () => {
     it('debe incluir mensajes de error detallados', () => {
       const configInvalida = {
         tasasDEDesarrollador: {
-          latAm: { bajo: -10, medio: 0, alto: 60 }
-        }
+          latAm: { bajo: -10, medio: 0, alto: 60 },
+        },
       };
 
       const resultado = validarConfigDEValoraciónSegura(configInvalida);
       expect(resultado.éxito).toBe(false);
       expect(resultado.errores?.issues).toBeDefined();
       expect(resultado.errores?.issues.length).toBeGreaterThan(0);
-      
+
       // Verificar que el mensaje de error menciona "positiva"
-      const mensajes = resultado.errores!.issues.map(issue => issue.message).join(' ');
+      const mensajes = resultado.errores!.issues.map((issue) => issue.message).join(' ');
       expect(mensajes).toContain('positiva'); // Mensaje de Zod
     });
   });
@@ -144,7 +144,7 @@ describe('Esquema de Validación (T8.2)', () => {
     it('debe generar un hash SHA-256 de 64 caracteres', () => {
       const config = obtenerConfigPredeterminada();
       const hash = calcularHashDeConfig(config);
-      
+
       expect(hash).toHaveLength(64); // SHA-256 en hex
       expect(hash).toMatch(/^[a-f0-9]{64}$/); // Formato hex
     });
@@ -153,7 +153,7 @@ describe('Esquema de Validación (T8.2)', () => {
       const config = obtenerConfigPredeterminada();
       const hash1 = calcularHashDeConfig(config);
       const hash2 = calcularHashDeConfig(config);
-      
+
       expect(hash1).toBe(hash2);
     });
 
@@ -163,13 +163,13 @@ describe('Esquema de Validación (T8.2)', () => {
         ...config1,
         parámetrosDECOCOMO: {
           ...config1.parámetrosDECOCOMO,
-          a: config1.parámetrosDECOCOMO.a + 0.1 // Cambio pequeño
-        }
+          a: config1.parámetrosDECOCOMO.a + 0.1, // Cambio pequeño
+        },
       };
 
       const hash1 = calcularHashDeConfig(config1);
       const hash2 = calcularHashDeConfig(config2);
-      
+
       expect(hash1).not.toBe(hash2);
     });
 
@@ -180,12 +180,12 @@ describe('Esquema de Validación (T8.2)', () => {
         ...configOrdenada,
         dcfAssumptions: configOrdenada.dcfAssumptions,
         parámetrosDECOCOMO: configOrdenada.parámetrosDECOCOMO,
-        tasasDEDesarrollador: configOrdenada.tasasDEDesarrollador
+        tasasDEDesarrollador: configOrdenada.tasasDEDesarrollador,
       } as ConfigDEValoración;
 
       const hashOrdenada = calcularHashDeConfig(configOrdenada);
       const hashDesordenada = calcularHashDeConfig(configDesordenada);
-      
+
       expect(hashOrdenada).toBe(hashDesordenada); // Debería ser el mismo porque ordena internamente
     });
   });

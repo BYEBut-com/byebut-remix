@@ -18,17 +18,18 @@ Este documento describe el flujo completo de integración entre las decisiones L
 ### Migration 059: Add enforcement_status to devices
 
 ```sql
-ALTER TABLE devices 
+ALTER TABLE devices
 ADD COLUMN enforcement_status VARCHAR(20) DEFAULT 'unlocked';
 
-ALTER TABLE devices 
-ADD CONSTRAINT enforcement_status_valid 
+ALTER TABLE devices
+ADD CONSTRAINT enforcement_status_valid
 CHECK (enforcement_status IN ('unlocked', 'locked', 'pending'));
 ```
 
 ### Unlock Token Table (Migration 058)
 
 Ya existente: `device_unlock_tokens` con:
+
 - `device_id`: Referencia al dispositivo
 - `token_hash`: SHA-256 del token (nunca plaintext)
 - `expires_at`: Timestamp de expiración (45-90s)
@@ -233,12 +234,13 @@ Ya existente: `device_unlock_tokens` con:
 
 Todos los eventos de token se registran en audit_log:
 
-| event_type | additional_metadata |
-|------------|---------------------|
-| unlock_token_issued | device_id, ttl_seconds, expires_at |
-| unlock_token_invalidated | device_id, reason |
+| event_type               | additional_metadata                |
+| ------------------------ | ---------------------------------- |
+| unlock_token_issued      | device_id, ttl_seconds, expires_at |
+| unlock_token_invalidated | device_id, reason                  |
 
 Razones de invalidación:
+
 - `manual_invalidation` → Invalidación manual
 - `LOCK_DEVICE decision executed` → Decisión del Swarm
 - `Device is paused by parent` → Pause parental
@@ -266,6 +268,7 @@ Véase `LOCK_DEVICE_UNLOCK_TOKEN_INTEGRATION_TEST.md` para instrucciones de test
 ## Monitoring
 
 Métricas clave a monitorear:
+
 - Tasa de invalidación de tokens (por reason)
 - Tasa de emisión de tokens
 - Dispositivos con enforcement_status = 'locked'
@@ -273,6 +276,7 @@ Métricas clave a monitorear:
 - Tasa de heartbeats exitosos vs fallidos
 
 Alertas recomendadas:
+
 - Alta tasa de invalidaciones de tokens (posible ataque o bug)
 - Dispositivos bloqueados por > 1 hora (posible problema de comunicación)
 - Fallos de emisión de token (posible problema de base de datos)

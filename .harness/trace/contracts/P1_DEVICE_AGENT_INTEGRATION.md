@@ -10,6 +10,7 @@
 ## 🎯 Objective
 
 Integrar el Python Device Agent con el backend Express real, verificando el flujo completo:
+
 1. Device Agent registra dispositivo → obtiene device_token JWT
 2. Device Agent envía heartbeats con device_token válido
 3. Backend valida signatures Ed25519 correctamente
@@ -17,6 +18,7 @@ Integrar el Python Device Agent con el backend Express real, verificando el fluj
 5. RLS policies funcionan (un device no ve datos de otro user)
 
 **Success Criteria**:
+
 - ✅ `register_and_heartbeat.py` se ejecuta exitosamente contra backend local
 - ✅ Device Agent (main.py) puede registrarse y enviar heartbeats periódicos
 - ✅ Backend valida signatures Ed25519 correctamente
@@ -31,12 +33,14 @@ Integrar el Python Device Agent con el backend Express real, verificando el fluj
 ### Will Read & Test:
 
 **Device Agent (device-agent/)**:
+
 - `device-agent/register_and_heartbeat.py` — Smoke test existente
 - `device-agent/main.py` — Agent principal
 - `device-agent/.env.example` — Variables de entorno
 - `device-agent/README.md` — Documentación
 
 **Backend (server/)**:
+
 - `server/routes/devices-unified.ts` — Endpoints `/register` y `/heartbeat`
 - `server/middleware/deviceAuth.ts` — Validación Device JWT
 - `server/services/deviceRegistration.js` — Lógica de registro
@@ -45,18 +49,22 @@ Integrar el Python Device Agent con el backend Express real, verificando el fluj
 ### Will Modify:
 
 **Device Agent**:
+
 - `device-agent/.env` — Configurar variables para testing local (NO commitear)
 - `device-agent/tests/integration/test_backend_integration.py` (CREATE) — Tests E2E contra backend real
 
 **Backend**:
+
 - `server/routes/devices-unified.ts` — Posibles fixes si hay incompatibilidades
 - `server/services/deviceRegistration.js` — Fixes de validación Ed25519 si necesario
 
 **Docs**:
+
 - `docs/DEVICE_AGENT_INTEGRATION.md` (CREATE) — Guía de integración Python → Express
 - `device-agent/README.md` — Actualizar sección de testing con backend
 
 ### Will NOT Modify:
+
 - ❌ `landing-next/` frontend (fuera de scope P1)
 - ❌ `rust-sidecar/` experimental code
 - ❌ Database schema (ya está correcto en P0)
@@ -72,12 +80,14 @@ Integrar el Python Device Agent con el backend Express real, verificando el fluj
 **Objetivo**: Asegurar que los payloads del Python agent son compatibles con el backend Express.
 
 **Steps**:
+
 1. Leer `device-agent/register_and_heartbeat.py` para entender el payload actual
 2. Leer `server/routes/devices-unified.ts` para entender el schema esperado
 3. Identificar diferencias y documentarlas
 4. Si hay incompatibilidades críticas, proponer fix
 
 **Expected Differences**:
+
 - Python usa `parent_user_id` → Backend espera `user_id` en JWT
 - Python usa `device_name` → Backend puede esperar `device_id` + metadata
 - Signature Ed25519: verificar que el formato es compatible
@@ -91,6 +101,7 @@ Integrar el Python Device Agent con el backend Express real, verificando el fluj
 **File**: `device-agent/.env` (NO commitear)
 
 **Required Variables**:
+
 ```env
 BYEBUT_BACKEND_URL=http://localhost:3002
 BYEBUT_DEVICE_NAME=Test-Device-P1
@@ -99,6 +110,7 @@ BYEBUT_LOG_LEVEL=DEBUG
 ```
 
 **Steps**:
+
 1. Copiar `device-agent/.env.example` → `device-agent/.env`
 2. Ejecutar `node scripts/seed_parent_user.js` para obtener UUID
 3. Configurar variables con valores de testing
@@ -110,17 +122,20 @@ BYEBUT_LOG_LEVEL=DEBUG
 **Objetivo**: Verificar flujo básico registro → 1 heartbeat.
 
 **Command**:
+
 ```bash
 cd device-agent
 python register_and_heartbeat.py --device-name "Smoke-Test" --backend-url http://localhost:3002
 ```
 
 **Expected Results**:
+
 - ✅ Register: 200/201 con `device_id` y `device_token`
 - ✅ Heartbeat: 200 con respuesta de backend
 - ✅ `agent_state.json` creado con device_id + token
 
 **If Fails**:
+
 - Revisar logs de backend (console)
 - Verificar que Redis está corriendo
 - Verificar que Supabase está accesible
@@ -133,12 +148,14 @@ python register_and_heartbeat.py --device-name "Smoke-Test" --backend-url http:/
 **Objetivo**: Verificar que el agent principal puede registrarse y enviar heartbeats periódicos.
 
 **Command**:
+
 ```bash
 cd device-agent
 python main.py --device-name "P1-Test-Agent" --platform windows --polling-interval 10 --heartbeat-interval 5
 ```
 
 **Expected Behavior**:
+
 - ✅ Device se registra en primer arranque
 - ✅ Heartbeats cada 5 segundos exitosos
 - ✅ Backend recibe y cachea heartbeats en Redis
@@ -146,6 +163,7 @@ python main.py --device-name "P1-Test-Agent" --platform windows --polling-interv
 - ✅ Local dashboard accesible en http://127.0.0.1:8083
 
 **Monitor**:
+
 - Console output del agent (Python)
 - Console output del backend (Express)
 - Redis keys: `KEYS heartbeat:*`
@@ -158,12 +176,14 @@ python main.py --device-name "P1-Test-Agent" --platform windows --polling-interv
 **Objetivo**: Asegurar que el backend valida signatures Ed25519 correctamente.
 
 **Test Cases**:
+
 1. **Valid signature**: Heartbeat con signature correcta → 200 OK
 2. **Invalid signature**: Heartbeat con signature modificada → 401 Unauthorized
 3. **Missing public_key**: Device sin public_key en metadata → 401 Unauthorized
 4. **Timestamp skew**: Heartbeat con timestamp antiguo/futuro → 401 Unauthorized (si implementado)
 
 **Implementation**:
+
 - Revisar `server/services/deviceRegistration.js` para ver función `verifyHeartbeatSignature`
 - Agregar logs de debug para troubleshooting
 - Ejecutar smoke test con signature inválida para verificar rechazo
@@ -175,6 +195,7 @@ python main.py --device-name "P1-Test-Agent" --platform windows --polling-interv
 **Objetivo**: Confirmar que heartbeats se cachean en Redis antes de escribir a Postgres.
 
 **Steps**:
+
 1. Enviar heartbeat desde device agent
 2. Verificar que existe en Redis: `GET heartbeat:<device_id>`
 3. Verificar TTL: `TTL heartbeat:<device_id>` (debe ser ~300 segundos)
@@ -182,6 +203,7 @@ python main.py --device-name "P1-Test-Agent" --platform windows --polling-interv
 5. Verificar que el heartbeat se sincronizó a Postgres
 
 **Commands**:
+
 ```bash
 # Conectar a Redis
 redis-cli
@@ -205,6 +227,7 @@ TTL heartbeat:Test-Device-abc123
 **File**: `device-agent/tests/integration/test_backend_integration.py` (CREATE)
 
 **Test Cases**:
+
 ```python
 def test_register_device_success():
     """Device registra exitosamente y obtiene device_token"""
@@ -232,6 +255,7 @@ def test_rls_isolation():
 ```
 
 **Run Tests**:
+
 ```bash
 cd device-agent
 pytest tests/integration/test_backend_integration.py -v
@@ -244,6 +268,7 @@ pytest tests/integration/test_backend_integration.py -v
 **File**: `docs/DEVICE_AGENT_INTEGRATION.md` (CREATE)
 
 **Sections**:
+
 1. **Architecture Overview**: Diagrama Python Agent → Express → Supabase → Redis
 2. **Registration Flow**: Paso a paso con payloads
 3. **Heartbeat Flow**: Payload structure, signature, caching
@@ -253,6 +278,7 @@ pytest tests/integration/test_backend_integration.py -v
 7. **Environment Variables**: Referencia completa
 
 **Also Update**:
+
 - `device-agent/README.md` — Link a docs/DEVICE_AGENT_INTEGRATION.md
 - `server/README.md` — Agregar sección "Device Agent Integration"
 
@@ -288,6 +314,7 @@ pytest tests/integration/test_backend_integration.py -v
 **Notify team**: SÍ (Slack #integrations)
 
 **Verify before moving to P2**:
+
 ```bash
 # Start backend
 cd server

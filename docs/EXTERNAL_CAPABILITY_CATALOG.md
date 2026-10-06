@@ -20,23 +20,23 @@ comandos actuales confirmen sus afirmaciones.
 
 ## Mapa de origen
 
-| Capacidad | Origen | Evidencia observada | Destino propuesto | Estado |
-| --- | --- | --- | --- | --- |
-| Proteccion de rutas sensibles | IAgentAI `src/protector.ts`, `patterns.ts` | Implementacion TypeScript con modos `block`/`ask` | `SecuritySentry` y `Policy Engine` | Adaptar |
-| Escaneo de secretos en contenido | IAgentAI `src/secretScanner.ts` | Reglas AWS, OpenAI, GitHub, Stripe, PEM, Slack y JWT | `code_evolution::security_scanner` | Adaptar y ampliar |
-| Alertas de lectura sensible | IAgentAI `src/readProtector.ts` | Evento VS Code con deduplicacion temporal | IDE y auditoria de herramientas | Adaptar |
-| Whitelist temporal | IAgentAI `src/whitelist.ts` | Excepcion por path y TTL | Aprobacion temporal de herramienta | Adaptar con actor y hash |
-| Auditoria JSONL | IAgentAI `src/auditLog.ts` | Registro de operaciones bloqueadas | `RunEvidence` / ledger | Adaptar |
-| Cadena de custodia | ConsenShield `app/services`, `app/core/crypto.py` | Arquitectura documentada; requiere verificacion ejecutable | Evidence Ledger | Reusar patrones, no claims |
-| Cifrado de payload sensible | ConsenShield `app/core/security.py` | AES-GCM documentado | `crypto_envelope` | Comparar antes de unificar |
-| Firma y hash forense | ConsenShield `app/core/crypto.py` | RSA-PSS/SHA-256 documentados | Certificados y evidencia | Investigar compatibilidad |
-| Workflows con retry/backoff | ConsenShield `takedown_worker.py` | Implementacion reportada en deuda tecnica | Runtime de tareas | Extraer interfaz |
-| Memoria sensible | ConsenShield `security_engine.py` | Shredding de buffers; limitacion conocida de strings Python | Modulo de manejo sensible | Investigar en Rust |
-| Auditoria UX y saliency | Utheux `src/modules/audit` | Arquitectura y servicios descritos | Capacidad de auditoria de producto | Adaptar como servicio |
-| ROI y priorizacion | Utheux `src/modules/roadmap` | Servicios descritos y tipos canonicos | Decision Engine / roadmap | Adaptar |
-| Generacion de roadmap y PR | Utheux `src/modules/roadmap`, GitHub services | Flujo descrito; integracion actual por verificar | Application Factory | Verificar y adaptar |
-| Repositorios intercambiables | Utheux `src/core`, `src/services/repositories` | Interfaces y separacion por capas | Adapters del Sidecar | Reusar patron |
-| Code splitting y medicion | Utheux `vite.config.ts`, reportes | Reportado; status historico contiene discrepancias | Tool de performance | Verificar antes de afirmar |
+| Capacidad                        | Origen                                            | Evidencia observada                                         | Destino propuesto                  | Estado                     |
+| -------------------------------- | ------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------- | -------------------------- |
+| Proteccion de rutas sensibles    | IAgentAI `src/protector.ts`, `patterns.ts`        | Implementacion TypeScript con modos `block`/`ask`           | `SecuritySentry` y `Policy Engine` | Adaptar                    |
+| Escaneo de secretos en contenido | IAgentAI `src/secretScanner.ts`                   | Reglas AWS, OpenAI, GitHub, Stripe, PEM, Slack y JWT        | `code_evolution::security_scanner` | Adaptar y ampliar          |
+| Alertas de lectura sensible      | IAgentAI `src/readProtector.ts`                   | Evento VS Code con deduplicacion temporal                   | IDE y auditoria de herramientas    | Adaptar                    |
+| Whitelist temporal               | IAgentAI `src/whitelist.ts`                       | Excepcion por path y TTL                                    | Aprobacion temporal de herramienta | Adaptar con actor y hash   |
+| Auditoria JSONL                  | IAgentAI `src/auditLog.ts`                        | Registro de operaciones bloqueadas                          | `RunEvidence` / ledger             | Adaptar                    |
+| Cadena de custodia               | ConsenShield `app/services`, `app/core/crypto.py` | Arquitectura documentada; requiere verificacion ejecutable  | Evidence Ledger                    | Reusar patrones, no claims |
+| Cifrado de payload sensible      | ConsenShield `app/core/security.py`               | AES-GCM documentado                                         | `crypto_envelope`                  | Comparar antes de unificar |
+| Firma y hash forense             | ConsenShield `app/core/crypto.py`                 | RSA-PSS/SHA-256 documentados                                | Certificados y evidencia           | Investigar compatibilidad  |
+| Workflows con retry/backoff      | ConsenShield `takedown_worker.py`                 | Implementacion reportada en deuda tecnica                   | Runtime de tareas                  | Extraer interfaz           |
+| Memoria sensible                 | ConsenShield `security_engine.py`                 | Shredding de buffers; limitacion conocida de strings Python | Modulo de manejo sensible          | Investigar en Rust         |
+| Auditoria UX y saliency          | Utheux `src/modules/audit`                        | Arquitectura y servicios descritos                          | Capacidad de auditoria de producto | Adaptar como servicio      |
+| ROI y priorizacion               | Utheux `src/modules/roadmap`                      | Servicios descritos y tipos canonicos                       | Decision Engine / roadmap          | Adaptar                    |
+| Generacion de roadmap y PR       | Utheux `src/modules/roadmap`, GitHub services     | Flujo descrito; integracion actual por verificar            | Application Factory                | Verificar y adaptar        |
+| Repositorios intercambiables     | Utheux `src/core`, `src/services/repositories`    | Interfaces y separacion por capas                           | Adapters del Sidecar               | Reusar patron              |
+| Code splitting y medicion        | Utheux `vite.config.ts`, reportes                 | Reportado; status historico contiene discrepancias          | Tool de performance                | Verificar antes de afirmar |
 
 ## Duplicaciones ya existentes en ByeBut
 
@@ -57,6 +57,7 @@ No se debe crear un segundo scanner criptografico, un segundo policy engine o un
 ledger sin comparar primero sus contratos, amenazas y tests.
 
 ## SA<>
+
 Unificar el concepto de operacion protegida:
 
 ```text

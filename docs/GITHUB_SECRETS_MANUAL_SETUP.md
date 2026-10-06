@@ -8,11 +8,13 @@
 ## 📋 **REQUIRED SECRETS**
 
 ### **1. Railway Token**
+
 - **Name:** `RAILWAY_TOKEN`
 - **Value:** `7207b598-5988-4e17-9df1-13439da320fd`
 - **Purpose:** Authentication for Railway deployment
 
 ### **2. Supabase Configuration**
+
 - **Name:** `SUPABASE_URL`
 - **Value:** `<SET_IN_RAILWAY_SECRETS>`
 
@@ -29,6 +31,7 @@
 - **Value:** `postgresql://postgres.mkshoaosrtjhsxvwskxe:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require`
 
 ### **3. Vercel Configuration (USER MUST PROVIDE)**
+
 - **Name:** `VERCEL_TOKEN`
 - **Value:** GET FROM https://vercel.com/account/tokens
 - **How:** Click "Create Token" → Name it "GitHub Actions" → Copy token
@@ -46,19 +49,24 @@
 ## 🚀 **STEP-BY-STEP SETUP**
 
 ### **STEP 1: Navigate to GitHub Repository**
+
 1. Go to https://github.com/ByeBut/byebut-remix
 2. Click "Settings" tab
 3. Click "Secrets and variables" → "Actions"
 4. Click "New repository secret"
 
 ### **STEP 2: Add Each Secret**
+
 For each secret in the list above:
+
 1. Enter the Name (e.g., `RAILWAY_TOKEN`)
 2. Enter the Value (e.g., `7207b598-5988-4e17-9df1-13439da320fd`)
 3. Click "Add secret"
 
 ### **STEP 3: Verify Secrets**
+
 After adding all secrets:
+
 1. Click "Secrets and variables" → "Actions"
 2. Verify all secrets are listed
 3. Click each secret to verify the value is correct
@@ -115,6 +123,7 @@ After configuring all secrets:
 ## 📞 **SUPPORT**
 
 If you encounter issues:
+
 - GitHub Actions Docs: https://docs.github.com/en/actions
 - Railway Docs: https://docs.railway.app
 - Vercel Docs: https://vercel.com/docs

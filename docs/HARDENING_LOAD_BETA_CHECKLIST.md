@@ -1,4 +1,5 @@
 # CHECKLIST: Hardening, Load Testing & Beta Launch
+
 **ByeBut – Bienestar Digital Familiar**  
 **Versión:** 1.0  
 **Fecha:** 2026-07-25  
@@ -9,6 +10,7 @@
 ## 🔒 1. SECURITY HARDENING
 
 ### 1.1 Infrastructure Security
+
 - [ ] **SSL/TLS Certificates** - HTTPS activo en todos los endpoints (HSTS habilitado)
 - [ ] **Firewall Rules** - Solo puertos necesarios abiertos (443, 80 para redirect)
 - [ ] **Secrets Management** - 0 secretos hardcodeados en código fuente
@@ -19,6 +21,7 @@
 - [ ] **CORS Configuration** - Whitelist de orígenes permitidos (no `*`)
 
 ### 1.2 Application Security
+
 - [ ] **Rate Limiting** - Activado en todos los endpoints públicos:
   - [ ] Auth endpoints: 5 intentos / 15 min por IP
   - [ ] API endpoints: 100 requests / min por usuario
@@ -35,6 +38,7 @@
 - [ ] **Session Security** - HttpOnly, Secure, SameSite cookies para tokens
 
 ### 1.3 Authentication & Authorization
+
 - [ ] **JWT Validation** - Verificación de firma y expiración en cada request
 - [ ] **Token Refresh** - Mecanismo de refresh token funcional
 - [ ] **Password Policy** - Mínimo 12 caracteres, mayúsculas, minúsculas, números, símbolos
@@ -45,6 +49,7 @@
 - [ ] **RLS Policies** - 0 políticas con `USING (true)` - todas basadas en `auth.uid()`
 
 ### 1.4 Data Protection
+
 - [ ] **PII Encryption** - Datos personales encriptados en reposo
 - [ ] **Data Retention** - Política de retención implementada (90 días logs menores, 7 años audit)
 - [ ] **GDPR Compliance** - Right to deletion implementado
@@ -61,6 +66,7 @@
 ## 🚀 2. LOAD TESTING & PERFORMANCE
 
 ### 2.1 Performance Metrics Targets
+
 - [ ] **Page Load Time** - TTFB < 200ms, Full Load < 3s
 - [ ] **API Response Time** - P50 < 100ms, P95 < 500ms, P99 < 1s
 - [ ] **Database Queries** - Queries críticas < 50ms
@@ -70,6 +76,7 @@
 - [ ] **Error Rate** - < 0.1% bajo carga normal
 
 ### 2.2 Load Testing Scenarios
+
 - [ ] **Baseline Test** - 50 usuarios concurrentes, 10 minutos
 - [ ] **Peak Load Test** - 500 usuarios concurrentes, 30 minutos
 - [ ] **Stress Test** - 1000 usuarios concurrentes, 15 minutos
@@ -77,6 +84,7 @@
 - [ ] **Spike Test** - De 50 a 500 usuarios en 30 segundos
 
 ### 2.3 Critical Endpoints to Test
+
 - [ ] **Auth Flow** - Login, Register, Refresh Token
 - [ ] **Simulator API** - GET/POST challenges, habits, rewards
 - [ ] **Real-time Updates** - WebSocket connections
@@ -85,6 +93,7 @@
 - [ ] **Admin Panel** - Queries complejas de organizaciones
 
 ### 2.4 Database Performance
+
 - [ ] **Connection Pooling** - Pool configurado (mínimo 5, máximo 50 conexiones)
 - [ ] **Query Optimization** - Índices críticos creados:
   - [ ] users (email)
@@ -96,6 +105,7 @@
 - [ ] **Database Backup Performance** - Backup completo < 5 minutos
 
 ### 2.5 Caching Strategy
+
 - [ ] **Redis Cache** - Implementado para datos frecuentes:
   - [ ] User sessions
   - [ ] Device states
@@ -105,6 +115,7 @@
 - [ ] **API Response Caching** - Endpoints read-only cacheados (5-15 min)
 
 ### 2.6 Monitoring & Alerting
+
 - [ ] **APM Tool** - Sentry o similar integrado
 - [ ] **Uptime Monitoring** - Ping cada 30 segundos
 - [ ] **Error Tracking** - Errores en tiempo real
@@ -121,6 +132,7 @@
 ## 🧪 3. BETA LAUNCH READINESS
 
 ### 3.1 Functional Testing
+
 - [ ] **E2E Tests** - Flujos críticos automatizados:
   - [ ] Registro → Login → Dashboard
   - [ ] Crear familia → Agregar dispositivos → Configurar reglas
@@ -135,6 +147,7 @@
 - [ ] **Accessibility Testing** - WCAG 2.1 AA compliance
 
 ### 3.2 Data Migration & Seeding
+
 - [ ] **Production Database** - Schema migrado a producción
 - [ ] **Seed Data** - Datos de prueba limpios
 - [ ] **Backup Strategy** - Backups automáticos configurados
@@ -142,6 +155,7 @@
 - [ ] **Data Validation** - Verificación de integridad post-migración
 
 ### 3.3 Deployment Pipeline
+
 - [ ] **CI/CD Pipeline** - GitHub Actions configurado:
   - [ ] Lint en cada PR
   - [ ] Tests en cada PR
@@ -153,6 +167,7 @@
 - [ ] **Environment Parity** - Staging ≈ Production
 
 ### 3.4 Documentation
+
 - [ ] **API Documentation** - OpenAPI/Swagger actualizado
 - [ ] **Runbooks** - Guías de troubleshooting:
   - [ ] Database issues
@@ -164,6 +179,7 @@
 - [ ] **Known Issues** - Documentación de limitaciones conocidas
 
 ### 3.5 Beta User Management
+
 - [ ] **Beta User Selection** - 20-50 usuarios seleccionados
 - [ ] **Onboarding Process** - Flujo de onboarding optimizado
 - [ ] **Feedback Collection** - Sistema de feedback implementado
@@ -172,6 +188,7 @@
 - [ ] **User Analytics** - Event tracking configurado (sin PII)
 
 ### 3.6 Legal & Compliance
+
 - [ ] **Terms of Service** - TOS actualizados y publicados
 - [ ] **Privacy Policy** - Política de privacidad GDPR-compliant
 - [ ] **Cookie Policy** - Banner de cookies implementado
@@ -180,6 +197,7 @@
 - [ ] **Liability Disclaimer** - Limitación de responsabilidad
 
 ### 3.7 Communication Plan
+
 - [ ] **Launch Announcement** - Comunicación preparada
 - [ ] **Feature Highlights** - Documento de features beta
 - [ ] **Known Limitations** - Limitaciones comunicadas claramente
@@ -191,6 +209,7 @@
 ## 📊 4. SUCCESS METRICS
 
 ### 4.1 Technical Metrics
+
 - [ ] **Uptime** - ≥ 99.5% durante beta (2 semanas)
 - [ ] **Error Rate** - < 0.5% de requests fallidos
 - [ ] **Response Time** - P95 < 500ms
@@ -198,6 +217,7 @@
 - [ ] **Security Incidents** - 0 incidentes de seguridad
 
 ### 4.2 User Metrics
+
 - [ ] **Onboarding Completion** - ≥ 80% completan onboarding
 - [ ] **Daily Active Users** - ≥ 60% de usuarios beta activos diariamente
 - [ ] **Feature Adoption** - ≥ 50% usan features principales
@@ -205,6 +225,7 @@
 - [ ] **Support Tickets** - < 2 tickets por usuario
 
 ### 4.3 Business Metrics
+
 - [ ] **Payment Success Rate** - ≥ 95% de transacciones exitosas
 - [ ] **Subscription Activation** - ≥ 70% de pagos activan suscripción
 - [ ] **Churn Rate** - < 10% durante beta
@@ -215,6 +236,7 @@
 ## ✅ 5. FINAL APPROVAL CHECKLIST
 
 ### 5.1 Pre-Launch Verification
+
 - [ ] **Security Audit** - Auditoría OWASP Top 10 completada
 - [ ] **Penetration Test** - Pentest básico realizado
 - [ ] **Load Test Passed** - Todos los escenarios de carga pasados
@@ -225,6 +247,7 @@
 - [ ] **Team Briefed** - Equipo informado sobre launch
 
 ### 5.2 Launch Day Checklist
+
 - [ ] **Database Backed Up** - Backup pre-launch completado
 - [ ] **Deploy to Production** - Deploy exitoso sin errores
 - [ ] **Health Checks Pass** - Todos los health checks green
@@ -239,6 +262,7 @@
 ## 🚨 6. ROLLBACK PROCEDURE
 
 ### 6.1 Rollback Triggers
+
 - Error rate > 5% por más de 10 minutos
 - Security incident confirmado
 - Data corruption detectada
@@ -246,6 +270,7 @@
 - Critical bug que afecta funcionalidad principal
 
 ### 6.2 Rollback Steps
+
 1. **Stop Traffic** - Redirigir a maintenance page
 2. **Database Rollback** - Restore backup pre-launch
 3. **Code Rollback** - Deploy versión anterior
@@ -258,6 +283,7 @@
 ## 📝 7. POST-LAUNCH MONITORING
 
 ### 7.1 First 24 Hours
+
 - [ ] Monitor uptime cada 5 minutos
 - [ ] Revisar error logs cada hora
 - [ ] Verificar performance metrics cada 2 horas
@@ -265,6 +291,7 @@
 - [ ] Revisar user feedback cada 6 horas
 
 ### 7.2 First Week
+
 - [ ] Daily standup para revisar métricas
 - [ ] Weekly report de performance
 - [ ] User feedback analysis

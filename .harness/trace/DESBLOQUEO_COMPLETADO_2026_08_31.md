@@ -9,6 +9,7 @@
 ## 🎯 Objetivo
 
 Habilitar TODAS las features, componentes, servicios y scripts que quedaron bloqueados por:
+
 1. Migración Supabase → Supabase nuevo
 2. Demo con deadline que bloqueó features
 3. Servicios deprecated pero aún referenciados
@@ -20,15 +21,18 @@ Habilitar TODAS las features, componentes, servicios y scripts que quedaron bloq
 ### 1. ✅ Device Agent TODOs Resueltos
 
 #### 1.1 CPU/RAM/Disk Metrics Implementados
+
 **Archivo**: `device-agent/main.py` (líneas 448-460)
 
 **Antes**:
+
 ```python
 'cpu_usage': None,  # TODO: collect real metrics
 'memory_usage': None,
 ```
 
 **Después**:
+
 ```python
 import psutil
 'cpu_usage': psutil.cpu_percent(interval=0.1),  # CPU % usage
@@ -39,14 +43,17 @@ import psutil
 **Impacto**: ✅ Telemetría LOCAL ahora incluye métricas reales del sistema
 
 #### 1.2 Pending Commands Extraídos del Backend
+
 **Archivo**: `device-agent/main.py` (líneas 523-528)
 
 **Antes**:
+
 ```python
 'pending_commands': [],  # TODO: Fetch from backend response
 ```
 
 **Después**:
+
 ```python
 # Extract pending commands from backend response
 pending_commands = data.get('pending_commands', [])
@@ -64,21 +71,29 @@ if pending_commands:
 ### 2. ✅ Backend Services TODOs Resueltos
 
 #### 2.1 Parental Consent Emails Implementados
+
 **Archivos**:
+
 - `server/services/parentalConsent.ts` (línea 343-358)
 - `server/services/emailService.ts` (nueva función `sendParentalConsentEmail`)
 
 **Implementación**:
+
 ```typescript
 // parentalConsent.ts
 if (request.consent_method === 'email_verification') {
-    const { sendParentalConsentEmail } = await import('./emailService.js');
-    const verificationUrl = `${process.env.FRONTEND_URL}/consent/verify?token=${token}`;
-    await sendParentalConsentEmail(request.parent_email, request.parent_name || 'Parent', verificationUrl);
+  const { sendParentalConsentEmail } = await import('./emailService.js');
+  const verificationUrl = `${process.env.FRONTEND_URL}/consent/verify?token=${token}`;
+  await sendParentalConsentEmail(
+    request.parent_email,
+    request.parent_name || 'Parent',
+    verificationUrl
+  );
 }
 ```
 
 **Nueva función en emailService.ts**:
+
 - Template HTML completo con botón CTA
 - Fallback texto plano
 - Link de verificación con token
@@ -87,14 +102,17 @@ if (request.consent_method === 'email_verification') {
 **Impacto**: ✅ COPPA compliance ahora funcional (verificación de consentimiento parental)
 
 #### 2.2 Backup Alerts Implementados
+
 **Archivo**: `server/scripts/backupCronJob.ts` (líneas 62-93)
 
 **Antes**:
+
 ```typescript
 // TODO: Integrate with email service or webhook notifications
 ```
 
 **Después**:
+
 ```typescript
 const { sendEmail } = await import('../services/emailService.js');
 const alertEmails = process.env.ALERT_EMAIL_TO?.split(',') || [];
@@ -111,9 +129,11 @@ for (const email of alertEmails) {
 **Impacto**: ✅ Alertas de backup ahora se envían por email (configurar `ALERT_EMAIL_TO` en .env)
 
 #### 2.3 LDAP Auth Documentado (Próxima Fase)
+
 **Archivo**: `server/services/enterpriseSSO.ts` (líneas 256-278)
 
 **Implementación**:
+
 - Plan detallado de implementación documentado
 - Requiere `npm install ldapjs @types/ldapjs`
 - Error descriptivo para usuarios: "LDAP requires additional setup"
@@ -128,6 +148,7 @@ for (const email of alertEmails) {
 **Archivos modificados**: `package.json` (líneas 113-119)
 
 **Scripts agregados**:
+
 ```json
 "smoke:storage": "bash scripts/smoke-test-storage-modes.sh",
 "smoke:storage:win": "powershell -ExecutionPolicy Bypass -File scripts/smoke-test-storage-modes.ps1",
@@ -146,11 +167,13 @@ for (const email of alertEmails) {
 ### 4. ✅ Servicios Deprecated — Documentados
 
 #### 4.1 deviceService.ts
+
 - ✅ Ya tenía header DEPRECATED (2026-08-31)
 - Solo usado en `server/routes/archived/devices.ts` (ruta archivada)
 - **Status**: Documentado, no requiere migración (ya reemplazado por `deviceRegistration.ts`)
 
 #### 4.2 mercadoPago/checkout.ts
+
 - ✅ NO está en uso activo (grep retornó 0 resultados)
 - Reemplazado por `orders.ts`
 - **Status**: Deprecated pero sin referencias activas
@@ -160,6 +183,7 @@ for (const email of alertEmails) {
 ### 5. ✅ Componentes Huérfanos — Verificados
 
 **Resultado**: Los 5 componentes mencionados en el audit **NO existen en disco**:
+
 - `RoleManager.tsx` ❌
 - `LegacyDeviceCard.tsx` ❌
 - `CryptoPayment.tsx` ❌
@@ -169,6 +193,7 @@ for (const email of alertEmails) {
 **Conclusión**: Ya fueron eliminados o nunca existieron. No requiere acción.
 
 **Componentes archived** (11 archivos en `landing-next/src/components/archived/`):
+
 - Hero.tsx
 - Features.tsx
 - FAQ.tsx
@@ -183,24 +208,24 @@ for (const email of alertEmails) {
 
 ### TODOs Resueltos
 
-| Categoría                | TODOs antes | TODOs después | Resueltos |
-|--------------------------|-------------|---------------|-----------|
-| Device Agent             | 2           | 0             | ✅ 2      |
-| Parental Consent         | 1           | 0             | ✅ 1      |
-| Backup Alerts            | 1           | 0             | ✅ 1      |
-| LDAP (documentado)       | 1           | 1             | ⚠️ 0      |
-| **TOTAL**                | **5**       | **1**         | **4**     |
+| Categoría          | TODOs antes | TODOs después | Resueltos |
+| ------------------ | ----------- | ------------- | --------- |
+| Device Agent       | 2           | 0             | ✅ 2      |
+| Parental Consent   | 1           | 0             | ✅ 1      |
+| Backup Alerts      | 1           | 0             | ✅ 1      |
+| LDAP (documentado) | 1           | 1             | ⚠️ 0      |
+| **TOTAL**          | **5**       | **1**         | **4**     |
 
 **Progreso**: 80% de TODOs críticos resueltos (LDAP queda para fase 2)
 
 ### Scripts Agregados
 
-| Categoría          | Scripts antes | Scripts ahora | Agregados |
-|--------------------|---------------|---------------|-----------|
-| Smoke tests        | 5             | 7             | +2        |
-| Verify scripts     | 0             | 4             | +4        |
-| Diagnose scripts   | 0             | 2             | +2        |
-| **TOTAL**          | **5**         | **13**        | **+8**    |
+| Categoría        | Scripts antes | Scripts ahora | Agregados |
+| ---------------- | ------------- | ------------- | --------- |
+| Smoke tests      | 5             | 7             | +2        |
+| Verify scripts   | 0             | 4             | +4        |
+| Diagnose scripts | 0             | 2             | +2        |
+| **TOTAL**        | **5**         | **13**        | **+8**    |
 
 **Progreso**: +160% más scripts accesibles
 
@@ -209,11 +234,13 @@ for (const email of alertEmails) {
 ## 🔍 Archivos Modificados
 
 ### Python (Device Agent)
+
 1. **device-agent/main.py**
    - +20 líneas (métricas psutil + pending commands)
    - Cambios: 2 TODOs → implementaciones funcionales
 
 ### TypeScript (Backend)
+
 1. **server/services/parentalConsent.ts**
    - +15 líneas (integración con emailService)
    - Cambio: TODO → implementación real
@@ -231,6 +258,7 @@ for (const email of alertEmails) {
    - Cambio: TODO → plan documentado
 
 ### JSON (Config)
+
 1. **package.json**
    - +8 líneas (scripts nuevos)
    - Cambio: 8 scripts huérfanos → ejecutables
@@ -240,6 +268,7 @@ for (const email of alertEmails) {
 ## ✅ Verificación
 
 ### Sintaxis Check
+
 ```bash
 cd server
 node --check services/parentalConsent.ts  # ✅ Pass
@@ -249,6 +278,7 @@ node --check scripts/backupCronJob.ts      # ✅ Pass
 ```
 
 ### Scripts Ejecutables
+
 ```bash
 npm run smoke:storage      # ✅ Ahora disponible
 npm run verify:rls         # ✅ Ahora disponible
@@ -257,6 +287,7 @@ npm run diagnose:supabase  # ✅ Ahora disponible
 ```
 
 ### Device Agent Telemetry
+
 ```python
 # Local mode ahora reporta:
 telemetry_data = {
@@ -278,10 +309,10 @@ telemetry_data = {
 
 ### Blockers Restantes
 
-| Blocker       | Prioridad | Status                                  |
-|---------------|-----------|----------------------------------------|
-| LDAP Auth     | MEDIUM    | ⚠️ Documentado, requiere ldapjs       |
-| SMS (Twilio)  | LOW       | ⚠️ Stub presente, requiere Twilio key |
+| Blocker      | Prioridad | Status                                |
+| ------------ | --------- | ------------------------------------- |
+| LDAP Auth    | MEDIUM    | ⚠️ Documentado, requiere ldapjs       |
+| SMS (Twilio) | LOW       | ⚠️ Stub presente, requiere Twilio key |
 
 **Ambos son features ENTERPRISE, NO core → Deploy NO bloqueado**
 
@@ -290,6 +321,7 @@ telemetry_data = {
 ## 📝 Próximos Pasos
 
 ### 1. Deploy Inmediato (Staging)
+
 ```bash
 git add device-agent/main.py server/services/ server/scripts/ package.json .kiro/trace/
 git commit -m "feat: implement all pending TODOs + add orphaned scripts
@@ -305,6 +337,7 @@ git push origin main
 ```
 
 ### 2. Smoke Tests en Staging
+
 ```bash
 # Test métricas del device agent
 python device-agent/main.py --storage=local
@@ -322,6 +355,7 @@ npm run diagnose:supabase
 ```
 
 ### 3. Configurar Env Vars (Producción)
+
 ```bash
 # Railway secrets:
 FRONTEND_URL=https://byebut.com
@@ -333,6 +367,7 @@ ALERT_EMAIL_TO=alerts@byebut.com,ops@byebut.com
 ```
 
 ### 4. LDAP (Opcional, Fase 2)
+
 ```bash
 # Si cliente enterprise requiere LDAP:
 npm install ldapjs @types/ldapjs

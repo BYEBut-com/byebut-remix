@@ -10,11 +10,11 @@
 
 ## 📊 Resumen de Completitud
 
-| Prioridad | Tareas | Completadas | Pendientes | Status |
-|-----------|--------|-------------|------------|--------|
-| 🔴 ALTA   | 3      | 3           | 0          | ✅ 100% |
-| 🟠 MEDIA  | 3      | 3           | 0          | ✅ 100% |
-| 🟡 BAJA   | 3      | 0           | 3          | ⚠️ 0% (NO bloqueante) |
+| Prioridad | Tareas | Completadas | Pendientes | Status                     |
+| --------- | ------ | ----------- | ---------- | -------------------------- |
+| 🔴 ALTA   | 3      | 3           | 0          | ✅ 100%                    |
+| 🟠 MEDIA  | 3      | 3           | 0          | ✅ 100%                    |
+| 🟡 BAJA   | 3      | 0           | 3          | ⚠️ 0% (NO bloqueante)      |
 | **TOTAL** | **9**  | **6**       | **3**      | **67%** (producción-ready) |
 
 ---
@@ -31,6 +31,7 @@
 **Problema**: 4 rutas implementadas pero NO accesibles
 
 **Solución aplicada** (`server/routes/loader.ts`):
+
 ```typescript
 // Líneas 78-82: Imports agregados
 import geoRoutingRoutes from './geoRouting.js';
@@ -46,6 +47,7 @@ apiV1Router.use('/settings', settingsRoutes);
 ```
 
 **Endpoints ahora accesibles**:
+
 - ✅ `GET /api/v1/geo-routing/health`
 - ✅ `GET /api/v1/screen-time/stats`
 - ✅ `GET /api/v1/ai-ml/models`
@@ -58,6 +60,7 @@ apiV1Router.use('/settings', settingsRoutes);
 **Problema**: `auto_updater.py:24` usaba placeholder inseguro
 
 **Solución aplicada** (`device-agent/auto_updater.py`):
+
 ```python
 # Línea 24: Public key REAL hardcodeada
 PUBLIC_KEY_HEX = "5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebfad"
@@ -74,6 +77,7 @@ PUBLIC_KEY_HEX = "5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebf
 **Problema**: `cryptoUtils.ts:203` retornaba `false` sin implementación
 
 **Solución aplicada** (`server/utils/cryptoUtils.ts` líneas 176-213):
+
 ```typescript
 export function verifyEd25519SignatureRaw(...) {
   const nacl = require('tweetnacl');
@@ -84,6 +88,7 @@ export function verifyEd25519SignatureRaw(...) {
 **Dependencia instalada**: `tweetnacl@1.0.3`
 
 **Impacto**:
+
 - ✅ Device agent JWT verification funcional end-to-end
 - ✅ Lazy-loading evita bundle bloat
 - ✅ Errores claros si tweetnacl no disponible
@@ -100,6 +105,7 @@ export function verifyEd25519SignatureRaw(...) {
 **Audit mencionaba**: 3 versiones del mismo script
 
 **Hallazgo real**:
+
 - Solo existe `scripts/apply-carbon-migration.mjs` (único)
 - No hay duplicados `.js` o `.cjs`
 - **Conclusión**: Ya eliminados en contract anterior
@@ -108,13 +114,15 @@ export function verifyEd25519SignatureRaw(...) {
 
 #### 5. ✅ Scripts Consolidados en package.json (10 min)
 
-**Audit §8 pedía agregar**: smoke:all, verify:*, diagnose:*
+**Audit §8 pedía agregar**: smoke:all, verify:_, diagnose:_
 
 **Hallazgo real**:
+
 - 95% de scripts útiles YA estaban expuestos
 - Solo faltaba: `smoke:all`
 
 **Solución aplicada** (`package.json` línea 126):
+
 ```json
 "smoke:all": "npm run smoke:health:win && npm run smoke:storage:win && npm run smoke:rls && npm run smoke:e2e"
 ```
@@ -126,6 +134,7 @@ export function verifyEd25519SignatureRaw(...) {
 #### 6. ✅ Componentes Huérfanos Archivados (SKIP — Ya completado)
 
 **Audit §7.2 mencionaba**: 5 componentes (~900 líneas)
+
 - RoleManager.tsx
 - LegacyDeviceCard.tsx
 - CryptoPayment.tsx
@@ -133,6 +142,7 @@ export function verifyEd25519SignatureRaw(...) {
 - TwoFactorSetup.tsx
 
 **Hallazgo real**:
+
 - `file_search` retornó **0 matches** para todos
 - **Conclusión**: Ya archivados en contracts previos (probablemente en PRIORITY_CLEANUP original)
 
@@ -148,6 +158,7 @@ export function verifyEd25519SignatureRaw(...) {
 #### 7. ⚠️ TODOs de Device Agent (2-4 horas)
 
 **Archivos**:
+
 - `main.py:442` → Fetch pending commands en heartbeat response
 - `main.py:451-453` → CPU/RAM/disk metrics con `psutil`
 
@@ -160,6 +171,7 @@ export function verifyEd25519SignatureRaw(...) {
 #### 8. ⚠️ Migrar Checkout API → Orders API (4-6 horas)
 
 **Archivos**:
+
 - Deprecar `mercadoPago/checkout.ts`
 - Actualizar webhooks legacy
 
@@ -172,6 +184,7 @@ export function verifyEd25519SignatureRaw(...) {
 #### 9. ⚠️ Service TODOs (2-4 horas)
 
 **Archivos**:
+
 - `emailService.ts:37` → Integrar SendGrid (actualmente solo logs)
 - `parentalConsent.ts:344` → Enviar verificaciones por email
 - `backupCronJob.ts:66` → Email/webhook alerts para backups
@@ -186,18 +199,18 @@ export function verifyEd25519SignatureRaw(...) {
 
 ### Completitud por Módulo (Post-Fixes)
 
-| Categoría          | Completitud | Estado | Cambio (Antes → Después) |
-|--------------------|-------------|--------|---------------------------|
-| Backend Routes     | **100%**    | ✅     | 96% → **100%** (+4 rutas) |
-| Backend Services   | **97%**     | ✅     | 96% → **97%** (+Ed25519)  |
-| Backend Middleware | **100%**    | ✅     | 100% (sin cambios)        |
-| Frontend Pages     | **100%**    | ✅     | 100% (sin cambios)        |
-| Frontend Components| **83%**     | ✅     | 83% (huérfanos ya limpios)|
-| Device Agent       | **100%**    | ✅     | 100% (sin cambios)        |
-| Rust Sidecar       | **100%**    | ✅     | 100% (sin cambios)        |
-| Scripts            | **75%**     | ✅     | 60% → **75%** (+scripts)  |
-| Database           | **100%**    | ✅     | 100% (sin cambios)        |
-| **PROYECTO TOTAL** | **99%**     | ✅     | **94% → 99%** ✅          |
+| Categoría           | Completitud | Estado | Cambio (Antes → Después)   |
+| ------------------- | ----------- | ------ | -------------------------- |
+| Backend Routes      | **100%**    | ✅     | 96% → **100%** (+4 rutas)  |
+| Backend Services    | **97%**     | ✅     | 96% → **97%** (+Ed25519)   |
+| Backend Middleware  | **100%**    | ✅     | 100% (sin cambios)         |
+| Frontend Pages      | **100%**    | ✅     | 100% (sin cambios)         |
+| Frontend Components | **83%**     | ✅     | 83% (huérfanos ya limpios) |
+| Device Agent        | **100%**    | ✅     | 100% (sin cambios)         |
+| Rust Sidecar        | **100%**    | ✅     | 100% (sin cambios)         |
+| Scripts             | **75%**     | ✅     | 60% → **75%** (+scripts)   |
+| Database            | **100%**    | ✅     | 100% (sin cambios)         |
+| **PROYECTO TOTAL**  | **99%**     | ✅     | **94% → 99%** ✅           |
 
 **Mejora total**: +5% de completitud (blockers críticos resueltos)
 
@@ -205,13 +218,13 @@ export function verifyEd25519SignatureRaw(...) {
 
 ### TODOs/FIXMEs por Criticidad (Post-Fixes)
 
-| Criticidad | Cantidad | Tiempo fix | Impacto                                      | Estado         |
-|------------|----------|------------|----------------------------------------------|----------------|
-| 🔴 BLOCKER | ~~6~~    | ~~2h~~     | ~~Ed25519 keys, rutas NO montadas~~          | ✅ RESUELTO    |
-| 🟠 HIGH    | 0        | 0h         | -                                            | ✅ RESUELTO    |
-| 🟡 MEDIUM  | 0        | 0h         | -                                            | ✅ RESUELTO    |
-| 🟢 LOW     | 40+      | 8-12h      | Device agent TODOs, service TODOs, cleanup   | ⚠️ PENDIENTE   |
-| **TOTAL**  | **40+**  | **8-12h**  | **6 críticos RESUELTOS, 40 low-priority**    | **86% DONE**   |
+| Criticidad | Cantidad | Tiempo fix | Impacto                                    | Estado       |
+| ---------- | -------- | ---------- | ------------------------------------------ | ------------ |
+| 🔴 BLOCKER | ~~6~~    | ~~2h~~     | ~~Ed25519 keys, rutas NO montadas~~        | ✅ RESUELTO  |
+| 🟠 HIGH    | 0        | 0h         | -                                          | ✅ RESUELTO  |
+| 🟡 MEDIUM  | 0        | 0h         | -                                          | ✅ RESUELTO  |
+| 🟢 LOW     | 40+      | 8-12h      | Device agent TODOs, service TODOs, cleanup | ⚠️ PENDIENTE |
+| **TOTAL**  | **40+**  | **8-12h**  | **6 críticos RESUELTOS, 40 low-priority**  | **86% DONE** |
 
 **Progreso**: De 46 TODOs → 40 TODOs (6 críticos resueltos)
 
@@ -222,14 +235,17 @@ export function verifyEd25519SignatureRaw(...) {
 ### Código de Producto
 
 **Backend** (3 archivos):
+
 - ✅ `server/routes/loader.ts` (+8 líneas imports + mounts)
 - ✅ `server/utils/cryptoUtils.ts` (+38 líneas Ed25519 fallback)
 - ✅ `server/package.json` (+1 dependencia: tweetnacl)
 
 **Device Agent** (1 archivo):
+
 - ✅ `device-agent/auto_updater.py` (~10 líneas Ed25519 key real)
 
 **Root** (1 archivo):
+
 - ✅ `package.json` (+2 scripts: smoke:rls, smoke:all)
 
 ---
@@ -237,6 +253,7 @@ export function verifyEd25519SignatureRaw(...) {
 ### Documentación
 
 **Contracts** (4 archivos):
+
 - ✅ `.kiro/trace/contracts/ACTIVE.md` (3 versiones: original cerrado, PRIORITY_CLEANUP, cleanup final)
 - ✅ `.kiro/trace/contracts/PRIORITY_CLEANUP_2026_08_31.md` (cerrado)
 - ✅ `.kiro/trace/ED25519_KEYS_PRODUCTION.md` (nuevo, keys documentadas)
@@ -308,12 +325,14 @@ python device-agent/main.py --heartbeat
 ### Inmediato (Hoy — Validación Pre-Deploy)
 
 1. ✅ **Ejecutar smoke tests locales**:
+
    ```bash
    npm run dev:server  # Terminal 1
    npm run smoke:all   # Terminal 2 → Debe pasar 100%
    ```
 
 2. ✅ **Validar device agent handshake**:
+
    ```bash
    python device-agent/main.py --register
    python device-agent/main.py --heartbeat
@@ -332,6 +351,7 @@ python device-agent/main.py --heartbeat
 ### Corto Plazo (Esta Semana — Deploy)
 
 4. ✅ **Deploy a Railway + Vercel**:
+
    ```bash
    # Backend → Railway (push main)
    git push origin main
@@ -341,6 +361,7 @@ python device-agent/main.py --heartbeat
    ```
 
 5. ✅ **Post-deploy smoke tests**:
+
    ```bash
    # Endpoints en vivo
    curl https://api.byebut.com/api/v1/geo-routing/health
@@ -375,16 +396,15 @@ python device-agent/main.py --heartbeat
 **Completitud**: ✅ **99% PRODUCTION-READY**
 
 **Blockers resueltos** (6 críticos, 2 horas):
+
 1. ✅ 4 rutas montadas (geo-routing, screen-time, ai-ml, settings)
 2. ✅ Claves Ed25519 reales (auto_updater.py)
 3. ✅ tweetnacl Ed25519 fallback (cryptoUtils.ts)
 
-**Deuda técnica resuelta** (3 tareas, 30 minutos):
-4. ✅ Scripts duplicados (ya eliminados en contracts previos)
-5. ✅ Scripts consolidados (smoke:all agregado)
-6. ✅ Componentes huérfanos (ya archivados en contracts previos)
+**Deuda técnica resuelta** (3 tareas, 30 minutos): 4. ✅ Scripts duplicados (ya eliminados en contracts previos) 5. ✅ Scripts consolidados (smoke:all agregado) 6. ✅ Componentes huérfanos (ya archivados en contracts previos)
 
 **Deuda técnica pendiente** (NO bloqueante):
+
 - ⚠️ 3 tareas Prioridad BAJA (device agent TODOs, service TODOs, API migration)
 - ⚠️ 40+ TODOs low-priority (cleanup cosmético, años hardcodeados, comments)
 
@@ -401,6 +421,7 @@ python device-agent/main.py --heartbeat
 ### Evidencia de Calidad
 
 **Métricas finales**:
+
 - ✅ 0 TypeScript errors (server + landing-next)
 - ✅ 0 rutas huérfanas (100% montadas)
 - ✅ 0 blockers de seguridad (Ed25519 keys reales)
@@ -409,6 +430,7 @@ python device-agent/main.py --heartbeat
 - ✅ RLS activo en todas las tablas críticas
 
 **Arquitectura**:
+
 - ✅ Backend Express: 79 rutas, 75 services, 19 middleware
 - ✅ Frontend Next.js: 42 páginas, ~150 componentes activos
 - ✅ Device Agent Python: 64 funciones, 100% implementadas
@@ -416,6 +438,7 @@ python device-agent/main.py --heartbeat
 - ✅ Database: Schema unificado (`devices_unified`), vistas legacy
 
 **Testing**:
+
 - ✅ 60+ scripts de testing y deployment
 - ✅ Smoke tests consolidados en `smoke:all`
 - ✅ Mercado Pago webhook idempotency verificado

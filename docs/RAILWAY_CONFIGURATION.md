@@ -94,6 +94,7 @@ En Railway Dashboard → Metrics:
 ### 8. Configurar Logs
 
 En Railway Dashboard → Logs:
+
 - Verificar logs en tiempo real
 - Configurar exportación de logs a Datadog/Splunk (opcional)
 
@@ -128,15 +129,19 @@ railway up
 ## Troubleshooting
 
 ### Problema: Build falla
+
 **Solución:** Verificar que `npm run build` funcione localmente primero.
 
 ### Problema: Health check falla
+
 **Solución:** Verificar que `/health` endpoint está funcionando localmente.
 
 ### Problema: CORS errors
+
 **Solución:** Verificar que `ALLOWED_ORIGINS` incluye el dominio del frontend staging.
 
 ### Problema: Conexión a Supabase falla
+
 **Solución:** Verificar que las credenciales de Supabase staging son correctas.
 
 ---
@@ -144,12 +149,10 @@ railway up
 ## Estado Actual del Día 2
 
 ✅ **Completado:**
+
 1. Variables de entorno staging creadas (.env.example.staging)
 2. Endpoints de health extendidos implementados
 
-🔧 **En Progreso:**
-3. Configuración de Railway para backend staging
+🔧 **En Progreso:** 3. Configuración de Railway para backend staging
 
-📋 **Próximo:**
-4. Configuración de Vercel para frontend staging
-5. Configuración de Supabase proyecto staging
+📋 **Próximo:** 4. Configuración de Vercel para frontend staging 5. Configuración de Supabase proyecto staging

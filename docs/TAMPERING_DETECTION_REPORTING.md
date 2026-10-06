@@ -3,6 +3,7 @@
 ## Overview
 
 ByeBut implements a comprehensive tampering detection system that:
+
 1. **Detects** unauthorized modifications and attacks in real-time
 2. **Reports** events immediately to the backend
 3. **Alerts** organization admins of critical incidents
@@ -63,12 +64,14 @@ ByeBut implements a comprehensive tampering detection system that:
 ### 1. File Integrity Monitoring
 
 **Critical files monitored:**
+
 - `main.py` (device agent main file)
 - `windows_enforcement.py` (enforcement module)
 - `screen_time_tracker.py` (tracking module)
 - `agent_state.json` (device state and credentials)
 
 **Detection mechanism:**
+
 - Calculate SHA-256 hash at agent startup
 - Recalculate hash every 10 seconds in watchdog loop
 - Compare with stored hash
@@ -79,6 +82,7 @@ ByeBut implements a comprehensive tampering detection system that:
 ### 2. Process Termination Prevention
 
 **Detection:**
+
 - Watchdog checks if agent PID still exists
 - Detects if process was killed/terminated
 - Logs as tampering attempt
@@ -86,17 +90,20 @@ ByeBut implements a comprehensive tampering detection system that:
 **Event:** `process_terminated` (severity: high)
 
 **Mitigation:**
+
 - Windows: Set agent process as "critical" (requires admin to kill)
 - Mac/Linux: Monitor and restart if killed
 
 ### 3. Suspicious Process Detection
 
 **Suspicious processes monitored:**
+
 - Debuggers: `cheatengine`, `x64dbg`, `ollydbg`, `ida`, `ghidra`
 - Network analyzers: `wireshark`, `fiddler`, `burpsuite`
 - Process monitors: `processhacker`, `taskmgr`
 
 **Detection mechanism:**
+
 - Enumerate running processes every check interval
 - Compare against blacklist
 - Log suspicious process
@@ -104,16 +111,19 @@ ByeBut implements a comprehensive tampering detection system that:
 **Event:** `suspicious_process` (severity: medium)
 
 **Response:**
+
 - Log for alerting (but don't kill process - could crash device)
 - Alert to parent/admin
 
 ### 4. Registry Monitoring (Windows)
 
 **Monitored registry keys:**
+
 - `HKEY_LOCAL_MACHINE\SOFTWARE\ByeBut`
 - `HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run`
 
 **Detection:**
+
 - Check if registry keys were modified/deleted
 - Detect unauthorized Run keys pointing to ByeBut
 
@@ -121,13 +131,13 @@ ByeBut implements a comprehensive tampering detection system that:
 
 ## Event Types & Severity
 
-| Event Type | Severity | Description | Response |
-|---|---|---|---|
-| `file_modified` | HIGH | Critical file was modified | Revert, block device, alert |
-| `file_deleted` | CRITICAL | Critical file was deleted | Block device immediately, alert |
-| `process_terminated` | HIGH | Agent process was killed | Restart, alert, investigate |
-| `suspicious_process` | MEDIUM | Debugger/hacker tool detected | Log, alert, monitor |
-| `registry_modified` | HIGH | Registry was tampered with | Log, revert, alert |
+| Event Type           | Severity | Description                   | Response                        |
+| -------------------- | -------- | ----------------------------- | ------------------------------- |
+| `file_modified`      | HIGH     | Critical file was modified    | Revert, block device, alert     |
+| `file_deleted`       | CRITICAL | Critical file was deleted     | Block device immediately, alert |
+| `process_terminated` | HIGH     | Agent process was killed      | Restart, alert, investigate     |
+| `suspicious_process` | MEDIUM   | Debugger/hacker tool detected | Log, alert, monitor             |
+| `registry_modified`  | HIGH     | Registry was tampered with    | Log, revert, alert              |
 
 ## Report Flow
 
@@ -182,7 +192,7 @@ CREATE TABLE tampering_events (
   correlation_id VARCHAR(100),
   alert_sent BOOLEAN DEFAULT false,
   created_at TIMESTAMPTZ DEFAULT now(),
-  
+
   INDEX idx_device_timestamp (device_id, timestamp DESC),
   INDEX idx_organization_severity (organization_id, severity),
   INDEX idx_correlation (correlation_id)
@@ -194,10 +204,12 @@ CREATE TABLE tampering_events (
 ### Critical Events
 
 Trigger **immediate alerts** for:
+
 - `file_deleted` (any critical file)
 - `process_terminated` (agent killed)
 
 Alert channels:
+
 1. Email to organization admins
 2. SMS to organization primary contact
 3. In-app urgent notification
@@ -206,10 +218,12 @@ Alert channels:
 ### High Severity Events
 
 Trigger **standard alerts** for:
+
 - `file_modified` (critical files)
 - `registry_modified`
 
 Alert channels:
+
 1. In-app notification
 2. Daily digest email
 3. Webhook to logging system
@@ -217,6 +231,7 @@ Alert channels:
 ### Medium Severity Events
 
 Log for monitoring:
+
 - `suspicious_process`
 
 Triggers email if 5+ events in 1 hour.
@@ -228,25 +243,25 @@ Triggers email if 5+ events in 1 hour.
 ```python
 # device-agent/anti_tampering.py
 class AntiTampering:
-    def __init__(self, agent_pid, critical_files, 
+    def __init__(self, agent_pid, critical_files,
                  backend_url, device_id, device_token):
         self.backend_url = backend_url
         self.device_id = device_id
         self.device_token = device_token
         self.report_timeout = 5  # seconds
-        
+
     def _report_tampering(self, event_type, severity, details):
         """Report to backend (async, non-blocking)"""
         event = TamperingEvent(...)
         self.tampering_events.append(event)
-        
+
         # Start async report thread
         report_thread = threading.Thread(
             target=self._report_to_backend,
             args=(event,)
         )
         report_thread.start()
-    
+
     def _report_to_backend(self, event):
         """POST report to backend"""
         response = requests.post(
@@ -261,7 +276,8 @@ class AntiTampering:
 
 ```typescript
 // server/routes/tampering.ts
-router.post('/tampering-report', 
+router.post(
+  '/tampering-report',
   authenticateDeviceToken,
   validateTamperingReport,
   async (req, res) => {
@@ -297,6 +313,7 @@ Content-Type: application/json
 ```
 
 **Response (201 Created):**
+
 ```json
 {
   "success": true,
@@ -315,6 +332,7 @@ X-Device-ID: {device_id}
 ```
 
 **Response (200 OK):**
+
 ```json
 {
   "events": [
@@ -407,6 +425,7 @@ python anti_tampering.py
 ```
 
 Expected output:
+
 ```
 [TEST] Testing file modification detection...
 [TEST] Original hash: abc123...
@@ -429,12 +448,14 @@ Expected output:
 **Symptoms:** Tampering events detected locally but not reaching backend
 
 **Causes:**
+
 - Backend URL misconfigured
 - Device token expired or invalid
 - Network connectivity issue
 - Backend service down
 
 **Solution:**
+
 - Check device agent logs for HTTP errors
 - Verify backend is running and accessible
 - Confirm device token is valid
@@ -445,6 +466,7 @@ Expected output:
 **Symptoms:** `tampering_events` table not found
 
 **Solution:**
+
 - Run database migrations
 - Create table manually (see schema above)
 
@@ -453,6 +475,7 @@ Expected output:
 **Symptoms:** Events logged but admins not notified
 
 **Solution:**
+
 - Check notification service configuration
 - Verify admin email addresses
 - Check webhook endpoint accessibility

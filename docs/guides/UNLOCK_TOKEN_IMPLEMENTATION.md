@@ -5,6 +5,7 @@ This document provides instructions for testing the Unlock Token mechanism for d
 ## Overview
 
 The Unlock Token mechanism implements a robust heartbeat-based enforcement system where:
+
 - Devices must send heartbeats every 15-20 seconds
 - Each successful heartbeat returns a new short-lived token (60s TTL)
 - If the backend locks the device, heartbeats return `{ status: "locked" }`
@@ -14,15 +15,17 @@ The Unlock Token mechanism implements a robust heartbeat-based enforcement syste
 ## Prerequisites
 
 1. **Database Migration**: Run the migration to create the `device_unlock_tokens` table
+
    ```bash
    # Using Supabase CLI
    supabase db push migrations/058_device_unlock_tokens.sql
-   
+
    # Or via backend API (if migration endpoint exists)
    POST /api/migrations/run
    ```
 
 2. **Backend Running**: Ensure the Node.js backend is running on port 3001
+
    ```bash
    cd server
    npm start
@@ -48,6 +51,7 @@ python main.py --device-name "Test Device" --platform windows --backend-url http
 ```
 
 Expected output:
+
 - Device registered successfully
 - Registration code displayed (e.g., `ABC123`)
 
@@ -61,6 +65,7 @@ Expected output:
 ### Step 3: Verify Heartbeat Mechanism
 
 Watch the device agent logs. You should see:
+
 ```
 [INFO] Heartbeat sent successfully
 [DEBUG] Unlock token renewed successfully
@@ -78,6 +83,7 @@ curl -X POST http://localhost:3002/api/child-devices/{device_id}/pause \
 ```
 
 Expected behavior:
+
 - Device agent logs: `Device locked by backend: Device is paused by parent`
 - Device agent executes network blocking
 - Network access is blocked on the device
@@ -90,32 +96,37 @@ For testing, you can manually insert a LOCK_DEVICE decision into the swarm decis
 // In your backend code or a test script
 import { appendDecisions } from './services/swarmDecisionStore.js';
 
-appendDecisions('user-id', [{
-  decision_id: 'test-lock-1',
-  tenant_id: 'user-id',
-  agent_role: 'CurfewAgent',
-  action_proposed: 'LOCK_DEVICE test-device-id',
-  rationale: 'Test lock decision',
-  confidence: 0.95,
-  autonomy_level: 'full',
-  was_executed: true,
-  approved: true,
-  created_at_ms: Date.now(),
-}]);
+appendDecisions('user-id', [
+  {
+    decision_id: 'test-lock-1',
+    tenant_id: 'user-id',
+    agent_role: 'CurfewAgent',
+    action_proposed: 'LOCK_DEVICE test-device-id',
+    rationale: 'Test lock decision',
+    confidence: 0.95,
+    autonomy_level: 'full',
+    was_executed: true,
+    approved: true,
+    created_at_ms: Date.now(),
+  },
+]);
 ```
 
 Expected behavior:
+
 - Next heartbeat returns `{ status: "locked", reason: "..." }`
 - Device agent blocks network access
 
 ### Step 5: Verify Fail-Closed Mechanism
 
 1. Stop the backend server:
+
    ```bash
    # Ctrl+C in the backend terminal
    ```
 
 2. Watch the device agent logs. After ~45 seconds (3 failed heartbeats):
+
    ```
    [ERROR] Max failed heartbeats reached (3), auto-blocking network
    [WARNING] Blocking network access. Reason: Fail-closed: Too many failed heartbeats
@@ -124,6 +135,7 @@ Expected behavior:
 3. Verify network is blocked on the device
 
 4. Restart the backend:
+
    ```bash
    cd server
    npm start
@@ -136,12 +148,14 @@ Expected behavior:
    ```
 
 Expected behavior:
+
 - Device agent receives new token on next heartbeat
 - Network access is restored
 
 ### Step 6: Test Token Expiration
 
 1. Temporarily modify the heartbeat interval in `device-agent/main.py` to test expiration:
+
    ```python
    self.heartbeat_interval = 70  # Set to > 60s TTL
    ```
@@ -171,6 +185,7 @@ done
 ```
 
 Expected behavior:
+
 - First 10 requests succeed
 - Requests 11-15 return `429 Too Many Requests`
 
@@ -179,13 +194,14 @@ Expected behavior:
 Check the audit log table for unlock token events:
 
 ```sql
-SELECT * FROM audit_log 
+SELECT * FROM audit_log
 WHERE event_type IN ('unlock_token_issued', 'unlock_token_invalidated', 'device_heartbeat_success')
-ORDER BY event_timestamp DESC 
+ORDER BY event_timestamp DESC
 LIMIT 20;
 ```
 
 Expected entries:
+
 - `unlock_token_issued` when tokens are created
 - `unlock_token_invalidated` when devices are paused
 - `device_heartbeat_success` for each successful heartbeat
@@ -195,6 +211,7 @@ Expected entries:
 ### Verify Token Hashing
 
 1. Check the database directly:
+
    ```sql
    SELECT * FROM device_unlock_tokens WHERE device_id = 'your-device-id';
    ```
@@ -205,6 +222,7 @@ Expected entries:
 ### Verify TTL Enforcement
 
 1. Issue a token with 30-second TTL:
+
    ```typescript
    const token = await issueUnlockToken(deviceId, 30);
    ```
@@ -259,9 +277,10 @@ DELETE FROM child_devices WHERE device_id = 'test-device-id';
 To integrate with the actual Swarm LOCK_DEVICE decisions:
 
 1. When the Swarm Orchestrator executes a LOCK_DEVICE decision, call:
+
    ```typescript
    import { onLockDeviceDecisionExecuted } from './services/swarmDecisionStore.js';
-   
+
    await onLockDeviceDecisionExecuted(tenantId, deviceId);
    ```
 

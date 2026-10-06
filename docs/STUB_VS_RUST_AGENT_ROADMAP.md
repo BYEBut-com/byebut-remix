@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **REGLA DE DESARROLLO DEL PROYECTO:**
-> El binario C# (`ByeButInstallerStub.cs` / `ByeBut_Setup_v1.0.0.exe`) es exclusivamente un **Validation Stub** creado para validar el contrato de onboarding, descarga de 1 clic, registro, pairing con código de 6 dígitos y recepción de latidos (*heartbeat*).
+> El binario C# (`ByeButInstallerStub.cs` / `ByeBut_Setup_v1.0.0.exe`) es exclusivamente un **Validation Stub** creado para validar el contrato de onboarding, descarga de 1 clic, registro, pairing con código de 6 dígitos y recepción de latidos (_heartbeat_).
 > **NO se agregarán más funcionalidades al stub C#.** Toda la lógica de enforcement nativo, anti-tampering, tiempo de pantalla y criptografía se desarrolla y mantiene en el agente oficial en **Rust** (`rust-device-agent`).
 >
 > **Rol actual del stub C# (congelado):** pairing validation únicamente.
@@ -22,18 +22,19 @@ El stub C# no participa en ninguna de ellas.
 Cada heartbeat del agente Rust pasa por las siguientes validaciones **en orden**,
 y es rechazado en la primera que falla:
 
-| # | Check | Código | Error HTTP |
-|---|-------|--------|------------|
-| 1 | JWT device-token válido (`requireDeviceAuth`) | `server/middleware/deviceAuth.ts` | 401 |
-| 2 | `device_id` del param coincide con el claim del JWT | `server/routes/childDevices.ts` | 401 |
-| 3 | Skew de timestamp ≤ 60 s | ídem | 401 `TIMESTAMP_SKEW` |
-| 4 | Nonce no reutilizado (ventana 5 min) | `server/services/nonceStore.ts` | 401 `NONCE_REPLAY` |
-| 5 | Firma Ed25519 sobre payload canónico verificada | `verifyHeartbeatSignature()` | 401 `UNAUTHORIZED_SIGNATURE` |
-| 6 | Rate-limit 10 req/min **por device_id** (sliding window) | `heartbeatRateLimiter` | 429 |
+| #   | Check                                                    | Código                            | Error HTTP                   |
+| --- | -------------------------------------------------------- | --------------------------------- | ---------------------------- |
+| 1   | JWT device-token válido (`requireDeviceAuth`)            | `server/middleware/deviceAuth.ts` | 401                          |
+| 2   | `device_id` del param coincide con el claim del JWT      | `server/routes/childDevices.ts`   | 401                          |
+| 3   | Skew de timestamp ≤ 60 s                                 | ídem                              | 401 `TIMESTAMP_SKEW`         |
+| 4   | Nonce no reutilizado (ventana 5 min)                     | `server/services/nonceStore.ts`   | 401 `NONCE_REPLAY`           |
+| 5   | Firma Ed25519 sobre payload canónico verificada          | `verifyHeartbeatSignature()`      | 401 `UNAUTHORIZED_SIGNATURE` |
+| 6   | Rate-limit 10 req/min **por device_id** (sliding window) | `heartbeatRateLimiter`            | 429                          |
 
 El mismo pipeline (pasos 2–5) aplica a cada **command ack** firmado por el agente.
 
 > **Criterio de hecho cumplido:**
+>
 > - No se pueden inyectar comandos sin firma Ed25519 válida → verificado en paso 5.
 > - No se pueden reutilizar nonces → verificado en paso 4.
 > - El sistema es idempotente: `POST /:device_id/reconcile` reencola el estado actual
@@ -82,6 +83,7 @@ estado correcto, el ack no produce efecto visible (idempotencia end-to-end).
 ## 🔒 2. Gaps No Negociables para Producción y Plan de Acción
 
 ### Gap 1: Firma de Código (Code Signing) — Prioridad P1
+
 - **Riesgo:** Los binarios no firmados activan advertencias severas de Windows SmartScreen ("Editor desconocido") y la retención por Gatekeeper en macOS, causando alta tasa de abandono tras la descarga.
 - **Plan de Acción (P1):**
   1. Adquisición de Certificado de Firma de Código (Standard / EV Code Signing Certificate).
@@ -94,6 +96,7 @@ estado correcto, el ack no produce efecto visible (idempotencia end-to-end).
 ---
 
 ### Gap 2: Autenticación Criptográfica del Dispositivo (Firma Ed25519) — Prioridad P1 ✅ BACKEND VIVO
+
 - **Estado:** El backend ya verifica firmas Ed25519 en cada heartbeat y ack (ver § 0.1).
   El agente Rust debe generar el par de claves en primer arranque y registrar la clave pública en el pairing.
 - **Riesgo residual:** La autenticación está completa en el backend. El gap pendiente
@@ -102,11 +105,12 @@ estado correcto, el ack no produce efecto visible (idempotencia end-to-end).
 - **Plan de Acción (P1):**
   1. En el primer arranque, el agente nativo en Rust genera un par de claves asimétricas **Ed25519** guardado de forma segura en el almacenamiento de credenciales del OS (Windows Credential Manager / macOS Keychain / Linux Secret Service).
   2. La clave pública se registra en la base de datos Supabase durante el pairing.
-  3. Cada *heartbeat* y solicitud de enforcement incluye un timestamp y una firma criptográfica realizada con la clave privada del dispositivo (`Ed25519Signature`), impidiendo la suplantación.
+  3. Cada _heartbeat_ y solicitud de enforcement incluye un timestamp y una firma criptográfica realizada con la clave privada del dispositivo (`Ed25519Signature`), impidiendo la suplantación.
 
 ---
 
 ### Gap 3: Cierre del Loop de Enforcement Nativo — Prioridad P1 ✅ LOOP BACKEND CERRADO
+
 - **Estado:** El loop backend→agente está operativo. El padre encola un comando,
   el agente lo recibe en el siguiente heartbeat, lo ejecuta y confirma con ack firmado.
   El endpoint `reconcile` permite forzar resincronización sin esperar al próximo ciclo.
@@ -130,6 +134,7 @@ estado correcto, el ack no produce efecto visible (idempotencia end-to-end).
 ---
 
 ### Gap 4: Escalabilidad en la Entrega de Binarios (CDN / Storage) — Prioridad P2
+
 - **Diagnóstico:** El servicio actual en Express sirve archivos locales como respaldo para desarrollo local y staging.
 - **Plan de Producción:**
   - Migrar la entrega de archivos a Cloudflare R2 / AWS S3.
@@ -139,19 +144,19 @@ estado correcto, el ack no produce efecto visible (idempotencia end-to-end).
 
 ## 📋 3. Resumen de Estado por Capa
 
-| Capa | Estado | Notas |
-|------|--------|-------|
-| JWT device-token | ✅ Vivo | `requireDeviceAuth` middleware |
-| Firma Ed25519 heartbeat | ✅ Vivo | Verificación en backend |
-| Firma Ed25519 command ack | ✅ Vivo | Verificación en backend |
-| Nonce anti-replay (5 min) | ✅ Vivo | `NonceStore` con GC + `forceEvict` |
-| Rate-limit heartbeat per-device | ✅ Vivo | 10 req/min sliding window + logging estructurado |
-| Logging estructurado sin secretos | ✅ Vivo | `LogContext`, `SENSITIVE_KEYS`, eventos nombrados |
-| Force reconcile (padre) | ✅ Vivo | `POST /:device_id/reconcile` |
-| Clave privada en keystore del OS | ⏳ Pendiente | Lado Rust del agente |
-| Bloqueo WFP / firewall nativo | ⏳ Pendiente | `enforcement.rs` en agente Rust |
-| Code signing binarios | ⏳ Pendiente | Certificado EV (P1) |
-| CDN para binarios | ⏳ Pendiente | Cloudflare R2 / S3 (P2) |
+| Capa                              | Estado       | Notas                                             |
+| --------------------------------- | ------------ | ------------------------------------------------- |
+| JWT device-token                  | ✅ Vivo      | `requireDeviceAuth` middleware                    |
+| Firma Ed25519 heartbeat           | ✅ Vivo      | Verificación en backend                           |
+| Firma Ed25519 command ack         | ✅ Vivo      | Verificación en backend                           |
+| Nonce anti-replay (5 min)         | ✅ Vivo      | `NonceStore` con GC + `forceEvict`                |
+| Rate-limit heartbeat per-device   | ✅ Vivo      | 10 req/min sliding window + logging estructurado  |
+| Logging estructurado sin secretos | ✅ Vivo      | `LogContext`, `SENSITIVE_KEYS`, eventos nombrados |
+| Force reconcile (padre)           | ✅ Vivo      | `POST /:device_id/reconcile`                      |
+| Clave privada en keystore del OS  | ⏳ Pendiente | Lado Rust del agente                              |
+| Bloqueo WFP / firewall nativo     | ⏳ Pendiente | `enforcement.rs` en agente Rust                   |
+| Code signing binarios             | ⏳ Pendiente | Certificado EV (P1)                               |
+| CDN para binarios                 | ⏳ Pendiente | Cloudflare R2 / S3 (P2)                           |
 
 > **Stub C# — rol congelado:** pairing validation (onboarding, registro, código 6 dígitos,
 > heartbeat de demostración). No recibirá más funcionalidades. Todo enforcement real

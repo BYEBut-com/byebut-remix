@@ -57,9 +57,7 @@ describe('calcularBerkus()', () => {
   });
 
   it('factores sin evaluar aparecen con valor 0', () => {
-    const r = calcularBerkus([
-      { factor: BERKUS_FACTORES[0], valor: 200_000, justificación: 'OK' },
-    ]);
+    const r = calcularBerkus([{ factor: BERKUS_FACTORES[0], valor: 200_000, justificación: 'OK' }]);
     expect(r.factores).toHaveLength(BERKUS_FACTORES.length);
     const faltantes = r.factores.filter((f) => f.factor !== BERKUS_FACTORES[0]);
     faltantes.forEach((f) => expect(f.valor).toBe(0));
@@ -87,7 +85,7 @@ describe('calcularBerkus()', () => {
           fc.record({
             valor: fc.integer({ min: 0, max: 1_000_000 }),
           }),
-          { minLength: 0, maxLength: BERKUS_FACTORES.length },
+          { minLength: 0, maxLength: BERKUS_FACTORES.length }
         ),
         (entradas) => {
           const berkusEntradas = entradas.slice(0, BERKUS_FACTORES.length).map((e, i) => ({
@@ -97,8 +95,8 @@ describe('calcularBerkus()', () => {
           }));
           const r = calcularBerkus(berkusEntradas);
           return r.totalValuación <= r.máximoPosible;
-        },
-      ),
+        }
+      )
     );
   });
 });
@@ -140,7 +138,9 @@ describe('calcularScorecard()', () => {
   });
 
   it('puntaje > 2.0 se clampan a 2.0', () => {
-    const extremo = [{ factor: Object.keys(SCORECARD_PESOS_DEFECTO)[0], puntaje: 99, justificación: 'X' }];
+    const extremo = [
+      { factor: Object.keys(SCORECARD_PESOS_DEFECTO)[0], puntaje: 99, justificación: 'X' },
+    ];
     const r = calcularScorecard(extremo);
     const f = r.factores.find((x) => x.factor === extremo[0].factor);
     expect(f!.puntaje).toBeLessThanOrEqual(2.0);
@@ -149,10 +149,10 @@ describe('calcularScorecard()', () => {
   it('valoración ≥ 0 siempre', () => {
     fc.assert(
       fc.property(
-        fc.array(
-          fc.record({ puntaje: fc.float({ min: 0, max: 2, noNaN: true }) }),
-          { minLength: 0, maxLength: 7 },
-        ),
+        fc.array(fc.record({ puntaje: fc.float({ min: 0, max: 2, noNaN: true }) }), {
+          minLength: 0,
+          maxLength: 7,
+        }),
         (raw) => {
           const e = raw.map((x, i) => ({
             factor: Object.keys(SCORECARD_PESOS_DEFECTO)[i % 7],
@@ -161,8 +161,8 @@ describe('calcularScorecard()', () => {
           }));
           const r = calcularScorecard(e);
           return r.valoración.latAm >= 0 && r.valoración.us >= 0 && r.valoración.eu >= 0;
-        },
-      ),
+        }
+      )
     );
   });
 });
@@ -188,8 +188,10 @@ describe('calcularComparables()', () => {
 
   it('descuento LatAm reduce la valoración ajustada', () => {
     const sinDescuento = calcularComparables(100_000, MÚLTIPLOS_SAAS_2026, 0);
-    const conDescuento = calcularComparables(100_000, MÚLTIPLOS_SAAS_2026, 0.30);
-    expect(conDescuento.valoraciónAjustada.medio).toBeLessThan(sinDescuento.valoraciónAjustada.medio);
+    const conDescuento = calcularComparables(100_000, MÚLTIPLOS_SAAS_2026, 0.3);
+    expect(conDescuento.valoraciónAjustada.medio).toBeLessThan(
+      sinDescuento.valoraciónAjustada.medio
+    );
   });
 
   it('descuento 0 → valoraciónAjustada = valoraciónRango', () => {
@@ -210,10 +212,12 @@ describe('calcularComparables()', () => {
         fc.float({ min: 0, max: 0.5, noNaN: true }),
         (arr, descuento) => {
           const r = calcularComparables(arr, MÚLTIPLOS_SAAS_2026, descuento);
-          return r.valoraciónAjustada.bajo <= r.valoraciónAjustada.medio &&
-                 r.valoraciónAjustada.medio <= r.valoraciónAjustada.alto;
-        },
-      ),
+          return (
+            r.valoraciónAjustada.bajo <= r.valoraciónAjustada.medio &&
+            r.valoraciónAjustada.medio <= r.valoraciónAjustada.alto
+          );
+        }
+      )
     );
   });
 });
@@ -225,7 +229,7 @@ describe('calcularEscenariosDEAdquirentes()', () => {
     {
       perfil: 'EdTech Global',
       tipoAdquirente: 'EdTech' as const,
-      primaEstrategica: 0.40,
+      primaEstrategica: 0.4,
       valorSinergia: 200_000,
       justificación: 'Expansión LatAm',
     },
@@ -265,7 +269,13 @@ describe('calcularEscenariosDEAdquirentes()', () => {
 
   it('prima estratégica 0 y sinergia 0 → valorTotal = valorBase', () => {
     const r = calcularEscenariosDEAdquirentes(1_000_000, [
-      { perfil: 'Sin prima', tipoAdquirente: 'Other', primaEstrategica: 0, valorSinergia: 0, justificación: 'Nada' },
+      {
+        perfil: 'Sin prima',
+        tipoAdquirente: 'Other',
+        primaEstrategica: 0,
+        valorSinergia: 0,
+        justificación: 'Nada',
+      },
     ]);
     expect(r.escenarios[0].valorTotal).toBe(1_000_000);
   });
@@ -276,7 +286,13 @@ describe('calcularEscenariosDEAdquirentes()', () => {
 
   it('primas negativas se ignoran (clamped a 0)', () => {
     const r = calcularEscenariosDEAdquirentes(1_000_000, [
-      { perfil: 'Negativo', tipoAdquirente: 'Other', primaEstrategica: -0.5, valorSinergia: -100, justificación: 'X' },
+      {
+        perfil: 'Negativo',
+        tipoAdquirente: 'Other',
+        primaEstrategica: -0.5,
+        valorSinergia: -100,
+        justificación: 'X',
+      },
     ]);
     expect(r.escenarios[0].valorTotal).toBe(1_000_000);
   });
@@ -289,11 +305,17 @@ describe('calcularEscenariosDEAdquirentes()', () => {
         fc.integer({ min: 0, max: 500_000 }),
         (base, prima, sinergia) => {
           const r = calcularEscenariosDEAdquirentes(base, [
-            { perfil: 'Test', tipoAdquirente: 'Other', primaEstrategica: prima, valorSinergia: sinergia, justificación: 'X' },
+            {
+              perfil: 'Test',
+              tipoAdquirente: 'Other',
+              primaEstrategica: prima,
+              valorSinergia: sinergia,
+              justificación: 'X',
+            },
           ]);
           return r.escenarios[0].valorTotal >= base;
-        },
-      ),
+        }
+      )
     );
   });
 });

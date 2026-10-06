@@ -65,9 +65,7 @@ export function validarSobrescritura(override: SobrescrituraDeAtribución): void
     typeof códigoAsistidoPorIA !== 'number' ||
     typeof códigoDeScaffolding !== 'number'
   ) {
-    throw new Error(
-      `[Validation] Invalid override for ${archivo}: percentages must be numbers`
-    );
+    throw new Error(`[Validation] Invalid override for ${archivo}: percentages must be numbers`);
   }
 
   if (códigoDeFundador < 0 || códigoDeFundador > 100) {

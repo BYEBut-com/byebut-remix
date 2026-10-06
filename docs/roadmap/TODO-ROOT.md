@@ -1,6 +1,7 @@
 # TODO: Bundle Optimization (P1)
 
 ## Baseline
+
 - react-vendor: 519.79 kB (gzip: 162.44 kB)
 - sentry-vendor: 277.34 kB (gzip: 87.91 kB)
 - analytics-vendor: 234.44 kB (gzip: 75.73 kB)
@@ -12,6 +13,7 @@
 - Total: ~1.99 MB
 
 ## Steps
+
 - [x] 1. vite.config.ts: Separar `lucide-react` de `react-vendor` en chunk propio
 - [x] 2. src/App.tsx: Convertir imports eager a lazy (InstallWizard, OnboardingWizard, AuthModal, CookieBanner)
 - [x] 3. src/components/FamilyDashboard.tsx: Lazy-load SwarmDecisionPanel (archived)
@@ -21,6 +23,7 @@
 - [x] 7. Documentar resultados en NEXT_SESSION_GUIDE.md
 
 ## Resultados Optimizados
+
 - react-vendor: 507.60 kB (antes 519.79)
 - sentry-vendor: 270.84 kB (antes 277.34)
 - analytics-vendor: 228.95 kB (antes 234.44)
@@ -34,5 +37,6 @@
 - OnboardingWizard: chunk separado (20.32 kB)
 
 ## Total Ahorrado
+
 - Main bundle: -134.15 kB (-54%)
 - Total reducción: ~1.99 MB → ~1.7 MB (-15%)

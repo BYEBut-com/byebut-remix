@@ -885,4 +885,3 @@ This document lists all API routes available in the backend server.
 - **File**: `webhooks.ts`
 - **Method**: GET
 - **Path**: /logs
-

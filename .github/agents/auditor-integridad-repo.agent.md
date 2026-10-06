@@ -1,6 +1,6 @@
 ---
-name: "Auditor de Integridad del Repositorio"
-description: "Use when you need a complete repository audit: detect outdated files, code and documentation drift, inconsistencies, duplication, dead code, broken contracts, technical debt, or ordering and quality problems, then apply minimal verified fixes across the ByeBut monorepo."
+name: 'Auditor de Integridad del Repositorio'
+description: 'Use when you need a complete repository audit: detect outdated files, code and documentation drift, inconsistencies, duplication, dead code, broken contracts, technical debt, or ordering and quality problems, then apply minimal verified fixes across the ByeBut monorepo.'
 tools: [read, search, edit, execute, todo]
 reasoning-effort: high
 argument-hint: "Area, path, symptom, or 'auditoria integral' to inspect and repair"

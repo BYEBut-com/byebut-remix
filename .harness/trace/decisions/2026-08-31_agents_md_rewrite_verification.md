@@ -9,6 +9,7 @@
 ## Objetivo
 
 Eliminar contradicciones entre AGENTS.md y código LIVE que generan:
+
 - Frenado (agente pregunta lo que está en el disco)
 - Re-lectura (tiene que verificar claims falsos)
 - Deuda técnica (sigue instrucciones que el código no sostiene)
@@ -20,6 +21,7 @@ Eliminar contradicciones entre AGENTS.md y código LIVE que generan:
 **Hallazgo**: 7 archivos con referencias a "Demo 31/08" encontrados.
 
 **Archivos movidos a `docs/archive/2026-08/`**:
+
 1. `.kiro/trace/contracts/NEXT_STEPS_31_AUG.md`
 2. `.kiro/trace/ORGANIZACIÓN_COMPLETADA_31AGO.md`
 3. `.kiro/trace/RESUMEN_ESPAÑOL_31AGO.md`
@@ -39,11 +41,13 @@ Eliminar contradicciones entre AGENTS.md y código LIVE que generan:
 **Hallazgo**: `devices_unified` SÍ existe en migraciones activas.
 
 **Evidencia**:
+
 - `supabase/migrations/20260827000001_devices_unified_master.sql` (más reciente)
 - `supabase/migrations/20260826_devices_unified_master.sql`
 - `supabase/migrations/20260824000002_unificar_devices.sql`
 
 **Schema confirmado**:
+
 ```sql
 CREATE TABLE devices_unified (
   id UUID PRIMARY KEY,
@@ -69,6 +73,7 @@ CREATE TABLE devices_unified (
 **Hallazgo**: NO son tablas físicas. Son **vistas READ-ONLY** sobre `devices_unified`.
 
 **Evidencia**:
+
 - Migración `20260827000002_drop_legacy_tables.sql`:
   - Líneas 13-15: `DROP TABLE IF EXISTS devices, child_devices, smart_tv_devices CASCADE;`
   - Líneas 24-36: `CREATE OR REPLACE VIEW public.devices AS SELECT ... FROM devices_unified`
@@ -76,17 +81,21 @@ CREATE TABLE devices_unified (
   - Líneas 57-73: `CREATE OR REPLACE VIEW public.smart_tv_devices AS SELECT ... FROM devices_unified WHERE device_type = 'tv'`
 
 **Código que las "usa"**:
+
 - `server/services/smartTvService.ts`: `SELECT FROM smart_tv_devices` → ✅ OK (vista read-only)
 - `server/routes/childDevices.ts`: `SELECT FROM child_devices` → ✅ OK (vista read-only)
 - `server/services/accessControl.ts`: `SELECT FROM child_devices` → ✅ OK (vista read-only)
 
 **Contradicción con AGENTS.md viejo**:
+
 - AGENTS.md decía "❌ NO usar `child_devices` / `smart_tv_devices` (deprecated)"
 - Pero son **vistas válidas** para queries SELECT, no tablas deprecadas para evitar
 
 **Actualización aplicada en AGENTS.md nuevo**:
+
 ```markdown
 **Tablas físicas deprecadas** (NO escribir directamente):
+
 - `devices` (ahora es vista sobre devices_unified)
 - `child_devices` (ahora es vista sobre devices_unified)
 - `smart_tv_devices` (ahora es vista sobre devices_unified)
@@ -104,7 +113,9 @@ CREATE TABLE devices_unified (
 **Hallazgo**: Redis SÍ tiene fallback a in-memory en múltiples servicios.
 
 **Evidencia**:
+
 1. `server/services/redisCheck.ts` línea 24:
+
    ```typescript
    if (!process.env.REDIS_URL) {
      logger.info('[RedisHealth] REDIS_URL not configured - Redis is optional, system will work without caching');
@@ -113,6 +124,7 @@ CREATE TABLE devices_unified (
    ```
 
 2. `server/services/webhookIdempotency.ts` línea 63:
+
    ```typescript
    if (retries > 10) {
      logger.warn('[Idempotency] Redis max retries reached, using in-memory fallback');
@@ -121,6 +133,7 @@ CREATE TABLE devices_unified (
    ```
 
 3. `server/routes/consent.ts` línea 34:
+
    ```typescript
    if (!redisUrl) {
      logger.warn('[Consent] REDIS_URL not configured - using in-memory fallback');
@@ -128,6 +141,7 @@ CREATE TABLE devices_unified (
    ```
 
 4. `server/utils/circuitBreaker.ts` línea 324:
+
    ```typescript
    export function redisFallback(): any {
      console.warn('[CircuitBreaker] Redis unavailable - using in-memory fallback');
@@ -148,15 +162,18 @@ CREATE TABLE devices_unified (
 ## 5. Drizzle ORM — ✅ NO ESTÁ EN USO (deps legacy)
 
 **Hallazgo**: `drizzle-kit` aparece en `landing-next/package.json` pero NO hay:
+
 - `drizzle.config.ts` (0 resultados)
 - `.drizzle/` folder (0 resultados en .gitignore)
 - Imports de `drizzle-orm` en código (no verificado con grep, pero sin config no puede estar en uso)
 
 **Evidencia de `pg` directo**:
+
 - 21 archivos en `server/` importan `import { Pool } from 'pg'` o `import pg from 'pg'`
 - Todas las queries usan SQL string directo + `client.query()`, no query builder
 
 **Verificación de package.json**:
+
 ```json
 // landing-next/package.json
 "devDependencies": {
@@ -174,6 +191,7 @@ CREATE TABLE devices_unified (
 **Estado**: `drizzle-kit` es **deuda de deps legacy**. Puede quitarse de `landing-next/package.json` sin romper nada.
 
 **Acción opcional** (no bloqueante para este reporte):
+
 ```powershell
 # Desde landing-next/
 npm uninstall drizzle-kit
@@ -189,6 +207,7 @@ npm uninstall drizzle-kit
 ### Evidencia de validación
 
 1. `server/routes/devices-unified.ts` línea 351:
+
    ```typescript
    if (!storage_mode || !['local', 'cloud', 'hybrid'].includes(storage_mode)) {
      res.status(400).json({ error: 'VALIDATION_ERROR', ... });
@@ -206,6 +225,7 @@ npm uninstall drizzle-kit
 ### Evidencia de FALTA de lógica condicional
 
 Grep de lógica tipo:
+
 ```typescript
 if (storage_mode === 'local') { useSQLite() } else { useSupabase() }
 switch (storage_mode) { case 'local': ... }
@@ -216,12 +236,13 @@ switch (storage_mode) { case 'local': ... }
 ### Contradicción con AGENTS.md
 
 AGENTS.md §4.3 tabla:
+
 ```markdown
-| Modo    | Dónde se guarda la telemetría            |
-|---------|-------------------------------------------|
-| local   | SQLite en el device + Redis local         |
-| cloud   | Todo a Supabase                           |
-| hybrid  | Redis buffer + sync selectiva a Supabase  |
+| Modo   | Dónde se guarda la telemetría            |
+| ------ | ---------------------------------------- |
+| local  | SQLite en el device + Redis local        |
+| cloud  | Todo a Supabase                          |
+| hybrid | Redis buffer + sync selectiva a Supabase |
 ```
 
 Esto implica que el código **ejecuta lógica diferente** según el modo. Pero NO lo hace.
@@ -231,9 +252,10 @@ Esto implica que el código **ejecuta lógica diferente** según el modo. Pero N
 Storage modes son **un enum validado pero sin implementación funcional**. Es claim de producto sin código de producto.
 
 **Actualización aplicada en AGENTS.md nuevo**:
+
 ```markdown
-**Estado de implementación**: Enum validado en `server/routes/devices-unified.ts` (línea 351). 
-Lógica de storage diferencial NO implementada aún (2026-08-31). 
+**Estado de implementación**: Enum validado en `server/routes/devices-unified.ts` (línea 351).
+Lógica de storage diferencial NO implementada aún (2026-08-31).
 El campo `storage_mode` se guarda en DB pero no cambia el comportamiento del sistema.
 ```
 
@@ -244,7 +266,9 @@ El campo `storage_mode` se guarda en DB pero no cambia el comportamiento del sis
 **Hallazgo**: `server/index.ts` confirma puerto 3002.
 
 **Evidencia**:
+
 1. `server/index.ts` línea 12 (comment):
+
    ```typescript
    /**
     * Port: 3002 (frontend on 3000, Rust on 8080, Go on 8081)
@@ -252,11 +276,13 @@ El campo `storage_mode` se guarda en DB pero no cambia el comportamiento del sis
    ```
 
 2. `.env.example` línea 30:
+
    ```bash
    PORT=3002
    ```
 
 3. `server/README.md` línea 24:
+
    ```markdown
    Server starts on `http://localhost:3002`
    ```
@@ -264,6 +290,7 @@ El campo `storage_mode` se guarda en DB pero no cambia el comportamiento del sis
 4. AGENTS.md §3:
    ```markdown
    **Puertos confirmados en código**:
+
    - 3000: Next.js frontend
    - 3002: Express backend (no 3001, cambió)
    ```
@@ -277,6 +304,7 @@ El campo `storage_mode` se guarda en DB pero no cambia el comportamiento del sis
 **Hallazgo**: 50+ menciones en tests, 0 en código de producción (server/routes/, server/services/ sin `/test/`).
 
 **Archivos con `user-123`** (todos tests):
+
 - `tests/integration/consent.test.ts` (17 ocurrencias)
 - `server/services/deviceService.test.ts` (46 ocurrencias)
 - `server/services/validation.test.ts` (3 ocurrencias)
@@ -286,8 +314,10 @@ El campo `storage_mode` se guarda en DB pero no cambia el comportamiento del sis
 **Estado**: AGENTS.md §4.2 viejo decía "❌ `user-123` hardcodeado", sin excepción para tests.
 
 **Actualización aplicada en AGENTS.md nuevo**:
+
 ```markdown
 **NO usar**:
+
 - `user-123` hardcodeado (salvo en tests con comment `// Test fixture`)
 ```
 
@@ -295,16 +325,16 @@ El campo `storage_mode` se guarda en DB pero no cambia el comportamiento del sis
 
 ## Resumen de acciones ejecutadas
 
-| Item | Estado | Acción realizada |
-|------|--------|------------------|
-| **Fechas "31/08"** | ✅ Resuelto | 7 archivos movidos a `docs/archive/2026-08/` |
-| **`devices_unified`** | ✅ Confirmado | Ninguna (ya era correcto) |
-| **`child_devices` / `smart_tv_devices`** | ✅ Resuelto | AGENTS.md actualizado: "vistas permitidas para SELECT, tablas físicas dropeadas" |
-| **Redis opcional** | ✅ Confirmado | Ninguna (ya era correcto) |
-| **Drizzle ORM** | ✅ No usado | Ninguna (opcional: quitar de `landing-next/package.json`) |
-| **Storage modes** | ⚠️ Documentado | AGENTS.md actualizado: "enum validado, lógica NO implementada (2026-08-31)" |
-| **Puerto 3002** | ✅ Confirmado | Ninguna (ya era correcto) |
-| **"user-123"** | ✅ Resuelto | AGENTS.md actualizado: excepción para tests con comment |
+| Item                                     | Estado         | Acción realizada                                                                 |
+| ---------------------------------------- | -------------- | -------------------------------------------------------------------------------- |
+| **Fechas "31/08"**                       | ✅ Resuelto    | 7 archivos movidos a `docs/archive/2026-08/`                                     |
+| **`devices_unified`**                    | ✅ Confirmado  | Ninguna (ya era correcto)                                                        |
+| **`child_devices` / `smart_tv_devices`** | ✅ Resuelto    | AGENTS.md actualizado: "vistas permitidas para SELECT, tablas físicas dropeadas" |
+| **Redis opcional**                       | ✅ Confirmado  | Ninguna (ya era correcto)                                                        |
+| **Drizzle ORM**                          | ✅ No usado    | Ninguna (opcional: quitar de `landing-next/package.json`)                        |
+| **Storage modes**                        | ⚠️ Documentado | AGENTS.md actualizado: "enum validado, lógica NO implementada (2026-08-31)"      |
+| **Puerto 3002**                          | ✅ Confirmado  | Ninguna (ya era correcto)                                                        |
+| **"user-123"**                           | ✅ Resuelto    | AGENTS.md actualizado: excepción para tests con comment                          |
 
 ---
 

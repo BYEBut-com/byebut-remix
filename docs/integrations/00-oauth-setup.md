@@ -39,35 +39,41 @@ Se ha completado la implementación del flujo de registro e ingreso con Google e
 ## 🔄 Flujo Completo de Registro/Login con Google
 
 ### 1. Usuario Hace Clic en "Continuar con Google"
+
 - **Componente**: `AuthModal.tsx`
 - **Función**: `handleGoogleSignIn()`
 - **Acción**: Llama a `signInWithGoogle()` de Supabase
 
 ### 2. Redirección a Google
+
 - **Proveedor**: Supabase Auth OAuth
 - **URL**: Redirige a Google para autenticación
 - **Parámetros**: Incluye el client ID y redirect URL
 
 ### 3. Autenticación de Google
+
 - **Usuario**: Ingresa credenciales de Google o autoriza la aplicación
 - **Consentimiento**: Google pide permiso para compartir email y datos básicos
 - **Redirección**: Google redirige a `http://localhost:3000/auth/callback` con un código de autorización
 
 ### 4. Verificación de Sesión
+
 - **Componente**: `AuthCallback.tsx`
 - **Acción**: Verifica que existe una sesión de Supabase
 - **Error**: Si hay error, muestra mensaje de error
 
 ### 5. Verificación de Consentimientos
+
 - **Función**: `checkAndAcceptConsents()`
 - **Verifica**: Que el usuario haya aceptado los consentimientos requeridos
 - **Si falta**: Muestra modal de consentimientos
 - **Si completa**: Procede al dashboard
 
 ### 6. Aceptación de Consentimientos
+
 - **Modal**: Muestra los 3 consentimientos requeridos
 - **Opción 1**: Usuario hace clic en "Aceptar y continuar"
-  - Se llama a `acceptMultipleConsents()` 
+  - Se llama a `acceptMultipleConsents()`
   - Se acepta mediante el API de backend
   - Redirige al dashboard
 - **Opción 2**: Usuario hace clic en "Omitir por ahora"
@@ -75,6 +81,7 @@ Se ha completado la implementación del flujo de registro e ingreso con Google e
   - Los consentimientos pueden aceptarse después desde Privacy Center
 
 ### 7. Acceso al Dashboard
+
 - **URL**: `/dashboard`
 - **Usuario**: Está autenticado y puede acceder a todas las funciones
 - **Sesión**: Persiste en localStorage (manejado por Supabase)
@@ -82,12 +89,14 @@ Se ha completado la implementación del flujo de registro e ingreso con Google e
 ## 🛠️ Variables de Entorno Requeridas
 
 En Supabase (se configuran desde la consola):
+
 ```
 SUPABASE_GOOGLE_CLIENT_ID
 SUPABASE_GOOGLE_CLIENT_SECRET
 ```
 
 En el frontend (`.env.local` o Vercel):
+
 ```
 VITE_SUPABASE_URL
 VITE_SUPABASE_PUBLISHABLE_KEY
@@ -96,26 +105,31 @@ VITE_SUPABASE_PUBLISHABLE_KEY
 ## 📋 Consentimientos Manejados
 
 ### 1. Política de Privacidad
+
 - **ID**: `privacy_policy`
 - **Requerido**: Sí
 - **Descripción**: El usuario confirma que entiende cómo ByeBut protege sus datos
 
 ### 2. Términos y Condiciones
+
 - **ID**: `terms_of_service`
 - **Requerido**: Sí
 - **Descripción**: El usuario acepta los términos de uso del servicio
 
 ### 3. Consentimiento Parental
+
 - **ID**: `parental_consent`
 - **Requerido**: Sí
 - **Descripción**: El usuario confirma que es padre/madre/tutor legal
 
 ### 4. Compartir Datos Anónimos (Opcional)
+
 - **ID**: `data_sharing`
 - **Requerido**: No
 - **Descripción**: El usuario permite compartir datos anonimizados
 
 ### 5. Comunicaciones por Email (Opcional)
+
 - **ID**: `marketing_emails`
 - **Requerido**: No
 - **Descripción**: El usuario desea recibir tips y novedades

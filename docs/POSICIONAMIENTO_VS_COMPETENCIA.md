@@ -9,7 +9,7 @@
 
 ## 🎯 RESUMEN EJECUTIVO
 
-**Qustodio y Bark cometen un error arquitectónico fundamental**: tratan los datos sensibles de menores como algo que *debe* procesarse en servidores centralizados de la empresa. Esto crea un archivo histórico de la infancia digital del menor bajo control de un tercero.
+**Qustodio y Bark cometen un error arquitectónico fundamental**: tratan los datos sensibles de menores como algo que _debe_ procesarse en servidores centralizados de la empresa. Esto crea un archivo histórico de la infancia digital del menor bajo control de un tercero.
 
 **ByeBut invierte esta premisa**: LocalFirst por diseño. Los datos viven en los dispositivos de la familia (o bajo control institucional directo), no en nuestros servidores. Nosotros no los vemos, no los almacenamos centralizadamente, y no los procesamos salvo que el padre/tutor/institución active explícitamente una capa opcional y anonimizada.
 
@@ -22,8 +22,9 @@
 ### 1. QUSTODIO (Líder LATAM/España)
 
 #### Arquitectura Actual
+
 ```
-[Dispositivo Menor] 
+[Dispositivo Menor]
     ↓ TODO sale del dispositivo
 [Servidores Qustodio]
     ↓ Procesamiento + Almacenamiento
@@ -31,6 +32,7 @@
 ```
 
 #### Datos que Salen del Dispositivo
+
 - ✅ Historial de navegación completo
 - ✅ Apps usadas + tiempo en cada una
 - ✅ Ubicación GPS en tiempo real
@@ -40,24 +42,28 @@
 - ✅ Screenshots de actividad (en algunos planes)
 
 #### Retención de Datos
+
 - **30-60 días** de datos activos en servidores
 - **Reportes anuales** se guardan indefinidamente
 - **Perfiles históricos** del menor desde que se instaló
 
 #### Trackers Identificados
+
 ```
 - Firebase Analytics
-- Firebase Crashlytics  
+- Firebase Crashlytics
 - Segment (analytics)
 - Appsflyer (attribution)
 ```
 
 #### Cumplimiento Legal
+
 - ✅ COPPA compliant (consentimiento parental)
 - ✅ GDPR declarado (pero arquitectura cloud-first)
 - ⚠️ **Contradicción**: Dicen "privacidad" pero procesan todo centralmente
 
 #### La Frase Clave de su Privacy Policy (iOS)
+
 > "All network traffic from the iOS device is routed through Qustodio's servers for filtering and monitoring."
 
 **Traducción**: La empresa literalmente ve TODO lo que el menor hace online.
@@ -66,8 +72,8 @@
 
 ### 2. BARK (Líder USA)
 
-
 #### Arquitectura Actual
+
 ```
 [Dispositivo Menor]
     ↓ Contenido completo de comunicaciones
@@ -77,6 +83,7 @@
 ```
 
 #### Datos que Salen del Dispositivo
+
 - ✅ **Contenido completo** de emails, SMS, redes sociales
 - ✅ Mensajes de WhatsApp, Instagram, TikTok, etc.
 - ✅ Fotos compartidas (análisis de contenido inapropiado)
@@ -85,22 +92,26 @@
 - ✅ Contactos y conversaciones grupales
 
 #### Procesamiento
+
 - **IA propietaria** lee TODO en servidores
 - Análisis de sentimiento, detección de bullying, contenido sexual, drogas, etc.
 - Padres solo ven alertas, pero Bark procesa el contenido completo
 
 #### Retención de Datos
+
 - **15-30 días** de mensajes activos
 - **Alertas archivadas** se guardan más tiempo
 - **Posibilidad de reportes** extiende retención
 
 #### Cumplimiento Legal
+
 - ✅ COPPA compliant (consentimiento parental)
 - ✅ FERPA compliant (escuelas USA)
 - ✅ Subprocessors declarados (AWS, Twilio, SendGrid)
 - ⚠️ **Problema**: La empresa literalmente lee las conversaciones privadas del menor
 
 #### La Frase Clave de su Documentación
+
 > "Bark's AI analyzes text, images, and videos across 30+ apps and platforms to detect potential issues."
 
 **Traducción**: Un tercero procesa las comunicaciones privadas de tu hijo/a para "protegerlo/a".
@@ -110,6 +121,7 @@
 ## 🚨 EL ERROR FUNDAMENTAL
 
 ### Premisa Falsa Compartida
+
 Ambas plataformas operan bajo la premisa:
 
 > "Para proteger a los menores, nosotros (la empresa) necesitamos ver, procesar y almacenar sus datos digitales en nuestros servidores."
@@ -150,6 +162,7 @@ Ambas plataformas operan bajo la premisa:
 > "Para proteger a los menores, los datos deben vivir bajo control directo de la familia (o institución), no en servidores de una empresa comercial."
 
 ### Arquitectura LocalFirst
+
 ```
 [Dispositivo Menor] ←→ [Dispositivo Padre/Madre]
          ↓ (opcional)
@@ -161,6 +174,7 @@ Ambas plataformas operan bajo la premisa:
 ### Qué Datos NUNCA Salen del Control Familiar
 
 **Nivel 1: Familia Pura (Default)**
+
 - ❌ Historial de navegación → Queda en dispositivo menor
 - ❌ Mensajes/conversaciones → Queda en dispositivo menor
 - ❌ Ubicación GPS → Queda en dispositivo menor
@@ -168,16 +182,19 @@ Ambas plataformas operan bajo la premisa:
 - ✅ **Solo reglas y métricas agregadas** se sincronizan localmente (P2P o WiFi local)
 
 **Nivel 2: Familia + Cloud Privado (Opt-in)**
+
 - Padre puede elegir backup cifrado en su propio cloud (Nextcloud, iCloud privado, etc.)
 - **ByeBut NO tiene las llaves de descifrado**
 - Es como un "disco duro en la nube" del padre, no de ByeBut
 
 **Nivel 3: Institucional (Escuela/Hospital)**
+
 - Institución puede deployar ByeBut en su propia infraestructura
 - Datos quedan en servidores de la institución, no de ByeBut
 - ByeBut provee el software, la institución controla los datos
 
 **Nivel 4: Agregación Anonimizada (Opt-in Explícito)**
+
 - Padre/institución puede activar compartir métricas anonimizadas
 - **Ejemplo**: "Niños 10-12 años en Uruguay usan TikTok promedio 2.5h/día"
 - **NO se envía**: Qué contenido vio, con quién habló, qué buscó
@@ -217,44 +234,50 @@ Ambas plataformas operan bajo la premisa:
 ## 📈 POSICIONAMIENTO DE MERCADO
 
 ### Qustodio/Bark (Modelo Actual)
+
 **Promesa**: "Protegemos a tus hijos monitoreando todo lo que hacen"  
 **Realidad**: "Nosotros (la empresa) vemos todo lo que hacen para protegerlos"  
 **Problema**: Contradicción entre privacidad y arquitectura centralizada
 
 ### ByeBut (Modelo Invertido)
+
 **Promesa**: "Protegemos a tus hijos SIN necesitar ver sus datos"  
 **Realidad**: "Tú (familia/institución) ves y controlas, nosotros solo proveemos la herramienta"  
 **Ventaja**: Coherencia entre promesa y arquitectura
 
 ### Tabla Comparativa
 
-| Característica | Qustodio/Bark | ByeBut LocalFirst |
-|---|---|---|
-| **Datos en servidores empresa** | ✅ TODO | ❌ Solo métricas anónimas (opt-in) |
-| **Empresa puede leer contenido** | ✅ Sí (por diseño) | ❌ Imposible (por diseño) |
-| **Funciona offline** | ❌ Limitado | ✅ Completamente |
-| **Breach expone datos menor** | ✅ Alto riesgo | ❌ Bajo riesgo (datos dispersos) |
-| **Soberanía datos** | ⚠️ Empresa | ✅ Familia/Institución |
-| **Exportar/migrar datos** | ⚠️ Difícil | ✅ Fácil (formato abierto) |
-| **Menor recupera datos a los 18** | ❌ No garantizado | ✅ Diseñado para eso |
-| **GDPR/LGPD minimización** | ⚠️ Declarado | ✅ Arquitectónico |
-| **COPPA protección especial** | ⚠️ Consentimiento | ✅ Consentimiento + No-custodio |
-| **Plan Ceibal compatible** | ⚠️ Requiere enviar datos | ✅ Datos quedan en Uruguay |
+| Característica                    | Qustodio/Bark            | ByeBut LocalFirst                  |
+| --------------------------------- | ------------------------ | ---------------------------------- |
+| **Datos en servidores empresa**   | ✅ TODO                  | ❌ Solo métricas anónimas (opt-in) |
+| **Empresa puede leer contenido**  | ✅ Sí (por diseño)       | ❌ Imposible (por diseño)          |
+| **Funciona offline**              | ❌ Limitado              | ✅ Completamente                   |
+| **Breach expone datos menor**     | ✅ Alto riesgo           | ❌ Bajo riesgo (datos dispersos)   |
+| **Soberanía datos**               | ⚠️ Empresa               | ✅ Familia/Institución             |
+| **Exportar/migrar datos**         | ⚠️ Difícil               | ✅ Fácil (formato abierto)         |
+| **Menor recupera datos a los 18** | ❌ No garantizado        | ✅ Diseñado para eso               |
+| **GDPR/LGPD minimización**        | ⚠️ Declarado             | ✅ Arquitectónico                  |
+| **COPPA protección especial**     | ⚠️ Consentimiento        | ✅ Consentimiento + No-custodio    |
+| **Plan Ceibal compatible**        | ⚠️ Requiere enviar datos | ✅ Datos quedan en Uruguay         |
 
 ---
 
 ## 🎯 MENSAJES CLAVE PARA DIFERENTES AUDIENCIAS
 
 ### Para Padres/Familias
+
 > "A diferencia de otras apps que envían los datos de tus hijos a sus servidores, ByeBut mantiene todo bajo tu control directo. Nosotros no podemos ver (ni queremos ver) qué hace tu hijo online. Solo vos decidís qué se guarda y dónde."
 
 ### Para Instituciones (Plan Ceibal, Escuelas, Hospitales)
+
 > "ByeBut se instala en tu infraestructura. Los datos de los estudiantes/pacientes quedan bajo tu jurisdicción y control, no en servidores de una empresa extranjera. Cumplís con tus obligaciones de protección de datos sin depender de terceros."
 
 ### Para Inversores/ANII
+
 > "El mercado actual de control parental está construido sobre una arquitectura centralizada que contradice los principios de privacidad que dice defender. ByeBut es el primer player LocalFirst, lo que nos da una ventaja competitiva estructural imposible de copiar sin reescribir todo desde cero."
 
 ### Para Reguladores/Sociedad Civil
+
 > "Demostramos que es posible proteger a menores sin que una empresa comercial tenga acceso a sus comunicaciones privadas. Es tecnología al servicio de la familia, no vigilancia corporativa disfrazada de protección."
 
 ---
@@ -315,9 +338,11 @@ Esta diferencia arquitectónica debe reflejarse en:
 ### Cómo Comunicarlo
 
 **Elevator Pitch**:
+
 > "ByeBut es el primer control parental que NO necesita ver los datos de tus hijos para funcionar. LocalFirst significa que tú controlas, nosotros solo proveemos la herramienta. Es como la diferencia entre usar Google Drive (ellos tienen tus archivos) vs un disco duro externo (tú tienes tus archivos)."
 
 **Slogan Posible**:
+
 - "Tus hijos. Tus datos. Tu control."
 - "Protección sin vigilancia corporativa."
 - "Control parental que respeta la privacidad."

@@ -70,8 +70,12 @@ describe('FunctionPointsCalculator', () => {
     it('debería generar tasas en orden correcto', () => {
       const resultado = convertirFunctionPointsAHoras(100, configEstándar);
 
-      expect(resultado.tasasAplicadas.horasPorFPBajo).toBeLessThanOrEqual(resultado.tasasAplicadas.horasPorFPMedio);
-      expect(resultado.tasasAplicadas.horasPorFPMedio).toBeLessThanOrEqual(resultado.tasasAplicadas.horasPorFPAlto);
+      expect(resultado.tasasAplicadas.horasPorFPBajo).toBeLessThanOrEqual(
+        resultado.tasasAplicadas.horasPorFPMedio
+      );
+      expect(resultado.tasasAplicadas.horasPorFPMedio).toBeLessThanOrEqual(
+        resultado.tasasAplicadas.horasPorFPAlto
+      );
     });
 
     it('debería propagar información de configuración', () => {
@@ -83,7 +87,9 @@ describe('FunctionPointsCalculator', () => {
     });
 
     it('debería rechazar Function Points negativos', () => {
-      expect(() => convertirFunctionPointsAHoras(-10, configEstándar)).toThrow('Function Points no puede ser negativo');
+      expect(() => convertirFunctionPointsAHoras(-10, configEstándar)).toThrow(
+        'Function Points no puede ser negativo'
+      );
     });
 
     it('debería rechazar configuración inválida (tasas negativas)', () => {
@@ -95,7 +101,9 @@ describe('FunctionPointsCalculator', () => {
         },
       };
 
-      expect(() => convertirFunctionPointsAHoras(100, configInválida)).toThrow('Las tasas de horasPorFP deben ser positivas');
+      expect(() => convertirFunctionPointsAHoras(100, configInválida)).toThrow(
+        'Las tasas de horasPorFP deben ser positivas'
+      );
     });
 
     it('debería rechazar configuración con tasas sin orden correcto', () => {
@@ -107,7 +115,9 @@ describe('FunctionPointsCalculator', () => {
         },
       };
 
-      expect(() => convertirFunctionPointsAHoras(100, configInválida)).toThrow('Las tasas de horasPorFP deben estar en orden');
+      expect(() => convertirFunctionPointsAHoras(100, configInválida)).toThrow(
+        'Las tasas de horasPorFP deben estar en orden'
+      );
     });
 
     it('debería rechazar configuración null/undefined', () => {
@@ -115,7 +125,9 @@ describe('FunctionPointsCalculator', () => {
         horasPorFP: null,
       } as any;
 
-      expect(() => convertirFunctionPointsAHoras(100, configInválida)).toThrow('Configuración de horasPorFP inválida');
+      expect(() => convertirFunctionPointsAHoras(100, configInválida)).toThrow(
+        'Configuración de horasPorFP inválida'
+      );
     });
   });
 
@@ -139,7 +151,10 @@ describe('FunctionPointsCalculator', () => {
       const resultado = convertirFunctionPointsAHoras(fpOriginales, configEstándar);
 
       // Backward: person-months -> FP
-      const fpRecalculados = convertirPersonMesesAFunctionPoints(resultado.personMesesEstimados.medio, tasaMedia);
+      const fpRecalculados = convertirPersonMesesAFunctionPoints(
+        resultado.personMesesEstimados.medio,
+        tasaMedia
+      );
 
       expect(fpRecalculados).toBeCloseTo(fpOriginales, 0);
     });
@@ -250,7 +265,10 @@ describe('FunctionPointsCalculator', () => {
         const tasaMedia = configEstándar.horasPorFP.medio;
 
         // Assert: inverso debe recuperar FP original
-        const fpRecuperados = convertirPersonMesesAFunctionPoints(resultadoHoras.personMesesEstimados.medio, tasaMedia);
+        const fpRecuperados = convertirPersonMesesAFunctionPoints(
+          resultadoHoras.personMesesEstimados.medio,
+          tasaMedia
+        );
 
         expect(fpRecuperados).toBeCloseTo(fp, 0);
       }
@@ -296,11 +314,12 @@ describe('FunctionPointsCalculator', () => {
       const resultadoTotal = convertirFunctionPointsAHoras(fpTotal, configEstándar);
 
       // Assert: suma de resultados individuales == resultado total
-      expect(resultado1.horasEstimadas.medio + resultado2.horasEstimadas.medio).toBe(resultadoTotal.horasEstimadas.medio);
-      expect(resultado1.personMesesEstimados.medio + resultado2.personMesesEstimados.medio).toBeCloseTo(
-        resultadoTotal.personMesesEstimados.medio,
-        5
+      expect(resultado1.horasEstimadas.medio + resultado2.horasEstimadas.medio).toBe(
+        resultadoTotal.horasEstimadas.medio
       );
+      expect(
+        resultado1.personMesesEstimados.medio + resultado2.personMesesEstimados.medio
+      ).toBeCloseTo(resultadoTotal.personMesesEstimados.medio, 5);
     });
 
     it('P14: person-meses bajo <= medio <= alto debe mantenerse', () => {
@@ -309,8 +328,12 @@ describe('FunctionPointsCalculator', () => {
       for (const fp of testCases) {
         const resultado = convertirFunctionPointsAHoras(fp, configEstándar);
 
-        expect(resultado.personMesesEstimados.bajo).toBeLessThanOrEqual(resultado.personMesesEstimados.medio);
-        expect(resultado.personMesesEstimados.medio).toBeLessThanOrEqual(resultado.personMesesEstimados.alto);
+        expect(resultado.personMesesEstimados.bajo).toBeLessThanOrEqual(
+          resultado.personMesesEstimados.medio
+        );
+        expect(resultado.personMesesEstimados.medio).toBeLessThanOrEqual(
+          resultado.personMesesEstimados.alto
+        );
       }
     });
   });

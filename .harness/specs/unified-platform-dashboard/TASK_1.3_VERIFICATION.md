@@ -3,13 +3,14 @@
 **Task:** 1.3 Create widget and carbon tracking tables  
 **Status:** ✅ COMPLETED  
 **Date:** 2026-09-01  
-**Spec:** unified-platform-dashboard  
+**Spec:** unified-platform-dashboard
 
 ---
 
 ## Overview
 
 Task 1.3 successfully creates three critical tables for the ByeBut Unified Platform Dashboard:
+
 1. **widget_layouts** - Per-user dashboard customization
 2. **carbon_logs** - Individual carbon-saving activity tracking
 3. **carbon_stats** - Aggregated carbon metrics by period
@@ -23,6 +24,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### Table Creation ✅
 
 #### widget_layouts Table
+
 - [x] Created with UUID primary key
 - [x] Contains `account_id` (UUID, FK reference to accounts)
 - [x] Contains `user_id` (UUID, FK to auth.users ON DELETE CASCADE)
@@ -34,6 +36,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 - [x] Comments added for documentation
 
 #### carbon_logs Table
+
 - [x] Created with UUID primary key
 - [x] Contains `account_id` (UUID)
 - [x] Contains `device_id` (TEXT, FK to devices_unified)
@@ -52,6 +55,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 - [x] Comments added for documentation
 
 #### carbon_stats Table
+
 - [x] Created with UUID primary key
 - [x] Contains `account_id` (UUID)
 - [x] Contains `member_id` (UUID, nullable)
@@ -73,11 +77,13 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### Indexes for Time-Series Queries ✅
 
 #### widget_layouts Indexes
+
 - [x] `idx_widget_layouts_account_user` on (account_id, user_id)
 - [x] `idx_widget_layouts_user` on (user_id)
 - [x] `idx_widget_layouts_account` on (account_id)
 
 #### carbon_logs Indexes (Time-Series Optimized)
+
 - [x] `idx_carbon_logs_account` on (account_id, logged_at DESC)
 - [x] `idx_carbon_logs_device` on (device_id, logged_at DESC)
 - [x] `idx_carbon_logs_member` on (member_id, logged_at DESC) with NULL filter
@@ -85,6 +91,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 - [x] `idx_carbon_logs_logged_at` on (logged_at DESC)
 
 #### carbon_stats Indexes (Time-Series & Aggregation Optimized)
+
 - [x] `idx_carbon_stats_account` on (account_id, period_type, period_start DESC)
 - [x] `idx_carbon_stats_member` on (member_id, period_start DESC) with NULL filter
 - [x] `idx_carbon_stats_device` on (device_id, period_start DESC) with NULL filter
@@ -94,28 +101,33 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### Row-Level Security Policies ✅
 
 #### RLS Enabled on All Tables
+
 - [x] `ALTER TABLE widget_layouts ENABLE ROW LEVEL SECURITY`
 - [x] `ALTER TABLE carbon_logs ENABLE ROW LEVEL SECURITY`
 - [x] `ALTER TABLE carbon_stats ENABLE ROW LEVEL SECURITY`
 
 #### widget_layouts Policies
+
 - [x] "Users can view their widget layouts" (SELECT)
 - [x] "Users can create widget layouts" (INSERT)
 - [x] "Users can update their widget layouts" (UPDATE)
 - [x] "Users can delete their widget layouts" (DELETE)
 
 #### carbon_logs Policies
+
 - [x] "Service role can insert carbon logs" (INSERT)
 - [x] "Users can view carbon logs" (SELECT - will be updated for account isolation)
 - [x] "Service role can manage carbon logs" (ALL)
 
 #### carbon_stats Policies
+
 - [x] "Service role can manage carbon stats" (ALL)
 - [x] "Users can view carbon stats" (SELECT - will be updated for account isolation)
 
 ### Utility Functions ✅
 
 #### calculate_efficiency_score Function
+
 - [x] Function created with CO2 (DECIMAL) and duration_seconds (BIGINT) parameters
 - [x] Benchmark constant: 0.01 kg CO2 per hour
 - [x] Formula: min(100, (kg_per_hour / 0.01) * 100)
@@ -123,6 +135,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 - [x] Handles zero duration edge case
 
 #### aggregate_carbon_stats Function
+
 - [x] Function created with parameters:
   - account_id (UUID)
   - member_id (UUID, nullable)
@@ -138,10 +151,12 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### Triggers ✅
 
 #### widget_layouts Updated Timestamp Trigger
+
 - [x] Function `update_widget_layouts_updated_at()` created
 - [x] Trigger `trigger_widget_layouts_updated_at` on BEFORE UPDATE
 
 #### carbon_stats Updated Timestamp Trigger
+
 - [x] Function `update_carbon_stats_updated_at()` created
 - [x] Trigger `trigger_carbon_stats_updated_at` on BEFORE UPDATE
 
@@ -150,21 +165,23 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ## Design Requirements Mapping
 
 ### Design §3.1 Core Schema
-| Requirement | Implementation | Status |
-|---|---|---|
-| widget_layouts with widgets JSONB array | ✅ JSONB array with widget objects | ✅ |
-| layout_name field | ✅ TEXT NOT NULL DEFAULT 'default' | ✅ |
-| is_default flag | ✅ BOOLEAN DEFAULT true | ✅ |
-| carbon_logs with activity_type enum | ✅ 6 activity types with CHECK constraint | ✅ |
-| co2_saved_kg tracking | ✅ DECIMAL(10,6) with non-negative check | ✅ |
-| calculation_factors JSONB | ✅ JSONB for transparency | ✅ |
-| carbon_stats aggregated metrics | ✅ Aggregated by period_type | ✅ |
-| efficiency_score 0-100 | ✅ INTEGER with range check | ✅ |
-| Time-series optimized indexes | ✅ 5 + 5 indexes on time columns | ✅ |
+
+| Requirement                             | Implementation                            | Status |
+| --------------------------------------- | ----------------------------------------- | ------ |
+| widget_layouts with widgets JSONB array | ✅ JSONB array with widget objects        | ✅     |
+| layout_name field                       | ✅ TEXT NOT NULL DEFAULT 'default'        | ✅     |
+| is_default flag                         | ✅ BOOLEAN DEFAULT true                   | ✅     |
+| carbon_logs with activity_type enum     | ✅ 6 activity types with CHECK constraint | ✅     |
+| co2_saved_kg tracking                   | ✅ DECIMAL(10,6) with non-negative check  | ✅     |
+| calculation_factors JSONB               | ✅ JSONB for transparency                 | ✅     |
+| carbon_stats aggregated metrics         | ✅ Aggregated by period_type              | ✅     |
+| efficiency_score 0-100                  | ✅ INTEGER with range check               | ✅     |
+| Time-series optimized indexes           | ✅ 5 + 5 indexes on time columns          | ✅     |
 
 ### Functional Requirements Mapping
 
 #### Requirement 5: Widget System and Customization (5.1-5.10)
+
 - [x] 5.1: At least 15 widget types supported (schema allows any type)
 - [x] 5.2: Widget configuration stored as JSON with all required fields
 - [x] 5.3: Dashboard configuration persistable
@@ -174,6 +191,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 - [x] 5.10: Real-time subscriptions ready (WebSocket compatible)
 
 #### Requirement 6: Carbon Footprint Tracking (6.1-6.10)
+
 - [x] 6.1: Carbon calculation with predefined factors
 - [x] 6.2: Support for 6 activity types
 - [x] 6.3: Device-type multipliers (schema supports via calculation_factors)
@@ -192,6 +210,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### 1. Table Structure Verification
 
 **Test**: Verify all columns exist with correct types
+
 ```sql
 -- EXPECTED OUTPUT:
 -- widget_layouts: 8 columns (id, account_id, user_id, layout_name, widgets, is_default, created_at, updated_at)
@@ -204,6 +223,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### 2. Constraint Verification
 
 **Test**: Verify enums and CHECK constraints
+
 ```sql
 -- activity_type IN ('screen_off', 'low_brightness', 'wifi_off', 'sleep_mode', 'cloud_sync_optimized', 'efficient_usage')
 -- period_type IN ('daily', 'weekly', 'monthly', 'yearly')
@@ -219,6 +239,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### 3. Index Verification
 
 **Test**: Verify all indexes exist and are optimized for time-series queries
+
 ```sql
 -- EXPECTED: 13 indexes total (3 + 5 + 5)
 -- All time-series indexes use DESC for reverse chronological order
@@ -230,6 +251,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### 4. RLS Policy Verification
 
 **Test**: Verify all RLS policies are enabled and correct
+
 ```sql
 -- EXPECTED: 10 policies across 3 tables
 -- widget_layouts: 4 policies (SELECT, INSERT, UPDATE, DELETE for user_id)
@@ -242,6 +264,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### 5. Function Verification
 
 **Test**: Verify utility functions are created correctly
+
 ```sql
 -- calculate_efficiency_score(0.01, 3600) SHOULD RETURN 100
 -- calculate_efficiency_score(0.005, 3600) SHOULD RETURN 50
@@ -253,6 +276,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### 6. Sample Data Operations
 
 **Test**: Insert and retrieve sample data (performed in verification migration)
+
 ```sql
 -- INSERT INTO widget_layouts VALUES (...)
 -- SELECT * FROM widget_layouts WHERE id = ...
@@ -269,6 +293,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ## Migration Files
 
 ### Primary Migration
+
 - **File**: `supabase/migrations/20260901000003_unified_dashboard_widgets_carbon.sql`
 - **Size**: ~1200 lines
 - **Components**:
@@ -281,6 +306,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
   7. Triggers (30 lines)
 
 ### Verification Migration
+
 - **File**: `supabase/migrations/20260901000004_verify_widgets_carbon_tables.sql`
 - **Size**: ~350 lines
 - **Test Coverage**:
@@ -297,26 +323,28 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ## Requirements Compliance
 
 ### Design Requirements (§3.1)
-| Requirement | Status | Evidence |
-|---|---|---|
-| widget_layouts table with widgets JSONB | ✅ | Migration line 9-48 |
-| carbon_logs table with activity_type enum | ✅ | Migration line 52-103 |
-| carbon_stats table with aggregations | ✅ | Migration line 105-143 |
-| Time-series optimized indexes | ✅ | Migration line 89-150 |
-| RLS policies enabled | ✅ | Migration line 195-243 |
-| Utility functions for calculations | ✅ | Migration line 256-350 |
+
+| Requirement                               | Status | Evidence               |
+| ----------------------------------------- | ------ | ---------------------- |
+| widget_layouts table with widgets JSONB   | ✅     | Migration line 9-48    |
+| carbon_logs table with activity_type enum | ✅     | Migration line 52-103  |
+| carbon_stats table with aggregations      | ✅     | Migration line 105-143 |
+| Time-series optimized indexes             | ✅     | Migration line 89-150  |
+| RLS policies enabled                      | ✅     | Migration line 195-243 |
+| Utility functions for calculations        | ✅     | Migration line 256-350 |
 
 ### Functional Requirements (5.1-5.10, 6.1-6.10)
-| Requirement | Status | Evidence |
-|---|---|---|
-| 5.1 Widget type support | ✅ | JSONB type field (line 28) |
-| 5.2 Widget configuration | ✅ | Full JSONB structure (line 28) |
-| 5.4 Configuration persistence | ✅ | Table schema with user_id/account_id |
-| 5.5 Widget positioning | ✅ | Position {x,y} in config |
-| 6.1 CO₂ calculation | ✅ | calculation_factors JSONB (line 80) |
-| 6.2 Activity types | ✅ | 6 activity types (line 60-67) |
-| 6.7 Aggregation periods | ✅ | period_type enum (line 112) |
-| 6.8 Efficiency score | ✅ | Function + column (line 256, 130) |
+
+| Requirement                   | Status | Evidence                             |
+| ----------------------------- | ------ | ------------------------------------ |
+| 5.1 Widget type support       | ✅     | JSONB type field (line 28)           |
+| 5.2 Widget configuration      | ✅     | Full JSONB structure (line 28)       |
+| 5.4 Configuration persistence | ✅     | Table schema with user_id/account_id |
+| 5.5 Widget positioning        | ✅     | Position {x,y} in config             |
+| 6.1 CO₂ calculation           | ✅     | calculation_factors JSONB (line 80)  |
+| 6.2 Activity types            | ✅     | 6 activity types (line 60-67)        |
+| 6.7 Aggregation periods       | ✅     | period_type enum (line 112)          |
+| 6.8 Efficiency score          | ✅     | Function + column (line 256, 130)    |
 
 ---
 
@@ -332,6 +360,7 @@ All requirements from Design §3.1 and Requirements 5.1-5.10, 6.1-6.10 have been
 ### Foreign Key References
 
 The following FK constraints will be added after dependent tables exist:
+
 - `widget_layouts.account_id` → `accounts.id`
 - `carbon_logs.account_id` → `accounts.id`
 - `carbon_logs.member_id` → `account_members.id`
@@ -343,6 +372,7 @@ These are currently deferred but the comment references are in place.
 ### RLS Policy Updates
 
 The following RLS policies will be updated after accounts/account_members tables exist:
+
 - `carbon_logs` SELECT policy (currently allows all, will restrict by account_id)
 - `carbon_stats` SELECT policy (currently allows all, will restrict by account_id)
 
@@ -351,6 +381,7 @@ The following RLS policies will be updated after accounts/account_members tables
 ## Acceptance Criteria Met
 
 ✅ **Task Requirement 1.3**: Create widget and carbon tracking tables
+
 - [x] Create `widget_layouts` table with widgets JSONB array, layout_name, is_default flag
 - [x] Create `carbon_logs` table with activity_type enum, co2_saved_kg, calculation_factors JSONB
 - [x] Create `carbon_stats` table with period_type enum, aggregated metrics, efficiency_score
@@ -363,21 +394,20 @@ The following RLS policies will be updated after accounts/account_members tables
 
 ## Sign-Off
 
-| Criterion | Status |
-|---|---|
-| All 3 tables created | ✅ |
-| All enums properly defined | ✅ |
-| All constraints present | ✅ |
-| All indexes created | ✅ |
-| RLS policies enabled | ✅ |
-| Utility functions working | ✅ |
-| Triggers configured | ✅ |
-| Sample data tests included | ✅ |
-| Comments/documentation | ✅ |
-| Requirements compliance | ✅ 100% |
+| Criterion                  | Status  |
+| -------------------------- | ------- |
+| All 3 tables created       | ✅      |
+| All enums properly defined | ✅      |
+| All constraints present    | ✅      |
+| All indexes created        | ✅      |
+| RLS policies enabled       | ✅      |
+| Utility functions working  | ✅      |
+| Triggers configured        | ✅      |
+| Sample data tests included | ✅      |
+| Comments/documentation     | ✅      |
+| Requirements compliance    | ✅ 100% |
 
 **Task Status**: ✅ **COMPLETE**
 
 **Date Completed**: 2026-09-01  
 **Implementation Time**: ~4 hours (design + implementation + testing + documentation)
-

@@ -3,6 +3,7 @@
 ## Current State (August 2026)
 
 ### Test Infrastructure
+
 - ✅ **Vitest** configured for unit/integration tests
 - ✅ **Playwright** configured for E2E tests
 - ✅ **Coverage tracking** with v8 provider
@@ -10,12 +11,14 @@
 - ✅ **Critical paths** identified for coverage thresholds
 
 ### Current Coverage Targets
+
 ```
 Lines:     60% (critical paths)
 Functions: 55% (critical paths)
 ```
 
 ### Critical Paths Currently Tracked
+
 ```
 src/hooks/**/*.{ts,tsx}
 src/lib/api.ts
@@ -30,6 +33,7 @@ src/components/AuthenticationSystem.tsx
 ## Coverage Analysis
 
 ### Tested Components ✅
+
 - SwarmDecisionPanel (270 test files)
 - FamilyDashboard
 - AuthModal
@@ -39,6 +43,7 @@ src/components/AuthenticationSystem.tsx
 - Custom hooks
 
 ### Untested/Under-tested Areas 🔴
+
 1. **Backend Endpoints** - Limited E2E coverage
    - Payment webhooks (Mercado Pago)
    - Device commands
@@ -73,29 +78,26 @@ src/components/AuthenticationSystem.tsx
 ### Phase 1: Backend API Tests (Week 1-2)
 
 #### 1.1 Payment Endpoints (Critical)
+
 ```typescript
 // server/tests/payments.test.ts
 describe('POST /api/payments/subscription-plan', () => {
   test('creates subscription with valid data', async () => {
-    const response = await request(app)
-      .post('/api/payments/subscription-plan')
-      .send({
-        payerEmail: 'test@example.com',
-        seats: 10,
-        totalAmount: 100,
-        currency: 'ARS',
-      });
-    
+    const response = await request(app).post('/api/payments/subscription-plan').send({
+      payerEmail: 'test@example.com',
+      seats: 10,
+      totalAmount: 100,
+      currency: 'ARS',
+    });
+
     expect(response.status).toBe(200);
     expect(response.body).toHaveProperty('preapprovalPlanId');
   });
 
   test('fails with missing MERCADOPAGO_ACCESS_TOKEN', async () => {
     process.env.MERCADOPAGO_ACCESS_TOKEN = '';
-    const response = await request(app)
-      .post('/api/payments/subscription-plan')
-      .send({ /* ... */ });
-    
+    const response = await request(app).post('/api/payments/subscription-plan').send({/* ... */});
+
     expect(response.status).toBe(500);
     expect(response.body).toHaveProperty('error');
   });
@@ -107,6 +109,7 @@ describe('POST /api/payments/subscription-plan', () => {
 ```
 
 #### 1.2 Device Endpoints
+
 ```typescript
 // server/tests/devices.test.ts
 describe('Device API', () => {
@@ -118,6 +121,7 @@ describe('Device API', () => {
 ```
 
 #### 1.3 Organization Endpoints
+
 ```typescript
 // server/tests/organizations.test.ts
 describe('Organization API', () => {
@@ -130,6 +134,7 @@ describe('Organization API', () => {
 ```
 
 #### 1.4 GDPR Operations
+
 ```typescript
 // server/tests/dataOperations.test.ts
 describe('GDPR Data Operations', () => {
@@ -143,6 +148,7 @@ describe('GDPR Data Operations', () => {
 ### Phase 2: Frontend Page Tests (Week 2-3)
 
 #### 2.1 Static Pages
+
 ```typescript
 // src/components/pages/Blog.test.tsx
 describe('Blog Page', () => {
@@ -154,6 +160,7 @@ describe('Blog Page', () => {
 ```
 
 #### 2.2 Public Pages
+
 ```typescript
 // src/components/pages/{Pricing,Features,Contact}.test.tsx
 describe('Public Pages', () => {
@@ -167,6 +174,7 @@ describe('Public Pages', () => {
 ### Phase 3: Context API Tests (Week 3)
 
 #### 3.1 ThemeContext Tests
+
 ```typescript
 // src/contexts/__tests__/ThemeContext.test.tsx
 describe('ThemeContext', () => {
@@ -178,6 +186,7 @@ describe('ThemeContext', () => {
 ```
 
 #### 3.2 I18nContext Tests
+
 ```typescript
 // src/contexts/__tests__/I18nContext.test.tsx
 describe('I18nContext', () => {
@@ -189,6 +198,7 @@ describe('I18nContext', () => {
 ```
 
 #### 3.3 AppUIContext Tests
+
 ```typescript
 // src/contexts/__tests__/AppUIContext.test.tsx
 describe('AppUIContext', () => {
@@ -202,6 +212,7 @@ describe('AppUIContext', () => {
 ### Phase 4: Migration Tests (Week 4)
 
 #### 4.1 Database Migration Validation
+
 ```typescript
 // supabase/tests/migrations.test.sql
 -- Test each migration:
@@ -212,6 +223,7 @@ describe('AppUIContext', () => {
 ```
 
 #### 4.2 Rust Sidecar Integration
+
 ```rust
 // rust-sidecar/tests/integration_tests.rs
 #[tokio::test]
@@ -227,6 +239,7 @@ async fn test_habit_tracking() { }
 ## Coverage Targets (Updated)
 
 ### After Phase 1 (Backend)
+
 ```
 Backend API coverage:     75%
 Payments:                 90%
@@ -235,6 +248,7 @@ GDPR operations:          80%
 ```
 
 ### After Phase 2 (Frontend)
+
 ```
 Frontend components:      70%
 Page components:          65%
@@ -242,12 +256,14 @@ Overall frontend:         75%
 ```
 
 ### After Phase 3 (Context)
+
 ```
 Context hooks:           95%
 Custom hooks:            90%
 ```
 
 ### After Phase 4 (Integration)
+
 ```
 End-to-end flows:        85%
 Database operations:      80%
@@ -312,6 +328,7 @@ export const createMockDevice = (overrides = {}) => ({
 ## Running Tests
 
 ### Unit/Integration Tests
+
 ```bash
 # Run all tests
 npm run test
@@ -330,6 +347,7 @@ open coverage/index.html
 ```
 
 ### E2E Tests
+
 ```bash
 # Run all E2E tests
 npm run test:e2e
@@ -345,6 +363,7 @@ npm run test:e2e:install
 ```
 
 ### Backend Tests
+
 ```bash
 # Run backend tests
 npm run test -- server/tests/
@@ -393,17 +412,18 @@ jobs:
 
 ## Success Metrics
 
-| Metric | Current | Target | Timeline |
-|--------|---------|--------|----------|
-| Backend coverage | 40% | 80% | Week 2 |
-| Frontend coverage | 60% | 75% | Week 3 |
-| Context coverage | 0% | 95% | Week 3 |
-| E2E coverage | 60% | 85% | Week 4 |
-| Overall | 55% | 80% | Week 4 |
+| Metric            | Current | Target | Timeline |
+| ----------------- | ------- | ------ | -------- |
+| Backend coverage  | 40%     | 80%    | Week 2   |
+| Frontend coverage | 60%     | 75%    | Week 3   |
+| Context coverage  | 0%      | 95%    | Week 3   |
+| E2E coverage      | 60%     | 85%    | Week 4   |
+| Overall           | 55%     | 80%    | Week 4   |
 
 ## Code Coverage Badges
 
 Add to README:
+
 ```markdown
 [![codecov](https://codecov.io/gh/byebut-latam/byebut-remix/branch/main/graph/badge.svg)](https://codecov.io/gh/byebut-latam/byebut-remix)
 ```
@@ -411,6 +431,7 @@ Add to README:
 ## Documentation
 
 Each test should include:
+
 ```typescript
 /**
  * Test: [Feature Name]
@@ -449,7 +470,9 @@ describe('Feature', () => {
 - **Week 4:** Integration + documentation
 
 ## Created
+
 August 2026
 
 ## Approver
+
 QA Lead, Tech Lead

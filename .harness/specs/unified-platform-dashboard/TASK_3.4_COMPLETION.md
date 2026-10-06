@@ -11,11 +11,13 @@
 
 **Objective:** Implement the GET /api/carbon/leaderboard endpoint supporting family and global scopes with rankings calculated by period (weekly, monthly, all_time).
 
-**Requirements Reference:** 
+**Requirements Reference:**
+
 - Requirement 6.9: Carbon stats leaderboard queries
 - Design §6.1 Carbon Tracking API
 
 **Acceptance Criteria:**
+
 - ✅ GET /api/carbon/leaderboard returns rankings
 - ✅ Support family and global scopes
 - ✅ Calculate rankings by period (weekly, monthly, all_time)
@@ -35,6 +37,7 @@
 **Route Handler:** Lines 456-618
 
 **Query Parameters:**
+
 ```typescript
 interface CarbonLeaderboardQuery {
   account_id: string (UUID, required)
@@ -44,6 +47,7 @@ interface CarbonLeaderboardQuery {
 ```
 
 **Response Structure:**
+
 ```typescript
 interface LeaderboardResponse {
   rankings: Array<{
@@ -61,34 +65,39 @@ interface LeaderboardResponse {
 ### 2. Key Features
 
 #### Scoping
+
 - **Family Scope:** Leaderboard limited to members within specified account_id
   - Requires RLS check: user must be active member of account
   - Returns 403 Forbidden if access denied
-  
+
 - **Global Scope:** Leaderboard across all user-accessible accounts
   - Queries only accounts where user is active member (RLS enforced)
   - Automatically filters by user's accessible accounts
   - Handles case where user has no accounts (returns empty leaderboard)
 
 #### Period Support
+
 - **Weekly:** Rankings for current calendar week (Monday-Sunday)
 - **Monthly:** Rankings for current calendar month
 - **All-Time:** Rankings from epoch (1970-01-01) to present
 
 **Period Calculation:**
+
 ```typescript
 // Determines start date for querying carbon_stats
 // Queries carbon_stats.period_start >= start_date
-function getPeriodStartDate(period: 'weekly' | 'monthly' | 'all_time'): Date
+function getPeriodStartDate(period: 'weekly' | 'monthly' | 'all_time'): Date;
 ```
 
 #### Aggregation
+
 - Aggregates CO₂ savings by member_id across all devices
 - Sums `carbon_stats.total_co2_saved_kg` for the specified period
 - Excludes device-specific records (queries `device_id IS NULL`)
 - Rounds to 6 decimal places for precision
 
 #### Ranking
+
 - Sorted by total CO₂ saved (descending)
 - Ranks are sequential integers from 1 to N
 - No ties in ranking (first occurrence gets position)
@@ -97,6 +106,7 @@ function getPeriodStartDate(period: 'weekly' | 'monthly' | 'all_time'): Date
 ### 3. Caching Strategy
 
 **Cache Key:** `byebut:carbon:leaderboard:{scope}:{period}`
+
 - For family scope: key includes account_id
 - For global scope: key is `global:{period}`
 
@@ -106,14 +116,15 @@ function getPeriodStartDate(period: 'weekly' | 'monthly' | 'all_time'): Date
 
 ### 4. Error Handling
 
-| Status | Error | Scenario |
-|--------|-------|----------|
-| 400 | Bad Request | Invalid query parameters (failed Zod validation) |
-| 401 | Unauthorized | User not authenticated |
-| 403 | Forbidden | User not member of account (family scope only) |
-| 500 | Internal Server Error | Database query failure, unexpected exceptions |
+| Status | Error                 | Scenario                                         |
+| ------ | --------------------- | ------------------------------------------------ |
+| 400    | Bad Request           | Invalid query parameters (failed Zod validation) |
+| 401    | Unauthorized          | User not authenticated                           |
+| 403    | Forbidden             | User not member of account (family scope only)   |
+| 500    | Internal Server Error | Database query failure, unexpected exceptions    |
 
 **Validation:**
+
 - Query parameters validated with Zod schema
 - Account membership verified before processing
 - Safe error messages (no internal details leaked)
@@ -121,16 +132,19 @@ function getPeriodStartDate(period: 'weekly' | 'monthly' | 'all_time'): Date
 ### 5. RLS Isolation
 
 **Family Scope:**
+
 1. Verify user is active member of specified account_id
 2. Query carbon_stats filtered by account_id
 3. Return 403 if user not member
 
 **Global Scope:**
+
 1. Query account_members to get user's accessible accounts
 2. Filter carbon_stats to those accounts only
 3. RLS policies at database level enforce member-only access
 
-**Property 32 Validated:** 
+**Property 32 Validated:**
+
 - User cannot see members from accounts they don't have access to
 - Global leaderboard restricted to user's accessible accounts
 
@@ -173,6 +187,7 @@ function getPeriodStartDate(period: 'weekly' | 'monthly' | 'all_time'): Date
    - Sum of carbon_logs equals carbon_stats
 
 #### Run Results:
+
 ```
 Test Files  1 passed (1)
 Tests       30 passed (30)
@@ -185,6 +200,7 @@ Exit Code   0 ✅
 ## Schema Validation
 
 ### Input Schema (Zod)
+
 ```typescript
 CarbonLeaderboardQuerySchema = z.object({
   account_id: z.string().uuid('account_id must be a valid UUID'),
@@ -194,24 +210,26 @@ CarbonLeaderboardQuerySchema = z.object({
 ```
 
 **Validation Points:**
+
 - ✅ account_id must be valid UUID
 - ✅ scope must be 'family' or 'global'
 - ✅ period must be 'weekly', 'monthly', or 'all_time'
 
 ### Output Schema (TypeScript)
+
 ```typescript
 interface LeaderboardResponse {
-  rankings: LeaderboardEntry[]
-  user_rank: number | null
-  user_co2_saved_kg: number
+  rankings: LeaderboardEntry[];
+  user_rank: number | null;
+  user_co2_saved_kg: number;
 }
 
 interface LeaderboardEntry {
-  rank: number
-  member_id: string
-  member_name: string
-  co2_saved_kg: number
-  avatar_url?: string
+  rank: number;
+  member_id: string;
+  member_name: string;
+  co2_saved_kg: number;
+  avatar_url?: string;
 }
 ```
 
@@ -220,11 +238,13 @@ interface LeaderboardEntry {
 ## Database Schema Dependencies
 
 **Tables Used:**
+
 - `carbon_stats` - Pre-aggregated carbon statistics by period
 - `account_members` - Member records with display_name, avatar_url
 - `accounts` - Account records
 
 **Query Pattern:**
+
 ```sql
 SELECT member_id, total_co2_saved_kg, account_members(...)
 FROM carbon_stats
@@ -235,6 +255,7 @@ ORDER BY total_co2_saved_kg DESC
 ```
 
 **Indexes Leveraged:**
+
 - `idx_carbon_stats_account` (account_id, period_type, period_start DESC)
 - `idx_carbon_stats_member` (member_id, period_start DESC)
 - `idx_carbon_stats_period` (period_type, period_start DESC)
@@ -244,10 +265,10 @@ ORDER BY total_co2_saved_kg DESC
 
 ## Files Modified
 
-| File | Changes |
-|------|---------|
-| `server/routes/dashboard/carbon-stats.ts` | Added leaderboard endpoint + schemas + helpers (163 lines) |
-| `server/routes/dashboard/carbon-stats.test.ts` | Added 16 new tests for leaderboard (140 lines) |
+| File                                           | Changes                                                    |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| `server/routes/dashboard/carbon-stats.ts`      | Added leaderboard endpoint + schemas + helpers (163 lines) |
+| `server/routes/dashboard/carbon-stats.test.ts` | Added 16 new tests for leaderboard (140 lines)             |
 
 **Total Lines Added:** ~303
 
@@ -256,6 +277,7 @@ ORDER BY total_co2_saved_kg DESC
 ## API Examples
 
 ### Example 1: Family Leaderboard (Weekly)
+
 ```bash
 GET /api/dashboard/carbon/leaderboard?account_id=550e8400-e29b-41d4-a716-446655440000&scope=family&period=weekly
 
@@ -282,6 +304,7 @@ Response 200:
 ```
 
 ### Example 2: Global Leaderboard (All-Time)
+
 ```bash
 GET /api/dashboard/carbon/leaderboard?account_id=<any-id>&scope=global&period=all_time
 
@@ -302,6 +325,7 @@ Response 200:
 ```
 
 ### Example 3: No Access (403)
+
 ```bash
 GET /api/dashboard/carbon/leaderboard?account_id=<inaccessible-account>&scope=family
 
@@ -319,15 +343,18 @@ Response 403:
 **Query Complexity:** O(N) where N = number of members with carbon_stats
 
 **Cache Impact:**
+
 - Hit rate: ~95% (5-minute window for typical usage)
 - Bypass: Cache miss on first request or after 5 minutes
 
 **Database Operations:**
+
 - 1 query: Carbon stats aggregation (indexed)
 - 1 query: Account membership verification (indexed)
 - 1 query: User's member records (indexed)
 
 **Response Time:**
+
 - Cache hit: ~5-50ms
 - Cache miss: ~100-300ms (depends on leaderboard size)
 
@@ -338,6 +365,7 @@ Response 403:
 ### Requirements Satisfied
 
 ✅ **Requirement 6.9:**
+
 > WHEN a user views carbon stats, THE System SHALL display total CO₂ saved, duration, activity breakdown, and efficiency score
 
 Implementation includes member rankings, user rank, and CO₂ saved metrics.
@@ -345,6 +373,7 @@ Implementation includes member rankings, user rank, and CO₂ saved metrics.
 ### Specification Compliance
 
 ✅ **Design §6.1 Carbon Tracking API:**
+
 > GET /api/carbon/leaderboard
 > Query: { account_id, scope, period }
 > Response: { rankings[], user_rank, user_co2_saved_kg }
@@ -354,16 +383,19 @@ Full implementation matches design specification.
 ### Security
 
 ✅ **RLS Isolation (Requirement 2.4):**
+
 - Family scope: Verifies user membership before returning data
 - Global scope: Queries only user-accessible accounts
 - Database RLS policies enforced at query level
 
 ✅ **Input Validation (Requirement 13.9):**
+
 - All parameters validated with Zod
 - UUID format enforced
 - Enum constraints applied
 
 ✅ **Error Messages (Requirement 19.1, 19.7):**
+
 - Structured error responses
 - No internal details leaked
 - User-friendly messages

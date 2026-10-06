@@ -27,6 +27,7 @@ Documentar la arquitectura técnica actual de ByeBut basada en auditoría de có
 ### Stack Tecnológico Actual
 
 **Frontend (Next.js 16 + React 19)**:
+
 - Ubicación: `landing-next/`
 - Puerto: 3000
 - Framework: Next.js 16 con App Router
@@ -35,6 +36,7 @@ Documentar la arquitectura técnica actual de ByeBut basada en auditoría de có
 - Deployment: Vercel
 
 **Backend (Node.js + Express)**:
+
 - Ubicación: `server/`
 - Puerto: 3002
 - Framework: Express 4.19
@@ -44,6 +46,7 @@ Documentar la arquitectura técnica actual de ByeBut basada en auditoría de có
 - Deployment: Railway/Vercel serverless
 
 **Rust Sidecar (Actix-web + Tokio)**:
+
 - Ubicación: `rust-sidecar/`
 - Puerto: 8080
 - Framework: Actix-web 4.4
@@ -53,12 +56,14 @@ Documentar la arquitectura técnica actual de ByeBut basada en auditoría de có
 - Deployment: Railway (Docker)
 
 **Go Backend (Carbon Engine)**:
+
 - Ubicación: `go-backend/`
 - Puerto: 8081
 - Propósito: Cálculos de carbono ESG en tiempo real
 - Deployment: Railway
 
 **Device Agent (Python)**:
+
 - Ubicación: `device-agent/`
 - Propósito: Enforcement en dispositivo Windows
 - Deployment: MSI installer
@@ -79,6 +84,7 @@ Frontend (Next.js) → Backend API (Node.js) → Rust Sidecar
 ```
 
 **Reglas de Comunicación**:
+
 - Frontend nunca llama directamente a Rust sidecar
 - Backend actúa como orchestrator entre servicios
 - Rust sidecar es transparente para el frontend
@@ -87,28 +93,34 @@ Frontend (Next.js) → Backend API (Node.js) → Rust Sidecar
 ### Base de Datos (PostgreSQL + Supabase)
 
 **Estrategia de Almacenamiento**:
+
 - **Backend**: PostgreSQL connection pooling (10 conexiones max)
 - **Auth**: Supabase Auth service
 - **Storage**: Cloudflare R2 para archivos estáticos
 - **Cache**: Redis (opcional, para rate limiting)
 
 **Connection Pool Configuration**:
+
 ```typescript
 // server/services/dbPool.ts
 const poolConfig: PoolConfig = {
-  max: 10,                    // Maximum pool size
-  min: 2,                     // Minimum pool size
-  idleTimeoutMillis: 30000,   // 30 seconds
+  max: 10, // Maximum pool size
+  min: 2, // Minimum pool size
+  idleTimeoutMillis: 30000, // 30 seconds
   connectionTimeoutMillis: 10000, // 10 seconds
-  ssl: process.env.DB_SSL === 'false' ? false : {
-    rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
-  },
+  ssl:
+    process.env.DB_SSL === 'false'
+      ? false
+      : {
+          rejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
+        },
 };
 ```
 
 ### Blind Relay (Rust Sidecar)
 
 **Implementación Actual**:
+
 ```rust
 // rust-sidecar/src/modules/blind_relay/
 pub struct BlindRelayState {
@@ -118,6 +130,7 @@ pub struct BlindRelayState {
 ```
 
 **Características**:
+
 - WebSocket support para relay en tiempo real
 - Integración con Swarm Orchestrator para telemetry
 - Zero-knowledge: no descifra payloads
@@ -126,25 +139,27 @@ pub struct BlindRelayState {
 ### Circuit Breaker Pattern
 
 **Implementación en Rust Bridge**:
+
 ```typescript
 // server/services/rustBridge.ts
 class CircuitBreaker {
   private state: CircuitState = CircuitState.CLOSED;
   private failureCount: number = 0;
   private successCount: number = 0;
-  
+
   constructor(private config: CircuitBreakerConfig) {
     this.config = {
-      failureThreshold: 5,      // Open after 5 failures
-      successThreshold: 3,      // Close after 3 successes
-      timeoutMs: 60000,         // Stay open for 1 minute
-      halfOpenMaxCalls: 3       // Allow 3 test calls
+      failureThreshold: 5, // Open after 5 failures
+      successThreshold: 3, // Close after 3 successes
+      timeoutMs: 60000, // Stay open for 1 minute
+      halfOpenMaxCalls: 3, // Allow 3 test calls
     };
   }
 }
 ```
 
 **Beneficios**:
+
 - Protege contra cascadas de fallos
 - Graceful degradation cuando sidecar está down
 - Auto-recovery cuando servicio recupera
@@ -156,6 +171,7 @@ class CircuitBreaker {
 ### Criptografía (Rust Sidecar)
 
 **Implementación Actual**:
+
 ```rust
 // rust-sidecar/Cargo.toml
 [dependencies]
@@ -168,6 +184,7 @@ zeroize = "1.7"           # Secure memory zeroization
 ```
 
 **Algoritmos Implementados**:
+
 - **Encryption**: AES-256-GCM (military-grade)
 - **Key Exchange**: Ed25519 (standard)
 - **Key Derivation**: HKDF-SHA256 (secure)
@@ -179,6 +196,7 @@ zeroize = "1.7"           # Secure memory zeroization
 ### Mercado Pago Webhook Security
 
 **Implementación Enterprise-Grade**:
+
 ```typescript
 // server/services/mercadoPago/webhooks.ts
 const signature = crypto
@@ -193,6 +211,7 @@ if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(xSignature))) {
 ```
 
 **Características de Seguridad**:
+
 - HMAC-SHA256 signature validation
 - Timing-safe comparison (anti-timing attack)
 - Replay protection (5-minute timestamp window)
@@ -205,6 +224,7 @@ if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(xSignature))) {
 ### Gestión de Secrets
 
 **Estado Actual (Post-Crisis Fix 18 Aug 2026)**:
+
 - ✅ Hardcoded JWT tokens: REMOVED
 - ✅ MP credentials in code: REMOVED
 - ✅ Weak defaults: FIXED (env-based with validation)
@@ -220,11 +240,13 @@ if (!crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(xSignature))) {
 ### Business Model Actual
 
 **Mercado Objetivo**:
+
 - 🏢 **Empresas**: $35B+ mercado ESG global
 - 📊 **Carbon Credits**: $100B+ mercado anual
 - 🏆 **Certificaciones**: Valor de marca y compliance
 
 **Implementación Técnica**:
+
 ```go
 // go-backend/ (port 8081)
 POST /api/v1/carbon/calculate
@@ -234,6 +256,7 @@ GET /api/v1/carbon/organization/{organizationId}
 ```
 
 **Integración con Rust Sidecar**:
+
 ```typescript
 // server/services/rustBridge.ts
 async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
@@ -246,6 +269,7 @@ async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
 ```
 
 **Constants Globales de Cálculo**:
+
 - Carbon intensity: 450g CO2/kWh (promedio global)
 - Battery manufacturing: 75kg CO2/laptop battery
 - Device manufacturing: 300kg CO2/laptop
@@ -258,26 +282,26 @@ async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
 
 ### Métricas de Testing (Basado en Auditoría Real)
 
-| Categoría | Tests | Coverage | Estado |
-|-----------|-------|----------|--------|
-| **Mercado Pago** | 102 | 100% (module) | ✅ Excellent |
-| **Overall Project** | 421 | 1.39% | ⚠️ Low |
-| **Crypto (Rust)** | 6 | N/A (unit) | ✅ Good |
-| **E2E Tests** | Placeholder | 0% | ❌ Missing |
+| Categoría           | Tests       | Coverage      | Estado       |
+| ------------------- | ----------- | ------------- | ------------ |
+| **Mercado Pago**    | 102         | 100% (module) | ✅ Excellent |
+| **Overall Project** | 421         | 1.39%         | ⚠️ Low       |
+| **Crypto (Rust)**   | 6           | N/A (unit)    | ✅ Good      |
+| **E2E Tests**       | Placeholder | 0%            | ❌ Missing   |
 
 **Test Success Rate**: 100% (102/102 para Mercado Pago)
 **Execution Time**: 15.03s para Mercado Pago tests
 
 ### Calidad de Código
 
-| Métrica | Valor | Evaluación |
-|---------|-------|------------|
-| **Test Success Rate** | 100% (102/102) | ✅ Excellent |
-| **Module Separation** | 6 modules (MP) | ✅ Well structured |
-| **Type Safety** | TypeScript strict | ✅ Strong typing |
-| **Error Handling** | Comprehensive | ✅ Production-ready |
-| **Security** | Fail-closed in prod | ✅ Secure by default |
-| **Technical Debt Ratio** | 0.565% | ✅ Excellent (vs 5-15% industry) |
+| Métrica                  | Valor               | Evaluación                       |
+| ------------------------ | ------------------- | -------------------------------- |
+| **Test Success Rate**    | 100% (102/102)      | ✅ Excellent                     |
+| **Module Separation**    | 6 modules (MP)      | ✅ Well structured               |
+| **Type Safety**          | TypeScript strict   | ✅ Strong typing                 |
+| **Error Handling**       | Comprehensive       | ✅ Production-ready              |
+| **Security**             | Fail-closed in prod | ✅ Secure by default             |
+| **Technical Debt Ratio** | 0.565%              | ✅ Excellent (vs 5-15% industry) |
 
 ### Debt Analysis
 
@@ -286,6 +310,7 @@ async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
 **Debt Ratio**: 0.565% (excelente vs industry 5-15%)
 
 **Deuda Técnica Principal**:
+
 - Refund SDK Integration: $3,200 (40h) - P0 CRITICAL
 - Test Coverage Increase: $6,400 (80h) - P1 HIGH
 - Refactor mercadoPago.ts: $1,280 (16h) - P1 HIGH
@@ -297,12 +322,14 @@ async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
 ### Stack de Monitoreo Actual
 
 **Frontend**:
+
 - **Analytics**: PostHog
 - **Error Tracking**: Sentry (@sentry/react)
 - **Performance**: Web Vitals
 - **Deployment**: Vercel
 
 **Backend**:
+
 - **Logging**: Loki + Grafana
 - **Metrics**: OpenTelemetry
 - **Error Tracking**: Sentry (@sentry/node)
@@ -310,6 +337,7 @@ async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
 - **Rate Limiting**: Redis-backed
 
 **Rust Sidecar**:
+
 - **Logging**: Structured logging (tracing)
 - **Metrics**: Prometheus (opcional)
 - **Health Checks**: `/api/health` endpoint
@@ -318,6 +346,7 @@ async calculateCO2(params: Co2CalculationParams): Promise<Co2Savings> {
 ### Health Checks
 
 **Endpoint Principal**:
+
 ```typescript
 // server/index.ts
 app.get('/api/health', async (req: Request, res: Response) => {
@@ -331,6 +360,7 @@ app.get('/api/health', async (req: Request, res: Response) => {
 ```
 
 **Componentes Monitoreados**:
+
 - Rust Sidecar availability
 - PostgreSQL connection pool
 - Redis connectivity
@@ -344,29 +374,34 @@ app.get('/api/health', async (req: Request, res: Response) => {
 ### Plataformas de Deployment
 
 **Frontend (Next.js)**:
+
 - **Plataforma**: Vercel
 - **Comando**: `vercel --prod`
 - **Config**: `landing-next/vercel.json`
 - **URL**: https://www.byebut.com
 
 **Backend (Node.js)**:
+
 - **Plataforma**: Railway o Vercel serverless
 - **Comando**: `npm run railway:deploy`
 - **Config**: `railway.toml`
 - **Docker**: `Dockerfile.backend`
 
 **Rust Sidecar**:
+
 - **Plataforma**: Railway (Docker)
 - **Comando**: `docker build -f Dockerfile.rust -t byebut-sidecar .`
 - **Config**: `Dockerfile.rust`
 
 **Device Agent**:
+
 - **Distribución**: MSI installer
 - **Comando**: `cd device-agent/installer && build_installer.bat`
 
 ### Environment Variables
 
 **Secrets Management**:
+
 - `.env.example.secure` con 40+ variables documentadas
 - Validación de secrets al startup (Secret Manager)
 - No hardcoded credentials en código
@@ -375,6 +410,7 @@ app.get('/api/health', async (req: Request, res: Response) => {
 ### Desarrollo Local
 
 **Comandos Unificados**:
+
 ```bash
 # Windows
 npm run local:start:win
@@ -384,6 +420,7 @@ npm run local:start
 ```
 
 **Servicios Individuales**:
+
 ```bash
 # Terminal 1: Rust sidecar (port 8080)
 npm run local:rust
@@ -403,15 +440,15 @@ npm run dev
 
 ### Patrones Actuales en el Código
 
-| Patrón | Implementación | Estado |
-|--------|----------------|--------|
-| **Dependency Injection** | Module initialization functions | ✅ Used |
-| **Factory Pattern** | Subscription plan creation | ✅ Used |
-| **Strategy Pattern** | Simulation vs Production modes | ✅ Used |
-| **Observer Pattern** | Webhook event processing | ✅ Used |
-| **Repository Pattern** | Supabase abstraction | ✅ Used |
-| **Circuit Breaker** | Rust Bridge resilience | ✅ Implemented |
-| **Service Layer** | Backend business logic separation | ✅ Implemented |
+| Patrón                   | Implementación                    | Estado         |
+| ------------------------ | --------------------------------- | -------------- |
+| **Dependency Injection** | Module initialization functions   | ✅ Used        |
+| **Factory Pattern**      | Subscription plan creation        | ✅ Used        |
+| **Strategy Pattern**     | Simulation vs Production modes    | ✅ Used        |
+| **Observer Pattern**     | Webhook event processing          | ✅ Used        |
+| **Repository Pattern**   | Supabase abstraction              | ✅ Used        |
+| **Circuit Breaker**      | Rust Bridge resilience            | ✅ Implemented |
+| **Service Layer**        | Backend business logic separation | ✅ Implemented |
 
 ### Estructura de Mercado Pago (Modularizada)
 
@@ -445,23 +482,27 @@ server/services/mercadoPago/
 ### Fases Completadas
 
 **FASE 1: Consolidación** ✅
+
 - ✅ Eliminar React puro en `src/`
 - ✅ Unificar frontend en Next.js
 - ✅ Documentar arquitectura
 
 **FASE 2: Mercado Pago Integration** ✅
+
 - ✅ 102 tests pasando (100% success rate)
 - ✅ Modularización en 6 archivos
 - ✅ Webhook security enterprise-grade
 - ✅ Simulation mode para testing
 
 **FASE 3: Rust Sidecar** ✅
+
 - ✅ Blind relay implementation
 - ✅ Swarm AI agents
 - ✅ Circuit breaker pattern
 - ✅ Criptografía AES-256-GCM
 
 **FASE 4: Enterprise Features** ✅
+
 - ✅ 12 tablas de base de datos nuevas
 - ✅ Multi-tenancy seguro
 - ✅ ESG scoring system
@@ -470,16 +511,19 @@ server/services/mercadoPago/
 ### Próximos Pasos
 
 **Prioridad CRÍTICA (Next 48h)**:
+
 - [ ] Obtener production credentials Mercado Pago
 - [ ] Implementar refund API manual (SDK limitation)
 - [ ] Ejecutar E2E tests reales
 
 **Prioridad ALTA (Next 2 weeks)**:
+
 - [ ] Aumentar test coverage a 70% (actualmente 1.39%)
 - [ ] Refactor mercadoPago.ts (2,579 lines)
 - [ ] Actualizar documentación técnica
 
 **Prioridad MEDIA (Next 1 month)**:
+
 - [ ] Deployment production completo
 - [ ] Monitoring & alerting enterprise
 - [ ] Auditoría independiente de seguridad
@@ -490,27 +534,27 @@ server/services/mercadoPago/
 
 ### Escala del Proyecto
 
-| Métrica | Valor | Fuente |
-|---------|-------|--------|
-| **Archivos TypeScript** | 30,302 | `Get-ChildItem -Recurse -Filter "*.ts"` |
-| **Archivos de Test** | 421 | `Get-ChildItem -Recurse -Filter "*.test.ts"` |
-| **Archivos Rust** | 166 | `Get-ChildItem -Recurse -Filter "*.rs"` |
-| **Testing Coverage** | 1.39% | 421/30,302 × 100 |
-| **Lines of Code (est.)** | ~500,000+ | Basado en 30K archivos TS |
-| **Dependencies** | 56 prod + 46 dev | package.json |
+| Métrica                  | Valor            | Fuente                                       |
+| ------------------------ | ---------------- | -------------------------------------------- |
+| **Archivos TypeScript**  | 30,302           | `Get-ChildItem -Recurse -Filter "*.ts"`      |
+| **Archivos de Test**     | 421              | `Get-ChildItem -Recurse -Filter "*.test.ts"` |
+| **Archivos Rust**        | 166              | `Get-ChildItem -Recurse -Filter "*.rs"`      |
+| **Testing Coverage**     | 1.39%            | 421/30,302 × 100                             |
+| **Lines of Code (est.)** | ~500,000+        | Basado en 30K archivos TS                    |
+| **Dependencies**         | 56 prod + 46 dev | package.json                                 |
 
 ### Puntaje Final del Proyecto
 
-| Categoría | Puntaje | Peso | Puntaje Ponderado |
-|-----------|---------|------|-------------------|
-| **Arquitectura** | 9/10 | 20% | 1.8 |
-| **Seguridad** | 9.5/10 | 25% | 2.375 |
-| **Testing (MP)** | 10/10 | 15% | 1.5 |
-| **Testing (Global)** | 3/10 | 10% | 0.3 |
-| **Code Quality** | 8/10 | 15% | 1.2 |
-| **Documentation** | 5/10 | 5% | 0.25 |
-| **Maintainability** | 8/10 | 10% | 0.8 |
-| **TOTAL** | **8.225/10** | **100%** | **8.225** |
+| Categoría            | Puntaje      | Peso     | Puntaje Ponderado |
+| -------------------- | ------------ | -------- | ----------------- |
+| **Arquitectura**     | 9/10         | 20%      | 1.8               |
+| **Seguridad**        | 9.5/10       | 25%      | 2.375             |
+| **Testing (MP)**     | 10/10        | 15%      | 1.5               |
+| **Testing (Global)** | 3/10         | 10%      | 0.3               |
+| **Code Quality**     | 8/10         | 15%      | 1.2               |
+| **Documentation**    | 5/10         | 5%       | 0.25              |
+| **Maintainability**  | 8/10         | 10%      | 0.8               |
+| **TOTAL**            | **8.225/10** | **100%** | **8.225**         |
 
 **Evaluación Global**: ✅ **EXCELENTE** (8.225/10)
 **Comparación Industry Average**: 6.5/10

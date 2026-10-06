@@ -9,11 +9,13 @@
 ## 📋 Resumen Ejecutivo
 
 **Archivos que NO se deben mover sin revisión:**
+
 - Scripts referenciados en GitHub workflows
 - Archivos de test referenciados en documentación
 - Scripts referenciados en package.json
 
 **Archivos que se pueden mover de forma segura:**
+
 - Documentación legacy en raíz
 - Archivos .env duplicados (después de rotar secrets)
 
@@ -26,20 +28,25 @@
 **Workflows que referencian scripts/:**
 
 **`.github/workflows/code-quality.yml`:**
+
 ```yaml
 - name: Check file sizes
   run: node scripts/checkFileSizes.js
 ```
+
 → **DEPENDENCIA:** `scripts/checkFileSizes.js`
 
 **`.github/workflows/e2e.yml`:**
+
 ```yaml
 - name: Run database migrations
   run: node scripts/apply_migrations.js
 ```
+
 → **DEPENDENCIA:** `scripts/apply_migrations.js`
 
 **`.github/workflows/supabase-migrations.yml`:**
+
 ```yaml
 - name: Execute Migrations
   run: node --import tsx server/scripts/executeMigrationsDirectly.ts
@@ -47,15 +54,19 @@
 - name: Verify Migrations
   run: node --import tsx server/scripts/verifyMigrations.ts
 ```
-→ **DEPENDENCIAS:** 
+
+→ **DEPENDENCIAS:**
+
 - `server/scripts/executeMigrationsDirectly.ts`
 - `server/scripts/verifyMigrations.ts`
 
 **`.github/workflows/telemetry-monitoring-god-mode.yml`:**
+
 ```yaml
 - name: Analyze bundle size
   run: node scripts/analyze-bundle-size.js
 ```
+
 → **DEPENDENCIA:** `scripts/analyze-bundle-size.js` (¿existe? verificar)
 
 **Conclusión:** Estos scripts NO se deben mover sin actualizar los workflows primero.
@@ -67,6 +78,7 @@
 **Archivos de test en raíz referenciados en docs:**
 
 **`test_fases_implementation.ts`:**
+
 - Referenciado en: `RESUMEN_EJECUCION_COMPLETA.md`
 - Referenciado en: `docs/archive/sessions/RESUMEN_EJECUCION_COMPLETA.md`
 
@@ -92,6 +104,7 @@
 ```
 
 **Dependencias identificadas:**
+
 - `scripts/runAllMigrations.ts`
 - `scripts/seedDatabase.ts`
 - `scripts/docs-generator.ts`
@@ -110,17 +123,20 @@
 **Archivos .env en raíz:**
 
 **`.env`** - CONTIENE SECRETS REALES (CRÍTICO)
+
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `JWT_SECRET`
 - `SESSION_SECRET`
 - `ENCRYPTION_KEY`
 
 **Acción requerida:**
+
 1. Rotar secrets en Supabase
 2. Eliminar `.env`
 3. Usar `.env.local` para desarrollo local
 
 **Otros archivos .env:**
+
 - `.env.example` - Template (mantener)
 - `.env.local` - Desarrollo local (mantener, gitignored)
 - `.env.staging` - Staging (mantener, gitignored)
@@ -135,12 +151,14 @@
 **Archivos .md en raíz (30+ archivos):**
 
 **Archivos CRÍTICOS (mantener en raíz):**
+
 - `README.md` - Documentación principal
 - `ARCHITECTURE.md` - Arquitectura
 - `LICENSE` - Licencia
 - `TODO.md` - Tareas pendientes (o mover a docs/)
 
 **Archivos de sesión (mover a docs/archive/):**
+
 - `AGENTS.md`
 - `AUDITORIA_HONESTA_PROYECTO.md`
 - `CI-CD-GOD-MODE.md`
@@ -162,6 +180,7 @@
 - `TROUBLESHOOTING_NEW_SERVICES.md`
 
 **Documentación técnica (mover a docs/ subdirectorios):**
+
 - `GUIA_MIGRACIONES_SUPABASE.md` → `docs/integrations/`
 - `MERCADOPAGO_TEST_COVERAGE.md` → `docs/integrations/`
 - `MERGE_VALIDATION_CHECKLIST.md` → `docs/testing/`
@@ -182,6 +201,7 @@
 **Archivos de test identificados:**
 
 **Tests manuales (mover a tests/manual/):**
+
 - `test_fases_implementation.ts` - Referenciado en docs
 - `test-mercadopago.js` - Referenciado en scripts/test-mercadopago.sh
 - `test-otp-service.js`
@@ -192,10 +212,12 @@
 - `test_auth_simple.cjs`
 
 **Mock data (mover a tests/fixtures/):**
+
 - `test_co2.json`
 - `test_register.json`
 
 **Backend test (mover a tests/integration/):**
+
 - `server/test_full_flow.js`
 
 **Conclusión:** Se pueden mover, pero actualizar referencias en docs y scripts.
@@ -207,11 +229,13 @@
 **Scripts en scripts/ que tienen dependencias conocidas:**
 
 **NO mover sin actualizar workflows:**
+
 - `checkFileSizes.js` - Referenciado en GitHub workflow
 - `apply_migrations.js` - Referenciado en GitHub workflow
 - `analyze-bundle-size.js` - Referenciado en GitHub workflow (¿existe?)
 
 **NO mover sin actualizar package.json:**
+
 - `runAllMigrations.ts` - Referenciado en package.json
 - `seedDatabase.ts` - Referenciado en package.json
 - `docs-generator.ts` - Referenciado en package.json
@@ -221,6 +245,7 @@
 - `validateConfig.ts` - Referenciado en package.json
 
 **Scripts que pueden moverse (sin dependencias conocidas):**
+
 - La mayoría de los scripts de deployment
 - Scripts de setup
 - Scripts de utilidad
@@ -251,6 +276,7 @@
 ### Si movemos documentación a docs/:
 
 **Impacto:** Bajo
+
 - Solo afecta enlaces en README.md y ARCHITECTURE.md
 - Enlaces relativos se romperán
 - Solución: Actualizar enlaces
@@ -258,6 +284,7 @@
 ### Si movemos archivos de test:
 
 **Impacto:** Medio
+
 - Rompe referencias en documentación
 - Rompe referencias en scripts
 - Solución: Actualizar referencias antes de mover
@@ -265,6 +292,7 @@
 ### Si organizamos scripts/:
 
 **Impacto:** Alto
+
 - Rompe GitHub workflows
 - Rompe package.json scripts
 - Solución: Actualizar workflows y package.json antes de mover

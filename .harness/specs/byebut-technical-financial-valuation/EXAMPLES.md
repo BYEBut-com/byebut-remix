@@ -11,6 +11,7 @@ Este documento proporciona ejemplos prácticos y copiables para usar el Sistema 
 ### 1.1 Requisitos Previos
 
 Asegurate de tener instalado:
+
 - **Node.js** 18+ (con npm o pnpm)
 - **Git** (para análisis de metadata del repositorio)
 - **ESLint** y **Pylint** (para análisis de deuda técnica)
@@ -64,6 +65,7 @@ Si no deseas crear `.env.local`, el sistema usa valores por defecto.
 ## 2. Caso de Uso 1: Valoración Rápida de Workspace (Modo Por Defecto)
 
 ### Descripción
+
 El caso de uso más simple: analizar un workspace completo con configuración estándar y generar un reporte de valoración.
 
 ### 2.1 Comando Básico
@@ -181,6 +183,7 @@ Total time: 23.5 segundos
 ## 3. Caso de Uso 2: Valoración con Configuración Personalizada
 
 ### Descripción
+
 Ejecutar valoración con parámetros personalizados (región, moneda, supuestos de DCF personalizados, etc.).
 
 ### 3.1 Archivo de Configuración Personalizada
@@ -195,31 +198,30 @@ output_dir: ./reports/custom_valuation
 
 # Datos del Negocio Actuales
 business_data:
-  current_arr: 0  # Sin ingresos aún (pre-revenue)
-  monthly_burn_rate: 8500  # USD/mes
+  current_arr: 0 # Sin ingresos aún (pre-revenue)
+  monthly_burn_rate: 8500 # USD/mes
   runway_months: 24
   current_team_size: 3
-  
 
 # Supuestos de DCF (5 años)
 dcf_assumptions:
   region: LatAm
-  wacc: 0.45  # 45% (WACC para startup temprana en LatAm)
-  terminal_growth_rate: 0.03  # 3%
+  wacc: 0.45 # 45% (WACC para startup temprana en LatAm)
+  terminal_growth_rate: 0.03 # 3%
   years: 5
-  
+
   # Proyecciones anuales
   annual_projections:
     # Año 1: Growth stage (familias beta)
     - year: 1
-      cac: 50  # Cost of Acquisition (USD)
-      customer_acquisition_rate: 150  # nuevos usuarios/mes
-      churn_rate: 0.08  # 8% mensual
-      arpu: 15  # USD/mes (promedio de ingresos por usuario)
-      gross_margin: 0.70  # 70%
-      opex_growth: 1.2  # +20% vs baseline
-      capex: 35000  # Inversión en infraestructura (USD)
-    
+      cac: 50 # Cost of Acquisition (USD)
+      customer_acquisition_rate: 150 # nuevos usuarios/mes
+      churn_rate: 0.08 # 8% mensual
+      arpu: 15 # USD/mes (promedio de ingresos por usuario)
+      gross_margin: 0.70 # 70%
+      opex_growth: 1.2 # +20% vs baseline
+      capex: 35000 # Inversión en infraestructura (USD)
+
     # Año 2: Scale-up (expansión de familias)
     - year: 2
       cac: 48
@@ -229,7 +231,7 @@ dcf_assumptions:
       gross_margin: 0.72
       opex_growth: 1.1
       capex: 50000
-    
+
     # Año 3: Unit economics positivas (escuelas)
     - year: 3
       cac: 45
@@ -239,7 +241,7 @@ dcf_assumptions:
       gross_margin: 0.75
       opex_growth: 1.05
       capex: 60000
-    
+
     # Año 4-5: Profitabilidad (empresas)
     - year: 4
       cac: 43
@@ -249,7 +251,7 @@ dcf_assumptions:
       gross_margin: 0.76
       opex_growth: 1.03
       capex: 70000
-    
+
     - year: 5
       cac: 42
       customer_acquisition_rate: 900
@@ -298,17 +300,17 @@ vc_methods:
       quality_team: 500000
       strategic_relationships: 500000
       product_launch: 500000
-  
+
   scorecard:
     enabled: true
-    baseline_latam: 2500000  # USD (línea base para SaaS seed)
+    baseline_latam: 2500000 # USD (línea base para SaaS seed)
     baseline_us: 5000000
-    
+
     # Factores de ponderación
     factors:
       management_team:
         weight: 0.30
-        average_score: 1.0  # 0 = pobre, 1 = promedio, 2 = excelente
+        average_score: 1.0 # 0 = pobre, 1 = promedio, 2 = excelente
       market_size:
         weight: 0.25
         average_score: 1.2
@@ -334,18 +336,18 @@ technical_debt:
     critical: 1.5
     high: 1.0
     medium: 0.5
-  cost_per_kloc: 2.0  # días-persona / KLOC (CAST)
+  cost_per_kloc: 2.0 # días-persona / KLOC (CAST)
 
 # Supuestos de Infraestructura
 infrastructure_costs:
   development:
-    postgres: 100   # USD/mes
+    postgres: 100 # USD/mes
     redis: 25
     hosting: 200
     cdn: 50
     apis: 50
     total: 425
-  
+
   staging:
     postgres: 150
     redis: 50
@@ -353,7 +355,7 @@ infrastructure_costs:
     cdn: 100
     apis: 75
     total: 675
-  
+
   production:
     postgres: 300
     redis: 100
@@ -366,12 +368,12 @@ infrastructure_costs:
 attributions:
   manual_overrides:
     # Ejemplos: si quieres forzar atribución específica
-    - file_pattern: "src/components/landing/**"
+    - file_pattern: 'src/components/landing/**'
       founder: 0.5
       ai_assisted: 0.3
       scaffolding: 0.2
-    
-    - file_pattern: "rust-sidecar/src/swarm/**"
+
+    - file_pattern: 'rust-sidecar/src/swarm/**'
       founder: 0.7
       ai_assisted: 0.2
       scaffolding: 0.1
@@ -391,7 +393,7 @@ reporting:
 
 # Validación de Supuestos
 validation:
-  strict_mode: false  # Si true, rechaza supuestos fuera de rangos documentados
+  strict_mode: false # Si true, rechaza supuestos fuera de rangos documentados
   check_rcn_consistency: true
   check_terminal_value: true
   check_vc_ranges: true
@@ -420,7 +422,7 @@ El reporte ahora incluirá:
 ### Proyecciones Anuales Personalizadas
 
 | Año | CAC | Nuevos Usuarios | Churn | ARPU | Margen Bruto | Capex |
-|-----|-----|-----------------|-------|------|--------------|-------|
+| --- | --- | --------------- | ----- | ---- | ------------ | ----- |
 | 1   | $50 | 150/mes         | 8%    | $15  | 70%          | $35k  |
 | 2   | $48 | 300/mes         | 6%    | $18  | 72%          | $50k  |
 | 3   | $45 | 500/mes         | 5%    | $22  | 75%          | $60k  |
@@ -430,6 +432,7 @@ El reporte ahora incluirá:
 ### WACC Regional: 45% (LatAm Startup Temprana)
 
 El análisis proyecta un VPN conservador debido a:
+
 - Alto riesgo de mercado emergente (prima de riesgo de país: +12%)
 - Etapa temprana de capitalización (tamaño de empresa pequeño: +8%)
 - Escala no probada a nivel operativo (prima operativa: +10%)
@@ -440,6 +443,7 @@ El análisis proyecta un VPN conservador debido a:
 ## 4. Caso de Uso 3: Análisis Comparativo (Múltiples Regiones)
 
 ### Descripción
+
 Comparar valuaciones de ByeBut en diferentes regiones (LatAm, US, EU) para informar decisiones de pricing y fundraising.
 
 ### 4.1 Ejecutar Análisis Comparativo
@@ -477,23 +481,24 @@ chmod +x run_regional_comparison.sh
 
 ## Rango de Valoración por Región
 
-| Metodología | LatAm (USD) | US (USD) | EU (EUR) | Múltiplo |
-|-------------|-------------|----------|----------|----------|
-| RCN         | $942,000    | $1,487,000 | €1,240,000 | 1.58x |
-| RCNLD       | $874,000    | $1,374,000 | €1,148,000 | 1.57x |
-| DCF (5y)    | $2,134,000  | $3,280,000 | €2,744,000 | 1.54x |
-| Berkus      | $2,100,000  | $3,500,000 | €3,008,000 | 1.67x |
-| Scorecard   | $2,850,000  | $4,200,000 | €3,618,000 | 1.47x |
-| **PROMEDIO**| **$2,380,000** | **$3,568,000** | **€3,104,000** | **1.50x** |
+| Metodología  | LatAm (USD)    | US (USD)       | EU (EUR)       | Múltiplo  |
+| ------------ | -------------- | -------------- | -------------- | --------- |
+| RCN          | $942,000       | $1,487,000     | €1,240,000     | 1.58x     |
+| RCNLD        | $874,000       | $1,374,000     | €1,148,000     | 1.57x     |
+| DCF (5y)     | $2,134,000     | $3,280,000     | €2,744,000     | 1.54x     |
+| Berkus       | $2,100,000     | $3,500,000     | €3,008,000     | 1.67x     |
+| Scorecard    | $2,850,000     | $4,200,000     | €3,618,000     | 1.47x     |
+| **PROMEDIO** | **$2,380,000** | **$3,568,000** | **€3,104,000** | **1.50x** |
 
 ## Tabla de Conversión a Moneda Local
 
 **Tipos de Cambio Aplicados (2026-08-29):**
+
 - USD/EUR: 1.12
 - USD/UYU: 43.50 (si se necesita evaluación en UYU)
 
 | Región | En Moneda Base | En Moneda Local |
-|--------|----------------|-----------------|
+| ------ | -------------- | --------------- |
 | LatAm  | USD 2,380,000  | UYU 103,530,000 |
 | US     | USD 3,568,000  | USD 3,568,000   |
 | EU     | EUR 3,104,000  | EUR 3,104,000   |
@@ -501,23 +506,29 @@ chmod +x run_regional_comparison.sh
 ## Insights de Brecha Regional
 
 ### Brecha US vs. LatAm: +1.50x
+
 **Causas:**
+
 - Tasas de desarrollador 2.4-3.0x más altas en US
 - WACC regional 35-45% (US) vs. 45-55% (LatAm): prima de riesgo de país
 - Múltiplos SaaS US 12-15x ARR vs. LatAm 6-8x ARR
 
 **Implicación para Fundraising:**
+
 - Si levantás en US, valora en USD 3.6M
 - Si levantás en LatAm, valora en USD 2.4M
 - Negociación: pedir 10-15% premium sobre LatAm debido a expansión potencial
 
 ### Brecha EU vs. LatAm: +1.30x
+
 **Causas:**
+
 - Tasas desarrollador EU €110-165/h vs. LatAm USD 45-75/h
 - Regulaciones adicionales (GDPR, privacidad infantil) = costos de cumplimiento
 - Mercado más maduro = múltiplos SaaS más altos
 
 **Implicación para GTM:**
+
 - Estrategia de precio EU: premium (€35-50/mes vs. USD 20-30/mes)
 - Estrategia de costo: considerar development hub LatAm + soporte EU
 
@@ -535,6 +546,7 @@ chmod +x run_regional_comparison.sh
 ## 5. Caso de Uso 4: Detección de Riesgos y Deuda Técnica
 
 ### Descripción
+
 Identificar módulos con alta deuda técnica, estimación de costo de remediación, e impacto en valoración.
 
 ### 5.1 Ejecutar Análisis de Deuda Técnica
@@ -556,16 +568,17 @@ El reporte incluirá sección:
 
 ### Resumen Ejecutivo de Deuda Técnica
 
-| Severidad | Cantidad | SLOC Afectado | Costo de Remediación (LatAm) | Tiempo (días) |
-|-----------|----------|---------------|------------------------------|---------------|
-| CRÍTICA   | 12       | 3,450 SLOC    | $34,500                      | 23 días       |
-| ALTA      | 45       | 8,120 SLOC    | $48,720                      | 32 días       |
-| MEDIA     | 128      | 5,600 SLOC    | $16,800                      | 11 días       |
+| Severidad | Cantidad | SLOC Afectado   | Costo de Remediación (LatAm) | Tiempo (días) |
+| --------- | -------- | --------------- | ---------------------------- | ------------- |
+| CRÍTICA   | 12       | 3,450 SLOC      | $34,500                      | 23 días       |
+| ALTA      | 45       | 8,120 SLOC      | $48,720                      | 32 días       |
+| MEDIA     | 128      | 5,600 SLOC      | $16,800                      | 11 días       |
 | **TOTAL** | **185**  | **17,170 SLOC** | **$100,020**                 | **66 días**   |
 
 ### Problemas Críticos Detectados
 
 #### 1. Falta de Validación en Endpoint /devices/heartbeat
+
 - **Archivo:** `server/src/routes/devices.ts` (líneas 187-210)
 - **Severidad:** CRÍTICA (seguridad)
 - **Problema:** El endpoint no valida el JWT del dispositivo; acepta cualquier estructura
@@ -574,6 +587,7 @@ El reporte incluirá sección:
 - **Impacto en Valoración:** -$2,400
 
 #### 2. Índices de BD Faltantes en `devices_unified`
+
 - **Archivo:** `supabase/migrations/schema.sql` (líneas 42-55)
 - **Severidad:** CRÍTICA (performance)
 - **Problema:** La tabla `devices_unified` carece de índices en columnas `user_id`, `device_type`, `storage_mode`
@@ -582,6 +596,7 @@ El reporte incluirá sección:
 - **Impacto en Valoración:** -$3,600
 
 #### 3. Python Device Agent sin Logging Estructurado
+
 - **Archivo:** `device-agent/main.py` (líneas 1-50)
 - **Severidad:** ALTA (mantenibilidad)
 - **Problema:** Logs en print(), sin structured logging; imposible debuggear en producción
@@ -590,8 +605,8 @@ El reporte incluirá sección:
 - **Impacto en Valoración:** -$1,800
 
 ### Resumen de Categorías de Riesgo
-
 ```
+
 SEGURIDAD (39 problemas, $67,200 costo)
 ├── Falta de validación de entrada (12)
 ├── Inyección SQL (4) — NOTE: Prevenido por Zod, pero revisar edge cases
@@ -615,11 +630,13 @@ DOCUMENTACIÓN (23 problemas, $1,620 costo)
 ├── README desactualizado (5)
 ├── APIs sin docstring (12)
 └── Supuestos no documentados (6)
+
 ```
 
 ### Impacto en RCNLD (Costo de Reposición Menos Depreciación)
 
 ```
+
 RCN (antes): $942,000
 Deuda Técnica: -$100,020
 Depreciación (20%): -$168,840
@@ -628,7 +645,8 @@ RCNLD (después): $673,140
 
 Conclusión: La deuda técnica reduce el valor en ~10.6% (USD 100k).
 Recomendación: Priorizar fixes críticos de seguridad antes de venta/fundraising.
-```
+
+````
 
 ---
 
@@ -645,118 +663,118 @@ Crear `config/ma_scenarios.yaml`:
 # Escenarios de M&A / Strategic Buyers
 
 acquisition_scenarios:
-  
+
   # Escenario 1: EdTech Platform (ej: Coursera, Udemy, Skillshare)
   edtech_platform:
     buyer_profile: "Plataforma de educación en línea establecida"
     buyer_region: "US/EU"
     valuation_base: 2800000  # USD, sin sinergia
-    
+
     synergies:
       # Cross-sell a base existente de usuarios
       cross_sell_customers:
         description: "Vender control parental a 10% de 50M+ usuarios EdTech"
         quantified_value: 450000  # USD (descuento de NPV 5y)
-      
+
       # Ahorro de integración de tecnología
       tech_integration_savings:
         description: "Usar infraestructura existente (BD, hosting, auth)"
         quantified_value: 200000
-      
+
       # Expansión geográfica acelerada
       geographic_expansion:
         description: "Acceso a redes de distribución en 40+ países"
         quantified_value: 380000
-      
+
       # Neutralización de competidor
       competitive_threat:
         description: "Eliminar competencia en vertical de educación"
         quantified_value: 300000
-    
+
     total_synergies: 1330000
     strategic_premium: 0.65  # 65% prima sobre base
     final_valuation: 4130000  # base + sinergia + prima
     rationale: "EdTech platform obtiene producto complementario diferenciado + cross-sell inmediato"
-  
+
   # Escenario 2: Incumbente de Control Parental (ej: Net Nanny, Qustodio, Google Family Link)
   parental_control_incumbent:
     buyer_profile: "Empresa establecida de control parental/seguridad familiar"
     buyer_region: "LatAm/US"
     valuation_base: 2200000  # Más bajo por ser comprador LatAm
-    
+
     synergies:
       cost_of_sales_reduction:
         description: "Reducción de CAC: vender a base de 2M+ usuarios existentes"
         quantified_value: 320000
-      
+
       tech_stack_consolidation:
         description: "Descartar legacy tech stack; usar Rust sidecar"
         quantified_value: 280000
-      
+
       developer_team_acquisition:
         description: "Valor del equipo (3 people @ ~60k USD/año = 180k year 1)"
         quantified_value: 400000
-      
+
       market_expansion:
         description: "Entrar en vertical empresas (B2B) desde B2C existente"
         quantified_value: 220000
-    
+
     total_synergies: 1220000
     strategic_premium: 0.75  # 75% prima (mayor urgencia estratégica)
     final_valuation: 3420000
     rationale: "Comprador obtiene dev team + tech stack moderno + acceso a segmento B2B nuevo"
-  
+
   # Escenario 3: OEM de Hardware (ej: Samsung, LG Kids, Amazon Fire Kids)
   hardware_oem:
     buyer_profile: "Fabricante de dispositivos (smart TV, tablets, wearables infantiles)"
     buyer_region: "US/Asia"
     valuation_base: 3200000  # Premium: busca diferenciación de producto
-    
+
     synergies:
       product_differentiation:
         description: "Integrar ByeBut como feature nativa en dispositivos"
         quantified_value: 600000
-      
+
       distribution_channel:
         description: "Acceso a retail/online de 500+ partners"
         quantified_value: 350000
-      
+
       supply_chain_cost_reduction:
         description: "Usar infraestructura existente de IoT"
         quantified_value: 180000
-      
+
       enterprise_sales:
         description: "Vender ByeBut + hardware empaquetados a empresas"
         quantified_value: 400000
-    
+
     total_synergies: 1530000
     strategic_premium: 0.85  # 85% prima (buyer es grande, puede pagar premium)
     final_valuation: 5230000
     rationale: "OEM obtiene diferenciador de producto + canal de distribución inmediato"
-  
+
   # Escenario 4: Telecomunicación (ej: Claro, Movistar, Vodafone)
   telecom_operator:
     buyer_profile: "Operador de telecomunicación con servicio de familia digital"
     buyer_region: "LatAm"
     valuation_base: 1800000  # Descuento LatAm, pero interés estratégico alto
-    
+
     synergies:
       network_operator_bundle:
         description: "Bundle ByeBut con servicio de internet/mobile (ARPU +$3-5)"
         quantified_value: 520000
-      
+
       customer_retention:
         description: "Reducir churn de clientes premium (impacto en LTV)"
         quantified_value: 280000
-      
+
       cost_of_deployment:
         description: "Usar datacenter existente + support team"
         quantified_value: 120000
-      
+
       regulatory_advantage:
         description: "Cumplimiento de reglamentaciones de protección de menores"
         quantified_value: 160000
-    
+
     total_synergies: 1080000
     strategic_premium: 0.55  # 55% prima (comprador LatAm, menos capital disponible)
     final_valuation: 2880000
@@ -767,7 +785,7 @@ presentation:
   include_scenario_analysis: true
   highlight_best_case: true
   show_probability_estimates: false  # Opcional
-```
+````
 
 ### 6.2 Ejecutar Análisis de Escenarios
 
@@ -786,12 +804,12 @@ El reporte generará tabla como:
 
 ### Comparativa de Compradores Estratégicos
 
-| Escenario | Buyer | Valoración Base | Sinergia | Prima | Valoración Final |
-|-----------|-------|-----------------|----------|-------|------------------|
-| EdTech Platform | Coursera/Udemy | $2,800,000 | $1,330,000 | 65% | **$4,130,000** |
-| Control Parental | Qustodio/Net Nanny | $2,200,000 | $1,220,000 | 75% | **$3,420,000** |
-| OEM Hardware | Samsung/LG | $3,200,000 | $1,530,000 | 85% | **$5,230,000** ⭐ |
-| Telecom | Claro/Movistar | $1,800,000 | $1,080,000 | 55% | **$2,880,000** |
+| Escenario        | Buyer              | Valoración Base | Sinergia   | Prima | Valoración Final  |
+| ---------------- | ------------------ | --------------- | ---------- | ----- | ----------------- |
+| EdTech Platform  | Coursera/Udemy     | $2,800,000      | $1,330,000 | 65%   | **$4,130,000**    |
+| Control Parental | Qustodio/Net Nanny | $2,200,000      | $1,220,000 | 75%   | **$3,420,000**    |
+| OEM Hardware     | Samsung/LG         | $3,200,000      | $1,530,000 | 85%   | **$5,230,000** ⭐ |
+| Telecom          | Claro/Movistar     | $1,800,000      | $1,080,000 | 55%   | **$2,880,000**    |
 
 **Escenario Óptimo:** OEM Hardware (Samsung, LG) = USD 5.23M
 **Escenario Conservador:** Telecom LatAm = USD 2.88M
@@ -800,27 +818,32 @@ El reporte generará tabla como:
 ### Análisis Detallado: OEM Hardware (Caso Más Atractivo)
 
 **Buyer Profile:**
+
 - Ejemplos: Samsung SmartTV Kids, LG TV Plus, Amazon Fire Tablets
 - Geografía: US/Asia
 - Tamaño: $5B-50B+ en ingresos anuales
 - Interés Estratégico: ALTO (diferenciación de producto)
 
 **Sinergia 1: Product Differentiation ($600k)**
+
 - Integrar ByeBut como feature nativa en smart TV infantiles
 - Vender "Samsung SmartTV + Parental Control Premium" como bundle
 - Captura de valor: 2-3% de margen incremental en línea de producto
 
 **Sinergia 2: Distribution Channel ($350k)**
+
 - Acceso a 500+ partners retail + plataformas online
 - Vender ByeBut como valor agregado en bundle
 - Reducción de CAC: de $50/usuario a $5-10 (via retail)
 
 **Sinergia 3: Supply Chain Integration ($180k)**
+
 - Usar infraestructura de IoT existente (cloud, APIs)
 - Eliminar costos de hosting independiente
 - SLA mejorado vía redundancia de infraestructura
 
 **Sinergia 4: Enterprise Sales ($400k)**
+
 - Vender paquete "dispositivos + software" a empresas / escuelas
 - Acceso a sales team establecida de OEM
 - Margen premium en venta corporativa
@@ -841,6 +864,7 @@ El reporte generará tabla como:
 Después de ejecutar `npm run valorate`, abre `./reports/valuation_report.md` y busca estas secciones:
 
 #### Sección 1: Resumen Ejecutivo
+
 ```markdown
 ## RESUMEN EJECUTIVO
 
@@ -849,45 +873,53 @@ Recomendación: USD 2,000,000 (medio)
 Confianza: MEDIA (validación cruzada aprobada, pero factor IA estimado)
 
 ### ¿Qué significa?
+
 - Rango bajo ($942k) = RCN (costo de recrear el código)
 - Rango medio ($2M) = Promedio de DCF + Berkus + Scorecard
 - Rango alto ($3.2M) = Comparables SaaS con prima estratégica
 
 ### ¿Cuándo usar cada número?
+
 - **Fundraising rounds:** Usar rango medio ($2M) como target dilutivo, rango bajo como floor en negociación
 - **M&A evaluation:** Usar rango alto ($3.2M) como asking price; Buyer probablemente ofrecerá 70-80% de esto
 - **Insurance/IP valuation:** Usar RCN/RCNLD (bajo) como base técnica
 ```
 
 #### Sección 2: Metodologías Utilizadas
+
 ```markdown
 ## 2. METODOLOGÍAS DE VALORACIÓN APLICADAS
 
 ### 2.1 RCN (Costo de Reposición Nuevo)
+
 - **Fórmula:** Suma de esfuerzo (COCOMO) × tarifa de desarrollador
 - **Resultado:** USD 942,000 (LatAm)
 - **Ventaja:** Objetivo, basado en datos reales de código
 - **Limitación:** No considera valor de negocio (clientes, brand, IP)
 
 ### 2.2 DCF (Discounted Cash Flow, 5 años)
+
 - **Fórmula:** VPN(Flujos) + Valor Terminal @ WACC 45%
 - **Resultado:** USD 2,134,000
 - **Ventaja:** Captura crecimiento potencial + valor futuro
 - **Limitación:** Altamente sensible a supuestos de crecimiento (CAC, ARPU, churn)
 
 ### 2.3 Berkus (Venture Capital)
+
 - **Fórmula:** Puntajes de 5 factores × máximo por factor
 - **Resultado:** USD 2,100,000
 - **Ventaja:** Captura "intangibles" (equipo, IP, market fit)
 - **Limitación:** Subjetivo; puntajes pueden variar ±30%
 
 ### 2.4 Scorecard (Venture Capital)
+
 - **Fórmula:** Baseline regional × ajuste por factores ponderados
 - **Resultado:** USD 2,850,000
 - **Ventaja:** Normaliza con comparables VC; menos subjetivo
 - **Limitación:** Baseline puede no ser preciso si mercado cambió
 
 ### 2.5 Comparables SaaS (Multiples Method)
+
 - **Fórmula:** ARR × múltiplo de mercado (ajustado por región)
 - **Resultado:** USD 1,800,000 — USD 3,200,000
 - **Ventaja:** Basado en benchmarks de mercado
@@ -898,38 +930,46 @@ Confianza: MEDIA (validación cruzada aprobada, pero factor IA estimado)
 ## ¿Cuál Metodología Elegir?
 
 **Para Fundraising (Seed/Serie A):**
+
 - Usar Scorecard o Berkus (VC investors entienden estos marcos)
 - Target: Negociar entre Scorecard y Comparables
 - Mensaje: "Comparables sugieren $2.5-3.0M; siendo pre-revenue pedimos $2.0M para dilución razonable"
 
 **Para M&A:**
+
 - Usar RCN como floor (nadie paga menos que costo de recrear)
 - Usar DCF + Synergies como mid-point
 - Usar Comparables como ceiling (si buyer es plataforma grande)
 
 **Para Insurance/IP Valuation:**
+
 - Usar RCN (técnico, defensible ante auditoría)
 
-**Para Personal:** 
+**Para Personal:**
+
 - Rango medio de todas las metodologías (USD 2.0-2.3M)
 ```
 
 #### Sección 3: Supuestos y Metodología
+
 ```markdown
 ## 3. SUPUESTOS Y METODOLOGÍA
 
 ### 3.1 Factor de Aceleración por IA
+
 - **Supuesto:** Código asistido por IA acelera 3-6x desarrollo
 - **Aplicado:** 3.8x promedio en ByeBut (ajustado por módulo)
 - **Confianza:** MEDIA — basado en benchmarks públicos, no en datos internos
 - **Sensibilidad:** Si factor es 2x en lugar de 3.8x, valoración baja a USD 1.5M
 
 ### 3.2 WACC (Weighted Average Cost of Capital) = 45%
+
 - **Componentes:** Tasa libre de riesgo 5% + prima de riesgo de mercado 12% + prima de startup 15% + prima de país LatAm 13%
 - **Interpretación:** Inversionistas exigen retorno 45% para compensar riesgo
 - **Validación:** Típico para startups pre-revenue en LatAm
 
 ### 3.3 Tasas de Desarrollador (LatAm)
+
 - **Junior:** USD 45/hora (3 años exp)
 - **Senior:** USD 75/hora (7+ años exp)
 - **Architect:** USD 120/hora (10+ años exp)
@@ -937,12 +977,14 @@ Confianza: MEDIA (validación cruzada aprobada, pero factor IA estimado)
 - **Riesgo:** Si mercado LatAm se aprecia, tasas suben + valoración sube
 
 ### 3.4 Múltiplos SaaS (Comparables)
+
 - **Aplicado:** 6-8x ARR para SaaS temprano en LatAm
 - **Benchmark:** US/EU usan 12-15x ARR
 - **Descuento LatAm:** 20-40% (por riesgo de mercado emergente)
 - **Limitación:** ByeBut no tiene ingresos; múltiplo estimado vs. comparable real
 
 ### 3.5 Atribución de Código
+
 - **Código de Fundador:** 42%
 - **Código Asistido por IA:** 38%
 - **Scaffolding/Boilerplate:** 20%
@@ -953,13 +995,13 @@ Confianza: MEDIA (validación cruzada aprobada, pero factor IA estimado)
 
 ### Tabla de Sensibilidad: Cómo Cambia la Valoración
 
-| Factor | Bajo | Medio | Alto | Impacto en DCF |
-|--------|------|-------|------|----------------|
-| WACC | 35% | 45% | 55% | +50% / -40% |
-| Factor IA | 2.0x | 3.8x | 6.0x | -35% / +25% |
-| CAC Inicial | $70 | $50 | $30 | -30% / +40% |
-| Tarifa Dev LatAm | $60/h | $75/h | $100/h | -15% / +20% |
-| Churn Anual | 10% | 6% | 3% | -25% / +35% |
+| Factor           | Bajo  | Medio | Alto   | Impacto en DCF |
+| ---------------- | ----- | ----- | ------ | -------------- |
+| WACC             | 35%   | 45%   | 55%    | +50% / -40%    |
+| Factor IA        | 2.0x  | 3.8x  | 6.0x   | -35% / +25%    |
+| CAC Inicial      | $70   | $50   | $30    | -30% / +40%    |
+| Tarifa Dev LatAm | $60/h | $75/h | $100/h | -15% / +20%    |
+| Churn Anual      | 10%   | 6%    | 3%     | -25% / +35%    |
 
 **Conclusión:** Valoración más sensible a WACC y CAC. Validar estos supuestos es crítico.
 ```
@@ -968,20 +1010,21 @@ Confianza: MEDIA (validación cruzada aprobada, pero factor IA estimado)
 
 El archivo `valuation_workbook.xlsx` contiene 10+ solapas:
 
-| Solapa | Contenido | Cómo Usarla |
-|--------|-----------|------------|
-| **Executive Summary** | Rango de valoración, hits clave | Mostrar a inversores en primeros 2 min |
-| **Code Metrics** | SLOC por módulo, complejidad | Validar calidad técnica |
-| **Effort Estimation** | COCOMO, FP, horas-persona | Justificar salario de dev team |
-| **Cost by Module** | Costo USD por Landing, Backend, etc. | Identificar módulos valiosos |
-| **Technical Debt** | Riesgos, costo de fix | Planificar roadmap de tech debt |
-| **Infrastructure** | Costos de BD, hosting, por región | Proyectar presupuesto operacional |
-| **IP & Patents** | Activos de IP identificados | Incluir en prospectus de inversión |
-| **DCF Model** | Flujos de caja proyectados, VPN | Sensibilidad / "what-if" analysis |
-| **VC Methods** | Berkus, Scorecard puntuaciones | Entiender evaluación VC |
-| **Comparables** | Pares SaaS, múltiplos | Validar contra benchmarks de mercado |
+| Solapa                | Contenido                            | Cómo Usarla                            |
+| --------------------- | ------------------------------------ | -------------------------------------- |
+| **Executive Summary** | Rango de valoración, hits clave      | Mostrar a inversores en primeros 2 min |
+| **Code Metrics**      | SLOC por módulo, complejidad         | Validar calidad técnica                |
+| **Effort Estimation** | COCOMO, FP, horas-persona            | Justificar salario de dev team         |
+| **Cost by Module**    | Costo USD por Landing, Backend, etc. | Identificar módulos valiosos           |
+| **Technical Debt**    | Riesgos, costo de fix                | Planificar roadmap de tech debt        |
+| **Infrastructure**    | Costos de BD, hosting, por región    | Proyectar presupuesto operacional      |
+| **IP & Patents**      | Activos de IP identificados          | Incluir en prospectus de inversión     |
+| **DCF Model**         | Flujos de caja proyectados, VPN      | Sensibilidad / "what-if" analysis      |
+| **VC Methods**        | Berkus, Scorecard puntuaciones       | Entiender evaluación VC                |
+| **Comparables**       | Pares SaaS, múltiplos                | Validar contra benchmarks de mercado   |
 
 **Ejemplo: Sensibilidad en Excel**
+
 ```
 En solapa "DCF Model":
 - Celda D5 = WACC (45%)
@@ -995,26 +1038,36 @@ En solapa "DCF Model":
 Usa el reporte para responder estas preguntas clave:
 
 #### Pregunta 1: "¿Cuál es el precio mínimo en que debo vender?"
+
 **Respuesta:** RCN / Rango Bajo = USD 942k (costo de recrear)
+
 - No vendas por debajo de RCN a menos que sea liquidación
 - Negotiation floor: USD 1.0-1.2M
 
 #### Pregunta 2: "¿Cuál es el target price para fundraising?"
+
 **Respuesta:** Promedio de Berkus + Scorecard = USD 2.5M
+
 - Post-money valuation: USD 2.5M (asumiendo Seed de USD 500k)
 - Dilución esperada: 20% (inversor obtiene USD 500k / USD 2.5M)
 
 #### Pregunta 3: "¿Qué factores impactan más la valoración?"
+
 **Respuesta:** WACC, factor IA, CAC inicial
+
 - Validar estos 3 supuestos con máxima precisión
 - Si son inciertos, ampliar rangos de valoración (bajo USD 1.5M, alto USD 2.8M)
 
 #### Pregunta 4: "¿Cuáles son los riesgos técnicos que impactan valor?"
+
 **Respuesta:** Deuda técnica = USD 100k de costo de fix
+
 - Si hay buyer interesado, hacer fix de críticos antes de cierre (ROI del 50%+)
 
 #### Pregunta 5: "¿Qué módulo es el más valioso?"
+
 **Respuesta:** Mirar tabla "Cost by Module"
+
 - Típicamente: Backend (APIs, datos) > Sidecar (diferenciador) > Landing (commoditizado)
 
 ---
@@ -1022,36 +1075,48 @@ Usa el reporte para responder estas preguntas clave:
 ## 8. Troubleshooting y Preguntas Frecuentes
 
 ### P: "¿Por qué el reporte dice que mi código vale USD 942k si yo invertí 3 años?"
+
 **R:** USD 942k es el costo de RECREAR el código desde cero, no el valor del negocio.
+
 - Si tienes 10k usuarios pagando USD 5/mes = USD 50k ARR = USD 300k-500k en valor DCF
 - Si tienes 0 usuarios = DCF muy bajo, pero RCN sigue siendo USD 942k (te costó USD ~900k crearla)
 
 ### P: "¿Por qué hay dos valuaciones completamente diferentes (RCN $942k vs DCF $2.1M)?"
+
 **R:** Midnon cosas distintas:
+
 - **RCN** = Costo de crear (pasado)
 - **DCF** = Valor presente de futuros ingresos (futuro)
 - Discrepancia es normal en startups pre-revenue. Conforme crece ingresos, convergen.
 
 ### P: "Mi código tiene complejidad promedio 6.2 — ¿es bueno o malo?"
+
 **R:** Contexto:
+
 - Promedio industria: 5-8 (bien)
 - Alto riesgo: >15 (considerar refactoring)
 - Tu 6.2 = bueno, pero hay archivos con complejidad 28 (buscar en detalles)
 
 ### P: "¿Qué significa 'factor de aceleración por IA 3.8x'?"
+
 **R:** Significa que con IA, desarrollas 3.8x más rápido.
+
 - Sin IA: 30 meses de desarrollo
 - Con IA: 8 meses de desarrollo
 - Conforme más IA mejora, factor puede ser 5-6x; conforme maduras el código, factor baja a 1.5x
 
 ### P: "¿Por qué WACC es 45% en LatAm pero 20% en US?"
+
 **R:** Prima de riesgo:
+
 - US startup = riesgo bajo (mercado maduro, legal claro) = 20% WACC
 - LatAm startup = riesgo alto (marco regulatorio incierto, adopción desconocida) = 45% WACC
 - A medida que reduces riesgo, WACC baja → valoración sube
 
 ### P: "¿Puedo cambiar supuestos para obtener valuación más alta?"
+
 **R:** Técnicamente sí (edita config.yaml), pero es contraproducente:
+
 - Reporte con supuestos no defendibles pierden credibilidad con investors
 - Mejor: hacer el trabajo de actualizar supuestos (validar CAC real, medir churn actual, etc.)
 - Resultado: una valoración realista y creíble es más valiosa que una inflada
@@ -1108,20 +1173,20 @@ npm run valorate -- --base-currency EUR
 
 ## 10. Glossary de Términos
 
-| Término | Definición |
-|---------|-----------|
-| **SLOC** | Source Lines of Code — líneas de código fuente (excluyendo comentarios/blancos) |
-| **RCN** | Replacement Cost New — costo de recrear el software desde cero |
-| **RCNLD** | RCN menos depreciación — ajusta por deuda técnica y obsolescencia |
-| **COCOMO** | Constructive Cost Model — fórmula estándar de estimación de esfuerzo |
-| **DCF** | Discounted Cash Flow — valuación basada en flujos de caja futuros |
-| **WACC** | Weighted Average Cost of Capital — tasa de descuento de flujos futuros |
-| **ARR** | Annual Recurring Revenue — ingresos anuales recurrentes |
-| **CAC** | Cost of Acquisition — costo promedio de adquirir un cliente |
-| **Berkus** | Metodología VC que puntúa 5 factores (idea, prototipo, equipo, relaciones, lanzamiento) |
-| **Scorecard** | Metodología VC que puntúa contra baseline regional |
-| **FP** | Function Points — unidad de complejidad funcional de software |
-| **VPN** | Valor Presente Neto — NPV en castellano |
+| Término       | Definición                                                                              |
+| ------------- | --------------------------------------------------------------------------------------- |
+| **SLOC**      | Source Lines of Code — líneas de código fuente (excluyendo comentarios/blancos)         |
+| **RCN**       | Replacement Cost New — costo de recrear el software desde cero                          |
+| **RCNLD**     | RCN menos depreciación — ajusta por deuda técnica y obsolescencia                       |
+| **COCOMO**    | Constructive Cost Model — fórmula estándar de estimación de esfuerzo                    |
+| **DCF**       | Discounted Cash Flow — valuación basada en flujos de caja futuros                       |
+| **WACC**      | Weighted Average Cost of Capital — tasa de descuento de flujos futuros                  |
+| **ARR**       | Annual Recurring Revenue — ingresos anuales recurrentes                                 |
+| **CAC**       | Cost of Acquisition — costo promedio de adquirir un cliente                             |
+| **Berkus**    | Metodología VC que puntúa 5 factores (idea, prototipo, equipo, relaciones, lanzamiento) |
+| **Scorecard** | Metodología VC que puntúa contra baseline regional                                      |
+| **FP**        | Function Points — unidad de complejidad funcional de software                           |
+| **VPN**       | Valor Presente Neto — NPV en castellano                                                 |
 
 ---
 

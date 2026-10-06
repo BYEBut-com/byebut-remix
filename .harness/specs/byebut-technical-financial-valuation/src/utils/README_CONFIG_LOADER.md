@@ -14,6 +14,7 @@ The `configLoader.ts` module handles loading manual code attribution overrides f
 Loads manual attribution overrides from the `attributions.manual` section of a YAML config file.
 
 **Parameters:**
+
 - `rutaConfig` - Path to `valuation_config.yaml`
 
 **Returns:** Array of attribution overrides, empty if none configured
@@ -21,6 +22,7 @@ Loads manual attribution overrides from the `attributions.manual` section of a Y
 **Throws:** Error if config file not found or YAML is invalid
 
 **Example:**
+
 ```typescript
 const overrides = cargarSobrescrituras('./config/valuation_config.yaml');
 // Returns:
@@ -39,27 +41,30 @@ const overrides = cargarSobrescrituras('./config/valuation_config.yaml');
 Validates a single override has percentages that sum to exactly 100.
 
 **Parameters:**
+
 - `override` - Attribution override to validate
 
 **Throws:** Error if:
+
 - Any percentage is outside 0-100 range
 - Percentages don't sum to exactly 100
 - Values are not numbers
 
 **Example:**
+
 ```typescript
 validarSobrescritura({
   archivo: 'test.ts',
   códigoDeFundador: 50,
   códigoAsistidoPorIA: 30,
-  códigoDeScaffolding: 20
+  códigoDeScaffolding: 20,
 }); // ✅ No error
 
 validarSobrescritura({
   archivo: 'test.ts',
   códigoDeFundador: 100,
   códigoAsistidoPorIA: 100,
-  códigoDeScaffolding: 0
+  códigoDeScaffolding: 0,
 }); // ❌ Throws: "percentages sum to 200, must be exactly 100"
 ```
 
@@ -68,17 +73,20 @@ validarSobrescritura({
 Applies manual overrides to an attribution map, completely replacing heuristic values.
 
 **Parameters:**
+
 - `atribuciones` - Map of file paths to estimated attributions
 - `sobrescrituras` - Array of manual overrides from config
 
 **Returns:** New map with overrides applied (does not mutate original)
 
-**Important:** 
+**Important:**
+
 - Handles path normalization (forward/backward slashes, case-insensitive)
 - Non-existent files in overrides are logged as warnings but don't crash
 - Original map is never mutated
 
 **Example:**
+
 ```typescript
 const estimates = new Map([
   ['src/test.ts', { códigoDeFundador: 50, ... }],
@@ -104,19 +112,21 @@ const result = aplicarSobrescrituras(estimates, overrides);
 Generates a human-readable summary of configured overrides for logging.
 
 **Parameters:**
+
 - `sobrescrituras` - Array of overrides
 
 **Returns:** Summary string
 
 **Example:**
+
 ```typescript
 const summary = generarResumenDeOverrides([
   {
     archivo: 'src/a.ts',
     códigoDeFundador: 80,
     códigoAsistidoPorIA: 20,
-    códigoDeScaffolding: 0
-  }
+    códigoDeScaffolding: 0,
+  },
 ]);
 
 console.log(summary);
@@ -131,23 +141,24 @@ Add manual attribution overrides to `config/valuation_config.yaml`:
 ```yaml
 attributions:
   manual:
-    - archivo: "src/components/ScannerDeWorkspace.ts"
+    - archivo: 'src/components/ScannerDeWorkspace.ts'
       códigoDeFundador: 90
       códigoAsistidoPorIA: 10
       códigoDeScaffolding: 0
-    
-    - archivo: "src/components/AnalizadorDeCodebase.ts"
+
+    - archivo: 'src/components/AnalizadorDeCodebase.ts'
       códigoDeFundador: 75
       códigoAsistidoPorIA: 15
       códigoDeScaffolding: 10
-    
-    - archivo: "src/types/attribution.ts"
+
+    - archivo: 'src/types/attribution.ts'
       códigoDeFundador: 100
       códigoAsistidoPorIA: 0
       códigoDeScaffolding: 0
 ```
 
 **Important Rules:**
+
 1. Each override must have exactly three percentage fields
 2. Percentages must be integers between 0 and 100
 3. Percentages must sum to **exactly 100**
@@ -173,6 +184,7 @@ const final = await aplicarConfiguración(estimations, configPath);
 **Validates Requirement 2.3**
 
 For any file with both a heuristic estimate and a manual override:
+
 - The final attribution **must** use values from the override
 - All three categories must be completely replaced
 - No partial overwrites or blending of values
@@ -197,6 +209,7 @@ For any file with both a heuristic estimate and a manual override:
 ## Testing
 
 Full test suite in `configLoader.test.ts`:
+
 - Load empty/missing/invalid YAML
 - Validate percentages
 - Apply overrides with path variations
@@ -204,6 +217,7 @@ Full test suite in `configLoader.test.ts`:
 - Edge cases: non-existent files, case sensitivity, rounding
 
 Run tests:
+
 ```bash
 npm test -- configLoader.test.ts
 ```
@@ -211,13 +225,17 @@ npm test -- configLoader.test.ts
 ## Troubleshooting
 
 ### "Percentages sum to X, must be exactly 100"
+
 Check your override configuration - the three percentages must total exactly 100.
 
 ### "Archivo en sobrescritura no encontrado"
+
 The file path in your override doesn't match any file analyzed. Verify:
+
 - File path is correct
 - Use forward slashes: `src/components/File.ts` not `src\components\File.ts`
 - File was actually included in the analysis
 
 ### No overrides applied
+
 Verify `attributions.manual` exists and is a non-empty array in your YAML config.

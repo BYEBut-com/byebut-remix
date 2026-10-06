@@ -256,9 +256,6 @@ ALLOWED_ORIGINS=https://byebut-staging.vercel.app
 2. Endpoints de health extendidos implementados
 3. Configuración de Railway para backend staging
 
-🔧 **En Progreso:**
-4. Configuración de Vercel para frontend staging
+🔧 **En Progreso:** 4. Configuración de Vercel para frontend staging
 
-📋 **Próximo:**
-5. Configuración de Supabase proyecto staging
-6. Configuración de GitHub Actions para deployment staging
+📋 **Próximo:** 5. Configuración de Supabase proyecto staging 6. Configuración de GitHub Actions para deployment staging

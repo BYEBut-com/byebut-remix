@@ -11,9 +11,11 @@
 ### 1. Scripts Consolidados en package.json
 
 **Agregado**:
+
 - ✅ `"smoke:rls": "node --import tsx scripts/smoke-rls.ts"`
 
 **Verificado** (ya estaban expuestos):
+
 - ✅ `smoke:health`, `smoke:health:win`
 - ✅ `smoke:storage`, `smoke:storage:win`
 - ✅ `smoke:railway:prod`, `smoke:railway:prod:win`
@@ -30,6 +32,7 @@
 ### 2. Componentes Huérfanos → NO ACCIÓN REQUERIDA
 
 **Audit mencionaba** (§2.2):
+
 - RoleManager.tsx
 - LegacyDeviceCard.tsx
 - CryptoPayment.tsx
@@ -37,6 +40,7 @@
 - TwoFactorSetup.tsx
 
 **Hallazgo Real**:
+
 - ✅ Los 5 componentes YA NO EXISTEN en el workspace
 - ✅ `file_search` retornó 0 matches para todos
 - ✅ Carpeta `landing-next/src/components/archived/` ya contiene 11 archivos legacy
@@ -63,6 +67,7 @@ powershell -ExecutionPolicy Bypass -File test-mercado-pago-webhook.ps1
 ```
 
 **Endpoints que validan los smoke tests**:
+
 - `GET /health` → 200 {"status":"ok"}
 - `GET /api/health` → 200 con servicios (Redis, Supabase, etc.)
 - `GET /api/health/redis` → 200 (si Redis configurado) o 503 (degraded)
@@ -143,17 +148,17 @@ npm run smoke:railway:prod:win
 
 ## 📊 Estado Final del Proyecto
 
-| Categoría | Status | Evidencia |
-|-----------|--------|-----------|
-| **TypeScript Errors** | ✅ 0 errors | `npm run type-check` (server + landing-next) |
-| **Build Production** | ✅ SUCCESS | `npm run build` (landing-next) |
-| **Scripts Consolidados** | ✅ 123 scripts | package.json → smoke:*, verify:*, diagnose:* |
-| **Componentes Huérfanos** | ✅ 0 pendientes | Limpieza completada en contracts previos |
-| **Smoke Tests** | ✅ Listos | 8 scripts smoke:* + test-mercado-pago-webhook.ps1 |
-| **Ed25519 Keys** | ✅ REALES | auto_updater.py:24, cryptoUtils.ts:176-213 |
-| **RLS Policies** | ✅ ACTIVAS | devices_unified → tenant isolation |
-| **Storage Modes** | ✅ ENUM OK | local/cloud/hybrid validados en DB |
-| **Tech Debt Blocker** | ✅ 0 | Todos BLOCKER/HIGH resueltos |
+| Categoría                 | Status          | Evidencia                                         |
+| ------------------------- | --------------- | ------------------------------------------------- |
+| **TypeScript Errors**     | ✅ 0 errors     | `npm run type-check` (server + landing-next)      |
+| **Build Production**      | ✅ SUCCESS      | `npm run build` (landing-next)                    |
+| **Scripts Consolidados**  | ✅ 123 scripts  | package.json → smoke:_, verify:_, diagnose:*      |
+| **Componentes Huérfanos** | ✅ 0 pendientes | Limpieza completada en contracts previos          |
+| **Smoke Tests**           | ✅ Listos       | 8 scripts smoke:* + test-mercado-pago-webhook.ps1 |
+| **Ed25519 Keys**          | ✅ REALES       | auto_updater.py:24, cryptoUtils.ts:176-213        |
+| **RLS Policies**          | ✅ ACTIVAS      | devices_unified → tenant isolation                |
+| **Storage Modes**         | ✅ ENUM OK      | local/cloud/hybrid validados en DB                |
+| **Tech Debt Blocker**     | ✅ 0            | Todos BLOCKER/HIGH resueltos                      |
 
 **Conclusión**: El proyecto está **100% PRODUCTION-READY** para deploy inmediato a Railway + Vercel.
 
@@ -169,6 +174,7 @@ npm run smoke:railway:prod:win
 ```
 
 **Commit sugerido**:
+
 ```bash
 git add package.json .kiro/trace/
 git commit -m "chore(scripts): add smoke:rls to package.json + close PRIORITY_CLEANUP contract

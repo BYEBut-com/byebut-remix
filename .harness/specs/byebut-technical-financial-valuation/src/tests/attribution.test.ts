@@ -40,7 +40,9 @@ describe('T4.2: Git Metadata Attribution', () => {
   it('should handle empty file path gracefully', () => {
     const result = analizarMetadatosGit('');
     expect(result).toBeDefined();
-    expect(result.códigoDeFundador + result.códigoAsistidoPorIA + result.códigoDeScaffolding).toBeLessThanOrEqual(101);
+    expect(
+      result.códigoDeFundador + result.códigoAsistidoPorIA + result.códigoDeScaffolding
+    ).toBeLessThanOrEqual(101);
   });
 });
 
@@ -108,7 +110,9 @@ describe('T4.3: Code Style Attribution', () => {
     const result = analizarEstiloDeCódigo('', 'typescript');
 
     expect(result).toBeDefined();
-    expect(result.códigoDeFundador + result.códigoAsistidoPorIA + result.códigoDeScaffolding).toBeLessThanOrEqual(101);
+    expect(
+      result.códigoDeFundador + result.códigoAsistidoPorIA + result.códigoDeScaffolding
+    ).toBeLessThanOrEqual(101);
   });
 });
 
@@ -122,7 +126,9 @@ describe('Attribution Normalization', () => {
 
     const normalized = normalizarAtribución(attribution);
 
-    expect(normalized.códigoDeFundador + normalized.códigoAsistidoPorIA + normalized.códigoDeScaffolding).toBe(100);
+    expect(
+      normalized.códigoDeFundador + normalized.códigoAsistidoPorIA + normalized.códigoDeScaffolding
+    ).toBe(100);
   });
 
   it('should preserve ratios when normalizing', () => {
@@ -162,14 +168,19 @@ describe('Property Tests: Attribution Analysis', () => {
    */
   it('Property 6: Attribution percentages always sum to 100%', () => {
     fc.assert(
-      fc.property(fc.string({ minLength: 1, maxLength: 1000 }), fc.constantFrom('typescript', 'python', 'rust'), (code, lang) => {
-        const result = analizarEstiloDeCódigo(code, lang);
-        const sum = result.códigoDeFundador + result.códigoAsistidoPorIA + result.códigoDeScaffolding;
+      fc.property(
+        fc.string({ minLength: 1, maxLength: 1000 }),
+        fc.constantFrom('typescript', 'python', 'rust'),
+        (code, lang) => {
+          const result = analizarEstiloDeCódigo(code, lang);
+          const sum =
+            result.códigoDeFundador + result.códigoAsistidoPorIA + result.códigoDeScaffolding;
 
-        // Allow ±1 for rounding
-        expect(sum).toBeGreaterThanOrEqual(99);
-        expect(sum).toBeLessThanOrEqual(101);
-      })
+          // Allow ±1 for rounding
+          expect(sum).toBeGreaterThanOrEqual(99);
+          expect(sum).toBeLessThanOrEqual(101);
+        }
+      )
     );
   });
 

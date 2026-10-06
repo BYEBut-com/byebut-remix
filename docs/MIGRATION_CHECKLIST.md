@@ -9,12 +9,14 @@
 ## 📋 Pre-migración (Antes de empezar)
 
 ### Cuenta Hetzner
+
 - [ ] Crear cuenta en https://console.hetzner.com
 - [ ] Verificar identidad (KYC)
 - [ ] Agregar método de pago (PayPal/tarjeta)
 - [ ] Generar API Token (opcional, para CLI)
 
 ### VPS Hetzner
+
 - [ ] Crear VPS CPX22 (2 vCPU, 4 GB RAM, 80 GB NVMe)
 - [ ] Location: Helsinki (fsn1) o Falkenstein (nbg1)
 - [ ] Image: Ubuntu 24.04 LTS
@@ -23,6 +25,7 @@
 - [ ] Anotar IP address: `_______________`
 
 ### DNS Preparation
+
 - [ ] Agregar registros A en Cloudflare:
   - [ ] api.byebut.com → <HETZNER_IP>
   - [ ] rust.byebut.com → <HETZNER_IP>
@@ -36,6 +39,7 @@
 ## 🚀 Día 1: Setup Servidor + Coolify
 
 ### SSH al servidor
+
 ```bash
 ssh root@<SERVER_IP>
 ```
@@ -50,6 +54,7 @@ ssh root@<SERVER_IP>
 - [ ] Coolify instalado en /data/coolify
 
 ### Acceso Coolify
+
 - [ ] Acceder a http://<SERVER_IP>:8000
 - [ ] Crear cuenta admin
 - [ ] Configurar GitHub App:
@@ -58,6 +63,7 @@ ssh root@<SERVER_IP>
   - [ ] Autorizar repo ByeBut-Remix
 
 ### Conectar servidor
+
 - [ ] Servers → Add Server
 - [ ] Agregar SSH private key
 - [ ] IP: <SERVER_IP>
@@ -70,6 +76,7 @@ ssh root@<SERVER_IP>
 ## 🏗️ Día 2: Deploy Databases + Backend
 
 ### PostgreSQL
+
 - [ ] Project: ByeBut-Remix → Add Resource → Database → PostgreSQL
 - [ ] Server: byebut-prod-1
 - [ ] Network: default
@@ -79,6 +86,7 @@ ssh root@<SERVER_IP>
 - [ ] Copiar Internal URL: `_____________________`
 
 ### Redis
+
 - [ ] Add Resource → Database → Redis
 - [ ] Server: byebut-prod-1
 - [ ] Network: default
@@ -87,6 +95,7 @@ ssh root@<SERVER_IP>
 - [ ] Copiar Internal URL: `_____________________`
 
 ### Express Backend
+
 - [ ] Add Resource → Application
 - [ ] Source: GitHub → ByeBut-Remix
 - [ ] Branch: main
@@ -111,6 +120,7 @@ ssh root@<SERVER_IP>
 ## 🦀 Día 3: Deploy Rust + Frontend
 
 ### Rust Sidecar
+
 - [ ] Add Resource → Application
 - [ ] Source: GitHub → ByeBut-Remix
 - [ ] Branch: main
@@ -126,6 +136,7 @@ ssh root@<SERVER_IP>
 - [ ] Verificar: curl https://rust.byebut.com/api/health
 
 ### Next.js Frontend
+
 - [ ] Add Resource → Application
 - [ ] Source: GitHub → ByeBut-Remix
 - [ ] Branch: main
@@ -148,12 +159,14 @@ ssh root@<SERVER_IP>
 ## ✅ Día 4: Verificación + Cutover
 
 ### Health Checks
+
 - [ ] curl https://api.byebut.com/health → 200 OK
 - [ ] curl https://rust.byebut.com/api/health → 200 OK
 - [ ] curl https://www.byebut.com → 200 OK
 - [ ] Coolify dashboard: todos los servicios verdes
 
 ### Migration de Datos (opcional)
+
 - [ ] Export desde Railway PostgreSQL:
   ```bash
   pg_dump $RAILWAY_DATABASE_URL > backup.sql
@@ -165,6 +178,7 @@ ssh root@<SERVER_IP>
 - [ ] Verificar datos migrados
 
 ### DNS Cutover
+
 - [ ] Verificar DNS apunta a Hetzner IP:
   ```bash
   dig api.byebut.com
@@ -179,12 +193,14 @@ ssh root@<SERVER_IP>
 ## 🧹 Cleanup (Día 7)
 
 ### Railway Decommission
+
 - [ ] Verificar que todo funciona en Hetzner por 7 días
 - [ ] Railway UI → Project → Delete
 - [ ] Eliminar Railway API Token de GitHub Secrets
 - [ ] Actualizar documentación si cambió algo
 
 ### Actualizar Documentación
+
 - [ ] AGENTS.md: actualizar sección de deployment
 - [ ] README.md: agregar sección de infraestructura
 - [ ] docs/HETZNER_COOLIFY_MIGRATION.md: marcar como completado
@@ -195,11 +211,13 @@ ssh root@<SERVER_IP>
 ## 📊 Métricas de Éxito
 
 ### Antes de Migración
+
 - [ ] Costo mensual Railway: ~$189
 - [ ] Uptime: _____%
 - [ ] Tiempo de deploy: _____ min
 
 ### Después de Migración
+
 - [ ] Costo mensual Hetzner: ~$21
 - [ ] Uptime: _____%
 - [ ] Tiempo de deploy: _____ min
@@ -210,6 +228,7 @@ ssh root@<SERVER_IP>
 ## 🆘 Troubleshooting Rápido
 
 ### Coolify no conecta al servidor
+
 ```bash
 ssh root@<SERVER_IP>
 docker ps  # Verificar Docker corriendo
@@ -217,16 +236,19 @@ ufw status  # Verificar firewall
 ```
 
 ### Build falla
+
 - [ ] Verificar logs en Coolify Dashboard
 - [ ] Aumentar límite de memoria en build settings
 - [ ] Verificar que Dockerfile existe
 
 ### SSL no se genera
+
 - [ ] Verificar DNS apunta al IP correcto
 - [ ] Esperar 5-10 min para propagación
 - [ ] Coolify generará cert automáticamente
 
 ### Database connection refused
+
 - [ ] Verificar que apps están en misma red Docker
 - [ ] Revisar INTERNAL_URL vs EXTERNAL_URL
 

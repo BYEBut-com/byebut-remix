@@ -8,18 +8,19 @@ This document defines the port allocation for ByeBut Remix services across devel
 
 ### Local Ports (Recommended)
 
-| Port | Service | Package | Command | Status |
-|------|---------|---------|---------|--------|
-| **3000** | Frontend (React + Vite) | Root | `npm run dev` | ✅ Primary |
-| **3001** | Backend (Node.js + Express) | Root | `npm run dev:server` | ✅ Primary |
-| **3002** | Landing Page (Next.js) | `landing-next/` | `npm run dev` (in landing-next/) | ⚠️ Deprecated |
-| **5432** | PostgreSQL (Local) | Supabase | `supabase start` | Optional |
-| **6379** | Redis (Local) | Supabase | `supabase start` | Optional |
-| **8080** | Rust Sidecar | `rust-sidecar/` | `cargo run` | Optional |
+| Port     | Service                     | Package         | Command                          | Status        |
+| -------- | --------------------------- | --------------- | -------------------------------- | ------------- |
+| **3000** | Frontend (React + Vite)     | Root            | `npm run dev`                    | ✅ Primary    |
+| **3001** | Backend (Node.js + Express) | Root            | `npm run dev:server`             | ✅ Primary    |
+| **3002** | Landing Page (Next.js)      | `landing-next/` | `npm run dev` (in landing-next/) | ⚠️ Deprecated |
+| **5432** | PostgreSQL (Local)          | Supabase        | `supabase start`                 | Optional      |
+| **6379** | Redis (Local)               | Supabase        | `supabase start`                 | Optional      |
+| **8080** | Rust Sidecar                | `rust-sidecar/` | `cargo run`                      | Optional      |
 
 ### Running Locally
 
 #### Option 1: Frontend + Backend (Recommended)
+
 ```bash
 # Terminal 1 - Frontend
 npm run dev
@@ -36,6 +37,7 @@ cargo run
 ```
 
 #### Option 2: All Services
+
 ```bash
 npm run dev:all
 # Uses concurrently to run frontend + backend
@@ -44,6 +46,7 @@ npm run dev:all
 ```
 
 #### Option 3: With Local DB
+
 ```bash
 # Terminal 1 - Start Supabase local
 supabase start
@@ -59,14 +62,15 @@ npm run dev:server
 
 ### Cloud Deployment
 
-| Service | Host | Port | URL | Status |
-|---------|------|------|-----|--------|
-| **Frontend** | Vercel | 443 | https://byebut.com | ✅ Active |
-| **Backend** | AWS/Railway | 443 | https://api.byebut.com | ✅ Active |
-| **Database** | Supabase Cloud | 5432 | Connected via secure URL | ✅ Active |
-| **Rust Sidecar** | AWS/Railway | 443 | Via internal service mesh | ✅ Active |
+| Service          | Host           | Port | URL                       | Status    |
+| ---------------- | -------------- | ---- | ------------------------- | --------- |
+| **Frontend**     | Vercel         | 443  | https://byebut.com        | ✅ Active |
+| **Backend**      | AWS/Railway    | 443  | https://api.byebut.com    | ✅ Active |
+| **Database**     | Supabase Cloud | 5432 | Connected via secure URL  | ✅ Active |
+| **Rust Sidecar** | AWS/Railway    | 443  | Via internal service mesh | ✅ Active |
 
 ### HTTPS Only
+
 - All production services use HTTPS (port 443)
 - Automatic redirects from HTTP (80) to HTTPS (443)
 - TLS certificates managed by Vercel/AWS
@@ -74,6 +78,7 @@ npm run dev:server
 ## Port Conflicts & Resolution
 
 ### ❌ Previous Conflict
+
 ```
 Before (August 2026):
 - Backend: port 3001
@@ -81,6 +86,7 @@ Before (August 2026):
 ```
 
 ### ✅ Current (August 2026+)
+
 ```
 After (Resolved):
 - Backend: port 3001
@@ -88,16 +94,19 @@ After (Resolved):
 ```
 
 ### 🗑️ Note
+
 Since `landing-next` is deprecated, port 3002 will eventually be freed up once landing-next is removed.
 
 ## Firewall & Network Rules
 
 ### Development (Local)
+
 - Localhost only: `127.0.0.1:*`
 - No external access by default
 - Use `--host=0.0.0.0` for network access
 
 ### Production
+
 - CloudFlare DDoS protection enabled
 - WAF rules for API endpoints
 - Rate limiting on all public endpoints
@@ -106,12 +115,14 @@ Since `landing-next` is deprecated, port 3002 will eventually be freed up once l
 ## Environment Variables
 
 ### Frontend (.env.local)
+
 ```bash
 VITE_API_URL=http://localhost:3002  # Development
 VITE_API_URL=https://api.byebut.com  # Production
 ```
 
 ### Backend (.env)
+
 ```bash
 FRONTEND_URL=http://localhost:3000  # Development
 FRONTEND_URL=https://byebut.com     # Production
@@ -120,6 +131,7 @@ RUST_SIDECAR_URL=https://sidecar.api.byebut.com  # Production
 ```
 
 ### Rust Sidecar (.env)
+
 ```bash
 NODE_BACKEND_URL=http://localhost:3002  # Development
 NODE_BACKEND_URL=https://api.byebut.com  # Production
@@ -128,25 +140,27 @@ NODE_BACKEND_URL=https://api.byebut.com  # Production
 ## Docker Compose (Future)
 
 For containerized local development:
+
 ```yaml
 services:
   frontend:
     image: byebut-frontend
-    ports: ["3000:3000"]
+    ports: ['3000:3000']
   backend:
     image: byebut-remix
-    ports: ["3001:3001"]
+    ports: ['3001:3001']
   rust-sidecar:
     image: byebut-sidecar
-    ports: ["8080:8080"]
+    ports: ['8080:8080']
   database:
     image: postgres:15
-    ports: ["5432:5432"]
+    ports: ['5432:5432']
 ```
 
 ## Common Issues
 
 ### "Port Already in Use"
+
 ```bash
 # Find process using port 3000
 lsof -i :3000
@@ -159,6 +173,7 @@ npm run dev -- --port=3000
 ```
 
 ### "Connection Refused"
+
 ```bash
 # Check if service is running
 curl http://localhost:3002/api/health
@@ -168,12 +183,14 @@ npm run dev:server
 ```
 
 ### CORS Errors
+
 - Ensure `FRONTEND_URL` environment variables are correctly set
 - Check CORS headers in backend middleware
 
 ## Monitoring
 
 ### Health Checks
+
 ```bash
 # Frontend
 curl http://localhost:3000
@@ -191,6 +208,7 @@ psql -h localhost -U postgres -d byebut_db -c "SELECT 1"
 ## Scaling Considerations
 
 For high-traffic scenarios:
+
 - Frontend: Served via CDN (Vercel edge network)
 - Backend: Horizontal scaling with load balancer
 - Database: Supabase managed scaling
@@ -204,7 +222,9 @@ For high-traffic scenarios:
 - Vercel Deployments: https://vercel.com/docs
 
 ## Updated
+
 August 2026
 
 ## Approver
+
 Architecture Review Board

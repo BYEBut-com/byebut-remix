@@ -1,4 +1,5 @@
 # PROCEDIMIENTO DE NOTIFICACIÓN DE BRECHAS DE SEGURIDAD
+
 ## ByeBut Remix – Bienestar Digital Familiar
 
 **Versión:** 1.0  
@@ -13,6 +14,7 @@
 Una **brecha de seguridad** es cualquier incidente que comprometa la confidencialidad, integridad o disponibilidad de datos personales tratados por ByeBut.
 
 ### Ejemplos
+
 - Acceso no autorizado a la base de datos de Supabase
 - Exposición de claves de API o tokens de servicio
 - Fuga de datos de cuenta (emails, hashes de contraseña)
@@ -21,6 +23,7 @@ Una **brecha de seguridad** es cualquier incidente que comprometa la confidencia
 - Pérdida o robo de dispositivos con datos de ByeBut
 
 ### Lo que NO es una brecha bajo este procedimiento
+
 - Datos de actividad de menores (están en dispositivos de usuarios, no en servidores ByeBut)
 - Datos anonimizados (differential privacy + k-anonymity)
 - Incidentes en dispositivos de usuarios (responsabilidad del usuario)
@@ -29,13 +32,13 @@ Una **brecha de seguridad** es cualquier incidente que comprometa la confidencia
 
 ## 2. Equipo de Respuesta a Incidentes
 
-| Rol | Persona | Responsabilidad |
-|-----|---------|----------------|
-| **DPO** | Por designar | Coordinar respuesta, notificar autoridades, comunicar a interesados |
-| **CISO** | Por designar | Análisis técnico, contención, forense |
-| **Legal** | Por designar | Asesoría legal, contacto con autoridades, gestión de riesgos legales |
-| **Comunicaciones** | Por designar | Comunicación interna y externa |
-| **Ingeniería** | Por designar | Parche técnico, restauración |
+| Rol                | Persona      | Responsabilidad                                                      |
+| ------------------ | ------------ | -------------------------------------------------------------------- |
+| **DPO**            | Por designar | Coordinar respuesta, notificar autoridades, comunicar a interesados  |
+| **CISO**           | Por designar | Análisis técnico, contención, forense                                |
+| **Legal**          | Por designar | Asesoría legal, contacto con autoridades, gestión de riesgos legales |
+| **Comunicaciones** | Por designar | Comunicación interna y externa                                       |
+| **Ingeniería**     | Por designar | Parche técnico, restauración                                         |
 
 **Contacto de emergencia:** security@byebut.app
 
@@ -79,21 +82,21 @@ T+72h: NOTIFICACIÓN A INTERESADOS (si aplica)
 
 ### 4.1 ¿Notificar a la autoridad de control? (Art. 33)
 
-| Criterio | ¿Notificar? | Acción |
-|----------|:-----------:|--------|
-| Datos de menores expuestos | ✅ **SÍ** | Notificar a AGESIC/AEPD/ANPD según jurisdicción |
-| Emails + hashes de contraseñas expuestos | ✅ **SÍ** | Notificar + forzar reseteo de contraseñas |
-| Solo metadatos técnicos (logs sin PII) | ❌ **NO** | Documentar internamente |
-| Datos de pago expuestos (Mercado Pago) | ✅ **SÍ** | Notificar + coordinar con MP |
-| Casi-incidente (contenido antes de exposición) | ❌ **NO** | Documentar, mejorar medidas |
+| Criterio                                       | ¿Notificar? | Acción                                          |
+| ---------------------------------------------- | :---------: | ----------------------------------------------- |
+| Datos de menores expuestos                     |  ✅ **SÍ**  | Notificar a AGESIC/AEPD/ANPD según jurisdicción |
+| Emails + hashes de contraseñas expuestos       |  ✅ **SÍ**  | Notificar + forzar reseteo de contraseñas       |
+| Solo metadatos técnicos (logs sin PII)         |  ❌ **NO**  | Documentar internamente                         |
+| Datos de pago expuestos (Mercado Pago)         |  ✅ **SÍ**  | Notificar + coordinar con MP                    |
+| Casi-incidente (contenido antes de exposición) |  ❌ **NO**  | Documentar, mejorar medidas                     |
 
 ### 4.2 ¿Notificar a los interesados? (Art. 34)
 
-| Situación | ¿Notificar? | Medio |
-|-----------|:-----------:|-------|
-| Alto riesgo para derechos y libertades | ✅ **SÍ** | Email + in-app + web |
-| Riesgo medio | ⚠️ **Considerar** | Email |
-| Riesgo bajo (datos no sensibles, cifrados) | ❌ **NO** | No requerido |
+| Situación                                  |    ¿Notificar?    | Medio                |
+| ------------------------------------------ | :---------------: | -------------------- |
+| Alto riesgo para derechos y libertades     |     ✅ **SÍ**     | Email + in-app + web |
+| Riesgo medio                               | ⚠️ **Considerar** | Email                |
+| Riesgo bajo (datos no sensibles, cifrados) |     ❌ **NO**     | No requerido         |
 
 ### 4.3 Contenido de la notificación al interesado
 
@@ -121,17 +124,17 @@ Lamentamos las molestias. La seguridad de tus datos es nuestra prioridad.
 
 Todas las brechas (incluso las no notificadas) deben registrarse:
 
-| Campo | Descripción |
-|-------|-------------|
-| ID de incidente | INT-YYYY-NNN |
-| Fecha de detección | |
-| Fecha de notificación | |
-| Descripción | |
-| Datos afectados | |
-| Interesados afectados | |
-| Medidas tomadas | |
-| Lecciones aprendidas | |
-| Notificado a autoridad | Sí/No - Fecha |
+| Campo                    | Descripción   |
+| ------------------------ | ------------- |
+| ID de incidente          | INT-YYYY-NNN  |
+| Fecha de detección       |               |
+| Fecha de notificación    |               |
+| Descripción              |               |
+| Datos afectados          |               |
+| Interesados afectados    |               |
+| Medidas tomadas          |               |
+| Lecciones aprendidas     |               |
+| Notificado a autoridad   | Sí/No - Fecha |
 | Notificado a interesados | Sí/No - Fecha |
 
 ---
@@ -153,6 +156,7 @@ Después de cada brecha significativa:
 ByeBut tiene una ventaja fundamental: los datos de actividad de menores **no están en nuestros servidores**.
 
 En caso de brecha:
+
 - **Qustodio/Bark:** Millones de registros de actividad de menores expuestos
 - **ByeBut:** Solo emails de cuenta y metadatos mínimos (los datos sensibles están en dispositivos de usuarios)
 
@@ -162,11 +166,11 @@ Esto reduce drásticamente el riesgo y la obligación de notificación.
 
 ## 8. Contacto
 
-| Rol | Contacto |
-|-----|----------|
-| Reportar incidente | security@byebut.app |
-| DPO | privacidad@byebut.app |
-| Emergencia | + [teléfono de guardia] |
+| Rol                | Contacto                |
+| ------------------ | ----------------------- |
+| Reportar incidente | security@byebut.app     |
+| DPO                | privacidad@byebut.app   |
+| Emergencia         | + [teléfono de guardia] |
 
 **Tiempo de respuesta objetivo:** < 1 hora para incidentes críticos
 
@@ -174,7 +178,6 @@ Esto reduce drásticamente el riesgo y la obligación de notificación.
 
 ## 9. Historial
 
-| Versión | Fecha | Cambio |
-|---------|-------|--------|
-| 1.0 | 2026-07-25 | Creación inicial |
-
+| Versión | Fecha      | Cambio           |
+| ------- | ---------- | ---------------- |
+| 1.0     | 2026-07-25 | Creación inicial |

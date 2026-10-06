@@ -77,6 +77,7 @@ curl http://localhost:8081/api/v1/health
 ```
 
 **Response:**
+
 ```json
 {
   "status": "healthy",
@@ -91,21 +92,21 @@ curl http://localhost:8081/api/v1/health
 
 ## Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PORT` | `8081` | HTTP server port |
-| `DATABASE_URL` | - | PostgreSQL connection string (preferred for Supabase) |
-| `DB_HOST` | `localhost` | Database host (fallback if DATABASE_URL not set) |
-| `DB_PORT` | `5432` | Database port |
-| `DB_USER` | `postgres` | Database user |
-| `DB_PASSWORD` | - | Database password |
-| `DB_NAME` | `byebut` | Database name |
-| `DB_SSLMODE` | `disable` | SSL mode for database connection |
-| `REDIS_URL` | `redis://localhost:6379` | Redis connection URL |
-| `JWT_SECRET` | - | JWT secret for authentication |
-| `ENABLE_METRICS` | `true` | Enable metrics endpoint |
-| `ENABLE_TRACING` | `true` | Enable distributed tracing |
-| `LOG_LEVEL` | `info` | Logging level |
+| Variable         | Default                  | Description                                           |
+| ---------------- | ------------------------ | ----------------------------------------------------- |
+| `PORT`           | `8081`                   | HTTP server port                                      |
+| `DATABASE_URL`   | -                        | PostgreSQL connection string (preferred for Supabase) |
+| `DB_HOST`        | `localhost`              | Database host (fallback if DATABASE_URL not set)      |
+| `DB_PORT`        | `5432`                   | Database port                                         |
+| `DB_USER`        | `postgres`               | Database user                                         |
+| `DB_PASSWORD`    | -                        | Database password                                     |
+| `DB_NAME`        | `byebut`                 | Database name                                         |
+| `DB_SSLMODE`     | `disable`                | SSL mode for database connection                      |
+| `REDIS_URL`      | `redis://localhost:6379` | Redis connection URL                                  |
+| `JWT_SECRET`     | -                        | JWT secret for authentication                         |
+| `ENABLE_METRICS` | `true`                   | Enable metrics endpoint                               |
+| `ENABLE_TRACING` | `true`                   | Enable distributed tracing                            |
+| `LOG_LEVEL`      | `info`                   | Logging level                                         |
 
 ---
 
@@ -114,9 +115,11 @@ curl http://localhost:8081/api/v1/health
 ### Health & Status
 
 #### `GET /health`
+
 Health check endpoint with basic service information.
 
 **Response:**
+
 ```json
 {
   "status": "healthy",
@@ -128,12 +131,15 @@ Health check endpoint with basic service information.
 ```
 
 #### `GET /api/v1/health`
+
 Alias for `/health`.
 
 #### `GET /api/v1/ws/status`
+
 WebSocket status endpoint showing active device streams.
 
 **Response:**
+
 ```json
 {
   "active_devices": 5,
@@ -152,9 +158,11 @@ WebSocket status endpoint showing active device streams.
 ```
 
 #### `GET /metrics` (if `ENABLE_METRICS=true`)
+
 Server metrics including uptime, goroutines, and memory usage.
 
 **Response:**
+
 ```json
 {
   "uptime_seconds": 5425.5,
@@ -169,9 +177,11 @@ Server metrics including uptime, goroutines, and memory usage.
 ### Device Activity & Heartbeats
 
 #### `POST /api/v1/heartbeat`
+
 Receive device heartbeat signals.
 
 **Request Body:**
+
 ```json
 {
   "device_id": "device-001",
@@ -186,6 +196,7 @@ Receive device heartbeat signals.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "received",
@@ -195,9 +206,11 @@ Receive device heartbeat signals.
 ```
 
 #### `POST /api/v1/activity`
+
 Receive single activity signal from devices.
 
 **Request Body:**
+
 ```json
 {
   "device_id": "device-001",
@@ -213,6 +226,7 @@ Receive single activity signal from devices.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "received",
@@ -221,9 +235,11 @@ Receive single activity signal from devices.
 ```
 
 #### `POST /api/v1/activity/batch`
+
 Receive multiple activity signals in batch.
 
 **Request Body:**
+
 ```json
 [
   {
@@ -242,6 +258,7 @@ Receive multiple activity signals in batch.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "received",
@@ -254,9 +271,11 @@ Receive multiple activity signals in batch.
 ### Carbon Metrics
 
 #### `POST /api/v1/carbon`
+
 Receive single carbon metric.
 
 **Request Body:**
+
 ```json
 {
   "device_id": "device-001",
@@ -271,6 +290,7 @@ Receive single carbon metric.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "received",
@@ -279,9 +299,11 @@ Receive single carbon metric.
 ```
 
 #### `POST /api/v1/carbon/batch`
+
 Receive multiple carbon metrics in batch.
 
 **Request Body:**
+
 ```json
 [
   {
@@ -302,6 +324,7 @@ Receive multiple carbon metrics in batch.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "received",
@@ -314,9 +337,11 @@ Receive multiple carbon metrics in batch.
 ### Carbon Engine 🌍
 
 #### `POST /api/v1/carbon/calculate`
+
 Calculate comprehensive carbon footprint from device metrics.
 
 **Request Body:**
+
 ```json
 {
   "device_id": "device-001",
@@ -335,6 +360,7 @@ Calculate comprehensive carbon footprint from device metrics.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "calculated",
@@ -356,6 +382,7 @@ Calculate comprehensive carbon footprint from device metrics.
 ```
 
 **Calculation Constants:**
+
 - Carbon intensity: 450g CO₂ per kWh
 - Battery manufacturing CO₂: 75kg per battery
 - Device manufacturing CO₂: 300kg per device
@@ -364,9 +391,11 @@ Calculate comprehensive carbon footprint from device metrics.
 - Average hourly wage: $25.0 USD
 
 #### `GET /api/v1/carbon/organization/{organizationId}`
+
 Get aggregated carbon metrics for an organization.
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -393,9 +422,11 @@ Get aggregated carbon metrics for an organization.
 ```
 
 #### `POST /api/v1/carbon/aggregate`
+
 Aggregate raw carbon metrics by time period.
 
 **Request Body:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -406,6 +437,7 @@ Aggregate raw carbon metrics by time period.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "aggregated",
@@ -417,12 +449,15 @@ Aggregate raw carbon metrics by time period.
 ```
 
 #### `GET /api/v1/carbon/aggregated/{organizationId}`
+
 Get aggregated metrics by period type.
 
 **Query Parameters:**
+
 - `period_type` (optional): `daily`, `weekly`, `monthly`, `quarterly`, `yearly` (default: `monthly`)
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -450,9 +485,11 @@ Get aggregated metrics by period type.
 **Estado:** Sistema de medición interna, NO marketplace de compensación. La API genera registros de impacto para reporting ESG, no créditos comerciables.
 
 #### `POST /api/v1/carbon/credits/generate`
+
 Generate impact records for ESG reporting (not commercial carbon credits).
 
 **Request Body:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -463,6 +500,7 @@ Generate impact records for ESG reporting (not commercial carbon credits).
 ```
 
 **Response:**
+
 ```json
 {
   "status": "generated",
@@ -491,9 +529,11 @@ Generate impact records for ESG reporting (not commercial carbon credits).
 **Nota:** Estos "credits" son registros internos para reporting ESG, no compensaciones comerciables en mercados de carbono.
 
 #### `GET /api/v1/carbon/credits/{creditId}`
+
 Get details of a specific carbon credit.
 
 **Response:**
+
 ```json
 {
   "id": "1",
@@ -511,9 +551,11 @@ Get details of a specific carbon credit.
 ```
 
 #### `GET /api/v1/carbon/credits/organization/{organizationId}`
+
 Get all active carbon credits for an organization.
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -531,9 +573,11 @@ Get all active carbon credits for an organization.
 ```
 
 #### `POST /api/v1/carbon/credits/{creditId}/use`
+
 Mark a carbon credit as used.
 
 **Request Body:**
+
 ```json
 {
   "used_at": "2026-08-17T10:30:00Z"
@@ -541,6 +585,7 @@ Mark a carbon credit as used.
 ```
 
 **Response:**
+
 ```json
 {
   "credit_id": "CARBON-1723871400000000000",
@@ -550,9 +595,11 @@ Mark a carbon credit as used.
 ```
 
 #### `GET /api/v1/carbon/credits/summary/{organizationId}`
+
 Get summary of carbon credits for an organization.
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -572,9 +619,11 @@ Get summary of carbon credits for an organization.
 ### ESG Scoring 📊
 
 #### `GET /api/v1/esg/score/{organizationId}`
+
 Get ESG score for an organization. Calculates if not exists.
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -593,6 +642,7 @@ Get ESG score for an organization. Calculates if not exists.
 ```
 
 **Certification Levels:**
+
 - `platinum`: Score ≥ 90
 - `gold`: Score ≥ 80
 - `silver`: Score ≥ 70
@@ -600,9 +650,11 @@ Get ESG score for an organization. Calculates if not exists.
 - `developing`: Score < 60
 
 #### `POST /api/v1/esg/calculate`
+
 Calculate ESG score for an organization.
 
 **Request Body:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -612,6 +664,7 @@ Calculate ESG score for an organization.
 ```
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -634,9 +687,11 @@ Calculate ESG score for an organization.
 ### Carbon Certifications
 
 #### `POST /api/v1/carbon/certifications/generate`
+
 Generate ESG certification for an organization.
 
 **Request Body:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -646,6 +701,7 @@ Generate ESG certification for an organization.
 ```
 
 **Response:**
+
 ```json
 {
   "id": "1",
@@ -670,14 +726,17 @@ Generate ESG certification for an organization.
 ```
 
 **Certification Types:**
+
 - `carbon-positive`: Net carbon reduction
 - `esg-compliant`: Meets ESG standards
 - `sustainability-leader`: Top-tier sustainability performance
 
 #### `GET /api/v1/carbon/certifications/{organizationId}`
+
 Get active certifications for an organization.
 
 **Response:**
+
 ```json
 {
   "organization_id": "org-456",
@@ -703,26 +762,31 @@ Get active certifications for an organization.
 **Estado:** ⚠️ Marketplace de carbon credits NO está implementado y NO es prioridad del roadmap actual. La visión oficial es Carbon/ESG como módulo add-on de medición, no marketplace de compensación.
 
 #### `GET /api/v1/marketplace/credits`
+
 List all available credits in the marketplace.
 
 **Estado:** NO IMPLEMENTADO - Mock/futuro si se requiere marketplace interno.
 
 #### `POST /api/v1/marketplace/credits/list`
+
 List a carbon credit for sale.
 
 **Estado:** NO IMPLEMENTADO - NO PRIORIDAD actual.
 
 #### `POST /api/v1/marketplace/credits/buy`
+
 Buy a carbon credit from the marketplace.
 
 **Estado:** NO IMPLEMENTADO - NO PRIORIDAD actual.
 
 #### `POST /api/v1/marketplace/transfer`
+
 Transfer a carbon credit between organizations.
 
 **Estado:** NO IMPLEMENTADO - NO PRIORIDAD actual.
 
 #### `GET /api/v1/marketplace/transactions/{organizationId}`
+
 Get marketplace transactions for an organization.
 
 **Estado:** NO IMPLEMENTADO - NO PRIORIDAD actual.
@@ -732,9 +796,11 @@ Get marketplace transactions for an organization.
 ### Anti-Tampering Events
 
 #### `POST /api/v1/anti-tampering`
+
 Receive anti-tampering security events from devices.
 
 **Request Body:**
+
 ```json
 {
   "device_id": "device-001",
@@ -750,6 +816,7 @@ Receive anti-tampering security events from devices.
 ```
 
 **Response:**
+
 ```json
 {
   "status": "received",
@@ -758,11 +825,13 @@ Receive anti-tampering security events from devices.
 ```
 
 **Event Types:**
+
 - `root_detected`: Device root access detected
 - `time_manipulation`: System time manipulation
 - `vpn_detected`: VPN usage detected
 
 **Severity Levels:**
+
 - `low`: Minor security concern
 - `medium`: Moderate security concern
 - `high`: Significant security concern
@@ -780,17 +849,15 @@ The Next.js frontend integrates with the Go backend via API routes:
 const GO_BACKEND_URL = process.env.GO_BACKEND_URL || 'http://localhost:8081';
 
 // Example: Get ESG score
-const response = await fetch(
-  `${GO_BACKEND_URL}/api/v1/esg/score/${organizationId}`,
-  {
-    method: 'GET',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store'
-  }
-);
+const response = await fetch(`${GO_BACKEND_URL}/api/v1/esg/score/${organizationId}`, {
+  method: 'GET',
+  headers: { 'Content-Type': 'application/json' },
+  cache: 'no-store',
+});
 ```
 
 **Integrated Routes:**
+
 - `/api/carbon/aggregate` → `/api/v1/carbon/aggregate`
 - `/api/esg/score/[organizationId]` → `/api/v1/esg/score/{organizationId}`
 - `/api/carbon/organization/[organizationId]` → `/api/v1/carbon/organization/{organizationId}`
@@ -804,6 +871,7 @@ const response = await fetch(
 **Current Status:** No authentication middleware is implemented.
 
 All endpoints are publicly accessible. In production, consider adding:
+
 - JWT token validation
 - API key authentication
 - Rate limiting
@@ -812,6 +880,7 @@ All endpoints are publicly accessible. In production, consider adding:
 ### CORS
 
 CORS is enabled with permissive settings:
+
 - `Access-Control-Allow-Origin: *`
 - `Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS`
 - `Access-Control-Allow-Headers: Content-Type, Authorization`
@@ -831,6 +900,7 @@ CORS is enabled with permissive settings:
 The Go backend expects the following PostgreSQL tables:
 
 #### `carbon_metrics`
+
 ```sql
 CREATE TABLE carbon_metrics (
   id SERIAL PRIMARY KEY,
@@ -853,6 +923,7 @@ CREATE TABLE carbon_metrics (
 ```
 
 #### `carbon_credits`
+
 ```sql
 CREATE TABLE carbon_credits (
   id SERIAL PRIMARY KEY,
@@ -874,6 +945,7 @@ CREATE TABLE carbon_credits (
 ```
 
 #### `esg_scores`
+
 ```sql
 CREATE TABLE esg_scores (
   organization_id VARCHAR(255) PRIMARY KEY,
@@ -893,6 +965,7 @@ CREATE TABLE esg_scores (
 ```
 
 #### `carbon_aggregated_metrics`
+
 ```sql
 CREATE TABLE carbon_aggregated_metrics (
   id SERIAL PRIMARY KEY,
@@ -924,6 +997,7 @@ CREATE TABLE carbon_aggregated_metrics (
 ```
 
 #### `carbon_certifications`
+
 ```sql
 CREATE TABLE carbon_certifications (
   id SERIAL PRIMARY KEY,
@@ -953,6 +1027,7 @@ CREATE TABLE carbon_certifications (
 ```
 
 #### `carbon_credit_transactions`
+
 ```sql
 CREATE TABLE carbon_credit_transactions (
   id SERIAL PRIMARY KEY,
@@ -988,11 +1063,13 @@ The Go backend includes a real-time carbon stream processor that:
 - Provides status via `/api/v1/ws/status`
 
 **Configuration:**
+
 ```go
 streamProcessor = NewCarbonStreamProcessor(100, 30*time.Second)
 ```
 
 **Active Stream Criteria:**
+
 - Last update within 5 minutes
 - Metrics count > 0
 - Device marked as active
@@ -1059,11 +1136,13 @@ The service includes a multi-stage Dockerfile optimized for:
 - **Health Check:** Built-in Docker health check
 
 **Build Command:**
+
 ```bash
 docker build -t byebut-go-backend .
 ```
 
 **Run Command:**
+
 ```bash
 docker run -p 8081:8081 \
   -e DATABASE_URL="postgresql://..." \
@@ -1106,6 +1185,7 @@ The service is designed to work with Supabase PostgreSQL:
 ### Database Fallback
 
 If database connection fails, the service:
+
 - Logs warning but continues running
 - Falls back to mock data for some endpoints
 - Continues accepting requests (mock mode)
@@ -1134,6 +1214,7 @@ Before production deployment:
 **Symptom:** "Database initialization failed" warning
 
 **Solution:**
+
 1. Verify `DATABASE_URL` is correct
 2. Check database is accessible
 3. Verify SSL mode settings
@@ -1144,6 +1225,7 @@ Before production deployment:
 **Symptom:** "Failed to start server: address already in use"
 
 **Solution:**
+
 ```bash
 # Kill process on port 8081 (Windows)
 netstat -ano | findstr :8081
@@ -1199,12 +1281,14 @@ Run database migration scripts to create required tables (see Database Schema se
 **Health Check Status:** ✅ **IMPLEMENTED**
 
 Endpoints:
+
 - `GET /health`
 - `GET /api/v1/health`
 
 Both return service status, version, uptime, and Go version information.
 
 **Integration Points:**
+
 - Next.js frontend (via API routes)
 - PostgreSQL/Supabase database
 - Device agents (activity signals)

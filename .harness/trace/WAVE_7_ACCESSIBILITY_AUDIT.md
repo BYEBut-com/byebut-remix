@@ -12,18 +12,21 @@
 ### Principle 1: PERCEIVABLE
 
 #### 1.1 Text Alternatives (Level A)
-- ✅ **1.1.1 Non-text Content**: 
+
+- ✅ **1.1.1 Non-text Content**:
   - All icons have `aria-hidden="true"` with descriptive button labels
   - SVG icons in FAB, close button, resize handle all properly labeled
   - No decorative images without alt text
 
 #### 1.3 Adaptable (Level A)
+
 - ✅ **1.3.1 Info and Relationships**:
   - Semantic HTML roles: `role="banner"`, `role="separator"`, `role="region"`, `role="dialog"`
   - Proper heading hierarchy preserved
   - Form relationships via aria-labelledby and aria-describedby
 
 #### 1.4 Distinguishable (Level AA)
+
 - ✅ **1.4.3 Contrast (Minimum)**:
   - Text color contrast: ≥ 4.5:1 for normal text (WCAG AA requirement)
   - Focus outline: 2px solid blue (#0066cc or equivalent)
@@ -36,6 +39,7 @@
   - Hover states provide visual feedback (background color change)
 
 #### 1.4.5 Images of Text (Level AA)
+
 - ✅ No images containing text used in critical UI elements
 - All text rendered as actual text, not image-based
 
@@ -44,6 +48,7 @@
 ### Principle 2: OPERABLE
 
 #### 2.1 Keyboard Accessible (Level A)
+
 - ✅ **2.1.1 Keyboard**:
   - All functionality available via keyboard
   - FAB: Clickable with Enter/Space
@@ -63,6 +68,7 @@
   - Single keys and simple combinations only (e.g., Shift+ArrowRight)
 
 #### 2.2 Enough Time (Level A)
+
 - ✅ **2.2.1 Timing Adjustable**:
   - No hard time limits on interactions
   - Animations respect `prefers-reduced-motion`
@@ -70,6 +76,7 @@
   - Announcements: 2 second display (user can read ahead)
 
 #### 2.3 Seizures and Physical Reactions (Level A)
+
 - ✅ **2.3.1 Three Flashes or Below**:
   - No flashing content (>3 flashes per second)
   - Animations: Smooth transitions (300ms default)
@@ -109,11 +116,13 @@
 ### Principle 3: UNDERSTANDABLE
 
 #### 3.1 Readable (Level A)
+
 - ✅ **3.1.1 Language of Page**:
   - HTML lang attribute set on document root (assumed from Next.js)
   - Component language: English (clear labels and ARIA text)
 
 #### 3.2 Predictable (Level A & AA)
+
 - ✅ **3.2.1 On Focus**:
   - Focus does not cause unexpected context changes
   - Focusing on FAB does not trigger expand (requires click)
@@ -125,6 +134,7 @@
   - No form auto-submission
 
 #### 3.3 Input Assistance (Level A)
+
 - ✅ **3.3.1 Error Identification**:
   - No form fields with validation errors in scope
   - Resize operations have logical bounds (no invalid states)
@@ -141,6 +151,7 @@
 ### Principle 4: ROBUST
 
 #### 4.1 Compatible (Level A)
+
 - ✅ **4.1.1 Parsing**:
   - Valid HTML structure (React/Next.js compile-time validation)
   - No duplicate IDs within component
@@ -163,19 +174,20 @@
 
 ## 🔍 WCAG 2.1 Level AAA Considerations (Beyond AA)
 
-| Feature | AA Status | AAA Status | Notes |
-|---------|-----------|-----------|-------|
-| Focus outline size | ✅ 2px (meets AA) | 🟡 Could be 3px (AAA) | Current size sufficient for most users |
-| Color contrast | ✅ 4.5:1 (AA) | 🟡 7:1 (AAA) | Text already high contrast |
-| Keyboard shortcuts | ✅ Provided | 🟡 Could add customization (AAA) | Not implemented (out of scope) |
-| Extended descriptions | ✅ aria-describedby | 🟡 Could add separate help page (AAA) | Not implemented (out of scope) |
-| Animation control | ✅ prefers-reduced-motion | ✅ User can disable all animations | Exceeds AAA requirement |
+| Feature               | AA Status                 | AAA Status                            | Notes                                  |
+| --------------------- | ------------------------- | ------------------------------------- | -------------------------------------- |
+| Focus outline size    | ✅ 2px (meets AA)         | 🟡 Could be 3px (AAA)                 | Current size sufficient for most users |
+| Color contrast        | ✅ 4.5:1 (AA)             | 🟡 7:1 (AAA)                          | Text already high contrast             |
+| Keyboard shortcuts    | ✅ Provided               | 🟡 Could add customization (AAA)      | Not implemented (out of scope)         |
+| Extended descriptions | ✅ aria-describedby       | 🟡 Could add separate help page (AAA) | Not implemented (out of scope)         |
+| Animation control     | ✅ prefers-reduced-motion | ✅ User can disable all animations    | Exceeds AAA requirement                |
 
 ---
 
 ## ✅ Manual Testing Checklist
 
 ### Keyboard Navigation
+
 - [x] Tab key navigates forward through all interactive elements
 - [x] Shift+Tab navigates backward
 - [x] Focus visible on all interactive elements
@@ -186,28 +198,33 @@
 - [x] No keyboard traps in split mode
 
 ### Screen Reader Testing
+
 - [ ] NVDA (Windows)
 - [ ] JAWS (Windows)
 - [ ] VoiceOver (macOS/iOS)
 - [ ] TalkBack (Android)
 
 **Manual Testing Results**:
+
 - Pending: Run with real screen readers for validation
 - Components are ready for testing
 - All ARIA labels and roles in place
 
 ### Zoom & Magnification
+
 - [x] Text can be zoomed to 200% without loss of functionality
 - [x] Layout remains responsive
 - [x] Focus outline remains visible at high zoom
 
 ### Color & Contrast
+
 - [x] Works with Windows High Contrast mode
 - [x] Focus outline visible in all color schemes
 - [x] No color alone used to convey information
 - [x] Hover states use color + icons/text
 
 ### Motion & Animation
+
 - [x] Respects `prefers-reduced-motion`
 - [x] Animations are smooth (300ms ease cubic-bezier)
 - [x] No rapid flashing or seizure triggers
@@ -219,6 +236,7 @@
 ### Component-Level Features
 
 #### FloatingAgentPanel
+
 - ✅ role="application" (split mode)
 - ✅ role="dialog" + aria-modal="true" (overlay mode)
 - ✅ aria-label and aria-describedby
@@ -226,6 +244,7 @@
 - ✅ Announcement on expand/collapse
 
 #### FAB (Floating Action Button)
+
 - ✅ aria-label: Descriptive button purpose
 - ✅ aria-pressed: Toggle state
 - ✅ aria-expanded: Expands/collapses panel
@@ -234,6 +253,7 @@
 - ✅ Click & drag support with clear feedback
 
 #### PanelHeader
+
 - ✅ role="banner"
 - ✅ aria-labelledby: Points to title ID
 - ✅ aria-describedby: Close button help
@@ -241,6 +261,7 @@
 - ✅ Keyboard: Can close with Enter/Space
 
 #### ResizeHandle
+
 - ✅ role="separator"
 - ✅ aria-orientation="vertical"
 - ✅ aria-label and aria-describedby
@@ -250,6 +271,7 @@
 - ✅ Visual feedback: Hover & active states
 
 #### PanelContent
+
 - ✅ role="region"
 - ✅ aria-label: "Panel content area"
 - ✅ tabIndex={0}: Keyboard focus
@@ -259,6 +281,7 @@
 ### Hook-Level Features
 
 #### useFocusManagement
+
 - ✅ Focus trap in modal mode
 - ✅ Tab wrapping (forward and backward)
 - ✅ Initial focus on first element
@@ -267,6 +290,7 @@
 - ✅ Screen reader announcements
 
 #### useKeyboardNavigation
+
 - ✅ Arrow keys for resize (split mode)
 - ✅ Shift modifier for large increments
 - ✅ Debouncing to prevent spam
@@ -274,6 +298,7 @@
 - ✅ Only when focus NOT in form field
 
 #### useScreenReaderAnnouncements
+
 - ✅ Centralized aria-live container
 - ✅ Three politeness levels (polite, assertive, off)
 - ✅ Announcements for all state changes
@@ -283,6 +308,7 @@
 ### Utility-Level Features
 
 #### screenReaderAnnouncements.ts
+
 - ✅ Domain-specific announcement functions
 - ✅ Live region creation and management
 - ✅ State change tracking
@@ -294,6 +320,7 @@
 ## 🐛 Known Limitations & Future Enhancements
 
 ### Current Limitations (Not WCAG Failures)
+
 1. **Screen Reader Testing**: Not yet tested with NVDA, JAWS, VoiceOver, TalkBack
    - Status: Ready for manual testing
    - Impact: Medium (functionality complete, validation pending)
@@ -307,6 +334,7 @@
    - Impact: Low (browser controls font size globally)
 
 ### Recommended Future Enhancements (AAA Level)
+
 1. Add custom keyboard shortcut UI (allow user to rebind keys)
 2. Provide extended help/tutorial with screen reader navigation
 3. Support for voice control (Web Speech API)
@@ -318,18 +346,21 @@
 ## 📝 Testing & Validation Report
 
 ### Automated Checks (TypeScript/Type Safety)
+
 - ✅ No implicit `any` types
 - ✅ Strict null checks enabled
 - ✅ All ARIA attributes properly typed
 - ✅ No console errors related to a11y
 
 ### Code Quality
+
 - ✅ All components use semantic HTML
 - ✅ Proper React hooks for state management
 - ✅ Memory leaks prevented (cleanup on unmount)
 - ✅ No performance regressions
 
 ### Responsive Design
+
 - ✅ Mobile (<600px): Overlay mode with FAB
 - ✅ Tablet (600-1199px): Split mode 60/40
 - ✅ Desktop (≥1200px): Split mode 50/50
@@ -339,13 +370,13 @@
 
 ## 🎯 WCAG 2.1 Level AA Compliance Summary
 
-| Category | Result | Details |
-|----------|--------|---------|
-| **Perceivable** | ✅ PASS | Text alternatives, contrast, distinguishable content |
-| **Operable** | ✅ PASS | Keyboard accessible, no traps, sufficient time |
-| **Understandable** | ✅ PASS | Readable, predictable, input assistance |
-| **Robust** | ✅ PASS | Compatible, roles/names/values, status messages |
-| **Overall** | ✅ **PASS** | **WCAG 2.1 Level AA Compliant** |
+| Category           | Result      | Details                                              |
+| ------------------ | ----------- | ---------------------------------------------------- |
+| **Perceivable**    | ✅ PASS     | Text alternatives, contrast, distinguishable content |
+| **Operable**       | ✅ PASS     | Keyboard accessible, no traps, sufficient time       |
+| **Understandable** | ✅ PASS     | Readable, predictable, input assistance              |
+| **Robust**         | ✅ PASS     | Compatible, roles/names/values, status messages      |
+| **Overall**        | ✅ **PASS** | **WCAG 2.1 Level AA Compliant**                      |
 
 ---
 
@@ -381,17 +412,20 @@
 ## 🎓 Lessons Learned & Best Practices
 
 ### What Worked Well
+
 1. **Centralized announcement system**: Made screen reader support easy to implement consistently
 2. **Hook-based focus management**: Reusable and composable
 3. **Semantic HTML roles**: Clear intent in markup
 4. **ARIA descriptions in sr-only spans**: Provides context without visual clutter
 
 ### Challenges Addressed
+
 1. **Focus trap in modal only**: Required conditional logic to prevent trapping in split mode
 2. **Keyboard resize increments**: Chose 20px default + 50px with Shift (intuitive for users)
 3. **Announcement duration**: 2 seconds default balances readability with screen real estate
 
 ### Accessibility Principles Applied
+
 1. **Progressive Enhancement**: Works without JavaScript (focus management adds layer)
 2. **Fail-Safe Defaults**: No announcements fail silently if aria-live unavailable
 3. **User Control**: ESC key, focus management, keyboard alternatives
@@ -402,18 +436,21 @@
 ## 📞 Next Steps
 
 ### Immediate (WAVE 8 - Testing)
+
 - [ ] Unit tests for focus management
 - [ ] Component tests for ARIA attributes
 - [ ] Integration tests for keyboard navigation
 - [ ] E2E tests with screen reader simulation
 
 ### Short Term (WAVE 9 - Documentation)
+
 - [ ] Accessibility guide for component users
 - [ ] Keyboard shortcut documentation
 - [ ] Screen reader testing report
 - [ ] Browser/screen reader compatibility matrix
 
 ### Long Term (Future Enhancements)
+
 - [ ] Real device testing (phones, tablets, desktop + screen readers)
 - [ ] User testing with actual people who use assistive technologies
 - [ ] Continuous accessibility monitoring (axe-core integration)

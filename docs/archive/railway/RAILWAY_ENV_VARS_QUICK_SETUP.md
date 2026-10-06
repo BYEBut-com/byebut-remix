@@ -7,6 +7,7 @@
 ## 🚨 **IMMEDIATE ACTION REQUIRED**
 
 ### **STEP 1: Go to Railway Service Settings**
+
 1. Go to your Railway project
 2. Click on the backend service
 3. Go to "Settings" → "Variables"
@@ -16,6 +17,7 @@
 **Copy and paste these variables one by one:**
 
 **Core Configuration:**
+
 ```
 PORT=3002
 NODE_ENV=production
@@ -25,6 +27,7 @@ VITE_LANDING_URL=https://byebut.com
 ```
 
 **Supabase (CRITICAL - REQUIRED):**
+
 ```
 SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_PUBLISHABLE_KEY=<SET_IN_RAILWAY_SECRETS>
@@ -39,6 +42,7 @@ DATABASE_URL=<SET_IN_RAILWAY_SECRETS_POSTGRESQL_URL>
 ```
 
 **Security:**
+
 ```
 JWT_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
 SESSION_SECRET=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
@@ -47,12 +51,14 @@ SWARM_ENCRYPTION_KEY=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a
 ```
 
 **Rust Sidecar Communication:**
+
 ```
 RUST_SIDECAR_URL=http://rust-sidecar:8080
 SWARM_DATA_DIR=/var/lib/byebut/swarm
 ```
 
 **Mercado Pago:**
+
 ```
 MERCADOPAGO_PUBLIC_KEY=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
 MERCADOPAGO_ACCESS_TOKEN=<SET_IN_RAILWAY_SECRETS_PRODUCTION>
@@ -64,6 +70,7 @@ MERCADOPAGO_USER_ID=<SET_IN_RAILWAY_SECRETS>
 ```
 
 **Cloudflare R2:**
+
 ```
 R2_ACCOUNT_ID=3855e5c720be5faa832a4e663172a56e
 R2_ACCESS_KEY_ID=12dd9295fe6f637d9bb19b9cdeeca51c
@@ -75,12 +82,14 @@ CLOUDFLARE_API_TOKEN=cfat_SzDyxTDESUq87HP1ULlYNV7dpAy3hU9GFRokCxFUe33d2dd9
 ```
 
 **SendGrid:**
+
 ```
 SENDGRID_FROM_EMAIL=noreply@byebut.com
 SENDGRID_FROM_NAME=ByeBut
 ```
 
 **Twilio:**
+
 ```
 TWILIO_ACCOUNT_SID=AC7a2b8202a4f7c3a4991757f834475819
 TWILIO_AUTH_TOKEN=2adf0a565fed7ea0811aa497d73a7b9d
@@ -90,11 +99,13 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 ```
 
 **CORS:**
+
 ```
 ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
 ```
 
 ### **STEP 3: Redeploy Service**
+
 1. After adding all variables, click "Redeploy"
 2. Wait for deployment to complete
 3. Check logs to verify no Supabase errors
@@ -104,11 +115,13 @@ ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend
 ## 🎯 **QUICK TEST**
 
 After redeploy, test the health check:
+
 ```bash
 curl https://[YOUR_RAILWAY_URL]/health
 ```
 
 Should return:
+
 ```json
 {
   "status": "healthy",
@@ -123,6 +136,7 @@ Should return:
 ## ⚠️ **MOST CRITICAL VARIABLES**
 
 If you're in a hurry, at minimum configure these:
+
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY`
 - `DATABASE_URL`

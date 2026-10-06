@@ -18,6 +18,7 @@ docker-compose -f docker-compose.logging.yml up -d
 ```
 
 This starts:
+
 - **Loki** (port 3100): Log aggregation server
 - **Promtail** (port 9080): Log collector
 - **Grafana** (port 3001): Visualization dashboard
@@ -39,26 +40,31 @@ This starts:
 Create a new dashboard with the following panels:
 
 #### Panel 1: Error Rate
+
 ```logql
 sum(rate({level="error"}[5m])) by (service)
 ```
 
 #### Panel 2: Request Rate
+
 ```logql
 sum(rate({job="byebut-remix"}[5m])) by (service)
 ```
 
 #### Panel 3: Circuit Breaker Status
+
 ```logql
 {level="warn"} |= "Circuit breaker"
 ```
 
 #### Panel 4: Redis Health
+
 ```logql
 {level="info"} |= "Redis"
 ```
 
 #### Panel 5: Authentication Events
+
 ```logql
 {job="byebut-remix"} |= "auth"
 ```
@@ -92,36 +98,43 @@ LOKI_BATCH_INTERVAL_MS=5000
 ## LogQL Query Examples
 
 ### Filter by Level
+
 ```
 {level="error"}
 ```
 
 ### Filter by Service
+
 ```
 {service="byebut-remix"}
 ```
 
 ### Filter by Multiple Labels
+
 ```
 {level="error", service="byebut-remix"}
 ```
 
 ### Search for Text
+
 ```
 {service="byebut-remix"} |= "Circuit breaker"
 ```
 
 ### Regex Search
+
 ```
 {service="byebut-remix"} |=~ `error.*payment`
 ```
 
 ### Rate Calculation
+
 ```
 rate({level="error"}[5m])
 ```
 
 ### Aggregation
+
 ```
 sum(rate({level="error"}[5m])) by (service)
 ```
@@ -129,16 +142,19 @@ sum(rate({level="error"}[5m])) by (service)
 ## Monitoring Circuit Breakers
 
 ### View Circuit Breaker Status
+
 ```
 {level="info"} |= "CircuitBreaker"
 ```
 
 ### View Circuit Breaker Failures
+
 ```
 {level="warn"} |= "Circuit breaker opened"
 ```
 
 ### View Circuit Breaker Recovery
+
 ```
 {level="info"} |= "Circuit closed"
 ```
@@ -146,16 +162,19 @@ sum(rate({level="error"}[5m])) by (service)
 ## Monitoring Redis
 
 ### View Redis Connection Events
+
 ```
 {level="info"} |= "Redis"
 ```
 
 ### View Redis Errors
+
 ```
 {level="error"} |= "Redis"
 ```
 
 ### View Rate Limiting Events
+
 ```
 {level="warn"} |= "RateLimit"
 ```
@@ -163,16 +182,19 @@ sum(rate({level="error"}[5m])) by (service)
 ## Monitoring MFA
 
 ### View MFA Events
+
 ```
 {level="info"} |= "MFA"
 ```
 
 ### View TOTP Verification
+
 ```
 {level="info"} |= "TOTP verified"
 ```
 
 ### View SMS 2FA Events
+
 ```
 {level="info"} |= "SMS code"
 ```
@@ -182,16 +204,19 @@ sum(rate({level="error"}[5m])) by (service)
 ### Loki Not Receiving Logs
 
 1. Check Loki logs:
+
 ```bash
 docker logs byebut-loki
 ```
 
 2. Check Promtail logs:
+
 ```bash
 docker logs byebut-promtail
 ```
 
 3. Verify Loki is ready:
+
 ```bash
 curl http://localhost:3100/ready
 ```
@@ -201,6 +226,7 @@ curl http://localhost:3100/ready
 1. Verify Loki data source is configured
 2. Test connection in Grafana UI
 3. Check Grafana logs:
+
 ```bash
 docker logs byebut-grafana
 ```
@@ -239,11 +265,13 @@ LOKI_PASSWORD=your-password
 ## Cost Estimation
 
 ### Self-hosted (Free)
+
 - **Infrastructure**: Your server costs
 - **Storage**: Depends on log volume
 - **Maintenance**: Your time
 
 ### Grafana Cloud
+
 - **Free tier**: 50GB logs/month
 - **Pro tier**: $50/month for 500GB logs/month
 - **Enterprise**: Custom pricing

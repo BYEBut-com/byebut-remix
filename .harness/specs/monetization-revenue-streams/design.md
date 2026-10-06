@@ -76,12 +76,14 @@ El sistema de monetización se construye como un conjunto de servicios Express.j
 Extiende la lógica existente de pricing.ts, dunningService.ts y upsellService.ts.
 
 **Responsabilidades nuevas:**
+
 - Registrar eventos de ciclo de vida en `subscription_events`.
 - Invocar `upsellService.detectUpsellOpportunities` cuando se detecta `device_limit_reached`.
 - Calcular prorrateo en cambios de ciclo mensual ↔ anual.
 - Disparar `dunningService.initializeDunningState` en cobros fallidos.
 
 **Archivos a modificar/crear:**
+
 - `server/services/subscriptionService.ts` (nuevo, extiende patrones de dunningService)
 - `server/routes/subscriptions.ts` (nuevo)
 
@@ -90,7 +92,12 @@ Extiende la lógica existente de pricing.ts, dunningService.ts y upsellService.t
 import { z } from 'zod';
 import { supabaseAdmin } from './supabaseClient.js';
 import logger from './logger.js';
-import { FAMILY_PRICING, CORPORATE_TIERS, SCHOOL_PRICING, getCorporateTier } from '../config/pricing.js';
+import {
+  FAMILY_PRICING,
+  CORPORATE_TIERS,
+  SCHOOL_PRICING,
+  getCorporateTier,
+} from '../config/pricing.js';
 
 export const PlanTypeSchema = z.enum(['free', 'premium', 'family', 'enterprise', 'school']);
 export type PlanType = z.infer<typeof PlanTypeSchema>;
@@ -100,7 +107,14 @@ export const BillingCycleSchema = z.enum(['monthly', 'annual']);
 export interface SubscriptionEvent {
   subscription_id: string;
   user_id: string;
-  event_type: 'created' | 'upgraded' | 'downgraded' | 'cancelled' | 'renewed' | 'trial_started' | 'trial_expiring';
+  event_type:
+    | 'created'
+    | 'upgraded'
+    | 'downgraded'
+    | 'cancelled'
+    | 'renewed'
+    | 'trial_started'
+    | 'trial_expiring';
   plan_from?: PlanType;
   plan_to?: PlanType;
   reason?: string;
@@ -137,12 +151,15 @@ export async function checkDeviceLimit(
     .eq('user_id', userId);
 
   const currentCount = count ?? 0;
-  const maxAllowed = planType === 'free' ? FAMILY_PRICING.free.maxDevices : FAMILY_PRICING.premium.maxDevices;
+  const maxAllowed =
+    planType === 'free' ? FAMILY_PRICING.free.maxDevices : FAMILY_PRICING.premium.maxDevices;
 
   return { allowed: currentCount < maxAllowed, currentCount, maxAllowed };
 }
 
-export async function recordSubscriptionEvent(event: Omit<SubscriptionEvent, 'created_at'>): Promise<void> {
+export async function recordSubscriptionEvent(
+  event: Omit<SubscriptionEvent, 'created_at'>
+): Promise<void> {
   const { error } = await supabaseAdmin
     .from('subscription_events')
     .insert({ ...event, created_at: new Date().toISOString() });
@@ -159,6 +176,7 @@ export async function recordSubscriptionEvent(event: Omit<SubscriptionEvent, 'cr
 Gestiona la economía del token $BYE: consulta de saldo, transferencias desde el Treasury, staking, y alertas de saldo.
 
 **Separación de responsabilidades:**
+
 - `byeTokenService.ts` — lógica de negocio pura (cálculo de rewards, validación de elegibilidad, persistencia en `bye_token_transactions`).
 - `solanaClient.ts` — wrapper de conexión Solana/SPL Token. Instanciado solo si `NEXT_PUBLIC_BLOCKCHAIN_ENABLED=true`.
 - `stakingService.ts` — cálculo de rewards APY y gestión de períodos de staking.
@@ -181,8 +199,8 @@ export const BYETransactionSchema = z.object({
   user_id: z.string().uuid(),
   amount_bye: z.number().positive(),
   reason: RewardReasonSchema,
-  tx_hash: z.string().optional(),       // null en off-chain mode
-  reference_id: z.string().optional(),  // achievement_id, package_id, etc.
+  tx_hash: z.string().optional(), // null en off-chain mode
+  reference_id: z.string().optional(), // achievement_id, package_id, etc.
   created_at: z.string().datetime(),
 });
 
@@ -272,6 +290,7 @@ export async function checkTreasuryBalance(
 Gestiona el ciclo completo de opt-in/revocación, anonimización y distribución de rewards.
 
 **Reglas de privacidad enforced en este servicio:**
+
 - Ningún método retorna `user_id`, `device_id`, nombres ni emails.
 - El método `buildDataPackage` filtra dispositivos con `storage_mode = 'local'` antes de agregar.
 - La cohorte mínima es 100 usuarios opt-in activos; si no se alcanza, el package no se genera.
@@ -556,8 +575,8 @@ import { supabaseAdmin } from './supabaseClient.js';
 import { MIN_COHORT_SIZE } from './dataEconomyService.js';
 
 export const WellnessMetricsSchema = z.object({
-  screenTimeRatio: z.number().min(0).max(2),       // actual/baseline
-  curfewAdherence: z.number().min(0).max(1),        // 0–1
+  screenTimeRatio: z.number().min(0).max(2), // actual/baseline
+  curfewAdherence: z.number().min(0).max(1), // 0–1
   appDiversityIndex: z.number().min(0).max(1),
   co2ReductionPct: z.number().min(0).max(1),
 });
@@ -593,9 +612,7 @@ export async function validateInsuranceAccess(orgId: string): Promise<boolean> {
 
   if (error || !data) return false;
   return (
-    data.partner_type === 'insurance' &&
-    data.status === 'active' &&
-    data.dpa_signed_at !== null
+    data.partner_type === 'insurance' && data.status === 'active' && data.dpa_signed_at !== null
   );
 }
 ```
@@ -672,7 +689,11 @@ import logger from '../services/logger.js';
 
 const ELIGIBLE_PLANS = ['enterprise', 'reseller', 'gov'];
 
-export async function requireApiKey(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function requireApiKey(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
   const apiKey = req.headers['x-api-key'] as string;
 
   if (!apiKey) {
@@ -706,6 +727,7 @@ export async function requireApiKey(req: Request, res: Response, next: NextFunct
 Todas las migraciones van en `supabase/migrations/`. Convención: `YYYYMMDDHHMMSS_<descripcion>.sql`.
 
 #### `subscription_events`
+
 ```sql
 CREATE TABLE subscription_events (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -725,6 +747,7 @@ CREATE INDEX subscription_events_created_at_idx ON subscription_events(created_a
 ```
 
 #### `bye_token_transactions`
+
 ```sql
 CREATE TABLE bye_token_transactions (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -741,6 +764,7 @@ CREATE INDEX bye_token_transactions_user_id_idx ON bye_token_transactions(user_i
 ```
 
 #### `staking_positions`
+
 ```sql
 CREATE TABLE staking_positions (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -757,6 +781,7 @@ CREATE TABLE staking_positions (
 ```
 
 #### `data_consent_records`
+
 ```sql
 CREATE TABLE data_consent_records (
   id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -769,6 +794,7 @@ CREATE TABLE data_consent_records (
 ```
 
 #### `nft_achievements`
+
 ```sql
 CREATE TABLE nft_achievements (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -788,6 +814,7 @@ CREATE INDEX nft_achievements_user_id_idx ON nft_achievements(user_id);
 ```
 
 #### `carbon_savings_log`
+
 ```sql
 CREATE TABLE carbon_savings_log (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -804,6 +831,7 @@ CREATE INDEX carbon_savings_log_device_id_idx ON carbon_savings_log(device_id);
 ```
 
 #### `carbon_emission_factors`
+
 ```sql
 CREATE TABLE carbon_emission_factors (
   id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -817,6 +845,7 @@ VALUES ('DEFAULT', 0.233, 'IEA World Average 2023');
 ```
 
 #### `data_contracts`
+
 ```sql
 CREATE TABLE data_contracts (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -831,6 +860,7 @@ CREATE TABLE data_contracts (
 ```
 
 #### `data_access_audit`
+
 ```sql
 CREATE TABLE data_access_audit (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -845,6 +875,7 @@ CREATE INDEX data_access_audit_accessed_at_idx ON data_access_audit(accessed_at)
 ```
 
 #### `revenue_events`
+
 ```sql
 CREATE TABLE revenue_events (
   id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -861,6 +892,7 @@ CREATE INDEX revenue_events_created_at_idx ON revenue_events(created_at);
 ```
 
 #### `wellness_score_weights`
+
 ```sql
 CREATE TABLE wellness_score_weights (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -877,12 +909,12 @@ CREATE TABLE wellness_score_weights (
 
 ### 3.2 Tablas existentes (sin cambios estructurales)
 
-| Tabla | Estado | Uso en este spec |
-|-------|--------|-----------------|
-| `devices_unified` | canónica, sin cambios | `storage_mode`, `user_id`, `device_type` |
-| `white_label_configs` | existente | tenant branding, `maxSeats` |
-| `api_keys` | existente | validación Public API |
-| `organizations` | existente | plan_tier, owner_id |
+| Tabla                 | Estado                | Uso en este spec                         |
+| --------------------- | --------------------- | ---------------------------------------- |
+| `devices_unified`     | canónica, sin cambios | `storage_mode`, `user_id`, `device_type` |
+| `white_label_configs` | existente             | tenant branding, `maxSeats`              |
+| `api_keys`            | existente             | validación Public API                    |
+| `organizations`       | existente             | plan_tier, owner_id                      |
 
 ### 3.3 Política RLS
 
@@ -912,19 +944,19 @@ CREATE POLICY "contract_owner_audit" ON data_access_audit
 
 Todos montan en `server/index.ts` bajo `/api/v1/`. Patrón: `router.use(requireAuth)` antes de las rutas protegidas.
 
-| Método | Ruta | Auth | Servicio | Req # |
-|--------|------|------|----------|-------|
-| `GET` | `/api/v1/tokens/balance` | JWT usuario | BYETokenService | 3.6 |
-| `POST` | `/api/v1/tokens/stake` | JWT usuario | StakingService | 3.4 |
-| `POST` | `/api/v1/data-consent/opt-in` | JWT usuario | DataEconomyService | 4.2 |
-| `DELETE` | `/api/v1/data-consent/opt-out` | JWT usuario | DataEconomyService | 4.3 |
-| `GET` | `/api/v1/nft/my-achievements` | JWT usuario | NFTMarketplaceService | 5.5 |
-| `POST` | `/api/v1/nft/mint` | JWT usuario | NFTMarketplaceService (existente) | 5.1–5.2 |
-| `GET` | `/api/v1/carbon/report` | JWT usuario | CarbonService | 6.3 |
-| `POST` | `/api/v1/nft/:tokenId/retire` | JWT usuario | CarbonService | 6.5 |
-| `GET` | `/api/v1/insurance/wellness-score` | API key, partner_type=insurance | WellnessInsuranceService | 10.1 |
-| `GET` | `/api/v1/admin/revenue/metrics` | JWT admin | RevenueService | 11.2 |
-| `GET` | `/api/v1/public/docs` | ninguna | OpenAPI schema | 9.4 |
+| Método   | Ruta                               | Auth                            | Servicio                          | Req #   |
+| -------- | ---------------------------------- | ------------------------------- | --------------------------------- | ------- |
+| `GET`    | `/api/v1/tokens/balance`           | JWT usuario                     | BYETokenService                   | 3.6     |
+| `POST`   | `/api/v1/tokens/stake`             | JWT usuario                     | StakingService                    | 3.4     |
+| `POST`   | `/api/v1/data-consent/opt-in`      | JWT usuario                     | DataEconomyService                | 4.2     |
+| `DELETE` | `/api/v1/data-consent/opt-out`     | JWT usuario                     | DataEconomyService                | 4.3     |
+| `GET`    | `/api/v1/nft/my-achievements`      | JWT usuario                     | NFTMarketplaceService             | 5.5     |
+| `POST`   | `/api/v1/nft/mint`                 | JWT usuario                     | NFTMarketplaceService (existente) | 5.1–5.2 |
+| `GET`    | `/api/v1/carbon/report`            | JWT usuario                     | CarbonService                     | 6.3     |
+| `POST`   | `/api/v1/nft/:tokenId/retire`      | JWT usuario                     | CarbonService                     | 6.5     |
+| `GET`    | `/api/v1/insurance/wellness-score` | API key, partner_type=insurance | WellnessInsuranceService          | 10.1    |
+| `GET`    | `/api/v1/admin/revenue/metrics`    | JWT admin                       | RevenueService                    | 11.2    |
+| `GET`    | `/api/v1/public/docs`              | ninguna                         | OpenAPI schema                    | 9.4     |
 
 ### 4.2 Contratos de respuesta Zod
 
@@ -1131,16 +1163,20 @@ export const MonetizationErrors = {
 **Patrón en rutas Express:**
 
 ```typescript
-router.post('/data-consent/opt-in', requireAuth, asyncHandler(async (req, res) => {
-  const eligible = await isDeviceEligibleForDataOptIn(req.body.device_id);
-  if (!eligible) {
-    return res.status(400).json({
-      error: MonetizationErrors.DEVICE_LOCAL_MODE_INELIGIBLE,
-      message: 'Devices in local storage mode are not eligible for data opt-in.',
-    });
-  }
-  // ... continúa
-}));
+router.post(
+  '/data-consent/opt-in',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const eligible = await isDeviceEligibleForDataOptIn(req.body.device_id);
+    if (!eligible) {
+      return res.status(400).json({
+        error: MonetizationErrors.DEVICE_LOCAL_MODE_INELIGIBLE,
+        message: 'Devices in local storage mode are not eligible for data opt-in.',
+      });
+    }
+    // ... continúa
+  })
+);
 ```
 
 ---
@@ -1188,13 +1224,13 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ## 8. Correctness Properties
 
-*Una propiedad es una característica o comportamiento que debe ser verdadero en todas las ejecuciones válidas del sistema — esencialmente, una afirmación formal sobre lo que el sistema debe hacer. Las propiedades sirven de puente entre especificaciones legibles por humanos y garantías de corrección verificables automáticamente.*
+_Una propiedad es una característica o comportamiento que debe ser verdadero en todas las ejecuciones válidas del sistema — esencialmente, una afirmación formal sobre lo que el sistema debe hacer. Las propiedades sirven de puente entre especificaciones legibles por humanos y garantías de corrección verificables automáticamente._
 
 ---
 
 ### Property 1: Prorrateo no genera cobro negativo ni doble
 
-*Para cualquier* combinación de `(daysRemainingInPeriod, currentCyclePrice, newCyclePrice, totalDaysInPeriod)` con valores no negativos, el resultado de `calculateProrating` debe tener `credit >= 0`, `charge >= 0`, y `net >= 0`. El `net` nunca debe superar `newCyclePrice`.
+_Para cualquier_ combinación de `(daysRemainingInPeriod, currentCyclePrice, newCyclePrice, totalDaysInPeriod)` con valores no negativos, el resultado de `calculateProrating` debe tener `credit >= 0`, `charge >= 0`, y `net >= 0`. El `net` nunca debe superar `newCyclePrice`.
 
 **Validates: Requirements 1.5**
 
@@ -1202,7 +1238,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 2: Límite de dispositivos se aplica para todos los usuarios en plan free
 
-*Para cualquier* usuario con plan `free` y `device_count >= FAMILY_PRICING.free.maxDevices`, el intento de registrar un dispositivo adicional debe retornar HTTP 402 con código `DEVICE_LIMIT_REACHED`.
+_Para cualquier_ usuario con plan `free` y `device_count >= FAMILY_PRICING.free.maxDevices`, el intento de registrar un dispositivo adicional debe retornar HTTP 402 con código `DEVICE_LIMIT_REACHED`.
 
 **Validates: Requirements 1.2**
 
@@ -1210,7 +1246,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 3: Notificación de trial se dispara para todos los días ≤ 3
 
-*Para cualquier* suscripción en trial con `days_remaining` en el rango `[0, 3]`, la función de evaluación de notificación debe indicar que debe enviarse; para `days_remaining > 3`, no debe dispararse.
+_Para cualquier_ suscripción en trial con `days_remaining` en el rango `[0, 3]`, la función de evaluación de notificación debe indicar que debe enviarse; para `days_remaining > 3`, no debe dispararse.
 
 **Validates: Requirements 1.3**
 
@@ -1218,7 +1254,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 4: Tier corporativo asignado cubre todos los rangos de seats
 
-*Para cualquier* entero positivo de `seat_count`, la función `getCorporateTier(seat_count)` debe retornar exactamente el tier cuyo rango `[minSeats, maxSeats]` contiene ese valor, sin retornar `undefined` ni un tier incorrecto.
+_Para cualquier_ entero positivo de `seat_count`, la función `getCorporateTier(seat_count)` debe retornar exactamente el tier cuyo rango `[minSeats, maxSeats]` contiene ese valor, sin retornar `undefined` ni un tier incorrecto.
 
 **Validates: Requirements 2.1, 2.2**
 
@@ -1226,7 +1262,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 5: SSO habilitado para todos los tenants con plan enterprise o school
 
-*Para cualquier* configuración de tenant cuyo `plan_tier` sea `enterprise` o `school`, el campo `features.enterpriseSso` en `white_label_configs` debe ser `true`.
+_Para cualquier_ configuración de tenant cuyo `plan_tier` sea `enterprise` o `school`, el campo `features.enterpriseSso` en `white_label_configs` debe ser `true`.
 
 **Validates: Requirements 2.4**
 
@@ -1234,7 +1270,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 6: Recompensa $BYE positiva para toda acción elegible
 
-*Para cualquier* `RewardReason` definido en el enum, la función `calculateRewardAmount(reason, rewardRates)` debe retornar un número estrictamente positivo cuando `rewardRates[reason] > 0`, y lanzar error explícito cuando la tasa no esté configurada.
+_Para cualquier_ `RewardReason` definido en el enum, la función `calculateRewardAmount(reason, rewardRates)` debe retornar un número estrictamente positivo cuando `rewardRates[reason] > 0`, y lanzar error explícito cuando la tasa no esté configurada.
 
 **Validates: Requirements 3.2**
 
@@ -1242,7 +1278,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 7: Staking reward proporcional al monto y al tiempo
 
-*Para cualquier* `(stakedAmount > 0, apyDecimal > 0, daysElapsed >= 30)`, el reward calculado por `calculateStakingReward` debe ser proporcional al monto y al tiempo: `reward = stakedAmount × (apyDecimal / 365) × daysElapsed`. Para `daysElapsed < 30`, el reward debe ser exactamente 0.
+_Para cualquier_ `(stakedAmount > 0, apyDecimal > 0, daysElapsed >= 30)`, el reward calculado por `calculateStakingReward` debe ser proporcional al monto y al tiempo: `reward = stakedAmount × (apyDecimal / 365) × daysElapsed`. Para `daysElapsed < 30`, el reward debe ser exactamente 0.
 
 **Validates: Requirements 3.4**
 
@@ -1250,7 +1286,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 8: Registro de consentimiento siempre tiene campos completos y revoked_at nulo
 
-*Para cualquier* usuario que active el opt-in de datos, el registro en `data_consent_records` debe contener `user_id`, `consented_at`, `consent_version`, `ip_address`, y `revoked_at == null`.
+_Para cualquier_ usuario que active el opt-in de datos, el registro en `data_consent_records` debe contener `user_id`, `consented_at`, `consent_version`, `ip_address`, y `revoked_at == null`.
 
 **Validates: Requirements 4.2**
 
@@ -1258,7 +1294,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 9: Dispositivos en storage_mode local son inelegibles para opt-in
 
-*Para cualquier* dispositivo cuyo campo `storage_mode` en `devices_unified` sea `local`, la función `isDeviceEligibleForDataOptIn` debe retornar `false`.
+_Para cualquier_ dispositivo cuyo campo `storage_mode` en `devices_unified` sea `local`, la función `isDeviceEligibleForDataOptIn` debe retornar `false`.
 
 **Validates: Requirements 4.6**
 
@@ -1266,7 +1302,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 10: Distribución de rewards no supera el 60% del ingreso B2B
 
-*Para cualquier* `(b2b_revenue_usd >= 0, active_contributors > 0)`, la función `calculateDataRewardDistribution` debe retornar un `totalDistributed` que sea exactamente el 60% del ingreso, con `platformRetained = b2b_revenue * 0.4`, y la suma `totalDistributed + platformRetained` debe ser igual a `b2b_revenue_usd`.
+_Para cualquier_ `(b2b_revenue_usd >= 0, active_contributors > 0)`, la función `calculateDataRewardDistribution` debe retornar un `totalDistributed` que sea exactamente el 60% del ingreso, con `platformRetained = b2b_revenue * 0.4`, y la suma `totalDistributed + platformRetained` debe ser igual a `b2b_revenue_usd`.
 
 **Validates: Requirements 4.5, 7.5**
 
@@ -1274,7 +1310,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 11: Todo Data Package generado está libre de identificadores individuales
 
-*Para cualquier* Data Package construido por el sistema y procesado por `assertAnonymized`, los campos `user_id`, `device_id`, `email`, `name`, `ip_address` y `exact_location` deben estar ausentes. Si alguno está presente, la función debe lanzar error con código `DATA_ANONYMIZATION_VIOLATION`.
+_Para cualquier_ Data Package construido por el sistema y procesado por `assertAnonymized`, los campos `user_id`, `device_id`, `email`, `name`, `ip_address` y `exact_location` deben estar ausentes. Si alguno está presente, la función debe lanzar error con código `DATA_ANONYMIZATION_VIOLATION`.
 
 **Validates: Requirements 4.4, 7.1, 10.1**
 
@@ -1282,7 +1318,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 12: Cohorte mínima de 100 usuarios se aplica a todos los Data Packages
 
-*Para cualquier* solicitud de Data Package donde el número de usuarios opt-in activos en la cohorte sea inferior a `MIN_COHORT_SIZE` (100), la función `calculatePackagePrice` debe lanzar error con código `COHORT_TOO_SMALL` y el package no debe ser generado.
+_Para cualquier_ solicitud de Data Package donde el número de usuarios opt-in activos en la cohorte sea inferior a `MIN_COHORT_SIZE` (100), la función `calculatePackagePrice` debe lanzar error con código `COHORT_TOO_SMALL` y el package no debe ser generado.
 
 **Validates: Requirements 7.1**
 
@@ -1290,7 +1326,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 13: Acceso B2B solo con contrato DPA activo
 
-*Para cualquier* organización con `data_contracts.status != 'active'` o `dpa_signed_at IS NULL`, la función `validateB2BAccess` debe retornar `false`, y el endpoint debe responder HTTP 403.
+_Para cualquier_ organización con `data_contracts.status != 'active'` o `dpa_signed_at IS NULL`, la función `validateB2BAccess` debe retornar `false`, y el endpoint debe responder HTTP 403.
 
 **Validates: Requirements 7.2, 10.1**
 
@@ -1298,7 +1334,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 14: Auditoría completa en data_access_audit para todo acceso a Data Package
 
-*Para cualquier* acceso exitoso a un Data Package, debe existir exactamente un registro en `data_access_audit` con `contract_id`, `requester_org_id`, `data_package_id`, `accessed_at`, y `rows_returned >= 0`.
+_Para cualquier_ acceso exitoso a un Data Package, debe existir exactamente un registro en `data_access_audit` con `contract_id`, `requester_org_id`, `data_package_id`, `accessed_at`, y `rows_returned >= 0`.
 
 **Validates: Requirements 7.3**
 
@@ -1306,7 +1342,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 15: Precio de Data Package siempre positivo para parámetros válidos
 
-*Para cualquier* `(cohort_size >= 100, granularity_multiplier > 0, data_type_multiplier > 0, base_price > 0)`, el precio calculado por `calculatePackagePrice` debe ser estrictamente positivo.
+_Para cualquier_ `(cohort_size >= 100, granularity_multiplier > 0, data_type_multiplier > 0, base_price > 0)`, el precio calculado por `calculatePackagePrice` debe ser estrictamente positivo.
 
 **Validates: Requirements 7.4**
 
@@ -1314,7 +1350,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 16: Tenant white-label resuelve al config correcto por dominio
 
-*Para cualquier* dominio registrado en `white_label_configs`, la función `getWhiteLabelConfigByDomain(domain)` debe retornar únicamente la configuración de ese tenant, nunca datos de otro tenant. Para dominios no registrados, debe retornar `null`.
+_Para cualquier_ dominio registrado en `white_label_configs`, la función `getWhiteLabelConfigByDomain(domain)` debe retornar únicamente la configuración de ese tenant, nunca datos de otro tenant. Para dominios no registrados, debe retornar `null`.
 
 **Validates: Requirements 8.2**
 
@@ -1322,7 +1358,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 17: Límite de maxSeats se aplica a todos los registros nuevos en el tenant
 
-*Para cualquier* tenant con `current_seat_count >= max_seats`, el intento de registrar un nuevo usuario en ese tenant debe retornar HTTP 403. Para tenants con cuota disponible, el registro debe proceder.
+_Para cualquier_ tenant con `current_seat_count >= max_seats`, el intento de registrar un nuevo usuario en ese tenant debe retornar HTTP 403. Para tenants con cuota disponible, el registro debe proceder.
 
 **Validates: Requirements 8.3**
 
@@ -1330,7 +1366,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 18: Tenant inactivo no expone datos de configuración interna
 
-*Para cualquier* tenant con `is_active = false`, todas las peticiones a su dominio deben recibir una respuesta de servicio no disponible, sin incluir en la respuesta campos de `white_label_configs` como `features`, `customCss`, `supportEmail` u otros datos internos.
+_Para cualquier_ tenant con `is_active = false`, todas las peticiones a su dominio deben recibir una respuesta de servicio no disponible, sin incluir en la respuesta campos de `white_label_configs` como `features`, `customCss`, `supportEmail` u otros datos internos.
 
 **Validates: Requirements 8.5**
 
@@ -1338,7 +1374,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 19: Acceso a Public API denegado para planes no elegibles
 
-*Para cualquier* API key cuya organización tenga un `plan_tier` distinto de `enterprise`, `reseller` o `gov`, el middleware `requireApiKey` debe retornar HTTP 403. Para claves inválidas o inexistentes, debe retornar HTTP 401.
+_Para cualquier_ API key cuya organización tenga un `plan_tier` distinto de `enterprise`, `reseller` o `gov`, el middleware `requireApiKey` debe retornar HTTP 403. Para claves inválidas o inexistentes, debe retornar HTTP 401.
 
 **Validates: Requirements 9.1**
 
@@ -1346,7 +1382,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 20: Aislamiento de datos entre organizaciones en Public API
 
-*Para cualquier* organización `A` autenticada con su API key, los endpoints de la Public API no deben retornar dispositivos, telemetría ni métricas pertenecientes a otra organización `B`.
+_Para cualquier_ organización `A` autenticada con su API key, los endpoints de la Public API no deben retornar dispositivos, telemetría ni métricas pertenecientes a otra organización `B`.
 
 **Validates: Requirements 9.2**
 
@@ -1354,7 +1390,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 21: Rate limiting retorna 429 con Retry-After para toda request que supere el límite
 
-*Para cualquier* API key que haya alcanzado el límite de 1000 requests en la ventana de 3600 segundos, la siguiente request debe retornar HTTP 429 con el header `Retry-After` indicando el número de segundos hasta el reset.
+_Para cualquier_ API key que haya alcanzado el límite de 1000 requests en la ventana de 3600 segundos, la siguiente request debe retornar HTTP 429 con el header `Retry-After` indicando el número de segundos hasta el reset.
 
 **Validates: Requirements 9.3**
 
@@ -1362,7 +1398,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 22: API key revocada rechazada en la siguiente validación sin reinicio
 
-*Para cualquier* API key revocada (`is_active = false` en `api_keys`), la función `validateApiKey` debe retornar `{ valid: false }` en la siguiente llamada, sin requerir reinicio del servidor.
+_Para cualquier_ API key revocada (`is_active = false` en `api_keys`), la función `validateApiKey` debe retornar `{ valid: false }` en la siguiente llamada, sin requerir reinicio del servidor.
 
 **Validates: Requirements 9.5**
 
@@ -1370,7 +1406,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 23: Wellness score es suma ponderada correcta
 
-*Para cualquier* vector de métricas `(screenTimeRatio, curfewAdherence, appDiversityIndex, co2ReductionPct)` en sus rangos válidos y pesos que sumen 1.0, la función `calculateWellnessScore` debe retornar un valor en `[0, 1]` igual a la suma ponderada normalizada de los componentes.
+_Para cualquier_ vector de métricas `(screenTimeRatio, curfewAdherence, appDiversityIndex, co2ReductionPct)` en sus rangos válidos y pesos que sumen 1.0, la función `calculateWellnessScore` debe retornar un valor en `[0, 1]` igual a la suma ponderada normalizada de los componentes.
 
 **Validates: Requirements 10.2**
 
@@ -1378,7 +1414,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 24: Solicitud de datos individuales a insurance endpoint retorna 403 para toda organización
 
-*Para cualquier* request al endpoint de wellness score que incluya un `user_id` o `device_id` individual (en lugar de parámetros de cohorte), el sistema debe rechazarla con HTTP 403 y registrar el intento en `data_access_audit`.
+_Para cualquier_ request al endpoint de wellness score que incluya un `user_id` o `device_id` individual (en lugar de parámetros de cohorte), el sistema debe rechazarla con HTTP 403 y registrar el intento en `data_access_audit`.
 
 **Validates: Requirements 10.3**
 
@@ -1386,7 +1422,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 25: MRR calculado es la suma exacta de los montos mensuales activos
 
-*Para cualquier* conjunto de suscripciones activas con sus montos mensuales, la función `calculateMRR` debe retornar exactamente la suma aritmética de todos los `monthly_amount_usd` en ese conjunto, y `ARR = MRR * 12`.
+_Para cualquier_ conjunto de suscripciones activas con sus montos mensuales, la función `calculateMRR` debe retornar exactamente la suma aritmética de todos los `monthly_amount_usd` en ese conjunto, y `ARR = MRR * 12`.
 
 **Validates: Requirements 11.2**
 
@@ -1394,7 +1430,7 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 26: Alerta de MRR se dispara únicamente cuando la caída supera el 10%
 
-*Para cualquier* par `(mrr_prev, mrr_curr)`, la función `checkMRRDeclineAlert` debe retornar `true` si y solo si `mrr_curr < mrr_prev * 0.9`. Para cualquier caso donde `mrr_curr >= mrr_prev * 0.9` o `mrr_prev <= 0`, debe retornar `false`.
+_Para cualquier_ par `(mrr_prev, mrr_curr)`, la función `checkMRRDeclineAlert` debe retornar `true` si y solo si `mrr_curr < mrr_prev * 0.9`. Para cualquier caso donde `mrr_curr >= mrr_prev * 0.9` o `mrr_prev <= 0`, debe retornar `false`.
 
 **Validates: Requirements 11.3**
 
@@ -1402,6 +1438,6 @@ Todos los endpoints usan Zod para validar el body antes de procesar. Si `ZodErro
 
 ### Property 27: Todo ingreso de cualquier vector genera un registro en revenue_events
 
-*Para cualquier* evento de ingreso procesado (suscripción, venta NFT, Data Package B2B, comisión marketplace), la función `recordRevenueEvent` debe insertar exactamente un registro en `revenue_events` con los campos `source`, `amount_usd`, `currency`, `event_type`, `reference_id`, y `created_at`.
+_Para cualquier_ evento de ingreso procesado (suscripción, venta NFT, Data Package B2B, comisión marketplace), la función `recordRevenueEvent` debe insertar exactamente un registro en `revenue_events` con los campos `source`, `amount_usd`, `currency`, `event_type`, `reference_id`, y `created_at`.
 
 **Validates: Requirements 11.1**

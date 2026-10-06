@@ -37,7 +37,7 @@ export class ErrorDeCargaDEConfiguración extends Error {
   ) {
     super(
       `Error al cargar configuración desde "${rutaArchivoConfig}": ${mensaje}` +
-      (detalles ? `\n\nDetalles:\n${detalles}` : '')
+        (detalles ? `\n\nDetalles:\n${detalles}` : '')
     );
     this.name = 'ErrorDeCargaDEConfiguración';
   }
@@ -102,9 +102,7 @@ export function leerArchivoYAML(ruta: string): unknown {
  * Nota: Esta función primero aplica parse() de Zod, que
  * automáticamente rellena los campos con .default()
  */
-export function aplicarValoresDefecto(
-  config: Partial<ConfigDEValoración>
-): ConfigDEValoración {
+export function aplicarValoresDefecto(config: Partial<ConfigDEValoración>): ConfigDEValoración {
   try {
     // Zod aplicará automáticamente los valores por defecto
     // durante la validación gracias a .default() en el schema

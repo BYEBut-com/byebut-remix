@@ -5,6 +5,7 @@
 Las micro-interacciones son **cambios sutiles pero potentes** que hacen que la UX se sienta **responsiva, confiable y delightful**.
 
 Implementadas en todos los landings (Familia, Empresas, Escuelas) siguiendo patrones de:
+
 - **Feedback visual** (errores, éxito)
 - **Animaciones suaves** (transiciones, entrances)
 - **Accesibilidad** (prefers-reduced-motion)
@@ -17,24 +18,32 @@ Implementadas en todos los landings (Familia, Empresas, Escuelas) siguiendo patr
 ### A. BOTONES & CTAs
 
 #### Shimmer Effect (Hover)
+
 - **Qué**: Destello de luz que cruza el botón
 - **Por qué**: Atrae atención, sugiere "interactividad"
 - **Dónde**: Todos los botones primarios (CTA, "Probar Gratis", etc.)
 - **Código**:
+
 ```css
 @keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
 }
 ```
 
 #### Scale Effect (Hover + Active)
+
 - **Qué**: El botón crece ligeramente en hover (1.03x), se encoge en click (0.95x)
 - **Por qué**: Feedback físico, sugiere "presionabilidad"
 - **Dónde**: Todos los botones
 - **Código**: `hover:scale-[1.03] active:scale-95`
 
 #### Shadow Intensification
+
 - **Qué**: Sombra crece al hacer hover
 - **Por qué**: Crea profundidad, sensación de "levantarse"
 - **Código**: `shadow-xl shadow-teal-500/25 hover:shadow-teal-500/40`
@@ -44,37 +53,55 @@ Implementadas en todos los landings (Familia, Empresas, Escuelas) siguiendo patr
 ### B. FORMULARIOS
 
 #### Validación en Tiempo Real (Sin Spam de Errores)
+
 - **Qué**: Errores solo aparecen después de que el usuario "abandona" el campo (onBlur)
 - **Por qué**: No frustra al usuario mientras escribe
 - **Implementación**: Campo `touched` en estado
+
 ```tsx
 const [touched, setTouched] = useState<Record<string, boolean>>({});
 
 // Mostrar error solo si: touched && error
-{touched.email && errors.email && <p className="error">{errors.email}</p>}
+{
+  touched.email && errors.email && <p className="error">{errors.email}</p>;
+}
 ```
 
 #### Success Indicators (Checkmark Verde)
+
 - **Qué**: Checkmark de validación aparece cuando campo es válido
 - **Por qué**: Feedback positivo, reducción de ansiedad
 - **Animación**: `success-bounce` (0.5s)
+
 ```tsx
-{!errors.email && form.email && <CheckCircle2 className="text-emerald-400" />}
+{
+  !errors.email && form.email && <CheckCircle2 className="text-emerald-400" />;
+}
 ```
 
 #### Error Shake Animation
+
 - **Qué**: Campo se "sacude" ligeramente en error
 - **Por qué**: Feedback emocional de "algo no está bien"
 - **Código**:
+
 ```css
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
 }
 ```
 
 #### Focus Glow
+
 - **Qué**: Input obtiene "aura" azul al focuser
 - **Por qué**: Claridad visual de qué campo está activo
 - **Código**: `focus:ring-1 focus:ring-blue-500/30`
@@ -84,17 +111,20 @@ const [touched, setTouched] = useState<Record<string, boolean>>({});
 ### C. TESTIMONIOS & CARDS
 
 #### Slide-In Animation
+
 - **Qué**: Cards aparecen deslizándose desde arriba/lateral
 - **Por qué**: Menos "abrupto" que aparecer instantáneamente
 - **Duración**: 0.3-0.5s
 - **Código**: Usar en `animate-fadeIn` de Tailwind
 
 #### Card Lift on Hover
+
 - **Qué**: Card se eleva 4px en hover
 - **Por qué**: Sugiere interactividad, "se puede clickear"
 - **Código**: `hover:shadow-xl hover:shadow-blue-500/10`
 
 #### Gradual Star Reveal
+
 - **Qué**: Estrellas de rating "brillan" una por una
 - **Por qué**: Atrae atención, es más memorable
 - **Implementación**: Usar `stagger` delay en cada star
@@ -104,30 +134,49 @@ const [touched, setTouched] = useState<Record<string, boolean>>({});
 ### D. MODALES & SUCCESS MESSAGES
 
 #### Success Checkmark Bounce
+
 - **Qué**: Checkmark "salta" en el centro de un círculo
 - **Por qué**: Celebración clara del éxito
 - **Animación**:
+
 ```css
 @keyframes success-bounce {
-  0% { transform: scale(0.5); opacity: 0; }
-  50% { transform: scale(1.1); }
-  100% { transform: scale(1); opacity: 1; }
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
 }
 ```
 
 #### Modal Scale-Up
+
 - **Qué**: Modal crece desde 0.95x a 1x
 - **Por qué**: Más suave que aparecer a escala completa
 - **Duración**: 0.2-0.3s
 
 #### Toast Slide-In (Bottom)
+
 - **Qué**: Notificaciones suben desde la parte inferior
 - **Por qué**: No interrumpen contenido superior
 - **Código**:
+
 ```css
 @keyframes toast-slide-in {
-  from { transform: translateY(100px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 ```
 
@@ -136,11 +185,13 @@ const [touched, setTouched] = useState<Record<string, boolean>>({});
 ### E. LOADING STATES
 
 #### Skeleton Shimmer
+
 - **Qué**: Placeholders "brillan" mientras cargan
 - **Por qué**: Reduce percepción de tiempo de carga
 - **Código**: `skeleton-loading` class
 
 #### Spinner Rotation
+
 - **Qué**: Icono gira continuamente
 - **Por qué**: Indica "algo está pasando"
 - **Duración**: 1s linear infinite
@@ -218,10 +269,11 @@ cubic-bezier(0.34, 1.56, 0.64, 1): Para "bounce" (divertido)
   "
 >
   {/* Shimmer effect */}
-  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent 
+  <div
+    className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent 
     -translate-x-full group-hover:translate-x-full 
-    transition-transform duration-700" />
-  
+    transition-transform duration-700"
+  />
   <PlayCircle className="w-5 h-5" />
   Probar Gratis Ahora
   <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
@@ -242,30 +294,36 @@ cubic-bezier(0.34, 1.56, 0.64, 1): Para "bounce" (divertido)
     ${touched.email && errors.email ? errorClass : ''}
     ${touched.email && !errors.email && form.email ? successClass : ''}
   `}
-/>
-{touched.email && errors.email && (
-  <AlertCircle className="absolute right-3 top-3.5 w-4 h-4 text-red-400" />
-)}
-{touched.email && !errors.email && form.email && (
-  <CheckCircle2 className="absolute right-3 top-3.5 w-4 h-4 text-emerald-400" />
-)}
+/>;
+{
+  touched.email && errors.email && (
+    <AlertCircle className="absolute right-3 top-3.5 w-4 h-4 text-red-400" />
+  );
+}
+{
+  touched.email && !errors.email && form.email && (
+    <CheckCircle2 className="absolute right-3 top-3.5 w-4 h-4 text-emerald-400" />
+  );
+}
 ```
 
 ### FamilyTestimonials.tsx
 
 ```tsx
 // Testimonial Cards with Stagger Animation
-{testimonials.map((testimonial, idx) => (
-  <div
-    key={testimonial.name}
-    className="rounded-2xl p-7 ... hover:border-teal-500/50 transition-all"
-    style={{
-      animation: `slide-up 0.5s ease-out ${idx * 0.1}s both`
-    }}
-  >
-    {/* Card content */}
-  </div>
-))}
+{
+  testimonials.map((testimonial, idx) => (
+    <div
+      key={testimonial.name}
+      className="rounded-2xl p-7 ... hover:border-teal-500/50 transition-all"
+      style={{
+        animation: `slide-up 0.5s ease-out ${idx * 0.1}s both`,
+      }}
+    >
+      {/* Card content */}
+    </div>
+  ));
+}
 ```
 
 ---
@@ -273,12 +331,14 @@ cubic-bezier(0.34, 1.56, 0.64, 1): Para "bounce" (divertido)
 ## 5. GUÍA DE PERFORMANCE
 
 ### DO ✅
+
 - Usar CSS animations (más rápido que JS)
 - GPU-accelerated properties: `transform`, `opacity`
 - Mantener 60 FPS (16.67ms por frame)
 - Usar `will-change` para animaciones que se repiten
 
 ### DON'T ❌
+
 - Animar `width`, `height`, `left`, `top` (causa layout thrashing)
 - Animaciones de más de 1s sin razón clara
 - Más de 3 animaciones simultáneas en viewport
@@ -303,12 +363,13 @@ cubic-bezier(0.34, 1.56, 0.64, 1): Para "bounce" (divertido)
 ### Automated Testing (Cypress)
 
 ```javascript
-cy.get('button').trigger('mouseenter')
-  .should('have.class', 'scale-[1.03]');
+cy.get('button').trigger('mouseenter').should('have.class', 'scale-[1.03]');
 
-cy.get('input[type="email"]').type('invalid')
+cy.get('input[type="email"]')
+  .type('invalid')
   .trigger('blur')
-  .parent().should('have.class', 'border-red-500');
+  .parent()
+  .should('have.class', 'border-red-500');
 ```
 
 ---
@@ -333,6 +394,7 @@ cy.get('input[type="email"]').type('invalid')
 ## RESUMEN
 
 Las micro-interacciones en ByeBut **no son decoración**, son **comunicación clara** de:
+
 - ✅ "Tu entrada fue válida"
 - ❌ "Algo está mal"
 - ⏳ "Espera, algo está pasando"

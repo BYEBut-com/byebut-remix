@@ -2,13 +2,14 @@
 
 **Date**: 2026-08-27  
 **Status**: ✅ COMPLETE  
-**Modified File**: `server/index.ts`  
+**Modified File**: `server/index.ts`
 
 ---
 
 ## Overview
 
 Added explicit Redis health check at server startup with **fail-fast** behavior:
+
 - ✅ Production: Redis MUST be available or server exits (code 1)
 - ✅ Development: Redis is optional, logs warnings if unavailable
 - ✅ Clear error messages indicating what's wrong and how to fix it
@@ -18,16 +19,18 @@ Added explicit Redis health check at server startup with **fail-fast** behavior:
 ## Implementation Details
 
 ### Location
+
 **File**: `server/index.ts` (in `startServer()` function)
 
 ### Behavior
 
 #### Production Environment (`NODE_ENV=production`)
+
 ```typescript
 if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true') {
   if (redisHealthAtStartup.status !== 'healthy') {
     logger.error('🚨 CRITICAL: Redis health check failed at startup');
-    process.exit(1);  // ← FAIL-FAST
+    process.exit(1); // ← FAIL-FAST
   }
 }
 ```
@@ -35,6 +38,7 @@ if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'tru
 **Result**: Server WILL NOT start without healthy Redis
 
 #### Development Environment (`NODE_ENV=development`)
+
 ```typescript
 if (redisHealthAtStartup.status === 'healthy') {
   logger.info('✅ Redis is healthy and ready for use');
@@ -87,6 +91,7 @@ if (redisHealthAtStartup.status === 'healthy') {
 ## Configuration
 
 ### Enable Fail-Fast in Development (Optional)
+
 ```bash
 export REDIS_REQUIRED=true
 npm run dev:server
@@ -96,11 +101,11 @@ This forces fail-fast Redis check even in development.
 
 ### Environment Variables
 
-| Variable | Default | Behavior |
-|----------|---------|----------|
-| `NODE_ENV` | `development` | Controls fail-fast (prod) vs graceful (dev) |
-| `REDIS_REQUIRED` | `false` | Override fail-fast behavior |
-| `REDIS_URL` | Not set | If set, Redis is required to be healthy |
+| Variable         | Default       | Behavior                                    |
+| ---------------- | ------------- | ------------------------------------------- |
+| `NODE_ENV`       | `development` | Controls fail-fast (prod) vs graceful (dev) |
+| `REDIS_REQUIRED` | `false`       | Override fail-fast behavior                 |
+| `REDIS_URL`      | Not set       | If set, Redis is required to be healthy     |
 
 ---
 
@@ -183,6 +188,7 @@ curl -s http://localhost:3002/api/health | jq .services.redis
 ### `checkRedisHealth()` (in `server/services/redisCheck.ts`)
 
 Returns detailed Redis status:
+
 ```typescript
 interface RedisHealthResult {
   status: 'healthy' | 'unhealthy' | 'not_configured' | 'degraded';
@@ -193,6 +199,7 @@ interface RedisHealthResult {
 ```
 
 **Logic**:
+
 1. Check if `REDIS_URL` is set
 2. If not set → return `not_configured`
 3. If set → try PING command
@@ -210,13 +217,13 @@ interface RedisHealthResult {
 
 ## Benefits
 
-| Aspect | Before | After |
-|--------|--------|-------|
-| Redis Startup Check | ❌ None | ✅ Explicit fail-fast |
-| Error Visibility | ⚠️ Implicit (caching fails) | ✅ Explicit error message |
-| Production Safety | ❌ Could start without Redis | ✅ Forced to validate Redis |
-| Dev Flexibility | ✅ Works without Redis | ✅ Still works without Redis |
-| Debugging | ❌ Hard to troubleshoot | ✅ Clear error output |
+| Aspect              | Before                       | After                        |
+| ------------------- | ---------------------------- | ---------------------------- |
+| Redis Startup Check | ❌ None                      | ✅ Explicit fail-fast        |
+| Error Visibility    | ⚠️ Implicit (caching fails)  | ✅ Explicit error message    |
+| Production Safety   | ❌ Could start without Redis | ✅ Forced to validate Redis  |
+| Dev Flexibility     | ✅ Works without Redis       | ✅ Still works without Redis |
+| Debugging           | ❌ Hard to troubleshoot      | ✅ Clear error output        |
 
 ---
 
@@ -242,13 +249,15 @@ docker logs $(docker ps | grep redis | awk '{print $1}')
 
 ### Server won't start (production mode)
 
-**Error**: 
+**Error**:
+
 ```
 🚨 CRITICAL: Redis health check failed at startup
 ❌ Redis is REQUIRED for this environment
 ```
 
 **Solution**:
+
 1. Verify Redis is running: `docker ps`
 2. Verify REDIS_URL is correct: `echo $REDIS_URL`
 3. Test Redis connection: `redis-cli -u $REDIS_URL ping`
@@ -257,10 +266,12 @@ docker logs $(docker ps | grep redis | awk '{print $1}')
 ### Server starts but Redis health says degraded
 
 **Check environment**:
+
 - Development: This is fine, system works without Redis
 - Production: This indicates a problem, logs will show details
 
 **Fix**:
+
 ```bash
 # For development, optionally force Redis requirement
 REDIS_REQUIRED=true npm run dev:server
@@ -283,9 +294,11 @@ REDIS_REQUIRED=true npm run dev:server
 - ✅ Verification procedures provided
 
 **Files Modified**:
+
 - `server/index.ts` (added Redis health check in `startServer()`)
 
 **Documentation**:
+
 - `docs/P0-5-REDIS-REQUIRED-CHECK.md` (this file)
 
 **Next Task**: P0-6 Add DEVICE_JWT_SECRET

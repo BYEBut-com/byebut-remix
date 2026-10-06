@@ -7,14 +7,15 @@ This document provides quick SQL reference for all tables, indexes, functions, a
 ## Tables Quick Reference
 
 ### widget_layouts
+
 ```sql
 -- Get user's default widget layout
-SELECT * FROM widget_layouts 
+SELECT * FROM widget_layouts
 WHERE user_id = auth.uid() AND is_default = true;
 
 -- Get all layouts for an account
-SELECT * FROM widget_layouts 
-WHERE account_id = $1 
+SELECT * FROM widget_layouts
+WHERE account_id = $1
 ORDER BY created_at DESC;
 
 -- Save widget layout
@@ -25,20 +26,21 @@ SET widgets = $2::jsonb, updated_at = NOW();
 ```
 
 ### carbon_logs
+
 ```sql
 -- Get recent carbon logs for device
-SELECT * FROM carbon_logs 
-WHERE device_id = $1 
-ORDER BY logged_at DESC 
+SELECT * FROM carbon_logs
+WHERE device_id = $1
+ORDER BY logged_at DESC
 LIMIT 100;
 
 -- Get daily carbon total
-SELECT 
+SELECT
   DATE(logged_at) as day,
   SUM(co2_saved_kg) as total_co2,
   SUM(duration_seconds) as total_duration
-FROM carbon_logs 
-WHERE account_id = $1 
+FROM carbon_logs
+WHERE account_id = $1
   AND logged_at >= NOW() - INTERVAL '30 days'
 GROUP BY DATE(logged_at);
 
@@ -50,33 +52,34 @@ INSERT INTO carbon_logs (
 ```
 
 ### carbon_stats
+
 ```sql
 -- Get daily carbon stats
-SELECT * FROM carbon_stats 
-WHERE account_id = $1 
+SELECT * FROM carbon_stats
+WHERE account_id = $1
   AND period_type = 'daily'
   AND period_start >= NOW() - INTERVAL '30 days'
 ORDER BY period_start DESC;
 
 -- Get member's monthly efficiency
-SELECT 
+SELECT
   period_start,
   total_co2_saved_kg,
   efficiency_score,
   activity_breakdown
-FROM carbon_stats 
-WHERE account_id = $1 
+FROM carbon_stats
+WHERE account_id = $1
   AND member_id = $2
   AND period_type = 'monthly'
 ORDER BY period_start DESC;
 
 -- Get account-wide yearly summary
-SELECT 
+SELECT
   DATE_TRUNC('year', period_start) as year,
   SUM(total_co2_saved_kg) as total_co2,
   ROUND(AVG(efficiency_score)::numeric, 1) as avg_efficiency
-FROM carbon_stats 
-WHERE account_id = $1 
+FROM carbon_stats
+WHERE account_id = $1
   AND period_type = 'yearly'
 GROUP BY DATE_TRUNC('year', period_start);
 ```
@@ -86,79 +89,85 @@ GROUP BY DATE_TRUNC('year', period_start);
 ## Index Reference
 
 ### widget_layouts Indexes
+
 ```sql
 -- Primary lookup (most used)
-CREATE INDEX idx_widget_layouts_account_user 
+CREATE INDEX idx_widget_layouts_account_user
   ON widget_layouts(account_id, user_id);
 
 -- User-specific queries
-CREATE INDEX idx_widget_layouts_user 
+CREATE INDEX idx_widget_layouts_user
   ON widget_layouts(user_id);
 
 -- Account-wide access
-CREATE INDEX idx_widget_layouts_account 
+CREATE INDEX idx_widget_layouts_account
   ON widget_layouts(account_id);
 ```
 
 **Query Performance**:
+
 - Get user layout: ~1ms (via idx_widget_layouts_user)
 - Get all account layouts: ~2ms (via idx_widget_layouts_account)
 
 ### carbon_logs Indexes
+
 ```sql
 -- Account history (DESC for reverse chronological)
-CREATE INDEX idx_carbon_logs_account 
+CREATE INDEX idx_carbon_logs_account
   ON carbon_logs(account_id, logged_at DESC);
 
 -- Device-specific history
-CREATE INDEX idx_carbon_logs_device 
+CREATE INDEX idx_carbon_logs_device
   ON carbon_logs(device_id, logged_at DESC);
 
 -- Member-specific history
-CREATE INDEX idx_carbon_logs_member 
-  ON carbon_logs(member_id, logged_at DESC) 
+CREATE INDEX idx_carbon_logs_member
+  ON carbon_logs(member_id, logged_at DESC)
   WHERE member_id IS NOT NULL;
 
 -- Activity type aggregations
-CREATE INDEX idx_carbon_logs_activity_type 
+CREATE INDEX idx_carbon_logs_activity_type
   ON carbon_logs(activity_type);
 
 -- Recent activities
-CREATE INDEX idx_carbon_logs_logged_at 
+CREATE INDEX idx_carbon_logs_logged_at
   ON carbon_logs(logged_at DESC);
 ```
 
 **Query Performance**:
+
 - Get 30-day account history: ~30ms (100K+ rows)
 - Get device history: ~15ms (10K rows)
 - Recent activities: ~5ms
 
 ### carbon_stats Indexes
+
 ```sql
 -- Main aggregation lookup
-CREATE INDEX idx_carbon_stats_account 
+CREATE INDEX idx_carbon_stats_account
   ON carbon_stats(account_id, period_type, period_start DESC);
 
 -- Member-specific aggregates
-CREATE INDEX idx_carbon_stats_member 
-  ON carbon_stats(member_id, period_start DESC) 
+CREATE INDEX idx_carbon_stats_member
+  ON carbon_stats(member_id, period_start DESC)
   WHERE member_id IS NOT NULL;
 
 -- Device-specific aggregates
-CREATE INDEX idx_carbon_stats_device 
-  ON carbon_stats(device_id, period_start DESC) 
+CREATE INDEX idx_carbon_stats_device
+  ON carbon_stats(device_id, period_start DESC)
   WHERE device_id IS NOT NULL;
 
 -- Period-based queries
-CREATE INDEX idx_carbon_stats_period 
+CREATE INDEX idx_carbon_stats_period
   ON carbon_stats(period_type, period_start DESC);
 
 -- Range queries
-CREATE INDEX idx_carbon_stats_period_range 
+CREATE INDEX idx_carbon_stats_period_range
   ON carbon_stats(period_start, period_end);
 ```
 
 **Query Performance**:
+
 - Get monthly stats: <5ms (1 row)
 - Get yearly trend: ~10ms (12 rows)
 - Get efficiency leaderboard: ~20ms (1000 members)
@@ -172,17 +181,20 @@ CREATE INDEX idx_carbon_stats_period_range
 **Purpose**: Calculate efficiency score 0-100 based on CO₂ saved per hour
 
 **Parameters**:
+
 - `co2_saved_kg` (DECIMAL): Amount of CO₂ saved in kg
 - `duration_seconds` (BIGINT): Duration in seconds
 
 **Returns**: INTEGER (0-100)
 
-**Formula**: 
+**Formula**:
+
 ```
 efficiency_score = min(100, round((kg_per_hour / 0.01) * 100))
 ```
 
 **Examples**:
+
 ```sql
 -- Perfect benchmark (0.01 kg/hour)
 SELECT calculate_efficiency_score(0.01, 3600);
@@ -202,14 +214,15 @@ SELECT calculate_efficiency_score(0.5, 0);
 ```
 
 **Usage in Queries**:
+
 ```sql
 -- Calculate efficiency for all recent logs
-SELECT 
+SELECT
   device_id,
   co2_saved_kg,
   calculate_efficiency_score(co2_saved_kg, duration_seconds) as efficiency
-FROM carbon_logs 
-WHERE account_id = $1 
+FROM carbon_logs
+WHERE account_id = $1
   AND logged_at > NOW() - INTERVAL '24 hours'
 ORDER BY efficiency DESC;
 ```
@@ -219,6 +232,7 @@ ORDER BY efficiency DESC;
 **Purpose**: Aggregate carbon_logs into carbon_stats with UPSERT
 
 **Parameters**:
+
 - `account_id` (UUID): Account identifier
 - `member_id` (UUID): Member identifier (NULL for account-wide)
 - `device_id` (TEXT): Device identifier (NULL for all devices)
@@ -229,6 +243,7 @@ ORDER BY efficiency DESC;
 **Returns**: UUID (id of carbon_stats record)
 
 **Operations**:
+
 1. Aggregates all carbon_logs within period
 2. Groups by activity_type
 3. Sums co2_saved_kg and duration_seconds
@@ -236,6 +251,7 @@ ORDER BY efficiency DESC;
 5. UPSERT into carbon_stats (idempotent)
 
 **Example Usage**:
+
 ```sql
 -- Daily aggregation for entire account
 SELECT aggregate_carbon_stats(
@@ -258,7 +274,7 @@ SELECT aggregate_carbon_stats(
 );
 ```
 
-**Idempotency**: 
+**Idempotency**:
 Safe to call multiple times. Re-running aggregation will update existing carbon_stats record with latest data.
 
 ---
@@ -269,23 +285,23 @@ Safe to call multiple times. Re-running aggregation will update existing carbon_
 
 ```sql
 -- SELECT: Users can view their own widget layouts
-CREATE POLICY "Users can view their widget layouts" 
+CREATE POLICY "Users can view their widget layouts"
   ON widget_layouts FOR SELECT
   USING (user_id = auth.uid());
 
 -- INSERT: Users can create their own layouts
-CREATE POLICY "Users can create widget layouts" 
+CREATE POLICY "Users can create widget layouts"
   ON widget_layouts FOR INSERT
   WITH CHECK (user_id = auth.uid());
 
 -- UPDATE: Users can update their own layouts
-CREATE POLICY "Users can update their widget layouts" 
+CREATE POLICY "Users can update their widget layouts"
   ON widget_layouts FOR UPDATE
   USING (user_id = auth.uid())
   WITH CHECK (user_id = auth.uid());
 
 -- DELETE: Users can delete their own layouts
-CREATE POLICY "Users can delete their widget layouts" 
+CREATE POLICY "Users can delete their widget layouts"
   ON widget_layouts FOR DELETE
   USING (user_id = auth.uid());
 ```
@@ -299,7 +315,7 @@ CREATE POLICY "Service role can insert carbon logs"
   WITH CHECK (auth.jwt()->>'role' = 'service_role');
 
 -- SELECT: All users can view (will be restricted by account)
-CREATE POLICY "Users can view carbon logs" 
+CREATE POLICY "Users can view carbon logs"
   ON carbon_logs FOR SELECT
   USING (true);
 
@@ -319,19 +335,20 @@ CREATE POLICY "Service role can manage carbon stats"
   WITH CHECK (auth.jwt()->>'role' = 'service_role');
 
 -- SELECT: All users can view (will be restricted by account)
-CREATE POLICY "Users can view carbon stats" 
+CREATE POLICY "Users can view carbon stats"
   ON carbon_stats FOR SELECT
   USING (true);
 ```
 
 **Note**: SELECT policies will be updated in Task 1.5 to enforce account-level isolation:
+
 ```sql
 -- After task 1.5
 CREATE OR REPLACE POLICY "Users can view account carbon logs"
   ON carbon_logs FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -342,21 +359,23 @@ CREATE OR REPLACE POLICY "Users can view account carbon logs"
 ## Common Query Patterns
 
 ### Get User's Dashboard Config
+
 ```sql
 -- Fetch user's widget layout with all details
-SELECT 
+SELECT
   wl.id,
   wl.layout_name,
   wl.widgets,
   wl.is_default,
   wl.updated_at
 FROM widget_layouts wl
-WHERE wl.user_id = auth.uid() 
+WHERE wl.user_id = auth.uid()
   AND wl.is_default = true
 LIMIT 1;
 ```
 
 ### Get Carbon Dashboard Summary
+
 ```sql
 -- 24-hour carbon summary
 SELECT
@@ -371,9 +390,10 @@ WHERE account_id = $1
 ```
 
 ### Get Activity Breakdown
+
 ```sql
 -- Show breakdown of CO₂ savings by activity type
-SELECT 
+SELECT
   (activity_breakdown)::jsonb as breakdown,
   SUM((activity_breakdown->key)::decimal) as total
 FROM (
@@ -387,9 +407,10 @@ GROUP BY activity_breakdown;
 ```
 
 ### Get Efficiency Leaderboard
+
 ```sql
 -- Top 10 most efficient members this month
-SELECT 
+SELECT
   m.display_name,
   cs.efficiency_score,
   cs.total_co2_saved_kg,
@@ -404,9 +425,10 @@ LIMIT 10;
 ```
 
 ### Get Device Comparison
+
 ```sql
 -- Compare CO₂ savings across devices
-SELECT 
+SELECT
   d.device_id,
   d.device_type,
   cs.total_co2_saved_kg,
@@ -438,7 +460,7 @@ carbon_logs (with 2 years history):
   - Total rows (730 days): 7-36B entries
   - Avg row size: ~500B
   - Total storage: 3-18TB
-  
+
 carbon_stats (aggregated daily):
   - Rows per user per day: 1-5 (account + members)
   - Daily total: 2-10M stats
@@ -449,6 +471,7 @@ carbon_stats (aggregated daily):
 ```
 
 **Storage Optimization**:
+
 - Archive carbon_logs older than 2 years to cold storage
 - Keep carbon_stats for long-term analysis
 - Use partitioning on carbon_logs by month for faster queries
@@ -458,20 +481,21 @@ carbon_stats (aggregated daily):
 ## Performance Tuning Tips
 
 ### Query Optimization
+
 ```sql
 -- ✅ Good: Uses index on account + logged_at
-SELECT * FROM carbon_logs 
+SELECT * FROM carbon_logs
 WHERE account_id = $1 AND logged_at > NOW() - INTERVAL '30 days'
 ORDER BY logged_at DESC
 LIMIT 100;
 
 -- ❌ Bad: Full table scan
-SELECT * FROM carbon_logs 
+SELECT * FROM carbon_logs
 WHERE EXTRACT(MONTH FROM logged_at) = 9
   AND EXTRACT(YEAR FROM logged_at) = 2026;
 
 -- ✅ Good: Uses index on activity_type for grouping
-SELECT 
+SELECT
   activity_type,
   COUNT(*),
   SUM(co2_saved_kg)
@@ -481,9 +505,10 @@ GROUP BY activity_type;
 ```
 
 ### Index Maintenance
+
 ```sql
 -- Check index size
-SELECT 
+SELECT
   schemaname,
   tablename,
   indexname,
@@ -506,26 +531,27 @@ REINDEX INDEX CONCURRENTLY idx_carbon_logs_account;
 ## Backup and Recovery
 
 ### Export Carbon Data
+
 ```sql
 -- Export user's carbon data
 COPY (
-  SELECT * FROM carbon_logs 
+  SELECT * FROM carbon_logs
   WHERE account_id = $1
 ) TO '/tmp/carbon_logs_backup.csv' WITH CSV HEADER;
 
 -- Export carbon statistics
 COPY (
-  SELECT * FROM carbon_stats 
+  SELECT * FROM carbon_stats
   WHERE account_id = $1
 ) TO '/tmp/carbon_stats_backup.csv' WITH CSV HEADER;
 ```
 
 ### Point-in-Time Recovery
+
 ```sql
 -- Get historical carbon stats at specific timestamp
-SELECT * FROM carbon_stats 
-WHERE account_id = $1 
+SELECT * FROM carbon_stats
+WHERE account_id = $1
   AND created_at <= '2026-09-01 12:00:00+00'::TIMESTAMPTZ
 ORDER BY created_at DESC;
 ```
-

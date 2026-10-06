@@ -72,17 +72,20 @@ npm run seed:db
 ### 1. Install PostgreSQL
 
 **Windows:**
+
 - Download from [https://www.postgresql.org/download/windows/](https://www.postgresql.org/download/windows/)
 - Run the installer with default settings
 - Remember the password you set for the `postgres` user
 
 **macOS:**
+
 ```bash
 brew install postgresql@15
 brew services start postgresql@15
 ```
 
 **Linux (Ubuntu/Debian):**
+
 ```bash
 sudo apt update
 sudo apt install postgresql postgresql-contrib
@@ -150,16 +153,19 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5432/byebut"
 ## Migration Commands
 
 ### Run All Migrations
+
 ```bash
 npm run migrate:db
 ```
 
 ### Dry Run (See what would be executed)
+
 ```bash
 npm run migrate:db -- --dry-run
 ```
 
 ### Force Re-run All Migrations
+
 ```bash
 npm run migrate:db -- --force
 ```
@@ -167,6 +173,7 @@ npm run migrate:db -- --force
 ## Seed Data Commands
 
 ### Seed Test Data
+
 ```bash
 npm run seed:db
 ```
@@ -176,16 +183,19 @@ npm run seed:db
 ### Test Database Connection
 
 Start the backend server:
+
 ```bash
 npm run dev:server
 ```
 
 Check health endpoint:
+
 ```bash
 curl http://localhost:3002/api/health
 ```
 
 Expected response should include:
+
 ```json
 {
   "status": "healthy",
@@ -202,15 +212,18 @@ Expected response should include:
 Connect to your database and verify tables exist:
 
 **Supabase:**
+
 - Go to Dashboard > Database > Tables
 
 **Local PostgreSQL:**
+
 ```bash
 psql -U postgres -d byebut_db
 \dt
 ```
 
 Expected tables:
+
 - `users`
 - `devices`
 - `relay_sessions`
@@ -224,7 +237,8 @@ Expected tables:
 
 **Error:** `ECONNREFUSED ::1:5432`
 
-**Solution:** 
+**Solution:**
+
 - Ensure PostgreSQL is running
 - Check DATABASE_URL in .env file
 - For local PostgreSQL, verify the service is started
@@ -234,6 +248,7 @@ Expected tables:
 **Error:** `SSL connection required`
 
 **Solution:**
+
 - For Supabase: Set `DB_SSL=true` and `DB_SSL_REJECT_UNAUTHORIZED=false`
 - For local PostgreSQL: Set `DB_SSL=false`
 
@@ -242,6 +257,7 @@ Expected tables:
 **Error:** Migration fails with "already exists"
 
 **Solution:**
+
 - Use `--force` flag to re-run: `npm run migrate:db -- --force`
 - Or check which migrations are applied in the `schema_migrations` table
 
@@ -250,6 +266,7 @@ Expected tables:
 **Error:** `permission denied for table`
 
 **Solution:**
+
 - Verify database user has proper permissions
 - For Supabase, ensure you're using the service_role/secret key
 - For local PostgreSQL, grant permissions to the user

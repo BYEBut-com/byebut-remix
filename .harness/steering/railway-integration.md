@@ -18,10 +18,10 @@ Railway es una plataforma de deployment managed que orquesta todos los servicios
 
 ### Opciones de Deployment
 
-| Plataforma | Tipo | Costo Mensual | Setup Time | Ops Work |
-|-----------|------|--------------|------------|----------|
-| **Railway** | Managed PaaS | ~$189 | 5 min | Cero |
-| **Hetzner + Coolify** | Self-hosted PaaS | ~$21 | 1-2 horas | Bajo-medio |
+| Plataforma            | Tipo             | Costo Mensual | Setup Time | Ops Work   |
+| --------------------- | ---------------- | ------------- | ---------- | ---------- |
+| **Railway**           | Managed PaaS     | ~$189         | 5 min      | Cero       |
+| **Hetzner + Coolify** | Self-hosted PaaS | ~$21          | 1-2 horas  | Bajo-medio |
 
 **Recomendación**: Usar Hetzner + Coolify para producción (costo predictible, sin límites de crédito). Railway puede usarse para staging o prototipado rápido.
 
@@ -31,14 +31,14 @@ Railway es una plataforma de deployment managed que orquesta todos los servicios
 
 Railway orquesta los siguientes servicios:
 
-| Servicio         | Tipo        | Puerto | URL                                  | Propósito                            |
-|------------------|-------------|--------|--------------------------------------|--------------------------------------|
-| Express Backend  | Node.js     | 3002   | `https://backend.railway.app`        | API principal (devices, auth, ESG)   |
-| Rust Sidecar     | Rust Binary | 8080   | `https://rust-sidecar.railway.app`   | Local-First Intelligence + 5 Superpoderes |
-| Next.js Frontend | Node.js     | 3000   | `https://frontend.railway.app` (Vercel) | Landing + Dashboard                 |
-| PostgreSQL       | Database    | 5432   | Railway Managed                      | Supabase (o Railway Postgres)        |
-| Redis            | Cache       | 6379   | Railway Managed                      | Session cache + Heartbeat buffer     |
-| Device Agent     | Python      | N/A    | Ejecuta localmente en device         | Telemetría + Local-First logic       |
+| Servicio         | Tipo        | Puerto | URL                                     | Propósito                                 |
+| ---------------- | ----------- | ------ | --------------------------------------- | ----------------------------------------- |
+| Express Backend  | Node.js     | 3002   | `https://backend.railway.app`           | API principal (devices, auth, ESG)        |
+| Rust Sidecar     | Rust Binary | 8080   | `https://rust-sidecar.railway.app`      | Local-First Intelligence + 5 Superpoderes |
+| Next.js Frontend | Node.js     | 3000   | `https://frontend.railway.app` (Vercel) | Landing + Dashboard                       |
+| PostgreSQL       | Database    | 5432   | Railway Managed                         | Supabase (o Railway Postgres)             |
+| Redis            | Cache       | 6379   | Railway Managed                         | Session cache + Heartbeat buffer          |
+| Device Agent     | Python      | N/A    | Ejecuta localmente en device            | Telemetría + Local-First logic            |
 
 ---
 
@@ -340,8 +340,8 @@ Integrar con Slack (opcional):
 ```json
 {
   "backend": {
-    "cpu": "1",        // 1 vCPU
-    "memory": "1Gi"    // 1 GB RAM
+    "cpu": "1", // 1 vCPU
+    "memory": "1Gi" // 1 GB RAM
   },
   "rust-sidecar": {
     "cpu": "2",
@@ -349,7 +349,7 @@ Integrar con Slack (opcional):
   },
   "postgres": {
     "cpu": "1",
-    "memory": "2Gi"    // DB necesita más RAM
+    "memory": "2Gi" // DB necesita más RAM
   }
 }
 ```
@@ -428,12 +428,12 @@ psql $DATABASE_URL < backup.sql
 
 ## 11. Troubleshooting
 
-| Problema                      | Solución                                     |
-|-------------------------------|----------------------------------------------|
-| `401 Unauthorized`            | Verificar `RAILWAY_TOKEN` en secrets         |
-| `Build failed: npm ERR`       | Revisar lockfile, ejecutar `npm ci`          |
-| `Health check timeout`        | Aumentar timeout a 30s, revisar startup logs |
-| `Database connection refused` | Usar `INTERNAL_CONNECTION_STRING` (no PUBLIC) |
+| Problema                      | Solución                                                |
+| ----------------------------- | ------------------------------------------------------- |
+| `401 Unauthorized`            | Verificar `RAILWAY_TOKEN` en secrets                    |
+| `Build failed: npm ERR`       | Revisar lockfile, ejecutar `npm ci`                     |
+| `Health check timeout`        | Aumentar timeout a 30s, revisar startup logs            |
+| `Database connection refused` | Usar `INTERNAL_CONNECTION_STRING` (no PUBLIC)           |
 | `Out of memory`               | Aumentar recursos: `railway service scale --memory 2Gi` |
 
 ---

@@ -20,6 +20,7 @@ After a comprehensive analysis of the three device-related components in ByeBut 
 ### 1.1 Python Device Agent (`device-agent/`)
 
 **Metrics:**
+
 - **Total Files:** 69 files (excluding build artifacts)
 - **Total Size:** ~907 KB
 - **Primary Language:** Python 3.8+
@@ -27,6 +28,7 @@ After a comprehensive analysis of the three device-related components in ByeBut 
 - **Platform Support:** Windows (primary), Linux/macOS (experimental)
 
 **Core Structure:**
+
 ```
 device-agent/
 ├── main.py (640+ lines) - Core agent logic
@@ -46,6 +48,7 @@ device-agent/
 ```
 
 **Entry Points:**
+
 - `main.py` → `DeviceAgent` class (line 125)
 - CLI arguments: `--device-name`, `--platform`, `--backend-url`, `--polling-interval`, `--heartbeat-interval`
 
@@ -63,6 +66,7 @@ device-agent/
 ✅ Multi-platform installer support (MSI, tar.gz, PKG)
 
 **Deployment Status:**
+
 - ✅ Complete Windows installer infrastructure (WiX, PyInstaller)
 - ✅ Code signing guide and certificates
 - ✅ Production-ready build scripts
@@ -73,6 +77,7 @@ device-agent/
 ### 1.2 Rust Device Agent (`rust-device-agent/`)
 
 **Metrics:**
+
 - **Total Files:** 12 files
 - **Total Size:** ~155 KB
 - **Primary Language:** Rust 2021 edition
@@ -80,6 +85,7 @@ device-agent/
 - **Platform Support:** Windows (primary), cross-platform skeleton
 
 **Core Structure:**
+
 ```
 rust-device-agent/
 ├── src/
@@ -98,6 +104,7 @@ rust-device-agent/
 ```
 
 **Entry Points:**
+
 - `src/main.rs` → CLI commands: `register`, `run`, `status`, `clear_all`
 - Async runtime: Tokio
 
@@ -118,6 +125,7 @@ rust-device-agent/
 ❌ No multi-platform support beyond Windows skeleton
 
 **Deployment Status:**
+
 - ❌ No installer infrastructure
 - ❌ No code signing
 - ❌ No production build scripts
@@ -128,6 +136,7 @@ rust-device-agent/
 ### 1.3 Rust Sidecar (`rust-sidecar/`)
 
 **Metrics:**
+
 - **Total Files:** 134 source files (excluding target/)
 - **Total Size:** ~1.7 MB source code
 - **Primary Language:** Rust 2021 edition
@@ -145,6 +154,7 @@ Based on README.md and Cargo.toml analysis, `rust-sidecar/` is **NOT a device ag
 6. **Sentiment Analyzer** - Local sentiment analysis
 
 **Architecture Role:**
+
 ```
 Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) ─────E2E────→ Device B (parent)
 ```
@@ -155,29 +165,29 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 
 ## 2. Functional Comparison Matrix
 
-| Feature | Python Device Agent | Rust Device Agent | Gap Analysis |
-|---------|-------------------|-------------------|--------------|
-| **Enforcement - Network Blocking** | ✅ Full Windows Firewall + adapter control | ✅ Windows Firewall via netsh | Python more aggressive (adapter disable) |
-| **Enforcement - DNS Filtering** | ✅ Hosts file + DNS server blocking | ❌ Not implemented | Python advantage |
-| **Enforcement - App Blocking** | ✅ Process termination + firewall rules | ❌ Not implemented | Python advantage |
-| **Curfew / Time-based Rules** | ⚠️ Basic support in main loop | ✅ Full curfew engine with timezone | Rust more sophisticated |
-| **Heartbeat / Telemetry** | ✅ 15s interval, unlock token mechanism | ✅ 15s interval, Ed25519 signatures | Rust more secure |
-| **Backend Communication** | ✅ HTTP with Bearer token | ✅ HTTP with Ed25519 signatures | Rust more secure |
-| **State Persistence** | ✅ JSON + DPAPI encryption | ✅ Encrypted with AES-256-GCM | Rust more secure |
-| **Screen Time Tracking** | ✅ Full tracking with analytics | ❌ Not implemented | Python exclusive |
-| **Tray Icon / Local UI** | ✅ System tray + web dashboard (port 8083) | ❌ Not implemented | Python exclusive |
-| **Auto-update System** | ✅ Full auto-update with verification | ❌ Not implemented | Python exclusive |
-| **Anti-tampering** | ✅ File integrity, process watchdog, registry monitoring | ❌ Not implemented | Python exclusive |
-| **Security - Signatures** | ⚠️ Basic token mechanism | ✅ Ed25519 cryptographic signatures | Rust advantage |
-| **Security - Encryption** | ✅ DPAPI (Windows native) | ✅ AES-256-GCM with HKDF | Rust more portable |
-| **Multi-platform Support** | ✅ Windows, Linux, macOS (with installers) | ⚠️ Windows only (cross-platform skeleton) | Python advantage |
-| **Installation / Distribution** | ✅ MSI, tar.gz, PKG installers with code signing | ❌ No installer infrastructure | Python advantage |
-| **Fail-closed Mechanism** | ✅ Auto-block after 3 failed heartbeats | ✅ Fail-closed by design | Tie |
-| **Command Processing** | ⚠️ Basic polling | ✅ At-least-once with ack retry | Rust more robust |
-| **Firewall Reconciliation** | ❌ No startup reconciliation | ✅ State/OS reconciliation on boot | Rust advantage |
-| **Code Signing** | ✅ Certificate infrastructure | ❌ Not implemented | Python advantage |
-| **Documentation** | ✅ Comprehensive README, guides | ⚠️ Technical code comments | Python advantage |
-| **Production Readiness** | ✅ Beta (Production Ready) | ❌ Alpha (PoC) | Python advantage |
+| Feature                            | Python Device Agent                                      | Rust Device Agent                         | Gap Analysis                             |
+| ---------------------------------- | -------------------------------------------------------- | ----------------------------------------- | ---------------------------------------- |
+| **Enforcement - Network Blocking** | ✅ Full Windows Firewall + adapter control               | ✅ Windows Firewall via netsh             | Python more aggressive (adapter disable) |
+| **Enforcement - DNS Filtering**    | ✅ Hosts file + DNS server blocking                      | ❌ Not implemented                        | Python advantage                         |
+| **Enforcement - App Blocking**     | ✅ Process termination + firewall rules                  | ❌ Not implemented                        | Python advantage                         |
+| **Curfew / Time-based Rules**      | ⚠️ Basic support in main loop                            | ✅ Full curfew engine with timezone       | Rust more sophisticated                  |
+| **Heartbeat / Telemetry**          | ✅ 15s interval, unlock token mechanism                  | ✅ 15s interval, Ed25519 signatures       | Rust more secure                         |
+| **Backend Communication**          | ✅ HTTP with Bearer token                                | ✅ HTTP with Ed25519 signatures           | Rust more secure                         |
+| **State Persistence**              | ✅ JSON + DPAPI encryption                               | ✅ Encrypted with AES-256-GCM             | Rust more secure                         |
+| **Screen Time Tracking**           | ✅ Full tracking with analytics                          | ❌ Not implemented                        | Python exclusive                         |
+| **Tray Icon / Local UI**           | ✅ System tray + web dashboard (port 8083)               | ❌ Not implemented                        | Python exclusive                         |
+| **Auto-update System**             | ✅ Full auto-update with verification                    | ❌ Not implemented                        | Python exclusive                         |
+| **Anti-tampering**                 | ✅ File integrity, process watchdog, registry monitoring | ❌ Not implemented                        | Python exclusive                         |
+| **Security - Signatures**          | ⚠️ Basic token mechanism                                 | ✅ Ed25519 cryptographic signatures       | Rust advantage                           |
+| **Security - Encryption**          | ✅ DPAPI (Windows native)                                | ✅ AES-256-GCM with HKDF                  | Rust more portable                       |
+| **Multi-platform Support**         | ✅ Windows, Linux, macOS (with installers)               | ⚠️ Windows only (cross-platform skeleton) | Python advantage                         |
+| **Installation / Distribution**    | ✅ MSI, tar.gz, PKG installers with code signing         | ❌ No installer infrastructure            | Python advantage                         |
+| **Fail-closed Mechanism**          | ✅ Auto-block after 3 failed heartbeats                  | ✅ Fail-closed by design                  | Tie                                      |
+| **Command Processing**             | ⚠️ Basic polling                                         | ✅ At-least-once with ack retry           | Rust more robust                         |
+| **Firewall Reconciliation**        | ❌ No startup reconciliation                             | ✅ State/OS reconciliation on boot        | Rust advantage                           |
+| **Code Signing**                   | ✅ Certificate infrastructure                            | ❌ Not implemented                        | Python advantage                         |
+| **Documentation**                  | ✅ Comprehensive README, guides                          | ⚠️ Technical code comments                | Python advantage                         |
+| **Production Readiness**           | ✅ Beta (Production Ready)                               | ❌ Alpha (PoC)                            | Python advantage                         |
 
 ---
 
@@ -256,16 +266,19 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 ### 3.3 Code & Contract Duplication
 
 **Backend API Contracts:**
+
 - Both agents use the same backend endpoints (`/api/child-devices/register`, `/api/child-devices/{id}/heartbeat`)
 - Heartbeat payload structure differs (Python: basic status, Rust: signed telemetry)
 - Command processing contract differs (Python: polling, Rust: queue-based)
 
 **Firewall Implementation:**
+
 - Both use `netsh advfirewall` for Windows enforcement
 - Python: More aggressive (adapter control), Rust: More conservative (firewall rules only)
 - Rule naming conventions differ (Python: "ByeBut Block All Outbound", Rust: "ByeBut-Block-{short_id}-Out")
 
 **State Persistence:**
+
 - Python: JSON + DPAPI encryption
 - Rust: Binary + AES-256-GCM encryption
 - Different file locations and formats
@@ -280,6 +293,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 - Has no enforcement capabilities, no UI, no device management
 
 **Confusion Sources:**
+
 1. Similar naming convention ("rust-*")
 2. Both use Rust
 3. Both have "agent" terminology in documentation
@@ -298,6 +312,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 **Overall Risk:** 🔴 CRITICAL
 
 **Specific Risks:**
+
 - **Developer Confusion:** Team unsure which agent to modify for new features
 - **Backend Complexity:** Supporting two different heartbeat protocols and command formats
 - **Testing Overhead:** Double test coverage for equivalent functionality
@@ -317,6 +332,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 **Overall Risk:** 🔴 CRITICAL
 
 **Specific Risks:**
+
 - **Feature Regression:** Loss of screen time tracking, anti-tampering, tray icon, auto-updater
 - **Deployment Gap:** No installer infrastructure, no code signing, no production builds
 - **Timeline Impact:** 6-12 months to rebuild missing features in Rust
@@ -336,6 +352,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 **Overall Risk:** 🟡 MODERATE
 
 **Specific Risks:**
+
 - **Security Limitations:** DPAPI is Windows-only, less portable than Rust crypto
 - **Performance:** Python runtime overhead vs. native Rust
 - **Memory Usage:** Higher memory footprint compared to Rust
@@ -354,12 +371,14 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 **Overall Risk:** 🟢 ACCEPTABLE
 
 **Specific Risks:**
+
 - **Integration Complexity:** Need to define clean interfaces between Python and Rust
 - **Build Complexity:** Multi-language build pipeline
 - **Deployment Complexity:** Distributing both Python and Rust binaries
 - **Debugging Complexity:** Cross-language debugging and profiling
 
 **Benefits:**
+
 - Leverage Python's ecosystem for UI, rapid development
 - Leverage Rust's performance and security for critical paths
 - Gradual migration path
@@ -371,7 +390,8 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 
 ### DECISION: **Python Device Agent as Official Endpoint Agent with Strategic Rust Migration**
 
-**Primary Decision:** 
+**Primary Decision:**
+
 - **Python Device Agent (`device-agent/`)** is the **official production endpoint agent** for the next 12-18 months
 - **Rust Device Agent (`rust-device-agent/`)** transitions to **"Future Platform Readiness"** project
 - **Rust Sidecar (`rust-sidecar/`)** remains as **backend service** (not part of this decision)
@@ -411,6 +431,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 #### **Days 1-30: Documentation & Governance**
 
 **Immediate Actions:**
+
 1. **Update Documentation:**
    - Mark `device-agent/` as "OFFICIAL PRODUCTION AGENT" in README
    - Mark `rust-device-agent/` as "FUTURE PLATFORM READINESS - NOT FOR PRODUCTION"
@@ -430,6 +451,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
    - Remove any "device agent" terminology from rust-sidecar docs
 
 **Deliverables:**
+
 - Updated README files for all three components
 - AGENT_DEVELOPMENT_GUIDELINES.md
 - Updated ARCHITECTURE.md
@@ -439,6 +461,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 #### **Days 31-60: Integration & Hybrid Foundation**
 
 **Short-term Actions:**
+
 1. **Define Python-Rust Interface:**
    - Design FFI interface for calling Rust crypto from Python
    - Implement Python bindings for Rust Ed25519 signatures
@@ -455,6 +478,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
    - Plan migration path for screen time tracking to Rust
 
 **Deliverables:**
+
 - Python-Rust FFI interface specification
 - Integrated Rust crypto in Python agent
 - Migration architecture document
@@ -464,6 +488,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 #### **Days 61-90: Platform Readiness & Long-term Planning**
 
 **Medium-term Actions:**
+
 1. **Rust Agent Feature Planning:**
    - Prioritize missing features: screen time, anti-tampering, UI, auto-updater
    - Design Rust-native implementations for each feature
@@ -480,6 +505,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
    - Validate performance benefits of Rust migration
 
 **Deliverables:**
+
 - Rust agent feature roadmap
 - Multi-platform strategy document
 - Performance benchmark report
@@ -528,6 +554,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 ### 6.1 For Python Device Agent (Production)
 
 **Development Rules:**
+
 - ✅ All new endpoint features go here first
 - ✅ Maintain backward compatibility
 - ✅ Prioritize security enhancements
@@ -535,6 +562,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 - ✅ Maintain comprehensive documentation
 
 **Deployment Rules:**
+
 - ✅ Use official MSI installers for Windows
 - ✅ Code sign all releases
 - ✅ Test on all supported platforms
@@ -543,12 +571,14 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 ### 6.2 For Rust Device Agent (Future)
 
 **Development Rules:**
+
 - ⚠️ Only for architectural experiments and future platform readiness
 - ⚠️ No production deployments without explicit architectural review
 - ⚠️ Focus on security and performance research
 - ⚠️ Document all experimental features
 
 **Restrictions:**
+
 - ❌ No customer-facing releases
 - ❌ No installer development until feature parity achieved
 - ❌ No backend API changes without coordination with Python agent
@@ -556,6 +586,7 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 ### 6.3 For Rust Sidecar (Backend)
 
 **Clarification:**
+
 - ✅ Continue as backend service
 - ✅ Focus on computational services (CO₂, sentiment, relay)
 - ❌ No device enforcement features
@@ -566,18 +597,21 @@ Device A (child) ─────E2E────→ Blind Relay (rust-sidecar) �
 ## 7. Success Metrics
 
 ### 7.1 Short-term (30 days)
+
 - [ ] All documentation updated and approved
 - [ ] Governance guidelines established
 - [ ] No confusion about agent roles in team
 - [ ] Clear separation of concerns in codebase
 
 ### 7.2 Medium-term (90 days)
+
 - [ ] Python-Rust FFI interface implemented
 - [ ] Enhanced crypto in Python agent via Rust
 - [ ] Rust agent roadmap defined
 - [ ] Performance benchmarks completed
 
 ### 7.3 Long-term (12-18 months)
+
 - [ ] Decision point on full Rust migration
 - [ ] Feature parity evaluation
 - [ ] Cost-benefit analysis of migration
@@ -617,6 +651,7 @@ This decision balances immediate production needs with long-term architectural v
 The hybrid approach allows for incremental improvement without disrupting existing deployments, while the clear governance structure prevents the confusion and technical debt that would result from maintaining two competing agents in parallel.
 
 **Next Steps:**
+
 1. Approve this decision document
 2. Update all documentation per Section 5.3
 3. Establish governance guidelines

@@ -7,9 +7,11 @@ ByeBut Remix es una plataforma de bienestar digital y control de uso que permite
 ## Segmentos de Negocio (Orden de Prioridad)
 
 ### 1. Empresas / Oficinas
+
 **Prioridad:** Principal motor de monetización
 
 **Propuesta de valor:**
+
 - Control de productividad corporativa mediante límites de uso por aplicación/categoría
 - Protección de datos corporativos en dispositivos BYOD
 - Reporting de bienestar digital para equipos
@@ -17,14 +19,17 @@ ByeBut Remix es una plataforma de bienestar digital y control de uso que permite
 - Reducción de riesgos de burnout digital
 
 **Arquitectura requerida:**
+
 - Cloud-first con SSO corporativo
 - Device agent opcional para enforcement en endpoints gestionados
 - Dashboard administrativo centralizado
 
 ### 2. Familias
+
 **Prioridad:** Segundo frente
 
 **Propuesta de valor:**
+
 - Control parental con límites de tiempo por dispositivo/aplicación
 - Monitoreo de hábitos digitales de menores
 - Protección contra contenido inapropiado
@@ -32,14 +37,17 @@ ByeBut Remix es una plataforma de bienestar digital y control de uso que permite
 - Tools para negociación de reglas digitales
 
 **Arquitectura requerida:**
+
 - Cloud-first con perfiles parentales
 - Device agent recomendado para enforcement efectivo
 - App móvil para monitoreo parental
 
 ### 3. Escuelas / Colegios
+
 **Prioridad:** Tercer frente (NO dejar afuera)
 
 **Propuesta de valor:**
+
 - Gestión de uso de dispositivos en aula
 - Límites de tiempo por estudiante/grupo
 - Reporting de bienestar digital para docentes
@@ -47,14 +55,17 @@ ByeBut Remix es una plataforma de bienestar digital y control de uso que permite
 - Tools educativas para hábitos digitales
 
 **Arquitectura requerida:**
+
 - Cloud-first con integración LMS
 - Device agent en tablets/laptops escolares
 - Dashboard docente y administrativo
 
 ### 4. Carbon / ESG
+
 **Prioridad:** Módulo add-on de impacto
 
 **Rol exacto:**
+
 - **NO es el producto principal**
 - Módulo opcional que cuantifica impacto ambiental del uso digital
 - Datos de consumo de energía por dispositivo/hábito
@@ -63,6 +74,7 @@ ByeBut Remix es una plataforma de bienestar digital y control de uso que permite
 - Sirve como diferenciador de impacto para segmentos enterprise
 
 **Arquitectura requerida:**
+
 - Módulo de cálculo basado en métricas de uso
 - Integración opcional con frameworks ESG corporativos
 - No requiere hardware adicional
@@ -78,23 +90,27 @@ ByeBut Remix es una plataforma de bienestar digital y control de uso que permite
 ## Implicaciones
 
 ### Claims y Mensajes
+
 - **Priorizar:** Bienestar digital, control de uso, productividad enterprise
 - **Secundario:** Impacto ambiental/ESG como add-on diferenciador
 - **Evitar:** Posicionarse como "parental control" o "carbon credit startup"
 
 ### Onboarding
+
 - **Empresas:** Flujo enterprise con SSO, trial corporativo, demo de reporting
 - **Familias:** Flujo B2C con onboarding rápido, setup de device agent
 - **Escuelas:** Flujo B2B educativo con integración LMS, pilot programs
 - **Carbon:** Onboarding opcional post-setup principal, upsell enterprise
 
 ### Pricing
+
 - **Empresas:** Subscription por seat/usuario, tiers enterprise
 - **Familias:** Subscription mensual/anual por familia
 - **Escuelas:** Licensing por estudiante/institución
 - **Carbon:** Add-on pago para enterprise, gratuito para familias
 
 ### Roadmap
+
 - **Core SIEMPRE prioritario:** Bienestar digital, límites de uso, reporting por segmento
 - **Secondary:** Mejoras de device agent, integraciones enterprise
 - **Tertiary:** Mejoras en módulo Carbon/ESG (jamás bloquear core features)

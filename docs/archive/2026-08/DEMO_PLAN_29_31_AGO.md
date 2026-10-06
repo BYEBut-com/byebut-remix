@@ -11,6 +11,7 @@
 ## Fase 1: Preparación (29 ago)
 
 ### 1.1 Setup Ambiente
+
 - [x] Verificar staging backend está corriendo (`npm run dev`)
 - [x] Verificar Supabase staging DB está conectada
 - [x] Verificar Redis staging está disponible
@@ -18,6 +19,7 @@
 - [x] Generar JWT tokens para usuarios de test
 
 ### 1.2 Ejecutar Heartbeat Demo (5 minutos)
+
 ```bash
 cd scripts/demo
 python demo-heartbeat.py \
@@ -27,6 +29,7 @@ python demo-heartbeat.py \
 ```
 
 **Validar**:
+
 - Device 1 registrado para User 1 ✓
 - Device 2 registrado para User 2 ✓
 - 30+ heartbeats por device ✓
@@ -34,6 +37,7 @@ python demo-heartbeat.py \
 - Datos en DB `devices_unified` intactos ✓
 
 ### 1.3 Ejecutar Stress Test (100 devices)
+
 ```bash
 python stress-test-100-devices.py \
   --backend http://localhost:3001 \
@@ -42,6 +46,7 @@ python stress-test-100-devices.py \
 ```
 
 **Validar**:
+
 - 100 devices registrados exitosamente ✓
 - p99 latency < 3s ✓
 - 0 errores de duplicado ✓
@@ -52,6 +57,7 @@ python stress-test-100-devices.py \
 ## Fase 2: Validación (30 ago)
 
 ### 2.1 RLS Verification Test
+
 ```bash
 # Como User 1
 GET /api/v1/devices/list
@@ -67,6 +73,7 @@ GET /api/v1/devices/device-u2
 ```
 
 ### 2.2 Dashboard Integration Test
+
 - [ ] Landing Page carga sin errores
 - [ ] POST /api/devices/list devuelve devices correctos
 - [ ] UI renderiza device list
@@ -74,6 +81,7 @@ GET /api/v1/devices/device-u2
 - [ ] Storage mode se muestra correctamente
 
 ### 2.3 Monitoring Check
+
 - [ ] Verificar logs en backend (no errores críticos)
 - [ ] Revisar latency metrics
 - [ ] Revisar error rate (debe ser < 1%)
@@ -94,6 +102,7 @@ GET /api/v1/devices/device-u2
 
 2. **Device Registration (1 min)**
    - Mostrar curl/Postman request:
+
    ```bash
    POST /api/v1/devices/register
    {
@@ -106,6 +115,7 @@ GET /api/v1/devices/device-u2
 
 3. **Heartbeat Sending (1 min)**
    - Mostrar device enviando heartbeat:
+
    ```bash
    POST /api/v1/devices/heartbeat
    {
@@ -129,6 +139,7 @@ GET /api/v1/devices/device-u2
    - Explicar: RLS evita data leakage
 
 ### 3.2 Stress Test Results (opcional, 2 min)
+
 - Mostrar gráfico de latencies
 - Explcar: 100 devices simultáneos, p99 < 3s
 - Explcar: 0 duplicados, 0 data corruption
@@ -138,6 +149,7 @@ GET /api/v1/devices/device-u2
 ## Setup Técnico
 
 ### Variables de Entorno Necesarias
+
 ```bash
 # .env o .env.staging
 BACKEND_URL=http://localhost:3001
@@ -154,12 +166,14 @@ DEMO_USER_TOKEN=<jwt_token_for_stress>
 ```
 
 ### Endpoints Críticos
+
 - `POST /api/v1/devices/register` - Device registration
 - `POST /api/v1/devices/heartbeat` - Heartbeat (NEW)
 - `GET /api/v1/devices/list` - List devices (RLS enforced)
 - `GET /api/v1/devices/:device_id` - Get device (RLS enforced)
 
 ### Database Checks
+
 ```sql
 -- Verificar devices_unified
 SELECT COUNT(*) FROM devices_unified; -- Should match registration count
@@ -176,22 +190,26 @@ SELECT device_id, last_heartbeat FROM devices_unified ORDER BY last_heartbeat DE
 ## Troubleshooting
 
 ### Device no registrado
+
 - Verificar JWT token válido
 - Verificar user existe en auth.users
 - Verificar payload matches schema
 
 ### Heartbeat falla 404
+
 - Verificar device_id es correcto
 - Verificar device está registrado en DB
 - Verificar user_id matches (RLS)
 
 ### Latency alta en stress test
+
 - Revisar DB indexes
 - Revisar Redis connection
 - Revisar network latency
 - Reducir concurrency si necesario
 
 ### RLS no funciona
+
 - Verificar policies en Supabase: `SELECT * FROM pg_policies`
 - Verificar JWT contiene user_id
 - Verificar requireAuth middleware extrae user_id correctamente
@@ -215,6 +233,7 @@ SELECT device_id, last_heartbeat FROM devices_unified ORDER BY last_heartbeat DE
 ## Success Criteria
 
 ✅ **Demo exitoso si**:
+
 1. Device registra exitosamente
 2. Heartbeat enviado y registrado en DB
 3. Dashboard actualiza con nuevo device
@@ -222,6 +241,7 @@ SELECT device_id, last_heartbeat FROM devices_unified ORDER BY last_heartbeat DE
 5. Stress test: 100 devices, p99 < 3s, 0 errores
 
 ❌ **Demo fallido si**:
+
 - Cualquier error 5xx
 - Latency p99 > 3s
 - Data leakage entre usuarios
@@ -232,6 +252,7 @@ SELECT device_id, last_heartbeat FROM devices_unified ORDER BY last_heartbeat DE
 ## Retrospectiva Post-Demo
 
 **Después del demo (31 ago, 11am)**:
+
 - [ ] Recopilar feedback
 - [ ] Documentar issues encontrados
 - [ ] Priorizar fixes para próxima fase

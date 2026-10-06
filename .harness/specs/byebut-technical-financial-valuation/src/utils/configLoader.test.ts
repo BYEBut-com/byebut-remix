@@ -180,7 +180,10 @@ attributions:
     it('should apply overrides to attribution map', () => {
       const atribuciones = new Map<string, AtribuciónEstimada>([
         ['src/test.ts', { códigoDeFundador: 50, códigoAsistidoPorIA: 30, códigoDeScaffolding: 20 }],
-        ['src/other.ts', { códigoDeFundador: 40, códigoAsistidoPorIA: 40, códigoDeScaffolding: 20 }],
+        [
+          'src/other.ts',
+          { códigoDeFundador: 40, códigoAsistidoPorIA: 40, códigoDeScaffolding: 20 },
+        ],
       ]);
 
       const sobrescrituras: SobrescrituraDeAtribución[] = [
@@ -208,7 +211,10 @@ attributions:
 
     it('should handle path normalization (forward/backward slashes)', () => {
       const atribuciones = new Map<string, AtribuciónEstimada>([
-        ['src\\test.ts', { códigoDeFundador: 50, códigoAsistidoPorIA: 30, códigoDeScaffolding: 20 }],
+        [
+          'src\\test.ts',
+          { códigoDeFundador: 50, códigoAsistidoPorIA: 30, códigoDeScaffolding: 20 },
+        ],
       ]);
 
       const sobrescrituras: SobrescrituraDeAtribución[] = [
@@ -232,7 +238,10 @@ attributions:
 
     it('should not crash if override references non-existent file', () => {
       const atribuciones = new Map<string, AtribuciónEstimada>([
-        ['src/exists.ts', { códigoDeFundador: 50, códigoAsistidoPorIA: 30, códigoDeScaffolding: 20 }],
+        [
+          'src/exists.ts',
+          { códigoDeFundador: 50, códigoAsistidoPorIA: 30, códigoDeScaffolding: 20 },
+        ],
       ]);
 
       const sobrescrituras: SobrescrituraDeAtribución[] = [

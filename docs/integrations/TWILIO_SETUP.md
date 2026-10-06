@@ -1,11 +1,13 @@
 # Configuración de Twilio SMS para ByeBut
 
 ## Estado Actual
+
 ✅ **Configuración completada** - Twilio está integrado en el proyecto y listo para usar.
 
 ## Configuración Implementada
 
 ### 1. Variables de Entorno
+
 Las siguientes variables de entorno han sido configuradas en `.env`:
 
 ```env
@@ -17,14 +19,16 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 ```
 
 ### 2. Servicio de SMS
+
 - **Archivo**: `server/services/notifications.ts`
-- **Funcionalidad**: 
+- **Funcionalidad**:
   - Servicio de notificaciones multi-canal (email, SMS, Slack, in-app)
   - Función `sendSMS()` para envío de SMS con Twilio
   - Sistema de deduplicación y cooldown para alertas
   - Integración con el sistema de notificaciones principal
 
 ### 3. Estado de la Cuenta
+
 - **Tipo de cuenta**: Trial (Prueba)
 - **Estado**: Activa
 - **Número de prueba**: +17372508034
@@ -35,13 +39,16 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 La cuenta actual es una **cuenta de prueba (Trial)** con las siguientes limitaciones:
 
 ### Limitaciones:
+
 1. **Solo números verificados**: Solo puedes enviar SMS a números previamente verificados en la consola de Twilio
 2. **Plantillas predefinidas**: Los mensajes deben usar plantillas aprobadas por Twilio
 3. **Número de prueba**: Solo puedes usar el número de prueba proporcionado por Twilio
 4. **Sin mensajes salientes ilimitados**: Tienes un límite de mensajes gratuitos
 
 ### Para Producción:
+
 Para usar Twilio en producción necesitas:
+
 1. **Comprar un número de teléfono**: En la consola de Twilio → Phone Numbers → Buy a Number
 2. **Actualizar la cuenta**: Hacer upgrade a una cuenta paga
 3. **Configurar el número**: Actualizar `TWILIO_FROM_NUMBER` con tu número comprado
@@ -63,8 +70,8 @@ const result = await sendNotification({
   priority: 'high',
   data: {
     deviceId: 'device-456',
-    alertType: 'screen_time'
-  }
+    alertType: 'screen_time',
+  },
 });
 
 if (result.success) {
@@ -116,6 +123,7 @@ await sendConnectivityAlert(
 ```
 
 Tipos de alertas:
+
 - `warning` - Conexión inestable
 - `critical` - Perdiendo conexión
 - `offline` - Dispositivo desconectado
@@ -133,7 +141,7 @@ await updateNotificationPreferences('user-123', {
   slackEnabled: false,
   inAppEnabled: true,
   email: 'user@example.com',
-  phoneNumber: '+59899402936'
+  phoneNumber: '+59899402936',
 });
 ```
 
@@ -161,6 +169,7 @@ await updateNotificationPreferences('user-123', {
    - Esto eliminará las restricciones de prueba
 
 3. **Actualizar variables de entorno**
+
    ```env
    TWILIO_FROM_NUMBER=+1234567890  # Tu número comprado
    ```
@@ -172,6 +181,7 @@ await updateNotificationPreferences('user-123', {
 ## Monitoreo
 
 Twilio proporciona métricas detalladas:
+
 - Mensajes enviados y recibidos
 - Tasa de entrega
 - Errores y fallas
@@ -182,6 +192,7 @@ Accede a: https://console.twilio.com/us1/monitor/logs
 ## Soporte
 
 Para problemas con Twilio:
+
 - Documentación: https://www.twilio.com/docs/sms
 - API Reference: https://www.twilio.com/docs/sms/api
 - Soporte: https://www.twilio.com/help/contact
@@ -192,11 +203,13 @@ Para problemas con Twilio:
 Se ha creado un script de prueba: `test-twilio-sms.js`
 
 Para ejecutarlo:
+
 ```bash
 node --import tsx test-twilio-sms.js
 ```
 
 Este script verifica:
+
 - ✅ Conexión con la API de Twilio
 - ✅ Validez de las credenciales
 - ✅ Estado de la cuenta

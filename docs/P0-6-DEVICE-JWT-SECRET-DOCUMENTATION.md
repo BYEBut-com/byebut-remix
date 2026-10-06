@@ -2,7 +2,7 @@
 
 **Date**: 2026-08-27  
 **Status**: ✅ COMPLETE  
-**Modified Files**: `.env.example`, `docs/P0-3-DEVICE-JWT-AUDIT.md`  
+**Modified Files**: `.env.example`, `docs/P0-3-DEVICE-JWT-AUDIT.md`
 
 ---
 
@@ -15,11 +15,13 @@ Documented and configured `DEVICE_JWT_SECRET` for device authentication. This se
 ## What is DEVICE_JWT_SECRET?
 
 ### Purpose
+
 - Cryptographic key used to **sign and verify JWT tokens** for device agents
 - Separate from `JWT_SECRET` (which is for user authentication)
 - Enables secure device-to-backend communication
 
 ### Where It's Used
+
 ```typescript
 // server/middleware/deviceAuth.ts
 const DEVICE_JWT_SECRET = process.env['DEVICE_JWT_SECRET'] || process.env['JWT_SECRET'];
@@ -28,7 +30,7 @@ if (!DEVICE_JWT_SECRET) {
 }
 
 // JWT token verification
-jwt.verify(token, DEVICE_JWT_SECRET);  // ← Uses this secret
+jwt.verify(token, DEVICE_JWT_SECRET); // ← Uses this secret
 ```
 
 ---
@@ -66,6 +68,7 @@ openssl rand -base64 48
 ```
 
 **Why `48` bytes?**
+
 - `48 bytes × 1.33 (base64 expansion) = 64 characters`
 - Provides strong cryptographic security
 - Industry standard for JWT signing keys
@@ -117,18 +120,21 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"
 ## Environment-Specific Configuration
 
 ### Development (`NODE_ENV=development`)
+
 ```bash
 DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5iJ6kL7mN
 # Falls back to JWT_SECRET if not set (for backwards compatibility)
 ```
 
 ### Staging (`NODE_ENV=staging`)
+
 ```bash
 DEVICE_JWT_SECRET=<staging-specific-secret-from-secrets-manager>
 # Must be explicitly set, fallback not allowed
 ```
 
 ### Production (`NODE_ENV=production`)
+
 ```bash
 DEVICE_JWT_SECRET=<production-specific-secret-from-secrets-manager>
 # Must be explicitly set, fallback not allowed
@@ -168,6 +174,7 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
 ### Runtime Verification
 
 **Server startup logs should show:**
+
 ```
 ✅ Secret Manager initialized
 ✓ JWT_SECRET configured
@@ -180,6 +187,7 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
 ```
 
 **If DEVICE_JWT_SECRET is missing:**
+
 ```
 ❌ DEVICE_JWT_SECRET environment variable is required
 (Server exits with code 1)
@@ -192,18 +200,21 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
 ### For Staging Deployment (2026-08-28)
 
 1. **Verify secret exists**
+
    ```bash
    echo $DEVICE_JWT_SECRET | wc -c
    # Must show >= 64
    ```
 
 2. **Restart server**
+
    ```bash
    docker-compose down
    docker-compose up -d backend
    ```
 
 3. **Verify startup**
+
    ```bash
    docker-compose logs backend | head -50
    # Look for: "DEVICE_JWT_SECRET configured"
@@ -218,16 +229,19 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
 ### For Production Deployment
 
 1. **Generate new secret** (don't reuse staging value)
+
    ```bash
    openssl rand -base64 48
    ```
 
 2. **Add to secrets manager** (AWS Secrets Manager, Vault, etc.)
+
    ```bash
    aws secretsmanager create-secret --name byebut/DEVICE_JWT_SECRET
    ```
 
 3. **Deploy with new secret**
+
    ```bash
    DEVICE_JWT_SECRET=<new-value> docker-compose up -d
    ```
@@ -246,6 +260,7 @@ $ [ "$DEVICE_JWT_SECRET" = "$JWT_SECRET" ] && echo "SAME!" || echo "DIFFERENT!"
 **Cause**: Environment variable not set
 
 **Fix**:
+
 ```bash
 # 1. Check .env file
 cat .env | grep DEVICE_JWT_SECRET
@@ -263,6 +278,7 @@ npm run dev:server
 **Cause**: Wrong secret used to verify token
 
 **Troubleshooting**:
+
 ```bash
 # 1. Verify secret matches between signing and verification
 npm run test:device-jwt-validation
@@ -280,6 +296,7 @@ git log .env | head -5  # Recent changes
 **Cause**: Both secrets are identical
 
 **Fix**:
+
 ```bash
 # Generate a new DEVICE_JWT_SECRET
 openssl rand -base64 48
@@ -296,6 +313,7 @@ npm run dev:server
 ## Related Documentation
 
 **See Also**:
+
 - `docs/P0-3-DEVICE-JWT-AUDIT.md` — Complete JWT security audit
 - `server/middleware/deviceAuth.ts` — JWT middleware implementation
 - `server/tests/device-jwt-validation.test.ts` — JWT validation tests
@@ -323,14 +341,14 @@ npm run dev:server
 
 **All 6 P0 Tasks Completed** ✅
 
-| Task | Status | Summary |
-|------|--------|---------|
-| P0-1: Storage Mode Endpoint | ✅ | PATCH /api/devices/:id/storage-mode |
-| P0-2: RLS HTTP Tests | ✅ | 10+ tests verifying device isolation |
-| P0-3: Verify Device JWT | ✅ | Audit completed, no vulnerabilities |
-| P0-4: Drop Legacy Tables | ✅ | Migration + verification script |
-| P0-5: Redis Required Check | ✅ | Fail-fast health check on startup |
-| P0-6: Add DEVICE_JWT_SECRET | ✅ | Documentation + configuration |
+| Task                        | Status | Summary                              |
+| --------------------------- | ------ | ------------------------------------ |
+| P0-1: Storage Mode Endpoint | ✅     | PATCH /api/devices/:id/storage-mode  |
+| P0-2: RLS HTTP Tests        | ✅     | 10+ tests verifying device isolation |
+| P0-3: Verify Device JWT     | ✅     | Audit completed, no vulnerabilities  |
+| P0-4: Drop Legacy Tables    | ✅     | Migration + verification script      |
+| P0-5: Redis Required Check  | ✅     | Fail-fast health check on startup    |
+| P0-6: Add DEVICE_JWT_SECRET | ✅     | Documentation + configuration        |
 
 **Ready for Staging Deployment**: ✅ YES (2026-08-28)
 

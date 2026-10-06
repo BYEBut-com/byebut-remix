@@ -130,11 +130,13 @@ const isValid = crypto.timingSafeEqual(
 ```
 
 **Impact if not fixed:**
+
 - 🔴 Attacker can forge webhook signatures
 - 🔴 Fraudulent payments can be processed
 - 🔴 Double-spending possible
 
 **Impact when fixed:**
+
 - ✅ Signature verification timing-safe
 - ✅ No timing-based attacks possible
 - ✅ Production-ready
@@ -178,6 +180,7 @@ Impact: 10-100x faster queries on ledger
 **File:** `SECURITY_KEY_ROTATION.md`  
 **Time:** 20 minutes  
 **Clarifications needed:**
+
 - MercadoPago single-token policy
 - Kubernetes rotation specifics
 - Post-rotation validation steps
@@ -187,6 +190,7 @@ Impact: 10-100x faster queries on ledger
 ## ✅ STRENGTHS
 
 ### Security Architecture
+
 - Comprehensive `SECURITY DEFINER` usage
 - Row-level security (RLS) policies
 - Idempotency keys prevent double-spending
@@ -194,6 +198,7 @@ Impact: 10-100x faster queries on ledger
 - Proper error handling
 
 ### GDPR Compliance
+
 - ✅ Art. 17 (Right to erasure): Automated
 - ✅ Art. 5(e) (Retention limits): Enforced
 - ✅ Art. 32 (Security): Implemented
@@ -201,6 +206,7 @@ Impact: 10-100x faster queries on ledger
 - ✅ No data retention beyond policy
 
 ### Error Handling
+
 - Graceful degradation in all functions
 - Specific error messages (not generic)
 - No sensitive data in error responses
@@ -208,6 +214,7 @@ Impact: 10-100x faster queries on ledger
 - Comprehensive logging
 
 ### Code Quality
+
 - Clear variable names
 - Inline documentation
 - Consistent formatting
@@ -352,7 +359,8 @@ NICE TO HAVE (CAN SKIP):
 
 **Status:** Ready for production with one required fix
 
-**Timeline:** 
+**Timeline:**
+
 - Fix timing attack: 15 min (TODAY)
 - Merge: TODAY (after fix)
 - Deploy: TOMORROW
@@ -360,6 +368,7 @@ NICE TO HAVE (CAN SKIP):
 **Confidence:** 99%
 
 **Next Steps:**
+
 1. Implement timing attack fix
 2. Run tests (should all pass)
 3. Get approval
@@ -372,17 +381,19 @@ NICE TO HAVE (CAN SKIP):
 ## 🎓 LESSONS LEARNED
 
 ### What Worked Well
+
 ✅ Idempotency patterns  
 ✅ SECURITY DEFINER usage  
 ✅ Audit logging  
 ✅ Error handling  
-✅ Documentation  
+✅ Documentation
 
 ### What to Improve Next Time
+
 ⚠️ Always use crypto.timingSafeEqual() for comparisons  
 ⚠️ Add composite indices from the start  
 ⚠️ Consider batch processing for large operations  
-⚠️ Use Redis from the start (not in-memory)  
+⚠️ Use Redis from the start (not in-memory)
 
 ---
 

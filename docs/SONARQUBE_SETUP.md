@@ -3,6 +3,7 @@
 ## Overview
 
 ByeBut uses SonarQube for Static Application Security Testing (SAST) to automatically detect:
+
 - **Security vulnerabilities**: SQL injection, XSS, command injection
 - **Bugs**: Null pointer exceptions, resource leaks
 - **Code smells**: Complex code, duplicated code, long functions
@@ -52,7 +53,7 @@ services:
     image: sonarqube:lts-community
     container_name: byebut-sonarqube
     ports:
-      - "9000:9000"
+      - '9000:9000'
     environment:
       - SONAR_JDBC_URL=jdbc:postgresql://db:5432/sonar
       - SONAR_JDBC_USERNAME=sonar
@@ -62,7 +63,7 @@ services:
       - sonarqube_extensions:/opt/sonarqube/extensions
     depends_on:
       - db
-  
+
   db:
     image: postgres:13
     container_name: byebut-sonar-db
@@ -80,6 +81,7 @@ volumes:
 ```
 
 Start with:
+
 ```bash
 docker-compose -f docker-compose.sonarqube.yml up -d
 ```
@@ -120,7 +122,9 @@ Configuration is in `sonar-project.properties`.
 SonarQube uses Quality Gates to define code quality standards:
 
 ### Default Quality Gate
+
 -Coverage on New Code: > 80%
+
 - Duplicated Lines on New Code: < 3%
 - Maintainability Rating on New Code: A
 - Reliability Rating on New Code: A
@@ -128,7 +132,9 @@ SonarQube uses Quality Gates to define code quality standards:
 - Security Hotspots Reviewed: 100%
 
 ### Custom Quality Gate
+
 Create custom quality gate in SonarQube UI:
+
 - Go to Quality Profiles → Create
 - Set custom thresholds for ByeBut project
 
@@ -137,6 +143,7 @@ Create custom quality gate in SonarQube UI:
 SonarQube detects security vulnerabilities:
 
 ### Critical Issues
+
 - SQL Injection
 - Command Injection)
 - Cross-Site Scripting (XSS)
@@ -144,12 +151,14 @@ SonarQube detects security vulnerabilities:
 - Weak cryptography
 
 ### Major Issues
+
 - Path traversal
 - LDAP injection
 - XML injection
 - Deserialization vulnerabilities
 
 ### Minor Issues
+
 - Information disclosure
 - Insufficient logging
 - Error handling issues
@@ -179,6 +188,7 @@ git push origin main
 ## Interpreting Results
 
 ### Quality Profile
+
 - **A**: Excellent code quality
 - **B**: Good code quality
 - **C**: Moderate code quality
@@ -186,6 +196,7 @@ git push origin main
 - **E**: Very poor code quality
 
 ### Metrics
+
 - **Bugs**: Potential bugs in code
 - **Vulnerabilities**: Security vulnerabilities
 - **Code Smells**: Maintainability issues
@@ -194,7 +205,9 @@ git push origin main
 - **Complexity**: Cyclomatic complexity
 
 ### Security Hotspots
+
 Security-sensitive code that needs review:
+
 - Authentication
 - Authorization
 - Cryptography
@@ -212,16 +225,19 @@ Security-sensitive code that needs review:
 ## Troubleshooting
 
 ### Scan Fails
+
 - Check SonarQube server is running
 - Verify SONAR_TOKEN is valid
 - Check network connectivity
 
 ### Coverage Not Showing
+
 - Ensure tests generate coverage report
 - Check `lcov.info` file exists in `coverage/` directory
 - Verify `sonar.typescript.lcov.reportPaths` is correct
 
 ### High False Positives
+
 - Adjust quality profile rules
 - Mark issues as "False Positive" in SonarQube UI
 - Configure exclusions in `sonar-project.properties`
@@ -229,10 +245,12 @@ Security-sensitive code that needs review:
 ## Cost Estimation
 
 ### SonarCloud
+
 - **Free**: For open-source projects
 - **Paid**: $10/month for private projects (up to 100k LOC)
 
 ### Self-hosted
+
 - **Free**: Community edition
 - **Enterprise**: Custom pricing
 

@@ -16,6 +16,7 @@ Implemented Next.js 14 App Router API route at `/api/checkout` that creates Merc
 ### 1. `landing-next/src/app/api/checkout/route.ts`
 
 **Purpose**: Server-side API route that:
+
 - Validates user authentication via Supabase Auth
 - Calls backend `/api/v1/payments/family-subscription` endpoint
 - Returns Mercado Pago checkout URL and preference ID
@@ -23,6 +24,7 @@ Implemented Next.js 14 App Router API route at `/api/checkout` that creates Merc
 - Logs checkout initiation for analytics
 
 **Key Features**:
+
 - ✅ Authentication: Validates JWT token from Authorization header
 - ✅ Authorization: Only authenticated users can create checkouts
 - ✅ Error Handling: Returns 401 for unauthorized, 500 for backend errors, 504 for timeouts
@@ -32,6 +34,7 @@ Implemented Next.js 14 App Router API route at `/api/checkout` that creates Merc
 - ✅ TypeScript: Fully typed with Next.js 14 types
 
 **Request Flow**:
+
 ```
 POST /api/checkout
 Authorization: Bearer <jwt-token>
@@ -50,6 +53,7 @@ Content-Type: application/json
 **Response Formats**:
 
 Success (200):
+
 ```json
 {
   "checkout_url": "https://www.mercadopago.com/checkout/v1/redirect?pref_id=...",
@@ -59,6 +63,7 @@ Success (200):
 ```
 
 Unauthorized (401):
+
 ```json
 {
   "error": "Unauthorized - No authentication token provided"
@@ -66,6 +71,7 @@ Unauthorized (401):
 ```
 
 Backend Error (4xx/5xx):
+
 ```json
 {
   "error": "BACKEND_ERROR",
@@ -74,6 +80,7 @@ Backend Error (4xx/5xx):
 ```
 
 Timeout (504):
+
 ```json
 {
   "error": "Request timeout - Please try again"
@@ -127,8 +134,8 @@ FAMILY_PRICING.premium = {
   monthlyUSD: 5.99,
   annualUSD: 49.99,
   trialDays: 14,
-  maxDevices: 10
-}
+  maxDevices: 10,
+};
 ```
 
 The route does not hardcode prices; backend handles all pricing logic.
@@ -142,6 +149,7 @@ const externalReference = `BB-FAM-${user.id.slice(0, 8)}-${Date.now()}`;
 ```
 
 This allows:
+
 - Tracking which user initiated which checkout
 - Preventing duplicate charges (Mercado Pago uses this as idempotency key)
 - Linking webhook events back to original checkout
@@ -169,6 +177,7 @@ console.log('[Checkout] Preference created successfully:', {
 ```
 
 Log entries include:
+
 - User ID (for analytics)
 - Email (for debugging)
 - Billing cycle (monthly/annual)
@@ -188,18 +197,21 @@ node test-checkout-route.js
 ```
 
 Tests:
+
 - ✅ Returns 401 for unauthenticated requests
 - ℹ️ Full E2E test requires running servers (Next.js + Backend + Supabase)
 
 ### Manual Testing
 
 **Prerequisites**:
+
 1. Start Next.js dev server: `cd landing-next && npm run dev`
 2. Start backend server: `cd server && npm run dev:server`
 3. Ensure Supabase is configured in `.env`
 4. Ensure Mercado Pago credentials are configured in backend `.env`
 
 **Test unauthorized request**:
+
 ```bash
 curl -X POST http://localhost:3000/api/checkout \
   -H "Content-Type: application/json"
@@ -209,6 +221,7 @@ curl -X POST http://localhost:3000/api/checkout \
 ```
 
 **Test with authentication** (requires valid token):
+
 ```bash
 # 1. Get JWT token from Supabase Auth (login via UI or API)
 # 2. Call checkout endpoint:
@@ -227,13 +240,15 @@ curl -X POST http://localhost:3000/api/checkout \
 ### Backend Contract
 
 The route integrates with backend endpoint:
+
 - **Path**: `POST /api/v1/payments/family-subscription`
 - **Located**: `server/routes/payments.ts` (line ~138)
 - **Verified**: ✅ Endpoint exists and returns `plan.init_point`
 
 Backend endpoint signature:
+
 ```typescript
-POST /api/v1/payments/family-subscription
+POST / api / v1 / payments / family - subscription;
 Body: {
   payerEmail: string;
   billingCycle: 'monthly' | 'annual';
@@ -244,21 +259,22 @@ Body: {
 Response: {
   success: true;
   plan: {
-    id: string;              // Mercado Pago preference ID
-    init_point: string;      // Checkout URL
+    id: string; // Mercado Pago preference ID
+    init_point: string; // Checkout URL
     // ... other Mercado Pago fields
-  };
+  }
   pricing: {
     monthlyUSD: number;
     annualUSD: number;
     trialDays: number;
-  };
+  }
 }
 ```
 
 ### Frontend Pattern
 
 Follows existing API route patterns in `landing-next/src/app/api/`:
+
 - Uses `NextRequest` and `NextResponse` from 'next/server'
 - Uses `createClient` from '@supabase/supabase-js' for auth
 - Uses `getBackendBaseUrl()` from '@/lib/backendUrl' for backend URL
@@ -267,6 +283,7 @@ Follows existing API route patterns in `landing-next/src/app/api/`:
 ### Type Safety
 
 All types are inferred from:
+
 - Next.js 14 types (`NextRequest`, `NextResponse`)
 - Supabase types (from `@supabase/supabase-js`)
 - TypeScript strict mode enabled
@@ -275,12 +292,12 @@ No new type definitions required; leverages existing infrastructure.
 
 ## Acceptance Criteria
 
-| Criteria | Status | Evidence |
-|----------|--------|----------|
-| POST `/api/checkout` returns `{ checkout_url, preference_id }` | ✅ | Code returns these fields (lines 126-130) |
-| Returns 401 for unauthenticated requests | ✅ | Validates auth token, returns 401 if missing/invalid (lines 33-48) |
-| Returns backend error messages with appropriate status codes | ✅ | Proxies backend status codes and error messages (lines 90-101) |
-| Logs checkout initiation for analytics | ✅ | Logs user ID, preference ID, external reference (lines 105-111) |
+| Criteria                                                       | Status | Evidence                                                           |
+| -------------------------------------------------------------- | ------ | ------------------------------------------------------------------ |
+| POST `/api/checkout` returns `{ checkout_url, preference_id }` | ✅     | Code returns these fields (lines 126-130)                          |
+| Returns 401 for unauthenticated requests                       | ✅     | Validates auth token, returns 401 if missing/invalid (lines 33-48) |
+| Returns backend error messages with appropriate status codes   | ✅     | Proxies backend status codes and error messages (lines 90-101)     |
+| Logs checkout initiation for analytics                         | ✅     | Logs user ID, preference ID, external reference (lines 105-111)    |
 
 ## Validation Command
 
@@ -300,6 +317,7 @@ curl -X POST http://localhost:3000/api/checkout \
 ## Dependencies
 
 ### Satisfied
+
 - ✅ Task 3: `subscriptions.external_reference` column exists
 - ✅ Backend: `/api/v1/payments/family-subscription` endpoint exists
 - ✅ Backend: Mercado Pago integration configured
@@ -307,6 +325,7 @@ curl -X POST http://localhost:3000/api/checkout \
 - ✅ Frontend: Backend URL helper exists
 
 ### Required for Full Flow
+
 - ⏳ Task 5: Billing page button handler (calls this endpoint)
 - ⏳ Task 6: Success/failure toast handler (handles redirect back)
 - ⏳ Backend: Webhook configured with correct URLs

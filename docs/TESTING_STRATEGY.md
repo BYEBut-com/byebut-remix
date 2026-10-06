@@ -5,12 +5,14 @@
 **Objetivo**: Asegurar que todos los formularios, validaciones y flujos de conversión funcionen correctamente sin regresiones.
 
 **Cobertura de Testing**:
+
 - ✅ Unit Tests: Validación de formularios, lógica de estado
 - ✅ Integration Tests: Flujos de conversión (Hero CTA → Form Submit → Success)
 - ✅ Accessibility Tests: ARIA labels, keyboard navigation, screen reader support
 - ✅ E2E Tests (opcional): Flujos completos con Cypress
 
 **Stack**:
+
 - **Vitest**: Unit + integration testing (rápido, compatible con Vite)
 - **React Testing Library**: Testing desde perspectiva del usuario
 - **@testing-library/user-event**: Simulación realista de interacciones
@@ -47,12 +49,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html', 'lcov'],
-      exclude: [
-        'node_modules/',
-        'src/__tests__/',
-        '**/*.test.tsx',
-        '**/*.spec.tsx',
-      ],
+      exclude: ['node_modules/', 'src/__tests__/', '**/*.test.tsx', '**/*.spec.tsx'],
     },
   },
   resolve: {
@@ -63,7 +60,7 @@ export default defineConfig({
 });
 ```
 
-### src/__tests__/setup.ts
+### src/**tests**/setup.ts
 
 ```typescript
 import { expect, afterEach, vi } from 'vitest';
@@ -78,7 +75,7 @@ afterEach(() => {
 // Mock window.matchMedia
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: vi.fn().mockImplementation(query => ({
+  value: vi.fn().mockImplementation((query) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -120,6 +117,7 @@ global.console = {
 **Archivo**: `src/__tests__/forms/CorporateContactForm.test.tsx`
 
 **Cobertura**:
+
 - ✅ Validation (required fields, email format, field-level errors)
 - ✅ Form Submission (valid data, success state, prevention of invalid data)
 - ✅ Accessibility (ARIA labels, aria-required, aria-invalid, focus management)
@@ -129,10 +127,11 @@ global.console = {
 **Test Count**: 15 tests
 
 **Ejemplo de Test**:
+
 ```typescript
 it('should show error for missing name', async () => {
   render(<CorporateContactForm />);
-  
+
   const submitBtn = screen.getByRole('button', { name: /Solicitar Demo/i });
   fireEvent.click(submitBtn);
 
@@ -149,6 +148,7 @@ it('should show error for missing name', async () => {
 **Archivo**: `src/__tests__/landings/FamilyLanding.test.tsx`
 
 **Cobertura**:
+
 - ✅ Rendering (all sections present, CTAs visible)
 - ✅ Keyboard Navigation (TAB, ENTER, Arrow keys in FAQ accordion)
 - ✅ Form Validation (required fields, email format, touched state)
@@ -160,6 +160,7 @@ it('should show error for missing name', async () => {
 **Test Count**: 20+ tests
 
 **Ejemplo de Test**:
+
 ```typescript
 it('should support Arrow keys in FAQ', async () => {
   const user = userEvent.setup();
@@ -185,6 +186,7 @@ it('should support Arrow keys in FAQ', async () => {
 **Archivo**: `src/__tests__/landings/CorporateLanding.test.tsx`
 
 **Cobertura**:
+
 - ✅ Rendering (hero, metrics, case studies, compliance sections)
 - ✅ Contact Form (submission, field validation)
 - ✅ Accessibility (H1 hierarchy, heading structure, ARIA labels, keyboard)
@@ -305,14 +307,15 @@ npm run test -- --grep "Form Validation"
 
 ## 5. COVERAGE TARGETS
 
-| Area | Target | Current |
-|------|--------|---------|
-| Statements | 80% | 75% |
-| Branches | 75% | 70% |
-| Functions | 80% | 78% |
-| Lines | 80% | 75% |
+| Area       | Target | Current |
+| ---------- | ------ | ------- |
+| Statements | 80%    | 75%     |
+| Branches   | 75%    | 70%     |
+| Functions  | 80%    | 78%     |
+| Lines      | 80%    | 75%     |
 
 **Priority Areas** (must have >90%):
+
 - Form validation logic
 - Accessibility components
 - Conversion tracking callbacks
@@ -429,7 +432,7 @@ jobs:
 ```typescript
 it('should debug form state', async () => {
   const { debug } = render(<MyForm />);
-  
+
   // Print DOM to console
   debug();
 
@@ -442,38 +445,39 @@ it('should debug form state', async () => {
 
 ```typescript
 // Find by role (preferred)
-screen.getByRole('button', { name: /Submit/i })
+screen.getByRole('button', { name: /Submit/i });
 
 // Find by label
-screen.getByLabelText(/Email/i)
+screen.getByLabelText(/Email/i);
 
 // Find by placeholder
-screen.getByPlaceholderText(/Email/i)
+screen.getByPlaceholderText(/Email/i);
 
 // Find by text
-screen.getByText(/Submit/i)
+screen.getByText(/Submit/i);
 
 // Find by test ID
-screen.getByTestId('submit-btn')
+screen.getByTestId('submit-btn');
 ```
 
 ---
 
 ## 10. COMMON PITFALLS & SOLUTIONS
 
-| Problem | Solution |
-|---------|----------|
-| "Element not found" | Use `screen.debug()` to inspect DOM |
-| Async timing issues | Use `waitFor()` with appropriate timeout |
-| Focus not working | Ensure elements are focusable (button, input, etc.) |
-| Aria attributes not updating | Check if state is being updated via `fireEvent` or `userEvent` |
-| Tests passing locally but failing in CI | Check Node version, install all dependencies |
+| Problem                                 | Solution                                                       |
+| --------------------------------------- | -------------------------------------------------------------- |
+| "Element not found"                     | Use `screen.debug()` to inspect DOM                            |
+| Async timing issues                     | Use `waitFor()` with appropriate timeout                       |
+| Focus not working                       | Ensure elements are focusable (button, input, etc.)            |
+| Aria attributes not updating            | Check if state is being updated via `fireEvent` or `userEvent` |
+| Tests passing locally but failing in CI | Check Node version, install all dependencies                   |
 
 ---
 
 ## RESUMEN
 
 Testing comprehensivo asegura:
+
 - ✅ Formularios funcionan correctamente
 - ✅ Validación previene datos inválidos
 - ✅ Usuarios pueden navegar con teclado

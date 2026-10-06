@@ -31,15 +31,15 @@
 
 ### Política de Rotación ByeBut
 
-| Tipo de Clave | Frecuencia | Nota |
-|---|---|---|
-| **Supabase Secret Key** | Cada 90 días | Crítica - acceso total a BD |
-| **Supabase Anon Key** | Cada 180 días | Menos crítica - acceso limitado |
-| **MercadoPago Access Token** | Cada 90 días | Crítica - pagos |
-| **SendGrid API Key** | Cada 180 días | Media - emails |
-| **Ed25519 Device Agent Keys** | Anualmente o por compromise | Crítica - firmware signing |
-| **ClimateTrade/Gold Standard API Keys** | Cada 180 días | Media - carbon registry |
-| **AWS Secrets Manager Master Key** | Cada 90 días | Crítica - key vault |
+| Tipo de Clave                           | Frecuencia                  | Nota                            |
+| --------------------------------------- | --------------------------- | ------------------------------- |
+| **Supabase Secret Key**                 | Cada 90 días                | Crítica - acceso total a BD     |
+| **Supabase Anon Key**                   | Cada 180 días               | Menos crítica - acceso limitado |
+| **MercadoPago Access Token**            | Cada 90 días                | Crítica - pagos                 |
+| **SendGrid API Key**                    | Cada 180 días               | Media - emails                  |
+| **Ed25519 Device Agent Keys**           | Anualmente o por compromise | Crítica - firmware signing      |
+| **ClimateTrade/Gold Standard API Keys** | Cada 180 días               | Media - carbon registry         |
+| **AWS Secrets Manager Master Key**      | Cada 90 días                | Crítica - key vault             |
 
 ---
 
@@ -48,6 +48,7 @@
 ### 2.1 Supabase
 
 **Variables de entorno:**
+
 ```
 SUPABASE_URL
 SUPABASE_ANON_KEY          # Reemplazar cada 180 días
@@ -56,11 +57,13 @@ SUPABASE_POSTGRES_PASSWORD # NO rotar en producción sin downtime
 ```
 
 **Dónde se usan:**
+
 - Backend: `server/services/supabaseClient.ts`
 - Frontend: `src/lib/supabaseClient.ts`
 - Device Agent: `device-agent/config.py`
 
 **Impacto si se compromete:**
+
 - 🔴 CRÍTICO: Acceso total a base de datos de usuarios
 - Exposición de datos personales de menores
 - Capacidad de modificar datos arbitrarios
@@ -70,6 +73,7 @@ SUPABASE_POSTGRES_PASSWORD # NO rotar en producción sin downtime
 ### 2.2 MercadoPago
 
 **Variables de entorno:**
+
 ```
 MERCADOPAGO_ACCESS_TOKEN   # Reemplazar cada 90 días
 MERCADOPAGO_PUBLIC_KEY     # Reemplazar cada 180 días
@@ -77,10 +81,12 @@ MERCADOPAGO_SELLER_ID      # NO es sensible, info pública
 ```
 
 **Dónde se usan:**
+
 - Backend: `server/services/mercadoPago.ts`
 - API Routes: `server/routes/payments.ts`
 
 **Impacto si se compromete:**
+
 - 🔴 CRÍTICO: Acceso a pagos, transacciones, reembolsos
 - Robo de fondos
 - Fraude de suscripciones
@@ -90,16 +96,19 @@ MERCADOPAGO_SELLER_ID      # NO es sensible, info pública
 ### 2.3 SendGrid
 
 **Variables de entorno:**
+
 ```
 SENDGRID_API_KEY           # Reemplazar cada 180 días
 SENDGRID_FROM_EMAIL        # NO rotar, es configuración
 ```
 
 **Dónde se usan:**
+
 - Backend: `server/services/consentService.ts`
 - Verificación parental: `server/routes/consent.ts`
 
 **Impacto si se compromete:**
+
 - 🟠 ALTO: Envío de emails en nombre de ByeBut
 - Phishing, spoofing
 - Violación de consentimiento parental
@@ -109,16 +118,19 @@ SENDGRID_FROM_EMAIL        # NO rotar, es configuración
 ### 2.4 Device Agent (Ed25519)
 
 **Archivos:**
+
 ```
 private_key.hex             # Guardar en AWS Secrets Manager
 public_key.hex              # Embebida en cada agent binary
 ```
 
 **Dónde se usan:**
+
 - Device Agent: `device-agent/auto_updater.py`
 - Server de releases: Script de firma
 
 **Impacto si se compromete:**
+
 - 🔴 CRÍTICO: Ejecución de código arbitrario en dispositivos de menores
 - Malware injection
 - Pérdida de confianza
@@ -128,17 +140,20 @@ public_key.hex              # Embebida en cada agent binary
 ### 2.5 Cloud Keys
 
 **Variables de entorno:**
+
 ```
 AWS_ACCESS_KEY_ID          # Reemplazar cada 90 días
 AWS_SECRET_ACCESS_KEY      # Reemplazar cada 90 días
 ```
 
 **Dónde se usan:**
+
 - Secrets Manager
 - S3 backups
 - CloudWatch logs
 
 **Impacto si se compromete:**
+
 - 🔴 CRÍTICO: Acceso a toda infraestructura
 - Robo de data
 - Denial of service
@@ -168,6 +183,7 @@ echo "🔐 Key rotation scheduled for $(date -d 'tomorrow' +%Y-%m-%d %H:%M UTC)"
 ### 3.2 Generar Nueva Clave
 
 **Para cada proveedor:**
+
 1. Ir al dashboard del proveedor
 2. Generar nueva clave (NO eliminar antigua aún)
 3. Copiar nueva clave a lugar seguro
@@ -551,14 +567,14 @@ groups:
           increase(api_auth_failures_total[5m]) > 10
         for: 5m
         annotations:
-          summary: "Posible fallo en rotación de claves"
-          
+          summary: 'Posible fallo en rotación de claves'
+
       - alert: UnauthorizedAPIAccess
         expr: |
           rate(http_requests_total{status="401"}[5m]) > 1
         for: 2m
         annotations:
-          summary: "Múltiples errores 401 detectados"
+          summary: 'Múltiples errores 401 detectados'
 ```
 
 ---
@@ -663,12 +679,12 @@ kubectl logs -n production -l app=byebut-api --tail=100
 
 ## 📞 Contactos de Emergencia
 
-| Rol | Contacto | Teléfono | Respuesta |
-|---|---|---|---|
-| Security Lead | security@byebut.com | +54-911-xxxx | Inmediata |
-| DevOps Lead | devops@byebut.com | +54-911-xxxx | 15 min |
-| CTO | cto@byebut.com | +54-911-xxxx | 30 min |
-| On-Call Engineer | oncall@byebut.pagerduty.com | PagerDuty | 5 min |
+| Rol              | Contacto                    | Teléfono     | Respuesta |
+| ---------------- | --------------------------- | ------------ | --------- |
+| Security Lead    | security@byebut.com         | +54-911-xxxx | Inmediata |
+| DevOps Lead      | devops@byebut.com           | +54-911-xxxx | 15 min    |
+| CTO              | cto@byebut.com              | +54-911-xxxx | 30 min    |
+| On-Call Engineer | oncall@byebut.pagerduty.com | PagerDuty    | 5 min     |
 
 ---
 

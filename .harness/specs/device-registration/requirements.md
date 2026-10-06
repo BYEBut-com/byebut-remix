@@ -234,7 +234,7 @@ Device registration is the foundational feature that enables any device (smartph
 - **Foreign Key**: `owner_id` → `auth.users(id)` ON DELETE CASCADE
 - **Required Columns**: `device_id`, `device_type`, `owner_id`
 - **Optional Columns**: `device_name`, `storage_mode`, `metadata`, `agent_version`, `os_info`, `hardware_info`
-- **Enum Constraints**: 
+- **Enum Constraints**:
   - `device_type`: 'laptop', 'tv', 'tablet', 'phone', 'other' (per current migration)
   - `storage_mode`: 'local', 'cloud', 'hybrid'
   - `status`: 'online', 'offline', 'locked', 'suspended'
@@ -249,6 +249,7 @@ Device registration is the foundational feature that enables any device (smartph
 ### Error Responses
 
 All error responses follow this format:
+
 ```json
 {
   "error": "ERROR_CODE",
@@ -257,6 +258,7 @@ All error responses follow this format:
 ```
 
 Common error codes:
+
 - `UNAUTHORIZED`: Missing or invalid JWT token
 - `INVALID_DEVICE_ID`: device_id not in valid UUID format
 - `INVALID_DEVICE_TYPE`: device_type not in allowed enum
@@ -294,6 +296,6 @@ Common error codes:
 
 ## Revision History
 
-| Date | Version | Author | Changes |
-|------|---------|--------|---------|
-| 2026-08-28 | 1.0 | Spec Workflow | Initial requirements document |
+| Date       | Version | Author        | Changes                       |
+| ---------- | ------- | ------------- | ----------------------------- |
+| 2026-08-28 | 1.0     | Spec Workflow | Initial requirements document |

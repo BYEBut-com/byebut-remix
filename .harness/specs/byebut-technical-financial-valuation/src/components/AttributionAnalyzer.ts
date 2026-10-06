@@ -4,7 +4,11 @@
 
 import { execSync } from 'child_process';
 import { readFileSync } from 'fs';
-import { AtribuciónEstimada, AnálisisDeEstiloDeCódigo, PatrónesDetectados } from '../types/attribution';
+import {
+  AtribuciónEstimada,
+  AnálisisDeEstiloDeCódigo,
+  PatrónesDetectados,
+} from '../types/attribution';
 
 /**
  * Analyzes git metadata to estimate code attribution
@@ -62,7 +66,9 @@ export function analizarMetadatosGit(archivo: string): AtribuciónEstimada {
       // Mostly IA-assisted
       return {
         códigoDeFundador: Math.round(porcentajeFundador * 0.5),
-        códigoAsistidoPorIA: Math.round(porcentajeFundador * 0.5 + (100 - porcentajeFundador) * 0.7),
+        códigoAsistidoPorIA: Math.round(
+          porcentajeFundador * 0.5 + (100 - porcentajeFundador) * 0.7
+        ),
         códigoDeScaffolding: Math.round((100 - porcentajeFundador) * 0.3),
       };
     }
@@ -133,7 +139,17 @@ function comprobarPatronesEnMensajesRecientes(archivo: string): boolean {
   const comando = `git log --format="%s" --follow "${archivo}" --since="3 weeks ago"`;
   const output = ejecutarComandoGit(comando);
 
-  const patterns = ['GPT', 'ChatGPT', 'AI', 'Assistant', 'generated', 'Claude', 'Copilot', 'auto-fix', 'auto-format'];
+  const patterns = [
+    'GPT',
+    'ChatGPT',
+    'AI',
+    'Assistant',
+    'generated',
+    'Claude',
+    'Copilot',
+    'auto-fix',
+    'auto-format',
+  ];
   return patterns.some((p) => output.toLowerCase().includes(p.toLowerCase()));
 }
 
@@ -146,7 +162,14 @@ function detectarScaffolding(contenido: string, ruta: string): boolean {
   if (líneas < 100) return true;
 
   // Check for common scaffolding indicators
-  const scaffoldingPatterns = [/boilerplate/i, /template/i, /starter/i, /example/i, /sample/i, /auto-generated/i];
+  const scaffoldingPatterns = [
+    /boilerplate/i,
+    /template/i,
+    /starter/i,
+    /example/i,
+    /sample/i,
+    /auto-generated/i,
+  ];
 
   return scaffoldingPatterns.some((p) => p.test(ruta) || p.test(contenido.substring(0, 500)));
 }
@@ -227,7 +250,8 @@ function porcentajesPorDefecto(): AtribuciónEstimada {
  * Normalizes attribution percentages to sum to 100
  */
 export function normalizarAtribución(atribución: AtribuciónEstimada): AtribuciónEstimada {
-  const suma = atribución.códigoDeFundador + atribución.códigoAsistidoPorIA + atribución.códigoDeScaffolding;
+  const suma =
+    atribución.códigoDeFundador + atribución.códigoAsistidoPorIA + atribución.códigoDeScaffolding;
 
   if (suma === 0 || suma === 100) {
     return atribución;
@@ -241,10 +265,16 @@ export function normalizarAtribución(atribución: AtribuciónEstimada): Atribuc
   };
 
   // Adjust for rounding errors to ensure sum is exactly 100
-  const roundingError = 100 - (normalized.códigoDeFundador + normalized.códigoAsistidoPorIA + normalized.códigoDeScaffolding);
+  const roundingError =
+    100 -
+    (normalized.códigoDeFundador + normalized.códigoAsistidoPorIA + normalized.códigoDeScaffolding);
   if (roundingError !== 0) {
     // Add rounding error to the largest component
-    const max = Math.max(normalized.códigoDeFundador, normalized.códigoAsistidoPorIA, normalized.códigoDeScaffolding);
+    const max = Math.max(
+      normalized.códigoDeFundador,
+      normalized.códigoAsistidoPorIA,
+      normalized.códigoDeScaffolding
+    );
     if (normalized.códigoDeFundador === max) {
       normalized.códigoDeFundador += roundingError;
     } else if (normalized.códigoAsistidoPorIA === max) {
@@ -317,7 +347,12 @@ export interface ReporteDeSupuestos {
  * **Validates: Requirements 2.4 (documentación de supuestos)**
  */
 export function documentarSupuestos(
-  archivos: Array<{ ruta: string; atribución: AtribuciónEstimada; método: string; confianza: string }>
+  archivos: Array<{
+    ruta: string;
+    atribución: AtribuciónEstimada;
+    método: string;
+    confianza: string;
+  }>
 ): ReporteDeSupuestos {
   const supuestos: SupuestoDeAtribución[] = [];
   const contadores = {
@@ -344,16 +379,22 @@ export function documentarSupuestos(
     }
     if (método === 'estilo') {
       confianzaDeterminada = 'media';
-      banderasDeAltoRiesgo.push('Estimación basada solo en patrones de código - sin validación de historial');
+      banderasDeAltoRiesgo.push(
+        'Estimación basada solo en patrones de código - sin validación de historial'
+      );
     }
     if (método === 'git' && archivo.ruta.endsWith('.json') && archivo.ruta.includes('config')) {
-      banderasDeAltoRiesgo.push('Archivo de configuración - el análisis de git puede ser menos relevante');
+      banderasDeAltoRiesgo.push(
+        'Archivo de configuración - el análisis de git puede ser menos relevante'
+      );
     }
 
     // Check for atypical distributions
     const { códigoDeFundador, códigoAsistidoPorIA, códigoDeScaffolding } = archivo.atribución;
     if (Math.max(códigoDeFundador, códigoAsistidoPorIA, códigoDeScaffolding) > 80) {
-      banderasDeAltoRiesgo.push('Distribución altamente sesgada - revisar manualmente si es crítico');
+      banderasDeAltoRiesgo.push(
+        'Distribución altamente sesgada - revisar manualmente si es crítico'
+      );
     }
 
     const justificación = generarJustificación(archivo.ruta, método, confianzaDeterminada);
@@ -502,20 +543,18 @@ function generarDocumentoDeSupuestos(
 
 ## Archivos con Banderas de Alto Riesgo
 
-${
-  supuestos
-    .filter((s) => s.banderasDeAltoRiesgo.length > 0)
-    .map(
-      (s) => `
+${supuestos
+  .filter((s) => s.banderasDeAltoRiesgo.length > 0)
+  .map(
+    (s) => `
 ### ${s.archivo}
 - **Método:** ${s.método}
 - **Confianza:** ${s.confianza}
 - **Banderas:**
   ${s.banderasDeAltoRiesgo.map((b) => `  - ⚠️ ${b}`).join('\n')}
 `
-    )
-    .join('\n')
-}
+  )
+  .join('\n')}
 
 ## Recomendaciones de Próximos Pasos
 
@@ -547,7 +586,6 @@ ${
   return doc;
 }
 
-
 /**
  * Applies manual configuration overrides to an attribution map
  * Completely replaces heuristic estimates with configured values
@@ -565,7 +603,7 @@ export async function aplicarConfiguración(
   try {
     // Import here to avoid circular dependency
     const { cargarSobrescrituras, aplicarSobrescrituras } = await import('../utils/configLoader');
-    
+
     const sobrescrituras = cargarSobrescrituras(configPath);
     if (sobrescrituras.length === 0) {
       return atribuciones;
@@ -573,7 +611,9 @@ export async function aplicarConfiguración(
 
     return aplicarSobrescrituras(atribuciones, sobrescrituras);
   } catch (error) {
-    console.warn(`[Attribution] No overrides applied: ${error instanceof Error ? error.message : String(error)}`);
+    console.warn(
+      `[Attribution] No overrides applied: ${error instanceof Error ? error.message : String(error)}`
+    );
     return atribuciones;
   }
 }

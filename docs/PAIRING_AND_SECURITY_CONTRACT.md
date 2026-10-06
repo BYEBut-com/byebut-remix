@@ -49,6 +49,7 @@ Este documento establece la especificación técnica y de seguridad para el proc
 Para prevenir ataques de fuerza bruta y asegurar que la clave de 6 caracteres (~1,000,000 de combinaciones posibles) sea una superficie de ataque protegida, se han implementado las siguientes medidas de seguridad en el backend:
 
 ### A. Expiración por Tiempo (TTL ≤ 15 minutos)
+
 - Al registrar el agente, la columna `registered_at` marca la hora de creación.
 - Durante la vinculación (`POST /api/child-devices/link-by-code`), el backend verifica:
   ```ts
@@ -60,10 +61,12 @@ Para prevenir ataques de fuerza bruta y asegurar que la clave de 6 caracteres (~
 - Si el código expira, el backend lo rechaza y la app del dispositivo debe generar un nuevo registro.
 
 ### B. Uso Único (Single-Use Enforcement)
+
 - Tan pronto como la vinculación resulta exitosa, la columna `registration_code` se actualiza a `NULL` en la base de datos Supabase.
 - Ningún código puede ser reutilizado ni interceptado posteriormente.
 
 ### C. Rate-Limiting Estricto
+
 - Endpoint `POST /api/child-devices/link-by-code` cuenta con el middleware `pairingRateLimiter`:
   - **Máximo 5 intentos por IP cada 15 minutos**.
   - Si se superan los 5 intentos, el servidor retorna `HTTP 429 TOO_MANY_PAIRING_ATTEMPTS`.
@@ -73,6 +76,7 @@ Para prevenir ataques de fuerza bruta y asegurar que la clave de 6 caracteres (~
 ## 3. Especificación de Endpoints
 
 ### 3.1 Registro del Agente (Unauthenticated)
+
 - **Ruta:** `POST /api/child-devices/register`
 - **Body:** `{ "device_name": "PC-Hijo (Windows)", "platform": "windows" }`
 - **Respuesta 201:**
@@ -87,6 +91,7 @@ Para prevenir ataques de fuerza bruta y asegurar que la clave de 6 caracteres (~
   ```
 
 ### 3.2 Vinculación por el Padre (Parent Authenticated)
+
 - **Ruta:** `POST /api/child-devices/link-by-code`
 - **Header:** `Authorization: Bearer <PARENT_JWT>`
 - **Body:** `{ "registration_code": "AB3X7Z" }`
@@ -106,6 +111,7 @@ Para prevenir ataques de fuerza bruta y asegurar que la clave de 6 caracteres (~
   ```
 
 ### 3.3 Latido del Agente (Device Authenticated)
+
 - **Ruta:** `POST /api/child-devices/:device_id/heartbeat`
 - **Header:** `Authorization: Bearer <DEVICE_TOKEN>`
 - **Body:** `{ "status": "active", "screen_time_minutes": 1 }`

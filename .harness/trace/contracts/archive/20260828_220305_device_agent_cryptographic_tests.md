@@ -12,6 +12,7 @@
 Write 3 CRITICAL tests to validate Ed25519 signing, state file security, and recovery paths in device-agent before production demo (31/08).
 
 **Success Criteria**:
+
 - ✅ All 3 critical tests pass
 - ✅ Tests validate real cryptographic operations (not mocks of key generation)
 - ✅ State file handling includes security warnings where appropriate
@@ -23,6 +24,7 @@ Write 3 CRITICAL tests to validate Ed25519 signing, state file security, and rec
 ## 📍 Scope: What Touches
 
 ### Will Modify:
+
 - `device-agent/tests/test_*.py` — Add 3 new test functions:
   1. `test_ed25519_sign_verify_roundtrip()` — CRITICAL
   2. `test_state_file_plaintext_warning()` — CRITICAL
@@ -33,6 +35,7 @@ Write 3 CRITICAL tests to validate Ed25519 signing, state file security, and rec
   - No logic changes to registration, heartbeat, or key generation
 
 ### Will NOT Modify:
+
 - ❌ `server/` backend logic
 - ❌ `landing-next/` frontend
 - ❌ `rust-sidecar/` experimental code
@@ -47,10 +50,12 @@ Write 3 CRITICAL tests to validate Ed25519 signing, state file security, and rec
 ### CRITICAL
 
 #### 1. Ed25519 Sign/Verify Roundtrip (Lines 304-321)
+
 **Current State**: Tests verify keys are 64 chars, but never actually sign/verify a message.  
 **Risk**: PyNaCl misconfiguration could pass tests but fail in production heartbeats.
 
 **Test Must**:
+
 - Generate a real Ed25519 keypair
 - Sign a test message with private key
 - Verify signature with public key (should succeed)
@@ -58,20 +63,24 @@ Write 3 CRITICAL tests to validate Ed25519 signing, state file security, and rec
 - Use hex-encoded keys as they're stored in state
 
 #### 2. State File Plaintext Warning (Lines 296-301)
+
 **Current State**: On non-Windows or when `DPAPI_ENCRYPTION_AVAILABLE=False`, keys saved to JSON plaintext without warning.  
 **Risk**: Prod deployments on Linux with encryption disabled could leak private keys to disk without alerting ops.
 
 **Test Must**:
+
 - Mock `self.encrypted_state = None` (plaintext mode)
 - Call `save_state()`
 - Assert that a `logger.warning()` was called with "INSECURE: Saving state in plaintext"
 - Verify state file was still written (not blocked)
 
 #### 3. Already Registered + Missing Keys Recovery (Lines 328-340)
+
 **Current State**: If `device_id` exists but `private_key_hex is None`, code regenerates keys and re-registers. No test covers this path.  
 **Risk**: Silent key regeneration could cause device_id mismatch if not tested.
 
 **Test Must**:
+
 - Set `agent.device_id = "existing-device"` and `agent.device_token = "token123"`
 - Set `agent.private_key_hex = None` and `agent.public_key_hex = None` (simulate corrupted state)
 - Call `register_device()`
@@ -109,6 +118,7 @@ Write 3 CRITICAL tests to validate Ed25519 signing, state file security, and rec
 **This contract is self-contained**: Agent writes tests + minimal warning logs. No external review required before merging to main, but notify team for awareness.
 
 **Verify before demo**:
+
 ```bash
 cd device-agent
 pytest tests/test_*.py -v

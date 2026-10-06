@@ -5,11 +5,13 @@
 ## Checklist Completo de Configuración
 
 ### ✅ 1. package-lock.json
+
 - **Estado**: Confirmado en el repo
 - **Verificación**: `git ls-files` muestra `package-lock.json`
 - **Importancia**: Esencial para que Railway instale dependencias consistentemente
 
 ### ✅ 2. nixpacks.toml
+
 - **Estado**: Configurado correctamente
 - **Contenido**:
   ```toml
@@ -30,12 +32,14 @@
   - `NPM_CONFIG_CI = true` - Evita warnings en CI
 
 ### ✅ 3. package.json
+
 - **Estado**: Correcto
 - **tsx**: En dependencies (línea 165) - ✅
 - **cookie-parser**: En dependencies (línea 136) - ✅
 - **Importante**: tsx debe estar en dependencies para Railway
 
 ### ✅ 4. Dockerfile
+
 - **Estado**: Simplificado y correcto
 - **Contenido clave**:
   ```dockerfile
@@ -46,11 +50,13 @@
 - **wget**: Instalado con `apk add --no-cache wget` para health check
 
 ### ✅ 5. Configuraciones Conflictivas
+
 - **railway.json**: Eliminado (no existe)
 - **.railway/config.toml**: Eliminado (no existe)
 - **Resultado**: Solo nixpacks.toml controla el build
 
 ### ✅ 6. .gitignore
+
 - **Estado**: package-lock.json eliminado del ignore
 - **Línea 6**: Ya no está `package-lock.json`
 - **Resultado**: Railway puede acceder al lock file

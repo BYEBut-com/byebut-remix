@@ -56,6 +56,7 @@ Se ha resuelto la deuda técnica crítica y mejorado la calidad del código para
    - ✅ Import de types eliminado
 
 **Adicionales:**
+
 - ✅ `server/routes/settings.ts` - Zod API .errors → .issues
 - ✅ `server/services/redisCache.ts` - Type safety en get method
 - ✅ Scripts import paths corregidos (backupCronJob, disasterRecoveryTest)
@@ -63,6 +64,7 @@ Se ha resuelto la deuda técnica crítica y mejorado la calidad del código para
 #### 1.2 Security Keys - Rotación a Production ✅
 
 **Keys generadas:**
+
 ```
 JWT_SECRET=FYHGB_ATPQbKdzJVBXV01nTZq17Vy51oJxZsDr9cMQ0
 SESSION_SECRET=76c7fe2ff106a680f49c978c3898bb6e
@@ -71,11 +73,13 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 ```
 
 **Script creado:** `scripts/utils/generateSecrets.ts`
+
 - Generación criptográficamente segura
 - Keys aleatorias para producción
 - No dependencia de secretManager (standalone)
 
 **.env actualizado:**
+
 - Keys de producción configuradas
 - Comentarios con fecha de generación
 - Mercado Pago marcado como TEST mode con advertencias
@@ -85,6 +89,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 **Documento creado:** `docs/MERCADOPAGO_PRODUCTION_SETUP.md`
 
 **Contenido:**
+
 - ✅ Pasos detallados para obtener credenciales de producción
 - ✅ Configuración de webhooks
 - ✅ Variables de entorno para Railway
@@ -121,6 +126,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 **Estado:** Tests fallan por setup file que no existe (`src/test/setup.ts`)
 
 **Acción requerida:**
+
 - Crear `src/test/setup.ts` o actualizar `vitest.config.ts`
 - Configurar el setup correcto para los tests
 - O eliminar referencias al setup file si no es necesario
@@ -152,6 +158,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 #### 3.1 Estandarizar Imports - tsconfig Paths ✅
 
 **`tsconfig.json` actualizado:**
+
 ```json
 "paths": {
   "@/*": ["./*"],
@@ -163,6 +170,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 ```
 
 **Beneficios:**
+
 - Imports más legibles
 - Menos paths relativos frágiles
 - Mejor organización de código
@@ -171,6 +179,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 #### 3.2 Update Zod API - Validación ✅
 
 **Verificación:**
+
 - ✅ No hay más `ZodError.errors` en el server
 - ✅ Los `.errors` restantes son de React Hook Form (`formState.errors`), que es correcto
 - ✅ `server/routes/settings.ts` ya corregido (.errors → .issues)
@@ -178,6 +187,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 #### 3.3 Documentación Actualizada ✅
 
 **Este documento creado:**
+
 - Resumen completo de deuda técnica resuelta
 - Progreso por fase detallado
 - Archivos modificados con evidencia
@@ -188,6 +198,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 ## 📊 Estado Final del Proyecto
 
 ### Antes (Deuda Técnica)
+
 - TypeScript: 34 errores ❌
 - Security: Dev keys 🔴
 - Email: TODO comments ⚠️
@@ -195,6 +206,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 - Build: Failing ❌
 
 ### Después (Deuda Técnica Resuelta)
+
 - TypeScript: ~8 errores (solo en scripts/testing, no bloquean build) ✅
 - Security: Production keys ✅
 - Email: SendGrid completo ✅
@@ -208,6 +220,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 **Archivo:** `server/services/redisCache.ts`
 
 **Cambios realizados:**
+
 1. Logging diferenciado entre development y production
 2. Error en producción cuando REDIS_URL no está configurado
 3. Warning en health check si Redis no conectado en producción
@@ -220,12 +233,14 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 ## 🔄 Próximos Pasos Sugeridos
 
 ### Prioridad 1: Testing Setup
+
 ```bash
 # Crear setup file o actualizar vitest config
 # Para que los tests funcionen correctamente
 ```
 
 ### Prioridad 2: Deploy Testing
+
 ```bash
 # Verificar que las keys de producción funcionan
 # Testear email service con SendGrid
@@ -233,6 +248,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 ```
 
 ### Prioridad 3: Mercado Pago Production
+
 ```bash
 # Seguir el guide en docs/MERCADOPAGO_PRODUCTION_SETUP.md
 # Obtener credenciales de producción
@@ -241,6 +257,7 @@ SWARM_ENCRYPTION_KEY=7c5ef16128340ea54913f2132258e508be67513937e44a5fa0924903e60
 ```
 
 ### Prioridad 4: Monitoro
+
 ```bash
 # Configurar Sentry con producción keys
 # Configurar SendGrid con producción keys

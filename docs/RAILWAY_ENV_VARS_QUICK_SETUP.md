@@ -7,6 +7,7 @@
 ## 🚨 **IMMEDIATE ACTION REQUIRED**
 
 ### **STEP 1: Go to Railway Service Settings**
+
 1. Go to your Railway project
 2. Click on the backend service
 3. Go to "Settings" → "Variables"
@@ -16,6 +17,7 @@
 **Copy and paste these variables one by one:**
 
 **Core Configuration:**
+
 ```
 PORT=3002
 NODE_ENV=production
@@ -25,6 +27,7 @@ VITE_LANDING_URL=https://byebut.com
 ```
 
 **Supabase (CRITICAL - REQUIRED):**
+
 ```
 SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
@@ -39,6 +42,7 @@ DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-e
 ```
 
 **Security:**
+
 ```
 JWT_SECRET=02e3e488efc1d3f264f600206e10c6f07cfe04a91f0e08c12ad1dae2fa4bdc66
 SESSION_SECRET=ca74136ae59744779f92f6c31b02a4fabf2c87ef64629f3069da2da241536a1b
@@ -47,12 +51,14 @@ SWARM_ENCRYPTION_KEY=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4b5c6d7e8f9a
 ```
 
 **Rust Sidecar Communication:**
+
 ```
 RUST_SIDECAR_URL=http://rust-sidecar:8080
 SWARM_DATA_DIR=/var/lib/byebut/swarm
 ```
 
 **Mercado Pago:**
+
 ```
 MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
 MERCADOPAGO_ACCESS_TOKEN=APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460
@@ -64,6 +70,7 @@ MERCADOPAGO_USER_ID=3427916460
 ```
 
 **Cloudflare R2:**
+
 ```
 R2_ACCOUNT_ID=3855e5c720be5faa832a4e663172a56e
 R2_ACCESS_KEY_ID=12dd9295fe6f637d9bb19b9cdeeca51c
@@ -75,12 +82,14 @@ CLOUDFLARE_API_TOKEN=cfat_SzDyxTDESUq87HP1ULlYNV7dpAy3hU9GFRokCxFUe33d2dd9
 ```
 
 **SendGrid:**
+
 ```
 SENDGRID_FROM_EMAIL=noreply@byebut.com
 SENDGRID_FROM_NAME=ByeBut
 ```
 
 **Twilio:**
+
 ```
 TWILIO_ACCOUNT_SID=AC7a2b8202a4f7c3a4991757f834475819
 TWILIO_AUTH_TOKEN=2adf0a565fed7ea0811aa497d73a7b9d
@@ -90,11 +99,13 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 ```
 
 **CORS:**
+
 ```
 ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
 
 ### **STEP 3: Redeploy Service**
+
 1. After adding all variables, click "Redeploy"
 2. Wait for deployment to complete
 3. Check logs to verify no Supabase errors
@@ -104,11 +115,13 @@ ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-p
 ## 🎯 **QUICK TEST**
 
 After redeploy, test the health check:
+
 ```bash
 curl https://[YOUR_RAILWAY_URL]/health
 ```
 
 Should return:
+
 ```json
 {
   "status": "healthy",
@@ -123,6 +136,7 @@ Should return:
 ## ⚠️ **MOST CRITICAL VARIABLES**
 
 If you're in a hurry, at minimum configure these:
+
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY` or `SUPABASE_SECRET_KEY`
 - `DATABASE_URL`

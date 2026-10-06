@@ -15,20 +15,25 @@ Drizzle ORM fue **instalado pero NUNCA utilizado** en el proyecto. Solo existía
 ## 🔍 Hallazgos de la Auditoría
 
 ### ❌ Cero Uso en Runtime
+
 - **0 imports** de `drizzle-orm` en todo el código
 - **0 archivos** de configuración `drizzle.config.*`
 - **0 schemas** definidos
 - **0 migraciones** Drizzle (todas son SQL puro)
 
 ### ❌ Scripts No Funcionales
+
 Los scripts en `package.json` **no funcionaban**:
+
 ```json
 "db:push": "drizzle-kit push",    // ❌ Sin config, falla
 "db:studio": "drizzle-kit studio" // ❌ Sin config, falla
 ```
 
 ### ✅ Stack Real: Supabase Directo
+
 El proyecto usa **exclusivamente** el cliente de Supabase:
+
 - Frontend: `@supabase/supabase-js` en `landing-next/src/lib/supabase.ts`
 - Backend: `@supabase/supabase-js` en `server/`
 - Migraciones: SQL puro en `supabase/migrations/`
@@ -38,10 +43,13 @@ El proyecto usa **exclusivamente** el cliente de Supabase:
 ## 📝 Historia y Contexto
 
 ### Origen
+
 Drizzle fue probablemente instalado como **experimento** o **opción futura** mencionada en documentos de roadmap, pero nunca se implementó realmente.
 
 ### Documentación Inconsistente
+
 Se encontraron menciones inconsistentes:
+
 - ❌ `ARCHITECTURE_DIAGRAM.md`: "PostgreSQL (Drizzle)" - **INCORRECTO**
 - ⚠️ `HOJA_DE_RUTA_Y_DEUDA_TECNICA.md`: Mencionado como opción futura
 - ⚠️ `SECURITY_AUDIT_FIX.md`: Actualizado por seguridad (pero nunca usado)
@@ -51,6 +59,7 @@ Se encontraron menciones inconsistentes:
 ## 🎯 Acción Tomada: Eliminación Completa
 
 ### Archivos Modificados
+
 1. **`landing-next/package.json`**
    - Eliminado: `"drizzle-kit": "^0.31.10"` (devDependency)
    - Eliminados: Scripts `"db:push"` y `"db:studio"`
@@ -60,6 +69,7 @@ Se encontraron menciones inconsistentes:
    - Actualizado: Descripción de stack de base de datos
 
 ### Documentación Creada
+
 - **`docs/DRIZZLE_STATUS_AUDIT.md`** (este archivo)
   - Documentación oficial del estado de Drizzle
   - Historial de la auditoría
@@ -70,6 +80,7 @@ Se encontraron menciones inconsistentes:
 ## ✅ Stack Actual de Base de Datos
 
 ### Tecnologías Actuales
+
 - **Cliente**: `@supabase/supabase-js` (v2.110.8)
 - **Database**: PostgreSQL via Supabase
 - **Migraciones**: SQL puro en `supabase/migrations/`
@@ -77,6 +88,7 @@ Se encontraron menciones inconsistentes:
 - **Auth**: Supabase Auth integrado
 
 ### Ventajas del Stack Actual
+
 - ✅ **Simplicidad**: Sin ORM, SQL directo
 - ✅ **Performance**: Queries optimizadas manualmente
 - ✅ **Control**: Total control sobre SQL
@@ -88,6 +100,7 @@ Se encontraron menciones inconsistentes:
 ## 🚫 Por Qué NO usar Drizzle (en este proyecto)
 
 ### Razones Técnicas
+
 1. **Duplicación innecesaria**: Supabase client ya es suficiente
 2. **Complejidad adicional**: ORM sin necesidad real
 3. **Learning curve**: Equipo ya conoce Supabase
@@ -95,6 +108,7 @@ Se encontraron menciones inconsistentes:
 5. **Debugging**: Una capa más de abstracción
 
 ### Razones de Negocio
+
 1. **Time-to-market**: Sin ORM = desarrollo más rápido
 2. **Mantenimiento**: Menos dependencias = menos rotura
 3. **Onboarding**: Nuevo devs aprenden un stack, no dos
@@ -104,21 +118,22 @@ Se encontraron menciones inconsistentes:
 
 ## 📊 Comparación: Drizzle vs Supabase Directo
 
-| Aspecto | Drizzle ORM | Supabase Directo | Elección |
-|---------|-------------|------------------|----------|
-| **Setup** | Config + schemas | Solo cliente | ✅ Supabase |
-| **Migraciones** | Drizzle Kit | SQL puro | ✅ SQL |
-| **Auth** | Integración manual | Built-in | ✅ Supabase |
-| **RLS** | Manual | Built-in | ✅ Supabase |
-| **Performance** | Good | Excelente | ✅ Supabase |
-| **Learning** | Nuevo stack | Ya conocido | ✅ Supabase |
-| **Debugging** | Capa extra | Directo | ✅ Supabase |
+| Aspecto         | Drizzle ORM        | Supabase Directo | Elección    |
+| --------------- | ------------------ | ---------------- | ----------- |
+| **Setup**       | Config + schemas   | Solo cliente     | ✅ Supabase |
+| **Migraciones** | Drizzle Kit        | SQL puro         | ✅ SQL      |
+| **Auth**        | Integración manual | Built-in         | ✅ Supabase |
+| **RLS**         | Manual             | Built-in         | ✅ Supabase |
+| **Performance** | Good               | Excelente        | ✅ Supabase |
+| **Learning**    | Nuevo stack        | Ya conocido      | ✅ Supabase |
+| **Debugging**   | Capa extra         | Directo          | ✅ Supabase |
 
 ---
 
 ## 🔮 Si Alguien Propone Drizzle en el Futuro
 
 ### Preguntas a Hacer
+
 1. **¿Qué problema específico resuelve que Supabase no resuelve ya?**
 2. **¿El beneficio justifica el costo de migración?**
 3. **¿Tenemos tiempo para refactorizar todas las queries?**
@@ -126,7 +141,9 @@ Se encontraron menciones inconsistentes:
 5. **¿Cómo manejamos el periodo de transición?**
 
 ### Criterios de Aceptación
+
 Solo considerar Drizzle si:
+
 - ✅ Supabase tiene una limitación crítica que bloquea features
 - ✅ El beneficio es >10x el costo de migración
 - ✅ Todo el equipo está de acuerdo
@@ -138,11 +155,13 @@ Solo considerar Drizzle si:
 ## 📞 Recursos
 
 ### Supabase Documentation
+
 - [Supabase Client Docs](https://supabase.com/docs/reference/javascript)
 - [Supabase Auth](https://supabase.com/docs/guides/auth)
 - [Supabase RLS](https://supabase.com/docs/guides/auth/row-level-security)
 
 ### SQL Best Practices
+
 - [PostgreSQL Documentation](https://www.postgresql.org/docs/)
 - [SQL Style Guide](https://www.sqlstyle.guide/)
 

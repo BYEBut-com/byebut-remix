@@ -6,11 +6,7 @@
  * Validates: Requirements 3.4, 3.6 (tariffs by region, cost conversion)
  */
 
-import {
-  EstimacionesDeCosto,
-  EstimaciónDeRango,
-  DatosDeRegion,
-} from '../types/costs';
+import { EstimacionesDeCosto, EstimaciónDeRango, DatosDeRegion } from '../types/costs';
 
 /**
  * Standard hours per person-month (effective working hours)
@@ -382,7 +378,12 @@ function validarEsfuerzo(esfuerzo: EstimaciónDeRango): void {
  * Validate regional rates
  */
 function validarTasasRegionales(tasas: DatosDeRegion): void {
-  if (tasas.latAmPorHora <= 0 || tasas.usPorHora <= 0 || tasas.euPorHora <= 0 || tasas.eurAUsd <= 0) {
+  if (
+    tasas.latAmPorHora <= 0 ||
+    tasas.usPorHora <= 0 ||
+    tasas.euPorHora <= 0 ||
+    tasas.eurAUsd <= 0
+  ) {
     throw new Error('Todas las tasas regionales deben ser positivas');
   }
 }

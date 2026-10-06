@@ -82,9 +82,11 @@ Este paso es **crítico** para que Supabase Auth funcione correctamente. Sin per
 5. Configura los siguientes campos:
 
 #### Client ID (App ID)
+
 Pega el **App ID** que obtuviste de Facebook Developers
 
 #### Client Secret (App Secret)
+
 Pega el **App Secret** que obtuviste de Facebook Developers
 
 6. Haz clic en **Save**
@@ -146,6 +148,7 @@ SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key
 La implementación ya está configurada en tu proyecto. Los archivos creados/modificados son:
 
 ### 4.1 Componente Facebook OAuth Button
+
 **Archivo**: `landing-next/src/components/auth/facebook-oauth-button.tsx`
 
 Este componente usa directamente el SDK de Supabase para Facebook OAuth:
@@ -155,19 +158,22 @@ const { data, error } = await signInWithFacebook();
 ```
 
 ### 4.2 Funciones de Supabase
+
 **Archivo**: `landing-next/src/lib/supabase.ts`
 
 Se agregó la función:
 
 ```typescript
 // Flujo OAuth estándar
-export async function signInWithFacebook()
+export async function signInWithFacebook();
 ```
 
 ### 4.3 Callback de Autenticación
+
 **Archivo**: `landing-next/src/app/auth/callback/page.tsx`
 
 El callback ya está configurado para manejar múltiples proveedores de OAuth (Google, Facebook, etc.) incluyendo:
+
 - Códigos de autorización de Supabase OAuth
 - Tokens directos (flujo personalizado existente)
 - Sesiones activas de Supabase
@@ -178,6 +184,7 @@ El callback ya está configurado para manejar múltiples proveedores de OAuth (G
 ### 5.1 Pruebas Locales
 
 1. Asegúrate de que tu aplicación esté corriendo:
+
 ```bash
 npm run dev
 ```
@@ -275,6 +282,7 @@ Facebook requiere HTTPS para OAuth en producción. Asegúrate de que tu dominio 
 **Causa**: Un usuario sin rol en la app intenta iniciar sesión mientras la app está en modo de desarrollo.
 
 **Solución**:
+
 1. Agrega el usuario como tester en la configuración de tu app de Facebook
 2. O completa el proceso de App Review para hacer tu app disponible para todos los usuarios
 
@@ -287,6 +295,7 @@ Facebook solo devuelve la dirección de email si:
 3. El permiso está marcado como "Ready for testing" en **Use Cases** → **Authentication and Account Creation**
 
 **Solución**:
+
 1. Verifica que el permiso `email` esté configurado correctamente en los Use Cases de tu app de Facebook
 2. Asegúrate de que el permiso muestre el estado "Ready for testing"
 
@@ -295,6 +304,7 @@ Facebook solo devuelve la dirección de email si:
 Este error indica que el callback URL configurado en Facebook no coincide con el usado durante la autenticación.
 
 **Solución**:
+
 1. Verifica que los URIs válidos de redirección OAuth en la configuración de tu app de Facebook coincidan exactamente
 2. Asegúrate de que no haya cortes o errores tipográficos en la URL
 3. La URL debe ser exactamente: `https://tu-proyecto-id.supabase.co/auth/v1/callback`
@@ -336,9 +346,9 @@ El componente `FacebookOAuthButton` ya está configurado con los colores oficial
 
 ```typescript
 // Colores oficiales de Facebook
-backgroundColor: '#1877F2'  // Facebook Blue
-color: 'white'
-borderColor: '#1877F2'
+backgroundColor: '#1877F2'; // Facebook Blue
+color: 'white';
+borderColor: '#1877F2';
 ```
 
 Puedes ajustar estos estilos en el archivo `landing-next/src/components/auth/facebook-oauth-button.tsx`.

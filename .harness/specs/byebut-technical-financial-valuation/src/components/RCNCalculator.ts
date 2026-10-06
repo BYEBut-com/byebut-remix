@@ -48,7 +48,12 @@ export function calcularRCN(
   const horasAltas = estimacionesCOCOMO.horasAltas;
 
   // Calculate costs by region
-  const costoLatAm = calcularCostosDeRango(horasBajas, horasCentrales, horasAltas, tasas.latAmPorHora);
+  const costoLatAm = calcularCostosDeRango(
+    horasBajas,
+    horasCentrales,
+    horasAltas,
+    tasas.latAmPorHora
+  );
   const costoUS = calcularCostosDeRango(horasBajas, horasCentrales, horasAltas, tasas.usPorHora);
 
   // Convert EUR to USD
@@ -73,8 +78,18 @@ export function calcularRCN(
       const horasAltasMod = estim.horasAltas;
 
       porMódulo.set(nombre, {
-        costoLatAm: calcularCostosDeRango(horasBajasMod, horasCentralesMod, horasAltasMod, tasas.latAmPorHora),
-        costoUS: calcularCostosDeRango(horasBajasMod, horasCentralesMod, horasAltasMod, tasas.usPorHora),
+        costoLatAm: calcularCostosDeRango(
+          horasBajasMod,
+          horasCentralesMod,
+          horasAltasMod,
+          tasas.latAmPorHora
+        ),
+        costoUS: calcularCostosDeRango(
+          horasBajasMod,
+          horasCentralesMod,
+          horasAltasMod,
+          tasas.usPorHora
+        ),
         costoEU: {
           bajo: calcularCostoDeRango(horasBajasMod, tasas.euPorHora) / tasas.eurAUsd,
           medio: calcularCostoDeRango(horasCentralesMod, tasas.euPorHora) / tasas.eurAUsd,
@@ -161,7 +176,12 @@ export function obtenerTasasRegionales(override?: Partial<DatosDeRegion>): Datos
   const tasas = { ...TASAS_DEFECTO, ...override };
 
   // Validate rates are positive
-  if (tasas.latAmPorHora <= 0 || tasas.usPorHora <= 0 || tasas.euPorHora <= 0 || tasas.eurAUsd <= 0) {
+  if (
+    tasas.latAmPorHora <= 0 ||
+    tasas.usPorHora <= 0 ||
+    tasas.euPorHora <= 0 ||
+    tasas.eurAUsd <= 0
+  ) {
     throw new Error('Todas las tasas deben ser positivas');
   }
 

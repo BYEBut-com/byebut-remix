@@ -3,7 +3,7 @@
 **Task:** 1.2 Create devices_unified extensions  
 **Spec:** unified-platform-dashboard  
 **Date Completed:** 2026-09-01  
-**Status:** ✅ COMPLETED  
+**Status:** ✅ COMPLETED
 
 ---
 
@@ -15,10 +15,12 @@ Extended the `devices_unified` table with `account_id` and `assigned_member_id` 
 
 ## Requirements Satisfied
 
-✅ **Requirement 4.8:** Device Registration and Onboarding  
+✅ **Requirement 4.8:** Device Registration and Onboarding
+
 - Column: `assigned_member_id` enables assigning devices to specific account members (parents, children, employees, etc.)
 
-✅ **Requirement 20.2:** Device Agent Integration  
+✅ **Requirement 20.2:** Device Agent Integration
+
 - Column: `account_id` links devices to accounts for proper account isolation
 - Column: `assigned_member_id` links devices to specific members within the account
 
@@ -26,7 +28,8 @@ Extended the `devices_unified` table with `account_id` and `assigned_member_id` 
 
 ## Design References
 
-✅ **Design §3.1:** Core Schema (devices_unified updates)  
+✅ **Design §3.1:** Core Schema (devices_unified updates)
+
 - All schema changes from design document implemented exactly as specified
 
 ---
@@ -42,33 +45,33 @@ Extended the `devices_unified` table with `account_id` and `assigned_member_id` 
 #### 1. New Columns Added
 
 ```sql
-ALTER TABLE devices_unified 
+ALTER TABLE devices_unified
   ADD COLUMN IF NOT EXISTS account_id UUID REFERENCES accounts(id) ON DELETE CASCADE,
   ADD COLUMN IF NOT EXISTS assigned_member_id UUID REFERENCES account_members(id) ON DELETE SET NULL;
 ```
 
 **Column Specifications:**
 
-| Column | Type | Nullable | FK Reference | On Delete | Purpose |
-|--------|------|----------|--------------|-----------|---------|
-| `account_id` | UUID | ✅ YES | accounts.id | CASCADE | Links device to tenant account |
-| `assigned_member_id` | UUID | ✅ YES | account_members.id | SET NULL | Links device to specific member |
+| Column               | Type | Nullable | FK Reference       | On Delete | Purpose                         |
+| -------------------- | ---- | -------- | ------------------ | --------- | ------------------------------- |
+| `account_id`         | UUID | ✅ YES   | accounts.id        | CASCADE   | Links device to tenant account  |
+| `assigned_member_id` | UUID | ✅ YES   | account_members.id | SET NULL  | Links device to specific member |
 
 #### 2. Indexes Created
 
 **Three indexes for efficient queries:**
 
 ```sql
-CREATE INDEX IF NOT EXISTS idx_devices_account 
-  ON devices_unified(account_id) 
+CREATE INDEX IF NOT EXISTS idx_devices_account
+  ON devices_unified(account_id)
   WHERE account_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_devices_assigned_member 
-  ON devices_unified(assigned_member_id) 
+CREATE INDEX IF NOT EXISTS idx_devices_assigned_member
+  ON devices_unified(assigned_member_id)
   WHERE assigned_member_id IS NOT NULL;
 
-CREATE INDEX IF NOT EXISTS idx_devices_account_status 
-  ON devices_unified(account_id, status) 
+CREATE INDEX IF NOT EXISTS idx_devices_account_status
+  ON devices_unified(account_id, status)
   WHERE account_id IS NOT NULL;
 ```
 
@@ -81,12 +84,12 @@ CREATE INDEX IF NOT EXISTS idx_devices_account_status
 #### 3. Column Documentation
 
 ```sql
-COMMENT ON COLUMN devices_unified.account_id IS 
-  'Multi-tenant account reference. Links device to an account (family, enterprise, school, etc.). 
+COMMENT ON COLUMN devices_unified.account_id IS
+  'Multi-tenant account reference. Links device to an account (family, enterprise, school, etc.).
    References accounts.id with CASCADE delete.';
 
-COMMENT ON COLUMN devices_unified.assigned_member_id IS 
-  'Optional member assignment. Links device to a specific account member (child, employee, student, etc.). 
+COMMENT ON COLUMN devices_unified.assigned_member_id IS
+  'Optional member assignment. Links device to a specific account member (child, employee, student, etc.).
    References account_members.id with SET NULL on delete.';
 ```
 
@@ -133,6 +136,7 @@ ORDER BY ordinal_position;
 ```
 
 **Expected Result:** Two new columns:
+
 - `account_id` (uuid, nullable)
 - `assigned_member_id` (uuid, nullable)
 
@@ -144,12 +148,13 @@ ORDER BY ordinal_position;
 -- Verify indexes created
 SELECT indexname, indexdef
 FROM pg_indexes
-WHERE tablename = 'devices_unified' 
+WHERE tablename = 'devices_unified'
   AND indexname LIKE 'idx_devices_%'
 ORDER BY indexname;
 ```
 
 **Expected Result:** Three indexes:
+
 - `idx_devices_account` - (account_id) WHERE account_id IS NOT NULL
 - `idx_devices_assigned_member` - (assigned_member_id) WHERE assigned_member_id IS NOT NULL
 - `idx_devices_account_status` - (account_id, status) WHERE account_id IS NOT NULL
@@ -161,14 +166,15 @@ ORDER BY indexname;
 ```sql
 -- Verify foreign key constraints
 SELECT constraint_name, table_name, column_name, foreign_table_name, foreign_column_name
-FROM information_schema.referential_constraints 
-  INNER JOIN information_schema.key_column_usage 
+FROM information_schema.referential_constraints
+  INNER JOIN information_schema.key_column_usage
   USING (constraint_catalog, constraint_schema, constraint_name)
 WHERE table_name = 'devices_unified'
   AND column_name IN ('account_id', 'assigned_member_id');
 ```
 
 **Expected Result:** Two foreign keys:
+
 - `fk_devices_account` - devices_unified.account_id → accounts.id (ON DELETE CASCADE)
 - `fk_devices_assigned_member` - devices_unified.assigned_member_id → account_members.id (ON DELETE SET NULL)
 
@@ -178,7 +184,7 @@ WHERE table_name = 'devices_unified'
 
 ```sql
 -- Verify no errors and columns accessible
-SELECT 
+SELECT
   id,
   device_id,
   device_type,
@@ -186,7 +192,7 @@ SELECT
   assigned_member_id,
   status,
   created_at
-FROM devices_unified 
+FROM devices_unified
 LIMIT 1;
 ```
 
@@ -205,11 +211,11 @@ After this migration, the device registration endpoint can be updated to:
 const device = await db.from('devices_unified').insert({
   device_id: generateDeviceId(),
   device_type: 'computer',
-  account_id: req.body.account_id,  // ✅ NOW AVAILABLE
+  account_id: req.body.account_id, // ✅ NOW AVAILABLE
   assigned_member_id: req.body.member_id, // ✅ NOW AVAILABLE
   owner_id: user_id,
   status: 'online',
-  created_at: new Date()
+  created_at: new Date(),
 });
 ```
 
@@ -242,7 +248,7 @@ CREATE POLICY "users_view_account_devices"
   ON devices_unified FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -255,6 +261,7 @@ CREATE POLICY "users_view_account_devices"
 ### Prerequisites (Completed)
 
 ✅ Task 1.0: **Base infrastructure**
+
 - Database initialized
 - `devices_unified` table exists (created in migration 20260827000001)
 - Indexes exist on owner_id, device_type, status
@@ -262,13 +269,16 @@ CREATE POLICY "users_view_account_devices"
 ### Dependencies Created for Future Tasks
 
 ⏭️ Task 1.3: Widget and carbon tables
+
 - Can reference `account_id` in `carbon_logs` and `widget_layouts`
 
 ⏭️ Task 1.4: NFT and gamification
+
 - Can reference `account_id` in all new tables
 - Can reference `assigned_member_id` in `nft_collection` and `eco_points_transactions`
 
 ⏭️ Task 1.5: RLS policies
+
 - Must account for `account_id` in isolation policies
 - Must validate `assigned_member_id` for member-specific access
 
@@ -280,11 +290,11 @@ CREATE POLICY "users_view_account_devices"
 
 ✅ **Indexes optimize common query patterns:**
 
-| Query Pattern | Index Used | Est. Performance |
-|---------------|-----------|------------------|
-| `WHERE account_id = ?` | `idx_devices_account` | O(log n) |
-| `WHERE assigned_member_id = ?` | `idx_devices_assigned_member` | O(log n) |
-| `WHERE account_id = ? AND status = ?` | `idx_devices_account_status` | O(log n) |
+| Query Pattern                         | Index Used                    | Est. Performance |
+| ------------------------------------- | ----------------------------- | ---------------- |
+| `WHERE account_id = ?`                | `idx_devices_account`         | O(log n)         |
+| `WHERE assigned_member_id = ?`        | `idx_devices_assigned_member` | O(log n)         |
+| `WHERE account_id = ? AND status = ?` | `idx_devices_account_status`  | O(log n)         |
 
 ### Storage Impact
 
@@ -323,7 +333,7 @@ CREATE POLICY "users_view_account_devices"
   ON devices_unified FOR SELECT
   USING (
     account_id IN (
-      SELECT account_id FROM account_members 
+      SELECT account_id FROM account_members
       WHERE user_id = auth.uid() AND status = 'active'
     )
   );
@@ -336,6 +346,7 @@ CREATE POLICY "users_view_account_devices"
 ### When to Execute
 
 ✅ **Execute this migration AFTER:**
+
 - ✅ Task 1.1 creates `accounts` and `account_members` tables
 
 ### How to Execute
@@ -375,13 +386,13 @@ DROP INDEX IF EXISTS idx_devices_assigned_member;
 DROP INDEX IF EXISTS idx_devices_account_status;
 
 -- Drop foreign key constraints
-ALTER TABLE devices_unified 
+ALTER TABLE devices_unified
   DROP CONSTRAINT IF EXISTS fk_devices_account;
-ALTER TABLE devices_unified 
+ALTER TABLE devices_unified
   DROP CONSTRAINT IF EXISTS fk_devices_assigned_member;
 
 -- Drop columns
-ALTER TABLE devices_unified 
+ALTER TABLE devices_unified
   DROP COLUMN IF EXISTS assigned_member_id,
   DROP COLUMN IF EXISTS account_id;
 ```
@@ -393,6 +404,7 @@ ALTER TABLE devices_unified
 ## Documentation Updated
 
 ✅ Migrated file deleted: `supabase/migrations/20260901000003_devices_unified_extensions.sql`
+
 - **Reason:** Consolidated with `20260901000003_accounts_and_members.sql` to avoid duplicate timestamp
 - **Status:** Content preserved in accounts_and_members migration
 
@@ -429,4 +441,3 @@ ALTER TABLE devices_unified
 **Completed by:** ByeBut Engineering Team  
 **Date:** 2026-09-01  
 **Migration File:** `supabase/migrations/20260901000003_accounts_and_members.sql`
-

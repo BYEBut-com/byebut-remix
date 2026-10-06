@@ -82,6 +82,7 @@ HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:30
 ```
 
 #### Success Indicator
+
 - ✅ PASS: All 3 verification tests pass; device JWT generated with exp ≤15min; expired tokens rejected with 401
 - ❌ FAIL: JWT generation missing, exp claim invalid, or expired tokens not rejected
 
@@ -152,8 +153,8 @@ fi
 
 # Test 5: Verify RLS policy exists in database
 RLS_ENABLED=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM pg_tables 
-  WHERE tablename='devices_unified' 
+  SELECT COUNT(*) FROM pg_tables
+  WHERE tablename='devices_unified'
   AND EXISTS(
     SELECT 1 FROM pg_class WHERE relname='devices_unified' AND relrowsecurity=true
   );
@@ -167,6 +168,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: User B receives 403/404; User B device list excludes User A devices; RLS policy enforces `auth.uid()` check
 - ❌ FAIL: User B sees User A data, RLS policy missing, or policy doesn't enforce user isolation
 
@@ -240,6 +242,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Zero hardcoded secrets found; git history clean; .env gitignored; pre-commit hook active
 - ❌ FAIL: Secrets in source code, git history, or CI/CD environment variables
 
@@ -269,10 +272,10 @@ As a Security_Auditor, I want user deletion to cascade through all related recor
 # Test 1: Create test user and device
 TEST_USER_ID=$(uuidgen)
 psql $DATABASE_URL -c "
-  INSERT INTO auth.users (id, email, raw_user_meta_data) 
+  INSERT INTO auth.users (id, email, raw_user_meta_data)
   VALUES ('$TEST_USER_ID', 'test-gdpr-$RANDOM@byebut.com', '{}');
-  
-  INSERT INTO devices_unified (id, device_id, user_id, device_type) 
+
+  INSERT INTO devices_unified (id, device_id, user_id, device_type)
   VALUES (gen_random_uuid(), 'gdpr-test-device', '$TEST_USER_ID', 'phone');
 "
 
@@ -296,7 +299,7 @@ fi
 
 # Test 4: Verify retention policy (no audit logs >365 days)
 OLD_LOGS=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM audit_log 
+  SELECT COUNT(*) FROM audit_log
   WHERE event_timestamp < NOW() - INTERVAL '365 days';
 ")
 
@@ -308,8 +311,8 @@ fi
 
 # Test 5: Verify cascade trigger exists
 TRIGGER_EXISTS=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM pg_trigger 
-  WHERE tgname = 'cascade_delete_user_devices' 
+  SELECT COUNT(*) FROM pg_trigger
+  WHERE tgname = 'cascade_delete_user_devices'
   AND tgrelid = 'auth.users'::regclass;
 ")
 
@@ -321,6 +324,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Cascade delete removes all related records; audit logs >365 days deleted; trigger exists and fires
 - ❌ FAIL: Orphaned devices remain after user deletion, old audit logs not cleaned, or trigger missing
 
@@ -359,8 +363,8 @@ fi
 
 # Test 2: Verify database encryption
 ENCRYPTION_STATUS=$(psql $DATABASE_URL -t -c "
-  SELECT encryption 
-  FROM pg_database_info 
+  SELECT encryption
+  FROM pg_database_info
   WHERE datname = current_database();
 ")
 
@@ -395,6 +399,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: TLS 1.2+ enforced; database encryption enabled; E2E flag OFF; certificate validation in place
 - ❌ FAIL: Plain HTTP allowed, encryption disabled, or E2E enabled without authorization
 
@@ -487,6 +492,7 @@ k6 run \
 ```
 
 #### Success Indicator
+
 - ✅ PASS: GET /devices p50 <200ms, p95 <500ms; heartbeat p50 <100ms
 - ❌ FAIL: Latencies exceed SLA thresholds under normal or load conditions
 
@@ -516,7 +522,7 @@ As a Platform_Operator, I want database queries to complete in under 100ms at th
 # Test 1: Check mean query time
 echo "Analyzing query performance..."
 SLOW_QUERIES=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM pg_stat_statements 
+  SELECT COUNT(*) FROM pg_stat_statements
   WHERE mean_time > 100;
 ")
 
@@ -529,17 +535,17 @@ fi
 # Test 2: Show top slow queries
 echo "Top slow queries:"
 psql $DATABASE_URL -c "
-  SELECT query, mean_time, calls 
-  FROM pg_stat_statements 
-  WHERE mean_time > 50 
-  ORDER BY mean_time DESC 
+  SELECT query, mean_time, calls
+  FROM pg_stat_statements
+  WHERE mean_time > 50
+  ORDER BY mean_time DESC
   LIMIT 5;
 "
 
 # Test 3: Check for missing indexes
 echo "Checking for missing indexes..."
 MISSING_INDEXES=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM pg_stat_user_tables 
+  SELECT COUNT(*) FROM pg_stat_user_tables
   WHERE seq_scan > idx_scan * 10;
 ")
 
@@ -552,7 +558,7 @@ fi
 # Test 4: Analyze RLS query overhead
 echo "Testing RLS query overhead..."
 EXPLAIN_RLS=$(psql $DATABASE_URL -t -c "
-  EXPLAIN ANALYZE SELECT * FROM devices_unified 
+  EXPLAIN ANALYZE SELECT * FROM devices_unified
   WHERE user_id = auth.uid() LIMIT 1;
 " 2>&1 | grep "Total runtime")
 
@@ -564,6 +570,7 @@ echo "✅ Query statistics reset for next audit"
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Mean query time <100ms; no N+1 patterns; missing indexes identified and actionable
 - ❌ FAIL: Queries exceed 100ms p95, N+1 patterns present, or indexes missing
 
@@ -636,6 +643,7 @@ cd - >/dev/null
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Total bundle <350KB gzipped; no chunk >100KB gzipped; no unused dependencies
 - ❌ FAIL: Bundle exceeds size limits or contains unused libraries
 
@@ -735,6 +743,7 @@ python /tmp/ws-load-test.py || echo "⚠️ WARNING: Load test skipped"
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Round-trip latency <50ms p50, <100ms p95; 100 concurrent connections stable
 - ❌ FAIL: Latency exceeds 50ms or connections drop under load
 
@@ -835,6 +844,7 @@ kill $AGENT_PID 2>/dev/null || true
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Express backend <500MB under load, growth <100MB; device agent <100MB; no memory leaks detected
 - ❌ FAIL: Memory exceeds limits or memory leak detected
 
@@ -905,6 +915,7 @@ pkill -f "npm run dev:server" 2>/dev/null || true
 ```
 
 #### Success Indicator
+
 - ✅ PASS: New connections rejected during drain; in-flight requests complete; clean exit within 30s
 - ❌ FAIL: Requests dropped, connection not draining, or unclean exit
 
@@ -974,6 +985,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Backend continues operation without Redis; requests succeed with fallback to DB; recovery is automatic
 - ❌ FAIL: Backend crashes or returns 500; requests fail without Redis
 
@@ -1022,8 +1034,8 @@ fi
 # Test 3: Verify metrics were persisted
 echo "Verifying metrics were persisted..."
 SAVED_METRICS=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM device_telemetry 
-  WHERE device_id = '<test_device_id>' 
+  SELECT COUNT(*) FROM device_telemetry
+  WHERE device_id = '<test_device_id>'
   AND timestamp > NOW() - INTERVAL '1 minute';
 ")
 
@@ -1057,6 +1069,7 @@ kill $SIDECAR_PID 2>/dev/null || true
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Heartbeat accepted without sidecar; metrics persisted; automatic recovery when sidecar restarts
 - ❌ FAIL: Heartbeat rejected or metrics lost when sidecar is down
 
@@ -1116,7 +1129,7 @@ fi
 
 # Test 5: Verify no duplicate in database
 DUPLICATE_COUNT=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM device_telemetry 
+  SELECT COUNT(*) FROM device_telemetry
   WHERE idempotency_key = '$IDEMPOTENCY_KEY';
 ")
 
@@ -1128,6 +1141,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Identical requests with same Idempotency-Key return same result; only one record created; deduplication effective
 - ❌ FAIL: Duplicates created, different results returned, or idempotency not enforced
 
@@ -1213,6 +1227,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: All errors caught and handled; proper HTTP status codes; no stack traces; error tracking IDs generated
 - ❌ FAIL: Unhandled exceptions crash server, stack traces exposed, or unclear error messages
 
@@ -1275,7 +1290,7 @@ echo "Production schema MD5: $SCHEMA_PROD"
 # Test 5: Verify RLS policies
 echo "Verifying RLS policies..."
 RLS_COUNT=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM information_schema.schemata 
+  SELECT COUNT(*) FROM information_schema.schemata
   WHERE schema_name NOT IN ('pg_catalog', 'information_schema');
 ")
 
@@ -1287,6 +1302,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Prod/staging/dev connected to separate databases; schema identical; RLS enforced
 - ❌ FAIL: Cross-environment data access, merged databases, or RLS disabled in any environment
 
@@ -1353,6 +1369,7 @@ aws secretsmanager list-secret-version-ids \
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Secrets in AWS Secrets Manager; rotation <5 minutes; no secrets in logs or .env (production)
 - ❌ FAIL: Secrets hardcoded, CI/CD logs exposed, or rotation unavailable
 
@@ -1419,6 +1436,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: All pre-flight checks pass; type check, lint, and test integrated in CI; merge blocked on failure
 - ❌ FAIL: Type errors, lint warnings, or test failures allowed through CI
 
@@ -1499,6 +1517,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Backups automated daily; RTO <1h; RPO <15min; restore tested and verified
 - ❌ FAIL: No backups, backup older than 24h, or restore test failed
 
@@ -1562,6 +1581,7 @@ echo "✅ Monitoring and alerting checks complete"
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Alerts configured; error rate, downtime, and deployment failures trigger alerts within SLA
 - ❌ FAIL: Missing alerts, slow alert delivery, or operators not notified
 
@@ -1591,8 +1611,8 @@ As a Platform_Operator, I want all critical migrations to be applied before prod
 # Test 1: Check migration history
 echo "Checking migration status..."
 psql $DATABASE_URL -c "
-  SELECT script, success, executed_at 
-  FROM _pga_schema_history 
+  SELECT script, success, executed_at
+  FROM _pga_schema_history
   ORDER BY executed_at DESC;
 "
 
@@ -1600,7 +1620,7 @@ psql $DATABASE_URL -c "
 echo "Verifying devices_unified table..."
 TABLE_EXISTS=$(psql $DATABASE_URL -t -c "
   SELECT EXISTS(
-    SELECT 1 FROM information_schema.tables 
+    SELECT 1 FROM information_schema.tables
     WHERE table_schema='public' AND table_name='devices_unified'
   );
 ")
@@ -1631,7 +1651,7 @@ fi
 echo "Verifying DPA audit trigger..."
 TRIGGER_EXISTS=$(psql $DATABASE_URL -t -c "
   SELECT EXISTS(
-    SELECT 1 FROM pg_trigger 
+    SELECT 1 FROM pg_trigger
     WHERE tgname = 'audit_dpa_changes'
   );
 ")
@@ -1649,6 +1669,7 @@ echo "Migration files found: $PENDING"
 ```
 
 #### Success Indicator
+
 - ✅ PASS: All 3 critical migrations applied; devices_unified exists; FK corrected; DPA trigger active
 - ❌ FAIL: Migrations not applied, table missing, or trigger not found
 
@@ -1678,8 +1699,8 @@ As a Platform_Operator, I want to verify schema integrity before production use,
 # Test 1: Verify all foreign keys
 echo "Checking foreign keys..."
 psql $DATABASE_URL -c "
-  SELECT table_name, constraint_name, column_name 
-  FROM information_schema.key_column_usage 
+  SELECT table_name, constraint_name, column_name
+  FROM information_schema.key_column_usage
   WHERE table_schema='public' AND ordinal_position=1
   ORDER BY table_name;
 "
@@ -1700,7 +1721,7 @@ fi
 # Test 3: Verify RLS enabled
 echo "Checking RLS policies..."
 RLS_TABLES=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM pg_class pc 
+  SELECT COUNT(*) FROM pg_class pc
   JOIN pg_namespace pn ON pc.relnamespace=pn.oid
   WHERE pn.nspname='public' AND pc.relrowsecurity=true;
 ")
@@ -1716,8 +1737,8 @@ fi
 # Test 4: Check indexes
 echo "Checking indexes..."
 psql $DATABASE_URL -c "
-  SELECT tablename, indexname, indexdef 
-  FROM pg_indexes 
+  SELECT tablename, indexname, indexdef
+  FROM pg_indexes
   WHERE schemaname='public'
   ORDER BY tablename;
 "
@@ -1748,6 +1769,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: All FKs present and enabled; RLS on PII tables; indexes cover query patterns; FK violations blocked
 - ❌ FAIL: Missing FKs, RLS disabled without justification, or no indexes
 
@@ -1792,8 +1814,8 @@ fi
 echo "Checking for duplicate device_ids..."
 DUPLICATES=$(psql $DATABASE_URL -t -c "
   SELECT COUNT(*) FROM (
-    SELECT device_id, COUNT(*) as cnt 
-    FROM devices_unified 
+    SELECT device_id, COUNT(*) as cnt
+    FROM devices_unified
     GROUP BY device_id HAVING COUNT(*) > 1
   ) as dups;
 ")
@@ -1843,6 +1865,7 @@ psql $DATABASE_URL -c "DELETE FROM auth.users WHERE id = '$TEST_USER_ID';" 2>/de
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Zero orphaned records; zero duplicates; FK integrity 100%; unique constraints enforced
 - ❌ FAIL: Orphaned records found, duplicates exist, or constraints violated
 
@@ -1872,7 +1895,7 @@ As a Security_Auditor, I want Personally Identifiable Information (PII) to be en
 # Test 1: Check PII encryption at rest
 echo "Checking PII encryption..."
 ENCRYPTION_STATUS=$(psql $DATABASE_URL -t -c "
-  SELECT encryption_in_effect 
+  SELECT encryption_in_effect
   FROM pg_database_info;
 ")
 
@@ -1885,7 +1908,7 @@ fi
 # Test 2: Verify retention policy
 echo "Checking data retention policy..."
 RETENTION_POLICY=$(psql $DATABASE_URL -t -c "
-  SELECT * FROM information_schema.tables 
+  SELECT * FROM information_schema.tables
   WHERE table_name='audit_log' AND table_schema='public';
 " | grep "retention\|ttl")
 
@@ -1898,7 +1921,7 @@ fi
 # Test 3: Verify old data cleanup
 echo "Checking for old audit data (retention enforcement)..."
 OLD_DATA=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM audit_log 
+  SELECT COUNT(*) FROM audit_log
   WHERE created_at < NOW() - INTERVAL '1 year';
 ")
 
@@ -1930,6 +1953,7 @@ echo "Q" | openssl s_client -connect db.supabase.co:5432 2>&1 | grep -q "TLSv1.2
 ```
 
 #### Success Indicator
+
 - ✅ PASS: PII encrypted at rest; retention policy enforced; old data deleted; export available; TLS enforced
 - ❌ FAIL: PII not encrypted, retention policy missing, or TLS not enforced
 
@@ -1987,7 +2011,7 @@ fi
 # Test 3: Verify audit log entries
 echo "Checking recent audit log entries..."
 RECENT_LOGS=$(psql $DATABASE_URL -t -c "
-  SELECT COUNT(*) FROM audit_log 
+  SELECT COUNT(*) FROM audit_log
   WHERE created_at > NOW() - INTERVAL '1 hour';
 ")
 
@@ -2030,6 +2054,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: audit_log table exists; DPA trigger active; recent logs present; logging functional
 - ❌ FAIL: Audit table missing, DPA trigger not found, or logging inactive
 
@@ -2098,6 +2123,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Architecture diagram present; API endpoints documented; data flows described; deployment architecture clear
 - ❌ FAIL: Missing documentation, outdated diagrams, or incomplete API descriptions
 
@@ -2168,6 +2194,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Runbook exists and is tested; <30 min deployment time; rollback documented; automated steps
 - ❌ FAIL: Missing runbook, untested procedures, or deployment >30 min
 
@@ -2238,6 +2265,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Incident response plan documented; severity levels and SLAs defined; escalation clear; post-incident review process
 - ❌ FAIL: Missing incident plan, SLAs undefined, or escalation path unclear
 
@@ -2308,6 +2336,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: Known issues documented; workarounds clear; status tracked; ticket references included; resolved issues archived
 - ❌ FAIL: Missing known issues list or unclear workarounds
 
@@ -2378,6 +2407,7 @@ fi
 ```
 
 #### Success Indicator
+
 - ✅ PASS: SLA targets defined (99.5% uptime, latency SLA, RTO <1h, RPO <15min); monitoring in place; compliance tracked
 - ❌ FAIL: Missing SLA targets or no monitoring
 
@@ -2387,12 +2417,14 @@ fi
 
 **Total Requirements**: 30  
 **Criticality Breakdown**:
+
 - **P0-CRITICAL**: 8 requirements (JWT, RLS, Secrets, GDPR, Error Handling, Migrations, Uptime SLA, Backups)
 - **P1-HIGH**: 16 requirements (Performance, Reliability, Security, Infrastructure, Data Management)
 - **P2-MEDIUM**: 5 requirements (Bundle Size, WebSocket, Memory, Documentation, Runbook)
 - **P3-LOW**: 1 requirement (Known Issues)
 
 **Verification Strategy**:
+
 - All 30 requirements have executable bash/SQL verification commands
 - Commands can be run in the `scripts/` directory for continuous validation
 - Each requirement includes pass/fail/warning indicators

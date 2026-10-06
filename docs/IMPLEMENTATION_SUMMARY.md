@@ -18,7 +18,7 @@ Completed comprehensive analysis of ByeBut architecture and identified **6 P0 ga
 - ✅ **Pre-Deployment Checklist** for verification before go-live
 
 **Time to Staging**: ~30-45 minutes  
-**Estimated P0 Gaps Fix Time**: 2-4 hours  
+**Estimated P0 Gaps Fix Time**: 2-4 hours
 
 ---
 
@@ -26,33 +26,33 @@ Completed comprehensive analysis of ByeBut architecture and identified **6 P0 ga
 
 ### P0 - Blocker Issues (Must Fix Before Staging)
 
-| ID | Issue | Severity | Est. Fix Time | Status |
-|---|---|---|---|---|
-| P0-1 | Storage mode change endpoint incomplete | BLOCKER | 30 min | 📋 TODO |
-| P0-2 | RLS policies not HTTP tested | BLOCKER | 45 min | ✅ DONE (test created) |
-| P0-3 | Device JWT no hardcoding check | BLOCKER | 10 min | ✅ Verified OK |
-| P0-4 | Legacy tables still exist | BLOCKER | 60 min | 📋 TODO |
-| P0-5 | Redis optional (should be required) | BLOCKER | 20 min | 📋 TODO |
-| P0-6 | DEVICE_JWT_SECRET not in .env | BLOCKER | 5 min | 📋 TODO |
+| ID   | Issue                                   | Severity | Est. Fix Time | Status                 |
+| ---- | --------------------------------------- | -------- | ------------- | ---------------------- |
+| P0-1 | Storage mode change endpoint incomplete | BLOCKER  | 30 min        | 📋 TODO                |
+| P0-2 | RLS policies not HTTP tested            | BLOCKER  | 45 min        | ✅ DONE (test created) |
+| P0-3 | Device JWT no hardcoding check          | BLOCKER  | 10 min        | ✅ Verified OK         |
+| P0-4 | Legacy tables still exist               | BLOCKER  | 60 min        | 📋 TODO                |
+| P0-5 | Redis optional (should be required)     | BLOCKER  | 20 min        | 📋 TODO                |
+| P0-6 | DEVICE_JWT_SECRET not in .env           | BLOCKER  | 5 min         | 📋 TODO                |
 
 **Total Fix Time**: ~2-3 hours
 
 ### P1 - Medium Priority (Post-Staging, Before Demo)
 
-| ID | Issue | Est. Time |
-|---|---|---|
-| P1-1 | Rust-Express integration test mocks | 45 min |
-| P1-2 | Heartbeat validation incomplete | 30 min |
-| P1-3 | Load test 100+ devices | 60 min |
-| P1-4 | Secrets rotation documentation | 30 min |
+| ID   | Issue                               | Est. Time |
+| ---- | ----------------------------------- | --------- |
+| P1-1 | Rust-Express integration test mocks | 45 min    |
+| P1-2 | Heartbeat validation incomplete     | 30 min    |
+| P1-3 | Load test 100+ devices              | 60 min    |
+| P1-4 | Secrets rotation documentation      | 30 min    |
 
 ### P2 - Low Priority (Post-Demo)
 
-| ID | Issue | Est. Time |
-|---|---|---|
-| P2-1 | CI/CD pipeline enable | TBD |
-| P2-2 | Device agent docs | 60 min |
-| P2-3 | GraphQL tests | 90 min |
+| ID   | Issue                 | Est. Time |
+| ---- | --------------------- | --------- |
+| P2-1 | CI/CD pipeline enable | TBD       |
+| P2-2 | Device agent docs     | 60 min    |
+| P2-3 | GraphQL tests         | 90 min    |
 
 ---
 
@@ -151,7 +151,7 @@ Expected: 15-20 minutes to completion
 
 ```bash
 npm run test:heartbeat      # 10 tests, ~2 min
-npm run test:rls            # 10 tests, ~2 min  
+npm run test:rls            # 10 tests, ~2 min
 npm run test:smoke          # 7 tests, ~1 min
 ```
 
@@ -166,6 +166,7 @@ Expected: ✅ All tests pass
 **File**: `server/routes/storage.ts`
 
 Requirements:
+
 - [ ] `PATCH /api/devices/:id/storage-mode` endpoint
 - [ ] Accept `storage_mode` in body: `local`, `cloud`, `hybrid`
 - [ ] Validate ownership (JWT user owns device)
@@ -205,6 +206,7 @@ export const patchStorageMode = async (req: AuthenticatedRequest, res: Response)
 **File**: `server/tests/rls-integration.test.ts`
 
 Requirements:
+
 - [ ] Test that User A cannot see User B's devices
 - [ ] Test cross-user access denied (404 or 403)
 - [ ] Test update denied on other user's device
@@ -218,6 +220,7 @@ Note: `scripts/testing/rls-verification.ts` already created for this
 **File**: `supabase/migrations/20260827000002_drop_legacy_tables.sql`
 
 Requirements:
+
 - [ ] Create migration file
 - [ ] Drop tables: `devices`, `child_devices`, `smart_tv_devices`
 - [ ] Verify no foreign keys point to them
@@ -233,17 +236,19 @@ DROP TABLE IF EXISTS child_devices CASCADE;
 DROP TABLE IF EXISTS smart_tv_devices CASCADE;
 
 -- Verify devices_unified is the only device table
-SELECT table_name FROM information_schema.tables 
+SELECT table_name FROM information_schema.tables
 WHERE table_schema = 'public' AND table_name LIKE '%device%';
 ```
 
 ### Task 4: Redis Required Check (20 min)
 
-**Files**: 
+**Files**:
+
 - `server/index.ts`
 - `server/services/unlockTokenService.ts`
 
 Requirements:
+
 - [ ] Add Redis health check at startup
 - [ ] Throw error if Redis unavailable
 - [ ] NO fallback to memory
@@ -287,6 +292,7 @@ DEVICE_JWT_SECRET=<generate with openssl rand -base64 48>
 **File**: `server/middleware/deviceAuth.ts`
 
 Verify:
+
 - [ ] Uses `process.env.DEVICE_JWT_SECRET`
 - [ ] No hardcoded values
 - [ ] No `user-123` bypass
@@ -369,19 +375,19 @@ Day 31 (DEMO DAY):
 
 ### High Risk
 
-| Risk | Mitigation | Likelihood |
-|---|---|---|
-| Storage mode logic broken | Full HTTP test suite | Low |
-| RLS policies bypass | Security tests + Supabase audit | Low |
-| Database migration fails | Test on staging DB first | Low |
+| Risk                      | Mitigation                      | Likelihood |
+| ------------------------- | ------------------------------- | ---------- |
+| Storage mode logic broken | Full HTTP test suite            | Low        |
+| RLS policies bypass       | Security tests + Supabase audit | Low        |
+| Database migration fails  | Test on staging DB first        | Low        |
 
 ### Medium Risk
 
-| Risk | Mitigation | Likelihood |
-|---|---|---|
-| Redis down causes errors | Added fail-fast check | Very Low |
-| JWT validation issues | Already verified, no hardcoding | Very Low |
-| Performance degradation | Load tests planned | Medium |
+| Risk                     | Mitigation                      | Likelihood |
+| ------------------------ | ------------------------------- | ---------- |
+| Redis down causes errors | Added fail-fast check           | Very Low   |
+| JWT validation issues    | Already verified, no hardcoding | Very Low   |
+| Performance degradation  | Load tests planned              | Medium     |
 
 ### Mitigations
 
@@ -478,4 +484,3 @@ scripts/
 **Document Version**: 1.0  
 **Last Updated**: 2026-08-27 14:35 UTC  
 **Next Review**: 2026-08-28 09:00 UTC
-

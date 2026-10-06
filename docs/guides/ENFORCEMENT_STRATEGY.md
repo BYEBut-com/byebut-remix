@@ -8,12 +8,12 @@
 
 ## 1. Decisión de alcance
 
-| Opción | Descripción | Estado |
-|--------|-------------|--------|
-| **A. PWA / Web agent ligero** | App web instalable que bloquea navegación propia | ⏳ Futuro |
-| **B. Agente desktop mínimo** | Script local que aplica bloqueo OS-level | ⏳ Futuro |
-| **C. Integración OS parental** | Screen Time / Family Link como ejecutor | ⏳ Futuro |
-| **✔ D. MVP de señal + accountability** | Detecta y señaliza, no bloquea aún | ✅ **Ahora** |
+| Opción                                 | Descripción                                      | Estado       |
+| -------------------------------------- | ------------------------------------------------ | ------------ |
+| **A. PWA / Web agent ligero**          | App web instalable que bloquea navegación propia | ⏳ Futuro    |
+| **B. Agente desktop mínimo**           | Script local que aplica bloqueo OS-level         | ⏳ Futuro    |
+| **C. Integración OS parental**         | Screen Time / Family Link como ejecutor          | ⏳ Futuro    |
+| **✔ D. MVP de señal + accountability** | Detecta y señaliza, no bloquea aún               | ✅ **Ahora** |
 
 **Decisión para el sprint de 30 días:** Implementamos **Opción D**. El sistema no ejecuta bloqueo físico en el dispositivo del menor, pero:
 
@@ -63,6 +63,7 @@
 ### `GET /api/devices/:id/enforcement-status`
 
 **Response 200:**
+
 ```json
 {
   "device_id": "uuid",
@@ -81,6 +82,7 @@
 ```
 
 **Response 404:**
+
 ```json
 { "error": "NOT_FOUND", "message": "Device not found" }
 ```
@@ -92,14 +94,15 @@
 Componente React que se coloca dentro de cada `ChildCard` en `FamilyDashboard.tsx`.
 
 **Estados visuales:**
-| Estado | Color | Descripción |
-|--------|-------|-------------|
-| `active` | Verde | Dispositivo activo, sin curfew |
-| `curfew_soon` | Amarillo | Curfew en menos de 30 min |
-| `paused` | Rojo | Pausado por el padre |
-| `curfew_active` | Rojo | Ventana de curfew activa |
-| `offline` | Gris | No reportado en > 5 min |
-| `unknown` | Gris oscuro | Sin datos |
+
+| Estado          | Color       | Descripción                    |
+| --------------- | ----------- | ------------------------------ |
+| `active`        | Verde       | Dispositivo activo, sin curfew |
+| `curfew_soon`   | Amarillo    | Curfew en menos de 30 min      |
+| `paused`        | Rojo        | Pausado por el padre           |
+| `curfew_active` | Rojo        | Ventana de curfew activa       |
+| `offline`       | Gris        | No reportado en > 5 min        |
+| `unknown`       | Gris oscuro | Sin datos                      |
 
 ---
 
@@ -118,4 +121,3 @@ Toda UI que muestre enforcement DEBE incluir un tooltip o nota al pie:
 > “Este indicador refleja el estado actual del dispositivo. El bloqueo real requiere instalar el agente ByeBut en el dispositivo del menor (próximamente).”
 
 Esto asegura que ningún padre confunda señalización con enforcement real.
-

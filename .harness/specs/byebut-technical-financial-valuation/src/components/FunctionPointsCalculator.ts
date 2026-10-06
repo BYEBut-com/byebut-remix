@@ -33,9 +33,9 @@ const PESOS_IFPUG = {
  * Used for estimating implementation effort
  */
 const HORAS_POR_FP = {
-  bajo: 6,    // Optimistic: 6 hours/FP (experienced team, optimized process)
-  medio: 9,   // Most likely: 9 hours/FP (typical productivity)
-  alto: 12,   // Pessimistic: 12 hours/FP (complex tech, less experienced)
+  bajo: 6, // Optimistic: 6 hours/FP (experienced team, optimized process)
+  medio: 9, // Most likely: 9 hours/FP (typical productivity)
+  alto: 12, // Pessimistic: 12 hours/FP (complex tech, less experienced)
 };
 
 /**
@@ -69,14 +69,8 @@ export function calcularFunctionPoints(
 
   // Calculate Unadjusted Function Points by component
   const aportePorComponente = {
-    entradasExternas: calcularComponente(
-      análisis.entradasExternas,
-      PESOS_IFPUG.entradasExternas
-    ),
-    salidasExternas: calcularComponente(
-      análisis.salidasExternas,
-      PESOS_IFPUG.salidasExternas
-    ),
+    entradasExternas: calcularComponente(análisis.entradasExternas, PESOS_IFPUG.entradasExternas),
+    salidasExternas: calcularComponente(análisis.salidasExternas, PESOS_IFPUG.salidasExternas),
     consultasExternas: calcularComponente(
       análisis.consultasExternas,
       PESOS_IFPUG.consultasExternas
@@ -154,7 +148,7 @@ export function estimarFunctionPointsDesdeAnalisis(datosDelParse: {
   // Map parsed data to Function Points components
   const análisis: AnálisisDeFunctionPoints = {
     entradasExternas: {
-      simple: Math.floor(datosDelParse.endpointsPost * 0.4),  // 40% simple
+      simple: Math.floor(datosDelParse.endpointsPost * 0.4), // 40% simple
       promedio: Math.floor(datosDelParse.endpointsPost * 0.4), // 40% average
       compleja: Math.floor(datosDelParse.endpointsPost * 0.2), // 20% complex
     },
@@ -238,37 +232,37 @@ export function estimarFunctionPointsParaByeBut(): EstimacionesDeFunctionPoints 
     // API endpoints: POST/PUT/DELETE operations
     // /devices/register, /devices/heartbeat, /auth/device-token, /payments/*
     entradasExternas: {
-      simple: 8,    // Simple endpoints: heartbeat, simple registration
+      simple: 8, // Simple endpoints: heartbeat, simple registration
       promedio: 12, // Average complexity: device registration with validation
-      compleja: 5,  // Complex: payment webhook, authentication flows
+      compleja: 5, // Complex: payment webhook, authentication flows
     },
 
     // Output endpoints: dashboards, reports, exports
     salidasExternas: {
-      simple: 3,    // Simple list views
-      promedio: 8,  // Reports: usage, billing summaries
-      compleja: 4,  // Complex: aggregated analytics, custom exports
+      simple: 3, // Simple list views
+      promedio: 8, // Reports: usage, billing summaries
+      compleja: 4, // Complex: aggregated analytics, custom exports
     },
 
     // Read-only endpoints: GET operations for queries
     consultasExternas: {
-      simple: 15,   // Simple queries: device status, user list
+      simple: 15, // Simple queries: device status, user list
       promedio: 10, // Filtered queries: devices by user, reports by date
-      compleja: 5,  // Complex: cross-module queries, real-time aggregations
+      compleja: 5, // Complex: cross-module queries, real-time aggregations
     },
 
     // Database tables: devices_unified, users, sessions, transactions, logs
     archivosLógicosInternos: {
-      simple: 2,    // Simple tables: devices_unified core
-      promedio: 3,  // Average: users, sessions, transactions
-      compleja: 2,  // Complex: logs with JSONB, audit trail
+      simple: 2, // Simple tables: devices_unified core
+      promedio: 3, // Average: users, sessions, transactions
+      compleja: 2, // Complex: logs with JSONB, audit trail
     },
 
     // External integrations: Supabase, Mercado Pago, device agents
     archivosDeInterfazExterna: {
-      simple: 2,    // Simple: Supabase Auth read-only
-      promedio: 4,  // Average: Supabase DB, device agent communication
-      compleja: 2,  // Complex: Mercado Pago webhook with state management
+      simple: 2, // Simple: Supabase Auth read-only
+      promedio: 4, // Average: Supabase DB, device agent communication
+      compleja: 2, // Complex: Mercado Pago webhook with state management
     },
   };
 

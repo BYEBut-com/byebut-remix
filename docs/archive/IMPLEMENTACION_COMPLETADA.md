@@ -25,14 +25,15 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 
 ### 🦀 Rust Sidecar
 
-| Archivo | Líneas | Descripción |
-|---------|--------|-------------|
-| `blind_relay.rs` | 275 | Servidor WebSocket ciego, tests incluidos |
-| `examples/blind_relay_test.rs` | 82 | Test standalone del relay |
-| `README.md` | 280 | Documentación Rust completa |
-| `Cargo.toml` | (updated) | Agregado `actix` dependency |
+| Archivo                        | Líneas    | Descripción                               |
+| ------------------------------ | --------- | ----------------------------------------- |
+| `blind_relay.rs`               | 275       | Servidor WebSocket ciego, tests incluidos |
+| `examples/blind_relay_test.rs` | 82        | Test standalone del relay                 |
+| `README.md`                    | 280       | Documentación Rust completa               |
+| `Cargo.toml`                   | (updated) | Agregado `actix` dependency               |
 
 **Funcionalidad:**
+
 - Crear sesiones de relay para familias
 - Reenviar mensajes cifrados sin poder leerlos
 - Aislamiento entre sesiones (un device NO puede enviar a otra familia)
@@ -44,11 +45,12 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 
 ### 🗄️ Database Schema
 
-| Archivo | Líneas | Descripción |
-|---------|--------|-------------|
-| `migrations/001_initial_schema.sql` | 340 | Schema PostgreSQL/Supabase |
+| Archivo                             | Líneas | Descripción                |
+| ----------------------------------- | ------ | -------------------------- |
+| `migrations/001_initial_schema.sql` | 340    | Schema PostgreSQL/Supabase |
 
 **Tablas:**
+
 - `users` - Padres/madres (NO menores)
 - `devices` - Dispositivos registrados (metadata)
 - `relay_sessions` - Sesiones de sync (metadata, NO mensajes)
@@ -56,6 +58,7 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 - `subscriptions` - Planes de pago
 
 **Lo que NO existe (por diseño):**
+
 - ❌ Tabla de actividad del menor
 - ❌ Historial de navegación
 - ❌ Resultados de sentiment analysis
@@ -68,17 +71,18 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 
 ### 🖥️ Backend Node.js
 
-| Archivo | Líneas | Descripción |
-|---------|--------|-------------|
-| `server/index.ts` | 100 | Main Express server |
-| `server/services/rustBridge.ts` | 230 | Integración TypeScript ↔ Rust |
-| `server/routes/auth.ts` | 50 | Auth endpoints (placeholder) |
-| `server/routes/relay.ts` | 60 | Blind relay proxy |
-| `server/routes/co2.ts` | 55 | CO₂ calculation proxy |
-| `server/.env.example` | 15 | Environment variables |
-| `server/README.md` | 280 | Documentación backend |
+| Archivo                         | Líneas | Descripción                   |
+| ------------------------------- | ------ | ----------------------------- |
+| `server/index.ts`               | 100    | Main Express server           |
+| `server/services/rustBridge.ts` | 230    | Integración TypeScript ↔ Rust |
+| `server/routes/auth.ts`         | 50     | Auth endpoints (placeholder)  |
+| `server/routes/relay.ts`        | 60     | Blind relay proxy             |
+| `server/routes/co2.ts`          | 55     | CO₂ calculation proxy         |
+| `server/.env.example`           | 15     | Environment variables         |
+| `server/README.md`              | 280    | Documentación backend         |
 
 **Endpoints funcionales:**
+
 - `GET /api/health` - Health check (Node + Rust)
 - `GET /api/metrics` - Métricas del sidecar Rust
 - `POST /api/relay/session` - Crear sesión de relay
@@ -86,6 +90,7 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 - `POST /api/co2/calculate` - Calcular CO₂
 
 **TODOs:**
+
 - [ ] Autenticación JWT
 - [ ] Integración PostgreSQL
 - [ ] Validación de ownership de sesiones
@@ -94,12 +99,13 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 
 ### 🎨 Frontend Demo
 
-| Archivo | Líneas | Descripción |
-|---------|--------|-------------|
-| `src/components/demos/DataSovereigntyDemo.tsx` | 230 | Componente React demo |
-| `src/components/demos/DataSovereigntyDemo.css` | 390 | Estilos + animaciones |
+| Archivo                                        | Líneas | Descripción           |
+| ---------------------------------------------- | ------ | --------------------- |
+| `src/components/demos/DataSovereigntyDemo.tsx` | 230    | Componente React demo |
+| `src/components/demos/DataSovereigntyDemo.css` | 390    | Estilos + animaciones |
 
 **Funcionalidad:**
+
 - Toggle LocalFirst vs Cloud-First
 - Animación de flujo de datos
 - Explicación para familias (no técnica)
@@ -112,12 +118,13 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 
 ### 🔐 E2E Encryption
 
-| Archivo | Líneas | Descripción |
-|---------|--------|-------------|
-| `docs/E2E_ENCRYPTION_GUIDE.md` | 520 | Guía completa libsodium.js |
-| `src/lib/crypto/simpleE2E.ts` | 100 | Demo simplificado (NO seguro) |
+| Archivo                        | Líneas | Descripción                   |
+| ------------------------------ | ------ | ----------------------------- |
+| `docs/E2E_ENCRYPTION_GUIDE.md` | 520    | Guía completa libsodium.js    |
+| `src/lib/crypto/simpleE2E.ts`  | 100    | Demo simplificado (NO seguro) |
 
 **Guía incluye:**
+
 - Arquitectura E2E completa
 - Código de producción con libsodium.js
 - Key management
@@ -132,11 +139,11 @@ Se completó la implementación de **Proof of Concept (POC) LocalFirst** para By
 
 ### 📚 Documentación
 
-| Archivo | Líneas | Descripción |
-|---------|--------|-------------|
-| `docs/POC_LOCALFIRST_IMPLEMENTACION.md` | 520 | Guía técnica completa POC |
-| `docs/E2E_ENCRYPTION_GUIDE.md` | 520 | Guía encryption producción |
-| `docs/IMPLEMENTACION_COMPLETADA.md` | (este) | Resumen de entrega |
+| Archivo                                 | Líneas | Descripción                |
+| --------------------------------------- | ------ | -------------------------- |
+| `docs/POC_LOCALFIRST_IMPLEMENTACION.md` | 520    | Guía técnica completa POC  |
+| `docs/E2E_ENCRYPTION_GUIDE.md`          | 520    | Guía encryption producción |
+| `docs/IMPLEMENTACION_COMPLETADA.md`     | (este) | Resumen de entrega         |
 
 ---
 
@@ -308,28 +315,28 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 
 ## Decisiones Técnicas Tomadas
 
-| Decisión | Opción Elegida | Alternativas Consideradas | Por Qué |
-|----------|----------------|---------------------------|---------|
-| **Relay Protocol** | WebSocket + JSON | gRPC, NATS | Simplicidad, seguridad |
-| **Encryption** | libsodium sealed boxes | Signal Protocol, TweetNaCl | Balance seguridad/complejidad |
-| **Backend** | Node.js/Express | Rust, Go, Python | Ecosistema conocido, rápido MVP |
-| **Database** | PostgreSQL | MongoDB, SQLite | Relacional, RLS nativo, Supabase |
-| **Deployment** | Fly.io (Rust), Railway (Node) | AWS, GCP, Heroku | Costo, simplicidad |
+| Decisión           | Opción Elegida                | Alternativas Consideradas  | Por Qué                          |
+| ------------------ | ----------------------------- | -------------------------- | -------------------------------- |
+| **Relay Protocol** | WebSocket + JSON              | gRPC, NATS                 | Simplicidad, seguridad           |
+| **Encryption**     | libsodium sealed boxes        | Signal Protocol, TweetNaCl | Balance seguridad/complejidad    |
+| **Backend**        | Node.js/Express               | Rust, Go, Python           | Ecosistema conocido, rápido MVP  |
+| **Database**       | PostgreSQL                    | MongoDB, SQLite            | Relacional, RLS nativo, Supabase |
+| **Deployment**     | Fly.io (Rust), Railway (Node) | AWS, GCP, Heroku           | Costo, simplicidad               |
 
 ---
 
 ## Métricas de Éxito
 
-| Métrica | Objetivo | Status Actual |
-|---------|----------|---------------|
-| **Relay funcional** | Reenviar mensajes cifrados | ✅ Implementado (Rust) |
-| **Relay ciego** | NO poder leer contenido | ✅ Arquitectura correcta |
-| **Schema sin datos sensibles** | DB sin tablas de actividad | ✅ Verificado |
-| **Backend integrado** | Node ↔ Rust comunicando | ✅ Estructura lista |
-| **Demo visual** | Mostrar diferencia arquitectural | ✅ Componente React listo |
-| **E2E encryption** | Cifrado robusto producción | ⏳ Guía completa, pendiente integrar libsodium |
-| **Compilación Rust** | `cargo build --release` OK | ⏳ Pending cleanup legacy code |
-| **Auditoría externa** | Firma especializada | ⏳ Q3 2026 |
+| Métrica                        | Objetivo                         | Status Actual                                  |
+| ------------------------------ | -------------------------------- | ---------------------------------------------- |
+| **Relay funcional**            | Reenviar mensajes cifrados       | ✅ Implementado (Rust)                         |
+| **Relay ciego**                | NO poder leer contenido          | ✅ Arquitectura correcta                       |
+| **Schema sin datos sensibles** | DB sin tablas de actividad       | ✅ Verificado                                  |
+| **Backend integrado**          | Node ↔ Rust comunicando          | ✅ Estructura lista                            |
+| **Demo visual**                | Mostrar diferencia arquitectural | ✅ Componente React listo                      |
+| **E2E encryption**             | Cifrado robusto producción       | ⏳ Guía completa, pendiente integrar libsodium |
+| **Compilación Rust**           | `cargo build --release` OK       | ⏳ Pending cleanup legacy code                 |
+| **Auditoría externa**          | Firma especializada              | ⏳ Q3 2026                                     |
 
 ---
 
@@ -342,7 +349,7 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 ✅ **Demo visual** que explica la diferencia  
 ✅ **Documentación completa** de arquitectura  
 ✅ **Backend funcional** con fallbacks  
-✅ **Guía E2E encryption** producción-ready  
+✅ **Guía E2E encryption** producción-ready
 
 **Mensaje:** "No es teoría. Aquí está el código, aquí está el schema, aquí están los tests."
 
@@ -351,7 +358,7 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 ❌ No tienen blind relay (procesan todo en cloud)  
 ❌ Almacenan historial completo de actividad  
 ❌ Arquitectura cerrada  
-❌ Datos bajo control de la empresa  
+❌ Datos bajo control de la empresa
 
 **Diferencia:** Tus datos están en tus manos, literalmente.
 
@@ -359,27 +366,28 @@ Agregar el componente `<DataSovereigntyDemo />` a cualquier página para ver la 
 
 ## Riesgos y Mitigaciones
 
-| Riesgo | Probabilidad | Impacto | Mitigación |
-|--------|--------------|---------|------------|
-| **Rust legacy code bloqueando compilación** | Alta | Medio | Remover módulos extraordinarios, mantener core mínimo |
-| **libsodium.js complejidad** | Media | Alto | Seguir guía paso a paso, contratar especialista crypto |
-| **Performance relay con muchos usuarios** | Media | Medio | Horizontal scaling (Fly.io multi-region) |
-| **Costo infraestructura** | Baja | Bajo | Free tiers suficientes para MVP (500 familias) |
-| **Auditoría externa cara** | Media | Bajo | Buscar fondos ANII, posponer si necesario |
+| Riesgo                                      | Probabilidad | Impacto | Mitigación                                             |
+| ------------------------------------------- | ------------ | ------- | ------------------------------------------------------ |
+| **Rust legacy code bloqueando compilación** | Alta         | Medio   | Remover módulos extraordinarios, mantener core mínimo  |
+| **libsodium.js complejidad**                | Media        | Alto    | Seguir guía paso a paso, contratar especialista crypto |
+| **Performance relay con muchos usuarios**   | Media        | Medio   | Horizontal scaling (Fly.io multi-region)               |
+| **Costo infraestructura**                   | Baja         | Bajo    | Free tiers suficientes para MVP (500 familias)         |
+| **Auditoría externa cara**                  | Media        | Bajo    | Buscar fondos ANII, posponer si necesario              |
 
 ---
 
 ## Costos Estimados (MVP 500 familias)
 
-| Servicio | Tier | Costo Mensual |
-|----------|------|---------------|
-| **Fly.io** (Rust relay) | Shared CPU | $5-10 |
-| **Railway** (Backend Node.js) | Hobby | $5 |
-| **Supabase** (PostgreSQL) | Free | $0 (hasta 500MB) |
-| **Vercel** (Frontend) | Hobby | $0 |
-| **Total MVP** | - | **$10-15/mes** |
+| Servicio                      | Tier       | Costo Mensual    |
+| ----------------------------- | ---------- | ---------------- |
+| **Fly.io** (Rust relay)       | Shared CPU | $5-10            |
+| **Railway** (Backend Node.js) | Hobby      | $5               |
+| **Supabase** (PostgreSQL)     | Free       | $0 (hasta 500MB) |
+| **Vercel** (Frontend)         | Hobby      | $0               |
+| **Total MVP**                 | -          | **$10-15/mes**   |
 
 **Escalado (5,000 familias):**
+
 - Fly.io: $30 (dedicated CPU)
 - Railway: $20
 - Supabase: $25 (Pro)

@@ -10,6 +10,7 @@
 ### **Problema 1: Build Fails - "Module not found"**
 
 **Síntoma:**
+
 ```
 Error: Cannot find module 'express'
 Error: Cannot find module '@supabase/supabase-js'
@@ -18,6 +19,7 @@ Error: Cannot find module '@supabase/supabase-js'
 **Causa:** Dependencies no instaladas
 
 **Solución:**
+
 1. Ir a Railway dashboard → Servicio → Settings → Build
 2. Verificar Build Command
 3. Cambiar a: `npm install && node --import tsx server/index.ts`
@@ -28,6 +30,7 @@ Error: Cannot find module '@supabase/supabase-js'
 ### **Problema 2: Rust Sidecar Build Fails**
 
 **Síntoma:**
+
 ```
 Error: cargo build failed
 Error: Database connection failed
@@ -36,6 +39,7 @@ Error: Database connection failed
 **Causa:** Dependencias de database o entorno
 
 **Solución:**
+
 1. Verificar que `DATABASE_URL` esté configurado en Railway
 2. Verificar que use `sslmode=require` en DATABASE_URL
 3. Asegurar que Supabase project esté activo
@@ -46,6 +50,7 @@ Error: Database connection failed
 ### **Problema 3: Health Check Fails - "database: unhealthy"**
 
 **Síntoma:**
+
 ```json
 {
   "status": "degraded",
@@ -58,6 +63,7 @@ Error: Database connection failed
 **Causa:** Database connection issue
 
 **Solución:**
+
 1. Verificar `DATABASE_URL` en Railway variables
 2. Verificar que Supabase está online: https://supabase.com/dashboard
 3. Test connection: `psql $DATABASE_URL -c "SELECT 1"`
@@ -68,6 +74,7 @@ Error: Database connection failed
 ### **Problema 4: Rust Sidecar "unreachable"**
 
 **Síntoma:**
+
 ```json
 {
   "rustSidecar": { "status": "unreachable" }
@@ -77,6 +84,7 @@ Error: Database connection failed
 **Causa:** Rust Sidecar no corriendo o no accesible
 
 **Solución:**
+
 1. Verificar que servicio rust-sidecar esté corriendo
 2. Verificar `RUST_SIDECAR_URL` en backend = `http://rust-sidecar:8080`
 3. Verificar logs del servicio rust-sidecar
@@ -87,6 +95,7 @@ Error: Database connection failed
 ### **Problema 5: CORS Errors en Frontend**
 
 **Síntoma:**
+
 ```
 Access to fetch at 'https://railway-url/api/...' from origin 'https://www.byebut.com'
 has been blocked by CORS policy
@@ -95,6 +104,7 @@ has been blocked by CORS policy
 **Causa:** Origen no permitido en backend
 
 **Solución:**
+
 1. Verificar `ALLOWED_ORIGINS` en Railway variables
 2. Asegurar que incluya: `https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app`
 3. Verificar `FRONTEND_URL` está configurado
@@ -105,6 +115,7 @@ has been blocked by CORS policy
 ### **Problema 6: Environment Variables Not Loaded**
 
 **Síntoma:**
+
 ```
 Error: SUPABASE_URL is not defined
 Error: JWT_SECRET is not defined
@@ -113,6 +124,7 @@ Error: JWT_SECRET is not defined
 **Causa:** Variables no configuradas en Railway
 
 **Solución:**
+
 1. Ir a Railway dashboard → Settings → Variables
 2. Verificar que todas las variables de `.env.railway.production` estén configuradas
 3. Verificar que cada variable esté en el servicio correcto (backend vs rust-sidecar)
@@ -123,6 +135,7 @@ Error: JWT_SECRET is not defined
 ### **Problema 7: Port Already in Use**
 
 **Sintoma:**
+
 ```
 Error: Port 3002 already in use
 Error: Port 8080 already in use
@@ -131,6 +144,7 @@ Error: Port 8080 already in use
 **Causa:** Puerto conflictado
 
 **Solución:**
+
 1. Railway asigna puertos automáticamente
 2. Si necesitas puerto específico, ir a Settings → Environment
 3. Verificar que `PORT` variable esté configurada
@@ -141,6 +155,7 @@ Error: Port 8080 already in use
 ### **Problema 8: Memory Limits Exceeded**
 
 **Síntoma:**
+
 ```
 Error: JavaScript heap out of memory
 Error: Process exited with signal 9 (SIGKILL)
@@ -149,6 +164,7 @@ Error: Process exited with signal 9 (SIGKILL)
 **Causa:** Límite de memoria del servicio
 
 **Solución:**
+
 1. Ir a Railway dashboard → Servicio → Settings
 2. Aumentar Memory allocation (ej: 512MB → 1GB)
 3. Aumentar CPU allocation si es necesario
@@ -159,6 +175,7 @@ Error: Process exited with signal 9 (SIGKILL)
 ### **Problema 9: Database Connection Timeout**
 
 **Sintoma:**
+
 ```
 Error: Connection timeout
 Error: Database connection failed after 30s
@@ -167,6 +184,7 @@ Error: Database connection failed after 30s
 **Causa:** Database connection slow o blocked
 
 **Solución:**
+
 1. Verificar que Supabase está online
 2. Verificar connection pool settings
 3. Aumentar timeout en código si es necesario
@@ -177,6 +195,7 @@ Error: Database connection failed after 30s
 ### **Problema 10: 502 Bad Gateway**
 
 **Síntoma:**
+
 ```
 Error: 502 Bad Gateway
 Error: Service temporarily unavailable
@@ -185,6 +204,7 @@ Error: Service temporarily unavailable
 **Causa:** Servicio no inició o crash
 
 **Solución:**
+
 1. Verificar logs del servicio en Railway dashboard
 2. Verificar que service está corriendo (green dot)
 3. Si está rojo, click "Redeploy"
@@ -195,35 +215,43 @@ Error: Service temporarily unavailable
 ## 🔄 **PROCEDIMIENTO DE DEBUGGING**
 
 ### **1. Verificar Logs**
+
 ```
 Railway Dashboard → Servicio → Logs → View Logs
 ```
+
 - Buscar errores específicos
 - Verificar timestamps
 - Verificar que variables están cargadas
 
 ### **2. Verificar Environment Variables**
+
 ```
 Railway Dashboard → Settings → Variables
 ```
+
 - Verificar que todas estén configuradas
 - Verificar que están en el servicio correcto
 - Verificar que no hay typos
 
 ### **3. Verificar Service Status**
+
 ```
 Railway Dashboard → Proyecto → Services
 ```
+
 - Verde: Corriendo bien
 - Amarillo: Build en progreso
 - Rojo: Error o stopped
 - Gray: Stopped
 
 ### **4. Test Localmente**
+
 ```
 # Simular Railway environment localmente
 NODE_ENV=production PORT=3002 node --import tsx server/index.ts
 ```
+
 - Verificar que código funciona en producción
 - Verificar que no hay dependencies de localhost específicas
 
@@ -232,12 +260,14 @@ NODE_ENV=production PORT=3002 node --import tsx server/index.ts
 ## 🆘 **EMERGENCY PROCEDURES**
 
 ### **Rollback a Deploy Anterior**
+
 1. Railway Dashboard → Servicio → Deployments
 2. Click en deploy anterior (exitoso)
 3. Click "Redeploy this deployment"
 4. Esperar a que complete
 
 ### **Borrar y Recrear Servicio**
+
 1. Railway Dashboard → Servicio → Settings
 2. Click "Delete Service"
 3. Crear servicio nuevo desde cero
@@ -245,6 +275,7 @@ NODE_ENV=production PORT=3002 node --import tsx server/index.ts
 5. Redeploy
 
 ### **Contactar Railway Support**
+
 - Email: support@railway.app
 - Docs: https://docs.railway.app
 - Discord: https://discord.gg/railway
@@ -254,6 +285,7 @@ NODE_ENV=production PORT=3002 node --import tsx server/index.ts
 ## 📞 **CONTACTO DE SOPORTE**
 
 **Problemas específicos:**
+
 - **Database:** Check Supabase dashboard first
 - **Payments:** Check Mercado Pago dashboard
 - **Email:** Check SendGrid dashboard

@@ -2,7 +2,7 @@
 
 **Date**: 2026-08-27  
 **Status**: ✅ PASS - Device JWT validation is secure and properly configured  
-**Reviewed By**: Kiro Agent  
+**Reviewed By**: Kiro Agent
 
 ---
 
@@ -35,6 +35,7 @@ if (!DEVICE_JWT_SECRET) {
 ```
 
 **Findings**:
+
 - ✅ Uses `process.env.DEVICE_JWT_SECRET` as primary source
 - ✅ Falls back to `process.env.JWT_SECRET` if not set (acceptable for backwards compatibility)
 - ✅ **Throws error if neither variable is set** - fail-fast approach
@@ -55,25 +56,26 @@ try {
   next();
 } catch (error) {
   if (error instanceof jwt.TokenExpiredError) {
-    return res.status(401).json({ 
+    return res.status(401).json({
       error: 'TOKEN_EXPIRED',
-      message: 'Device token has expired' 
+      message: 'Device token has expired',
     });
   }
   if (error instanceof jwt.JsonWebTokenError) {
-    return res.status(401).json({ 
+    return res.status(401).json({
       error: 'INVALID_TOKEN',
-      message: 'Invalid device token' 
+      message: 'Invalid device token',
     });
   }
-  return res.status(401).json({ 
+  return res.status(401).json({
     error: 'AUTH_ERROR',
-    message: 'Authentication failed' 
+    message: 'Authentication failed',
   });
 }
 ```
 
 **Findings**:
+
 - ✅ Uses standard `jsonwebtoken.verify()` with DEVICE_JWT_SECRET
 - ✅ Properly validates JWT signature
 - ✅ Distinguishes between token expiry and invalid tokens
@@ -90,6 +92,7 @@ try {
 **Search**: `user-123|bypass|hardcode|JWT_SECRET.*device`
 
 **Results**:
+
 - ❌ `user-123` found only in **test files** (expected for mock data)
 - ❌ No hardcoded secrets found in production code
 - ❌ No bypass mechanisms detected
@@ -108,6 +111,7 @@ DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5i
 ```
 
 **Findings**:
+
 - ✅ Secret is 65 characters (exceeds recommended minimum of 64)
 - ✅ Contains mix of alphanumeric and special characters
 - ✅ Different from `JWT_SECRET` (✅ best practice)
@@ -122,6 +126,7 @@ DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5i
 **File**: `.env.example`
 
 **Findings**:
+
 - ❌ `DEVICE_JWT_SECRET` is **NOT documented** in `.env.example`
 - ⚠️ This means new developers won't know to set this variable
 - 🔧 **ACTION REQUIRED**: Add `DEVICE_JWT_SECRET` to `.env.example`
@@ -133,14 +138,17 @@ DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5i
 ### 6. Usage in Routes
 
 **Locations**:
+
 - `server/middleware/deviceAuth.ts` - Primary middleware
 - `server/routes/childDevices.ts` - Redefines locally (defensive copy)
 
 **Files Using `requireDeviceAuth` Middleware**:
+
 - Endpoints that require device authentication use this middleware
 - Prevents unauthorized device operations
 
 **Findings**:
+
 - ✅ Middleware is properly exported and ready to use
 - ✅ Can be applied to any route via `router.use(requireDeviceAuth)`
 - ✅ Properly extends Express Request type with `req.device` property
@@ -152,36 +160,39 @@ DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5i
 
 ## Security Checklist
 
-| Check | Status | Notes |
-|-------|--------|-------|
-| DEVICE_JWT_SECRET environment variable exists | ✅ | Set in `.env` |
-| DEVICE_JWT_SECRET is not hardcoded | ✅ | Read from process.env only |
-| DEVICE_JWT_SECRET ≠ JWT_SECRET | ✅ | Different secrets for different purposes |
-| DEVICE_JWT_SECRET length >= 64 chars | ✅ | 65 characters in current `.env` |
-| No `user-123` bypass tokens | ✅ | Found only in test files (expected) |
-| JWT verification is active | ✅ | Uses `jwt.verify()` with secret |
-| Token expiry is enforced | ✅ | TokenExpiredError caught specifically |
-| Error messages don't leak secrets | ✅ | Generic messages, no values exposed |
-| Fail-fast if secret not set | ✅ | Throws Error at startup |
-| Middleware requires authentication | ✅ | Returns 401 if token missing |
-| DEVICE_JWT_SECRET documented for developers | ❌ | Not in `.env.example` - Fixed in P0-6 |
+| Check                                         | Status | Notes                                    |
+| --------------------------------------------- | ------ | ---------------------------------------- |
+| DEVICE_JWT_SECRET environment variable exists | ✅     | Set in `.env`                            |
+| DEVICE_JWT_SECRET is not hardcoded            | ✅     | Read from process.env only               |
+| DEVICE_JWT_SECRET ≠ JWT_SECRET                | ✅     | Different secrets for different purposes |
+| DEVICE_JWT_SECRET length >= 64 chars          | ✅     | 65 characters in current `.env`          |
+| No `user-123` bypass tokens                   | ✅     | Found only in test files (expected)      |
+| JWT verification is active                    | ✅     | Uses `jwt.verify()` with secret          |
+| Token expiry is enforced                      | ✅     | TokenExpiredError caught specifically    |
+| Error messages don't leak secrets             | ✅     | Generic messages, no values exposed      |
+| Fail-fast if secret not set                   | ✅     | Throws Error at startup                  |
+| Middleware requires authentication            | ✅     | Returns 401 if token missing             |
+| DEVICE_JWT_SECRET documented for developers   | ❌     | Not in `.env.example` - Fixed in P0-6    |
 
 ---
 
 ## Recommendations
 
 ### Immediate Actions (P0-6)
+
 1. ✅ Add `DEVICE_JWT_SECRET` to `.env.example` with instructions
 2. ✅ Document that it should be different from `JWT_SECRET`
 3. ✅ Provide command to generate a strong secret: `openssl rand -base64 48`
 
 ### Before Production
+
 1. Generate new `DEVICE_JWT_SECRET` (don't use value from git history)
 2. Rotate `JWT_SECRET` and `DEVICE_JWT_SECRET` before going live
 3. Store secrets in secure secret management system (AWS Secrets Manager, Vault, etc.)
 4. Ensure `.env` file is never committed to version control
 
 ### Best Practices
+
 1. ✅ Current implementation follows JWT best practices
 2. ✅ Separate secrets for different purposes (device vs user auth)
 3. ✅ Proper error handling and status codes

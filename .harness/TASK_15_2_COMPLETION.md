@@ -13,6 +13,7 @@ Crear dos tablas SQL con RLS para aislamiento por organización:
 ### 15.2.1: Tabla `data_contracts`
 
 **Campos Requeridos**:
+
 - ✅ `id` (UUID, PK)
 - ✅ `org_id` (FK → organizations)
 - ✅ `partner_type` (CHECK enum: b2b, research, insurance, gov)
@@ -25,12 +26,14 @@ Crear dos tablas SQL con RLS para aislamiento por organización:
 - ✅ `created_at`, `updated_at` (TIMESTAMPTZ)
 
 **Índices**:
+
 - ✅ `idx_data_contracts_org_id` (acceso rápido por org)
 - ✅ `idx_data_contracts_status` (filtrado por estado)
 - ✅ `idx_data_contracts_partner_type` (filtrado por tipo de socio)
 - ✅ `idx_data_contracts_dpa_signed_at` (auditoría DPA)
 
 **RLS Policies** (Requirement 7.2):
+
 - ✅ SELECT: `org_id IN (SELECT org_id FROM organization_members WHERE user_id = auth.uid() AND role IN ('owner', 'admin'))`
 - ✅ INSERT: mismo predicado
 - ✅ UPDATE: mismo predicado
@@ -41,6 +44,7 @@ Crear dos tablas SQL con RLS para aislamiento por organización:
 ### 15.2.2: Tabla `data_access_audit`
 
 **Campos Requeridos**:
+
 - ✅ `id` (UUID, PK)
 - ✅ `contract_id` (FK → data_contracts ON DELETE CASCADE)
 - ✅ `requester_org_id` (FK → organizations ON DELETE CASCADE)
@@ -51,6 +55,7 @@ Crear dos tablas SQL con RLS para aislamiento por organización:
 - ✅ `created_at` (TIMESTAMPTZ, DEFAULT now())
 
 **Índices** (Requirement 7.3):
+
 - ✅ `idx_data_access_audit_contract_id` (acceso por contrato)
 - ✅ `idx_data_access_audit_accessed_at` (ordenamiento temporal)
 - ✅ `idx_data_access_audit_requester_org_id` (filtrado por org)
@@ -58,6 +63,7 @@ Crear dos tablas SQL con RLS para aislamiento por organización:
 - ✅ `idx_data_access_audit_contract_accessed` (composite: contract_id, accessed_at DESC)
 
 **RLS Policies** (Requirement 7.3):
+
 - ✅ SELECT: `requester_org_id IN (SELECT org_id FROM organization_members WHERE user_id = auth.uid() AND role IN ('owner', 'admin'))`
 - ✅ INSERT: mismo predicado
 
@@ -95,7 +101,7 @@ CREATE TABLE IF NOT EXISTS data_contracts (
   metadata            JSONB DEFAULT '{}',
   created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
-  
+
   CONSTRAINT contract_dates_order CHECK (contract_end > contract_start),
   CONSTRAINT dpa_completion_check CHECK (
     (status IN ('active', 'suspended', 'terminated') AND dpa_signed_at IS NOT NULL)
@@ -130,8 +136,8 @@ CREATE POLICY "data_contracts_select_own_org"
   ON data_contracts FOR SELECT
   USING (
     org_id IN (
-      SELECT org_id 
-      FROM organization_members 
+      SELECT org_id
+      FROM organization_members
       WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
     )
   );
@@ -148,8 +154,8 @@ CREATE POLICY "data_access_audit_select_own_org"
   ON data_access_audit FOR SELECT
   USING (
     requester_org_id IN (
-      SELECT org_id 
-      FROM organization_members 
+      SELECT org_id
+      FROM organization_members
       WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
     )
   );
@@ -158,8 +164,8 @@ CREATE POLICY "data_access_audit_insert_own_org"
   ON data_access_audit FOR INSERT
   WITH CHECK (
     requester_org_id IN (
-      SELECT org_id 
-      FROM organization_members 
+      SELECT org_id
+      FROM organization_members
       WHERE user_id = auth.uid() AND role IN ('owner', 'admin')
     )
   );
@@ -176,6 +182,7 @@ CREATE POLICY "data_access_audit_insert_own_org"
 > "WHEN una organización B2B solicita un Data Package, THE B2B Data Marketplace SHALL verificar que la organización tenga un contrato de datos vigente en `data_contracts` (con `status = active`, `dpa_signed_at IS NOT NULL`) antes de proveer acceso, retornando HTTP 403 si no cumple los requisitos."
 
 **Cumplimiento**:
+
 - ✅ Tabla `data_contracts` con campos `status` y `dpa_signed_at`
 - ✅ Constraint `dpa_completion_check` que enforce que `status='active' ⟹ dpa_signed_at IS NOT NULL`
 - ✅ Índice en `status` y `dpa_signed_at` para queries rápidas
@@ -186,6 +193,7 @@ CREATE POLICY "data_access_audit_insert_own_org"
 > "THE B2B Data Marketplace SHALL registrar cada acceso a un Data Package en la tabla `data_access_audit` con `contract_id`, `requester_org_id`, `data_package_id`, `accessed_at`, `rows_returned`, para cumplir con auditoría DPA."
 
 **Cumplimiento**:
+
 - ✅ Tabla `data_access_audit` con todos los campos requeridos
 - ✅ RLS por organización: usuario solo ve accesos de sus propias orgs
 - ✅ Índices optimizados para queries de auditoría
@@ -257,9 +265,11 @@ CREATE POLICY "data_access_audit_insert_own_org"
 ### Desvío: `owner_id` en lugar de `organization_members`
 
 **Especificación de la tarea**:
+
 > "RLS: requester_org_id IN (SELECT id FROM organizations WHERE owner_id = auth.uid())"
 
 **Implementación Real**:
+
 - La tabla `organizations` no tiene columna `owner_id`
 - Se usa `organization_members` con role='owner' o role='admin'
 - Esto es **más robusto** que un simple `owner_id` porque permite múltiples admins
@@ -273,6 +283,7 @@ CREATE POLICY "data_access_audit_insert_own_org"
 Esta migración habilita las siguientes properties:
 
 ### Property 13 (§8 Design)
+
 > "acceso B2B solo con contrato DPA activo"
 
 ```
@@ -282,6 +293,7 @@ validateB2BAccess(orgId) retorna false para cualquier org con status != 'active'
 **Test**: `server/services/b2bDataMarketplaceService.test.ts` - "15.2.4: RLS policies for org isolation"
 
 ### Property 14 (§8 Design)
+
 > "auditoría completa en data_access_audit para todo acceso"
 
 ```
@@ -304,16 +316,16 @@ Esta migración habilita las siguientes tareas:
 
 ## Resumen de Completación
 
-| Item | Status | Notas |
-|------|--------|-------|
-| Tabla `data_contracts` creada | ✅ | Con 6 índices y 2 constraints |
-| Tabla `data_access_audit` creada | ✅ | Con 5 índices y 1 constraint |
-| RLS habilitado en ambas tablas | ✅ | 6 policies implementadas |
-| Aislamiento por organización | ✅ | Via `organization_members` |
-| Servicio `b2bDataMarketplaceService` | ✅ | 6 funciones principales |
-| Tests de validación | ✅ | Suite completa en test file |
-| Documentación | ✅ | Comments SQL + docstrings TS |
-| Requirements 7.2, 7.3 cubiertos | ✅ | Validation + Audit implementados |
+| Item                                 | Status | Notas                            |
+| ------------------------------------ | ------ | -------------------------------- |
+| Tabla `data_contracts` creada        | ✅     | Con 6 índices y 2 constraints    |
+| Tabla `data_access_audit` creada     | ✅     | Con 5 índices y 1 constraint     |
+| RLS habilitado en ambas tablas       | ✅     | 6 policies implementadas         |
+| Aislamiento por organización         | ✅     | Via `organization_members`       |
+| Servicio `b2bDataMarketplaceService` | ✅     | 6 funciones principales          |
+| Tests de validación                  | ✅     | Suite completa en test file      |
+| Documentación                        | ✅     | Comments SQL + docstrings TS     |
+| Requirements 7.2, 7.3 cubiertos      | ✅     | Validation + Audit implementados |
 
 **Status Final**: ✅ **COMPLETA**
 

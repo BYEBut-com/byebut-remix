@@ -213,6 +213,7 @@ El overlay muestra visualmente el modo activo.
 **Síntoma**: No aparece "Service Worker registered" en la consola
 
 **Soluciones**:
+
 1. Verificar que el navegador soporta Service Workers
 2. Asegurarse de que la aplicación se sirve por HTTPS (o localhost para desarrollo)
 3. Verificar que `sw.js` está en la carpeta `public/` y se copia a `dist/`
@@ -223,6 +224,7 @@ El overlay muestra visualmente el modo activo.
 **Síntoma**: No aparecen logs de heartbeat en la consola
 
 **Soluciones**:
+
 1. Verificar que el usuario está autenticado
 2. Verificar que `VITE_API_URL` está configurado correctamente
 3. Verificar que el backend está corriendo y accesible
@@ -234,6 +236,7 @@ El overlay muestra visualmente el modo activo.
 **Síntoma**: El heartbeat funciona pero el overlay no se muestra
 
 **Soluciones**:
+
 1. Verificar que el componente `CurfewOverlay` está importado en `App.tsx`
 2. Verificar que el event listener para mensajes del SW está configurado
 3. Verificar en DevTools que el mensaje `CURFEW_ACTIVATED` se recibe
@@ -244,6 +247,7 @@ El overlay muestra visualmente el modo activo.
 **Símtoma**: El overlay permanece después de que el curfew debería terminar
 
 **Soluciones**:
+
 1. Verificar que el backend está respondiendo correctamente al heartbeat
 2. Verificar que la hora del servidor y del cliente están sincronizadas
 3. Verificar que el mensaje `CURFEW_DEACTIVATED` se envía y recibe
@@ -254,6 +258,7 @@ El overlay muestra visualmente el modo activo.
 **Síntoma**: La aplicación no funciona sin conexión
 
 **Soluciones**:
+
 1. Verificar que las URLs están cacheadas en `sw.js`
 2. Verificar que el cache no está siendo limpiado
 3. Verificar que las solicitudes de API no están siendo interceptadas incorrectamente
@@ -308,14 +313,16 @@ warn!("Heartbeat: Invalid JWT token: {}", e);
 ### Testing Manual
 
 1. **Test de Heartbeat**:
+
    ```javascript
    // En DevTools
    navigator.serviceWorker.controller.postMessage({
-     type: 'FORCE_HEARTBEAT'
+     type: 'FORCE_HEARTBEAT',
    });
    ```
 
 2. **Test de Overlay**:
+
    ```javascript
    // En DevTools
    navigator.serviceWorker.controller.postMessage({
@@ -327,8 +334,8 @@ warn!("Heartbeat: Invalid JWT token: {}", e);
        strict_mode: true,
        nudge_message: 'Hora de descansar',
        user_id: 'test-user',
-       device_id: 'test-device'
-     }
+       device_id: 'test-device',
+     },
    });
    ```
 
@@ -345,13 +352,13 @@ Recomendado usar Playwright para testing E2E del PWA:
 // e2e/pwa.spec.ts
 test('PWA installs and heartbeat works', async ({ page }) => {
   await page.goto('/');
-  
+
   // Verificar que el Service Worker se registra
   const swRegistered = await page.evaluate(() => {
     return navigator.serviceWorker.getRegistration();
   });
   expect(swRegistered).toBeTruthy();
-  
+
   // Verificar heartbeat
   // ... más tests
 });
@@ -418,7 +425,7 @@ server {
 
 ```javascript
 // En el cliente
-navigator.serviceWorker.getRegistration().then(registration => {
+navigator.serviceWorker.getRegistration().then((registration) => {
   registration.update();
 });
 ```

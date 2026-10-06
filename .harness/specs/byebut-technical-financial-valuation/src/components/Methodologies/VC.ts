@@ -99,13 +99,13 @@ export function calcularBerkus(entradas: EntradaBerkus[]): ValoraciónBerkus {
 
 /** Default Scorecard weights (must sum to 1.0) */
 export const SCORECARD_PESOS_DEFECTO: Record<string, number> = {
-  'Equipo y liderazgo':          0.30,
-  'Tamaño de mercado y timing':  0.25,
+  'Equipo y liderazgo': 0.3,
+  'Tamaño de mercado y timing': 0.25,
   'Tecnología y diferenciación': 0.15,
-  'Entorno competitivo':         0.10,
-  'Tracción y ventas':           0.10,
+  'Entorno competitivo': 0.1,
+  'Tracción y ventas': 0.1,
   'Necesidad de financiamiento': 0.05,
-  'Otros factores':              0.05,
+  'Otros factores': 0.05,
 };
 
 export interface EntradaScorecard {
@@ -142,7 +142,7 @@ export const LÍNEAS_BASE_DEFECTO = {
  */
 export function calcularScorecard(
   entradas: EntradaScorecard[],
-  líneasBase: { latAm: number; us: number; eu: number } = LÍNEAS_BASE_DEFECTO,
+  líneasBase: { latAm: number; us: number; eu: number } = LÍNEAS_BASE_DEFECTO
 ): ValoraciónScorecard {
   const pesos = { ...SCORECARD_PESOS_DEFECTO };
 
@@ -182,8 +182,8 @@ export function calcularScorecard(
   // Apply multiplier to baselines
   const valoración = {
     latAm: Math.round(líneasBase.latAm * multiplicadorTotal),
-    us:    Math.round(líneasBase.us    * multiplicadorTotal),
-    eu:    Math.round(líneasBase.eu    * multiplicadorTotal),
+    us: Math.round(líneasBase.us * multiplicadorTotal),
+    eu: Math.round(líneasBase.eu * multiplicadorTotal),
   };
 
   return {
@@ -207,14 +207,14 @@ export function calcularScorecard(
  * Source: publicly available SaaS benchmark data (Bessemer, Meritech, etc.)
  */
 export const MÚLTIPLOS_SAAS_2026: ComparableDeMercado[] = [
-  { empresa: 'SaaS LatAm seed (bajo)',     múltiploARR: 1.5,  tasaDeCrecimiento: 0.5,  región: 'LatAm' },
-  { empresa: 'SaaS LatAm seed (medio)',    múltiploARR: 3.0,  tasaDeCrecimiento: 1.0,  región: 'LatAm' },
-  { empresa: 'SaaS LatAm seed (alto)',     múltiploARR: 5.0,  tasaDeCrecimiento: 2.0,  región: 'LatAm' },
-  { empresa: 'SaaS US seed (típico)',      múltiploARR: 8.0,  tasaDeCrecimiento: 1.5,  región: 'US' },
-  { empresa: 'SaaS US seed (alto)',        múltiploARR: 15.0, tasaDeCrecimiento: 3.0,  región: 'US' },
-  { empresa: 'EdTech global (bajo)',       múltiploARR: 2.0,  tasaDeCrecimiento: 0.6,  región: 'Global' },
-  { empresa: 'EdTech global (alto)',       múltiploARR: 6.0,  tasaDeCrecimiento: 1.8,  región: 'Global' },
-  { empresa: 'Parental Control SaaS',     múltiploARR: 4.0,  tasaDeCrecimiento: 1.2,  región: 'Global' },
+  { empresa: 'SaaS LatAm seed (bajo)', múltiploARR: 1.5, tasaDeCrecimiento: 0.5, región: 'LatAm' },
+  { empresa: 'SaaS LatAm seed (medio)', múltiploARR: 3.0, tasaDeCrecimiento: 1.0, región: 'LatAm' },
+  { empresa: 'SaaS LatAm seed (alto)', múltiploARR: 5.0, tasaDeCrecimiento: 2.0, región: 'LatAm' },
+  { empresa: 'SaaS US seed (típico)', múltiploARR: 8.0, tasaDeCrecimiento: 1.5, región: 'US' },
+  { empresa: 'SaaS US seed (alto)', múltiploARR: 15.0, tasaDeCrecimiento: 3.0, región: 'US' },
+  { empresa: 'EdTech global (bajo)', múltiploARR: 2.0, tasaDeCrecimiento: 0.6, región: 'Global' },
+  { empresa: 'EdTech global (alto)', múltiploARR: 6.0, tasaDeCrecimiento: 1.8, región: 'Global' },
+  { empresa: 'Parental Control SaaS', múltiploARR: 4.0, tasaDeCrecimiento: 1.2, región: 'Global' },
 ];
 
 /**
@@ -227,30 +227,29 @@ export const MÚLTIPLOS_SAAS_2026: ComparableDeMercado[] = [
 export function calcularComparables(
   arrActual: number,
   comparables: ComparableDeMercado[] = MÚLTIPLOS_SAAS_2026,
-  descuentoLatAm: number = 0.30,
+  descuentoLatAm: number = 0.3
 ): ComparacionesDeMercado {
   const múltiplos = comparables.map((c) => c.múltiploARR).sort((a, b) => a - b);
   const n = múltiplos.length;
 
-  const mediana = n % 2 === 0
-    ? (múltiplos[n / 2 - 1] + múltiplos[n / 2]) / 2
-    : múltiplos[Math.floor(n / 2)];
+  const mediana =
+    n % 2 === 0 ? (múltiplos[n / 2 - 1] + múltiplos[n / 2]) / 2 : múltiplos[Math.floor(n / 2)];
 
   const p25 = múltiplos[Math.floor(n * 0.25)];
   const p75 = múltiplos[Math.ceil(n * 0.75) - 1];
 
-  const valoraciónMediana  = Math.round(arrActual * mediana);
+  const valoraciónMediana = Math.round(arrActual * mediana);
   const rangoDeValor: EstimaciónDeRango = {
-    bajo:  Math.round(arrActual * p25),
+    bajo: Math.round(arrActual * p25),
     medio: valoraciónMediana,
-    alto:  Math.round(arrActual * p75),
+    alto: Math.round(arrActual * p75),
   };
 
   const factor = 1 - descuentoLatAm;
   const valoraciónAjustada: EstimaciónDeRango = {
-    bajo:  Math.round(rangoDeValor.bajo  * factor),
+    bajo: Math.round(rangoDeValor.bajo * factor),
     medio: Math.round(rangoDeValor.medio * factor),
-    alto:  Math.round(rangoDeValor.alto  * factor),
+    alto: Math.round(rangoDeValor.alto * factor),
   };
 
   return {
@@ -286,35 +285,37 @@ export interface EntradaAdquirente {
  */
 export function calcularEscenariosDEAdquirentes(
   valorBase: number,
-  escenarios: EntradaAdquirente[],
+  escenarios: EntradaAdquirente[]
 ): EscenariosDEAdquirentes {
   if (escenarios.length === 0) {
     throw new Error('Se requiere al menos un escenario de adquirente');
   }
 
-  const resultados: EscenarioDeAdquirente[] = escenarios.map((e) => {
-    const prima = Math.max(0, e.primaEstrategica);
-    const sinergia = Math.max(0, e.valorSinergia);
-    const valorTotal = Math.round(valorBase * (1 + prima) + sinergia);
-    return {
-      perfil: e.perfil,
-      tipoAdquirente: e.tipoAdquirente,
-      primaEstrategica: prima,
-      valorSinergia: sinergia,
-      valorTotal,
-      justificación: e.justificación,
-    };
-  }).sort((a, b) => a.valorTotal - b.valorTotal);
+  const resultados: EscenarioDeAdquirente[] = escenarios
+    .map((e) => {
+      const prima = Math.max(0, e.primaEstrategica);
+      const sinergia = Math.max(0, e.valorSinergia);
+      const valorTotal = Math.round(valorBase * (1 + prima) + sinergia);
+      return {
+        perfil: e.perfil,
+        tipoAdquirente: e.tipoAdquirente,
+        primaEstrategica: prima,
+        valorSinergia: sinergia,
+        valorTotal,
+        justificación: e.justificación,
+      };
+    })
+    .sort((a, b) => a.valorTotal - b.valorTotal);
 
-  const mejorEscenario  = resultados[resultados.length - 1];
-  const peorEscenario   = resultados[0];
+  const mejorEscenario = resultados[resultados.length - 1];
+  const peorEscenario = resultados[0];
   const valoresOrdenados = resultados.map((r) => r.valorTotal);
   const mediana = valoresOrdenados[Math.floor(valoresOrdenados.length / 2)];
 
   const rangoDeValor: EstimaciónDeRango = {
-    bajo:  peorEscenario.valorTotal,
+    bajo: peorEscenario.valorTotal,
     medio: mediana,
-    alto:  mejorEscenario.valorTotal,
+    alto: mejorEscenario.valorTotal,
   };
 
   return {

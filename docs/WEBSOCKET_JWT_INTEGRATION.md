@@ -30,7 +30,7 @@ This document describes the JWT validation flow for WebSocket connections in the
          │ 3. Send Auth message with JWT
          │
          └─► {type: "Auth", token: "eyJ..."}
-             
+
              ┌────────────────────────────────┐
              │   Rust Sidecar (WebSocket)     │
              ├────────────────────────────────┤
@@ -73,11 +73,11 @@ Time  Device Agent              Rust Sidecar
 │                               └─ Authenticated!
 │
 ├──── [3] AuthResponse ◄───────
-│     (success: true)           
+│     (success: true)
 │     (user_id: device_id)
 │
 ├──── [4] Heartbeat ───────────►
-│     (timestamp, status, etc)  
+│     (timestamp, status, etc)
 │                               ├─ Check authentication
 │                               │  (Must have valid JWT)
 │                               │
@@ -95,6 +95,7 @@ Time  Device Agent              Rust Sidecar
 ## Implementation Status
 
 ### Express Backend (Node.js)
+
 - ✅ `DEVICE_JWT_SECRET` environment variable configured
 - ✅ `generateDeviceToken()` function in `/server/routes/childDevices.ts`
   - Generates HS256-signed tokens
@@ -105,6 +106,7 @@ Time  Device Agent              Rust Sidecar
 - ✅ HTTP heartbeat endpoint at `POST /api/child-devices/:device_id/heartbeat`
 
 ### Rust Sidecar (Async Tokio)
+
 - ✅ `validate_device_token()` in `/rust-sidecar/src/websocket/auth.rs`
   - Validates HMAC-SHA256 signature
   - Checks expiry (exp > now)
@@ -118,6 +120,7 @@ Time  Device Agent              Rust Sidecar
   - Returns an explicit failed `AuthResponse` for missing or invalid tokens
 
 ### Device Agent (Python)
+
 - ✅ Registers with Express backend
 - ✅ Receives device JWT token
 - ✅ Stores token securely
@@ -128,6 +131,7 @@ Time  Device Agent              Rust Sidecar
 ## Environment Configuration
 
 ### Rust Sidecar `.env`
+
 ```bash
 # Must be set to enable JWT validation
 DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5iJ6kL7mN
@@ -137,6 +141,7 @@ JWT_SECRET=same_as_above
 ```
 
 ### Python Device Agent
+
 ```python
 # Retrieved from Express backend after registration
 device_jwt_token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
@@ -151,30 +156,35 @@ ws.send(json.dumps({
 ## Security Considerations
 
 ### 1. Secret Management
+
 - ✅ DEVICE_JWT_SECRET never appears in code
 - ✅ Loaded from environment variables only
 - ✅ Same secret shared between Express and Rust sidecar
 - ✅ Rotate on suspicion of compromise
 
 ### 2. Token Signing & Verification
+
 - ✅ Algorithm: HS256 (HMAC-SHA256)
 - ✅ Signature verified on every connection
 - ✅ Signature checked before claims are trusted
 - ✅ No algorithm switching attacks possible
 
 ### 3. Expiry & Renewal
+
 - ✅ Tokens expire after 30 days
 - ✅ Device agent should request new token before expiry
 - ✅ Expired tokens are rejected with 401
 - ✅ Backend can issue new tokens on demand
 
 ### 4. Device Context Isolation
+
 - ✅ Each WebSocket connection has isolated device context
 - ✅ One device cannot access another device's heartbeat
 - ✅ device_id from JWT claim is used for all operations
 - ✅ parent_user_id validated against device ownership
 
 ### 5. Rate Limiting
+
 - ✅ Heartbeat rate limited to 1 per 10 seconds per device
 - ✅ Failed auth attempts logged and monitored
 - ✅ Repeated failed attempts trigger account lock
@@ -182,12 +192,14 @@ ws.send(json.dumps({
 ## Testing
 
 ### Unit Tests (Rust)
+
 ```bash
 cd rust-sidecar
 cargo test websocket_jwt_integration
 ```
 
 Tests cover:
+
 - JWT signature verification
 - Expiry validation
 - Payload structure
@@ -196,12 +208,14 @@ Tests cover:
 - Multiple platform support
 
 ### Unit Tests (Node.js)
+
 ```bash
 cd server
 npm run test -- device-jwt-validation device-auth-middleware
 ```
 
 Tests cover:
+
 - Token generation with HS256
 - Middleware validation
 - Token tampering detection
@@ -209,6 +223,7 @@ Tests cover:
 - Expired token rejection
 
 ### Integration Tests
+
 ```bash
 # Start all services
 docker-compose up
@@ -243,26 +258,34 @@ npm run test -- websocket-integration
 ## Troubleshooting
 
 ### "DEVICE_JWT_SECRET not configured"
+
 **Solution**: Set environment variable in `.env` and restart service
+
 ```bash
 DEVICE_JWT_SECRET=your-secret-key
 ```
 
 ### "Token expiry too short"
+
 **Check**: Token generated with correct expiry (30 days default)
+
 ```javascript
 // In Express: generateDeviceToken() uses 30d
 jwt.sign(payload, secret, { expiresIn: '30d' });
 ```
 
 ### "Signature doesn't match"
+
 **Check**:
+
 1. DEVICE_JWT_SECRET is identical in Express and Rust
 2. Token is not corrupted in transport
 3. Base64 encoding/decoding is correct
 
 ### "Connection drops after heartbeat"
+
 **Check**:
+
 1. Device context is maintained across messages
 2. Heartbeat doesn't reset authentication state
 3. WebSocket connection is not being closed

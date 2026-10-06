@@ -9,6 +9,7 @@
 ## 📊 Estado Actual
 
 ### Tests Existentes
+
 ```
 E2E Tests (/e2e/):         10 archivos (.spec.ts)
 ├── auth-flow.spec.ts
@@ -31,6 +32,7 @@ Cobertura estimada: 15%
 ```
 
 ### Framework & Tooling
+
 - **Test Runner:** Vitest (rápido, Vite-native)
 - **E2E:** Playwright (bien configurado)
 - **Coverage Tool:** v8 (Vitest built-in)
@@ -41,6 +43,7 @@ Cobertura estimada: 15%
 ## 🔴 Gaps Identificados (Prioridad Alta)
 
 ### 1. **Lib Utilities (CRÍTICO)** — 11 archivos sin tests
+
 ```
 /src/lib/
 ├── analytics.ts              ❌ Sin test (usado en múltiples componentes)
@@ -60,6 +63,7 @@ Cobertura estimada: 15%
 ---
 
 ### 2. **Components (IMPORTANTE)** — ~79 componentes
+
 ```
 /src/components/
 ├── Family*                   ⚠️  Sin tests (muy pocos)
@@ -74,6 +78,7 @@ Cobertura estimada: 15%
 ---
 
 ### 3. **Hooks** — ~5-10 archivos
+
 ```
 /src/hooks/
 ├── useAuth.ts                ❌ Sin test
@@ -87,6 +92,7 @@ Cobertura estimada: 15%
 ---
 
 ### 4. **Server/Backend** — ?
+
 ```
 /server/
 ├── routes/                   ⚠️  Parcialmente testeado vía E2E
@@ -102,6 +108,7 @@ Cobertura estimada: 15%
 ## 🎯 Plan de Testing (50 Tests Nuevos)
 
 ### Fase 1: Lib Utilities (CRÍTICO) — 15 tests
+
 ```
 1. analytics.ts                5 tests (track events, buffer, flush)
 2. consent.ts                  4 tests (get, set, validation)
@@ -114,6 +121,7 @@ Cobertura estimada: 15%
 ---
 
 ### Fase 2: Hooks (Lógica Compartida) — 12 tests
+
 ```
 1. useAuth.ts                  4 tests (login, logout, state)
 2. useFeatures.ts              4 tests (flag evaluation, cache)
@@ -125,6 +133,7 @@ Cobertura estimada: 15%
 ---
 
 ### Fase 3: Componentes Core (Top 10) — 15 tests
+
 ```
 1. FamilyDashboard.tsx         2 tests (render, data fetch)
 2. AuthModal.tsx               2 tests (inputs, submission)
@@ -138,6 +147,7 @@ Cobertura estimada: 15%
 ---
 
 ### Fase 4: Server/Backend — 8 tests
+
 ```
 1. Auth routes                 3 tests (login, register, verify)
 2. GDPR exports                2 tests (format, completeness)
@@ -180,6 +190,7 @@ Cobertura estimada: 15%
 ```
 
 ### Hooks:
+
 ```
 [_] useAuth.ts (4 tests)
 [_] useFeatures.ts (4 tests)
@@ -187,6 +198,7 @@ Cobertura estimada: 15%
 ```
 
 ### Componentes Top 10:
+
 ```
 [_] FamilyDashboard (2 tests)
 [_] AuthModal (2 tests)
@@ -196,6 +208,7 @@ Cobertura estimada: 15%
 ```
 
 ### Server:
+
 ```
 [_] Auth routes (3 tests)
 [_] GDPR exports (2 tests)
@@ -207,11 +220,12 @@ Cobertura estimada: 15%
 ## 🔧 Setup & Tooling
 
 ### Para Unit Tests (Vitest):
+
 ```typescript
 // vitest.config.ts (ya existe, review)
-import { defineConfig } from 'vitest/config'
-import react from '@vitejs/plugin-react'
-import path from 'path'
+import { defineConfig } from 'vitest/config';
+import react from '@vitejs/plugin-react';
+import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
@@ -229,10 +243,11 @@ export default defineConfig({
       statements: 25,
     },
   },
-})
+});
 ```
 
 ### Para E2E (Playwright):
+
 ```
 Already configured in e2e/playwright.config.ts
 ✓ Chromium, Firefox, Webkit
@@ -244,12 +259,12 @@ Already configured in e2e/playwright.config.ts
 
 ## 📈 Expected Coverage After 50 Tests
 
-| Métrica | Antes | Después | Delta |
-|---------|-------|---------|-------|
-| Lines | 15% | 25% | +10% |
-| Functions | 15% | 25% | +10% |
-| Branches | 12% | 20% | +8% |
-| Statements | 15% | 25% | +10% |
+| Métrica    | Antes | Después | Delta |
+| ---------- | ----- | ------- | ----- |
+| Lines      | 15%   | 25%     | +10%  |
+| Functions  | 15%   | 25%     | +10%  |
+| Branches   | 12%   | 20%     | +8%   |
+| Statements | 15%   | 25%     | +10%  |
 
 **Estimado:** 50 tests bien escritos → +10% cobertura general
 
@@ -257,13 +272,13 @@ Already configured in e2e/playwright.config.ts
 
 ## ⏱️ Timelines
 
-| Fase | Archivos | Tests | Horas | Deadline |
-|------|----------|-------|-------|----------|
-| 1. Lib | 8 | 15 | 4 | Aug 7 |
-| 2. Hooks | 3 | 12 | 5 | Aug 8 |
-| 3. Componentes | 10 | 15 | 6 | Aug 9 |
-| 4. Server | 5 | 8 | 4 | Aug 10 |
-| **TOTAL** | **26** | **50** | **19 horas** | **Aug 10** |
+| Fase           | Archivos | Tests  | Horas        | Deadline   |
+| -------------- | -------- | ------ | ------------ | ---------- |
+| 1. Lib         | 8        | 15     | 4            | Aug 7      |
+| 2. Hooks       | 3        | 12     | 5            | Aug 8      |
+| 3. Componentes | 10       | 15     | 6            | Aug 9      |
+| 4. Server      | 5        | 8      | 4            | Aug 10     |
+| **TOTAL**      | **26**   | **50** | **19 horas** | **Aug 10** |
 
 ---
 

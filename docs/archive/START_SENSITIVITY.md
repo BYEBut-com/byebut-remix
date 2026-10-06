@@ -23,20 +23,21 @@
 
 ## 📁 Archivos Principales
 
-| Archivo | Propósito | Cuándo Usar |
-|---------|-----------|-------------|
-| `sensitivity-analysis.html` | 🎯 **Usar ESTE primero** | Análisis standalone |
-| `sensitivity-analysis.js` | Módulo JavaScript | Desarrollo/Integración |
-| `sensitivity-integration.js` | Script de integración | Integrar a dashboard |
-| `test-sensitivity.html` | Tests | Verificar funcionamiento |
-| `SENSITIVITY_ANALYSIS_README.md` | 📚 Documentación completa | Referencia técnica |
-| `SENSITIVITY_MODULE_SUMMARY.md` | 📊 Resumen ejecutivo | Overview del proyecto |
+| Archivo                          | Propósito                 | Cuándo Usar              |
+| -------------------------------- | ------------------------- | ------------------------ |
+| `sensitivity-analysis.html`      | 🎯 **Usar ESTE primero**  | Análisis standalone      |
+| `sensitivity-analysis.js`        | Módulo JavaScript         | Desarrollo/Integración   |
+| `sensitivity-integration.js`     | Script de integración     | Integrar a dashboard     |
+| `test-sensitivity.html`          | Tests                     | Verificar funcionamiento |
+| `SENSITIVITY_ANALYSIS_README.md` | 📚 Documentación completa | Referencia técnica       |
+| `SENSITIVITY_MODULE_SUMMARY.md`  | 📊 Resumen ejecutivo      | Overview del proyecto    |
 
 ---
 
 ## 🎛️ Controles Principales
 
 ### Sliders Disponibles
+
 1. **Factor IA** (1.2× - 6×) → Productividad
 2. **WACC** (20% - 70%) → Tasa de descuento
 3. **Crecimiento** (30% - 250%) → Growth rate
@@ -47,6 +48,7 @@
 8. **Margen Operativo** (5% - 50%) → Profitabilidad
 
 ### Escenarios Rápidos
+
 - 📊 **Caso Base** → Parámetros realistas
 - 🚀 **Mejor Caso** → Optimista
 - ⚠️ **Peor Caso** → Conservador
@@ -57,17 +59,20 @@
 ## 📊 Qué Observar
 
 ### Tarjetas de Valoración
+
 - **RCN** → Costo de reposición
 - **DCF** → Flujo descontado
 - **Total** → Promedio ponderado
 - **Rango** → Min - Max
 
 ### Gráficos
+
 - **Tornado** → Sensibilidad de parámetros
 - **Matriz** → Impacto visual
 - **Tabla** → Comparación escenarios
 
 ### Indicadores
+
 - **Cambios %** → ↑ positivo, ↓ negativo
 - **Confianza** → 🟢 Alta, 🟡 Media, 🔴 Baja
 
@@ -76,18 +81,21 @@
 ## 💡 Tips de Uso
 
 ### Para Presentaciones
+
 1. Carga "Caso Base"
 2. Muestra valoración actual
 3. Ajusta sliders en vivo según preguntas
 4. Exporta resultados (botón 📥)
 
 ### Para Análisis
+
 1. Prueba los 4 escenarios
 2. Observa Tornado Chart (drivers clave)
 3. Ajusta parámetros manualmente
 4. Exporta CSV para Excel
 
 ### Para Decisiones
+
 1. Define tu escenario actual
 2. Cambia 1 parámetro a la vez
 3. Observa impacto en Total
@@ -97,12 +105,12 @@
 
 ## ❓ Troubleshooting Express
 
-| Problema | Solución |
-|----------|----------|
-| Página en blanco | Ctrl+F5 (hard refresh) |
+| Problema             | Solución                     |
+| -------------------- | ---------------------------- |
+| Página en blanco     | Ctrl+F5 (hard refresh)       |
 | Sliders no responden | Verifica Chart.js en consola |
-| Valores extraños | Click "🔄 Reset" |
-| Modal no cierra | Refresca página |
+| Valores extraños     | Click "🔄 Reset"             |
+| Modal no cierra      | Refresca página              |
 
 ---
 

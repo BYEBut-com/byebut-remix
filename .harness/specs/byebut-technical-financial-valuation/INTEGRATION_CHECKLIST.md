@@ -2,7 +2,7 @@
 
 **Created**: 2026-09-02  
 **Status**: READY FOR INTEGRATION  
-**Estimated Time**: 4-6 hours  
+**Estimated Time**: 4-6 hours
 
 ---
 
@@ -11,6 +11,7 @@
 This checklist covers the integration of the new configuration system into the existing codebase. All new modules have been created and are ready to be integrated.
 
 **New Modules Created**:
+
 - ✅ `src/config/schema.ts` (extended with 9 new schemas)
 - ✅ `config/valuation_config.yaml.example` (complete template)
 - ✅ `src/utils/reportMetadata.ts` (metadata + versioning)
@@ -40,34 +41,49 @@ import { ConfigDEValoración } from '../config/schema';
 
 export function calcularEsfuerzoCOCOMO(
   sloc: number,
-  config: ConfigDEValoración  // ← NEW parameter
+  config: ConfigDEValoración // ← NEW parameter
 ): number {
   // Calculate B from scale factors
-  const B = 0.91 + 0.01 * (
-    config.cocomoScaleFactors!.PREC +
-    config.cocomoScaleFactors!.FLEX +
-    config.cocomoScaleFactors!.RESL +
-    config.cocomoScaleFactors!.TEAM +
-    config.cocomoScaleFactors!.PMAT
-  );
-  
+  const B =
+    0.91 +
+    0.01 *
+      (config.cocomoScaleFactors!.PREC +
+        config.cocomoScaleFactors!.FLEX +
+        config.cocomoScaleFactors!.RESL +
+        config.cocomoScaleFactors!.TEAM +
+        config.cocomoScaleFactors!.PMAT);
+
   // Calculate EAF from cost drivers
   const drivers = config.cocomoDrivers!;
-  const EAF = 
-    drivers.RELY * drivers.DATA * drivers.CPLX * drivers.RUSE * drivers.DOCU *
-    drivers.TIME * drivers.STOR * drivers.PVOL *
-    drivers.ACAP * drivers.PCAP * drivers.PCON * drivers.APEX * drivers.PLEX * drivers.LTEX *
-    drivers.TOOL * drivers.SITE * drivers.SCED;
-  
+  const EAF =
+    drivers.RELY *
+    drivers.DATA *
+    drivers.CPLX *
+    drivers.RUSE *
+    drivers.DOCU *
+    drivers.TIME *
+    drivers.STOR *
+    drivers.PVOL *
+    drivers.ACAP *
+    drivers.PCAP *
+    drivers.PCON *
+    drivers.APEX *
+    drivers.PLEX *
+    drivers.LTEX *
+    drivers.TOOL *
+    drivers.SITE *
+    drivers.SCED;
+
   // Apply formula
   const { a } = config.parámetrosDECOCOMO!;
   const PM = a * Math.pow(sloc / 1000, B) * EAF;
-  
+
   return PM;
 }
 ```
 
 **Verification**:
+
 ```bash
 npm test -- COCOMOCalculator.test.ts
 ```
@@ -88,17 +104,17 @@ npm test -- COCOMOCalculator.test.ts
 export function cuantificarDeudaTécnica(
   issues: Issue[],
   sloc: number,
-  config: ConfigDEValoración  // ← NEW parameter
+  config: ConfigDEValoración // ← NEW parameter
 ): DeudaTécnicaCuantificada {
   const rates = config.technicalDebtRates!;
   const tasaPorKLOC = rates.horasPorKLOC.medio;
-  
+
   // Apply severity weights
   const horasPorSeveridad = issues.reduce((acc, issue) => {
     const weight = rates.severityWeights[issue.severity] || 1.0;
-    return acc + (weight * tasaPorKLOC);
+    return acc + weight * tasaPorKLOC;
   }, 0);
-  
+
   // ... rest of calculation
 }
 ```
@@ -119,11 +135,18 @@ export function cuantificarDeudaTécnica(
 // USE config:
 export function calcularDCF(
   arr: number,
-  config: ConfigDEValoración  // ← NEW parameter
+  config: ConfigDEValoración // ← NEW parameter
 ): DCFResult {
-  const { opexInicial, capexRatio, crecimientoDEOpex, crecimientoDERevenue, arrInicial, arrObjetivo12Meses } = config.dcfAssumptions!;
+  const {
+    opexInicial,
+    capexRatio,
+    crecimientoDEOpex,
+    crecimientoDERevenue,
+    arrInicial,
+    arrObjetivo12Meses,
+  } = config.dcfAssumptions!;
   const wacc = config.rangoDeWACC!.latAm.medio;
-  
+
   // ... use these values in calculations
 }
 ```
@@ -145,7 +168,7 @@ export async function ejecutarValoracion(
   config: ConfigDEValoración
 ): Promise<ValoracionResult> {
   // ... existing code
-  
+
   // Generate metadata
   const metadata = generarMetadata(
     config,
@@ -153,7 +176,7 @@ export async function ejecutarValoracion(
     resultadoAnalisis.totalSLOC,
     resultadoAnalisis.filesAnalyzed
   );
-  
+
   // Return with metadata
   return {
     ...valoracion,
@@ -173,29 +196,34 @@ export async function ejecutarValoracion(
 **Changes Required**:
 
 ```typescript
-import { generarMarkdownHeader, generarMarkdownFooter, guardarMetadata, ReportMetadata } from './reportMetadata';
+import {
+  generarMarkdownHeader,
+  generarMarkdownFooter,
+  guardarMetadata,
+  ReportMetadata,
+} from './reportMetadata';
 
 export function exportarReporteMarkdown(
   valoracion: Valoración,
-  metadata: ReportMetadata,  // ← NEW parameter
+  metadata: ReportMetadata, // ← NEW parameter
   outputPath: string
 ): void {
   let reporte = '';
-  
+
   // Add metadata header
   reporte += generarMarkdownHeader(metadata);
-  
+
   // ... existing report content
-  
+
   // Add metadata footer
   reporte += generarMarkdownFooter(metadata);
-  
+
   // Save report
   fs.writeFileSync(outputPath, reporte, 'utf-8');
-  
+
   // Save metadata
   guardarMetadata(metadata, outputPath);
-  
+
   console.log(`✅ Report saved: ${outputPath}`);
   console.log(`📋 Metadata saved: ${outputPath.replace(/\.md$/, '.metadata.json')}`);
 }
@@ -212,11 +240,11 @@ export function exportarReporteMarkdown(
 ```typescript
 export function exportarReporteExcel(
   valoracion: Valoración,
-  metadata: ReportMetadata,  // ← NEW parameter
+  metadata: ReportMetadata, // ← NEW parameter
   outputPath: string
 ): void {
   // ... existing Excel generation
-  
+
   // Add metadata sheet
   const metadataSheet = workbook.addWorksheet('Metadata');
   metadataSheet.addRow(['Report ID', metadata.reportId]);
@@ -227,7 +255,7 @@ export function exportarReporteExcel(
   metadataSheet.addRow(['Git Branch', metadata.codeSnapshot.branch || 'N/A']);
   metadataSheet.addRow(['Total SLOC', metadata.codeSnapshot.totalSLOC]);
   metadataSheet.addRow(['Files Analyzed', metadata.codeSnapshot.filesAnalyzed]);
-  
+
   // Save
   await workbook.xlsx.writeFile(outputPath);
   guardarMetadata(metadata, outputPath);
@@ -249,23 +277,23 @@ import { registrarCambios } from './utils/auditTrail';
 
 async function runAnalyze(args: CliArgs): Promise<void> {
   const configPath = args.config || 'config/valuation_config.yaml';
-  
+
   // Load current config
   const config = cargarConfiguración(configPath);
-  
+
   // Track config changes (if previous config exists)
   if (fs.existsSync('config/.last_config_hash')) {
     const lastHash = fs.readFileSync('config/.last_config_hash', 'utf-8');
     const currentHash = calcularHashDeConfig(config);
-    
+
     if (lastHash !== currentHash) {
       console.log('⚠️  Configuration has changed since last run');
       // Audit trail will be automatically tracked when config is saved
     }
   }
-  
+
   // ... rest of analysis
-  
+
   // Save current config hash
   const currentHash = calcularHashDeConfig(config);
   fs.writeFileSync('config/.last_config_hash', currentHash, 'utf-8');
@@ -314,23 +342,23 @@ describe('reportMetadata', () => {
   it('should generate metadata with git info', () => {
     const config = obtenerConfigPredeterminada();
     const metadata = generarMetadata(config, process.cwd(), 23000, 150);
-    
+
     expect(metadata.reportId).toBeDefined();
     expect(metadata.generatedAt).toBeInstanceOf(Date);
     expect(metadata.configHash).toHaveLength(64); // SHA-256
     expect(metadata.codeSnapshot.totalSLOC).toBe(23000);
   });
-  
+
   it('should detect stale reports', () => {
     const oldConfig = obtenerConfigPredeterminada();
     const oldMetadata = generarMetadata(oldConfig, process.cwd(), 23000, 150);
-    
+
     // Change config
     const newConfig = { ...oldConfig };
-    newConfig.rangoDeWACC!.latAm.medio = 0.50; // Changed from 0.45
-    
+    newConfig.rangoDeWACC!.latAm.medio = 0.5; // Changed from 0.45
+
     const validation = validarReporte(oldMetadata, newConfig);
-    
+
     expect(validation.isValid).toBe(false);
     expect(validation.changes).toContain('WACC rates changed');
   });
@@ -358,6 +386,7 @@ npm run audit-report
 ```
 
 Expected output:
+
 - ✅ Report includes metadata header
 - ✅ `.metadata.json` file created
 - ✅ Audit trail logged in `logs/config_audit_trail.jsonl`
@@ -373,7 +402,7 @@ Expected output:
 
 Add section:
 
-```markdown
+````markdown
 ## Configuration
 
 All valuation parameters are now configurable via YAML:
@@ -382,6 +411,7 @@ All valuation parameters are now configurable via YAML:
    ```bash
    npm run migrate-config
    ```
+````
 
 2. Edit `config/valuation_config.yaml` to adjust parameters
 
@@ -418,7 +448,8 @@ npm run audit-report
 npm run audit-report -- --since 2026-09-01
 npm run audit-report -- --methodology DCF
 ```
-```
+
+````
 
 ---
 
@@ -464,7 +495,7 @@ If integration causes issues:
 1. **Immediate Rollback**:
    ```bash
    git revert <integration-commit>
-   ```
+````
 
 2. **Config Fallback**:
    - System still works without YAML (uses defaults)

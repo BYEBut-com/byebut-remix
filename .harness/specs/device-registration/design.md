@@ -129,31 +129,31 @@ Este documento describe el diseño técnico para el sistema de registro de dispo
 CREATE TABLE devices_unified (
   -- Primary Key
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  
+
   -- Device Identification
   device_id TEXT UNIQUE NOT NULL,
   device_type TEXT NOT NULL CHECK (device_type IN ('laptop', 'tv', 'tablet', 'phone', 'other')),
   device_name TEXT,
-  
+
   -- Ownership
   owner_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   child_profile_id UUID REFERENCES child_profiles(id) ON DELETE SET NULL,
   organization_id UUID REFERENCES organizations(id) ON DELETE SET NULL,
-  
+
   -- Configuration
   storage_mode TEXT DEFAULT 'cloud' CHECK (storage_mode IN ('local', 'cloud', 'hybrid')),
   status TEXT DEFAULT 'online' CHECK (status IN ('online', 'offline', 'locked', 'suspended')),
-  
+
   -- Metadata
   metadata JSONB DEFAULT '{}'::jsonb,
   agent_version TEXT,
   os_info TEXT,
   hardware_info JSONB,
-  
+
   -- Tracking
   last_heartbeat TIMESTAMPTZ,
   last_ip_address TEXT,
-  
+
   -- Timestamps
   created_at TIMESTAMPTZ DEFAULT now(),
   updated_at TIMESTAMPTZ DEFAULT now()
@@ -262,6 +262,7 @@ CREATE POLICY users_select_own_devices ON devices_unified
 **Autenticación:** JWT de usuario requerido (Authorization: Bearer token)
 
 **Request Body:**
+
 ```typescript
 {
   device_id: string;           // Required, alphanumeric + hyphens/underscores
@@ -279,6 +280,7 @@ CREATE POLICY users_select_own_devices ON devices_unified
 ```
 
 **Response (200 OK):**
+
 ```typescript
 {
   message: "Device registered successfully",
@@ -305,6 +307,7 @@ CREATE POLICY users_select_own_devices ON devices_unified
 ```
 
 **Error Responses:**
+
 - `400 Bad Request`: Validation error (invalid device_id, device_type, etc.)
 - `401 Unauthorized`: Missing or invalid JWT token
 - `403 Forbidden`: Attempting to register device for another user
@@ -318,6 +321,7 @@ CREATE POLICY users_select_own_devices ON devices_unified
 **Autenticación:** JWT de usuario requerido
 
 **Query Parameters:**
+
 ```typescript
 {
   status?: 'online' | 'offline' | 'locked' | 'suspended';
@@ -328,6 +332,7 @@ CREATE POLICY users_select_own_devices ON devices_unified
 ```
 
 **Response (200 OK):**
+
 ```typescript
 {
   devices: Array<DeviceRecord>;
@@ -344,13 +349,15 @@ CREATE POLICY users_select_own_devices ON devices_unified
 **Autenticación:** JWT de usuario requerido
 
 **Response (200 OK):**
+
 ```typescript
 {
-  device: DeviceRecord
+  device: DeviceRecord;
 }
 ```
 
 **Error Responses:**
+
 - `401 Unauthorized`: Missing or invalid JWT token
 - `404 Not Found`: Device not found or not owned by user
 
@@ -361,6 +368,7 @@ CREATE POLICY users_select_own_devices ON devices_unified
 **Autenticación:** JWT de usuario requerido
 
 **Request Body:**
+
 ```typescript
 {
   storage_mode: 'local' | 'cloud' | 'hybrid';
@@ -368,6 +376,7 @@ CREATE POLICY users_select_own_devices ON devices_unified
 ```
 
 **Response (200 OK):**
+
 ```typescript
 {
   ok: true,
@@ -436,11 +445,13 @@ CREATE POLICY users_select_own_devices ON devices_unified
 ```
 
 **Enforcement Strategy:**
+
 - **INSERT/UPDATE:** Backend usa `supabaseAdmin` (service_role) que bypasses RLS
 - **SELECT:** Frontend/queries del usuario usan cliente autenticado con RLS enforced
 - **Ownership Validation:** Backend valida ownership manualmente antes de upsert
 
 **Rationale:**
+
 - RLS previene que un usuario vea dispositivos de otro usuario
 - service_role permite al backend realizar upserts sin restricciones de RLS
 - Validación manual en backend previene ownership conflicts
@@ -451,24 +462,27 @@ CREATE POLICY users_select_own_devices ON devices_unified
 
 ```typescript
 const DeviceRegistrationSchema = z.object({
-  device_id: z.string()
+  device_id: z
+    .string()
     .min(1)
     .max(255)
     .regex(/^[a-zA-Z0-9_-]+$/), // Alphanumeric, hyphens, underscores only
-  
+
   device_type: z.enum(['laptop', 'tv', 'tablet', 'phone', 'other']),
-  
+
   storage_mode: z.enum(['local', 'cloud', 'hybrid']).optional(),
-  
-  owner_user_id: z.string()
+
+  owner_user_id: z
+    .string()
     .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i)
     .optional(),
-  
+
   // ... other fields
 });
 ```
 
 **Validation Strategy:**
+
 1. Zod schema validates request body structure and types
 2. Middleware validates JWT signature and expiration
 3. Service layer validates ownership conflicts
@@ -478,15 +492,15 @@ const DeviceRegistrationSchema = z.object({
 
 ### 6.1 Error Codes
 
-| Error Code | HTTP Status | Description | Recovery |
-|-----------|-------------|-------------|----------|
-| `VALIDATION_ERROR` | 400 | Invalid request body or query params | Fix input and retry |
-| `UNAUTHORIZED` | 401 | Missing or invalid JWT token | Re-authenticate |
-| `FORBIDDEN` | 403 | Attempting to register device for another user | Use correct user credentials |
-| `DEVICE_NOT_FOUND` | 404 | Device not found or not owned by user | Check device_id |
-| `DEVICE_OWNERSHIP_CONFLICT` | 409 | Device already registered to another user | Use different device_id |
-| `DATABASE_ERROR` | 500 | Supabase/Postgres error | Retry with exponential backoff |
-| `INTERNAL_ERROR` | 500 | Unexpected server error | Contact support |
+| Error Code                  | HTTP Status | Description                                    | Recovery                       |
+| --------------------------- | ----------- | ---------------------------------------------- | ------------------------------ |
+| `VALIDATION_ERROR`          | 400         | Invalid request body or query params           | Fix input and retry            |
+| `UNAUTHORIZED`              | 401         | Missing or invalid JWT token                   | Re-authenticate                |
+| `FORBIDDEN`                 | 403         | Attempting to register device for another user | Use correct user credentials   |
+| `DEVICE_NOT_FOUND`          | 404         | Device not found or not owned by user          | Check device_id                |
+| `DEVICE_OWNERSHIP_CONFLICT` | 409         | Device already registered to another user      | Use different device_id        |
+| `DATABASE_ERROR`            | 500         | Supabase/Postgres error                        | Retry with exponential backoff |
+| `INTERNAL_ERROR`            | 500         | Unexpected server error                        | Contact support                |
 
 ### 6.2 Error Response Format
 
@@ -514,6 +528,7 @@ class DeviceRegistrationError extends Error {
 ```
 
 **Usage:**
+
 ```typescript
 throw new DeviceRegistrationError(
   'DEVICE_OWNERSHIP_CONFLICT',
@@ -527,6 +542,7 @@ throw new DeviceRegistrationError(
 ### 7.1 Upsert Logic
 
 **SQL Query (Supabase):**
+
 ```typescript
 await supabaseAdmin
   .from('devices_unified')
@@ -539,11 +555,13 @@ await supabaseAdmin
 ```
 
 **Behavior:**
+
 - Si `device_id` NO existe → INSERT nuevo row
 - Si `device_id` existe → UPDATE row existente
 - Si ownership conflict detectado antes → throw 409 error
 
 **Idempotency:**
+
 - Múltiples requests con mismo `device_id` + `owner_id` → mismo resultado
 - Cliente puede retry sin crear duplicados
 - `last_heartbeat` se actualiza en cada registro
@@ -570,11 +588,13 @@ if (existingDevice && existingDevice.owner_id !== ownerId) {
 ### 7.3 Storage Mode Configuration
 
 **Default Behavior:**
+
 - Si `storage_mode` no se proporciona → default `'cloud'`
 - Device agent puede especificar modo en registration
 - Modo puede cambiar después vía `PATCH /:id/storage-mode`
 
 **Storage Mode Semantics (PLANIFICADO):**
+
 - `local`: Datos solo en device (SQLite local)
 - `cloud`: Telemetría directa a Supabase
 - `hybrid`: Buffer local + sync periódica a cloud
@@ -584,6 +604,7 @@ if (existingDevice && existingDevice.owner_id !== ownerId) {
 ### 7.4 Metadata Handling
 
 **Flexible JSONB Schema:**
+
 ```typescript
 metadata: {
   battery_level?: number;
@@ -594,6 +615,7 @@ metadata: {
 ```
 
 **Merge Strategy:**
+
 ```typescript
 const deviceData = {
   // ... other fields
@@ -637,6 +659,7 @@ describe('POST /api/v1/devices/register', () => {
 ### 8.3 E2E Tests
 
 **Scenarios:**
+
 1. User A registers device → success
 2. User B attempts to register same device → 409 error
 3. User A re-registers same device → 200 OK (upsert)
@@ -644,6 +667,7 @@ describe('POST /api/v1/devices/register', () => {
 5. RLS enforcement: User A can't see User B's devices
 
 **Test Files:**
+
 - `tests/integration/p0-devices.test.ts` (existente)
 - `tests/devices-http.test.ts` (existente)
 - `scripts/testing/rls-verification.ts` (existente)
@@ -661,6 +685,7 @@ CREATE INDEX idx_devices_unified_storage_mode ON devices_unified(storage_mode);
 ```
 
 **Query Performance:**
+
 - `SELECT * WHERE owner_id = ?` → indexed, fast
 - `SELECT * WHERE device_id = ?` → unique constraint, fast
 - `SELECT * WHERE owner_id = ? AND status = ?` → composite scan, acceptable
@@ -674,6 +699,7 @@ CREATE INDEX idx_devices_unified_storage_mode ON devices_unified(storage_mode);
 ### 9.3 Connection Pooling
 
 **Supabase Client Configuration:**
+
 ```typescript
 // Automatic connection pooling via Supabase client
 // Default: 10 connections per service_role client
@@ -686,19 +712,20 @@ CREATE INDEX idx_devices_unified_storage_mode ON devices_unified(storage_mode);
 
 **Mantener compatibilidad temporal:**
 
-| Legacy Endpoint | Unified Endpoint | Status |
-|----------------|------------------|--------|
+| Legacy Endpoint                       | Unified Endpoint                | Status    |
+| ------------------------------------- | ------------------------------- | --------- |
 | `POST /api/v1/child-devices/register` | `POST /api/v1/devices/register` | Deprecado |
-| `POST /api/v1/smart-tv/pair` | `POST /api/v1/devices/register` | Deprecado |
-| `GET /api/v1/child-devices/list` | `GET /api/v1/devices/list` | Deprecado |
+| `POST /api/v1/smart-tv/pair`          | `POST /api/v1/devices/register` | Deprecado |
+| `GET /api/v1/child-devices/list`      | `GET /api/v1/devices/list`      | Deprecado |
 
 **Mapping Strategy:**
+
 ```typescript
 // Legacy endpoint wrapper
 router.post('/child-devices/register', async (req, res) => {
   // Map legacy fields to unified schema
   const unifiedPayload = mapLegacyChildDeviceFields(req.body);
-  
+
   // Delegate to unified endpoint
   return registerDevice(unifiedPayload, req.user.id);
 });
@@ -709,6 +736,7 @@ router.post('/child-devices/register', async (req, res) => {
 **NO automática:** Las tablas legacy (`devices`, `child_devices`, `smart_tv_devices`) fueron convertidas a **vistas** sobre `devices_unified` en la migración `20260827000002_drop_legacy_tables.sql`.
 
 **Estado actual:**
+
 - `devices_unified` es la única tabla física
 - Vistas legacy proporcionan compatibilidad de lectura
 - NO hay triggers de escritura (INSERT/UPDATE/DELETE bloqueados en vistas)
@@ -718,6 +746,7 @@ router.post('/child-devices/register', async (req, res) => {
 ### 11.1 Logging
 
 **Winston Logger:**
+
 ```typescript
 logger.info('[Device Registration] Device registered', {
   device_id: device.device_id,
@@ -728,6 +757,7 @@ logger.info('[Device Registration] Device registered', {
 ```
 
 **Log Levels:**
+
 - `info`: Successful operations
 - `warn`: Deprecation warnings (legacy endpoints)
 - `error`: Database errors, ownership conflicts
@@ -735,6 +765,7 @@ logger.info('[Device Registration] Device registered', {
 ### 11.2 Audit Trail
 
 **Audit Events:**
+
 ```typescript
 auditLogger.log({
   event_type: 'device_register',
@@ -790,6 +821,7 @@ auditLogger.log({
 **Actual (2026-08-31):** El campo `storage_mode` se valida y guarda en DB, pero NO hay lógica diferencial implementada.
 
 **Futuro:** Implementar lógica en `device-agent/` y `server/services/`:
+
 - `local`: Agent escribe solo a SQLite local, NO envía telemetría a server
 - `cloud`: Agent envía telemetría directa a Supabase (comportamiento actual)
 - `hybrid`: Agent usa SQLite como buffer + sync cada 15min a Supabase
@@ -822,21 +854,23 @@ PORT=3002
 ### 13.3 Database Migrations
 
 **Required Migration:**
+
 - `supabase/migrations/20260827000001_create_devices_unified.sql`
   - Creates `devices_unified` table
   - Adds RLS policy `users_select_own_devices`
   - Creates indexes
 
 **Optional Migration:**
+
 - `supabase/migrations/20260827000002_drop_legacy_tables.sql`
   - Converts legacy tables to views
   - Adds migration audit log
 
 ## 14. Revision History
 
-| Date | Version | Author | Changes |
-|------|---------|--------|---------|
-| 2026-09-01 | 1.0 | AI Agent | Initial design document |
+| Date       | Version | Author   | Changes                 |
+| ---------- | ------- | -------- | ----------------------- |
+| 2026-09-01 | 1.0     | AI Agent | Initial design document |
 
 ---
 

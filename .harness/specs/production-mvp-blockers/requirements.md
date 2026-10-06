@@ -203,6 +203,6 @@ ByeBut has reached 85% production readiness (30/30 audit tasks completed, backen
 
 ## Revision History
 
-| Date | Version | Author | Changes |
-|------|---------|--------|---------|
-| 2026-09-03 | 1.0 | Kiro AI | Initial requirements for MVP blocker resolution |
+| Date       | Version | Author  | Changes                                         |
+| ---------- | ------- | ------- | ----------------------------------------------- |
+| 2026-09-03 | 1.0     | Kiro AI | Initial requirements for MVP blocker resolution |

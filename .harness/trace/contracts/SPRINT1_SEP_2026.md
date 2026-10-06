@@ -11,6 +11,7 @@
 ## CONTEXTO
 
 **Estado actual (28 Ago 2026):**
+
 - ✅ Heartbeat endpoint funcional (POST /api/v1/devices/heartbeat)
 - ✅ Payments Stripe + MercadoPago implementados (85% completo)
 - ✅ Python Device Agent funcional (70% completo)
@@ -19,6 +20,7 @@
 - ❌ Payment flow NO está testeado end-to-end
 
 **Objetivo Sprint 1:** Crear infraestructura de testing robusta para validar:
+
 1. Heartbeat a escala (100+ concurrent devices)
 2. Payment flow completo (Stripe + MP)
 3. Python device agent con pytest suite
@@ -30,6 +32,7 @@
 ### ✅ TOCAR
 
 #### TEST-A: E2E Heartbeat Stress (100+ devices)
+
 - **tests/stress/heartbeat-stress.test.ts** (NUEVO)
   - Simular 100+ devices concurrentes enviando heartbeats
   - Medir latencia p50, p95, p99
@@ -43,6 +46,7 @@
   - Output: CSV con timings + success rate
 
 #### TEST-B: Payment Flow Completo
+
 - **tests/e2e/payment-flow-stripe.test.ts** (NUEVO)
   - Flow: Create checkout → Simulate webhook → Verify subscription in DB
   - Test casos: monthly, annual, upgrades, downgrades
@@ -58,6 +62,7 @@
   - Verificar external_reference único cross-provider
 
 #### AGENT-A: Python Pytest Suite
+
 - **device-agent/pytest.ini** (NUEVO)
   - Config: testpaths = tests/, markers, coverage config
 
@@ -92,6 +97,7 @@
   - pytest-cov>=4.1.0
 
 ### 🚫 NO TOCAR
+
 - `server/routes/devices-unified.ts` (ya funcional, NO refactorizar)
 - `server/routes/payments.ts` (ya funcional, NO refactorizar)
 - `server/routes/stripe.ts` (ya funcional, NO refactorizar)
@@ -105,12 +111,15 @@
 ## TICKETS
 
 ### T1 — Setup pytest infrastructure (device-agent/)
+
 **Files:**
+
 - `device-agent/pytest.ini`
 - `device-agent/conftest.py`
 - `device-agent/requirements-dev.txt`
 
 **Success criteria:**
+
 - `pytest` ejecuta sin errores (aunque no haya tests todavía)
 - Fixtures básicos definidos: `mock_backend`, `mock_state_file`
 - Coverage reporting configurado
@@ -120,9 +129,11 @@
 ---
 
 ### T2 — Python tests: Registration
+
 **File:** `device-agent/tests/test_registration.py`
 
 **Tests a implementar:**
+
 - `test_register_device_success()` - Happy path
 - `test_register_device_generates_keypair()` - Verifica Ed25519 keys
 - `test_register_device_backend_error()` - Backend 500
@@ -130,6 +141,7 @@
 - `test_register_device_saves_state()` - Verifica persistence
 
 **Success criteria:**
+
 - 5 tests passing
 - Coverage > 80% de `register_device()` function
 
@@ -138,9 +150,11 @@
 ---
 
 ### T3 — Python tests: Heartbeat
+
 **File:** `device-agent/tests/test_heartbeat.py`
 
 **Tests a implementar:**
+
 - `test_send_heartbeat_success()` - Happy path con signature
 - `test_send_heartbeat_fail_closed()` - 3 failures → auto-block
 - `test_send_heartbeat_token_renewal()` - Unlock token refresh
@@ -148,6 +162,7 @@
 - `test_send_heartbeat_backend_locked()` - Backend response locked
 
 **Success criteria:**
+
 - 5 tests passing
 - Coverage > 80% de `send_heartbeat()` function
 
@@ -156,15 +171,18 @@
 ---
 
 ### T4 — Python tests: Enforcement
+
 **File:** `device-agent/tests/test_enforcement.py`
 
 **Tests a implementar:**
+
 - `test_block_network_windows()` - Mock Windows Firewall
 - `test_unblock_network_windows()` - Mock unblock
 - `test_fetch_enforcement_rules()` - Parse backend response
 - `test_enforce_curfew()` - Time-based blocking
 
 **Success criteria:**
+
 - 4 tests passing
 - NO requiere permisos admin (todo mocked)
 
@@ -173,14 +191,17 @@
 ---
 
 ### T5 — Python tests: Screen Time
+
 **File:** `device-agent/tests/test_screen_time.py`
 
 **Tests a implementar:**
+
 - `test_screen_time_tracker_init()` - Inicialización correcta
 - `test_screen_time_tracker_records_usage()` - Mock win32api
 - `test_screen_time_telemetry_reporting()` - Envía a backend
 
 **Success criteria:**
+
 - 3 tests passing
 - Mock win32api correctamente
 
@@ -189,15 +210,18 @@
 ---
 
 ### T6 — E2E Heartbeat Stress Test (100+ devices)
+
 **File:** `tests/stress/heartbeat-stress.test.ts`
 
 **Test scenario:**
+
 - Crear 100 test users en Supabase (usar supabaseAdmin)
 - Registrar 100 devices (1 por user)
 - Enviar heartbeats concurrentes (Promise.all con 100 requests)
 - Medir: latency p50/p95/p99, success rate, DB consistency
 
 **Success criteria:**
+
 - 100 devices registrados correctamente
 - 100 heartbeats procesados sin rate limiting
 - p95 latency < 500ms
@@ -210,9 +234,11 @@
 ---
 
 ### T7 — Load Generator Script (CLI)
+
 **File:** `scripts/heartbeat-load-gen.ts`
 
 **CLI flags:**
+
 - `--devices <number>` - Número de devices (default: 10)
 - `--duration <seconds>` - Duración del test (default: 60)
 - `--interval <ms>` - Intervalo entre heartbeats (default: 30000)
@@ -221,6 +247,7 @@
 **Output:** CSV con columnas: timestamp, device_id, latency_ms, success
 
 **Success criteria:**
+
 - Script ejecutable: `tsx scripts/heartbeat-load-gen.ts --devices 10 --duration 30`
 - CSV generado con datos correctos
 
@@ -229,15 +256,18 @@
 ---
 
 ### T8 — E2E Payment Flow Stripe
+
 **File:** `tests/e2e/payment-flow-stripe.test.ts`
 
 **Tests a implementar:**
+
 - `test_stripe_checkout_monthly()` - Create session → webhook → verify DB
 - `test_stripe_checkout_annual()` - Con 20% descuento
 - `test_stripe_upgrade_plan()` - De 10 seats a 60 seats (tier change)
 - `test_stripe_webhook_idempotency()` - Mismo evento 2 veces → 1 subscription
 
 **Success criteria:**
+
 - 4 tests passing
 - Mock de Stripe API (usar `stripe-mock` o nock)
 - Verificar tabla `subscriptions` actualizada correctamente
@@ -247,15 +277,18 @@
 ---
 
 ### T9 — E2E Payment Flow Mercado Pago (mejorar existente)
+
 **File:** `server/tests/mercadoPago.e2e.test.ts` (ya existe, expandir)
 
 **Agregar:**
+
 - Test de refund flow completo
 - Test de cancellation con audit log
 - Test de family subscription (free → premium upgrade)
 - Test de webhook idempotency REAL (no solo Redis mock)
 
 **Success criteria:**
+
 - 4 nuevos tests agregados
 - Todos los tests passing (incluidos los existentes)
 
@@ -264,9 +297,11 @@
 ---
 
 ### T10 — E2E Dual Provider Test
+
 **File:** `tests/e2e/payment-dual-provider.test.ts`
 
 **Test scenario:**
+
 - User A crea subscription con Stripe (US region)
 - User B crea subscription con MercadoPago (LATAM region)
 - Verificar external_reference únicos
@@ -274,6 +309,7 @@
 - Test edge case: User intenta crear 2 subscriptions (1 Stripe + 1 MP) → debe fallar
 
 **Success criteria:**
+
 - 3 tests passing
 - Verificar integridad de external_reference cross-provider
 
@@ -308,6 +344,7 @@
    - ✅ Coverage report: overall > 70%
 
 ### Métricas finales:
+
 - **Total tests nuevos:** 11 (E2E payments) + 17 (Python) + 1 (stress) = **29 tests**
 - **Coverage Python:** > 70%
 - **Heartbeat stress:** 100 devices @ p95 < 500ms
@@ -317,16 +354,19 @@
 ## NOTAS
 
 ### Prioridades dentro del Sprint 1:
+
 1. **CRÍTICO**: AGENT-A (pytest setup) - Sin esto, no hay base para testing
 2. **CRÍTICO**: TEST-A (heartbeat stress) - Valida que el core funciona a escala
 3. **IMPORTANTE**: TEST-B (payments) - Valida revenue stream
 
 ### Dependencias:
+
 - Backend debe estar corriendo en http://localhost:3001
 - Supabase debe estar accessible (DATABASE_URL en .env)
 - Redis debe estar corriendo (o fallback a in-memory OK para tests)
 
 ### No bloquear en:
+
 - Redis no disponible → usar in-memory fallback (OK para tests)
 - Stripe TEST keys → usar stripe-mock o nock
 - MercadoPago TEST keys → ya configurado en .env.test

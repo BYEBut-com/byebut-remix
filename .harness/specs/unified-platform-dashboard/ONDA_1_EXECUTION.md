@@ -1,4 +1,5 @@
 # FASE 4 - ONDA 1: PWA + i18n Infrastructure
+
 ## Spec de Ejecución Inmediata
 
 Rama: feature/pwa-i18n-phase4
@@ -13,11 +14,13 @@ Status: READY FOR EXECUTION
 Objetivo: Crear app manifest funcional + iconos
 
 Archivos:
+
 - landing-next/app/manifest.ts (crear)
 - landing-next/public/icons/ (crear)
 - 5 iconos en tamaños: 72x72, 96x96, 128x128, 192x192, 512x512
 
 Verificación:
+
 1. npm run build
 2. Lighthouse PWA audit >= 80
 3. manifest.json válido
@@ -30,11 +33,13 @@ Verificación:
 Objetivo: Service Worker funcional con caching offline
 
 Archivos:
+
 - landing-next/public/service-worker.js (crear)
 - landing-next/app/offline.tsx (crear)
 - Registrar en landing-next/app/layout.tsx
 
 Estrategias:
+
 - API: network-first (timeout 10s)
 - Assets: cache-first
 - HTML: network-first
@@ -48,6 +53,7 @@ Objetivo: Configurar next-intl con 3 idiomas
 Instalar: npm install next-intl
 
 Archivos:
+
 - landing-next/i18n/config.ts
 - landing-next/middleware.ts
 - landing-next/i18n/locales/en.json
@@ -61,6 +67,7 @@ Archivos:
 Objetivo: Traducir componentes core a 3 idiomas
 
 Componentes:
+
 - Login page
 - Register page
 - Dashboard page
@@ -88,23 +95,27 @@ Total: 40-50 horas en 5 días
 ## TESTING CHECKLIST
 
 4.1 PWA:
+
 - npm run build OK
 - Lighthouse PWA 80+
 - manifest.json válido
 - Iconos presentes
 
 4.2 SW:
+
 - Registra sin errores
 - DevTools: active and running
 - Offline fallback OK
 - Cache sirve assets
 
 4.3 i18n:
+
 - /en, /es, /pt funcionan
 - Locale persiste
 - Fallback a EN
 
 4.4 Translations:
+
 - 100% traducido
 - npm run build sin warnings
 - Todos 3 idiomas OK

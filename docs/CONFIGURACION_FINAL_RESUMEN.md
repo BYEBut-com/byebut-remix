@@ -9,19 +9,20 @@
 
 ### ✅ Completamente Configurados
 
-| # | Servicio | Estado | Archivos Actualizados |
-|---|----------|--------|-----------------------|
-| 1 | **WalletConnect** | ✅ Configurado | `.env`, `.env.railway.production`, `landing-next/.env.vercel` |
-| 2 | **SendGrid** | ✅ Configurado | `.env`, `server/.env`, `.env.railway.production`, `landing-next/.env.vercel` |
-| 3 | **Cloudflare R2** | ✅ Rotado | `.env`, `server/.env`, `.env.railway.production` |
-| 4 | **Supabase** | ✅ OK | Todas las configuraciones |
-| 5 | **Mercado Pago** | 🟡 Simulación | Configurado (modo test) |
+| #   | Servicio          | Estado         | Archivos Actualizados                                                        |
+| --- | ----------------- | -------------- | ---------------------------------------------------------------------------- |
+| 1   | **WalletConnect** | ✅ Configurado | `.env`, `.env.railway.production`, `landing-next/.env.vercel`                |
+| 2   | **SendGrid**      | ✅ Configurado | `.env`, `server/.env`, `.env.railway.production`, `landing-next/.env.vercel` |
+| 3   | **Cloudflare R2** | ✅ Rotado      | `.env`, `server/.env`, `.env.railway.production`                             |
+| 4   | **Supabase**      | ✅ OK          | Todas las configuraciones                                                    |
+| 5   | **Mercado Pago**  | 🟡 Simulación  | Configurado (modo test)                                                      |
 
 ---
 
 ## 📁 Archivos de Configuración Actualizados
 
 ### 1. `.env` (Raíz - Desarrollo Local)
+
 ```
 ✅ WalletConnect Project ID
 ✅ SendGrid API Key
@@ -33,6 +34,7 @@
 ```
 
 ### 2. `server/.env` (Backend - Desarrollo Local)
+
 ```
 ✅ SendGrid API Key
 ✅ Cloudflare R2 (nuevas credenciales)
@@ -42,6 +44,7 @@
 ```
 
 ### 3. `.env.railway.production` (Railway Production)
+
 ```
 ✅ WalletConnect Project ID
 ✅ SendGrid API Key
@@ -53,6 +56,7 @@
 ```
 
 ### 4. `landing-next/.env.vercel` (Vercel Production)
+
 ```
 ✅ WalletConnect Project ID
 ✅ SendGrid API Key
@@ -66,31 +70,37 @@
 ## 🔑 Variables Clave por Servicio
 
 ### WalletConnect
+
 ```env
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 VITE_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 ```
+
 - ✅ Configurado en todos los archivos
 - 📍 Dashboard: https://dashboard.reown.com
 
 ### SendGrid
+
 ```env
 SENDGRID_API_KEY=SG.CnWR4_MIQu6cvGKxytOoxA...
 SENDGRID_FROM_EMAIL=noreply@byebut.com
 SENDGRID_FROM_NAME=ByeBut
 SENDGRID_ACCOUNT_ID=113155331
 ```
+
 - ✅ Configurado en todos los archivos
 - 📍 Dashboard: https://app.sendgrid.com
 - ⚠️ Pendiente: Verificar dominio byebut.com
 
 ### Cloudflare R2
+
 ```env
 # Token: wandering-sun-cad3
 R2_ACCESS_KEY_ID=eab67fe69ad6b76fca1217bb83a33003
 R2_SECRET_ACCESS_KEY=8f758061035d877e94e591821eadab966415fce0fd3adcf0f6eb3d6e8c9d9104
 CLOUDFLARE_API_TOKEN=cfat_yF11nYCTDRvpGOxBu5WmDmGHhDMm3LAK9MmSWc7q298c9aec
 ```
+
 - ✅ Rotado (25 Agosto 2026)
 - ✅ Credenciales anteriores revocadas
 - 📍 Dashboard: https://dash.cloudflare.com
@@ -110,6 +120,7 @@ He verificado y eliminado duplicados en `.env.railway.production`:
 ## 📊 Checklist de Deployment
 
 ### Archivos Locales
+
 - [x] `.env` actualizado
 - [x] `server/.env` actualizado
 - [x] `.env.railway.production` actualizado y sin duplicados
@@ -118,12 +129,14 @@ He verificado y eliminado duplicados en `.env.railway.production`:
 - [x] `.gitignore` protege archivos sensibles
 
 ### Vercel (Frontend)
+
 - [ ] Copiar variables de `landing-next/.env.vercel` al Dashboard
 - [ ] URL: https://vercel.com/your-team/byebut/settings/environment-variables
 - [ ] Aplicar a: Production, Preview, Development
 - [ ] Redeploy: `vercel --prod`
 
 ### Railway (Backend)
+
 - [ ] Copiar variables de `.env.railway.production` al Dashboard
 - [ ] URL: https://railway.app/project/your-project
 - [ ] Variables críticas:
@@ -134,6 +147,7 @@ He verificado y eliminado duplicados en `.env.railway.production`:
 - [ ] Redeploy automático tras actualizar variables
 
 ### Configuración de Servicios
+
 - [ ] **Reown:** Agregar dominios permitidos
   - `https://byebut.com`
   - `https://www.byebut.com`
@@ -146,12 +160,14 @@ He verificado y eliminado duplicados en `.env.railway.production`:
 ## 🔐 Seguridad Aplicada
 
 ### ✅ Credenciales Rotadas
+
 - **Cloudflare R2** (25 Agosto 2026)
   - Razón: Exposición en GitHub
   - Token anterior: revocado
   - Token nuevo: wandering-sun-cad3
 
 ### ✅ Nuevas Credenciales
+
 - **SendGrid** (25 Agosto 2026)
   - Nueva API Key generada
   - Account: byebut@hotmail.com
@@ -161,11 +177,13 @@ He verificado y eliminado duplicados en `.env.railway.production`:
   - Team: ByeBut FullStack
 
 ### ⚠️ Pendiente de Rotar
+
 - **Mercado Pago** (Alta Prioridad)
   - Posible exposición en GitHub
   - Rotar: access_token y public_key
 
 ### 🔒 Archivos Protegidos
+
 ```gitignore
 # Agregado a .gitignore:
 docs/CREDENCIALES_RESUMEN.md
@@ -212,6 +230,7 @@ CREDENCIALES*.md
 ### 1. Deploy a Vercel (10 minutos)
 
 **Opción A: Manual (Dashboard)**
+
 ```
 1. Ir a: https://vercel.com/your-team/byebut/settings/environment-variables
 2. Copiar variables de: landing-next/.env.vercel
@@ -220,6 +239,7 @@ CREDENCIALES*.md
 ```
 
 **Opción B: CLI (Automático)**
+
 ```powershell
 # Ejecutar script
 .\scripts\setup-vercel-variables.ps1
@@ -241,6 +261,7 @@ vercel env add NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID production
 ```
 
 **Variables críticas para Railway:**
+
 ```env
 SENDGRID_API_KEY=SG.CnWR4_MIQu6cvGKxytOoxA...
 R2_ACCESS_KEY_ID=eab67fe69ad6b76fca1217bb83a33003
@@ -252,6 +273,7 @@ NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 ### 3. Configurar Dominios (5 minutos)
 
 **Reown/WalletConnect:**
+
 ```
 1. Ir a: https://dashboard.reown.com/[tu-proyecto]
 2. Settings → Allowed Domains
@@ -263,6 +285,7 @@ NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 ```
 
 **SendGrid:**
+
 ```
 1. Ir a: https://app.sendgrid.com/settings/sender_auth
 2. Authenticate Your Domain → byebut.com
@@ -273,6 +296,7 @@ NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=4a5a54881d3c5d7a5b6f54ae4a1c834c
 ### 4. Testing (10 minutos)
 
 **Local:**
+
 ```bash
 # Backend
 cd server
@@ -288,6 +312,7 @@ npm run dev
 ```
 
 **Production:**
+
 ```bash
 # Esperar deploy
 # Verificar:
@@ -301,6 +326,7 @@ npm run dev
 ## 📈 Progreso del Proyecto
 
 ### Estado Actual
+
 ```
 ✅ Configuración local: 100%
 ✅ Documentación: 100%
@@ -313,6 +339,7 @@ npm run dev
 ```
 
 ### Cuando completes los próximos pasos:
+
 ```
 ✅ Configuración local: 100%
 ✅ Documentación: 100%
@@ -329,6 +356,7 @@ npm run dev
 ## 🆘 Troubleshooting
 
 ### Error: Variables no se cargan en Vercel
+
 ```bash
 # Verificar que estén en el dashboard
 # Hacer redeploy completo
@@ -339,6 +367,7 @@ vercel --prod --force
 ```
 
 ### Error: Emails no se envían
+
 ```bash
 # Verificar API Key en Railway
 # Check SendGrid Activity Feed
@@ -346,6 +375,7 @@ vercel --prod --force
 ```
 
 ### Error: Wallet no conecta
+
 ```bash
 # Verificar Project ID en Vercel
 # Verificar dominios en Reown Dashboard
@@ -353,6 +383,7 @@ vercel --prod --force
 ```
 
 ### Error: R2 uploads fallan
+
 ```bash
 # Verificar credenciales nuevas en Railway
 # Verificar bucket existe
@@ -364,6 +395,7 @@ vercel --prod --force
 ## ✅ Resumen Ejecutivo
 
 **Lo que se hizo hoy:**
+
 1. ✅ Configurado WalletConnect Project ID
 2. ✅ Configurado SendGrid API Key
 3. ✅ Rotado credenciales Cloudflare R2
@@ -373,6 +405,7 @@ vercel --prod --force
 7. ✅ Creado documentación completa
 
 **Lo que falta:**
+
 1. ⏳ Configurar variables en Vercel Dashboard
 2. ⏳ Configurar variables en Railway Dashboard
 3. ⏳ Verificar dominios en servicios

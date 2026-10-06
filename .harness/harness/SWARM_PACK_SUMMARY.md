@@ -9,7 +9,7 @@
 **Gatekeep para agentes de decisión** (opuesto a Kiro que gatekeep coding):
 
 ```
-event → before_dispatch() → sensors check (8 invariantes) 
+event → before_dispatch() → sensors check (8 invariantes)
       → GateDecision (Observe|RecordOnly|NeedsApproval|Execute|Block)
       → si Block: Deviation + Correction (max 3 loops)
       → Trace cifrado per-tenant
@@ -18,6 +18,7 @@ event → before_dispatch() → sensors check (8 invariantes)
 Mismo contrato que Kiro: CONTRACT → IMPLEMENTER → REVIEWER → BENCH → DECISION.
 
 Pero acá:
+
 - Contract = `PolicyEnvelope` (runtime, en Rust)
 - Implementer = los 6 agentes (Curfew, Sentiment, CO₂, Security, Learning, Relay)
 - Reviewer = sensores + bench
@@ -28,15 +29,15 @@ Pero acá:
 
 ## Componentes principales
 
-| Componente | Ubicación | Qué hace | Estado |
-|---|---|---|---|
-| **SwarmHarness** | crate | Orquesta before_dispatch() por tenant | ✅ Completo |
-| **PolicyEnvelope** | contract.rs | Define qué cada agente puede hacer (actions, meta keys, forbiddens) | ✅ Per-agent |
-| **run_sensors()** | sensor.rs | Chequea 8 invariantes (scope, ZK, rate, learning, PII, claims) | ✅ Determinísticos |
-| **Deviation** | deviation.rs | Registra FAIL + Correction (Drop, RevertLearning, RejectEnvelope, StopAskHuman) | ✅ Max 3 loops |
-| **TraceSink** | trace.rs | Trait para guardar DecisionTrace (abstracto, multi-tenant) | ✅ Listo |
-| **DeviceAgentHarness** | Python adapter | Gate local: sin correlation_id + gate=execute → no aplica | ✅ Fail-safe |
-| **beforeProxy** | Node adapter | Bridge pre-flight: valida action + autonomy | ✅ Lightweight |
+| Componente             | Ubicación      | Qué hace                                                                        | Estado             |
+| ---------------------- | -------------- | ------------------------------------------------------------------------------- | ------------------ |
+| **SwarmHarness**       | crate          | Orquesta before_dispatch() por tenant                                           | ✅ Completo        |
+| **PolicyEnvelope**     | contract.rs    | Define qué cada agente puede hacer (actions, meta keys, forbiddens)             | ✅ Per-agent       |
+| **run_sensors()**      | sensor.rs      | Chequea 8 invariantes (scope, ZK, rate, learning, PII, claims)                  | ✅ Determinísticos |
+| **Deviation**          | deviation.rs   | Registra FAIL + Correction (Drop, RevertLearning, RejectEnvelope, StopAskHuman) | ✅ Max 3 loops     |
+| **TraceSink**          | trace.rs       | Trait para guardar DecisionTrace (abstracto, multi-tenant)                      | ✅ Listo           |
+| **DeviceAgentHarness** | Python adapter | Gate local: sin correlation_id + gate=execute → no aplica                       | ✅ Fail-safe       |
+| **beforeProxy**        | Node adapter   | Bridge pre-flight: valida action + autonomy                                     | ✅ Lightweight     |
 
 ---
 
@@ -72,14 +73,14 @@ Cuando un invariante se rompe, el producto está mintiendo. No bajes el bench.
 
 Cada agente tiene `allowed_actions` + `allowed_meta_keys` + `forbidden_meta_keys`:
 
-| Agente | Allowed actions | Forbids |
-|---|---|---|
-| **Curfew** | pause, resume, set_curfew, unlock, clear_all | payload, child_name, raw_screen_time |
-| **Sentiment** | flag_mood, clear_flag | payload, child_name, raw_text |
-| **CO₂** | record_estimate, emit_badge | payload, child_name |
-| **Security** | raise_alert, clear_alert | payload, child_name, raw_url |
-| **Learning** | adjust_threshold, revert_threshold, weekly_summary | payload, child_name |
-| **Relay** | accept_envelope, reject_flood, reject_oversize | payload, **ciphertext**, plaintext, child_name |
+| Agente        | Allowed actions                                    | Forbids                                        |
+| ------------- | -------------------------------------------------- | ---------------------------------------------- |
+| **Curfew**    | pause, resume, set_curfew, unlock, clear_all       | payload, child_name, raw_screen_time           |
+| **Sentiment** | flag_mood, clear_flag                              | payload, child_name, raw_text                  |
+| **CO₂**       | record_estimate, emit_badge                        | payload, child_name                            |
+| **Security**  | raise_alert, clear_alert                           | payload, child_name, raw_url                   |
+| **Learning**  | adjust_threshold, revert_threshold, weekly_summary | payload, child_name                            |
+| **Relay**     | accept_envelope, reject_flood, reject_oversize     | payload, **ciphertext**, plaintext, child_name |
 
 (Relay es el más estricto: NO meta con payload en absoluto. Blind relay = ZK.)
 
@@ -114,11 +115,11 @@ harness._write(trace)  # log siempre
 ### Node Bridge
 
 ```typescript
-const decision = beforeProxy(cmd);  // valida action + autonomy
+const decision = beforeProxy(cmd); // valida action + autonomy
 if (decision.allowProxy) {
-    proxyToSidecar(cmd);  // ok, envía
+  proxyToSidecar(cmd); // ok, envía
 } else {
-    reject(decision.why);  // bloqueado
+  reject(decision.why); // bloqueado
 }
 ```
 
@@ -140,11 +141,13 @@ INTEGRATION.md, README.md           → .kiro/harness/ (referencia + docs)
 ## Cambios en archivos existentes
 
 1. **rust-sidecar/Cargo.toml**:
+
    ```toml
    members = ["crates/swarm", "crates/swarm-harness"]
    ```
 
 2. **rust-sidecar/crates/swarm/Cargo.toml**:
+
    ```toml
    swarm-harness = { path = "../swarm-harness" }
    ```

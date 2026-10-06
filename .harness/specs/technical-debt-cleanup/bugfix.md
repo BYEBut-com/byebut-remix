@@ -196,7 +196,7 @@ This bugfix addresses systematic technical debt accumulated across the ByeBut mo
 FUNCTION isTechnicalDebt(X)
   INPUT: X of type CodeElement (file path, line number, content)
   OUTPUT: boolean
-  
+
   RETURN (
     (X.content CONTAINS "TODO" AND X.path NOT CONTAINS ".test.") OR
     (X.content CONTAINS "console.log" AND X.path STARTS WITH "server/" AND X.path NOT CONTAINS ".test.") OR
@@ -215,26 +215,26 @@ END FUNCTION
 // Property: Technical Debt Elimination
 FOR ALL X WHERE isTechnicalDebt(X) DO
   result ← FixTechnicalDebt(X)
-  
+
   ASSERT (
     // TODOs resolved or documented as intentional
     (X.wasTODO IMPLIES (X.implementedOrRemoved OR X.hasArchitecturalDecisionComment)) AND
-    
+
     // Console.log replaced with logger
     (X.wasConsoleLog IMPLIES X.usesStructuredLogger) AND
-    
+
     // Mock auth isolated to tests
     (X.wasMockAuthBypass IMPLIES (X.removed OR X.path CONTAINS "test")) AND
-    
+
     // Test fixtures marked
     (X.wasHardcodedUserId IMPLIES X.hasTestFixtureComment) AND
-    
+
     // Env vars documented
     (X.wasUndocumentedEnvVar IMPLIES X.existsIn(".env.example")) AND
-    
+
     // Secrets fail-fast
     (X.wasInsecureFallback IMPLIES X.throwsOnMissingEnv) AND
-    
+
     // Docs synchronized
     (X.wasDocDrift IMPLIES X.storageModeClaim = OTHER_DOC.storageModeClaim)
   )
@@ -249,19 +249,19 @@ FOR ALL X WHERE NOT isTechnicalDebt(X) DO
   ASSERT (
     // Auth verification logic unchanged for valid tokens
     (X.path = "server/middleware/auth.ts" IMPLIES X.supabaseVerificationWorks) AND
-    
+
     // Tests still pass
     (X.path CONTAINS ".test.ts" IMPLIES X.testsPassed) AND
-    
+
     // Logger infrastructure unchanged
     (X.path = "server/services/logger.ts" IMPLIES X.loggerType = F(X).loggerType) AND
-    
+
     // Route structure unchanged
     (X.path CONTAINS "server/routes/" IMPLIES X.routePaths = F(X).routePaths) AND
-    
+
     // Schema unchanged
     (X.path CONTAINS "supabase/migrations/" IMPLIES X.schemaUntouched) AND
-    
+
     // Stack unchanged
     (X.stackComponent IN ["Rust", "Python", "Next.js"] IMPLIES X.untouched)
   )
@@ -269,6 +269,7 @@ END FOR
 ```
 
 **Key Definitions:**
+
 - **F**: The current code (with technical debt)
 - **F'**: The cleaned code (debt eliminated, behavior preserved)
 - **isTechnicalDebt(X)**: Returns true for code elements violating `AGENTS.md` §8.3 contracts

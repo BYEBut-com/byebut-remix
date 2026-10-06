@@ -22,11 +22,11 @@ No "seguir intentando". Si algo falló 3 veces con enfoques distintos, hay un pr
 
 ### Fuentes de FAIL
 
-| Origen | Ejemplo |
-|--------|---------|
-| **Reviewer FAIL** | "El endpoint no valida device_id" |
-| **Bench FAIL** | `bench.py --suite smoke` → sensors_exist FAIL |
-| **Scope creep** | Tocaste archivo fuera de in-scope sin justificación |
+| Origen              | Ejemplo                                              |
+| ------------------- | ---------------------------------------------------- |
+| **Reviewer FAIL**   | "El endpoint no valida device_id"                    |
+| **Bench FAIL**      | `bench.py --suite smoke` → sensors_exist FAIL        |
+| **Scope creep**     | Tocaste archivo fuera de in-scope sin justificación  |
 | **Claim detectado** | `claim_scan.py` encontró "E2E completo" sin contract |
 
 ---
@@ -62,6 +62,7 @@ copy .kiro\harness\templates\DEVIATION.md .kiro\trace\deviations\2026-08-27-regi
 - [ ] **¿Es claim falso?** (ej: "landing dice LocalFirst 100% pero solo es cloud")
 
 **Causa raíz ≠ síntoma**:
+
 - ❌ Síntoma: "el endpoint responde 500"
 - ✅ Causa raíz: "falta validación de device_id porque asumí que siempre viene del middleware, pero el middleware solo valida en /heartbeat, no en /register"
 
@@ -73,30 +74,36 @@ copy .kiro\harness\templates\DEVIATION.md .kiro\trace\deviations\2026-08-27-regi
 
 **Si la causa es clara**, aplica fix y re-evalúa:
 
-```markdown
+````markdown
 ## Fix aplicado (loop 1)
 
 **Cambio**: Agregué validación Zod de device_id en /register
 
 **Archivos**:
+
 - server/routes/devices.ts — línea 23, agregué schema.parse()
 
 **Diff**:
+
 ```diff
 + const body = deviceRegisterSchema.parse(req.body);
 - const device = await createDevice(req.body);
 + const device = await createDevice(body);
 ```
+````
 
-**Re-bench**: 
+**Re-bench**:
+
 ```powershell
 python .kiro/harness/sensors/bench.py --suite smoke
 ```
 
 **Re-review**:
+
 - Si PASS → cerrar deviation, seguir con contract
 - Si FAIL → loop 2
-```
+
+````
 
 ### Loop 2: Enfoque distinto
 
@@ -126,7 +133,7 @@ Ejemplo:
 **Acción**: PARK el contract. Decision log con status PARKED.
 
 **Siguiente paso**: [Usuario humano decide]
-```
+````
 
 ---
 
@@ -154,13 +161,14 @@ Ejemplo:
 **Razón del PARK**: Loop 3 alcanzado sin resolver
 
 **Deviations**:
+
 - Loop 1: [intenté X] → FAIL por [Y]
 - Loop 2: [intenté enfoque Z] → FAIL por [W]
 - Loop 3: STOP automático
 
 **Blocker**: [causa raíz persistente]
 
-**Siguiente paso**: Humano revisa el contract o el código existente. 
+**Siguiente paso**: Humano revisa el contract o el código existente.
 Posible problema: [hipótesis de qué está mal]
 ```
 
@@ -207,6 +215,7 @@ Cada loop prueba una hipótesis distinta. Loop 3 identifica problema en el contr
 ## Checklist rápido
 
 ### Al detectar FAIL:
+
 - [ ] Crear deviation file (loop N/3)
 - [ ] Diagnosticar causa raíz (no síntoma)
 - [ ] ¿Es el 1er loop? → fix directo
@@ -214,6 +223,7 @@ Cada loop prueba una hipótesis distinta. Loop 3 identifica problema en el contr
 - [ ] ¿Es el 3er loop? → STOP automático
 
 ### Al aplicar fix:
+
 - [ ] Cambio específico documentado
 - [ ] Re-bench
 - [ ] Re-review
@@ -222,6 +232,7 @@ Cada loop prueba una hipótesis distinta. Loop 3 identifica problema en el contr
 - [ ] Si loop = 3 → PARK contract
 
 ### Al PARK:
+
 - [ ] Decision log con status PARKED
 - [ ] Avisar al usuario
 - [ ] NO archivar ACTIVE.md

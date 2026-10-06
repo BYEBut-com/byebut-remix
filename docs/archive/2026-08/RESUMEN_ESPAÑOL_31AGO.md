@@ -25,6 +25,7 @@ Organizamos los **47 commits locales + 96 archivos modificados/nuevos** en **9 p
 ## 📚 Las 9 Pilas Explicadas
 
 ### 1️⃣ **Pila 1: Core P0** — Registro de Dispositivos + JWT
+
 - **Qué es:** Infraestructura crítica (foundation)
 - **Cambios:** 4 archivos (device schema, rutas, servicio de registro)
 - **Tests:** 28 tests esperados PASS
@@ -32,47 +33,55 @@ Organizamos los **47 commits locales + 96 archivos modificados/nuevos** en **9 p
 - **Comando:** `npx vitest run server/tests/integration/p0-devices.test.ts`
 
 ### 2️⃣ **Pila 2: P1.2 Carbon** — Prevención de Doble Contabilidad
+
 - **Qué es:** Lógica de CO₂ con RLS (Row Level Security)
 - **Cambios:** 3 archivos (migration SQL, tests, refactor ruta)
 - **Tests:** SQL validation
 - **Depende de:** Pila 1 (schema devices_unified)
 
 ### 3️⃣ **Pila 3: Rust Sidecar** — WebSocket + Relay
+
 - **Qué es:** Servidor Rust independiente para tiempo real
 - **Cambios:** 7 archivos (Cargo.toml, main.rs, APIs, bridge Node)
 - **Tests:** `cargo build` + vitest mocks (116 tests)
 - **Depende de:** Pila 1 (JWT validation)
 
 ### 4️⃣ **Pila 4: Device Agent** — Agente Python
+
 - **Qué es:** Software que corre en cada dispositivo del menor
 - **Cambios:** 10 archivos (main.py refactorizado, tests, config)
 - **Tests:** pytest (4 suites)
 - **Depende de:** Pila 1 (JWT para autenticación)
 
 ### 5️⃣ **Pila 5: Valoración Técnico-Financiera** — Sistema de Análisis
+
 - **Qué es:** Especificación interna (análisis de código + costos)
 - **Cambios:** 55+ archivos (componentes, tests, orchestrator)
 - **Tests:** 294 tests PASS esperados
 - **Depende de:** Nada (independiente, es un sub-proyecto)
 
 ### 6️⃣ **Pila 6: Tests & Security** — Suite de Pruebas
+
 - **Qué es:** Integración, seguridad, E2E
 - **Cambios:** 20 archivos (p0-devices refactorizado in-process, RLS tests)
 - **Tests:** vitest
 - **Depende de:** Pila 1 (infraestructura base funciona)
 
 ### 7️⃣ **Pila 7: Documentación & Steering** — Guías + Configuración
+
 - **Qué es:** README, AGENTS.md, docs/, steering files, skills, hooks
 - **Cambios:** 55+ archivos (30 docs nuevos, 5 steering, 5 hooks, etc)
 - **Depende de:** Todas las pilas (documentación final)
 
 ### 8️⃣ **Pila 8: Landing Web3** — byebut.com
+
 - **Qué es:** Sitio nuevo con Wallet Connect (integración blockchain)
 - **Cambios:** 37 archivos (Next.js 14 + Tailwind + ReOwnKit)
 - **Tests:** build OK
 - **Depende de:** Nada (independiente, frontend)
 
 ### 9️⃣ **Pila 9: Harness & Tooling** — Infraestructura de Agentes
+
 - **Qué es:** Kiro harness, Swarm harness, MCP config
 - **Cambios:** 100+ archivos (hooks JSON, skills MD, Rust crate)
 - **Tests:** Validación JSON, cargo build
@@ -111,12 +120,14 @@ Organizamos los **47 commits locales + 96 archivos modificados/nuevos** en **9 p
 ## 🚀 Cómo Proceder (5 Pasos Simples)
 
 ### **Paso 1: Valida pilas (5-10 min)**
+
 ```bash
 .\scripts\verify-commits.ps1
 # Esperado: Todas ✅ pasan sin errores críticos
 ```
 
 ### **Paso 2: Abre 3 archivos (10-15 min)**
+
 ```bash
 # 1. ¿AGENTS.md está actualizado?
 cat AGENTS.md | head -50
@@ -131,6 +142,7 @@ grep "process.exit" server/tests/rls-integration.test.ts
 ```
 
 ### **Paso 3: Corre tests (10-15 min)**
+
 ```bash
 # P0 (crítico):
 npx vitest run server/tests/integration/p0-devices.test.ts
@@ -146,6 +158,7 @@ cd device-agent && pytest tests/ -v
 ```
 
 ### **Paso 4: Decide orden (2-3 min)**
+
 ```bash
 # Opción A: Mantener 47 commits existentes
 #   - Revisar con: git log --oneline -47
@@ -162,6 +175,7 @@ cd device-agent && pytest tests/ -v
 ```
 
 ### **Paso 5: OK final (1 min)**
+
 ```bash
 # Si todo pasó:
 git push -u origin main
@@ -175,20 +189,20 @@ git push -u origin organized-commits-2026-08-31
 
 **En `.kiro/trace/contracts/`:**
 
-| Archivo | Qué es | Para quién |
-|---------|--------|-----------|
-| **COMMITS_ORGANIZATION_2026_08_31.md** | Detalle de 9 pilas + dependencias | Developers |
-| **COMMIT_REVIEW_CHECKLIST.md** | Cómo verificar cada pila (comandos listos) | Reviewers |
-| **NEXT_STEPS_31_AUG.md** | 5 pasos para proceder | Tú (humano) |
-| **VISUAL_SUMMARY_PILAS.md** | Diagramas + matrices visuales | Managers |
+| Archivo                                | Qué es                                     | Para quién  |
+| -------------------------------------- | ------------------------------------------ | ----------- |
+| **COMMITS_ORGANIZATION_2026_08_31.md** | Detalle de 9 pilas + dependencias          | Developers  |
+| **COMMIT_REVIEW_CHECKLIST.md**         | Cómo verificar cada pila (comandos listos) | Reviewers   |
+| **NEXT_STEPS_31_AUG.md**               | 5 pasos para proceder                      | Tú (humano) |
+| **VISUAL_SUMMARY_PILAS.md**            | Diagramas + matrices visuales              | Managers    |
 
 **En otros lados:**
 
-| Archivo | Dónde |
-|---------|-------|
-| **scripts/verify-commits.ps1** | PowerShell automation |
-| **ORGANIZACIÓN_COMPLETADA_31AGO.md** | `.kiro/trace/` |
-| **RESUMEN_ESPAÑOL_31AGO.md** | Este archivo (`.kiro/trace/`) |
+| Archivo                              | Dónde                         |
+| ------------------------------------ | ----------------------------- |
+| **scripts/verify-commits.ps1**       | PowerShell automation         |
+| **ORGANIZACIÓN_COMPLETADA_31AGO.md** | `.kiro/trace/`                |
+| **RESUMEN_ESPAÑOL_31AGO.md**         | Este archivo (`.kiro/trace/`) |
 
 **Total:** 5 docs de guía + 1 script + 1 resumen = **7 nuevos archivos de soporte**
 
@@ -197,6 +211,7 @@ git push -u origin organized-commits-2026-08-31
 ## ⚠️ Cosas Importantes
 
 ### ✅ Verificar antes de push:
+
 - [ ] Todos los tests de P0 PASS (28+)
 - [ ] AGENTS.md actualizado
 - [ ] p0-devices.test.ts NO usa localhost:3002
@@ -204,6 +219,7 @@ git push -u origin organized-commits-2026-08-31
 - [ ] No hay `.env` en staging
 
 ### ❌ Nunca commitear:
+
 - `node_modules/`
 - `.env`, `.env.local` (secretos)
 - `dist/`, `dist-valuation/` (compilados)
@@ -212,6 +228,7 @@ git push -u origin organized-commits-2026-08-31
 - `80%` (archivo misterioso)
 
 ### 🔒 Protecciones:
+
 - NO tocar `rust-sidecar/` sin contract nuevo
 - NO tocar `device-agent/` sin contract nuevo
 - NO hacer `npm run build` (predeploy destructivo)
@@ -269,6 +286,7 @@ Orden recomendado:
 ## 📞 Si Hay Problemas
 
 **Reporte simple:**
+
 ```
 Pila: [número y nombre]
 Comando: [el que fallé]

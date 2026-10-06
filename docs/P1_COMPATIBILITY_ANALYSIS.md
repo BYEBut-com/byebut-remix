@@ -18,6 +18,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 **Endpoint**: `POST /api/child-devices/register`
 
 **Payload** (from `register_and_heartbeat.py`):
+
 ```json
 {
   "device_name": "string",
@@ -28,6 +29,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 ```
 
 **Response**:
+
 ```json
 {
   "device_id": "uuid",
@@ -47,6 +49,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 **Endpoint**: `POST /api/v1/devices/register`
 
 **Expected Payload** (from `DeviceRegistrationSchema`):
+
 ```json
 {
   "device_id": "string (alphanumeric-dashes-underscores)",
@@ -62,6 +65,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 ```
 
 **Response**:
+
 ```json
 {
   "message": "Device registered successfully",
@@ -90,6 +94,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 **New Backend**: `/api/v1/devices/register` (unified)
 
 **Resolution**:
+
 - El endpoint legacy `/api/child-devices/register` **todavía existe** y mapea correctamente a `devices_unified`
 - **NO action needed** — El Python agent puede seguir usando el endpoint legacy
 - **Future migration**: Cuando el Python agent se actualice, puede migrar al nuevo endpoint
@@ -99,6 +104,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 ### 2. Request Payload Structure ⚠️
 
 #### Python sends:
+
 ```json
 {
   "device_name": "Test Device",
@@ -109,6 +115,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 ```
 
 #### Legacy endpoint expects:
+
 - ✅ `device_name` → OK
 - ✅ `platform` → OK (mapped to `device_type`)
 - ✅ `parent_user_id` → OK (mapped to `owner_id`)
@@ -134,6 +141,7 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 **Backend returns**: `device_token` JWT firmado con `DEVICE_JWT_SECRET`
 
 **JWT Payload** (backend):
+
 ```typescript
 {
   device_id: "uuid",
@@ -175,11 +183,13 @@ El Python Device Agent (`device-agent/`) está usando el **endpoint legacy `/api
 **Endpoint**: `POST /api/child-devices/{device_id}/heartbeat`
 
 **Headers**:
+
 ```
 Authorization: Bearer <device_token>
 ```
 
 **Payload** (Signed with Ed25519):
+
 ```json
 {
   "device_id": "uuid",
@@ -196,6 +206,7 @@ Authorization: Bearer <device_token>
 ```
 
 **Canonical Message** (for signature):
+
 ```
 device_id|timestamp|nonce|sha256(telemetry_json)
 ```
@@ -207,10 +218,12 @@ device_id|timestamp|nonce|sha256(telemetry_json)
 **Endpoint**: `POST /api/child-devices/{device_id}/heartbeat`
 
 **Middleware**:
+
 1. `heartbeatRateLimiter` — 10 req/60s per device
 2. `requireDeviceAuth` — Valida JWT device_token
 
 **Validation**:
+
 1. ✅ device_id matches JWT claim
 2. ✅ Timestamp skew < 60s
 3. ✅ Nonce not replayed (5-minute window)
@@ -228,13 +241,15 @@ device_id|timestamp|nonce|sha256(telemetry_json)
 **Backend New**: Defaults to `'cloud'` (según P0 spec)
 
 **Current Behavior**:
+
 ```typescript
 storage_mode: 'local', // Default to local for privacy
 ```
 
 **Resolution**: ⚠️ **Minor inconsistency** — El endpoint legacy usa default `'local'`, pero el spec de P0 dice `'cloud'`.
 
-**Recommendation**: 
+**Recommendation**:
+
 - **Keep legacy behavior** (`'local'`) para no romper devices existentes
 - Documentar esta diferencia
 - Cuando Python agent migre al nuevo endpoint, puede especificar `storage_mode` explícitamente
@@ -244,6 +259,7 @@ storage_mode: 'local', // Default to local for privacy
 ## Redis Caching ✅
 
 **Backend Implementation** (P0):
+
 - Heartbeats se cachean en Redis primero (5-min TTL)
 - Luego se escriben a Postgres async
 - Keys: `heartbeat:<device_id>`
@@ -259,6 +275,7 @@ storage_mode: 'local', // Default to local for privacy
 **Requirement**: Un usuario NO debe ver dispositivos de otro usuario.
 
 **Implementation** (P0):
+
 - RLS policies en `devices_unified` table
 - Enforced a nivel de Supabase
 
@@ -270,19 +287,19 @@ storage_mode: 'local', // Default to local for privacy
 
 ## Compatibility Matrix
 
-| Feature | Python Agent | Backend Legacy | Backend New | Status |
-|---------|-------------|---------------|-------------|--------|
-| Endpoint Path | `/api/child-devices/register` | ✅ Exists | `/api/v1/devices/register` | ✅ Compatible |
-| Request Payload | `device_name`, `platform`, `parent_user_id`, `public_key` | ✅ Accepts | Requires `device_id`, `device_type` | ✅ Legacy handles |
-| device_id Generation | Expects backend to generate | ✅ Generates UUID | ❌ Requires in request | ✅ Legacy handles |
-| Device Token JWT | Expects `device_token` in response | ✅ Returns JWT | ✅ Returns JWT | ✅ Compatible |
-| Registration Code | Expects `registration_code` | ✅ Returns 6-digit | N/A | ✅ Compatible |
-| Ed25519 Public Key | Sends `public_key` hex | ✅ Stores in metadata | ✅ Stores in metadata | ✅ Compatible |
-| Heartbeat Endpoint | `/api/child-devices/{id}/heartbeat` | ✅ Exists | `/api/v1/devices/heartbeat` | ✅ Legacy exists |
-| Heartbeat Signature | Ed25519 signed payload | ✅ Verifies | ✅ Verifies (if migrated) | ✅ Compatible |
-| Redis Caching | N/A (transparent) | ✅ Implemented | ✅ Implemented | ✅ Compatible |
-| RLS Policies | N/A (backend enforced) | ✅ Enforced | ✅ Enforced | ✅ Compatible |
-| storage_mode Default | N/A | `'local'` | `'cloud'` | ⚠️ Minor diff |
+| Feature              | Python Agent                                              | Backend Legacy        | Backend New                         | Status            |
+| -------------------- | --------------------------------------------------------- | --------------------- | ----------------------------------- | ----------------- |
+| Endpoint Path        | `/api/child-devices/register`                             | ✅ Exists             | `/api/v1/devices/register`          | ✅ Compatible     |
+| Request Payload      | `device_name`, `platform`, `parent_user_id`, `public_key` | ✅ Accepts            | Requires `device_id`, `device_type` | ✅ Legacy handles |
+| device_id Generation | Expects backend to generate                               | ✅ Generates UUID     | ❌ Requires in request              | ✅ Legacy handles |
+| Device Token JWT     | Expects `device_token` in response                        | ✅ Returns JWT        | ✅ Returns JWT                      | ✅ Compatible     |
+| Registration Code    | Expects `registration_code`                               | ✅ Returns 6-digit    | N/A                                 | ✅ Compatible     |
+| Ed25519 Public Key   | Sends `public_key` hex                                    | ✅ Stores in metadata | ✅ Stores in metadata               | ✅ Compatible     |
+| Heartbeat Endpoint   | `/api/child-devices/{id}/heartbeat`                       | ✅ Exists             | `/api/v1/devices/heartbeat`         | ✅ Legacy exists  |
+| Heartbeat Signature  | Ed25519 signed payload                                    | ✅ Verifies           | ✅ Verifies (if migrated)           | ✅ Compatible     |
+| Redis Caching        | N/A (transparent)                                         | ✅ Implemented        | ✅ Implemented                      | ✅ Compatible     |
+| RLS Policies         | N/A (backend enforced)                                    | ✅ Enforced           | ✅ Enforced                         | ✅ Compatible     |
+| storage_mode Default | N/A                                                       | `'local'`             | `'cloud'`                           | ⚠️ Minor diff     |
 
 ---
 
@@ -307,6 +324,7 @@ storage_mode: 'local', // Default to local for privacy
 ### 3. Test Complete Flow End-to-End ✅
 
 **Flow**:
+
 1. Python agent → `/api/child-devices/register` → device_token
 2. Python agent → `/api/child-devices/{id}/heartbeat` (signed) → 200 OK
 3. Backend → Redis cache → Postgres async
@@ -319,6 +337,7 @@ storage_mode: 'local', // Default to local for privacy
 ### 4. Future Migration Path 📋
 
 **When Python agent updates**:
+
 1. Migrate to `/api/v1/devices/register`
 2. Generate `device_id` client-side (UUID or readable format)
 3. Specify `storage_mode` explicitly
@@ -333,6 +352,7 @@ storage_mode: 'local', // Default to local for privacy
 ✅ **100% compatible** — El Python Device Agent puede integrarse con el backend Express sin modificaciones.
 
 **Key Points**:
+
 - Legacy endpoint `/api/child-devices/register` funciona correctamente con `devices_unified`
 - Ed25519 signature verification implementado y probado
 - Redis caching transparente para el agent
@@ -340,6 +360,7 @@ storage_mode: 'local', // Default to local for privacy
 - storage_mode minor inconsistency documentada, no crítica
 
 **Next Steps**:
+
 1. ✅ Task 1 complete — Compatibility verified
 2. → Task 2: Setup entorno local para testing
 3. → Task 3: Ejecutar smoke test `register_and_heartbeat.py`

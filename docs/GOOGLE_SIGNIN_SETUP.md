@@ -39,12 +39,14 @@ Esta guía te explica cómo configurar el inicio de sesión con Google en tu pro
 4. Configura los siguientes campos:
 
 #### Orígenes JavaScript Autorizados (Authorized JavaScript origins)
+
 ```
 http://localhost:3000
 https://tu-dominio.com
 ```
 
 #### URIs de Redirección Autorizados (Authorized redirect URIs)
+
 ```
 http://127.0.0.1:54321/auth/v1/callback
 https://tu-proyecto-id.supabase.co/auth/v1/callback
@@ -67,13 +69,17 @@ https://tu-proyecto-id.supabase.co/auth/v1/callback
 3. Configura los siguientes campos:
 
 #### Client ID
+
 Pega el **Client ID** que obtuviste de Google Cloud Console
 
 #### Client Secret
+
 Pega el **Client Secret** que obtuviste de Google Cloud Console
 
 #### Site URL
+
 Configura la URL de tu aplicación:
+
 ```
 http://localhost:3000 (desarrollo)
 https://tu-dominio.com (producción)
@@ -118,6 +124,7 @@ SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key
 La implementación ya está configurada en tu proyecto. Los archivos modificados son:
 
 ### 4.1 Componente Google OAuth Button
+
 **Archivo**: `landing-next/src/components/auth/google-oauth-button.tsx`
 
 Este componente ahora usa directamente el SDK de Supabase para Google OAuth:
@@ -127,22 +134,25 @@ const { data, error } = await signInWithGoogle();
 ```
 
 ### 4.2 Funciones de Supabase
+
 **Archivo**: `landing-next/src/lib/supabase.ts`
 
 Se agregaron dos funciones:
 
 ```typescript
 // Flujo OAuth estándar
-export async function signInWithGoogle()
+export async function signInWithGoogle();
 
 // Flujo con Google One Tap (opcional)
-export async function signInWithGoogleIdToken(idToken: string, nonce?: string)
+export async function signInWithGoogleIdToken(idToken: string, nonce?: string);
 ```
 
 ### 4.3 Callback de Autenticación
+
 **Archivo**: `landing-next/src/app/auth/callback/page.tsx`
 
 El callback ahora maneja:
+
 - Códigos de autorización de Supabase OAuth
 - Tokens directos (flujo personalizado existente)
 - Sesiones activas de Supabase
@@ -153,6 +163,7 @@ El callback ahora maneja:
 ### 5.1 Pruebas Locales
 
 1. Asegúrate de que tu aplicación esté corriendo:
+
 ```bash
 npm run dev
 ```
@@ -215,6 +226,7 @@ Supabase Auth valida automáticamente los emails de Google OAuth, pero puedes ag
 **Causa**: Los URIs de redirección en Google Cloud Console no coinciden con los de Supabase.
 
 **Solución**:
+
 1. Verifica que el URI de redirección en Google Cloud Console coincida exactamente con:
    - Desarrollo: `http://127.0.0.1:54321/auth/v1/callback`
    - Producción: `https://tu-proyecto-id.supabase.co/auth/v1/callback`
@@ -224,6 +236,7 @@ Supabase Auth valida automáticamente los emails de Google OAuth, pero puedes ag
 **Causa**: El Client ID configurado en Supabase no coincide con el de Google Cloud Console.
 
 **Solución**:
+
 1. Verifica que el Client ID en Supabase Dashboard coincida exactamente con el de Google Cloud Console
 
 ### Error: "User already registered"
@@ -231,6 +244,7 @@ Supabase Auth valida automáticamente los emails de Google OAuth, pero puedes ag
 **Causa**: El email de Google ya está registrado en Supabase con otro método de autenticación.
 
 **Solución**:
+
 1. Implementa lógica para vincular cuentas o permite el inicio de sesión con el método existente
 
 ## 📚 Recursos Adicionales
@@ -257,7 +271,7 @@ Supabase Auth valida automáticamente los emails de Google OAuth, pero puedes ag
 Si deseas implementar Google One Tap para una mejor experiencia de usuario, puedes agregar el siguiente código:
 
 ```typescript
-'use client'
+'use client';
 import { useEffect } from 'react';
 import { supabase } from '@/lib/supabase';
 

@@ -16,6 +16,7 @@ El WebFilterAgent ahora toma decisiones basadas en múltiples factores contextua
 ## Example 1: Social Media en Horario Escolar con Burnout Bajo - ALLOW
 
 **Contexto:**
+
 - URL: https://instagram.com/profile
 - Categoría: social (riesgo base: 0.3)
 - Hora: 8:00 AM (horario escolar matutino)
@@ -27,6 +28,7 @@ El WebFilterAgent ahora toma decisiones basadas en múltiples factores contextua
 He evaluado el acceso a 'https://instagram.com/profile' (dominio: instagram.com) y lo he clasificado como 'social' con un índice de riesgo base de 30/100. Sin superar el umbral default de 70/100. Tras ajustes contextuales (horario escolar matutino, día laboral, considerando: burnout bajo (25/100)), el riesgo efectivo fue 20/100 vs umbral ajustado 60/100. Decisión final: permitido sin restricciones.
 
 **Reasoning Steps:**
+
 1. URL analizada: https://instagram.com/profile
 2. Dominio extraído: instagram.com
 3. Categoría identificada: social
@@ -47,6 +49,7 @@ He evaluado el acceso a 'https://instagram.com/profile' (dominio: instagram.com)
 ## Example 2: Mismo Site de Noche con Burnout Alto - ALLOW_WITH_LIMITS
 
 **Contexto:**
+
 - URL: https://instagram.com/profile (misma URL)
 - Categoría: social (riesgo base: 0.3)
 - Hora: 11:00 PM (noche)
@@ -58,6 +61,7 @@ He evaluado el acceso a 'https://instagram.com/profile' (dominio: instagram.com)
 He evaluado el acceso a 'https://instagram.com/profile' (dominio: instagram.com) y lo he clasificado como 'social' con un índice de riesgo base de 30/100. Sin superar el umbral default de 70/100. Tras ajustes contextuales (noche, día laboral, considerando: burnout alto (80/100), horario nocturno), el riesgo efectivo fue 55/100 vs umbral ajustado 85/100. Decisión final: permitido con límite de tiempo de 15 minutos.
 
 **Reasoning Steps:**
+
 1. URL analizada: https://instagram.com/profile
 2. Dominio extraído: instagram.com
 3. Categoría identificada: social
@@ -78,6 +82,7 @@ He evaluado el acceso a 'https://instagram.com/profile' (dominio: instagram.com)
 ## Example 3: Site de Entretenimiento en Fin de Semana - ALLOW
 
 **Contexto:**
+
 - URL: https://youtube.com/videos
 - Categoría: entertainment (riesgo base: 0.4)
 - Hora: 2:00 PM (tarde)
@@ -89,6 +94,7 @@ He evaluado el acceso a 'https://instagram.com/profile' (dominio: instagram.com)
 He evaluado el acceso a 'https://youtube.com/videos' (dominio: youtube.com) y lo he clasificado como 'entertainment' con un índice de riesgo base de 40/100. Sin superar el umbral default de 70/100. Tras ajustes contextuales (tarde, fin de semana, considerando: fin de semana), el riesgo efectivo fue 35/100 vs umbral ajustado 65/100. Decisión final: permitido sin restricciones.
 
 **Reasoning Steps:**
+
 1. URL analizada: https://youtube.com/videos
 2. Dominio extraído: youtube.com
 3. Categoría identificada: entertainment
@@ -109,6 +115,7 @@ He evaluado el acceso a 'https://youtube.com/videos' (dominio: youtube.com) y lo
 ## Example 4: Site de Apuestas en Modo Shadow - ALLOW (simulado)
 
 **Contexto:**
+
 - URL: https://poker-site.com/bonus
 - Categoría: gambling (riesgo base: 0.85)
 - Hora: 8:00 PM (noche)
@@ -120,6 +127,7 @@ He evaluado el acceso a 'https://youtube.com/videos' (dominio: youtube.com) y lo
 He evaluado el acceso a 'https://poker-site.com/bonus' (dominio: poker-site.com) y lo he clasificado como 'gambling' con un índice de riesgo base de 85/100. Superando el umbral default de 70/100. Tras ajustes contextuales (noche, día laboral, considerando: horario nocturno), el riesgo efectivo fue 95/100 vs umbral ajustado 85/100. Decisión final: permitido sin restricciones.
 
 **Reasoning Steps:**
+
 1. URL analizada: https://poker-site.com/bonus
 2. Dominio extraído: poker-site.com
 3. Categoría identificada: gambling
@@ -140,6 +148,7 @@ He evaluado el acceso a 'https://poker-site.com/bonus' (dominio: poker-site.com)
 ## Example 5: Site Educativo con Burnout Muy Alto - ALLOW_WITH_LIMITS
 
 **Contexto:**
+
 - URL: https://khanacademy.org/math
 - Categoría: education (riesgo base: 0.1)
 - Hora: 10:00 PM (noche)
@@ -151,6 +160,7 @@ He evaluado el acceso a 'https://poker-site.com/bonus' (dominio: poker-site.com)
 He evaluado el acceso a 'https://khanacademy.org/math' (dominio: khanacademy.org) y lo he clasificado como 'education' con un índice de riesgo base de 10/100. Sin superar el umbral default de 70/100. Tras ajustes contextuales (noche, día laboral, considerando: burnout alto (90/100), horario nocturno), el riesgo efectivo fue 25/100 vs umbral ajustado 80/100. Decisión final: permitido con límite de tiempo de 15 minutos.
 
 **Reasoning Steps:**
+
 1. URL analizada: https://khanacademy.org/math
 2. Dominio extraído: khanacademy.org
 3. Categoría identificada: education
@@ -170,15 +180,15 @@ He evaluado el acceso a 'https://khanacademy.org/math' (dominio: khanacademy.org
 
 ## Context Factors Summary
 
-| Factor | Effect on Decision | Example |
-|--------|-------------------|---------|
-| **Burnout alto (>70%)** | Más estricto | Aumenta riesgo +15%, umbral +10% |
-| **Burnout bajo (<40%)** | Más permisivo | Disminuye umbral -10% en horario escolar |
-| **Horario nocturno** | Más estricto | Aumenta riesgo +10%, umbral +15% |
-| **Horario escolar** | Más permisivo | Disminuye umbral -10% si burnout bajo |
-| **Fin de semana** | Más permisivo | Disminuye umbral -5% para contenido moderado |
-| **Modo Shadow/Off** | Nunca bloquea | Siempre ALLOW, solo registro |
-| **Modo Assisted** | Requiere aprobación | SOFT_BLOCK → pending_approval |
+| Factor                  | Effect on Decision  | Example                                      |
+| ----------------------- | ------------------- | -------------------------------------------- |
+| **Burnout alto (>70%)** | Más estricto        | Aumenta riesgo +15%, umbral +10%             |
+| **Burnout bajo (<40%)** | Más permisivo       | Disminuye umbral -10% en horario escolar     |
+| **Horario nocturno**    | Más estricto        | Aumenta riesgo +10%, umbral +15%             |
+| **Horario escolar**     | Más permisivo       | Disminuye umbral -10% si burnout bajo        |
+| **Fin de semana**       | Más permisivo       | Disminuye umbral -5% para contenido moderado |
+| **Modo Shadow/Off**     | Nunca bloquea       | Siempre ALLOW, solo registro                 |
+| **Modo Assisted**       | Requiere aprobación | SOFT_BLOCK → pending_approval                |
 
 ## Decision Types Summary
 
@@ -205,20 +215,24 @@ He evaluado el acceso a 'https://khanacademy.org/math' (dominio: khanacademy.org
 ### Mismo URL, Decisiones Diferentes
 
 **Social media (riesgo base 0.3):**
+
 - **Mañana escolar + burnout bajo**: ALLOW (umbral ajustado 0.60)
 - **Noche + burnout alto**: ALLOW_WITH_LIMITS (umbral ajustado 0.85)
 
 **Educational (riesgo base 0.1):**
+
 - **Día normal + burnout moderado**: ALLOW (umbral 0.70)
 - **Noche + burnout muy alto**: ALLOW_WITH_LIMITS (umbral ajustado 0.80)
 
 **Entertainment (riesgo base 0.4):**
+
 - **Fin de semana + burnout bajo**: ALLOW (umbral ajustado 0.65)
 - **Noche laboral + burnout alto**: ALLOW_WITH_LIMITS (umbral ajustado 0.90)
 
 ### Autonomy Level Impact
 
 **High risk URL (riesgo 0.85):**
+
 - **Full**: SOFT_BLOCK o HARD_BLOCK (según contexto)
 - **Assisted**: SOFT_BLOCK + pending_approval
 - **Shadow**: ALLOW (simulado, no ejecuta bloqueo)

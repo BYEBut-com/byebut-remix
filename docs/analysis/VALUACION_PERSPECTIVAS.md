@@ -6,24 +6,26 @@
 
 ### ¿Qué cuesta reproducir esto?
 
-| COMPONENT | EFFORT | COST | DIFFICULTY | BYEBUT vs MARKET |
-|-----------|--------|------|------------|-----------------|
-| Backend (Express + PostgreSQL) | 6 semanas | $150K | ⭐⭐ Medio | ✅ Bien hecho |
-| Rust Agent (anti-tampering) | 8 semanas | $200K | ⭐⭐⭐⭐⭐ Difícil | ✅ Difícil reproducir |
-| Frontend (79 componentes) | 6 semanas | $120K | ⭐⭐⭐ Difícil | 🟡 Sobre-engineered |
-| DevOps + CI/CD | 2 semanas | $30K | ⭐⭐ Medio | ✅ GitHub Actions ok |
-| Legal/Compliance (GDPR) | 4 semanas | $80K | ⭐⭐⭐ Difícil | ✅ Documentado bien |
-| **TOTAL** | **26 semanas** | **$580K** | **⭐⭐⭐ Difícil** | **✅ Defensible** |
+| COMPONENT                      | EFFORT         | COST      | DIFFICULTY         | BYEBUT vs MARKET      |
+| ------------------------------ | -------------- | --------- | ------------------ | --------------------- |
+| Backend (Express + PostgreSQL) | 6 semanas      | $150K     | ⭐⭐ Medio         | ✅ Bien hecho         |
+| Rust Agent (anti-tampering)    | 8 semanas      | $200K     | ⭐⭐⭐⭐⭐ Difícil | ✅ Difícil reproducir |
+| Frontend (79 componentes)      | 6 semanas      | $120K     | ⭐⭐⭐ Difícil     | 🟡 Sobre-engineered   |
+| DevOps + CI/CD                 | 2 semanas      | $30K      | ⭐⭐ Medio         | ✅ GitHub Actions ok  |
+| Legal/Compliance (GDPR)        | 4 semanas      | $80K      | ⭐⭐⭐ Difícil     | ✅ Documentado bien   |
+| **TOTAL**                      | **26 semanas** | **$580K** | **⭐⭐⭐ Difícil** | **✅ Defensible**     |
 
 ### Score Técnico: 7.5/10
 
 **Fortalezas:**
+
 - ✅ TypeScript strict (0 `any`)
 - ✅ Rust agent genuinamente difícil de copiar
 - ✅ GDPR compliance seria
 - ✅ Arquitectura escalable (microservicios ready)
 
 **Debilidades:**
+
 - ❌ Test coverage 15% (debería ser 50%+)
 - ❌ 79 componentes (deuda técnica)
 - ❌ Documentación código escasa
@@ -183,7 +185,7 @@ INTERPRETATION:
 PRE-SEED ($200-500K)    SEED ($1-3M)          SERIES A ($2-5M)
 ─────────────────────   ─────────────────────  ─────────────────
 ✅ PASS                  🟡 CONDITIONAL        ✅ PASS IF:
-                                               
+
 IF:                     IF:                    ✅ 100-200 users
 ✅ Founders commit      ✅ 50-100 users       ✅ Churn <3%/mo
 ✅ Fix honestidad        ✅ Churn <5%/mo       ✅ Unit econ +
@@ -247,6 +249,7 @@ EXPECTED VALUE:                                    $500K
 ```
 
 **What this means:**
+
 - If you spend 3 years on ByeBut: expected value = $500K
 - Salary-equivalent: ~$170K/year
 - vs staying employed: $150-200K/year salary
@@ -276,16 +279,19 @@ CONSENSUS RANGE:    $1.0M - $1.5M        $5-10M             Average
 ## 🎯 CONCLUSIÓN: 3 NÚMEROS QUE IMPORTAN
 
 ### HOY (Agosto 2026)
+
 - **Valuación:** $1.0M - $1.5M
 - **Runway:** 12 meses (si fund exists)
 - **Usuarios:** 0 (beta unlaunched)
 
 ### Q1 2027 (9 meses)
+
 - **Valuación:** $8M - $12M (Series A territory)
 - **Runway:** Positive (profitability near)
 - **Usuarios:** 100-200 (PMF signals)
 
 ### Q3 2027 (15 meses)
+
 - **Valuación:** $25M - $50M (Series B territory)
 - **Runway:** Profitable with growth
 - **Usuarios:** 2,000-5,000 (escala clara)

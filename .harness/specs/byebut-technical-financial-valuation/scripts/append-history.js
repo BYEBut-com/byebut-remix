@@ -112,8 +112,12 @@ async function main() {
 
   fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2) + '\n', 'utf8');
 
-  console.log(`[append-history] History updated → ${history.entries.length} entries (max ${MAX_ENTRIES})`);
-  console.log(`[append-history] Latest: SLOC=${entry.slocTotal} commit=${entry.commitSha.slice(0, 8)} branch=${entry.branch}`);
+  console.log(
+    `[append-history] History updated → ${history.entries.length} entries (max ${MAX_ENTRIES})`
+  );
+  console.log(
+    `[append-history] Latest: SLOC=${entry.slocTotal} commit=${entry.commitSha.slice(0, 8)} branch=${entry.branch}`
+  );
 }
 
 main();

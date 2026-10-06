@@ -9,26 +9,26 @@
 
 ## 📊 TABLA MAESTRA DE COMPLETITUD
 
-| Componente | % Completado | Estado | Crítico | Tareas Pendientes | Esfuerzo Estimado |
-|-----------|-------------|--------|---------|-------------------|-------------------|
-| **FRONTEND (Next.js 16)** | 70% | 🟡 Funcional | SÍ | Onboarding, Dashboard CO₂, Marketplace NFT UI | 3-4 semanas |
-| **BACKEND (Express.js)** | 85% | 🟢 Robusto | SÍ | Optimizaciones RLS, Webhooks Stripe | 2 semanas |
-| **BASE DE DATOS (Supabase)** | 90% | 🟢 Production-Ready | SÍ | Índices de performance, particionamiento temporal | 1 semana |
-| **DEVICE AGENT (Python)** | 75% | 🟡 MVP | SÍ | Auto-update OTA, Telemetría SQLite local | 2-3 semanas |
-| **RUST SIDECAR (Experimental)** | 40% | 🔴 Incompleto | NO | Integración LLM real, Compilación producción | 6-8 semanas |
-| **BLOCKCHAIN (Solana)** | 60% | 🟡 Contratos OK | NO | Marketplace frontend, Wallet connect, Token $BYE | 4-5 semanas |
-| **PAGOS (MercadoPago/Stripe)** | 80% | 🟢 Funcional | SÍ | Webhooks Stripe, Multi-currency | 1-2 semanas |
-| **AUTH & SECURITY** | 85% | 🟢 Enterprise-grade | SÍ | MFA opcional, Passwordless | 1 semana |
-| **ONBOARDING** | 30% | 🔴 Ausente | SÍ | Wizard completo, Device pairing, Tutorial | 3-4 semanas |
-| **DASHBOARD (Analytics)** | 65% | 🟡 Básico | SÍ | Gráficos CO₂ real-time, Exportación PDF | 2-3 semanas |
-| **CO₂ ENGINE** | 70% | 🟡 Fórmulas OK | NO | Certificaciones reales, API pública | 3 semanas |
-| **NFT MARKETPLACE** | 50% | 🔴 Backend only | NO | Frontend completo, Subastas, Wallet Phantom | 5-6 semanas |
-| **MOBILE (Ejecutable)** | 0% | 🔴 No iniciado | SÍ | APK/IPA, Stores deployment, CI/CD móvil | 8-12 semanas |
-| **DESKTOP (Ejecutable)** | 0% | 🔴 No iniciado | SÍ | Electron/Tauri, Instaladores Win/Mac/Linux | 6-8 semanas |
-| **NEUROMARKETING** | 10% | 🔴 Conceptual | NO | Integración PostHog completa, A/B testing live | 4 semanas |
-| **AI/LLM INTEGRATION** | 35% | 🟡 Skeleton | NO | RAG funcional, Fine-tuning Qwen, Inferencia local | 10-14 semanas |
-| **DOCS & COMPLIANCE** | 40% | 🟡 Básico | SÍ | GDPR docs, T&C actualizado, Privacy Policy | 2 semanas |
-| **CI/CD & TESTING** | 60% | 🟡 Básico | SÍ | E2E completo, Load testing, Monitoring prod | 3-4 semanas |
+| Componente                      | % Completado | Estado              | Crítico | Tareas Pendientes                                 | Esfuerzo Estimado |
+| ------------------------------- | ------------ | ------------------- | ------- | ------------------------------------------------- | ----------------- |
+| **FRONTEND (Next.js 16)**       | 70%          | 🟡 Funcional        | SÍ      | Onboarding, Dashboard CO₂, Marketplace NFT UI     | 3-4 semanas       |
+| **BACKEND (Express.js)**        | 85%          | 🟢 Robusto          | SÍ      | Optimizaciones RLS, Webhooks Stripe               | 2 semanas         |
+| **BASE DE DATOS (Supabase)**    | 90%          | 🟢 Production-Ready | SÍ      | Índices de performance, particionamiento temporal | 1 semana          |
+| **DEVICE AGENT (Python)**       | 75%          | 🟡 MVP              | SÍ      | Auto-update OTA, Telemetría SQLite local          | 2-3 semanas       |
+| **RUST SIDECAR (Experimental)** | 40%          | 🔴 Incompleto       | NO      | Integración LLM real, Compilación producción      | 6-8 semanas       |
+| **BLOCKCHAIN (Solana)**         | 60%          | 🟡 Contratos OK     | NO      | Marketplace frontend, Wallet connect, Token $BYE  | 4-5 semanas       |
+| **PAGOS (MercadoPago/Stripe)**  | 80%          | 🟢 Funcional        | SÍ      | Webhooks Stripe, Multi-currency                   | 1-2 semanas       |
+| **AUTH & SECURITY**             | 85%          | 🟢 Enterprise-grade | SÍ      | MFA opcional, Passwordless                        | 1 semana          |
+| **ONBOARDING**                  | 30%          | 🔴 Ausente          | SÍ      | Wizard completo, Device pairing, Tutorial         | 3-4 semanas       |
+| **DASHBOARD (Analytics)**       | 65%          | 🟡 Básico           | SÍ      | Gráficos CO₂ real-time, Exportación PDF           | 2-3 semanas       |
+| **CO₂ ENGINE**                  | 70%          | 🟡 Fórmulas OK      | NO      | Certificaciones reales, API pública               | 3 semanas         |
+| **NFT MARKETPLACE**             | 50%          | 🔴 Backend only     | NO      | Frontend completo, Subastas, Wallet Phantom       | 5-6 semanas       |
+| **MOBILE (Ejecutable)**         | 0%           | 🔴 No iniciado      | SÍ      | APK/IPA, Stores deployment, CI/CD móvil           | 8-12 semanas      |
+| **DESKTOP (Ejecutable)**        | 0%           | 🔴 No iniciado      | SÍ      | Electron/Tauri, Instaladores Win/Mac/Linux        | 6-8 semanas       |
+| **NEUROMARKETING**              | 10%          | 🔴 Conceptual       | NO      | Integración PostHog completa, A/B testing live    | 4 semanas         |
+| **AI/LLM INTEGRATION**          | 35%          | 🟡 Skeleton         | NO      | RAG funcional, Fine-tuning Qwen, Inferencia local | 10-14 semanas     |
+| **DOCS & COMPLIANCE**           | 40%          | 🟡 Básico           | SÍ      | GDPR docs, T&C actualizado, Privacy Policy        | 2 semanas         |
+| **CI/CD & TESTING**             | 60%          | 🟡 Básico           | SÍ      | E2E completo, Load testing, Monitoring prod       | 3-4 semanas       |
 
 ---
 
@@ -39,6 +39,7 @@
 **Archivos analizados**: 381 archivos en `landing-next/`
 
 #### ✅ Completado:
+
 - ✅ Next.js 16 con App Router (cutting-edge, no es Remix legacy)
 - ✅ Tailwind CSS 4.1.14 + shadcn/ui components
 - ✅ Supabase Auth integration (SSR cookies)
@@ -52,11 +53,12 @@
 - ✅ Internacionalización (next-intl)
 
 #### 🔴 Faltante Crítico:
+
 - **Onboarding wizard** (0% implementado, CRÍTICO para UX)
   - Flujo: Signup → Plan selection → Device pairing → Tutorial
   - Componentes: Stepper, QR code scanner, Device verification
   - Estimado: 3-4 semanas
-  
+
 - **Dashboard CO₂ real-time**
   - Gráficos: Heatmaps, Time-series, Comparativas familias
   - Exportación PDF de reportes
@@ -70,6 +72,7 @@
   - Estimado: 4-5 semanas
 
 #### 📦 Dependencias Clave:
+
 ```json
 {
   "next": "^16.3.0",
@@ -88,6 +91,7 @@
 **Archivos analizados**: 766 archivos en `server/`, 81 rutas activas
 
 #### ✅ Completado:
+
 - ✅ Express.js con TypeScript
 - ✅ 81 endpoints REST (auth, devices, payments, analytics)
 - ✅ Supabase Postgres client (`pg`)
@@ -105,6 +109,7 @@
 - ✅ Swagger OpenAPI docs
 
 #### 🟡 Mejoras Necesarias:
+
 - **RLS Policy Optimization**
   - Algunas queries hacen full scan sin índices
   - Añadir `EXPLAIN ANALYZE` en tests de carga
@@ -121,6 +126,7 @@
   - Estimado: 2 semanas
 
 #### 🔐 Seguridad Enterprise:
+
 - ✅ Helmet CSP configurado
 - ✅ Rate limiting por IP + user
 - ✅ Secret manager (no hardcoded secrets)
@@ -135,6 +141,7 @@
 **Migraciones analizadas**: 65 migraciones en `supabase/migrations/`
 
 #### ✅ Schema Completo:
+
 ```sql
 -- TABLAS CORE (100% implementado)
 ✅ devices_unified (tabla maestra, reemplaza 3 legacy)
@@ -166,12 +173,14 @@
 ```
 
 #### 🟢 RLS Policies:
+
 - ✅ **Tenant isolation**: usuarios NO ven datos de otros
 - ✅ **Service role bypass**: backend con `service_role` key
 - ✅ **Organization-scoped**: RBAC por org + rol
 - ✅ **Device ownership**: parent → child devices
 
 #### 🟡 Performance Pendiente:
+
 - **Particionamiento temporal** en `device_telemetry`
   - 1M+ rows esperadas por mes
   - Particionar por `RANGE (created_at)` mensual
@@ -190,6 +199,7 @@
 **Archivos analizados**: 56 archivos en `device-agent/`
 
 #### ✅ Implementado:
+
 - ✅ Registration con backend (`/devices/register`)
 - ✅ Heartbeat polling (cada 30s)
 - ✅ JWT device auth con Ed25519 signing
@@ -204,6 +214,7 @@
   - **Hybrid**: SQLite buffer + sync cada 15min
 
 #### 🔴 Crítico Faltante:
+
 - **Auto-update OTA** (IMPLEMENTADO pero NO TESTEADO en prod)
   - Descarga binarios desde S3/R2
   - Verificación firma Ed25519
@@ -223,6 +234,7 @@
   - Estimado: 3-4 semanas
 
 #### 📦 Dependencias:
+
 ```txt
 psutil==5.9.8
 requests==2.31.0
@@ -238,6 +250,7 @@ pystray==0.19.5  # Tray icon
 **Archivos analizados**: 189 archivos en `rust-sidecar/`
 
 #### ✅ Skeleton Implementado:
+
 - ✅ Axum HTTP server (puerto 8080)
 - ✅ WebSocket support (`tokio-tungstenite`)
 - ✅ 6 agentes conceptuales (Curfew, Sentiment, CO₂, Security, Learning, Relay)
@@ -247,12 +260,14 @@ pystray==0.19.5  # Tray icon
 - ✅ Benchmarks con Criterion
 
 #### 🔴 NO FUNCIONAL EN PRODUCCIÓN:
+
 - ❌ **LLM inference** NO conecta a API real (solo stubs)
 - ❌ **Qwen/Local LLM** NO integrado (falta ONNX runtime o llama.cpp)
 - ❌ **Compilación release** falla en algunas plataformas (musl libc issues)
 - ❌ **Rust agent** NO reemplaza Python agent (es experimental, no crítico)
 
 #### 🎯 Roadmap para Rust Production-Ready:
+
 1. **Integración Qwen 2.5 (7B/14B/32B)**
    - Opción A: `llama.cpp` bindings (C++ → Rust FFI)
    - Opción B: `candle` (HuggingFace Rust native)
@@ -285,6 +300,7 @@ pystray==0.19.5  # Tray icon
    - Estimado: 6-8 semanas setup inicial
 
 #### 🛠️ Stack de IA Enterprise-Grade:
+
 ```toml
 [dependencies]
 # LLM Inference
@@ -307,21 +323,24 @@ fastembed = "0.3"  # Embeddings rápidos
 **Archivos analizados**: Contratos en `blockchain/contracts/`
 
 #### ✅ Contratos Implementados:
+
 - ✅ **CarbonNFT.sol** (ERC-721 completo)
   - Mint con EIP-712 notarized signatures
   - Retirement (burning para ESG reports)
   - Yield calculation (0.1% daily base)
   - Metadata on-chain + IPFS URI
-  
+
 - ✅ **CarbonMarketplace.sol** (NO ANALIZADO pero existe)
 
 #### 🟡 Backend Blockchain (Supabase + Solana):
+
 - ✅ Tabla `carbon_nfts` (metadata replica)
 - ✅ Tabla `carbon_nft_listings` (orderbook off-chain)
 - ✅ Yield distribution cron (daily)
 - 🔴 **Falta**: Solana Program (Rust SPL Token)
 
 #### 🔴 Token $BYE (Solana) — NO IMPLEMENTADO:
+
 - ❌ SPL Token mint authority
 - ❌ Tokenomics definidos (supply, distribution, burning)
 - ❌ Staking contract
@@ -329,6 +348,7 @@ fastembed = "0.3"  # Embeddings rápidos
 - ❌ Bridge Ethereum ↔ Solana
 
 #### 🎯 Roadmap $BYE Token:
+
 1. **Token Launch**
    - Supply: 1B $BYE (1,000,000,000)
    - Distribution:
@@ -344,7 +364,7 @@ fastembed = "0.3"  # Embeddings rápidos
    - **Staking**: lock $BYE → recibe yield de NFT miners
    - **Governance**: votar features, content moderation policies
    - **Burning**: cada NFT retirement quema 1% del yield en $BYE
-   
+
 3. **Marketplace Frontend**:
    - Wallet connect: Phantom, Solflare, Backpack
    - Buy/Sell NFT miners (Solana NFT standard)
@@ -357,6 +377,7 @@ fastembed = "0.3"  # Embeddings rápidos
 ### 7. PAGOS & SUBSCRIPCIONES — 80% ✅
 
 #### ✅ MercadoPago (LATAM):
+
 - ✅ Checkout integration
 - ✅ Webhooks: `payment`, `subscription`
 - ✅ Idempotency (duplicate event prevention)
@@ -364,27 +385,29 @@ fastembed = "0.3"  # Embeddings rápidos
 - ✅ Dunning (failed payment recovery)
 
 #### 🟡 Stripe (Global):
+
 - ✅ SDK integrado (`stripe` npm package)
 - 🔴 **Falta**: Webhooks (`invoice.paid`, `subscription.updated`)
 - 🔴 **Falta**: Multi-currency (USD, EUR, BRL, ARS)
 - Estimado: 1-2 semanas
 
 #### 💰 Pricing Actual:
+
 ```typescript
 // server/config/pricing.ts
 export const PRICING = {
   free: { price: 0, devices: 1, features: ['basic'] },
-  family: { 
-    monthly: 9.99, 
-    annual: 99.99,  // 2 meses gratis
-    devices: 5, 
-    features: ['basic', 'screen_time', 'content_filter', 'reports']
+  family: {
+    monthly: 9.99,
+    annual: 99.99, // 2 meses gratis
+    devices: 5,
+    features: ['basic', 'screen_time', 'content_filter', 'reports'],
   },
   enterprise: {
-    base: 499,  // por mes, hasta 50 seats
+    base: 499, // por mes, hasta 50 seats
     perSeat: 9.99,
-    features: ['all', 'sso', 'api', 'white_label', 'sla']
-  }
+    features: ['all', 'sso', 'api', 'white_label', 'sla'],
+  },
 };
 ```
 
@@ -393,41 +416,43 @@ export const PRICING = {
 ### 8. ONBOARDING & UX — 30% 🔴
 
 #### 🔴 CRÍTICO AUSENTE:
+
 Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard vacío.
 
 #### 🎯 Onboarding Ideal (Benchmarks: Screen Time iOS, Qustodio):
+
 1. **Welcome + Value Prop** (1 screen)
    - "Protege el tiempo de pantalla de tu familia"
    - Video explicativo 30s
-   
+
 2. **Plan Selection** (1 screen)
    - Free vs Family vs Enterprise
    - Trial 14 días gratis
-   
+
 3. **Account Setup** (1 screen)
    - Email + Password (o SSO)
    - Supabase Auth
-   
+
 4. **Device Pairing** (2 screens)
    - QR Code en pantalla
    - Child instala agent Python
    - Agent escanea QR → auto-register
-   
+
 5. **Profile Setup** (1 screen)
    - Nombre del menor
    - Edad (determina defaults)
    - Foto (opcional)
-   
+
 6. **Rules Wizard** (2 screens)
    - Screen time limits (default por edad)
    - Curfew (ej: 22:00-07:00)
    - Content filters (YouTube, TikTok, etc.)
-   
+
 7. **Dashboard Tour** (3 screens)
    - Tooltips interactivos
    - "Aquí ves tiempo de uso"
    - "Aquí bloqueas apps"
-   
+
 **Estimado total**: 3-4 semanas (design + desarrollo + testing A/B)
 
 ---
@@ -435,26 +460,28 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### 9. DASHBOARD & ANALYTICS — 65% ✅
 
 #### ✅ Implementado:
+
 - ✅ Recharts line/bar/pie charts
 - ✅ Query con React Query + Supabase
 - ✅ Device list con status (online/offline)
 - ✅ Screen time totals (hoy, semana, mes)
 
 #### 🔴 Faltante:
+
 - **Heatmap de uso** (por hora del día)
   - Librería: `react-calendar-heatmap` o custom con D3
   - Estimado: 1 semana
-  
+
 - **CO₂ Real-time Widget**
   - WebSocket desde Rust sidecar
   - Counter animado (odometer effect)
   - Estimado: 3-5 días
-  
+
 - **Exportación PDF**
   - Librería: `@react-pdf/renderer` (YA instalada)
   - Templates: Weekly report, Monthly summary, ESG report
   - Estimado: 1 semana
-  
+
 - **Comparativa Familias** (leaderboard)
   - Top 10 familias con más CO₂ evitado
   - Gamification badges
@@ -465,13 +492,16 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### 10. MOBILE & DESKTOP EJECUTABLES — 0% 🔴
 
 #### 📱 MOBILE (React Native o PWA):
+
 **Opción A: React Native** (nativo)
+
 - Pros: Performance, native APIs, stores
 - Cons: Doble codebase (iOS + Android)
 - Stack: Expo SDK 50+, React Navigation, React Query
 - Estimado: **10-12 semanas** (MVP en stores)
 
 **Opción B: PWA** (web progresiva)
+
 - Pros: Single codebase, no stores approval
 - Cons: Limitaciones iOS (push notifications)
 - Stack: Next.js + `next-pwa`, Workbox
@@ -480,7 +510,9 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 **Recomendación**: **PWA primero** (quick win), luego React Native si tracción.
 
 #### 💻 DESKTOP (Electron o Tauri):
+
 **Opción A: Tauri** (Rust + WebView)
+
 - Pros: Binarios pequeños (5-10MB), seguro, rápido
 - Cons: Comunidad más chica que Electron
 - Stack: Tauri 2.0 + Next.js frontend
@@ -488,6 +520,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 - Estimado: **6-8 semanas**
 
 **Opción B: Electron** (Node.js + Chromium)
+
 - Pros: Ecosystem maduro, muchas librerías
 - Cons: Binarios grandes (100-200MB), RAM intensivo
 - Stack: Electron + Next.js
@@ -496,6 +529,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 **Recomendación**: **Tauri** (alineado con Rust sidecar, moderno).
 
 #### 🏪 STORES DEPLOYMENT:
+
 - **Apple App Store**: $99/año, review 2-5 días, compliance ESTRICTO
 - **Google Play Store**: $25 one-time, review 1-3 días
 - **Microsoft Store**: Gratis, review 1-2 días
@@ -506,11 +540,13 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### 11. NEUROMARKETING & GROWTH — 10% 🔴
 
 #### ✅ Integrado (básico):
+
 - ✅ PostHog analytics
 - ✅ Vercel Analytics
 - ✅ Plausible (opcional, config en env)
 
 #### 🔴 Faltante Enterprise:
+
 - **A/B Testing Framework**
   - PostHog Feature Flags (YA disponible, NO usado)
   - Tests: pricing page, CTA buttons, onboarding flow
@@ -533,6 +569,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
   - Estimado: 2 semanas
 
 #### 🧠 Neuromarketing Avanzado:
+
 - **Eye-tracking Heatmaps** (Hotjar, Clarity)
 - **Session Recordings** (ver dónde usuarios se frustran)
 - **Micro-conversions** (scroll depth, video watch %, CTA hovers)
@@ -541,7 +578,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
   - Social proof: "12,000 familias confían en ByeBut"
   - Authority: "Recomendado por psicólogos infantiles"
   - Reciprocity: Free tools (CO₂ calculator)
-  
+
 **Estimado setup completo**: 4-6 semanas
 
 ---
@@ -549,12 +586,14 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### 12. DOCS, COMPLIANCE & LEGAL — 40% 🟡
 
 #### ✅ Existente:
+
 - ✅ `README.md` (básico)
 - ✅ `AGENTS.md` (para IAs)
 - ✅ OpenAPI Swagger docs (backend)
 - ✅ Audit log en DB (compliance trail)
 
 #### 🔴 CRÍTICO para Enterprise:
+
 - **GDPR Compliance Docs**
   - Data Processing Agreement (DPA)
   - Privacy Policy (actualizada con NFTs, AI, tokens)
@@ -581,6 +620,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### 13. CI/CD & DEVOPS — 60% 🟡
 
 #### ✅ Implementado:
+
 - ✅ GitHub Actions workflows (18 workflows)
 - ✅ Vercel deploy (frontend)
 - ✅ Railway deploy (backend + Rust)
@@ -590,6 +630,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 - ✅ E2E tests (Playwright)
 
 #### 🟡 Mejoras:
+
 - **Load Testing** (k6 scripts existen, NO en CI)
   - Target: 10k usuarios concurrentes
   - Escenarios: Login spike, Payment storm, Dashboard queries
@@ -611,6 +652,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ## 💰 VALORACIÓN ECONÓMICA DEL PROYECTO
 
 ### Metodología de Cálculo:
+
 1. **Enfoque Comparables** (venture-backed edtech/parental control startups)
 2. **Cost Approach** (costo de desarrollo desde cero)
 3. **Income Approach** (revenue projections)
@@ -620,12 +662,13 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### A) VALORACIÓN POR COMPARABLES
 
 **Startups similares recientes:**
-| Startup | Sector | Funding | ARR | Valoración | Ratio |
-|---------|--------|---------|-----|------------|-------|
-| Bark (USA) | Parental control + AI | $71M Serie C | $25M | $350M | 14x ARR |
-| Qustodio (ESP) | Screen time + content filter | $15M Serie A | $8M | $100M | 12.5x ARR |
-| Circle (USA) | Network-level control | Adquirido por Disney | $10M | $50M | 5x ARR |
-| Screenable (USA) | Comportamiento positivo | $2M Seed | $0.5M | $12M | 24x ARR |
+
+| Startup          | Sector                       | Funding              | ARR   | Valoración | Ratio     |
+| ---------------- | ---------------------------- | -------------------- | ----- | ---------- | --------- |
+| Bark (USA)       | Parental control + AI        | $71M Serie C         | $25M  | $350M      | 14x ARR   |
+| Qustodio (ESP)   | Screen time + content filter | $15M Serie A         | $8M   | $100M      | 12.5x ARR |
+| Circle (USA)     | Network-level control        | Adquirido por Disney | $10M  | $50M       | 5x ARR    |
+| Screenable (USA) | Comportamiento positivo      | $2M Seed             | $0.5M | $12M       | 24x ARR   |
 
 **Promedio ratio**: **14x ARR** para startups pre-PMF, **8x ARR** para startups con tracción.
 
@@ -634,20 +677,22 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### B) CÁLCULO COSTO DE DESARROLLO
 
 **Stack implementado (horas estimadas):**
-| Componente | Horas Dev | Rate $150/hr | Subtotal |
-|-----------|----------|-------------|----------|
-| Next.js Frontend | 800h | $150 | $120,000 |
-| Express Backend | 1200h | $150 | $180,000 |
-| Supabase Schema + RLS | 400h | $150 | $60,000 |
-| Python Agent | 600h | $150 | $90,000 |
-| Rust Sidecar (parcial) | 500h | $200 | $100,000 |
-| Blockchain Contracts | 200h | $200 | $40,000 |
-| CI/CD + DevOps | 300h | $120 | $36,000 |
-| Testing (E2E + Unit) | 400h | $100 | $40,000 |
-| Docs + Compliance | 150h | $100 | $15,000 |
-| **TOTAL** | **4550h** | — | **$681,000** |
+
+| Componente             | Horas Dev | Rate $150/hr | Subtotal     |
+| ---------------------- | --------- | ------------ | ------------ |
+| Next.js Frontend       | 800h      | $150         | $120,000     |
+| Express Backend        | 1200h     | $150         | $180,000     |
+| Supabase Schema + RLS  | 400h      | $150         | $60,000      |
+| Python Agent           | 600h      | $150         | $90,000      |
+| Rust Sidecar (parcial) | 500h      | $200         | $100,000     |
+| Blockchain Contracts   | 200h      | $200         | $40,000      |
+| CI/CD + DevOps         | 300h      | $120         | $36,000      |
+| Testing (E2E + Unit)   | 400h      | $100         | $40,000      |
+| Docs + Compliance      | 150h      | $100         | $15,000      |
+| **TOTAL**              | **4550h** | —            | **$681,000** |
 
 **Costo de oportunidad (3 devs senior x 12 meses):**
+
 - Salarios: 3 x $120k/año = $360k
 - Equity dilution: ~10% (valorado en $500k pre-seed)
 - **Total founder investment**: **~$860k**
@@ -657,6 +702,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### C) PROYECCIONES DE REVENUE (Conservative)
 
 #### Año 1 (2027):
+
 - **Freemium**: 5,000 users (0 revenue)
 - **Family Plan**: 500 subs x $9.99/mo x 12 = **$59,940**
 - **Enterprise**: 2 contracts x $10k/año = **$20,000**
@@ -665,6 +711,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 - **Total Year 1 ARR**: **$182,440**
 
 #### Año 2 (2028) — Con tracción:
+
 - Family: 5,000 subs x $9.99/mo x 12 = **$599,400**
 - Enterprise: 20 contracts x $15k/año = **$300,000**
 - NFT Marketplace: 2,000 NFTs x $500 x 5% = **$50,000**
@@ -672,6 +719,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 - **Total Year 2 ARR**: **$1,199,400** (~$1.2M)
 
 #### Año 3 (2029) — PMF alcanzado:
+
 - Family: 25,000 subs x $9.99/mo x 12 = **$2,997,000**
 - Enterprise: 100 contracts x $20k/año = **$2,000,000**
 - NFT Marketplace: 10,000 NFTs x $500 x 5% = **$250,000**
@@ -683,6 +731,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### D) VALORACIÓN FINAL
 
 **Métodos:**
+
 1. **Cost-based**: $860k invertido → **Valuation: $2-3M** (pre-revenue, 2-3x cost)
 2. **Comparables (pre-PMF)**: ARR $182k x 14x = **$2.5M**
 3. **Comparables (con tracción Year 2)**: ARR $1.2M x 10x = **$12M**
@@ -692,9 +741,11 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
    - Serie A (PMF + $1M ARR): $15-30M
 
 **VALORACIÓN RECOMENDADA HOY (Agosto 2026):**
+
 ### 🎯 **$3.5M - $5M USD** (Pre-Seed → Seed temprano)
 
 **Justificación:**
+
 - ✅ MVP funcional (70-85% completado)
 - ✅ Tech stack enterprise-grade (Supabase, Next.js 16, Rust)
 - ✅ Blockchain + NFTs + Token (diferenciador clave)
@@ -703,6 +754,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 - 🟡 Zero revenue actual (pre-launch)
 
 **Para alcanzar $10M+ valuation:**
+
 - ✅ Lanzar en 2 mercados (LATAM + USA/EUR)
 - ✅ 1,000+ paying customers
 - ✅ $500k+ ARR
@@ -716,6 +768,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### Q4 2026 (Sep-Dic) — MVP → Launch 🎯
 
 **Prioridad P0 (Launch blockers):**
+
 1. ✅ Onboarding wizard (3-4 semanas)
 2. ✅ Mobile PWA (2-3 semanas)
 3. ✅ Dashboard CO₂ real-time (2 semanas)
@@ -725,6 +778,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 7. ✅ Beta launch (500 early adopters)
 
 **Métricas Q4:**
+
 - 500 beta users
 - $10k MRR
 - 95% uptime
@@ -735,6 +789,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### Q1 2027 (Ene-Mar) — Scale + Mobile 📱
 
 **Prioridad P1:**
+
 1. ✅ React Native apps (10-12 semanas)
 2. ✅ App Store + Play Store submission (2 semanas)
 3. ✅ NFT Marketplace frontend (5 semanas)
@@ -743,6 +798,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 6. ✅ Enterprise sales pipeline (cold outreach)
 
 **Métricas Q1:**
+
 - 5,000 total users (2,000 paying)
 - $60k MRR
 - iOS + Android apps live
@@ -753,6 +809,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### Q2 2027 (Abr-Jun) — AI + Localization 🌍
 
 **Prioridad P2:**
+
 1. ✅ Qwen fine-tuning (6 semanas)
 2. ✅ Local LLM inference (4 semanas)
 3. ✅ Internationalization (ES, EN, PT, FR)
@@ -760,6 +817,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 5. ✅ WhiteLabel enterprise (4 semanas)
 
 **Métricas Q2:**
+
 - 15,000 users
 - $150k MRR
 - 5 enterprise contracts
@@ -770,6 +828,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### Q3 2027 (Jul-Sep) — Enterprise + DAO 🏢
 
 **Prioridad P3:**
+
 1. ✅ SSO (Okta, Auth0) (2 semanas)
 2. ✅ API pública (rate-limited) (3 semanas)
 3. ✅ $BYE DAO governance (4 semanas)
@@ -777,6 +836,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 5. ✅ Data marketplace (sell anonimized insights)
 
 **Métricas Q3:**
+
 - 30,000 users
 - $300k MRR
 - 20 enterprise contracts
@@ -787,6 +847,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### Q4 2027 (Oct-Dic) — IPO Prep 💎
 
 **Prioridad P4:**
+
 1. ✅ Serie A funding ($10-15M)
 2. ✅ Global expansion (USA, EUR, ASIA)
 3. ✅ M&A strategy (acquire competitors)
@@ -794,6 +855,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 5. ✅ $BYE listing en CEX (Binance, Coinbase)
 
 **Métricas Q4:**
+
 - 100,000 users
 - $1M MRR ($12M ARR)
 - 100 enterprise contracts
@@ -807,6 +869,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
 ### Stack Recomendado:
 
 #### 1. **Modelo Base**: Qwen 2.5 (Alibaba Cloud)
+
 - **Versiones**:
   - Qwen2.5-7B: 7B params, 16GB RAM, ideal on-prem
   - Qwen2.5-14B: 14B params, 32GB RAM, mejor performance
@@ -818,6 +881,7 @@ Actualmente NO hay wizard de onboarding. Usuario se registra y cae en dashboard 
   - Menos censura que OpenAI
 
 #### 2. **Inferencia en Rust**: `candle` (HuggingFace)
+
 ```toml
 [dependencies]
 candle-core = "0.8"
@@ -828,6 +892,7 @@ safetensors = "0.4"
 ```
 
 **Ejemplo código:**
+
 ```rust
 use candle_core::{Device, Tensor};
 use candle_transformers::models::qwen2::Model;
@@ -844,23 +909,24 @@ impl QwenInference {
         let device = Device::cuda_if_available(0)?;
         let model = Model::load(model_path, &device)?;
         let tokenizer = Tokenizer::from_file("tokenizer.json")?;
-        
+
         Ok(Self { model, tokenizer, device })
     }
-    
+
     pub async fn generate(&self, prompt: &str, max_tokens: usize) -> Result<String> {
         let tokens = self.tokenizer.encode(prompt, true)?;
         let input_ids = Tensor::new(tokens.get_ids(), &self.device)?;
-        
+
         let output = self.model.forward(&input_ids, 0)?;
         let generated_ids = self.sample_tokens(&output, max_tokens)?;
-        
+
         Ok(self.tokenizer.decode(&generated_ids, true)?)
     }
 }
 ```
 
 #### 3. **Fine-tuning con `axolotl`** (Python, offline):
+
 ```yaml
 # axolotl_config.yml
 base_model: Qwen/Qwen2.5-7B
@@ -888,6 +954,7 @@ output_dir: ./qwen-byebut-lora
 ```
 
 **Dataset format** (`byebut_conversations.jsonl`):
+
 ```json
 {
   "instruction": "Un padre reporta que su hijo de 12 años usó TikTok 8 horas hoy. ¿Qué nivel de riesgo es esto?",
@@ -897,6 +964,7 @@ output_dir: ./qwen-byebut-lora
 ```
 
 **Entrenamiento**:
+
 ```bash
 pip install axolotl
 axolotl train axolotl_config.yml
@@ -904,6 +972,7 @@ axolotl train axolotl_config.yml
 ```
 
 #### 4. **Cuantización** (reducir tamaño):
+
 ```python
 # Convertir LoRA + base model → GGUF Q4_K_M
 from llama_cpp import Llama
@@ -926,7 +995,9 @@ response = model.create_chat_completion(
 ```
 
 #### 5. **Integración Rust ↔ Python**:
+
 **Opción A**: `PyO3` (llamar Python desde Rust)
+
 ```rust
 use pyo3::prelude::*;
 
@@ -950,7 +1021,7 @@ def generate(prompt):
                 "llm_module.py",
                 "llm_module"
             )?;
-            
+
             Ok(Self { py_module: module.into() })
         })
     }
@@ -958,6 +1029,7 @@ def generate(prompt):
 ```
 
 **Opción B**: gRPC server (Python LLM server ↔ Rust sidecar)
+
 - Python: FastAPI + Uvicorn (puerto 8090)
 - Rust: `tonic` gRPC client
 - Ventaja: Isolation, escalabilidad
@@ -998,6 +1070,7 @@ def generate(prompt):
 ```
 
 **Latencia Target**:
+
 - RAG retrieval: 20-50ms
 - LLM inference (Q4): 100-200ms
 - Total: <300ms
@@ -1007,6 +1080,7 @@ def generate(prompt):
 ## 🛠️ MEJORES PRÁCTICAS ENTERPRISE
 
 ### 1. CÓDIGO
+
 - ✅ TypeScript strict mode
 - ✅ ESLint + Prettier
 - ✅ Pre-commit hooks (Husky)
@@ -1014,12 +1088,14 @@ def generate(prompt):
 - 🟡 **Falta**: Trunk-based development
 
 ### 2. TESTING
+
 - ✅ Unit tests (Vitest)
 - ✅ E2E (Playwright)
 - 🟡 **Falta**: Integration tests (Supabase local)
 - 🟡 **Falta**: Load testing en CI
 
 ### 3. SECURITY
+
 - ✅ Snyk vulnerability scanning
 - ✅ OWASP Zap penetration testing
 - ✅ Secrets en env vars (no hardcoded)
@@ -1028,6 +1104,7 @@ def generate(prompt):
 - 🟡 **Falta**: Bug bounty program
 
 ### 4. OBSERVABILITY
+
 - ✅ Sentry error tracking
 - ✅ OpenTelemetry metrics
 - ✅ Structured logging (JSON)
@@ -1035,6 +1112,7 @@ def generate(prompt):
 - 🟡 **Falta**: PagerDuty alerts
 
 ### 5. DATA
+
 - ✅ PostgreSQL (Supabase)
 - ✅ Redis caching (Railway)
 - ✅ Backups automáticos (Supabase)
@@ -1046,17 +1124,20 @@ def generate(prompt):
 ## 💡 OPORTUNIDADES ÚNICAS
 
 ### 1. **B2B2C Enterprise Play**
+
 - Vender a escuelas/corporaciones
 - WhiteLabel para telcos (Movistar, Claro)
 - Bundling con routers (ej: partnership con Google Nest)
 
 ### 2. **Data Monetization** (anonimizado, GDPR-compliant)
+
 - Vender insights a:
   - OMS (patrones de uso adolescentes)
   - Academias (investigación digital wellbeing)
   - Publishers (YouTube, TikTok) para self-regulation
 
 ### 3. **Carbon Credits Marketplace**
+
 - **Modelo Único**: NFT miners generan créditos carbono certificados
 - Vender créditos a:
   - Empresas (offset emisiones Scope 3)
@@ -1065,6 +1146,7 @@ def generate(prompt):
 - **Revenue potencial**: Si 10k NFTs generan 1 ton/año cada uno → 10k tons x $30 = **$300k/año**
 
 ### 4. **$BYE Token Utility Expansion**
+
 - Staking pools (lock $BYE → earn yield)
 - Governance DAO (votar features, moderation policies)
 - NFT minting (pagar mint fee en $BYE con descuento)
@@ -1072,6 +1154,7 @@ def generate(prompt):
 - DeFi integrations (Lending, DEX liquidity)
 
 ### 5. **AI Agent Marketplace**
+
 - Permitir devs crear agentes custom para ByeBut
 - Ejemplos:
   - "Tutor de matemáticas" (ayuda con tareas)
@@ -1085,6 +1168,7 @@ def generate(prompt):
 ## 📈 MÉTRICAS DE ÉXITO (North Star Metrics)
 
 ### Product Metrics:
+
 1. **DAU/MAU ratio** > 0.6 (engagement)
 2. **Retention Day 7** > 40%
 3. **Retention Day 30** > 20%
@@ -1092,6 +1176,7 @@ def generate(prompt):
 5. **NPS Score** > 50
 
 ### Business Metrics:
+
 1. **CAC (Customer Acquisition Cost)** < $30
 2. **LTV (Lifetime Value)** > $500 (Family), $5000 (Enterprise)
 3. **LTV/CAC ratio** > 3:1
@@ -1099,6 +1184,7 @@ def generate(prompt):
 5. **MRR growth** > 20%/mes (primeros 12 meses)
 
 ### Tech Metrics:
+
 1. **API P99 latency** < 500ms
 2. **Uptime** > 99.9% (43 min downtime/mes max)
 3. **Error rate** < 0.1%
@@ -1110,16 +1196,19 @@ def generate(prompt):
 ## 🎯 CONCLUSIÓN & RECOMENDACIONES
 
 ### Estado Actual: **MVP FUNCIONAL al 75%**
+
 - ✅ Core tech sólido (Supabase, Next.js 16, Rust foundations)
 - ✅ Diferenciadores únicos (NFTs, $BYE token, AI roadmap)
 - 🟡 Gaps críticos en UX (onboarding, mobile)
 - 🔴 Cero revenue actual (pre-launch)
 
 ### Valoración Realista: **$3.5M - $5M USD**
+
 - Justificada por tech stack + diferenciadores
 - Para alcanzar $10M+: lanzar, tracción, revenue
 
 ### Roadmap Crítico (Próximos 3 meses):
+
 1. ✅ **P0**: Onboarding wizard (sin esto, NO lanzar)
 2. ✅ **P0**: Mobile PWA (acceso universal)
 3. ✅ **P0**: GDPR docs (enterprise blocker)
@@ -1127,17 +1216,20 @@ def generate(prompt):
 5. ✅ **P1**: $BYE Token launch (moonshot potential)
 
 ### Risk Mitigation:
+
 - **Tech risk**: Rust sidecar NO es crítico (Python agent funciona)
 - **Market risk**: Competencia (Bark, Qustodio) → diferenciarse con NFTs + AI
 - **Regulatory risk**: COPPA (USA), GDPR (EU) → compliance desde Day 1
 - **Token risk**: Volatilidad crypto → $BYE es utility, NO security
 
 ### Moonshot Scenario (Bull Case):
+
 - **2027**: 100k users, $10M ARR, $100M valuation
 - **2028**: $BYE en Binance, $500M market cap
 - **2029**: Adquisición por Google/Apple/Disney a $500M-1B
 
 ### Conservative Scenario (Bear Case):
+
 - **2027**: 5k users, $500k ARR, $10M valuation
 - **2028**: Pivot to B2B (escuelas/corporaciones)
 - **2029**: Profitable niche player, no moonshot
@@ -1148,5 +1240,4 @@ def generate(prompt):
 
 ---
 
-*Documento generado por análisis autónomo de código + mercado. Última actualización: 31 Agosto 2026.*
-
+_Documento generado por análisis autónomo de código + mercado. Última actualización: 31 Agosto 2026._

@@ -48,18 +48,13 @@ const generarProblema = () =>
     ),
     tipo: fc.constantFrom('deprecated', 'seguridad', 'calidad', 'documentación'),
     descripción: fc.string({ minLength: 1 }),
-    herramienta: fc.constantFrom<'eslint' | 'pylint' | 'custom'>(
-      'eslint',
-      'pylint',
-      'custom'
-    ),
+    herramienta: fc.constantFrom<'eslint' | 'pylint' | 'custom'>('eslint', 'pylint', 'custom'),
   });
 
 /**
  * Generador de listas de problemas
  */
-const generarProblemas = () =>
-  fc.array(generarProblema(), { minLength: 0, maxLength: 100 });
+const generarProblemas = () => fc.array(generarProblema(), { minLength: 0, maxLength: 100 });
 
 /**
  * Generador de SLOC válidos (100 a 100,000)
@@ -471,11 +466,7 @@ describe('T5.8.6: Integración con ConfigDEValoración', () => {
     ];
 
     const días1 = calcularDíasDeRemediación(problemas, 1000, configPrueba);
-    const días2 = calcularDíasDeRemediación(
-      problemas,
-      1000,
-      configAltosMultiplicadores
-    );
+    const días2 = calcularDíasDeRemediación(problemas, 1000, configAltosMultiplicadores);
 
     // Multiplicador más alto → más días
     expect(días2).toBeGreaterThan(días1);
@@ -499,7 +490,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, 'latAm');
 
     expect(análisis.problemas).toEqual(problemas);
     expect(análisis.costo).toBeGreaterThan(0);
@@ -528,7 +519,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, 'latAm');
 
     expect(análisis.estadísticas.crítica).toBe(1);
     expect(análisis.estadísticas.media).toBe(1);
@@ -547,7 +538,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, 'latAm');
 
     expect(análisis.costoPorSeveridad.crítica).toBeGreaterThan(0);
     expect(análisis.costoPorSeveridad.alta).toBe(0); // Sin problemas alta
@@ -567,7 +558,7 @@ describe('T5.8.1: Cuantificar Deuda Técnica', () => {
       },
     ];
 
-    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, "latAm");
+    const análisis = cuantificarDeudaTécnica(problemas, 5000, configPrueba, 'latAm');
 
     expect(análisis.justificación).toContain('1 problemas detectados');
     expect(análisis.justificación).toContain('latAm');

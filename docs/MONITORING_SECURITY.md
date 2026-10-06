@@ -14,6 +14,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 **Purpose:** Basic health check for load balancers, Kubernetes, Docker Swarm
 
 **Public Information Returned:**
+
 ```json
 {
   "status": "healthy|degraded",
@@ -36,6 +37,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 ```
 
 **Use Cases:**
+
 - Kubernetes liveness probe: `curl http://localhost:3002/api/health`
 - Docker Compose health check
 - External load balancer monitoring
@@ -43,6 +45,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 - Incident alerting (PagerDuty, etc.)
 
 **Response Codes:**
+
 - `200 OK` - System is healthy
 - `503 Service Unavailable` - System is degraded or down
 
@@ -51,6 +54,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 **Purpose:** Aggregated metrics for monitoring and alerting
 
 **Public Information Returned:**
+
 ```json
 {
   "timestamp": "2026-01-15T10:30:45.123Z",
@@ -65,6 +69,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 ```
 
 **Use Cases:**
+
 - Prometheus scraping
 - Grafana dashboards
 - External APM tools
@@ -72,6 +77,7 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 - Generic monitoring systems
 
 **Why Limited Info?**
+
 - Prevents information disclosure about internal infrastructure
 - Hides memory/CPU details that could aid attackers
 - Hides database pool statistics (connection count, idle connections)
@@ -84,12 +90,14 @@ ByeBut provides monitoring endpoints for health checks and metrics collection. T
 **Authentication:** Bearer token in Authorization header
 
 **Example Request:**
+
 ```bash
 curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
   http://localhost:3002/api/health/admin
 ```
 
 **Detailed Information Returned:**
+
 ```json
 {
   "status": "healthy|degraded",
@@ -130,6 +138,7 @@ curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
 ```
 
 **Use Cases:**
+
 - Operations team debugging
 - Auto-scaling policies (HPA in Kubernetes)
 - Performance analysis
@@ -141,12 +150,14 @@ curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
 **Authentication:** Bearer token in Authorization header
 
 **Example Request:**
+
 ```bash
 curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
   http://localhost:3002/api/metrics/admin
 ```
 
 **Detailed Metrics Returned:**
+
 ```json
 {
   "timestamp": "2026-01-15T10:30:45.123Z",
@@ -185,6 +196,7 @@ curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" \
 ```
 
 **Use Cases:**
+
 - Prometheus scraping (for internal monitoring)
 - Grafana dashboards (for ops team)
 - Alert threshold configuration
@@ -215,6 +227,7 @@ openssl rand -hex 32
 ### For Docker/Kubernetes
 
 Store as a Kubernetes secret:
+
 ```yaml
 apiVersion: v1
 kind: Secret
@@ -222,7 +235,7 @@ metadata:
   name: byebut-health-token
 type: Opaque
 stringData:
-  token: "your-secure-token-here"
+  token: 'your-secure-token-here'
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -232,13 +245,13 @@ spec:
   template:
     spec:
       containers:
-      - name: backend
-        env:
-        - name: ADMIN_HEALTH_TOKEN
-          valueFrom:
-            secretKeyRef:
-              name: byebut-health-token
-              key: token
+        - name: backend
+          env:
+            - name: ADMIN_HEALTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: byebut-health-token
+                  key: token
 ```
 
 ## Use Cases & Configuration Examples
@@ -254,22 +267,22 @@ spec:
   template:
     spec:
       containers:
-      - name: backend
-        livenessProbe:
-          httpGet:
-            path: /api/health
-            port: 3001
-          initialDelaySeconds: 10
-          periodSeconds: 10
-          timeoutSeconds: 5
-        
-        readinessProbe:
-          httpGet:
-            path: /api/health
-            port: 3001
-          initialDelaySeconds: 5
-          periodSeconds: 5
-          timeoutSeconds: 3
+        - name: backend
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 3001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 3001
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
 ```
 
 **Note:** Public endpoint - no auth token needed
@@ -305,6 +318,7 @@ scrape_configs:
 ### Grafana Dashboard
 
 **Public Dashboard (Embedding/Sharing):**
+
 ```
 Query: GET /api/health
 Visualize: Service status gauge
@@ -312,6 +326,7 @@ Share: Can be embedded or shared publicly
 ```
 
 **Admin Dashboard (Operations Only):**
+
 ```
 Query: GET /api/health/admin
 Add Authorization header with token
@@ -324,6 +339,7 @@ Share: Restricted to operations team only
 ### What Information is Safe to Expose Publicly
 
 ✅ **Can expose:**
+
 - Overall status (healthy/degraded)
 - Sidecar status (up/down)
 - Database status (healthy/unhealthy)
@@ -332,6 +348,7 @@ Share: Restricted to operations team only
 - Simple count metrics (requests, errors)
 
 ❌ **Must NOT expose:**
+
 - Memory usage details (reveals attack surface)
 - CPU usage details (reveals computational capacity)
 - Database pool statistics (reveals connection limits)
@@ -342,6 +359,7 @@ Share: Restricted to operations team only
 ### Authentication Security
 
 **Admin Token Security:**
+
 1. Generate with cryptographic randomness (32+ bytes)
 2. Store as environment variable or secret
 3. Never commit to version control
@@ -350,6 +368,7 @@ Share: Restricted to operations team only
 6. Use HTTPS in production
 
 **Bearer Token Format:**
+
 ```
 Authorization: Bearer <32-byte-hex-token>
 ```
@@ -357,6 +376,7 @@ Authorization: Bearer <32-byte-hex-token>
 ### Rate Limiting
 
 Both public and admin endpoints are covered by standard API rate limiting:
+
 - **General limit:** 100 requests/minute per IP
 - **No special treatment** for monitoring endpoints
 - **Protects against:** Metrics scraping DoS attacks
@@ -373,6 +393,7 @@ Both public and admin endpoints are covered by standard API rate limiting:
 ### "Unauthorized" on Admin Endpoints
 
 **Symptoms:**
+
 ```
 HTTP 401
 {
@@ -382,12 +403,14 @@ HTTP 401
 ```
 
 **Causes:**
+
 1. Token not provided: Missing `Authorization: Bearer ...` header
 2. Token is incorrect: Check token matches `ADMIN_HEALTH_TOKEN`
 3. Token is expired: Rotate if needed
 4. Token is malformed: Should be `Bearer <token>`, not just `<token>`
 
 **Solution:**
+
 ```bash
 # Verify token in request
 curl -v -H "Authorization: Bearer YOUR_TOKEN" \
@@ -402,11 +425,13 @@ grep "UNAUTHORIZED" /var/log/byebut/backend.log
 **Symptoms:** Null or missing fields in response
 
 **Causes:**
+
 1. Rust sidecar not running
 2. Database pool not initialized
 3. Monitoring middleware not loaded
 
 **Solution:**
+
 1. Check Rust sidecar is running: `curl http://localhost:8080/health`
 2. Check database connectivity: `psql $DATABASE_URL -c "SELECT 1"`
 3. Restart backend service

@@ -525,6 +525,7 @@ Este plan descompone el Intelligent Automation System (IAS) en tareas atómicas 
 ### Tareas Opcionales (marcadas con *)
 
 Las tareas marcadas con `*` son opcionales y pueden ser omitidas para MVP más rápido:
+
 - Tests unitarios individuales (se pueden reemplazar con smoke tests)
 - Tests de carga (requeridos solo si NFR-1 es crítico)
 - Algunas features de monitoring avanzado
@@ -534,6 +535,7 @@ Sin embargo, **NO se recomienda omitir** los tests de integración (Epic 9.2) ni
 ### Acceptance Criteria Verificables
 
 Cada tarea incluye acceptance criteria ejecutable:
+
 - **Comandos SQL:** Verificar schema con `\d table_name`
 - **Comandos curl:** Probar endpoints REST
 - **Comandos npm:** `npm run type-check`, `npm test`, `npm run test:coverage`

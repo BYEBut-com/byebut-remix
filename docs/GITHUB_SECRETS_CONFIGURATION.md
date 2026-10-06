@@ -1,18 +1,20 @@
 # GitHub Secrets Configuration Guide
 
 ## Overview
+
 This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines to function properly.
 
 ## 🔑 Required Secrets (Critical)
 
 ### Platform Deployment
+
 - **`VERCEL_TOKEN`** - Vercel authentication token
   - Get from: https://vercel.com/account/tokens
   - Create token with "Full Account" scope
-  
+
 - **`VERCEL_ORG_ID`** - Vercel organization ID
   - Get from: Vercel dashboard → Settings → General
-  
+
 - **`VERCEL_PROJECT_ID`** - Vercel project ID
   - Get from: Vercel dashboard → Settings → General
 
@@ -22,6 +24,7 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
   - Current: `6a73442b-a523-43f8-9078-613bab031403`
 
 ### Database & Supabase
+
 - **`SUPABASE_URL`** - Supabase project URL
   - Format: `https://your-project.supabase.co`
   - Current: `https://mkshoaosrtjhsxvwskxe.supabase.co`
@@ -42,11 +45,13 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
   - Current: `5HmpA2HNxtVQb`
 
 ### Authentication
+
 - **`JWT_SECRET`** - Secret for JWT token signing
   - Should be: 32+ character random string
   - Current: `dev-secret-key-change-in-production-at-least-32-chars-long` (⚠️ CHANGE THIS!)
 
 ### Testing
+
 - **`E2E_TEST_EMAIL`** - Email for E2E tests
   - Example: `e2e-test-user@byebut-test.com`
 
@@ -56,6 +61,7 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 ## 🔧 Optional Secrets (Services)
 
 ### Security Scanning
+
 - **`SNYK_TOKEN`** - Snyk API token
   - Get from: https://snyk.io/account
   - Required for: Security scanning with Snyk
@@ -68,11 +74,13 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
   - Example: `https://sonarqube.example.com`
 
 ### Code Coverage
+
 - **`CODECOV_TOKEN`** - Codecov upload token
   - Get from: https://codecov.io/gh/[username]/[repo]/settings
   - Required for: Uploading coverage reports
 
 ### Server Deployment (SSH)
+
 - **`SERVER_HOST`** - Backend server hostname
   - Example: `server.example.com`
 
@@ -83,6 +91,7 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
   - Format: PEM format private key
 
 ### Rust Sidecar Deployment
+
 - **`RUST_SERVER_HOST`** - Rust sidecar server hostname
   - Example: `rust-sidecar.example.com`
 
@@ -95,6 +104,7 @@ This document lists all GitHub Secrets required for the ByeBut CI/CD pipelines t
 ## 🚀 Quick Setup
 
 ### Step 1: Add Critical Secrets
+
 ```bash
 # Navigate to GitHub repository
 # Settings → Secrets and variables → Actions → New repository secret
@@ -116,6 +126,7 @@ VERCEL_PROJECT_ID=your_vercel_project_id
 ```
 
 ### Step 2: Add Service Secrets (Optional)
+
 ```bash
 # Add these if you want security scanning:
 SNYK_TOKEN=your_snyk_token
@@ -125,6 +136,7 @@ CODECOV_TOKEN=your_codecov_token
 ```
 
 ### Step 3: Add SSH Secrets (Optional)
+
 ```bash
 # Add these only if you use SSH deployment:
 SERVER_HOST=your_server_host
@@ -161,6 +173,7 @@ Check GitHub Actions tab to see if workflows pass.
 ## 📋 Current Status
 
 ### ✅ Already Configured (in Railway)
+
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
 - `DATABASE_URL`
 - Mercado Pago credentials
@@ -168,6 +181,7 @@ Check GitHub Actions tab to see if workflows pass.
 - `RAILWAY_TOKEN` (available for GitHub configuration)
 
 ### ❌ Need to Add to GitHub
+
 - `RAILWAY_TOKEN` = `6a73442b-a523-43f8-9078-613bab031403`
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (valores disponibles)
 - `DATABASE_URL` (valor disponible)
@@ -178,16 +192,19 @@ Check GitHub Actions tab to see if workflows pass.
 ## 🆘 Troubleshooting
 
 ### CI/CD Fails with "Secret not found"
+
 - Check that secret name matches exactly (case-sensitive)
 - Verify secret is in correct repository (not organization)
 - Ensure secret is not empty
 
 ### Deployment Fails with Authentication Error
+
 - Verify token has correct permissions
 - Check if token has expired
 - Ensure organization/project IDs are correct
 
 ### Tests Fail with Database Connection Error
+
 - Verify `DATABASE_URL` format is correct
 - Check if database allows external connections
 - Ensure SSL settings match database requirements

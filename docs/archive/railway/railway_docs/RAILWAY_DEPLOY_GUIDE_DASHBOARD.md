@@ -9,6 +9,7 @@
 ## 📋 **PRE-REQUISITOS**
 
 ### **Lo que necesitas antes de empezar:**
+
 - ✅ Cuenta en Railway (https://railway.app)
 - ✅ Token de Railway API (ya tienes: TOKEN_RAILWAY)
 - ✅ Repositorio GitHub conectado: `byebut-remix`
@@ -20,12 +21,14 @@
 ## 🎯 **PASO 1: CREAR PROYECTO EN RAILWAY**
 
 ### **1.1 Login en Railway**
+
 1. Ir a https://railway.app
 2. Click "Sign In" o "Login"
 3. Usar GitHub para autenticar (recomendado)
 4. Verificar email si es necesario
 
 ### **1.2 Crear Nuevo Proyecto**
+
 1. Click "New Project" (o "New +" → "Project")
 2. Opción: "Deploy from GitHub repo"
 3. Search: `byebut-remix`
@@ -38,28 +41,34 @@
 Railway detectará automáticamente los servicios basado en el código. Debería detectar:
 
 ### **2.1 Servicio 1: Backend Node.js**
+
 Railway detectará el archivo `package.json` y `server/index.ts`
 
 **Configuración automática:**
+
 - **Build Command:** `npm install`
 - **Start Command:** `node --import tsx server/index.ts`
 - **Port:** 3002
 
 **Ajustes manuales si es necesario:**
+
 1. Click en el servicio creado
 2. Ir a "Settings" → "Environment"
 3. Verificar que NODE_ENV = `production`
 4. Verificar que PORT = `3002`
 
 ### **2.2 Servicio 2: Rust Sidecar**
+
 Railway detectará el archivo `rust-sidecar/Cargo.toml`
 
 **Configuración automática:**
+
 - **Build Command:** `cd rust-sidecar && cargo build --release`
 - **Start Command:** `cd rust-sidecar && cargo run --release`
 - **Port:** 8080
 
 **Ajustes manuales si es necesario:**
+
 1. Click en el servicio creado
 2. Ir a "Settings" → "Environment"
 3. Verificar que HOST = `0.0.0.0`
@@ -74,6 +83,7 @@ Railway detectará el archivo `rust-sidecar/Cargo.toml`
 Ir a "Settings" → "Variables" y agregar las siguientes:
 
 **Supabase Configuration:**
+
 ```
 SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_amQYTSgUy2v5ANhpGRsoKA_7l0ah-Ds
@@ -87,6 +97,7 @@ SUPABASE_DB_HOST=aws-0-sa-east-1.pooler.supabase.com:5432
 ```
 
 **Backend Configuration:**
+
 ```
 PORT=3002
 NODE_ENV=production
@@ -96,11 +107,13 @@ VITE_LANDING_URL=https://byebut.com
 ```
 
 **Database:**
+
 ```
 DATABASE_URL=postgresql://postgres.bcnlkieshcjseyyqnrwx:5HmpA2HNxtVQb@aws-0-sa-east-1.pooler.supabase.com:5432/postgres?sslmode=require
 ```
 
 **Security (GENERAR NUEVOS SECRETS):**
+
 ```
 JWT_SECRET=GENERAR_RANDOM_32_CHARS_HERE
 SESSION_SECRET=GENERAR_RANDOM_SECRET_HERE
@@ -109,17 +122,20 @@ SWARM_ENCRYPTION_KEY=GENERAR_RANDOM_32_CHARS_HERE
 ```
 
 **Cómo generar secrets:**
+
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 **Rust Sidecar (Communication Interna):**
+
 ```
 RUST_SIDECAR_URL=http://rust-sidecar:8080
 SWARM_DATA_DIR=/var/lib/byebut/swarm
 ```
 
 **Mercado Pago:**
+
 ```
 MERCADOPAGO_PUBLIC_KEY=APP_USR-b3d88898-e44b-43ed-bfe3-3ff327ee46c8
 MERCADOPAGO_ACCESS_TOKEN=APP_USR-5967945047782307-060915-7a5c1c35020a7a9508d4bede49b50335-3427916460
@@ -131,6 +147,7 @@ MERCADOPAGO_USER_ID=3427916460
 ```
 
 **Cloudflare R2:**
+
 ```
 R2_ACCOUNT_ID=3855e5c720be5faa832a4e663172a56e
 R2_ACCESS_KEY_ID=12dd9295fe6f637d9bb19b9cdeeca51c
@@ -142,6 +159,7 @@ CLOUDFLARE_API_TOKEN=cfat_SzDyxTDESUq87HP1ULlYNV7dpAy3hU9GFRokCxFUe33d2dd9
 ```
 
 **SendGrid (CONFIGURAR):**
+
 ```
 SENDGRID_API_KEY=YOUR_SENDGRID_API_KEY_HERE
 SENDGRID_FROM_EMAIL=noreply@byebut.com
@@ -149,6 +167,7 @@ SENDGRID_FROM_NAME=ByeBut
 ```
 
 **Twilio:**
+
 ```
 TWILIO_ACCOUNT_SID=AC7a2b8202a4f7c3a4991757f834475819
 TWILIO_AUTH_TOKEN=2adf0a565fed7ea0811aa497d73a7b9d
@@ -158,23 +177,27 @@ TWILIO_TEST_PHONE_NUMBER=+59899402936
 ```
 
 **CORS:**
+
 ```
 ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-backend-production.railway.app
 ```
 
 **Redis (si Railway crea instancia Redis):**
+
 ```
 REDIS_URL=${{REDIS_URL}}
 REDIS_PASSWORD=${{REDIS_PASSWORD}}
 ```
 
 **Analytics (CONFIGURAR):**
+
 ```
 POSTHOG_API_KEY=YOUR_POSTHOG_API_KEY_HERE
 POSTHOG_HOST=https://app.posthog.com
 ```
 
 **Monitoring (CONFIGURAR):**
+
 ```
 SENTRY_DSN=YOUR_SENTRY_DSN_HERE
 DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
@@ -185,6 +208,7 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 ## 🔄 **PASO 4: VERIFICAR DEPLOY**
 
 ### **4.1 Verificar Servicio Backend**
+
 1. Ir al servicio "backend" (o el nombre que Railway le dio)
 2. Click en "Deployments"
 3. Verificar que el build sea exitoso
@@ -192,6 +216,7 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 5. Test health check: `https://byebut-backend-production.railway.app/health`
 
 **Respuesta esperada:**
+
 ```json
 {
   "status": "healthy",
@@ -204,12 +229,14 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 ```
 
 ### **4.2 Verificar Servicio Rust Sidecar**
+
 1. Ir al servicio "rust-sidecar"
 2. Click en "Deployments"
 3. Verificar que el build sea exitoso
 4. Test endpoint: `https://rust-sidecar-production.railway.app/api/health`
 
 **Respuesta esperada:**
+
 ```json
 {
   "status": "ok",
@@ -222,13 +249,16 @@ DD_API_KEY=YOUR_DATADOG_API_KEY_HERE
 ## 🌐 **PASO 5: ACTIVAR DOMINIO (OPCIONAL)**
 
 ### **5.1 Configurar Dominio Personalizado**
+
 1. Ir a "Settings" → "Networking"
 2. Click "Generate Domain" o "Add Domain"
 3. Ingresar: `api.byebut.com` (o el que prefieras)
 4. Railway generará registros DNS
 
 ### **5.2 Configurar DNS**
+
 Railway te dará registros como:
+
 - CNAME: `api.byebut.com` → `byebut-backend-production.railway.app`
 
 Ve a tu proveedor de dominios (GoDaddy, Namecheap, etc.) y configura estos registros.
@@ -238,6 +268,7 @@ Ve a tu proveedor de dominios (GoDaddy, Namecheap, etc.) y configura estos regis
 ## 🧪 **PASO 6: TESTING POST-DEPLOY**
 
 ### **6.1 Test Backend API**
+
 ```bash
 # Test health check
 curl https://byebut-backend-production.railway.app/health
@@ -250,6 +281,7 @@ curl https://byebut-backend-production.railway.app/api/devices
 ```
 
 ### **6.2 Test Rust Sidecar**
+
 ```bash
 # Test health check
 curl https://rust-sidecar-production.railway.app/api/health
@@ -259,6 +291,7 @@ curl https://byebut-backend-production.railway.app/api/bridge/swarm/status
 ```
 
 ### **6.3 Test Integración Frontend**
+
 1. Abrir https://www.byebut.com
 2. Navegar al dashboard
 3. Verificar que cargue datos
@@ -269,6 +302,7 @@ curl https://byebut-backend-production.railway.app/api/bridge/swarm/status
 ## 📱 **PASO 7: CONFIGURAR VERCEL (FRONTEND)**
 
 ### **7.1 Actualizar Variables en Vercel**
+
 1. Ir a https://vercel.com/dashboard
 2. Seleccionar proyecto `byebut-remix`
 3. Ir a "Settings" → "Environment Variables"
@@ -279,6 +313,7 @@ NEXT_PUBLIC_API_URL=https://byebut-backend-production.railway.app
 ```
 
 ### **7.2 Deploy Vercel**
+
 ```bash
 cd "C:\Users\byebu\Desktop\ByeBut Remix"
 vercel --prod
@@ -289,29 +324,37 @@ vercel --prod
 ## 🚨 **TROUBLESHOOTING**
 
 ### **Problema 1: Build Fails**
+
 **Síntoma:** Build rojo en Railway
 **Solución:**
+
 1. Verificar logs en "Deployments" → "Logs"
 2. Verificar que todas las variables de entorno estén configuradas
 3. Verificar que `package.json` tenga todos los scripts
 
 ### **Problema 2: Rust Sidecar No Responde**
+
 **Síntoma:** Health check muestra `rustSidecar: "unreachable"`
 **Solución:**
+
 1. Verificar que servicio Rust Sidecar esté corriendo
 2. Verificar que `RUST_SIDECAR_URL` esté correcto
 3. Verificar que HOST = `0.0.0.0` en configuración
 
 ### **Problema 3: Database Connection Error**
+
 **Síntoma:** `database: "unhealthy"`
 **Solución:**
+
 1. Verificar `DATABASE_URL` en Railway variables
 2. Verificar que Supabase project esté activo
 3. Verificar que `sslmode=require` esté en DATABASE_URL
 
 ### **Problema 4: CORS Errors**
+
 **Síntoma:** Frontend no puede conectar a backend
 **Solución:**
+
 1. Verificar `ALLOWED_ORIGINS` incluye Railway URL
 2. Verificar `FRONTEND_URL` está configurado
 
@@ -338,6 +381,7 @@ vercel --prod
 ## 🎯 **RESULTADO ESPERADO**
 
 **Después de seguir esta guía:**
+
 - ✅ Backend en Railway (no depende de tu PC)
 - ✅ Rust Sidecar en Railway (no depende de tu PC)
 - ✅ Frontend en Vercel (ya estaba)

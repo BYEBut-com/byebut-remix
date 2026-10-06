@@ -48,8 +48,9 @@ Implemented and verified a production-ready internal broadcast endpoint (`POST /
 ### Registration
 
 The endpoint is registered in `server/routes/loader.ts` **without `/api/v1` prefix**:
+
 ```typescript
-app.use('/broadcast', broadcastRouter);  // Internal endpoint, not routed through API v1
+app.use('/broadcast', broadcastRouter); // Internal endpoint, not routed through API v1
 ```
 
 ---
@@ -61,24 +62,26 @@ app.use('/broadcast', broadcastRouter);  // Internal endpoint, not routed throug
 **Auth:** Optional `x-internal-broadcast-secret` header (required if env var set)
 
 **Request Body:**
+
 ```typescript
 {
-  account_id: string;        // UUID of account whose clients receive the event
-  event_type: string;        // One of: DeviceStatusUpdate, CarbonUpdate, ChallengeProgress, NFTPurchased, WidgetDataUpdate
-  payload: Record<string, unknown>;  // Arbitrary event data
+  account_id: string; // UUID of account whose clients receive the event
+  event_type: string; // One of: DeviceStatusUpdate, CarbonUpdate, ChallengeProgress, NFTPurchased, WidgetDataUpdate
+  payload: Record<string, unknown>; // Arbitrary event data
 }
 ```
 
 **Responses:**
 
-| Status | Condition |
-|--------|-----------|
-| 200 | Successfully forwarded to sidecar |
-| 400 | Invalid request (validation error) |
-| 401 | Missing/invalid `x-internal-broadcast-secret` header |
-| 503 | Rust sidecar unreachable or errored |
+| Status | Condition                                            |
+| ------ | ---------------------------------------------------- |
+| 200    | Successfully forwarded to sidecar                    |
+| 400    | Invalid request (validation error)                   |
+| 401    | Missing/invalid `x-internal-broadcast-secret` header |
+| 503    | Rust sidecar unreachable or errored                  |
 
 **Example Success Response:**
+
 ```json
 {
   "success": true,
@@ -88,6 +91,7 @@ app.use('/broadcast', broadcastRouter);  // Internal endpoint, not routed throug
 ```
 
 **Example Error Response (400):**
+
 ```json
 {
   "error": "Bad Request",
@@ -109,15 +113,17 @@ app.use('/broadcast', broadcastRouter);  // Internal endpoint, not routed throug
 **Export from:** `server/routes/broadcast.ts`
 
 **Signature:**
+
 ```typescript
 export async function broadcastEvent(
   accountId: string,
   eventType: ValidEventType,
   payload: Record<string, unknown>
-): Promise<void>
+): Promise<void>;
 ```
 
 **Usage Example (from carbon-log.ts):**
+
 ```typescript
 await broadcastEvent(accountId, 'CarbonUpdate', {
   device_id: body.device_id,
@@ -129,6 +135,7 @@ await broadcastEvent(accountId, 'CarbonUpdate', {
 ```
 
 **Behavior:**
+
 - Never rejects (errors logged at warn level)
 - Fire-and-forget semantics (caller doesn't need to handle failures)
 - Timeout: 3 seconds
@@ -171,13 +178,14 @@ await broadcastEvent(accountId, 'CarbonUpdate', {
 
 ## Environment Variables
 
-| Variable | Default | Dev | Prod | Required |
-|----------|---------|-----|------|----------|
-| `INTERNAL_BROADCAST_SECRET` | (none) | Optional | ⚠️ Required | No (dev mode) |
-| `RUST_SIDECAR_URL` | See default | `http://localhost:8080` | `http://rust-sidecar:8080` | No |
-| `RUST_WS_URL` | Fallback to RUST_SIDECAR_URL | - | - | No |
+| Variable                    | Default                      | Dev                     | Prod                       | Required      |
+| --------------------------- | ---------------------------- | ----------------------- | -------------------------- | ------------- |
+| `INTERNAL_BROADCAST_SECRET` | (none)                       | Optional                | ⚠️ Required                | No (dev mode) |
+| `RUST_SIDECAR_URL`          | See default                  | `http://localhost:8080` | `http://rust-sidecar:8080` | No            |
+| `RUST_WS_URL`               | Fallback to RUST_SIDECAR_URL | -                       | -                          | No            |
 
 **Security Note:**
+
 - When `INTERNAL_BROADCAST_SECRET` is **not set**, authentication is **skipped** (dev mode only)
 - When set, all requests **must** include matching header
 - In production, **always set** `INTERNAL_BROADCAST_SECRET` to a strong random string
@@ -189,13 +197,14 @@ await broadcastEvent(accountId, 'CarbonUpdate', {
 ✅ **7.4** — Broadcast endpoint accepts WebSocket events and forwards to sidecar  
 ✅ **7.5** — Event payload forwarded verbatim to Rust sidecar  
 ✅ **7.6** — Sidecar unreachable returns 503 (doesn't crash Express)  
-✅ **7.7** — Success returns 200, invalid input returns 400  
+✅ **7.7** — Success returns 200, invalid input returns 400
 
 ---
 
 ## Integration Examples
 
 ### Using from carbon-log.ts
+
 ```typescript
 import { broadcastEvent } from './broadcast.js';
 
@@ -208,6 +217,7 @@ await broadcastEvent(accountId, 'CarbonUpdate', {
 ```
 
 ### Using from NFT purchase endpoint
+
 ```typescript
 await broadcastEvent(accountId, 'NFTPurchased', {
   member_id: memberId,
@@ -217,6 +227,7 @@ await broadcastEvent(accountId, 'NFTPurchased', {
 ```
 
 ### Using from challenge progress endpoint
+
 ```typescript
 await broadcastEvent(accountId, 'ChallengeProgress', {
   challenge_id: challengeId,

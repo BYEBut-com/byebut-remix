@@ -26,11 +26,13 @@
 Railway detectará automáticamente:
 
 ### **Servicio 1: Backend Node.js**
+
 - **Build Command:** `npm install`
 - **Start Command:** `node --import tsx server/index.ts`
 - **Port:** 3002
 
 ### **Servicio 2: Rust Sidecar**
+
 - **Build Command:** `cd rust-sidecar && cargo build --release`
 - **Start Command:** `cd rust-sidecar && cargo run --release`
 - **Port:** 8080
@@ -42,6 +44,7 @@ Railway detectará automáticamente:
 Ir a "Settings" → "Variables" para cada servicio:
 
 ### **Backend Variables:**
+
 ```
 NODE_ENV=production
 PORT=3002
@@ -89,6 +92,7 @@ SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
 ```
 
 ### **Rust Sidecar Variables:**
+
 ```
 HOST=0.0.0.0
 PORT=8080
@@ -111,11 +115,13 @@ SWARM_ENCRYPTION_KEY=<SET_IN_RAILWAY_SECRETS_32_CHARS_MIN>
 ## 🧪 **PASO 6: TESTING**
 
 ### **Test Backend:**
+
 ```bash
 curl https://[RUST_BACKEND_URL]/health
 ```
 
 ### **Test Rust Sidecar:**
+
 ```bash
 curl https://[RUST_SIDECAR_URL]/api/health
 ```

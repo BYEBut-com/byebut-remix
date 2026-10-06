@@ -63,6 +63,7 @@ python3 --version
 ```
 
 Si no está instalado:
+
 - **Windows**: https://www.python.org/downloads/ o Microsoft Store
 - **WSL/Linux**: `sudo apt install python3`
 - **macOS**: `brew install python3`
@@ -78,11 +79,13 @@ python .kiro/harness/sensors/bench.py --suite smoke
 ```
 
 **Expect**:
+
 ```
 PASS: 4-5  FAIL: 0  SKIP: 1
 ```
 
 `SKIP` de "active contract" es normal si no hay tarea. Los demás deben pasar:
+
 - ✅ Git alive
 - ✅ Sensors exist
 - ✅ Hooks installed
@@ -95,19 +98,23 @@ copy .kiro\harness\templates\CONTRACT.md .kiro\trace\contracts\ACTIVE.md
 ```
 
 Editá `ACTIVE.md`:
+
 ```markdown
 # Contract — Prueba de harness (NO TOCAR PRODUCTO)
 
 **Goal**: Validar que el harness funciona. NO se toca producto.
 
 **In-scope**:
+
 - `.kiro/harness/README.md` — este archivo
 - `.kiro/trace/contracts/ACTIVE.md` — el contract mismo
 
 **Out-of-scope**:
+
 - ❌ TODO el producto (server/, landing-next/, device-agent/, rust-sidecar/)
 
 **Success criteria**:
+
 1. [ ] Bench smoke pasa con contract activo
 2. [ ] PreToolUse permite writes a .kiro/ pero bloquea producto sin contract real
 3. [ ] Session context inyecta HARNESS CONTEXT
@@ -142,6 +149,7 @@ del .kiro\trace\contracts\ACTIVE.md
 ```
 
 Siguiente tarea real (ejemplo):
+
 ```
 Contract: Implementar /devices/register
 In-scope: server/routes/devices.ts, supabase/migrations/nueva.sql
@@ -171,18 +179,22 @@ Tu tarea: Implementar endpoint /devices/register según el contract.
 ## 🚨 Troubleshooting
 
 ### Hook no se activa
+
 **Síntoma**: Session start no inyecta context.  
 **Fix**: Los hooks se cargan al iniciar sesión. Hacé `/chat new` o reiniciá Kiro.
 
 ### PreToolUse no bloquea
+
 **Síntoma**: Pudiste escribir a `.env` sin block.  
 **Fix**: Verificá que el hook `pretooluse-guard.json` existe y tiene `matcher` en tools de write.
 
 ### Bench falla con "Python not found"
+
 **Síntoma**: `python: command not found`.  
 **Fix**: Instalá Python 3.8+ y agregalo al PATH. En Windows, marca "Add to PATH" en el installer.
 
 ### Session context vacío
+
 **Síntoma**: SessionStart hook corre pero no muestra contract/decisions.  
 **Fix**: Normal si no hay contract activo. Creá `ACTIVE.md` y reiniciá sesión.
 
@@ -191,12 +203,15 @@ Tu tarea: Implementar endpoint /devices/register según el contract.
 ## 🔄 Mantenimiento
 
 ### Cada upgrade de modelo (Claude 3.6, GPT-5, etc.)
+
 Revisá steering y hooks. Algunos pueden ser redundantes si el modelo mejoró.
 
 ### Cada mes
+
 Revisá decisions viejos. Si hay >20, archivá los de >3 meses a `docs/_archive/`.
 
 ### Nunca
+
 - ❌ Desactivar hooks "porque molestan"
 - ❌ Comentar el bench "porque falla"
 - ❌ Saltear el reviewer "para ir más rápido"

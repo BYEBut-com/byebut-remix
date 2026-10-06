@@ -34,25 +34,30 @@ Un padre debe poder:
 ## ⬜ Pendientes (sin orden de urgencia)
 
 ### Dashboard
+
 - [ ] `DevicesList` muestra online/offline real (basado en `last_heartbeat < 2 min`)
 - [ ] Storage mode configurable desde UI (dropdown local/cloud/hybrid)
 - [ ] Indicador visual de último heartbeat (timestamp relativo)
 
 ### Python Agent
+
 - [ ] Actualizar endpoint de heartbeat a `/api/v1/child-devices/:id/heartbeat`
 - [ ] Incluir `public_key` en el registro (Ed25519)
 - [ ] Test de integración: agente Python → server → Supabase
 
 ### Backend
+
 - [ ] `audit_log` table faltante (actualmente `[AuditLog] Failed to write` en logs)
 - [ ] `device_commands` table faltante (PGRST205 en logs)
 - [ ] Health check: reportar `healthy` cuando DB responde (aunque Redis/Rust estén down)
 
 ### Rust Sidecar (Fase 6 — no urgente)
+
 - [ ] Validar JWT con `DEVICE_JWT_SECRET` (sacar bypass `user-123`)
 - [ ] WebSocket real-time conectado al dashboard
 
 ### Infraestructura
+
 - [ ] Redis local para dev (o documentar que opera sin él)
 - [ ] CI mínimo: checkout + npm ci + lint en GitHub Actions
 

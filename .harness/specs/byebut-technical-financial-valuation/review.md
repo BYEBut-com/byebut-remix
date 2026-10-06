@@ -1,4 +1,5 @@
 # RESUMEN EJECUTIVO: VALORACIÓN TÉCNICO-FINANCIERA DE BYEBUT
+
 ## Checkpoint de Review — Fase Final
 
 **Documento:** Review del Plan de Implementación  
@@ -12,21 +13,25 @@
 ## 1. PORTADA EJECUTIVA
 
 ### Proyecto
+
 **ByeBut Technical-Financial Valuation System**  
 Sistema integral de valoración técnico-financiera para plataforma ByeBut que analiza:
+
 - 5 subsistemas principales (Next.js Landing, Express Backend, Rust Sidecar, Python Device Agent, Supabase Schema)
 - 6 metodologías de valoración distintas
 - Activos de IP propietarios (6 agentes Rust Swarm)
 - Flujos de caja proyectados a 5 años
 
 ### Rango de Valoración (Estimado Inicial)
+
 - **Bajo:** USD 800K - 1.2M (RCNLD + depreciación técnica significativa)
 - **Base:** USD 1.5M - 2.2M (RCN + ajuste de IA + deuda técnica moderada)
 - **Alto:** USD 2.5M - 3.8M (Base + prima IP 15-40% + sinergia de adquisidor 20%)
 
-*Nota: Estos rangos son pre-implementación y basados en supuestos estándar de industria. Se refinan tras T2-T7.*
+_Nota: Estos rangos son pre-implementación y basados en supuestos estándar de industria. Se refinan tras T2-T7._
 
 ### Métodos de Valoración (6 Paralelos)
+
 1. **RCN (Costo de Reemplazo Nuevo):** ~23K SLOC × COCOMO II × factores IA = USD 1.2M-1.8M
 2. **RCNLD (RCN - Deuda Técnica - Obsolescencia):** RCN - 200K-350K (tech debt) - 150K-240K (deprec.) = USD 0.8M-1.4M
 3. **DCF (Flujos de Caja 5 años):** 5 años de proyecciones × WACC 45% (LatAm) = USD 1.1M-2.3M (escenarios)
@@ -34,17 +39,18 @@ Sistema integral de valoración técnico-financiera para plataforma ByeBut que a
 5. **Scorecard (VC Temprano):** Baseline USD 2.5M × factores ponderados = USD 1.8M-2.2M
 6. **Múltiplos SaaS + Comparables:** ARR proyectado × múltiplo ajustado LatAm = USD 1.2M-2.8M
 
-**Confianza:** Media (49% confianza pre-ejecución)  
+**Confianza:** Media (49% confianza pre-ejecución)
+
 - ✅ Datos reales: SLOC, tecnologías, stack confirmados
 - ⚠ Datos estimados: pipeline, churn, ARPU, tasas de crecimiento
 - ❌ Datos no recolectados: horas reales invertidas, gasto real en infra, contratos confirmados
 
 ### 3 Riesgos Principales Pre-Implementación
 
-| Riesgo | Impacto | Mitigación |
-|--------|---------|-----------|
-| **Factor IA incierto** (aceleración real 1.2-6× según módulo) | ALTO — Afecta RCN ±35% | T5 : Valida con git history; requiere datos de IA assistant usage |
-| **WACC LatAm volatilidad** (35-55% rango muy amplio) | ALTO — Afecta DCF NPV ±50% | T6 : Análisis sensibilidad 5×5 matriz; documento escenarios extremos |
+| Riesgo                                                              | Impacto                            | Mitigación                                                                   |
+| ------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------- |
+| **Factor IA incierto** (aceleración real 1.2-6× según módulo)       | ALTO — Afecta RCN ±35%             | T5 : Valida con git history; requiere datos de IA assistant usage            |
+| **WACC LatAm volatilidad** (35-55% rango muy amplio)                | ALTO — Afecta DCF NPV ±50%         | T6 : Análisis sensibilidad 5×5 matriz; documento escenarios extremos         |
 | **Deuda técnica subestimación** (solo análisis estático disponible) | MEDIO — Afecta RCNLD -200K a -500K | T5 : Ejecutar ESLint, Clippy, Pylint; revisar manualmente secciones críticas |
 
 ---
@@ -80,13 +86,13 @@ TOTAL: 143-168 horas de trabajo (18-21 días hábiles)
 
 ### Hitos de Entrega Clave
 
-| Hito | Tarea(s) | Semana | Entregables |
-|------|----------|--------|-------------|
-| **H1. Base de Datos Analizada** | T1-T2 | Sem. 1 | JSON de inventario, módulos clasificados |
-| **H2. Métricas de Costo Estimadas** | T3-T5 | Sem. 2-3 | Matriz COCOMO/FP, deuda técnica cuantificada |
-| **H3. Valoración Multi-Metodología** | T6 | Sem. 3 | RCN, DCF, Berkus, Scorecard, comparables calculados |
-| **H4. Reportes Generados** | T7-T8 | Sem. 4 | valuation_report.md, valuation_workbook.xlsx |
-| **H5. Sistema Validado + Documentado** | T9-T10 | Sem. 4 | Tests pasando, documentación, listo para demo |
+| Hito                                   | Tarea(s) | Semana   | Entregables                                         |
+| -------------------------------------- | -------- | -------- | --------------------------------------------------- |
+| **H1. Base de Datos Analizada**        | T1-T2    | Sem. 1   | JSON de inventario, módulos clasificados            |
+| **H2. Métricas de Costo Estimadas**    | T3-T5    | Sem. 2-3 | Matriz COCOMO/FP, deuda técnica cuantificada        |
+| **H3. Valoración Multi-Metodología**   | T6       | Sem. 3   | RCN, DCF, Berkus, Scorecard, comparables calculados |
+| **H4. Reportes Generados**             | T7-T8    | Sem. 4   | valuation_report.md, valuation_workbook.xlsx        |
+| **H5. Sistema Validado + Documentado** | T9-T10   | Sem. 4   | Tests pasando, documentación, listo para demo       |
 
 ---
 
@@ -94,23 +100,23 @@ TOTAL: 143-168 horas de trabajo (18-21 días hábiles)
 
 ### Riesgos de Implementación
 
-| ID | Riesgo | Severidad | Probabilidad | Exposición | Mitigación |
-|----|--------|-----------|-------------|-----------|-----------|
-| R1 | Análisis estático incompleto (SLOC varía ±10% por heurística) | M | 60% | MEDIA | T2: Validar inventario con `find` manual en 3 módulos clave |
-| R2 | Factor IA sin datos históricos (solo heurística git) | A | 70% | ALTA | T4: Requiere sobrescrituras manuales de fundador; documentar supuestos incertidumbre |
-| R3 | Deuda técnica subestimada (ESLint/Pylint pueden tener falsos negativos) | M | 50% | MEDIA | T5: Ejecutar herramientas de análisis; revisión manual de archivos >500 SLOC |
-| R4 | Configuración YAML incompleta (parámetros faltantes) | L | 40% | BAJA | T8: Template exhaustivo; crear versión .example con todos los campos documentados |
-| R5 | Tests insuficientes (property-based tests pueden no cubrir edge cases) | M | 45% | MEDIA | T9: Fast-check con 1000 iteraciones; casos extremos explícitos |
-| R6 | Performance (análisis puede tardar >10 segundos en workspace real) | L | 30% | BAJA | T9: Implementar caché de resultados; medir tiempo de cada fase |
+| ID  | Riesgo                                                                  | Severidad | Probabilidad | Exposición | Mitigación                                                                           |
+| --- | ----------------------------------------------------------------------- | --------- | ------------ | ---------- | ------------------------------------------------------------------------------------ |
+| R1  | Análisis estático incompleto (SLOC varía ±10% por heurística)           | M         | 60%          | MEDIA      | T2: Validar inventario con `find` manual en 3 módulos clave                          |
+| R2  | Factor IA sin datos históricos (solo heurística git)                    | A         | 70%          | ALTA       | T4: Requiere sobrescrituras manuales de fundador; documentar supuestos incertidumbre |
+| R3  | Deuda técnica subestimada (ESLint/Pylint pueden tener falsos negativos) | M         | 50%          | MEDIA      | T5: Ejecutar herramientas de análisis; revisión manual de archivos >500 SLOC         |
+| R4  | Configuración YAML incompleta (parámetros faltantes)                    | L         | 40%          | BAJA       | T8: Template exhaustivo; crear versión .example con todos los campos documentados    |
+| R5  | Tests insuficientes (property-based tests pueden no cubrir edge cases)  | M         | 45%          | MEDIA      | T9: Fast-check con 1000 iteraciones; casos extremos explícitos                       |
+| R6  | Performance (análisis puede tardar >10 segundos en workspace real)      | L         | 30%          | BAJA       | T9: Implementar caché de resultados; medir tiempo de cada fase                       |
 
 ### Riesgos de Datos / Supuestos
 
-| ID | Riesgo | Impacto | Mitigación |
-|----|--------|--------|-----------|
-| D1 | WACC LatAm incierto (rango 35-55% es muy amplio) | Valoración DCF ±40% | T6: Análisis sensibilidad detallado; comparar con datos empíricos de startups LatAm |
-| D2 | Múltiplos SaaS 2026 pueden no aplicar a vertical específica | Valoración comparables ±50% | T6: Seleccionar pares de control parental + EdTech + vertical seguridad específicamente |
-| D3 | Datos de ingresos/churn/ARPU no disponibles (pre-ingresos) | DCF muy especulativo | T6: Usar escenarios; marcar como "indicativo" en reporte; rangos amplios |
-| D4 | Horas reales invertidas no documentadas | COCOMO II podría estar ±40% incorrecto | T4-T5: Solicitar al fundador estimación de horas actuales por fase |
+| ID  | Riesgo                                                      | Impacto                                | Mitigación                                                                              |
+| --- | ----------------------------------------------------------- | -------------------------------------- | --------------------------------------------------------------------------------------- |
+| D1  | WACC LatAm incierto (rango 35-55% es muy amplio)            | Valoración DCF ±40%                    | T6: Análisis sensibilidad detallado; comparar con datos empíricos de startups LatAm     |
+| D2  | Múltiplos SaaS 2026 pueden no aplicar a vertical específica | Valoración comparables ±50%            | T6: Seleccionar pares de control parental + EdTech + vertical seguridad específicamente |
+| D3  | Datos de ingresos/churn/ARPU no disponibles (pre-ingresos)  | DCF muy especulativo                   | T6: Usar escenarios; marcar como "indicativo" en reporte; rangos amplios                |
+| D4  | Horas reales invertidas no documentadas                     | COCOMO II podría estar ±40% incorrecto | T4-T5: Solicitar al fundador estimación de horas actuales por fase                      |
 
 ---
 
@@ -119,17 +125,20 @@ TOTAL: 143-168 horas de trabajo (18-21 días hábiles)
 ### Resumen de lo que se ha Hecho
 
 **Fase 1 — Clarify (✅ Completada)**
+
 - Contexto de ByeBut analizado (workspace real, stack confirmado, rules aplicadas)
 - Feature name definido: `byebut-technical-financial-valuation`
 - Stakeholders identificados: Fundador (análisis de IP), potenciales inversores (DCF), compradores estratégicos (sinergia)
 
 **Fase 2 — Requirements (✅ Completada en Español)**
+
 - 15 requisitos principales capturados en requirements.md
 - 91 criterios de aceptación (CA) en formato EARS (Event-Action-Result)
 - Glosario de 25 términos técnicos en contexto ByeBut
 - Requisitos cubren: análisis de código, atribución, costo, deuda técnica, infra, IP, comparables, DCF, VC, reportes, validación, supuestos, ingesta incremental, multi-moneda
 
 **Fase 3 — Design (✅ Completada en Español)**
+
 - 6 componentes arquitectónicos diseñados: Scanner, Analizador, Clasificador, Calculador, Motor, Generador
 - 38 interfaces TypeScript definidas con tipos exhaustivos
 - 26 funciones/propiedades de negocio especificadas
@@ -137,6 +146,7 @@ TOTAL: 143-168 horas de trabajo (18-21 días hábiles)
 - Flujo de datos end-to-end: escaneo → análisis → cálculo → valoración → reportes
 
 **Fase 4 — Tasks (✅ Completada en Español)**
+
 - 14 tareas principales (MUST-HAVE):
   - T1: Setup (3-4h)
   - T2: Scanner (6-8h)
@@ -153,6 +163,7 @@ TOTAL: 143-168 horas de trabajo (18-21 días hábiles)
 ### Recomendación: **APROBADO PARA EJECUTAR** ✅
 
 **Fundamento:**
+
 1. ✅ Requisitos completos, precisos, trazables a casos de uso reales
 2. ✅ Diseño arquitectónico robusto, modular, testeable
 3. ✅ Tasks desagregadas con DoD claros, estimaciones realistas
@@ -170,6 +181,7 @@ TOTAL: 143-168 horas de trabajo (18-21 días hábiles)
 ### Fase de Ejecución: Inmediatamente Post-Aprobación
 
 **Paso 1: Iniciar T1 (Setup)**
+
 ```bash
 cd /ruta/del/proyecto
 npm init -y
@@ -179,16 +191,19 @@ npx tsc --init (con config propuesta en design.md)
 ```
 
 **Paso 2: Kick-off Meetings**
+
 - [ ] Solicitar sobrescrituras manuales de atribución al fundador (T4.4)
 - [ ] Obtener URLs de dashboards Railway/Supabase para datos de infra reales (T5.9)
 - [ ] Confirmar supuestos de crecimiento/ARPU para proyecciones DCF (T6.4)
 
 **Paso 3: Paralelizar Tareas**
+
 - T2-T4 pueden comenzar tras T1 sin esperas
 - T5-T6 pueden comenzar en paralelo tras T4
 - T7-T8 pueden comenzar cuando T6 está 80% completo
 
 **Paso 4: Gate Verificación Antes de T7**
+
 - Ejecutar verificación de H2 (métricas calculadas): validar ±30% entre COCOMO y FP
 - Si inconsistencias, debuguear T5 antes de proceder a reportes
 
@@ -196,15 +211,16 @@ npx tsc --init (con config propuesta en design.md)
 
 ## 6. DOCUMENTOS GENERADOS Y UBICACIONES
 
-| Documento | Ruta | Estado | Propósito |
-|-----------|------|--------|----------|
-| requirements.md | `.kiro/specs/byebut-technical-financial-valuation/requirements.md` | ✅ Generado | Requisitos (15) + CA (91) detallados |
-| design.md | `.kiro/specs/byebut-technical-financial-valuation/design.md` | ✅ Generado | Arquitectura, tipos, algoritmos |
-| tasks.md | `.kiro/specs/byebut-technical-financial-valuation/tasks.md` | ✅ Generado | Plan ejecutable (T1-T10) con DoD |
-| .config.kiro | `.kiro/specs/byebut-technical-financial-valuation/.config.kiro` | ✅ Generado | Config de spec (specId, workflowType, specType) |
-| review.md | `.kiro/specs/byebut-technical-financial-valuation/review.md` | ✅ Generado (ESTE ARCHIVO) | Resumen ejecutivo + aprobación |
+| Documento       | Ruta                                                               | Estado                     | Propósito                                       |
+| --------------- | ------------------------------------------------------------------ | -------------------------- | ----------------------------------------------- |
+| requirements.md | `.kiro/specs/byebut-technical-financial-valuation/requirements.md` | ✅ Generado                | Requisitos (15) + CA (91) detallados            |
+| design.md       | `.kiro/specs/byebut-technical-financial-valuation/design.md`       | ✅ Generado                | Arquitectura, tipos, algoritmos                 |
+| tasks.md        | `.kiro/specs/byebut-technical-financial-valuation/tasks.md`        | ✅ Generado                | Plan ejecutable (T1-T10) con DoD                |
+| .config.kiro    | `.kiro/specs/byebut-technical-financial-valuation/.config.kiro`    | ✅ Generado                | Config de spec (specId, workflowType, specType) |
+| review.md       | `.kiro/specs/byebut-technical-financial-valuation/review.md`       | ✅ Generado (ESTE ARCHIVO) | Resumen ejecutivo + aprobación                  |
 
 **Acceso para Stakeholders:**
+
 - Inversores: Leer **requirements.md** (criterios) + apartado DCF de design.md
 - Técnicos: Leer **design.md** (arquitectura) + **tasks.md** (plan)
 - Gerencial: Este archivo (**review.md**) como snapshot

@@ -49,11 +49,12 @@ function MyComponent() {
 **Hook:** `useTheme()`
 
 **API:**
+
 ```typescript
 interface ThemeContextType {
-  theme: 'light' | 'dark';           // Current theme
-  setTheme: (theme: 'light' | 'dark') => void;  // Set theme
-  toggleTheme: () => void;             // Toggle between light/dark
+  theme: 'light' | 'dark'; // Current theme
+  setTheme: (theme: 'light' | 'dark') => void; // Set theme
+  toggleTheme: () => void; // Toggle between light/dark
 }
 ```
 
@@ -78,6 +79,7 @@ const { theme, setTheme, toggleTheme } = useTheme();
 ```
 
 **Features:**
+
 - ✅ Persists to localStorage
 - ✅ Syncs with system preference
 - ✅ Updates document.documentElement class
@@ -92,14 +94,15 @@ const { theme, setTheme, toggleTheme } = useTheme();
 **Hook:** `useI18n()`
 
 **API:**
+
 ```typescript
 interface I18nContextType {
-  currentLang: Language;                      // 'es' | 'en' | 'pt'
-  setCurrentLang: (lang: Language) => void;   // Change language
-  currentCurrency: Currency;                  // 'ARS' | 'USD' | etc.
-  setCurrentCurrency: (currency: Currency) => void;  // Change currency
-  t: typeof translations[Language];           // Current language translations
-  allTranslations: typeof translations;       // All available translations
+  currentLang: Language; // 'es' | 'en' | 'pt'
+  setCurrentLang: (lang: Language) => void; // Change language
+  currentCurrency: Currency; // 'ARS' | 'USD' | etc.
+  setCurrentCurrency: (currency: Currency) => void; // Change currency
+  t: (typeof translations)[Language]; // Current language translations
+  allTranslations: typeof translations; // All available translations
 }
 ```
 
@@ -131,6 +134,7 @@ const { currentLang, setCurrentLang, currentCurrency, setCurrentCurrency, t } = 
 ```
 
 **Features:**
+
 - ✅ Persists to localStorage
 - ✅ Automatic translation lookup
 - ✅ Support for multiple languages (ES, EN, PT)
@@ -146,6 +150,7 @@ const { currentLang, setCurrentLang, currentCurrency, setCurrentCurrency, t } = 
 **Hook:** `useAppUI()`
 
 **API:**
+
 ```typescript
 interface AppUIContextType {
   // Auth Modal
@@ -162,7 +167,7 @@ interface AppUIContextType {
   showOnboarding: boolean;
   openOnboarding: () => void;
   closeOnboarding: () => void;
-  
+
   showGuidedOnboarding: boolean;
   openGuidedOnboarding: () => void;
   closeGuidedOnboarding: () => void;
@@ -182,7 +187,7 @@ interface AppUIContextType {
   setCustomChallenge: (challenge: CustomChallenge | null) => void;
 
   // Utilities
-  resetUIState: () => void;  // Reset all UI to initial state
+  resetUIState: () => void; // Reset all UI to initial state
 }
 ```
 
@@ -190,9 +195,9 @@ interface AppUIContextType {
 
 ```typescript
 // In component
-const { 
-  showAuthModal, 
-  openAuthModal, 
+const {
+  showAuthModal,
+  openAuthModal,
   closeAuthModal,
   onboardingData,
   setOnboardingData,
@@ -223,6 +228,7 @@ const handleLogout = () => {
 ```
 
 **Features:**
+
 - ✅ Easy modal/wizard state management
 - ✅ Form data persistence across navigation
 - ✅ User segment selection (family/corporate)
@@ -241,7 +247,7 @@ function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [currentLang, setCurrentLang] = useState('es');
   const [theme, setTheme] = useState('dark');
-  
+
   return (
     <AppRouter
       showAuthModal={showAuthModal}
@@ -256,8 +262,8 @@ function App() {
 }
 
 // FamilyDashboard.tsx
-function FamilyDashboard({ 
-  showAuthModal, 
+function FamilyDashboard({
+  showAuthModal,
   setShowAuthModal,
   currentLang,
   setCurrentLang,
@@ -321,13 +327,14 @@ function FamilyDashboard() {
 ## Performance Tips
 
 ### 1. Use Memoization
+
 ```typescript
 import { useCallback } from 'react';
 import { useAppUI } from '@/hooks';
 
 function MyComponent() {
   const { openAuthModal } = useAppUI();
-  
+
   // Memoized callback prevents child re-renders
   const handleClick = useCallback(() => {
     openAuthModal();
@@ -339,23 +346,26 @@ function MyComponent() {
 ```
 
 ### 2. Context Splitting
+
 If one part of a context changes frequently:
+
 ```typescript
 // ❌ Bad: All consumers re-render when any value changes
 const { theme, setTheme, toggleTheme } = useTheme();
 
 // ✅ Good: Create separate contexts for different concerns
-const { theme } = useThemeValue();      // Only theme
-const { setTheme, toggleTheme } = useThemeActions();  // Only actions
+const { theme } = useThemeValue(); // Only theme
+const { setTheme, toggleTheme } = useThemeActions(); // Only actions
 ```
 
 ### 3. Selective Re-rendering with useMemo
+
 ```typescript
 import { useMemo } from 'react';
 
 function MyComponent() {
   const { currentLang } = useI18n();
-  
+
   // Only re-compute when currentLang changes
   const value = useMemo(() => {
     return computeExpensiveValue(currentLang);
@@ -370,6 +380,7 @@ function MyComponent() {
 ## Common Patterns
 
 ### Pattern 1: Modal Management
+
 ```typescript
 function MyModal() {
   const { showModal, closeModal } = useAppUI();
@@ -385,6 +396,7 @@ function MyModal() {
 ```
 
 ### Pattern 2: Form Submission with Context
+
 ```typescript
 function FormComponent() {
   const { setCorporateFormData, setUserType } = useAppUI();
@@ -403,6 +415,7 @@ function FormComponent() {
 ```
 
 ### Pattern 3: Language-based Conditional Rendering
+
 ```typescript
 function LocalizedContent() {
   const { currentLang, t } = useI18n();
@@ -456,6 +469,7 @@ test('component renders with theme context', () => {
 ### Error: "useTheme must be used within a <ThemeProvider>"
 
 **Solution:** Ensure component is wrapped with provider:
+
 ```typescript
 // ❌ Wrong - component not wrapped
 <MyComponent />
@@ -469,12 +483,14 @@ test('component renders with theme context', () => {
 ### Component Not Re-rendering When Context Changes
 
 **Possible Causes:**
+
 1. Not wrapped with provider
 2. Using wrong hook name
 3. Context value not actually changed
 4. Memoization preventing updates
 
 **Solution:**
+
 ```typescript
 // Debug: Log context value
 const value = useTheme();
@@ -490,7 +506,9 @@ console.log('Theme changed:', value.theme);
 - Performance: https://react.dev/learn/passing-data-deeply-with-context#section-optimizing-re-renders
 
 ## Created
+
 August 2026
 
 ## Status
+
 ✅ Production Ready

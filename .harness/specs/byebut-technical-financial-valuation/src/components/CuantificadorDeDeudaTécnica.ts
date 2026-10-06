@@ -17,10 +17,7 @@
  * Requisitos: 4.3, 4.4 (estimación realista de remediación, límite realista)
  */
 
-import {
-  ProblemaDeDeudaTécnica,
-  AnálisisDeDeudaTécnica,
-} from '../types/costs';
+import { ProblemaDeDeudaTécnica, AnálisisDeDeudaTécnica } from '../types/costs';
 import { ConfigDEValoración } from '../config/schema';
 
 /**
@@ -107,12 +104,7 @@ export function cuantificarDeudaTécnica(
   const costo = convertirDíasACosto(días, tarifaAplicada);
 
   // Calcular costo por severidad
-  const costoPorSeveridad = calcularCostoPorSeveridad(
-    problemas,
-    sloc,
-    config,
-    tarifaAplicada
-  );
+  const costoPorSeveridad = calcularCostoPorSeveridad(problemas, sloc, config, tarifaAplicada);
 
   // Calcular días por severidad
   const díasPorSeveridad = calcularDíasPorSeveridad(problemas, sloc, config);
@@ -172,7 +164,7 @@ export function calcularDíasDeRemediación(
 
   // Usar tasa CAST media por defecto (en horas por KLOC)
   const horasPorKLOC = config.technicalDebtRates!.horasPorKLOC.medio;
-  
+
   // Obtener multiplicadores de severidad
   const severityWeights = config.technicalDebtRates!.severityWeights;
 
@@ -195,7 +187,9 @@ export function calcularDíasDeRemediación(
     if (problemasConSeveridad.length > 0) {
       // Multiplicador de severidad (map 'crítica' to 'critica' for schema)
       const severidadKey = severidad === 'crítica' ? 'critica' : severidad;
-      const multiplicador = severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] || (severidad === 'baja' ? 0.2 : 1.0);
+      const multiplicador =
+        severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] ||
+        (severidad === 'baja' ? 0.2 : 1.0);
 
       // Aproximar LOC afectadas para esta severidad
       // Distribuir proporcionalmente entre problemas de la misma severidad
@@ -237,9 +231,7 @@ export function convertirDíasACosto(días: number, tarifaHoraria: number): numb
  * @param problemas Lista de problemas de deuda técnica
  * @returns Objeto con conteos por severidad y total
  */
-export function calcularEstadísticasDeProblemas(
-  problemas: ProblemaDeDeudaTécnica[]
-): {
+export function calcularEstadísticasDeProblemas(problemas: ProblemaDeDeudaTécnica[]): {
   crítica: number;
   alta: number;
   media: number;
@@ -269,10 +261,7 @@ export function calcularEstadísticasDeProblemas(
  * @param sloc Total de SLOC del proyecto
  * @returns Estimación de LOC afectadas
  */
-export function estimarLOCAfectadas(
-  problemas: ProblemaDeDeudaTécnica[],
-  sloc: number
-): number {
+export function estimarLOCAfectadas(problemas: ProblemaDeDeudaTécnica[], sloc: number): number {
   if (problemas.length === 0) {
     return 0;
   }
@@ -284,7 +273,7 @@ export function estimarLOCAfectadas(
   const locEstimadas = locPorProblema * problemas.length;
 
   // Aplicar techo: máximo 30% del total SLOC
-  const techo = sloc * 0.30;
+  const techo = sloc * 0.3;
 
   return Math.min(locEstimadas, techo);
 }
@@ -335,9 +324,10 @@ function calcularCostoPorSeveridad(
 
     if (problemasConSeveridad.length > 0) {
       const severidadKey = severidad === 'crítica' ? 'critica' : severidad;
-      const multiplicador = severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] || (severidad === 'baja' ? 0.2 : 1.0);
-      const locAFectadas =
-        (kloc * 1000 * problemasConSeveridad.length) / (problemas.length * 10);
+      const multiplicador =
+        severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] ||
+        (severidad === 'baja' ? 0.2 : 1.0);
+      const locAFectadas = (kloc * 1000 * problemasConSeveridad.length) / (problemas.length * 10);
       const horas = (locAFectadas / 1000) * horasPorKLOC * multiplicador;
       const costo = horas * tarifaAplicada;
 
@@ -389,9 +379,10 @@ function calcularDíasPorSeveridad(
 
     if (problemasConSeveridad.length > 0) {
       const severidadKey = severidad === 'crítica' ? 'critica' : severidad;
-      const multiplicador = severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] || (severidad === 'baja' ? 0.2 : 1.0);
-      const locAFectadas =
-        (kloc * 1000 * problemasConSeveridad.length) / (problemas.length * 10);
+      const multiplicador =
+        severityWeights[severidadKey as 'critica' | 'alta' | 'media' | 'baja'] ||
+        (severidad === 'baja' ? 0.2 : 1.0);
+      const locAFectadas = (kloc * 1000 * problemasConSeveridad.length) / (problemas.length * 10);
       const horas = (locAFectadas / 1000) * horasPorKLOC * multiplicador;
       const días = horas / 8;
 

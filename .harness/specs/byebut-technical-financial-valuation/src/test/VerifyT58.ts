@@ -1,7 +1,7 @@
 /**
  * Verification script for T5.8 implementation
  * Tests all functions without relying on vitest runner
- * 
+ *
  * UPDATED 2026-09-02: Uses ConfigDEValoración instead of ConfigDEDeudaTécnica
  */
 
@@ -40,7 +40,9 @@ const problemaCrítica: ProblemaDeDeudaTécnica[] = [
   },
 ];
 const resultCrítica = cuantificarDeudaTécnica(problemaCrítica, 5000, config);
-console.log(`   ✓ Critical problem: costo=$${resultCrítica.costo.toFixed(2)}, días=${resultCrítica.días.toFixed(2)}`);
+console.log(
+  `   ✓ Critical problem: costo=$${resultCrítica.costo.toFixed(2)}, días=${resultCrítica.días.toFixed(2)}`
+);
 console.assert(resultCrítica.costo > 0, 'Critical problem should have cost > 0');
 console.assert(resultCrítica.días > 0, 'Critical problem should have days > 0');
 
@@ -57,12 +59,11 @@ const problemaMedia: ProblemaDeDeudaTécnica[] = [
   },
 ];
 const resultMedia = cuantificarDeudaTécnica(problemaMedia, 5000, config);
-console.log(`   Critical: $${resultCrítica.costo.toFixed(2)}, Media: $${resultMedia.costo.toFixed(2)}`);
-console.log(`   Ratio: ${(resultCrítica.costo / resultMedia.costo).toFixed(2)}x`);
-console.assert(
-  resultCrítica.costo > resultMedia.costo,
-  'Critical should cost more than media'
+console.log(
+  `   Critical: $${resultCrítica.costo.toFixed(2)}, Media: $${resultMedia.costo.toFixed(2)}`
 );
+console.log(`   Ratio: ${(resultCrítica.costo / resultMedia.costo).toFixed(2)}x`);
+console.assert(resultCrítica.costo > resultMedia.costo, 'Critical should cost more than media');
 
 // Test 4: Statistics
 console.log('\n4. Testing statistics calculation:');
@@ -101,7 +102,9 @@ const mixedProblems: ProblemaDeDeudaTécnica[] = [
   },
 ];
 const stats = calcularEstadísticasDeProblemas(mixedProblems);
-console.log(`   Crítica: ${stats.crítica}, Alta: ${stats.alta}, Media: ${stats.media}, Baja: ${stats.baja}, Total: ${stats.total}`);
+console.log(
+  `   Crítica: ${stats.crítica}, Alta: ${stats.alta}, Media: ${stats.media}, Baja: ${stats.baja}, Total: ${stats.total}`
+);
 console.assert(stats.crítica === 2, 'Should have 2 critical');
 console.assert(stats.alta === 1, 'Should have 1 high');
 console.assert(stats.media === 1, 'Should have 1 medium');
@@ -110,7 +113,9 @@ console.assert(stats.total === 4, 'Total should be 4');
 // Test 5: LOC estimation
 console.log('\n5. Testing LOC estimation:');
 const loc = estimarLOCAfectadas(mixedProblems, 10000);
-console.log(`   Estimated LOC affected: ${loc.toFixed(0)} out of 10000 (${(loc / 100).toFixed(1)}%)`);
+console.log(
+  `   Estimated LOC affected: ${loc.toFixed(0)} out of 10000 (${(loc / 100).toFixed(1)}%)`
+);
 console.assert(loc > 0, 'LOC should be > 0');
 console.assert(loc <= 3000, 'LOC should not exceed 30% of total');
 
@@ -174,7 +179,7 @@ for (let i = 0; i < numTests; i++) {
       descripción: `Medium ${idx}`,
       herramienta: 'eslint' as const,
     }));
-  
+
   const resCrit = cuantificarDeudaTécnica(criticalProbs, 5000, config);
   const resMed = cuantificarDeudaTécnica(mediumProbs, 5000, config);
   console.assert(

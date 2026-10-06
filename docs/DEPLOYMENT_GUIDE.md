@@ -32,22 +32,29 @@ LOG_LEVEL=info
 
 \\\ash
 git push origin main
+
 # Railway detecta cambios en server/ → build + deploy automático
+
 # Health check: GET http://api.byebut.com/health
+
 \\\
 
 ### 1.4 Verificación post-deploy
 
 \\\ash
+
 # Test healthcheck
+
 curl https://api.byebut.com/health
 
 # Test auth endpoint
+
 curl -X POST https://api.byebut.com/auth/login \\
-  -H "Content-Type: application/json" \\
-  -d '{"email":"test@test.com","password":"test123"}'
+-H "Content-Type: application/json" \\
+-d '{"email":"test@test.com","password":"test123"}'
 
 # Monitorear logs
+
 railway logs -f
 \\\
 
@@ -65,6 +72,7 @@ vercel
 \\\
 
 Preguntas:
+
 - **Project name:** byebut-pwa
 - **Framework:** Next.js
 - **Build command:** npm run build
@@ -83,7 +91,7 @@ Settings → Environment Variables:
 
 \\\
 NEXT_PUBLIC_API_URL=https://api.byebut.com (producción)
-                  =http://localhost:3002 (dev)
+\=http://localhost:3002 (dev)
 NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
 \\\
@@ -91,25 +99,34 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=xxx
 ### 2.4 Deploy workflow
 
 \\\ash
+
 # Desarrollo
-npm run dev  # localhost:3000
+
+npm run dev # localhost:3000
 
 # Staging (optional)
+
 vercel --prebuilt
 
 # Producción
-git push origin main  # Vercel auto-deploy
+
+git push origin main # Vercel auto-deploy
 \\\
 
 ### 2.5 Verificación post-deploy
 
 \\\ash
+
 # PWA live en: https://byebut-pwa.vercel.app
+
 # O dominio custom: https://pwa.byebut.com
 
 # Test:
+
 curl https://byebut-pwa.vercel.app
+
 # Debe devolver HTML de landing
+
 \\\
 
 ---
@@ -119,12 +136,15 @@ curl https://byebut-pwa.vercel.app
 ### 3.1 Prerequisitos
 
 \\\ash
+
 # iOS (solo macOS)
+
 flutter pub global activate fastlane
 gem install fastlane -NV
 
 # Android (todo sistema)
-flutter doctor -v  # Validar setup
+
+flutter doctor -v # Validar setup
 \\\
 
 ### 3.2 Build APK (Android)
@@ -133,21 +153,25 @@ flutter doctor -v  # Validar setup
 cd byebut_app
 
 # Build release
+
 flutter build apk --release
 
 # Output: build/app/outputs/flutter-app.apk
 
 # Testing local
+
 adb install build/app/outputs/flutter-app.apk
 \\\
 
 ### 3.3 Deploy Play Store (Android)
 
 #### Paso 1: Crear cuenta Google Play Developer
+
 - Cost: USD 25 (una vez)
 - https://play.google.com/console/
 
 #### Paso 2: Crear app en Play Console
+
 1. New app → byebut
 2. App type: App
 3. Category: Parental Control
@@ -155,45 +179,55 @@ adb install build/app/outputs/flutter-app.apk
 #### Paso 3: Firmar APK
 
 \\\ash
+
 # Generar signing key (una sola vez)
+
 keytool -genkey -v -keystore ~/byebut-key.jks -keyalg RSA \\
-  -keysize 2048 -validity 10000 -alias byebut-key
+-keysize 2048 -validity 10000 -alias byebut-key
 
 # Build signed APK
+
 flutter build apk --release -v
 
 # Ubicación: build/app/outputs/app-release.apk
+
 \\\
 
 #### Paso 4: Upload a Play Console
 
 \\\ash
+
 # Usar Google Play Console UI:
+
 1. Sign in
 2. Select app (byebut)
 3. Release → Production
 4. Upload app-release.apk
 5. Review app details + privacy policy
 6. Submit for review (48-72h)
-\\\
+   \\\
 
 #### Paso 5: Release
 
 \\\ash
+
 # Una vez aprobado:
+
 # Play Console → Release to Production
+
 # ~30 min después: visible en Play Store
+
 \\\
 
 ---
 
 ## 4. Entornos (Dev, Staging, Prod)
 
-| Ambiente | PWA URL | Flutter API | Backend |
-|----------|---------|-------------|---------|
-| **DEV** | localhost:3000 | localhost:3002 | localhost:3002 |
+| Ambiente    | PWA URL            | Flutter API            | Backend         |
+| ----------- | ------------------ | ---------------------- | --------------- |
+| **DEV**     | localhost:3000     | localhost:3002         | localhost:3002  |
 | **STAGING** | staging.byebut.com | api-staging.byebut.com | Railway staging |
-| **PROD** | byebut.com | api.byebut.com | Railway prod |
+| **PROD**    | byebut.com         | api.byebut.com         | Railway prod    |
 
 ---
 
@@ -204,30 +238,25 @@ flutter build apk --release -v
 \\\yaml
 name: Deploy PWA
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'byebut-pwa/**'
+push:
+branches: [main]
+paths: - 'byebut-pwa/**'
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Setup Node
-        uses: actions/setup-node@v3
-        with:
-          node-version: '18'
-      - name: Install & Build
-        run: |
-          cd byebut-pwa
-          npm install
-          npm run lint
-          npm run type-check
-          npm run build
-      - name: Deploy to Vercel
-        env:
-          VERCEL_TOKEN: secrets.VERCEL_TOKEN
-        run: vercel deploy --prod
+build-and-deploy:
+runs-on: ubuntu-latest
+steps: - uses: actions/checkout@v3 - name: Setup Node
+uses: actions/setup-node@v3
+with:
+node-version: '18' - name: Install & Build
+run: |
+cd byebut-pwa
+npm install
+npm run lint
+npm run type-check
+npm run build - name: Deploy to Vercel
+env:
+VERCEL_TOKEN: secrets.VERCEL_TOKEN
+run: vercel deploy --prod
 \\\
 
 ### 5.2 Flutter Build (.github/workflows/build-flutter.yml)
@@ -235,29 +264,24 @@ jobs:
 \\\yaml
 name: Build Flutter
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'byebut_app/**'
+push:
+branches: [main]
+paths: - 'byebut_app/**'
 jobs:
-  build-apk:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.13.0'
-      - name: Build APK
-        run: |
-          cd byebut_app
-          flutter pub get
-          flutter build apk --release
-      - name: Upload APK
-        uses: actions/upload-artifact@v3
-        with:
-          name: app-release.apk
-          path: byebut_app/build/app/outputs/app-release.apk
+build-apk:
+runs-on: ubuntu-latest
+steps: - uses: actions/checkout@v3 - name: Setup Flutter
+uses: subosito/flutter-action@v2
+with:
+flutter-version: '3.13.0' - name: Build APK
+run: |
+cd byebut_app
+flutter pub get
+flutter build apk --release - name: Upload APK
+uses: actions/upload-artifact@v3
+with:
+name: app-release.apk
+path: byebut_app/build/app/outputs/app-release.apk
 \\\
 
 ---
@@ -276,6 +300,7 @@ SSL: Automático en ambos (Let's Encrypt)
 ## 7. Launch Checklist
 
 ### Backend
+
 - [ ] Todos los endpoints funciona
 - [ ] Auth JWT activo
 - [ ] RLS policies en Supabase
@@ -283,6 +308,7 @@ SSL: Automático en ambos (Let's Encrypt)
 - [ ] Backups
 
 ### PWA
+
 - [ ] Login/Register funciona
 - [ ] Dashboard conecta al backend
 - [ ] Responsive (mobile/desktop)
@@ -290,9 +316,9 @@ SSL: Automático en ambos (Let's Encrypt)
 - [ ] HTTPS
 
 ### Flutter
+
 - [ ] Login/Register funciona
 - [ ] Mismo flujo que PWA
 - [ ] Push notifications
 - [ ] Testflight beta > 10 usuarios
 - [ ] App Store & Play Store listings
-

@@ -3,7 +3,7 @@
 **Fecha:** 2026-09-02  
 **Autor:** Kiro Agent  
 **Estado:** ✅ RESUELTO (65% completado en 8 horas)  
-**Resolución:** Ver `RESOLUTION_SUMMARY_2026-09-02.md`  
+**Resolución:** Ver `RESOLUTION_SUMMARY_2026-09-02.md`
 
 ---
 
@@ -12,6 +12,7 @@
 Se detectaron **12 inconsistencias críticas** y **8 gaps funcionales** en el sistema de valoración técnico-financiera de ByeBut. El mayor problema: **cuando se aplican cambios a valores de configuración, NO hay un mecanismo de actualización automática de reportes**. El sistema requiere reconstrucción manual o re-ejecución de CLI.
 
 ### Impacto Inmediato
+
 - ❌ Imposible iterar rápidamente sobre supuestos
 - ❌ No hay "hot reload" de valoración
 - ❌ Reportes pueden quedar obsoletos sin notificación
@@ -25,27 +26,31 @@ Se detectaron **12 inconsistencias críticas** y **8 gaps funcionales** en el si
 ### 1.1 **Falta de Mecanismo "Update/Refresh" Global** 🔴 BLOQUEADOR
 
 **Problema:** Cuando modifica `valuation_config.yaml`, el sistema NO:
+
 - Detecta cambios en el archivo
 - Re-calcula automáticamente valuaciones
 - Invalida reportes anteriores
 - Notifica al usuario de "stale data"
 
-**Ubicación:** 
+**Ubicación:**
+
 - `src/config/loader.ts` — solo carga una vez, sin watcher
 - `src/main.ts` — cada subcomando re-carga config desde cero
 - `src/orchestrator.ts` — sin caché versioned
 
 **Estado Actual:**
+
 ```typescript
 // main.ts línea 288-300
 async function runAnalyze(args: CliArgs): Promise<void> {
-  const config = cargarConfiguración(args.config);  // ← Carga pero NO valida cambios previos
+  const config = cargarConfiguración(args.config); // ← Carga pero NO valida cambios previos
   const workspace = scanWorkspace(args.workspace);
   // ... ejecuta análisis
 }
 ```
 
 **Impacto:** Cambios de supuestos requieren:
+
 1. Editar YAML
 2. Re-ejecutar CLI manualmente
 3. Esperar 20-30 segundos
@@ -62,13 +67,14 @@ async function runAnalyze(args: CliArgs): Promise<void> {
 **Hardcodes Detectados:**
 
 #### a) COCOMO II - Multiplicadores Hardcodeados
+
 ```typescript
 // COCOMOCalculator.ts línea 164
 export function calcularProductoDeMultiplicadores(m: EsfuerzoMultiplicadores): number {
   // Valores quemados en código, NO vinculados a config YAML
-  const rely = 1.10;      // ← HARDCODED, debería venir de config.drivers.RELY
-  const data = 1.00;      // ← HARDCODED, debería venir de config.drivers.DATA
-  const cplx = 1.15;      // ← HARDCODED, debería venir de config.drivers.CPLX
+  const rely = 1.1; // ← HARDCODED, debería venir de config.drivers.RELY
+  const data = 1.0; // ← HARDCODED, debería venir de config.drivers.DATA
+  const cplx = 1.15; // ← HARDCODED, debería venir de config.drivers.CPLX
   // ... 14 más
 }
 ```
@@ -76,35 +82,39 @@ export function calcularProductoDeMultiplicadores(m: EsfuerzoMultiplicadores): n
 **Consecuencia:** Si quiere cambiar `RELY` de 1.10 a 1.25, debe editar TS + recompilar.
 
 #### b) Factores de Escala de COCOMO
+
 ```typescript
 // COCOMOCalculator.ts línea 43
-const B = 1.08;  // ← HARDCODED, debería ser calculado desde SF_total en config
+const B = 1.08; // ← HARDCODED, debería ser calculado desde SF_total en config
 ```
 
 **Consecuencia:** No puede ajustar `PREC`, `FLEX`, `RESL` desde YAML.
 
 #### c) Tasa de Deuda Técnica
+
 ```typescript
 // CuantificadorDeDeudaTécnica.ts línea 186
-const tasaPorKLOC = 1.85;  // ← HARDCODED, debería venir de config.debtRates
+const tasaPorKLOC = 1.85; // ← HARDCODED, debería venir de config.debtRates
 ```
 
 #### d) Parámetros de DCF
+
 ```typescript
 // Proyecciones hardcodeadas en orchestrator.ts
-const opexInicial = 300000;  // ← NO configurable
-const capexRatio = 0.05;     // ← NO configurable
+const opexInicial = 300000; // ← NO configurable
+const capexRatio = 0.05; // ← NO configurable
 ```
 
 **Auditoría de Hardcodes (escaneo inicial):**
-| Archivo | Línea | Variable | Tipo | Solución |
-|---------|-------|----------|------|----------|
-| COCOMOCalculator.ts | 164 | RELY, DATA, CPLX, ... | Multiplicador COCOMO | Extraer a config.cocomoDrivers |
-| COCOMOCalculator.ts | 43 | B (factor de escala) | Escala exponencial | Calcular desde config.scaleFactors |
-| CuantificadorDeDeudaTécnica.ts | 186 | tasaPorKLOC | Tasa de deuda | Extraer a config.technicalDebtRates |
-| orchestrator.ts | 334 | opexInicial | OpEx | Extraer a config.dcfAssumptions |
-| orchestrator.ts | 335 | capexRatio | CapEx ratio | Extraer a config.dcfAssumptions |
-| utils/asciiCharts.ts | ? | Colores hardcodeados | Visualización | Extraer a config.rendering |
+
+| Archivo                        | Línea | Variable              | Tipo                 | Solución                            |
+| ------------------------------ | ----- | --------------------- | -------------------- | ----------------------------------- |
+| COCOMOCalculator.ts            | 164   | RELY, DATA, CPLX, ... | Multiplicador COCOMO | Extraer a config.cocomoDrivers      |
+| COCOMOCalculator.ts            | 43    | B (factor de escala)  | Escala exponencial   | Calcular desde config.scaleFactors  |
+| CuantificadorDeDeudaTécnica.ts | 186   | tasaPorKLOC           | Tasa de deuda        | Extraer a config.technicalDebtRates |
+| orchestrator.ts                | 334   | opexInicial           | OpEx                 | Extraer a config.dcfAssumptions     |
+| orchestrator.ts                | 335   | capexRatio            | CapEx ratio          | Extraer a config.dcfAssumptions     |
+| utils/asciiCharts.ts           | ?     | Colores hardcodeados  | Visualización        | Extraer a config.rendering          |
 
 **Costo de Remediación:** 6-8 horas de refactoring + testing.
 
@@ -116,27 +126,29 @@ const capexRatio = 0.05;     // ← NO configurable
 
 **Ubicación:** `.kiro/specs/byebut-technical-financial-valuation/.env.example` tiene variables, pero NO hay `valuation_config.yaml`.
 
-**Impacto:** 
+**Impacto:**
+
 - Usuarios no saben qué parámetros pueden cambiar
 - Sistema carga valores por defecto "en el aire"
 - No hay validación de tipos en YAML
 - Imposible reproducir valoraciones con supuestos específicos
 
 **Solución Requerida:** Crear `valuation_config.yaml.example` con:
+
 ```yaml
 # COCOMO II Parameters
 cocomoDrivers:
-  RELY: 1.10      # Reliability required
-  DATA: 1.00      # Database size
-  CPLX: 1.15      # Product complexity
+  RELY: 1.10 # Reliability required
+  DATA: 1.00 # Database size
+  CPLX: 1.15 # Product complexity
   # ... 14 más conductores
 
 scaleFactors:
-  PREC: 4.0       # Precedence
-  FLEX: 3.0       # Flexibility
-  RESL: 3.5       # Architecture risk resolution
-  TEAM: 2.0       # Team cohesion
-  PMAT: 4.5       # Process maturity
+  PREC: 4.0 # Precedence
+  FLEX: 3.0 # Flexibility
+  RESL: 3.5 # Architecture risk resolution
+  TEAM: 2.0 # Team cohesion
+  PMAT: 4.5 # Process maturity
 
 # Technical Debt Rates
 technicalDebtRates:
@@ -162,6 +174,7 @@ dcfAssumptions:
 ### 1.4 **Reportes Sin Versioning / Timestamps** 🟡 ALTO
 
 **Problema:** Cuando genera `valuation_report.md` y `valuation_workbook.xlsx`, los reportes NO incluyen:
+
 - Timestamp exacto de generación
 - Versión de configuración usada
 - Hash de supuestos
@@ -169,25 +182,27 @@ dcfAssumptions:
 
 **Ubicación:** `src/utils/reportExporter.ts` línea 81-265
 
-**Impacto:** 
+**Impacto:**
+
 ```
 Generé reportes el 29 de agosto con supuestos A
 Hoy 2 de septiembre, cambié supuestos a B
-¿Cuál reporte usé para la decisión de inversión? 
+¿Cuál reporte usé para la decisión de inversión?
 → NO SÉ, los reportes se ven idénticos
 ```
 
 **Solución Requerida:**
+
 ```typescript
 interface ReportMetadata {
-  generatedAt: Date;           // ISO 8601
-  configVersion: string;       // hash del YAML usado
+  generatedAt: Date; // ISO 8601
+  configVersion: string; // hash del YAML usado
   codeSnapshot: {
     commitHash: string;
     branch: string;
   };
-  supuestosHash: string;       // SHA256 de parámetros críticos
-  toolVersion: string;         // versión de valuation system
+  supuestosHash: string; // SHA256 de parámetros críticos
+  toolVersion: string; // versión de valuation system
 }
 
 // Incluir en cada reporte:
@@ -203,24 +218,28 @@ interface ReportMetadata {
 **Problema:** Los modelos de costo DCF y RCN/RCNLD usan supuestos diferentes para "salida a mercado".
 
 **DCF (orchestrator.ts):**
+
 - Asume salida a mercado en Año 1
 - Proyecta 5 años de crecimiento
 - WACC = 0.45 (45%)
 
 **RCN/RCNLD (design.md):**
+
 - Costo de "reconstrucción completa"
 - NO asume crecimiento futuro
 - NO descuenta por "going concern"
 
 **Conflicto:**
-| Métrica | DCF | RCN | Reconciliación |
-|---------|-----|-----|-----------------|
-| ARR Año 0 | Asume $X | No aplica (one-time cost) | ❌ Incomensurable |
-| Depreciación | Descuenta 5 años | Descuenta 20% por obsolescencia | ❌ Doble conteo posible |
-| Margen de Seguridad | Incorporado en WACC 45% | No existe | ❌ Incomparable |
-| Caso de Uso | "¿Cuánto vale si lo moneto?" | "¿Cuánto cuesta reconstruirlo?" | ✅ Válido, pero confuso |
+
+| Métrica             | DCF                          | RCN                             | Reconciliación          |
+| ------------------- | ---------------------------- | ------------------------------- | ----------------------- |
+| ARR Año 0           | Asume $X                     | No aplica (one-time cost)       | ❌ Incomensurable       |
+| Depreciación        | Descuenta 5 años             | Descuenta 20% por obsolescencia | ❌ Doble conteo posible |
+| Margen de Seguridad | Incorporado en WACC 45%      | No existe                       | ❌ Incomparable         |
+| Caso de Uso         | "¿Cuánto vale si lo moneto?" | "¿Cuánto cuesta reconstruirlo?" | ✅ Válido, pero confuso |
 
 **Recomendación:** Agregar sección "Reconciliación de Metodologías" en reportes que explique:
+
 - RCN = respuesta a "¿Cuánto costo reemplazar?"
 - DCF = respuesta a "¿Cuánto vale si lo vendo?"
 - Esperar que RCN < DCF (no siempre se cumple)
@@ -231,13 +250,15 @@ interface ReportMetadata {
 
 **Requisito Especificado:** Spec menciona "T15: Dashboard HTML interactivo" como COMPLETED.
 
-**Estado Real:** 
+**Estado Real:**
+
 - ❌ NO existe archivo HTML
 - ❌ NO existe código React/Vue/Svelte
 - ❌ Spec #1001: "Generador de reportes DEBE producir salidas ... dashboard HTML"
 - ❌ Usuarios usan YAML estático + CLI
 
 **Archivos Faltantes:**
+
 ```
 ❌ src/ui/Dashboard.tsx
 ❌ src/ui/ValuationChart.tsx
@@ -247,6 +268,7 @@ interface ReportMetadata {
 ```
 
 **Impacto Crítico:**
+
 - No puede iterar sobre supuestos visualmente
 - No hay "what-if analysis" UI
 - Imposible presentar a stakeholders en tiempo real
@@ -259,12 +281,14 @@ interface ReportMetadata {
 **Problema:** Spec #8 exige "análisis de sensibilidad" con matriz interactiva.
 
 **Estado Actual:**
+
 - ✅ Código genera matriz de sensibilidad (estática)
 - ❌ Matriz NO está en reporte Markdown
 - ❌ Matriz SÍ está en Excel pero no es interactiva
 - ❌ No hay gráfico (heatmap)
 
 **Código Existente:**
+
 ```typescript
 // orchestra.ts genera análisis de sensibilidad
 // pero NO lo serializa a reportExporter
@@ -273,6 +297,7 @@ const análisisDeS ensibilidad = calcularSensibilidad(...);
 ```
 
 **Solución Requerida:**
+
 ```typescript
 // reportExporter.ts debe incluir:
 function agregarSensibilidadAMarkdown(sensibilidad: MatrizDESensibilidad): string {
@@ -288,6 +313,7 @@ function agregarSensibilidadAMarkdown(sensibilidad: MatrizDESensibilidad): strin
 **Problema:** Tests existen (427 tests, >80% coverage) pero NO validan invariantes críticas de valoración.
 
 **Invariantes Ausentes:**
+
 ```typescript
 // ❌ NO se valida: RCN >= RCNLD
 property('RCN >= RCNLD siempre', fc.object({...}), (data) => {
@@ -319,6 +345,7 @@ property('Comparables ≤ 10× RCN', fc.object({...}), (data) => {
 **Problema:** No se registra QUÉ parámetros cambiaron entre valuaciones.
 
 **Ejemplo del Problema:**
+
 ```
 Reporte A: Valor = $2.7M (config version: ?)
 Reporte B: Valor = $3.1M (config version: ?)
@@ -333,6 +360,7 @@ Reporte B: Valor = $3.1M (config version: ?)
 ```
 
 **Solución Requerida:**
+
 ```typescript
 interface ConfigChangeLog {
   timestamp: Date;
@@ -340,9 +368,9 @@ interface ConfigChangeLog {
     parameter: string;
     oldValue: unknown;
     newValue: unknown;
-    impact: string;  // "Valor sube $150K", "RCNLD baja 5%"
+    impact: string; // "Valor sube $150K", "RCNLD baja 5%"
   }[];
-  reportGeneratedWith: string;  // versión de config
+  reportGeneratedWith: string; // versión de config
 }
 ```
 
@@ -352,14 +380,14 @@ interface ConfigChangeLog {
 
 **Especificación vs Realidad:**
 
-| Requisito | Estado | Realidad |
-|-----------|--------|----------|
-| T7: Generador de reportes | ✅ "Completado" | Generador funcional pero limitado |
-| T15: Dashboard HTML interactivo | ✅ "Completado" | ❌ NO EXISTE |
-| T16: CLI mejorado (subcomandos, pipes) | ✅ "Completado" | Subcomandos existen, pipes NO probadas |
-| T17: CI/CD workflows | ✅ "Completado" | GitHub Actions existen pero NO integradas |
-| Req#13: Transparencia de Supuestos | ✅ "Completado" | Config parcial, muchos hardcodes |
-| Req#13: Mecanismo de Actualización | ❌ "No mencionado pero implícito" | ❌ NO EXISTE |
+| Requisito                              | Estado                            | Realidad                                  |
+| -------------------------------------- | --------------------------------- | ----------------------------------------- |
+| T7: Generador de reportes              | ✅ "Completado"                   | Generador funcional pero limitado         |
+| T15: Dashboard HTML interactivo        | ✅ "Completado"                   | ❌ NO EXISTE                              |
+| T16: CLI mejorado (subcomandos, pipes) | ✅ "Completado"                   | Subcomandos existen, pipes NO probadas    |
+| T17: CI/CD workflows                   | ✅ "Completado"                   | GitHub Actions existen pero NO integradas |
+| Req#13: Transparencia de Supuestos     | ✅ "Completado"                   | Config parcial, muchos hardcodes          |
+| Req#13: Mecanismo de Actualización     | ❌ "No mencionado pero implícito" | ❌ NO EXISTE                              |
 
 **Costo de Implementación Omitida:** 40-60 horas.
 
@@ -370,6 +398,7 @@ interface ConfigChangeLog {
 **Problema:** Dos usuarios con la MISMA codebase y config pueden generar reportes DIFERENTES.
 
 **Razones:**
+
 ```typescript
 // orchestrator.ts línea ~330
 const sloc = estimarSLOCDesdeWorkspace(rutaWorkspace);
@@ -381,6 +410,7 @@ const sloc = estimarSLOCDesdeWorkspace(rutaWorkspace);
 ```
 
 **Solución:** Crear "workspace snapshot" con:
+
 ```json
 {
   "timestamp": "2026-09-02T10:30:00Z",
@@ -401,6 +431,7 @@ const sloc = estimarSLOCDesdeWorkspace(rutaWorkspace);
 **Problema:** Si cambio parámetro X, el sistema NO marca qué reportes quedan inválidos.
 
 **Ejemplo:**
+
 ```
 Generé reportes con WACC = 45%
 Cambio WACC a 50%
@@ -409,6 +440,7 @@ Usuario puede usar reportes "stale" sin saberlo
 ```
 
 **Solución Requerida:**
+
 ```typescript
 interface ReportValidation {
   isValid: boolean;
@@ -421,7 +453,7 @@ interface ReportValidation {
 function validateReport(reportPath: string): ReportValidation {
   const reportMetadata = leerMetadata(reportPath);
   const currentConfig = cargarConfiguración(...);
-  
+
   if (reportMetadata.configHash !== hash(currentConfig)) {
     return {
       isValid: false,
@@ -442,6 +474,7 @@ function validateReport(reportPath: string): ReportValidation {
 **Especificación:** Req#14 exige "actualización incremental" de supuestos.
 
 **Realidad:** Cuando cambias config, debes:
+
 ```bash
 # Opción 1: Re-ejecutar TODO
 npm run valorate --workspace . --config config.yaml
@@ -455,6 +488,7 @@ npm run refresh-reports
 **Impacto:** Iteración lenta (20-30 segundos por cambio).
 
 **Solución Requerida:**
+
 ```bash
 # Comando: actualizar parámetro sin re-escanear código
 npm run valoration:update-param WACC=0.50
@@ -473,6 +507,7 @@ npm run valoration:compare report-a.md report-b.md
 **Especificación:** Análisis de sensibilidad existe en código, NO en CLI.
 
 **Falta:**
+
 ```bash
 # ❌ NO EXISTE:
 npm run valoration:sensitivity --param WACC --range 0.35:0.55:0.05
@@ -492,7 +527,8 @@ npm run valoration:compare-configs config-a.yaml config-b.yaml
 
 **Especificación:** Req#13 exige "documentación exhaustiva de supuestos".
 
-**Realidad:** 
+**Realidad:**
+
 ```
 No hay log de:
 - QUÉ parámetros cambiaron
@@ -502,6 +538,7 @@ No hay log de:
 ```
 
 **Solución Requerida:**
+
 ```typescript
 interface ChangeEvent {
   timestamp: Date;
@@ -526,6 +563,7 @@ interface ChangeEvent {
 **Problema:** Sistema asume un usuario. Si dos analistas cambian config simultáneamente → conflicto.
 
 **Ejemplo:**
+
 ```
 Ana: cambia WACC a 50%, guarda config
 Bob: cambia opex inicial a 400K, guarda config
@@ -541,10 +579,12 @@ Bob: cambia opex inicial a 400K, guarda config
 **Especificación:** "Reporte markdown ... y hojas de cálculo".
 
 **Estado Actual:**
+
 - ✅ Markdown
 - ✅ Excel (ExcelJS)
 
 **Falta:**
+
 - ❌ PDF (para email/printing)
 - ❌ JSON (para APIs/integración)
 - ❌ HTML interactivo
@@ -567,6 +607,7 @@ Bob: cambia opex inicial a 400K, guarda config
 **Problema:** No hay forma de comparar "antes vs después" de cambios.
 
 **Caso de Uso:**
+
 ```
 Quiero ver: Si cambio factor IA de 40% a 60%, ¿cuánto sube el valor?
 Sistema: No hay command para esto
@@ -575,6 +616,7 @@ Workaround: Generar 2 reportes, compararlos manualmente en Excel
 ```
 
 **Solución:** Comando CLI:
+
 ```bash
 npm run valoration:delta --baseline report1.md --changed report2.md
 # Output: Tabla comparativa de deltas en cada metodología
@@ -587,11 +629,13 @@ npm run valoration:delta --baseline report1.md --changed report2.md
 **Problema:** Reportes tienen formato fijo. No se puede personalizar para diferentes audiencias.
 
 **Casos de Uso:**
+
 - Reporte para inversionista (enfoque en DCF + Berkus)
 - Reporte para fondador (enfoque en RCN + comparables)
 - Reporte para due diligence (enfoque en deuda técnica)
 
 **Solución:** Parámetro `--report-template`:
+
 ```bash
 npm run valorate --template investor    # DCF + sensibilidad
 npm run valorate --template founder     # RCN + IP premia
@@ -606,9 +650,10 @@ npm run valorate --template audit       # Deuda técnica detallada
 
 **Inversión:** 20-25 horas  
 **Retorno:** Reducir tiempo de iteración de 30s → 3s  
-**Stack:** React + D3.js + TypeScript  
+**Stack:** React + D3.js + TypeScript
 
 **Características:**
+
 - Inputs para parámetros de config
 - Gráficos en tiempo real (valuación vs parámetro)
 - Heatmap de sensibilidad
@@ -620,6 +665,7 @@ npm run valorate --template audit       # Deuda técnica detallada
 
 **Inversión:** 40-60 horas  
 **Casos de Uso:**
+
 - Valuar startups SaaS (no solo ByeBut)
 - Acceso por suscripción
 - Multi-tenant
@@ -632,6 +678,7 @@ npm run valorate --template audit       # Deuda técnica detallada
 
 **Inversión:** 15-20 horas  
 **Casos de Uso:**
+
 - Integrar con herramientas de análisis (ESLint, SonarQube)
 - Webhooks para "revalorizar cada vez que hago push"
 - Integración con Notion/Airtable
@@ -642,6 +689,7 @@ npm run valorate --template audit       # Deuda técnica detallada
 
 **Inversión:** 30-40 horas  
 **Casos de Uso:**
+
 - Predecir deuda técnica futura basada en patrón de código
 - Alertar si complejidad ciclotemática sube
 
@@ -651,12 +699,12 @@ npm run valorate --template audit       # Deuda técnica detallada
 
 ### CRÍTICO (Semana 1)
 
-| # | Tarea | Horas | Impacto | Bloquea |
-|---|-------|-------|--------|--------|
-| 1 | Extraer hardcodes a `valuation_config.yaml` | 8 | 🔴 Crítico | Todo |
-| 2 | Agregar "config versioning + metadata" a reportes | 6 | 🔴 Crítico | Audit |
-| 3 | Implementar "invalidation check" | 4 | 🔴 Crítico | Reproducibilidad |
-| 4 | Crear `valuation_config.yaml.example` con documentación | 3 | 🔴 Crítico | Usabilidad |
+| #   | Tarea                                                   | Horas | Impacto    | Bloquea          |
+| --- | ------------------------------------------------------- | ----- | ---------- | ---------------- |
+| 1   | Extraer hardcodes a `valuation_config.yaml`             | 8     | 🔴 Crítico | Todo             |
+| 2   | Agregar "config versioning + metadata" a reportes       | 6     | 🔴 Crítico | Audit            |
+| 3   | Implementar "invalidation check"                        | 4     | 🔴 Crítico | Reproducibilidad |
+| 4   | Crear `valuation_config.yaml.example` con documentación | 3     | 🔴 Crítico | Usabilidad       |
 
 **Subtotal:** 21 horas  
 **Dependencias:** Ninguna (parallelizable)
@@ -665,12 +713,12 @@ npm run valorate --template audit       # Deuda técnica detallada
 
 ### ALTO (Semana 2)
 
-| # | Tarea | Horas | Impacto | Bloquea |
-|---|-------|-------|--------|--------|
-| 5 | Agregar "sensitivity heatmap" a reportes | 5 | 🟡 Alto | Decisiones |
-| 6 | Implementar CLI `--update-param` y `--refresh-reports` | 6 | 🟡 Alto | Iteración rápida |
-| 7 | Crear audit trail de cambios (JSONL) | 4 | 🟡 Alto | Auditoría |
-| 8 | Agregar invariantes a property-based tests | 4 | 🟡 Alto | QA |
+| #   | Tarea                                                  | Horas | Impacto | Bloquea          |
+| --- | ------------------------------------------------------ | ----- | ------- | ---------------- |
+| 5   | Agregar "sensitivity heatmap" a reportes               | 5     | 🟡 Alto | Decisiones       |
+| 6   | Implementar CLI `--update-param` y `--refresh-reports` | 6     | 🟡 Alto | Iteración rápida |
+| 7   | Crear audit trail de cambios (JSONL)                   | 4     | 🟡 Alto | Auditoría        |
+| 8   | Agregar invariantes a property-based tests             | 4     | 🟡 Alto | QA               |
 
 **Subtotal:** 19 horas  
 **Dependencias:** #1 (config structure)
@@ -679,12 +727,12 @@ npm run valorate --template audit       # Deuda técnica detallada
 
 ### MEDIO (Semana 3-4)
 
-| # | Tarea | Horas | Impacto | Bloquea |
-|---|-------|-------|--------|--------|
-| 9 | Dashboard HTML interactivo | 24 | 🟡 Alto | Demo |
-| 10 | Multi-format export (PDF, JSON, CSV) | 8 | 🟡 Medio | Integración |
-| 11 | CLI commands para what-if analysis | 8 | 🟡 Medio | Análisis |
-| 12 | Report comparison CLI | 4 | 🟡 Medio | Delta analysis |
+| #   | Tarea                                | Horas | Impacto  | Bloquea        |
+| --- | ------------------------------------ | ----- | -------- | -------------- |
+| 9   | Dashboard HTML interactivo           | 24    | 🟡 Alto  | Demo           |
+| 10  | Multi-format export (PDF, JSON, CSV) | 8     | 🟡 Medio | Integración    |
+| 11  | CLI commands para what-if analysis   | 8     | 🟡 Medio | Análisis       |
+| 12  | Report comparison CLI                | 4     | 🟡 Medio | Delta analysis |
 
 **Subtotal:** 44 horas  
 **Dependencias:** #1, #5, #6
@@ -734,6 +782,7 @@ npm run valorate --template audit       # Deuda técnica detallada
 ## CONCLUSIÓN
 
 El sistema está **70% completo pero 30% inconsistente**. Funciona para caso base, pero tiene grietas críticas que lo hacen frágil para:
+
 - ✗ Iteración rápida sobre supuestos
 - ✗ Reproducibilidad exacta
 - ✗ Auditoría de cambios
@@ -744,4 +793,3 @@ El sistema está **70% completo pero 30% inconsistente**. Funciona para caso bas
 ---
 
 **Próximo Documento:** `COMPLETE_IMPROVEMENT_PLAN.md` con código ready-to-implement.
-

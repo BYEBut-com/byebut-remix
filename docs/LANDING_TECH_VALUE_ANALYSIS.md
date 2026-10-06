@@ -8,7 +8,8 @@
 ## 🚨 ERROR ACTUAL
 
 Mis cambios anteriores fueron marketing genérico:
-- "🔥 Oferta limitada - Solo 15 familias hoy" 
+
+- "🔥 Oferta limitada - Solo 15 familias hoy"
 - "+2,847 familias confían en ByeBut"
 - "El control parental que tus hijos eligen usar"
 
@@ -19,6 +20,7 @@ Mis cambios anteriores fueron marketing genérico:
 ## 🌌 Propuesta de Valor Tecnológica Única
 
 ### 5 Superpoderes Rust (Internal - Dashboard)
+
 1. **Local AI NLP**: >100,000 evaluaciones/seg de seguridad infantil, sin privacidad egress (COPPA/GDPR-K compliant)
 2. **Crypto Envelope**: Encriptación end-to-end militar, Zero-Knowledge blind relay, protección contra replay attacks
 3. **Rule Engine**: Motor de reglas AST >100,000 evaluaciones/seg, idempotencia matemática
@@ -26,17 +28,20 @@ Mis cambios anteriores fueron marketing genérico:
 5. **Security Sentry**: Kill-Switch atomico, blacklist de rutas protegidas
 
 ### Swarm Orchestrator (Visible al usuario)
+
 - **CurfewAgent**: Control de horarios con reglas AST
 - **Co2Agent**: Tracking de huella de carbono y certificados
 - **SecurityAgent**: Protección de rutas y blind relay
 - **RelayAgent**: Comunicación Zero-Knowledge encriptada
 
 ### Local-First Intelligence
+
 - **Performance**: >100,000 evaluaciones/seg por core
 - **Latencia**: <50 microsegundos por mensaje
 - **Privacy**: Zero egress de datos privados (100% COPPA/GDPR-K compliant)
 
 ### Storage Modes
+
 - **Local**: SQLite en device, NO envía a server (on-prem total)
 - **Cloud**: Telemetría directa a Supabase (default)
 - **Hybrid**: SQLite buffer + sync cada 15min a Supabase
@@ -46,9 +51,11 @@ Mis cambios anteriores fueron marketing genérico:
 ## 🎯 Propuesta de Landing Refactor
 
 ### Objetivo
+
 Comunicar la tecnología avanzada de ByeBut de forma que se diferencie claramente de control parental genérico.
 
 ### Estrategia
+
 1. **Sección Hero**: Mostrar los 5 superpoderes Rust de forma visual
 2. **Sección Technical Deep Dive**: Explicar Local-First intelligence con métricas
 3. **Sección Privacy & Security**: Destacar Zero-Knowledge encryption y COPPA/GDPR-K compliance
@@ -56,6 +63,7 @@ Comunicar la tecnología avanzada de ByeBut de forma que se diferencie clarament
 5. **Sección Swarm**: Visualizar los 4 agentes trabajando en tiempo real
 
 ### Diferenciación
+
 **No**: "Control parental", "Bienestar digital genérico"
 **Sí**: "Sistema de bienestar digital con inteligencia local militar-grade, encriptación Zero-Knowledge, y swarm de agentes autónomos"
 
@@ -66,6 +74,7 @@ Comunicar la tecnología avanzada de ByeBut de forma que se diferencie clarament
 Voy a pedirle al Agente Rust que analice cómo comunicar esta tecnología avanzada en la landing de forma superior al marketing genérico que implementé.
 
 **Instrucción para el Agente Rust**:
+
 ```
 Analizar la landing page de ByeBut y encontrar cambios que capturen su propuesta de valor tecnológica única:
 

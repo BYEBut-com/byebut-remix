@@ -8,11 +8,11 @@
 
 ## 📊 Resumen General
 
-| # | Vulnerabilidad | Severidad | Estado | Tiempo |
-|---|---|---|---|---|
-| 1 | Consentimiento parental MOCK (GDPR Art. 8) | 🔴 CRÍTICO | ✅ CORREGIDA | 4h |
-| 2 | Device Agent Ed25519 placeholder | 🔴 CRÍTICO | ✅ CORREGIDA | 3h |
-| 3 | Binary integrity check falta | 🔴 CRÍTICO | ✅ CORREGIDA | 2h |
+| #   | Vulnerabilidad                             | Severidad  | Estado       | Tiempo |
+| --- | ------------------------------------------ | ---------- | ------------ | ------ |
+| 1   | Consentimiento parental MOCK (GDPR Art. 8) | 🔴 CRÍTICO | ✅ CORREGIDA | 4h     |
+| 2   | Device Agent Ed25519 placeholder           | 🔴 CRÍTICO | ✅ CORREGIDA | 3h     |
+| 3   | Binary integrity check falta               | 🔴 CRÍTICO | ✅ CORREGIDA | 2h     |
 
 **Total de archivos modificados:** 7  
 **Total de archivos creados:** 3  
@@ -23,6 +23,7 @@
 ## 🔴 VULNERABILIDAD #1: Consentimiento Parental MOCK (GDPR)
 
 ### Problema Original
+
 - **Archivo:** `src/components/VerifiableParentalConsent.tsx` (líneas 85-90)
 - **Issue:** Usaba `alert()` para mostrar código de verificación en vez de enviarlo por email real
 - **Impacto:** Ilegal en UE con menores - violación GDPR Art. 8 y COPPA
@@ -33,6 +34,7 @@
 #### Backend (server/routes/consent.ts)
 
 **Nuevo endpoint: POST /api/consent/send-verification-email**
+
 ```typescript
 - Genera código de 6 dígitos con crypto.randomInt (seguro)
 - Almacena en memoria con TTL de 10 minutos
@@ -42,6 +44,7 @@
 ```
 
 **Nuevo endpoint: POST /api/consent/verify-email**
+
 ```typescript
 - Verifica código de 6 dígitos
 - Máximo 3 intentos de verificación
@@ -53,6 +56,7 @@
 #### Frontend (src/components/VerifiableParentalConsent.tsx)
 
 **Cambios:**
+
 ```typescript
 - Eliminado alert() mock
 - Implementadas llamadas fetch() a API real
@@ -68,7 +72,7 @@
 ✅ **TTL:** Códigos expiran en 10 minutos  
 ✅ **One-time use:** Códigos se eliminan después de uso exitoso  
 ✅ **Max attempts:** 3 intentos por código  
-✅ **Audit trail:** Todos los eventos registrados para compliance  
+✅ **Audit trail:** Todos los eventos registrados para compliance
 
 #### Email Template
 
@@ -79,10 +83,12 @@
 - Branding ByeBut consistente
 
 ### Archivos Modificados
+
 - ✅ `server/routes/consent.ts` (+270 líneas)
 - ✅ `src/components/VerifiableParentalConsent.tsx` (+30 líneas, -20 líneas)
 
 ### Próximos Pasos para Producción
+
 1. Configurar `SENDGRID_API_KEY` en variables de entorno
 2. Configurar `SENDGRID_FROM_EMAIL` (ej: noreply@byebut.com)
 3. Verificar dominio en SendGrid
@@ -94,6 +100,7 @@
 ## 🔴 VULNERABILIDAD #2: Device Agent Ed25519 Placeholder
 
 ### Problema Original
+
 - **Archivo:** `device-agent/auto_updater.py` (líneas 20-22, 417-450)
 - **Issue:** Clave pública era placeholder "0000...0" y _verify_signature() retornaba True siempre
 - **Impacto:** Malware inyectable - atacante puede distribuir actualizaciones falsas
@@ -106,6 +113,7 @@
 **device-agent/auto_updater.py - Cambios principales:**
 
 1. **Clave pública configurable:**
+
 ```python
 PUBLIC_KEY_HEX = os.getenv('DEVICE_AGENT_PUBLIC_KEY', "0000...")
 
@@ -114,7 +122,8 @@ if PUBLIC_KEY_HEX == "0000...":
     logging.warning("⚠️  SECURITY WARNING: Using placeholder Ed25519 public key")
 ```
 
-2. **_verify_signature() REAL:**
+2. **\_verify_signature() REAL:**
+
 ```python
 def _verify_signature(self, file_path: str, signature: str) -> bool:
     # 1. Rechaza si se usa placeholder key
@@ -126,6 +135,7 @@ def _verify_signature(self, file_path: str, signature: str) -> bool:
 ```
 
 3. **download_update() reforzado:**
+
 ```python
 # CRITICAL SECURITY CHECKS
 # 1. Verifica firma Ed25519 PRIMERO (autenticidad)
@@ -137,6 +147,7 @@ def _verify_signature(self, file_path: str, signature: str) -> bool:
 #### Scripts de Utilidad Creados
 
 **1. device-agent/generate_ed25519_keys.py**
+
 - Genera par de claves Ed25519
 - Crea archivos: private_key.hex, public_key.hex, keys_info.txt
 - Permisos seguros (0600 para private key)
@@ -144,6 +155,7 @@ def _verify_signature(self, file_path: str, signature: str) -> bool:
 - Advertencias de seguridad
 
 **2. device-agent/sign_release.py**
+
 - Firma binarios de release
 - Calcula SHA-256 checksum
 - Genera version_info.json
@@ -156,7 +168,7 @@ def _verify_signature(self, file_path: str, signature: str) -> bool:
 ✅ **Fail-secure:** Sin firma válida = actualización rechazada  
 ✅ **No repudio:** Cada firma es única y rastreable  
 ✅ **Integridad:** Cualquier modificación invalida la firma  
-✅ **Autenticidad:** Solo ByeBut puede firmar updates  
+✅ **Autenticidad:** Solo ByeBut puede firmar updates
 
 #### Propiedades Garantizadas
 
@@ -166,6 +178,7 @@ def _verify_signature(self, file_path: str, signature: str) -> bool:
 - ✅ Solo binarios firmados por ByeBut = ACEPTADOS
 
 ### Archivos Modificados/Creados
+
 - ✅ `device-agent/requirements.txt` (+1 línea: PyNaCl>=1.5.0)
 - ✅ `device-agent/auto_updater.py` (+100 líneas, -40 líneas)
 - ✅ `device-agent/generate_ed25519_keys.py` (NUEVO - 200 líneas)
@@ -175,6 +188,7 @@ def _verify_signature(self, file_path: str, signature: str) -> bool:
 ### Próximos Pasos para Producción
 
 #### Fase 1: Generar Claves (ÚNICA VEZ)
+
 ```bash
 cd device-agent
 pip install PyNaCl
@@ -182,12 +196,13 @@ python generate_ed25519_keys.py
 ```
 
 #### Fase 2: Almacenar Clave Privada
+
 ```bash
 # Guardar en AWS Secrets Manager
 aws secretsmanager create-secret \
   --name byebut/device-agent/signing-key \
   --secret-string file://private_key.hex
-  
+
 # ELIMINAR private_key.hex local
 rm private_key.hex
 ```
@@ -195,24 +210,27 @@ rm private_key.hex
 #### Fase 3: Configurar Clave Pública
 
 **Opción A: Variable de entorno (desarrollo)**
+
 ```bash
 export DEVICE_AGENT_PUBLIC_KEY="<clave_publica_hex>"
 ```
 
 **Opción B: Embebida en código (producción)**
+
 ```python
 # En auto_updater.py línea 20:
 PUBLIC_KEY_HEX = os.getenv('DEVICE_AGENT_PUBLIC_KEY', "<CLAVE_PUBLICA_PRODUCCION>")
 ```
 
 #### Fase 4: Firmar Cada Release
+
 ```bash
 # En servidor de releases
 python sign_release.py agent_update_1.2.0.exe \
   --private-key-file <from_aws_secrets> \
   --version 1.2.0 \
   --download-url https://updates.byebut.com/agent_1.2.0.exe
-  
+
 # Copiar signature y checksum a version.json
 ```
 
@@ -221,6 +239,7 @@ python sign_release.py agent_update_1.2.0.exe \
 ## 🔴 VULNERABILIDAD #3: Binary Integrity Check Falta
 
 ### Problema Original
+
 - **Archivo:** `device-agent/auto_updater.py`
 - **Issue:** Checksum existía pero firma Ed25519 era placeholder
 - **Impacto:** Man-in-the-middle attacks posibles
@@ -243,6 +262,7 @@ La implementación de Ed25519 + SHA-256 checksum proporciona:
    - Backup check adicional
 
 **Orden de verificación (crítico):**
+
 1. ✅ Firma Ed25519 PRIMERO → autenticidad
 2. ✅ SHA-256 checksum SEGUNDO → integridad
 3. ✅ Ambos deben pasar para instalar
@@ -282,6 +302,7 @@ La implementación de Ed25519 + SHA-256 checksum proporciona:
 ### Testing
 
 #### Test Consentimiento Parental
+
 - [ ] Usuario puede solicitar código de verificación
 - [ ] Email se recibe en <10 segundos
 - [ ] Código de 6 dígitos funciona correctamente
@@ -291,6 +312,7 @@ La implementación de Ed25519 + SHA-256 checksum proporciona:
 - [ ] Audit logs se crean correctamente
 
 #### Test Ed25519 Signature
+
 - [ ] Agent rechaza actualización sin firma
 - [ ] Agent rechaza firma inválida
 - [ ] Agent acepta firma válida
@@ -303,16 +325,19 @@ La implementación de Ed25519 + SHA-256 checksum proporciona:
 ## 🎯 Métricas de Éxito
 
 ### Compliance
+
 - ✅ GDPR Art. 8: Consentimiento parental verificable implementado
 - ✅ COPPA: Verificación de email funcional
 - ✅ Seguridad: Ed25519 + SHA-256 implementados
 
 ### Seguridad
+
 - ✅ 0 actualizaciones sin firma permitidas
 - ✅ 0 consentimientos sin verificación permitidos
 - ✅ 100% de eventos auditados
 
 ### Performance
+
 - ⏱️ Email de verificación: <10 segundos
 - ⏱️ Verificación de firma: <2 segundos
 - ⏱️ Verificación de código: <100ms
@@ -333,6 +358,7 @@ La implementación de Ed25519 + SHA-256 checksum proporciona:
 ### Gestión de Claves Ed25519
 
 **Clave Privada (CRÍTICO):**
+
 - ✅ Almacenar en AWS Secrets Manager o Azure Key Vault
 - ✅ Acceso restringido solo a servidor de releases
 - ✅ Rotación anual
@@ -340,6 +366,7 @@ La implementación de Ed25519 + SHA-256 checksum proporciona:
 - ✅ Logs de acceso habilitados
 
 **Clave Pública:**
+
 - ✅ Embebida en cada agent binary
 - ✅ Distribuir libremente (es pública)
 - ✅ Rotación requiere redistribuir agent
@@ -362,15 +389,16 @@ Si necesitas rotar las claves Ed25519:
 
 ### Todas las Vulnerabilidades P0 Corregidas
 
-| Vulnerabilidad | Before | After |
-|---|---|---|
-| Consentimiento Parental | alert() mock | Email verificación real con SendGrid |
-| Ed25519 Signature | Placeholder (siempre True) | Verificación real con PyNaCl |
-| Binary Integrity | Solo checksum | Ed25519 + SHA-256 doble verificación |
+| Vulnerabilidad          | Before                     | After                                |
+| ----------------------- | -------------------------- | ------------------------------------ |
+| Consentimiento Parental | alert() mock               | Email verificación real con SendGrid |
+| Ed25519 Signature       | Placeholder (siempre True) | Verificación real con PyNaCl         |
+| Binary Integrity        | Solo checksum              | Ed25519 + SHA-256 doble verificación |
 
 ### Archivos Modificados/Creados
 
 **Modificados (7):**
+
 1. `server/routes/consent.ts`
 2. `src/components/VerifiableParentalConsent.tsx`
 3. `device-agent/requirements.txt`
@@ -378,6 +406,7 @@ Si necesitas rotar las claves Ed25519:
 5. `AUTO_UPDATER_SIGNATURE_GUIDE.md`
 
 **Creados (3):**
+
 1. `device-agent/generate_ed25519_keys.py`
 2. `device-agent/sign_release.py`
 3. `VULNERABILIDADES_P0_CORREGIDAS.md`

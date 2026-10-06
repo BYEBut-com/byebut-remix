@@ -25,6 +25,7 @@
 ### **DÍA 1 — Thursday 28 Aug (TODAY)**
 
 #### T1.0: DELETE .env.backup files + Secrets Audit
+
 - **What**: Purge any .env.backup or hardcoded credentials from repo
 - **Files to check**:
   - `.env*` (confirm in .gitignore)
@@ -36,6 +37,7 @@
 - **Status**: [ ] TODO
 
 #### T1.1: Confirm Railway Prod Credentials
+
 - **What**: Verify all secrets configured in Railway dashboard
 - **Checklist**:
   - [ ] SUPABASE_URL (prod)
@@ -50,6 +52,7 @@
 - **Status**: [ ] TODO
 
 #### T1.2: Test Mercado Pago Webhook (Staging)
+
 - **What**: Verify webhook duplicate detection works end-to-end
 - **Steps**:
   1. Generate test payment event in Mercado Pago sandbox
@@ -68,6 +71,7 @@
 ### **DÍA 2-3 — Friday 29 Aug & Saturday 30 Aug**
 
 #### T2.0: Stress Test 100 Concurrent Devices
+
 - **What**: Simulate 100 devices registering + sending heartbeat in parallel
 - **Implementation**:
   - Script: `tests/stress-test-100-devices.sh` (or Node/Python equivalent)
@@ -83,6 +87,7 @@
 - **Status**: [ ] TODO
 
 #### T2.1: RLS Security Matrix Test
+
 - **What**: Exhaustive RLS policy verification (all edge cases)
 - **Test Cases**:
   1. ✅ User A can SELECT own devices
@@ -101,6 +106,7 @@
 - **Status**: [ ] TODO
 
 #### T2.2: Performance Baseline Establishment
+
 - **What**: Document baseline metrics for future optimization
 - **Metrics to measure**:
   - Device registration latency (p50, p95, p99)
@@ -121,6 +127,7 @@
 ### **DÍA 4 — Sunday 31 Aug (DEMO DAY)**
 
 #### T4.0: Demo Execution — Live Walk-Through
+
 - **What**: Live 15-minute demo for stakeholders
 - **Script**:
   1. Show landing page (families.byebut.com)
@@ -141,6 +148,7 @@
 - **Status**: [ ] TODO
 
 #### T4.1: Recording for Marketing/Sales
+
 - **What**: Screen recording of demo for sales team + marketing
 - **Output**: MP4 file with narration explaining:
   - Device registration flow
@@ -169,18 +177,21 @@
 ## ✅ DEFINITION OF DONE
 
 ### Day 1
+
 - [ ] .env.backup files deleted (if any)
 - [ ] Railway secrets verified (no "MISSING KEY" errors)
 - [ ] MP webhook idempotency tested and working
 - [ ] Document: `SECURITY_AUDIT_28AUG_COMPLETE.md` created
 
 ### Days 2-3
+
 - [ ] Stress test 100 devices: latency p99 < 3s, 0 errors
 - [ ] RLS tests: 10/10 passing
 - [ ] Performance baseline: documented in `docs/PERFORMANCE_BASELINE_28AUG2026.md`
 - [ ] All tests passing: `npm run test:all`
 
 ### Day 4
+
 - [ ] Demo executed successfully (no crashes)
 - [ ] Screen recording saved: `demo-recording-31aug-2026.mp4`
 - [ ] Stakeholder feedback collected
@@ -193,21 +204,25 @@
 These are NOT part of this week's demo, but should start immediately after to avoid delays for Ceibal piloto:
 
 #### Sep 1-7 (Week 2): Parental Consent Email
+
 - Time: 8 hours
 - Requirement: GDPR Art. 8, COPPA, LPDP Art. 28
 - Output: Working parental consent flow + email verification
 
 #### Sep 8-14 (Week 3): LPDP Compliance Audit
+
 - Time: 16 hours
 - Requirement: Full audit report + remediation plan
 - Output: Compliance dashboard + audit trail
 
 #### Sep 15-30 (Week 4-5): Encryption Data in Transit
+
 - Time: 4 hours
 - Requirement: TLS 1.3, certificate pinning (device-agent)
 - Output: Security report + implementation guide
 
 #### Oct 1-15 (Week 6-7): Encryption Data at Rest
+
 - Time: 20 hours
 - Requirement: AES-256 for minor data, key rotation
 - Output: Encrypted DB schema + migration script
@@ -220,8 +235,8 @@ These are NOT part of this week's demo, but should start immediately after to av
 - ✅ All secrets in Railway vault, not in code
 - ✅ RLS policies active and tested
 - ✅ Device JWT required (DEVICE_JWT_SECRET != JWT_SECRET)
-- ⚠️  Encryption at rest: NOT done yet (Phase 2)
-- ⚠️  Parental consent: NOT done yet (Phase 2)
+- ⚠️ Encryption at rest: NOT done yet (Phase 2)
+- ⚠️ Parental consent: NOT done yet (Phase 2)
 
 ---
 
@@ -229,12 +244,12 @@ These are NOT part of this week's demo, but should start immediately after to av
 
 If blocker encountered:
 
-| Issue | Escalate To | Time |
-|-------|-------------|------|
-| Railway deployment issue | DevOps / Railway support | 30 min |
-| Supabase RLS not working | Supabase support / Docs | 1 hour |
-| Device registration failing | Backend team / Logs review | 1 hour |
-| Mercado Pago webhook error | MP sandbox / Payment team | 2 hours |
+| Issue                       | Escalate To                | Time    |
+| --------------------------- | -------------------------- | ------- |
+| Railway deployment issue    | DevOps / Railway support   | 30 min  |
+| Supabase RLS not working    | Supabase support / Docs    | 1 hour  |
+| Device registration failing | Backend team / Logs review | 1 hour  |
+| Mercado Pago webhook error  | MP sandbox / Payment team  | 2 hours |
 
 ---
 
@@ -264,12 +279,14 @@ By end of this week:
 ## 🚀 GO/NO-GO DECISION (31 Aug 09:00 UTC)
 
 **Go criteria**:
+
 - ✅ Stress test passed (p99 < 3s)
 - ✅ RLS matrix: 10/10 tests
 - ✅ No security vulnerabilities
 - ✅ Backend + frontend both stable
 
 **No-Go criteria**:
+
 - ❌ Stress test p99 > 5s
 - ❌ RLS test < 9/10 passing
 - ❌ Security findings not remediated
@@ -281,4 +298,3 @@ By end of this week:
 **Created**: 2026-08-28 16:30 UTC  
 **Status**: ACTIVE — Phase 1 begins immediately  
 **Next Review**: Daily standups (28-31 Aug)
-

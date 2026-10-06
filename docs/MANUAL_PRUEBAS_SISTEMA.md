@@ -1,4 +1,5 @@
 # Manual Operativo de Pruebas: ByeBut Core Engine & Interfaces
+
 **Fecha**: 2026-09-07  
 **Modos de Ejecución**: Con Internet (Cloud / Hybrid) y Sin Internet (100% Offline / Local-First)
 
@@ -10,20 +11,20 @@ Todos estos binarios fueron compilados en tu máquina y están listos para corre
 
 ### A. Motores de Rust (100% Offline / Sin Internet)
 
-| Qué prueba | Comando de Terminal | Qué hace |
-|---|---|---|
-| **Local AI (Inferencia NLP)** | `cd rust-sidecar; cargo run --bin demo_local_ai` | Evalúa 3 textos (inofensivo, acoso, autolesión) en 40 microsegundos sin tocar internet. |
-| **P2P Swarm Mesh** | `cd rust-sidecar; cargo run --bin demo_swarm_mesh` | Levanta 2 nodos enjambre, negocia consenso con firmas Ed25519 y despacha tareas distribuidas. |
-| **Suite Completa de Rust** | `cd rust-sidecar; cargo test --lib` | Ejecuta todos los tests de crypto_envelope, local_ai, rule_engine, co2_tracker y swarm_mesh. |
-| **Rust Sidecar Servidor HTTP/WS** | `cd rust-sidecar; cargo run` | Levanta el servidor local en `http://localhost:8080` (puerto REST y WebSocket `/ws/relay`). |
+| Qué prueba                        | Comando de Terminal                                | Qué hace                                                                                      |
+| --------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Local AI (Inferencia NLP)**     | `cd rust-sidecar; cargo run --bin demo_local_ai`   | Evalúa 3 textos (inofensivo, acoso, autolesión) en 40 microsegundos sin tocar internet.       |
+| **P2P Swarm Mesh**                | `cd rust-sidecar; cargo run --bin demo_swarm_mesh` | Levanta 2 nodos enjambre, negocia consenso con firmas Ed25519 y despacha tareas distribuidas. |
+| **Suite Completa de Rust**        | `cd rust-sidecar; cargo test --lib`                | Ejecuta todos los tests de crypto_envelope, local_ai, rule_engine, co2_tracker y swarm_mesh.  |
+| **Rust Sidecar Servidor HTTP/WS** | `cd rust-sidecar; cargo run`                       | Levanta el servidor local en `http://localhost:8080` (puerto REST y WebSocket `/ws/relay`).   |
 
 ---
 
 ### B. Servidor Express y Frontend Next.js
 
-| Servicio | Comando de Terminal | Puerto Local |
-|---|---|---|
-| **Backend Express** | `cd server; npm run dev` | `http://localhost:3002` |
+| Servicio                 | Comando de Terminal            | Puerto Local            |
+| ------------------------ | ------------------------------ | ----------------------- |
+| **Backend Express**      | `cd server; npm run dev`       | `http://localhost:3002` |
 | **Frontend Web Next.js** | `cd landing-next; npm run dev` | `http://localhost:3000` |
 
 ---
@@ -48,6 +49,7 @@ Una vez encendidos el backend y el frontend, podés ingresar a estas URLs:
 ## 3. Pruebas: Con Internet vs. Sin Internet (Offline)
 
 ### Escenario 1: Modo SIN INTERNET (Air-Gapped / Offline Local)
+
 > Este es el verdadero valor diferencial del motor Rust frente a competidores que se caen sin Wi-Fi.
 
 1. **Desconectá el Wi-Fi o cable de red** de tu computadora.
@@ -66,6 +68,7 @@ Una vez encendidos el backend y el frontend, podés ingresar a estas URLs:
 ---
 
 ### Escenario 2: Modo CON INTERNET (Cloud Sync / Supabase / Express)
+
 > Cuando hay conexión y querés sincronizar eventos con la base de datos de la nube.
 
 1. Conectá el Wi-Fi.

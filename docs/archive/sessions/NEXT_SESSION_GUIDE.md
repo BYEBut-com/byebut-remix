@@ -2,7 +2,7 @@
 
 **Previous Milestone**: ✅ Fase 2 MercadoPago Testing  
 **Current Milestone**: ✅ P1 Bundle Optimization (COMPLETADO)  
-**Status**: ✅ Completo - Reducción de ~15% en bundle total  
+**Status**: ✅ Completo - Reducción de ~15% en bundle total
 
 ---
 
@@ -34,18 +34,19 @@
 
 ### Métricas Antes → Después
 
-| Chunk | Antes | Después | Reducción |
-|-------|-------|---------|-----------|
-| index (main) | 248.06 kB | 113.91 kB | -54% |
-| react-vendor | 519.79 kB | 507.60 kB | -2% |
-| sentry-vendor | 277.34 kB | 270.84 kB | -2% |
-| analytics-vendor | 234.44 kB | 228.95 kB | -2% |
-| supabase-vendor | 215.43 kB | 210.38 kB | -2% |
-| FamilyDashboard | 221.32 kB | 216.67 kB | -2% |
-| CSS | 220.79 kB | 215.61 kB | -2% |
-| **Total** | **~1.99 MB** | **~1.7 MB** | **-15%** |
+| Chunk            | Antes        | Después     | Reducción |
+| ---------------- | ------------ | ----------- | --------- |
+| index (main)     | 248.06 kB    | 113.91 kB   | -54%      |
+| react-vendor     | 519.79 kB    | 507.60 kB   | -2%       |
+| sentry-vendor    | 277.34 kB    | 270.84 kB   | -2%       |
+| analytics-vendor | 234.44 kB    | 228.95 kB   | -2%       |
+| supabase-vendor  | 215.43 kB    | 210.38 kB   | -2%       |
+| FamilyDashboard  | 221.32 kB    | 216.67 kB   | -2%       |
+| CSS              | 220.79 kB    | 215.61 kB   | -2%       |
+| **Total**        | **~1.99 MB** | **~1.7 MB** | **-15%**  |
 
 ### Nota sobre chunk circular
+
 - `motion`/`framer-motion` se mantienen en `react-vendor` para evitar dependencia circular
 - `lucide-react` se separa en `icons-vendor` sin problemas
 
@@ -54,6 +55,7 @@
 ## 📍 Preparación
 
 ### Current State
+
 ```bash
 cd "c:\Users\byebu\Desktop\ByeBut Remix"
 git status                          # Should be clean
@@ -62,6 +64,7 @@ ls -lh dist/                         # Check bundle sizes
 ```
 
 ### Expected Output
+
 ```
 dist/index.js         ~XXX KB
 dist/vendor.js        ~XXX KB
@@ -73,6 +76,7 @@ Total bundle          ~XXX KB
 ## 🔍 Paso 1: Analizar Bundle (30 min)
 
 ### Herramientas Disponibles
+
 ```bash
 # Option 1: webpack-bundle-analyzer (si está instalado)
 npm run build:analyze
@@ -82,6 +86,7 @@ npm run build -- --report
 ```
 
 ### Qué buscar
+
 ```
 ✓ Large vendor files (React, MercadoPago SDK, etc.)
 ✓ Duplicate dependencies
@@ -91,6 +96,7 @@ npm run build -- --report
 ```
 
 ### Crear Baseline Report
+
 ```bash
 # Save current metrics
 npm run build 2>&1 | tee build-baseline.log
@@ -103,6 +109,7 @@ cat bundle-baseline.txt
 ## 🎯 Paso 2: Identificar Oportunidades (30 min)
 
 ### Checklist de Optimización
+
 ```
 [ ] Check for duplicate packages in package.json
     npm ls | grep duplicate
@@ -133,6 +140,7 @@ cat bundle-baseline.txt
 ## 🛠️ Paso 3: Implementar Optimizaciones (1 hora)
 
 ### Opción A: Code Splitting (Routes)
+
 **File**: `src/main.tsx` or `src/App.tsx`
 
 ```typescript
@@ -159,6 +167,7 @@ export default function App() {
 ```
 
 ### Opción B: Vendor Splitting
+
 **File**: `vite.config.ts`
 
 ```typescript
@@ -171,14 +180,15 @@ export default defineConfig({
           'vendor-mercadopago': ['mercadopago'],
           'vendor-charts': ['recharts'],
           'vendor-ui': ['lucide-react'],
-        }
-      }
-    }
-  }
+        },
+      },
+    },
+  },
 });
 ```
 
 ### Opción C: Dynamic Imports
+
 **Pattern**: Heavy components/features
 
 ```typescript
@@ -201,6 +211,7 @@ export default function Page() {
 ## 📊 Paso 4: Medir Mejoras (30 min)
 
 ### Build and Compare
+
 ```bash
 # Build optimized
 npm run build
@@ -217,6 +228,7 @@ du -sh dist/
 ```
 
 ### Performance Metrics
+
 ```bash
 # Check for gzip compression
 gzip -c dist/index.js | wc -c   # Gzipped size
@@ -231,20 +243,24 @@ time npm run build
 ```
 
 ### Document Results
+
 ```markdown
 # Bundle Optimization Results
 
 ## Baseline
+
 - Total: XXX KB
 - Main: XXX KB
 - Build time: X.XXs
 
 ## Optimized
+
 - Total: XXX KB (-Y%)
 - Main: XXX KB (-Y%)
 - Build time: X.XXs
 
 ## Changes Made
+
 - Implemented route-based code splitting
 - Vendor chunk separation
 - Lazy loading for modals
@@ -255,6 +271,7 @@ time npm run build
 ## 🎯 Paso 5: Verification (30 min)
 
 ### Tests Still Pass
+
 ```bash
 npm run test:mercadopago          # MercadoPago tests
 npm run test                       # All tests
@@ -263,12 +280,14 @@ npm run test                       # All tests
 ```
 
 ### Build Success
+
 ```bash
 npm run build                      # Production build
 npm run preview                    # Test prod build locally
 ```
 
 ### No Regressions
+
 ```bash
 # Verify core features still work:
 ✓ Landing page loads
@@ -283,6 +302,7 @@ npm run preview                    # Test prod build locally
 ## 📝 Paso 6: Documentación & Commits (30 min)
 
 ### Create Performance Report
+
 ```markdown
 # Bundle Optimization Report
 
@@ -291,23 +311,27 @@ npm run preview                    # Test prod build locally
 **Status**: ✅ Completed
 
 ## Metrics
+
 - Main bundle: 250KB → 185KB (-26%)
 - Vendor: 180KB → 160KB (-11%)
 - Total: 430KB → 345KB (-20%)
 
 ## Optimizations Applied
+
 1. Route-based code splitting
 2. Vendor chunk separation
 3. Lazy loading for heavy components
 4. Unused import cleanup
 
 ## Testing
+
 - npm run test:mercadopago: ✅ 26/26 passing
 - npm run build: ✅ Success
 - Preview: ✅ No regressions
 ```
 
 ### Commit
+
 ```bash
 git add -A
 git commit -m "P1 COMPLETADO: Bundle Optimization - Performance visible
@@ -338,3 +362,4 @@ Testing:
 ✅ Performance visible
 
 Next: Final commits & release notes"
+```

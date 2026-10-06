@@ -10,9 +10,11 @@
 ## Dónde
 
 **Archivo(s) afectado(s)**:
+
 - `path/to/file.ts` — líneas X-Y
 
 **Tool/acción que falló**:
+
 - [Ej: str_replace en línea 45, bench suite claims, reviewer reject]
 
 ---
@@ -22,6 +24,7 @@
 [Descripción concreta del problema. No "algo no funciona", sino "el endpoint devuelve 500 porque falta validación de device_id"]
 
 **Evidencia**:
+
 ```
 [Stack trace, error message, bench output, reviewer comment]
 ```
@@ -33,6 +36,7 @@
 [Causa raíz. Ej: "asumí que device_id siempre existe, pero puede ser null en registro inicial"]
 
 **Relacionado con**:
+
 - [ ] Scope mal definido en contract
 - [ ] Asunción incorrecta sobre el código existente
 - [ ] Falta de context (no leí el archivo antes de editarlo)
@@ -44,12 +48,15 @@
 ## Fix aplicado
 
 **Cambio**:
+
 - [Descripción del fix. Ej: "agregué validación Zod de device_id como optional en registro, required en heartbeat"]
 
 **Archivos tocados en el fix**:
+
 - `path/to/file.ts` — [cambio específico]
 
 **Diff del fix** (si es chico):
+
 ```diff
 - const device = await getDevice(body.device_id)
 + const device = body.device_id ? await getDevice(body.device_id) : null
@@ -64,6 +71,7 @@
 - [ ] ⏸️ STOP — llegamos a loop 3, humano decide
 
 **Bench post-fix** (si aplica):
+
 ```
 PASS: X  FAIL: Y  SKIP: Z
 ```

@@ -11,6 +11,7 @@
 Migración adaptada para prevenir double-spending de créditos de carbono, compatible con el schema actual (`carbon_credits`, `carbon_purchases`).
 
 **Archivos:**
+
 - `supabase/migrations/20260829000001_carbon_double_spending_prevention.sql` - Migración principal
 - `supabase/test_p1_2_carbon_double_spending.sql` - Script de testing
 - `docs/changes/P1_VULNERABILITIES_IMPLEMENTATION_SUMMARY.md` - Documentación actualizada
@@ -88,6 +89,7 @@ psql -h db.YOUR_PROJECT_REF.supabase.co -U postgres -d postgres -f supabase/test
 ```
 
 **Esperar output:**
+
 ```
 =====================================================
 TESTING P1.2 CARBON DOUBLE-SPENDING PREVENTION
@@ -109,30 +111,30 @@ ALL TESTS PASSED - MIGRACIÓN P1.2 READY FOR PRODUCTION
 
 ```sql
 -- Verificar nuevas columnas en carbon_purchases
-SELECT column_name, data_type 
-FROM information_schema.columns 
-WHERE table_name = 'carbon_purchases' 
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name = 'carbon_purchases'
 AND column_name IN ('idempotency_key', 'reference_id', 'transaction_hash');
 
 -- Verificar nuevas columnas en carbon_credits
-SELECT column_name, data_type 
-FROM information_schema.columns 
-WHERE table_name = 'carbon_credits' 
+SELECT column_name, data_type
+FROM information_schema.columns
+WHERE table_name = 'carbon_credits'
 AND column_name IN ('available_for_redemption_kg', 'reserved_kg', 'last_balance_check');
 
 -- Verificar carbon_ledger existe
-SELECT table_name 
-FROM information_schema.tables 
+SELECT table_name
+FROM information_schema.tables
 WHERE table_name = 'carbon_ledger';
 
 -- Verificar funciones existen
-SELECT proname 
-FROM pg_proc 
+SELECT proname
+FROM pg_proc
 WHERE proname IN ('calculate_carbon_balance', 'redeem_carbon_credits', 'validate_carbon_purchase');
 
 -- Verificar constraints
-SELECT constraint_name 
-FROM information_schema.table_constraints 
+SELECT constraint_name
+FROM information_schema.table_constraints
 WHERE table_name IN ('carbon_purchases', 'carbon_credits')
 AND constraint_name LIKE '%check%' OR constraint_name LIKE '%unique%';
 ```
@@ -241,15 +243,15 @@ DROP INDEX IF EXISTS idx_carbon_ledger_reference;
 
 ```sql
 -- 1. Verificar que todas las tablas existen
-SELECT table_name FROM information_schema.tables 
+SELECT table_name FROM information_schema.tables
 WHERE table_name IN ('carbon_purchases', 'carbon_credits', 'carbon_ledger');
 
 -- 2. Verificar que todas las funciones existen
-SELECT proname FROM pg_proc 
+SELECT proname FROM pg_proc
 WHERE proname IN ('calculate_carbon_balance', 'redeem_carbon_credits', 'validate_carbon_purchase');
 
 -- 3. Verificar que RLS está habilitado
-SELECT tablename, rowsecurity FROM pg_tables 
+SELECT tablename, rowsecurity FROM pg_tables
 WHERE tablename = 'carbon_ledger';
 
 -- 4. Verificar que no hay errores en logs
@@ -271,7 +273,8 @@ SELECT * FROM pg_stat_activity WHERE state = 'active';
 
 **Causa:** Ya existe un registro con el mismo reference_id o idempotency_key
 
-**Solución:** 
+**Solución:**
+
 - Verificar si el reference_id ya fue procesado
 - Usar un nuevo reference_id para la transacción
 - El error es esperado y parte de la prevención de double-spending
@@ -281,6 +284,7 @@ SELECT * FROM pg_stat_activity WHERE state = 'active';
 **Causa:** La migración no se aplicó completamente
 
 **Solución:**
+
 - Re-aplicar la migración
 - Verificar que las funciones se crearon correctamente
 
@@ -289,6 +293,7 @@ SELECT * FROM pg_stat_activity WHERE state = 'active';
 **Causa:** No hay suficientes créditos disponibles para redimir
 
 **Solución:**
+
 - Verificar el balance actual con `calculate_carbon_balance()`
 - Asegurarse de que `available_for_redemption_kg` sea suficiente
 
@@ -297,6 +302,7 @@ SELECT * FROM pg_stat_activity WHERE state = 'active';
 ## 📞 Contacto
 
 Para soporte técnico:
+
 - **DevOps:** devops@byebut.com
 - **Database Lead:** dba@byebut.com
 - **Security:** security@byebut.com

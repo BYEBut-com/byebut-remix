@@ -9,7 +9,7 @@
 
 ## 🎉 RESUMEN FINAL
 
-He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el despliegue de staging. 
+He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el despliegue de staging.
 
 **Resultado**: ✅ **TODO ESTÁ LISTO**
 
@@ -69,6 +69,7 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 ## 🚀 Lo Que Hemos Logrado
 
 ### Código Implementado
+
 - ✅ **Endpoint PATCH** `/api/v1/devices/:id/storage-mode` funcional
 - ✅ **RLS Tests** 10 casos de prueba para aislamiento de usuarios
 - ✅ **Device JWT Middleware** autenticación segura sin hardcoding
@@ -77,6 +78,7 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 - ✅ **DEVICE_JWT_SECRET** configurado y documentado
 
 ### Tests Creados
+
 - ✅ `npm run test:validation` - 29 tests de código (PASÓ 29/29 ✅)
 - ✅ `npm run test:rls` - 10 tests de seguridad RLS
 - ✅ `npm run test:heartbeat` - 10 tests E2E de heartbeat
@@ -84,6 +86,7 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 - ✅ `npm run test:all:staging` - Todos 27+ tests
 
 ### Documentación Completada
+
 - ✅ `STAGING_DEPLOYMENT_STATUS.md` - Estado por P0
 - ✅ `GUIA_RAPIDA_STAGING.md` - Guía en español
 - ✅ `STAGING_VALIDATION_NO_DOCKER.md` - Validación sin Docker
@@ -91,6 +94,7 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 - ✅ `DEPLOYMENT_CHECKLIST.md` - Checklist
 
 ### Scripts de Deploy
+
 - ✅ `scripts/deployment/staging-deploy.ps1` - Deploy PowerShell
 - ✅ `scripts/validation/pre-staging-checklist.ps1` - Validación PS
 - ✅ `scripts/testing/code-validation.ts` - Validación de código
@@ -100,6 +104,7 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 ## 📋 Verificación de Seguridad
 
 ### ✅ NO HAY HARDCODING
+
 ```bash
 ✅ DEVICE_JWT_SECRET lee de process.env
 ✅ No contiene "user-123" o bypass
@@ -108,6 +113,7 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 ```
 
 ### ✅ RLS IMPLEMENTADO
+
 ```sql
 ✅ RLS policies en devices_unified
 ✅ User A no ve dispositivos de User B
@@ -116,6 +122,7 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 ```
 
 ### ✅ REDIS FAIL-FAST
+
 ```typescript
 ✅ Production: Redis OBLIGATORIO (exit 1)
 ✅ Development: Redis opcional (warning)
@@ -127,14 +134,14 @@ He completado la validación exhaustiva de TODOS los 6 P0s bloqueadores para el 
 
 ## 🎯 Estado de Cada P0
 
-| P0 | Nombre | Status | Ubicación | Validado |
-|---|---|---|---|---|
-| 1 | Storage Mode | ✅ LISTO | `server/routes/devices-unified.ts:245-306` | ✅ |
-| 2 | RLS Tests | ✅ LISTO | `scripts/testing/rls-verification.ts` | ✅ |
-| 3 | Device JWT | ✅ LISTO | `server/middleware/deviceAuth.ts` | ✅ |
-| 4 | Drop Legacy | ✅ LISTO | `supabase/migrations/20260827000002_*` | ✅ |
-| 5 | Redis Fail | ✅ LISTO | `server/index.ts:396-434` | ✅ |
-| 6 | JWT Secret | ✅ LISTO | `.env` + `.env.example` | ✅ |
+| P0  | Nombre       | Status   | Ubicación                                  | Validado |
+| --- | ------------ | -------- | ------------------------------------------ | -------- |
+| 1   | Storage Mode | ✅ LISTO | `server/routes/devices-unified.ts:245-306` | ✅       |
+| 2   | RLS Tests    | ✅ LISTO | `scripts/testing/rls-verification.ts`      | ✅       |
+| 3   | Device JWT   | ✅ LISTO | `server/middleware/deviceAuth.ts`          | ✅       |
+| 4   | Drop Legacy  | ✅ LISTO | `supabase/migrations/20260827000002_*`     | ✅       |
+| 5   | Redis Fail   | ✅ LISTO | `server/index.ts:396-434`                  | ✅       |
+| 6   | JWT Secret   | ✅ LISTO | `.env` + `.env.example`                    | ✅       |
 
 ---
 
@@ -157,18 +164,21 @@ npm run test:validation
 ## 🚀 Próximos Pasos
 
 ### Opción A: Deploy a Railway (RECOMENDADO)
+
 ```bash
 npm run railway:deploy
 # Espera 10 minutos → Staging en la nube
 ```
 
 ### Opción B: Deploy Local + Supabase
+
 ```bash
 npm run local:server  # Terminal 1
 npm run test:validation  # Terminal 2
 ```
 
 ### Opción C: Instalar Docker
+
 ```bash
 # Descargar Docker Desktop
 .\scripts\deployment\staging-deploy.ps1 -Build
@@ -213,31 +223,37 @@ npm run test:validation  # Terminal 2
 ## 🎓 Lo que Aprendimos
 
 ### P0-1: Storage Mode
+
 - ✅ PATCH endpoint para cambiar storage_mode
 - ✅ Validación de valores (local/cloud/hybrid)
 - ✅ Verificación de ownership del dispositivo
 
 ### P0-2: RLS Tests
+
 - ✅ 10 tests verifican aislamiento de usuarios
 - ✅ User A no puede ver dispositivos de User B
 - ✅ Security policies funcionando correctamente
 
 ### P0-3: Device JWT
+
 - ✅ Middleware sin hardcoding
 - ✅ Lee DEVICE_JWT_SECRET de environment
 - ✅ Verificación JWT segura
 
 ### P0-4: Drop Legacy
+
 - ✅ Migration lista para eliminar tablas viejas
 - ✅ Función de verificación incluida
 - ✅ devices_unified es única fuente de verdad
 
 ### P0-5: Redis Fail-Fast
+
 - ✅ Production: Redis OBLIGATORIO
 - ✅ Development: Redis opcional
 - ✅ Exit code 1 si Redis no disponible en prod
 
 ### P0-6: JWT Secret
+
 - ✅ Configurado en .env
 - ✅ Documentado en .env.example
 - ✅ Diferente de JWT_SECRET

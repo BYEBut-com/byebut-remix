@@ -9,8 +9,9 @@
 ## 📋 Resumen Ejecutivo
 
 El proyecto tiene **~200 puntos de deuda técnica** distribuidos en 3 niveles:
+
 - 🔴 **5 críticos** (bloqueantes de producción) - 2 semanas
-- 🟡 **5 medios** (stubs y código muerto) - 2 semanas  
+- 🟡 **5 medios** (stubs y código muerto) - 2 semanas
 - 🟢 **Mejoras** (tests, documentación) - 2-3 semanas paralelas
 
 **Ventaja actual:** Sin usuarios/tráfico = ventana perfecta para reseteo completo.
@@ -24,6 +25,7 @@ El proyecto tiene **~200 puntos de deuda técnica** distribuidos en 3 niveles:
 **Problema:** 3 tablas duplicadas (`devices`, `child_devices`, `smart_tv_devices`) causan caos en endpoints.
 
 **Archivos creados:**
+
 - ✅ `supabase/migrations/20260826_devices_unified_master.sql`
 - ✅ `server/routes/devices-unified.ts`
 
@@ -59,6 +61,7 @@ SUPABASE_SERVICE_ROLE_KEY=[nuevo-service-role-key]
 ```
 
 **Resultado esperado:**
+
 - [x] 1 tabla unificada con constraint de exclusión mutua
 - [x] Endpoints legacy compatibles (no romper agentes Python)
 - [x] RLS activo en todas las políticas
@@ -115,6 +118,7 @@ rm rust-sidecar/src/quantum_architecture.rs
 ```
 
 **Resultado esperado:**
+
 - [x] 0 valores fijos en producción
 - [x] Todas las métricas calculadas dinámicamente
 - [x] 720 líneas de código "Quantum" eliminadas
@@ -126,6 +130,7 @@ rm rust-sidecar/src/quantum_architecture.rs
 **Problema:** WebSocket acepta cualquier token y asigna "user-123" hardcodeado.
 
 **Archivos creados:**
+
 - ✅ `rust-sidecar/src/websocket/auth.rs`
 - ✅ `rust-sidecar/Cargo.toml` (actualizado con hmac/sha2)
 
@@ -178,12 +183,13 @@ pub async fn handle_websocket_connection(
 
     // Ahora claims.device_id contiene el ID REAL del dispositivo
     tracing::info!("Device authenticated: {}", claims.device_id);
-    
+
     // Continuar con la conexión WebSocket...
 }
 ```
 
 **Resultado esperado:**
+
 - [x] WebSocket rechaza tokens inválidos
 - [x] Verificación criptográfica HMAC-SHA256
 - [x] 0 usuarios "user-123" hardcodeados
@@ -203,9 +209,9 @@ name: CI Simple
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [main, develop]
   pull_request:
-    branches: [ main, develop ]
+    branches: [main, develop]
 
 jobs:
   build-and-test:
@@ -245,6 +251,7 @@ jobs:
 ```
 
 **Resultado esperado:**
+
 - [x] CI passing en todas las ramas
 - [x] No más "repository not found" en lint
 - [x] Build verificado automáticamente
@@ -327,6 +334,7 @@ CMD ["byebut-sidecar"]
 ```
 
 **Resultado esperado:**
+
 - [x] 1 Dockerfile unificado multi-stage
 - [x] Build predecible con versión fija de Rust
 - [x] Imagen optimizada <50MB
@@ -348,32 +356,26 @@ import { readFileSync, writeFileSync } from 'fs';
 import { globSync } from 'glob';
 
 const files = globSync('server/**/*.ts', {
-  ignore: ['**/node_modules/**', '**/*.test.ts']
+  ignore: ['**/node_modules/**', '**/*.test.ts'],
 });
 
 let totalReplaced = 0;
 
-files.forEach(file => {
+files.forEach((file) => {
   let content = readFileSync(file, 'utf-8');
   const original = content;
-  
+
   // Reemplazar console.log por lokiLogger
-  content = content.replace(
-    /console\.log\((.*?)\);/g,
-    (match, args) => {
-      totalReplaced++;
-      return `lokiLogger.info('Operation completed', { ${args} });`;
-    }
-  );
-  
-  content = content.replace(
-    /console\.error\((.*?)\);/g,
-    (match, args) => {
-      totalReplaced++;
-      return `lokiLogger.error('Error occurred', { error: ${args} });`;
-    }
-  );
-  
+  content = content.replace(/console\.log\((.*?)\);/g, (match, args) => {
+    totalReplaced++;
+    return `lokiLogger.info('Operation completed', { ${args} });`;
+  });
+
+  content = content.replace(/console\.error\((.*?)\);/g, (match, args) => {
+    totalReplaced++;
+    return `lokiLogger.error('Error occurred', { error: ${args} });`;
+  });
+
   if (content !== original) {
     writeFileSync(file, content);
     console.log(`✅ ${file}: replaced console calls`);
@@ -391,6 +393,7 @@ npx tsx replace-console-logs.ts
 ```
 
 **Resultado esperado:**
+
 - [x] 0 console.log en producción
 - [x] 100% de logs estructurados (JSON)
 - [x] Logs con correlation IDs
@@ -417,6 +420,7 @@ NEXT_PUBLIC_POSTHOG_HOST=https://eu.posthog.com
 ```
 
 **Resultado esperado:**
+
 - [x] 1 configuración PostHog (EU para GDPR)
 - [x] Feature flags activos
 - [x] 0 configuraciones contradictorias
@@ -452,7 +456,7 @@ export const useFeatureFlags = create<FeatureFlagsStore>()(
       swarmAIEnabled: checkFeatureFlag('swarm_ai_enabled'),
       carbonNFTsEnabled: checkFeatureFlag('carbon_nfts_enabled'),
       quantumSecurityEnabled: false, // Stub, ocultar en UI
-      
+
       refreshFlags: async () => {
         set({
           web3Enabled: checkFeatureFlag('web3_enabled'),
@@ -474,7 +478,7 @@ import { useFeatureFlags } from '@/lib/featureFlags';
 
 export function DashboardNav() {
   const flags = useFeatureFlags();
-  
+
   return (
     <nav>
       {flags.carbonNFTsEnabled && (
@@ -489,6 +493,7 @@ export function DashboardNav() {
 ```
 
 **Resultado esperado:**
+
 - [x] Feature flags funcionales
 - [x] Integrados con PostHog
 - [x] Componentes fantasma ocultos
@@ -498,6 +503,7 @@ export function DashboardNav() {
 ## ✅ CHECKLIST FINAL "CERO KILÓMETROS"
 
 ### Infraestructura
+
 - [ ] Nuevo proyecto Supabase creado
 - [ ] Migración `devices_unified` ejecutada
 - [ ] Tabla `data_products` creada
@@ -505,6 +511,7 @@ export function DashboardNav() {
 - [ ] Variables de entorno actualizadas (Vercel, Railway, local)
 
 ### Backend
+
 - [ ] 0 console.log en producción
 - [ ] 0 datos simulados (ESG, CO2, Metaverso)
 - [ ] WebSocket con autenticación JWT real
@@ -513,18 +520,21 @@ export function DashboardNav() {
 - [ ] Script `bootstrap-check.sh` integrado
 
 ### Frontend
+
 - [ ] Feature flags activos
 - [ ] PostHog unificado (1 región)
 - [ ] Componentes fantasma ocultos
 - [ ] 0 configuraciones contradictorias
 
 ### CI/CD
+
 - [ ] GitHub Actions pasando
 - [ ] 1 Dockerfile unificado para Rust
 - [ ] E2E tests funcionando
 - [ ] Healthcheck reparado
 
 ### Seguridad
+
 - [ ] JWT validation real en WebSocket
 - [ ] Fail-fast si DB no disponible
 - [ ] Logs estructurados con correlación
@@ -534,6 +544,7 @@ export function DashboardNav() {
 ## 📞 SOPORTE Y DUDAS
 
 **Archivos de referencia creados:**
+
 1. ✅ `scripts/bootstrap-check.sh` - Verificación pre-arranque
 2. ✅ `supabase/migrations/20260826_devices_unified_master.sql` - Migración SQL
 3. ✅ `server/routes/devices-unified.ts` - Endpoints consolidados
@@ -569,6 +580,7 @@ cargo test
 ## 🎯 RESULTADO ESPERADO (Post-Limpieza)
 
 **Métricas objetivo:**
+
 - ✅ Cobertura de tests: 13.4% → 60%
 - ✅ Deuda técnica: 200 puntos → 0 críticos
 - ✅ TypeScript errors: ~600 → <50
@@ -576,6 +588,7 @@ cargo test
 - ✅ Valor de proyecto: $50K-$100K → $250K-$750K
 
 **Timeline:**
+
 - Semana 1-2: Críticos (este documento)
 - Semana 3-4: Medios + CI/CD
 - Semana 5-6: Tests + Documentación

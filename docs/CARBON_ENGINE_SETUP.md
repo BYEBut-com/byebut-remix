@@ -8,6 +8,7 @@
 ## 📋 Resumen
 
 El **Carbon Engine** está completamente implementado con:
+
 - ✅ Go Backend con endpoints de carbono
 - ✅ Database schema SQL completo
 - ✅ Frontend Carbon Dashboard
@@ -34,7 +35,7 @@ El **Carbon Engine** está completamente implementado con:
 npm run migrate:carbon-engine
 ```
 
-*Nota: La opción automática puede tener limitaciones con el API de Supabase. Se recomienda la opción manual.*
+_Nota: La opción automática puede tener limitaciones con el API de Supabase. Se recomienda la opción manual._
 
 ### Paso 2: Configurar Variables de Entorno
 
@@ -90,6 +91,7 @@ curl http://localhost:8081/api/v1/ws/status
 ### Paso 5: Configurar Frontend Dashboard
 
 El componente `CarbonEnterpriseDashboard.tsx` ya está implementado en:
+
 ```
 landing-next/src/components/dashboard/carbon/CarbonEnterpriseDashboard.tsx
 ```
@@ -100,7 +102,7 @@ Para usarlo en tu aplicación Next.js:
 import CarbonEnterpriseDashboard from '@/components/dashboard/carbon/CarbonEnterpriseDashboard';
 
 // En tu página o componente
-<CarbonEnterpriseDashboard />
+<CarbonEnterpriseDashboard />;
 ```
 
 ---
@@ -122,20 +124,25 @@ Frontend - Next.js (puerto 3000)
 ## 🔌 API Endpoints Disponibles
 
 ### Carbon Calculation
+
 - `POST /api/v1/carbon/calculate` - Calcular huella de carbono
 - `POST /api/v1/carbon/batch` - Batch de métricas
 
 ### Carbon Credits
+
 - `POST /api/v1/carbon/credits/generate` - Generar créditos
 - `GET /api/v1/carbon/credits/{creditId}` - Obtener crédito específico
 
 ### ESG Scoring
+
 - `GET /api/v1/esg/score/{organizationId}` - Obtener puntaje ESG
 
 ### Organization Metrics
+
 - `GET /api/v1/carbon/organization/{organizationId}` - Métricas organizacionales
 
 ### Real-time Status
+
 - `GET /api/v1/ws/status` - Estado de conexiones WebSocket
 
 ---
@@ -154,6 +161,7 @@ Frontend - Next.js (puerto 3000)
 ## ⚡ Características Implementadas
 
 ### Go Backend
+
 - ✅ Cálculo de huella de carbono científicamente basado
 - ✅ Generación de créditos de carbono verificables
 - ✅ Sistema de scoring ESG completo
@@ -162,6 +170,7 @@ Frontend - Next.js (puerto 3000)
 - ✅ Health checks y monitoring
 
 ### Frontend Dashboard
+
 - ✅ Visualización de métricas ESG en tiempo real
 - ✅ Sistema de certificaciones con colores
 - ✅ Métricas ambientales y económicas
@@ -169,6 +178,7 @@ Frontend - Next.js (puerto 3000)
 - ✅ Filtros por período (semana, mes, trimestre, año)
 
 ### Database
+
 - ✅ Schema completo con relaciones
 - ✅ Triggers para updated_at automático
 - ✅ Vistas útiles para queries comunes
@@ -231,6 +241,7 @@ go mod download
 ### Error: Migración falla con HTTP 404
 
 Usa la opción manual:
+
 1. Ir a https://supabase.com/dashboard/project/bcnlkieshcjseyyqnrwx/sql
 2. Ejecutar el SQL manualmente
 
@@ -245,16 +256,19 @@ Usa la opción manual:
 ## 🎯 Próximos Pasos
 
 ### Inmediatos
+
 - ✅ Ejecutar migración de database (manual recomendado)
 - ✅ Iniciar Go Backend
 - ✅ Testear endpoints
 
 ### Corto Plazo
+
 - Conectar device agents reales al sistema
 - Implementar WebSocket bidireccional
 - Agregar más visualizaciones al dashboard
 
 ### Mediano Plazo
+
 - Implementar marketplace de carbon credits
 - Agregar integración con APIs externas de carbon
 - Sistema de certificaciones avanzado

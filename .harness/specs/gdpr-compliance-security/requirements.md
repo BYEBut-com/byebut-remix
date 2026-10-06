@@ -208,15 +208,15 @@ This specification defines the requirements for implementing critical security a
 
 ## Compliance Mapping
 
-| Requirement | GDPR Article | LGPD Article | Status |
-|-------------|--------------|--------------|--------|
-| Parental Verification | Art. 8 | - | P0 - CRITICAL |
-| Data Export | Art. 20 | Art. 29 | P0 - CRITICAL |
-| Data Deletion | Art. 17 | Art. 28 | P0 - CRITICAL |
-| DPA Validation | Art. 28 | - | P0 - CRITICAL |
-| Ed25519 Verification | Art. 32 | Art. 46 | P0 - CRITICAL |
-| Replay Attack Prevention | Art. 32 | Art. 46 | P1 - HIGH |
-| Timing-Safe Comparison | Art. 32 | Art. 46 | P1 - HIGH |
+| Requirement              | GDPR Article | LGPD Article | Status        |
+| ------------------------ | ------------ | ------------ | ------------- |
+| Parental Verification    | Art. 8       | -            | P0 - CRITICAL |
+| Data Export              | Art. 20      | Art. 29      | P0 - CRITICAL |
+| Data Deletion            | Art. 17      | Art. 28      | P0 - CRITICAL |
+| DPA Validation           | Art. 28      | -            | P0 - CRITICAL |
+| Ed25519 Verification     | Art. 32      | Art. 46      | P0 - CRITICAL |
+| Replay Attack Prevention | Art. 32      | Art. 46      | P1 - HIGH     |
+| Timing-Safe Comparison   | Art. 32      | Art. 46      | P1 - HIGH     |
 
 ---
 

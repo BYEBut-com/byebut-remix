@@ -13,6 +13,7 @@
 ✅ **T5 PASSED**: Encryption is properly configured for production.
 
 All critical security checks passed:
+
 - ✅ TLS 1.2+ enforced via `sslmode=require`
 - ✅ Database connection string validated
 - ✅ E2E encryption experimental flag OFF
@@ -27,10 +28,12 @@ All critical security checks passed:
 ### Test 1: DATABASE_URL Configuration ✅ PASS
 
 **What was checked**:
+
 - DATABASE_URL contains `sslmode=require` parameter
 - This parameter forces TLS 1.2+ for all connections
 
 **Finding**:
+
 ```
 ❌ INITIAL STATE: DATABASE_URL missing sslmode=require
 DATABASE_URL="postgresql://postgres:***@db.bcnlkieshcjseyyqnrwx.supabase.co:5432/postgres"
@@ -42,6 +45,7 @@ DATABASE_URL="postgresql://postgres:***@db.bcnlkieshcjseyyqnrwx.supabase.co:5432
 **Result**: ✅ PASS — TLS enforcement enabled
 
 **Technical Details**:
+
 - PostgreSQL default `sslmode` is `prefer` (allows plaintext downgrade)
 - `sslmode=require` enforces TLS 1.2+ or connection fails
 - Supabase infrastructure supports TLS 1.2 and 1.3
@@ -52,6 +56,7 @@ DATABASE_URL="postgresql://postgres:***@db.bcnlkieshcjseyyqnrwx.supabase.co:5432
 ### Test 2: Connection Information Validation ✅ PASS
 
 **What was checked**:
+
 - Host parsed correctly from DATABASE_URL
 - Port validated (5432 for PostgreSQL)
 - User credentials format verified
@@ -69,6 +74,7 @@ Protocol: postgresql (TLS enforced)
 ### Test 3: E2E Encryption Flag Status ✅ PASS
 
 **What was checked**:
+
 - `E2E_ENABLED` environment variable
 - `NEXT_PUBLIC_E2E_ENABLED` frontend flag
 - Both must be OFF (experimental feature)
@@ -88,12 +94,14 @@ Status: Experimental E2E encryption is DISABLED ✅
 ### Test 4: At-Rest Encryption ✅ PASS
 
 **What was checked**:
+
 - Database provider (Supabase) provides at-rest encryption
 - AES-256 encryption standard
 
 **Result**: ✅ PASS
 
 **Supabase Security Guarantees**:
+
 - ✅ Encryption at-rest: AES-256
 - ✅ Backup encryption: enabled
 - ✅ Key management: AWS KMS
@@ -145,12 +153,14 @@ Status: Experimental E2E encryption is DISABLED ✅
 + # CRITICAL: sslmode=require enforces TLS 1.2+ encryption for all connections
 ```
 
-**Reason**: 
+**Reason**:
+
 - Required for P1-HIGH security requirement
 - Prevents plaintext fallback attacks
 - Supabase infrastructure supports TLS 1.2+
 
-**Risk if not applied**: 
+**Risk if not applied**:
+
 - ❌ Connections could downgrade to plaintext (high security risk)
 - ❌ Man-in-the-middle attacks possible
 - ❌ PII exposed in transit
@@ -160,6 +170,7 @@ Status: Experimental E2E encryption is DISABLED ✅
 ## Compliance
 
 ### Requirement 5 Checklist
+
 - ✅ TLS 1.2+ enforced for all database connections
 - ✅ `sslmode=require` in connection string prevents downgrades
 - ✅ At-rest encryption (AES-256) via Supabase
@@ -167,6 +178,7 @@ Status: Experimental E2E encryption is DISABLED ✅
 - ✅ No sensitive data in connection string (password URL-encoded)
 
 ### Standards Met
+
 - ✅ OWASP A02:2021 – Cryptographic Failures (mitigated)
 - ✅ OWASP A06:2021 – Vulnerable and Outdated Components (TLS 1.2+)
 - ✅ CWE-326 – Inadequate Encryption Strength (AES-256)
@@ -177,12 +189,14 @@ Status: Experimental E2E encryption is DISABLED ✅
 ## Deployment Notes
 
 **For Production Deployment**:
+
 1. Ensure `.env` is loaded with `sslmode=require` before startup
 2. Verify first connection attempt with `psql` or application startup logs
 3. Monitor TLS handshake times (should be <50ms to DB)
 4. Ensure backup system also respects TLS requirements
 
 **Testing**:
+
 ```bash
 # Verify TLS connection (works with sslmode=require)
 psql "$DATABASE_URL" -t -c "SELECT 1;"
@@ -204,6 +218,7 @@ psql "$DATABASE_URL" -t -c "SELECT version();" | grep -i ssl
 ## Appendix: Technical Reference
 
 ### PostgreSQL Connection String Parameters
+
 ```
 postgresql://user:password@host:5432/database?sslmode=require&other=params
                                                ^^^^^^^^^^^^^^
@@ -211,18 +226,20 @@ postgresql://user:password@host:5432/database?sslmode=require&other=params
 ```
 
 **sslmode Options**:
-| Mode | Behavior | Security | Use Case |
-|------|----------|----------|----------|
-| `disable` | No TLS | ❌ Worst | Never |
-| `allow` | TLS optional | ⚠️ Risky | Localhost only |
-| `prefer` | TLS preferred, fallback OK | ⚠️ Risky | **Current default (insecure)** |
-| `require` | TLS mandatory | ✅ Good | **Production ✅** |
-| `verify-ca` | TLS + CA verify | ✅ Best | Private CAs |
-| `verify-full` | TLS + FQDN verify | ✅ Best | Max security |
+
+| Mode          | Behavior                   | Security | Use Case                       |
+| ------------- | -------------------------- | -------- | ------------------------------ |
+| `disable`     | No TLS                     | ❌ Worst | Never                          |
+| `allow`       | TLS optional               | ⚠️ Risky | Localhost only                 |
+| `prefer`      | TLS preferred, fallback OK | ⚠️ Risky | **Current default (insecure)** |
+| `require`     | TLS mandatory              | ✅ Good  | **Production ✅**              |
+| `verify-ca`   | TLS + CA verify            | ✅ Best  | Private CAs                    |
+| `verify-full` | TLS + FQDN verify          | ✅ Best  | Max security                   |
 
 **Selected**: `require` (best balance for cloud-hosted Supabase)
 
 ### Supabase Encryption Details
+
 - **Provider**: AWS RDS (managed PostgreSQL)
 - **At-rest encryption**: AES-256 (default)
 - **Key storage**: AWS KMS (Hardware Security Module backed)

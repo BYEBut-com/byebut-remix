@@ -5,6 +5,7 @@
 **Objetivo**: Implementar SEO técnico robusto con Schema.org para que Google entienda qué somos y nos rankee correctamente en cada segmento.
 
 **Impacto**:
+
 - 📈 +40-60% traffic desde búsquedas orgánicas (meta realista en 6 meses)
 - 🔍 Rich snippets en SERPs (stars, pricing, FAQs)
 - 🎯 Better CTR: "4.9★ | Bienestar Digital para Familias" vs "Byebut.com"
@@ -343,11 +344,13 @@ export function useMetaTags(config: MetaTagsConfig) {
 // Uso en FamilyLanding.tsx
 useMetaTags({
   title: 'ByeBut: Bienestar Digital & Conexión Familiar | Sin Control',
-  description: 'Convierte el tiempo de pantalla en oportunidad de conexión. 94% de familias reportan menos peleas y más diálogo en la primera semana. Prueba gratis, sin tarjeta.',
+  description:
+    'Convierte el tiempo de pantalla en oportunidad de conexión. 94% de familias reportan menos peleas y más diálogo en la primera semana. Prueba gratis, sin tarjeta.',
   canonical: 'https://byebut.com/family',
   image: 'https://byebut.com/og-family-hero.jpg',
   ogType: 'website',
-  keywords: 'bienestar digital, tiempo de pantalla, conexión familiar, educación digital, parenting app',
+  keywords:
+    'bienestar digital, tiempo de pantalla, conexión familiar, educación digital, parenting app',
   lang: 'es',
 });
 ```
@@ -385,7 +388,7 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
       },
     ],
   }}
-/>
+/>;
 ```
 
 ---
@@ -395,18 +398,21 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
 ### Familia (Target: Padres 25-50 años)
 
 **Primary Keywords** (Search Volume alto, Conversion alto):
+
 - "bienestar digital familias" (1.2K searches/month)
 - "tiempo de pantalla app" (850)
 - "controlar teléfono hijos" (1,500)
 - "app conexión familiar" (600)
 
 **Secondary Keywords** (Long-tail, menos competencia):
+
 - "cómo reducir conflicto por teléfono" (200)
 - "educación digital para niños" (450)
 - "pacto familiar digital" (80)
 - "psicopedagogía crianza digital" (150)
 
 **Content Ideas**:
+
 - Blog: "94% de familias reportan menos peleas en 1 semana"
 - Case study: 3 familias antes/después
 - Guía: "7 pasos para implementar pacto familiar"
@@ -416,17 +422,20 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
 ### Corporativo (Target: HR, CTOs, C-Suite 30-60 años)
 
 **Primary Keywords**:
+
 - "bienestar digital empleados" (2.1K)
 - "reducir burnout empresarial" (1.8K)
 - "wellness corporativo" (950)
 - "ESG compliance software" (750)
 
 **Secondary Keywords**:
+
 - "salud mental empresa" (1.2K)
 - "productividad equipo" (900)
 - "programa bienestar empresa" (600)
 
 **Content Ideas**:
+
 - Case study: "Cómo TechCorp redujo burnout 40% en 90 días"
 - ROI calculator: "Ahorra $X en rotación"
 - Whitepaper: "The Business Case for Digital Wellness"
@@ -436,17 +445,20 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
 ### Escuelas (Target: Directores, TIC, Psicopedagogos 40-65 años)
 
 **Primary Keywords**:
+
 - "bullying digital escuelas" (1.6K)
 - "salud mental estudiantes" (2.2K)
 - "educación digital segura" (890)
 - "app bienestar escolar" (320)
 
 **Secondary Keywords**:
+
 - "ciberseguridad estudiantil" (450)
 - "regulación tiempo pantalla" (300)
 - "programa piloto escuelas" (150)
 
 **Content Ideas**:
+
 - Guía: "Cómo iniciar programa de bienestar digital en escuelas"
 - Estudio: "Impacto de ByeBut en 50 escuelas chilenas"
 - Piloto gratuito case study
@@ -456,6 +468,7 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
 ## 5. TECHNICAL SEO CHECKLIST
 
 - [ ] **XML Sitemap**: https://byebut.com/sitemap.xml
+
   ```xml
   <urlset>
     <url>
@@ -478,6 +491,7 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
   ```
 
 - [ ] **Robots.txt**: `https://byebut.com/robots.txt`
+
   ```
   User-agent: *
   Allow: /
@@ -508,16 +522,19 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
 ## 6. MONITOREO & ANALYTICS
 
 ### Google Search Console
+
 - Monitor impressions, clicks, CTR, average position
 - Fix indexing issues
 - Submit sitemaps
 
 ### Google Analytics 4
+
 - Track conversions: form submissions, demo requests, trial sign-ups
 - Segment by landing page (family, corporate, school)
 - Monitor bounce rate, session duration
 
 ### Keyword Tracking
+
 - Use SEMrush, Ahrefs, or Moz
 - Track 20 primary keywords por segmento
 - Monitor rankings weekly, report monthly
@@ -527,12 +544,14 @@ export default function SchemaOrg({ schema }: SchemaOrgProps) {
 ## 7. LINK BUILDING STRATEGY
 
 ### High-Authority Backlinks
+
 1. **Psicopedagogía & Parenting blogs**: "Visto en ByeBut"
 2. **Tech blogs**: "Digital wellness software"
 3. **HR/Wellness magazines**: Features sobre burnout
 4. **Educational institutions**: Partnerships
 
 ### Internal Cross-Linking
+
 ```
 /family → /corporate: "Soluciones empresariales"
 /corporate → /family: "¿Eres papá/mamá?"
@@ -545,6 +564,7 @@ Blog → All landings: Contextual links
 ## RESUMEN
 
 La estrategia SEO unificada:
+
 - ✅ **Schema.org JSON-LD**: Google entiende exactamente qué somos
 - ✅ **Segment-specific meta tags**: Diferencia clara entre Familia/Corporativo/Escuela
 - ✅ **Keyword targeting**: 60+ keywords divididos por segmento

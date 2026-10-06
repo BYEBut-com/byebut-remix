@@ -11,6 +11,7 @@
 Tienes **dos líneas de trabajo independientes** que corren en **paralelo**:
 
 ### ✅ LÍNEA A: Migraciones + Integration Testing
+
 - **Branch**: \migration-execute-verify\
 - **Duración**: 3-5 días
 - **Qué**: Ejecutar 2 migraciones críticas en Supabase + tests
@@ -18,6 +19,7 @@ Tienes **dos líneas de trabajo independientes** que corren en **paralelo**:
 - **Blockers**: Ninguno (tests no bloquean Línea B)
 
 ### ✅ LÍNEA B: Fase 4 Features (PWA, i18n, Account Types)
+
 - **Branch**: \eature/pwa-i18n-phase4\
 - **Duración**: 2-3 semanas (paralelo con A)
 - **Qué**: 24 tareas de features (vistas en tasks.md secciones 4.1-4.36)
@@ -29,6 +31,7 @@ Tienes **dos líneas de trabajo independientes** que corren en **paralelo**:
 ## 🚀 Cómo Empezar (HOY)
 
 ### Opción 1: **YO EJECUTO MIGRACIONES** (Recomendado)
+
 1. Voy a Supabase SQL Editor
 2. Ejecuto el script \supabase/EXECUTE_CRITICAL_MIGRATIONS_2026-09-01.sql\
 3. Verifica que ✅ (no ❌)
@@ -37,6 +40,7 @@ Tienes **dos líneas de trabajo independientes** que corren en **paralelo**:
 **Tiempo**: 2 horas
 
 ### Opción 2: **TÚ EJECUTAS MIGRACIONES** (Si prefieres)
+
 1. Sigue manual en \URGENT_MIGRATIONS_2026-09-01.md\
 2. Captura de pantalla del resultado
 3. Me envías la captura

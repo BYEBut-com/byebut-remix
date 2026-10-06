@@ -25,19 +25,23 @@
 ### **Fase 1: Testing & Verification** (Hoy - Tomorrow)
 
 **Must-Do**:
+
 - [ ] **Execute RLS Integration Tests**
+
   ```bash
   npm run test:rls:integration
   # Expected: 10/10 tests passed
   ```
 
 - [ ] **Execute Heartbeat E2E Tests**
+
   ```bash
   npm run test:heartbeat
   # Expected: All tests pass
   ```
 
 - [ ] **Execute Smoke Tests**
+
   ```bash
   npm run test:smoke
   # Expected: 7/7 tests passed
@@ -56,6 +60,7 @@
 ### **Fase 2: Monitoring Setup** (Optional, but recommended)
 
 **Nice-to-Have**:
+
 - [ ] Set up Prometheus dashboards
 - [ ] Set up Grafana dashboards
 - [ ] Configure alert rules
@@ -70,6 +75,7 @@
 ### **Fase 3: Demo Preparation** (Day 29-30)
 
 **Critical**:
+
 - [ ] Test device → heartbeat → database flow end-to-end
 - [ ] Test storage mode switching
 - [ ] Verify RLS isolation (User A cannot see User B's device)
@@ -77,6 +83,7 @@
 - [ ] Practice full demo (15-20 min)
 
 **Files to Review**:
+
 - `docs/IMPLEMENTATION_SUMMARY.md`
 - `docs/STAGING_DEPLOYMENT_PLAN.md`
 - `docs/SOURCE_OF_TRUTH.md`
@@ -88,6 +95,7 @@
 ### **Fase 4: Optional Optimizations** (If time permits)
 
 **Nice-to-Have**:
+
 - [ ] Execute P0-4 migration (drop legacy tables) in Supabase
 - [ ] Performance testing (latency, throughput)
 - [ ] Load testing (100+ concurrent devices)
@@ -100,6 +108,7 @@
 ## 🎯 Success Criteria for Demo
 
 **Minimal** (What gets you to "deployed"):
+
 - ✅ Backend UP and responding
 - ✅ Health endpoint returning 200 OK
 - ✅ Device can send heartbeat
@@ -107,6 +116,7 @@
 - ✅ No error logs
 
 **Standard** (What's required):
+
 - ✅ All E2E tests passing (27/27)
 - ✅ Heartbeat latency < 500ms
 - ✅ RLS security verified
@@ -114,6 +124,7 @@
 - ✅ No auth errors
 
 **Ideal** (Best impression):
+
 - ✅ Monitoring dashboards live
 - ✅ Performance targets met
 - ✅ Load tested
@@ -163,6 +174,7 @@ TOMORROW (28 AGO)
 ## ✨ What's Ready Now
 
 **Production Status**:
+
 - ✅ Backend: Online
 - ✅ Redis: Connected
 - ✅ Rust Sidecar: Online

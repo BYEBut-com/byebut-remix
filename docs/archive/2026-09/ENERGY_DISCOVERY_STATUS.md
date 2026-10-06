@@ -3,6 +3,7 @@
 ## ✅ COMPLETE AND VERIFIED
 
 ### 1. Rust Sidecar Module
+
 - **File**: `rust-sidecar/src/modules/energy_discovery_v2.rs`
 - **Status**: ✅ Compiles successfully
 - **Implementation**:
@@ -16,6 +17,7 @@
 - **Tests**: ✅ PASS (2 tests)
 
 ### 2. Express.js Backend Routes
+
 - **File**: `server/routes/energy.ts`
 - **Status**: ✅ Created and mounted
 - **Endpoints**:
@@ -26,11 +28,12 @@
   - `GET /api/v1/energy/status` - Engine status
 - **Integration**: Mounted in `server/routes/loader.ts`
 - **Error Handling**: ✅ Complete with try/catch and proper error responses
-- **Timeouts**: 
+- **Timeouts**:
   - Standard: 30s
   - Simulation: 60s
 
 ### 3. Next.js Dashboard
+
 - **File**: `landing-next/src/app/energy-discovery/page.tsx`
 - **Status**: ✅ Created and functional
 - **Features**:
@@ -43,6 +46,7 @@
   - Energy formatting utilities
 
 ### 4. Configuration & Integration
+
 - **Energy Discovery v1**: Disabled (had impl block issues)
 - **Energy Discovery v2**: ✅ Enabled
 - **Physics Simulation**: Disabled (TODO: future integration)
@@ -51,12 +55,14 @@
 ## 🔧 Technical Details
 
 ### Fixed Issues
+
 1. **Impl Block Problem**: Removed orphaned methods from v1
    - Solution: Consolidated to v2 with proper struct organization
 2. **Missing Imports**: Added HashMap, Arc, RwLock to v2
 3. **Route Mounting**: Added energy routes to Express loader
 
 ### Component Integration
+
 ```
 Rust Sidecar (Port 8080)
     ↓
@@ -68,29 +74,34 @@ User Dashboard
 ```
 
 ### API Contract
+
 - All endpoints return: `{ success: boolean, data: {...}, timestamp: ISO8601 }`
 - Error responses: `{ success: false, error: "message" }`
 
 ## 🚀 How to Run
 
 ### Start Rust Sidecar
+
 ```bash
 cd rust-sidecar
 cargo run
 ```
 
 ### Start Express Backend
+
 ```bash
 npm run dev:server
 ```
 
 ### Start Next.js Frontend
+
 ```bash
 cd landing-next
 npm run dev
 ```
 
 ### Access Dashboard
+
 ```
 http://localhost:3000/energy-discovery
 ```
@@ -98,6 +109,7 @@ http://localhost:3000/energy-discovery
 ## 📊 Test Results
 
 ### Cargo Test Output
+
 ```
 test modules::energy_discovery_v2::tests::test_code_to_energy ... ok
 test modules::energy_discovery_v2::tests::test_energy_discovery_engine_creation ... ok
@@ -106,6 +118,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured
 ```
 
 ### Verification Checklist
+
 - [x] Rust code compiles without errors
 - [x] All impl blocks properly closed
 - [x] Unit tests pass
@@ -120,6 +133,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured
 ## 📝 Files Created/Modified
 
 ### New Files
+
 - `rust-sidecar/src/modules/energy_discovery_v2.rs` (expanded)
 - `server/routes/energy.ts` (new)
 - `landing-next/src/app/energy-discovery/page.tsx` (new)
@@ -127,6 +141,7 @@ test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured
 - `scripts/ENERGY_DISCOVERY_STATUS.md` (this file)
 
 ### Modified Files
+
 - `rust-sidecar/src/modules/mod.rs` (v2 enabled, v1 disabled)
 - `server/routes/loader.ts` (energy routes added)
 

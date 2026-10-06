@@ -1,10 +1,10 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  webpack: config => {
-    config.externals.push('pino-pretty', 'lokijs', 'encoding', 'porto')
-    return config
-  }
+  webpack: (config) => {
+    config.externals.push('pino-pretty', 'lokijs', 'encoding', 'porto');
+    return config;
+  },
 };
 
 export default nextConfig;

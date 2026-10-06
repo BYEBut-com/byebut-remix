@@ -49,14 +49,14 @@ Guía step-by-step para desplegar ByeBut en desarrollo, staging y producción.
 
 ### Service Providers
 
-| Component | Service | Plan | Region |
-|-----------|---------|------|--------|
-| Backend | Railway | Hobby (dev) → Pro (prod) | us-west |
-| Landing | Vercel | Pro | us-east |
-| Database | Supabase | Pro | us-east |
-| Redis | Railway | Addon | us-west |
-| DNS | Cloudflare | Pro | Global |
-| Monitoring | Datadog | Pro | us-east |
+| Component  | Service    | Plan                     | Region  |
+| ---------- | ---------- | ------------------------ | ------- |
+| Backend    | Railway    | Hobby (dev) → Pro (prod) | us-west |
+| Landing    | Vercel     | Pro                      | us-east |
+| Database   | Supabase   | Pro                      | us-east |
+| Redis      | Railway    | Addon                    | us-west |
+| DNS        | Cloudflare | Pro                      | Global  |
+| Monitoring | Datadog    | Pro                      | us-east |
 
 ---
 
@@ -147,12 +147,14 @@ npm run seed:db
 #### 5. Start Services
 
 **Terminal 1 - Backend:**
+
 ```bash
 npm run dev:server
 # Output: Server running on http://localhost:3001
 ```
 
 **Terminal 2 - Landing:**
+
 ```bash
 cd landing-next
 npm run dev
@@ -161,6 +163,7 @@ npm run dev
 ```
 
 **Terminal 3 - Device Agent (optional):**
+
 ```bash
 cd device-agent
 python main.py --device-name "Dev Device" --platform windows
@@ -623,14 +626,14 @@ Frontend Performance:
 
 ### Alert Thresholds
 
-| Alert | Threshold | Action |
-|-------|-----------|--------|
-| High Error Rate | > 1% | Page on-call engineer immediately |
-| Database Connection Pool Critical | > 90% | Investigate slow queries |
-| Redis Memory Critical | > 90% | Clear old cache, investigate memory leaks |
-| API Response Time p95 | > 1000ms | Check database, investigate slow endpoints |
-| Heartbeat Success Rate | < 95% | Check device agent deployment, network |
-| Zero Heartbeats in 5min | - | Critical alert, escalate immediately |
+| Alert                             | Threshold | Action                                     |
+| --------------------------------- | --------- | ------------------------------------------ |
+| High Error Rate                   | > 1%      | Page on-call engineer immediately          |
+| Database Connection Pool Critical | > 90%     | Investigate slow queries                   |
+| Redis Memory Critical             | > 90%     | Clear old cache, investigate memory leaks  |
+| API Response Time p95             | > 1000ms  | Check database, investigate slow endpoints |
+| Heartbeat Success Rate            | < 95%     | Check device agent deployment, network     |
+| Zero Heartbeats in 5min           | -         | Critical alert, escalate immediately       |
 
 ### Monitoring Setup (Datadog)
 
@@ -664,31 +667,31 @@ npm run setup:monitoring
 ```
 1. PLANNING PHASE
    └─ Review PRs, plan release date
-   
+
 2. TESTING PHASE (2 days before)
    ├─ Merge all PRs to develop branch
    ├─ Run full test suite
    ├─ Deploy to staging
    └─ Manual testing in staging
-   
+
 3. APPROVAL PHASE (1 day before)
    ├─ Get approval from tech lead
    ├─ Create release notes
    └─ Notify team of deployment time
-   
+
 4. DEPLOYMENT PHASE (Production)
    ├─ Create git tag
    ├─ Deploy backend to Railway
    ├─ Deploy landing to Vercel
    ├─ Verify health checks
    └─ Manual smoke tests
-   
+
 5. MONITORING PHASE (24 hours after)
    ├─ Monitor error rates
    ├─ Check user reports
    ├─ Monitor performance metrics
    └─ Respond to any issues
-   
+
 6. CLOSURE PHASE
    └─ Post-deployment review, document lessons learned
 ```
@@ -698,24 +701,24 @@ npm run setup:monitoring
 ```
 1. INCIDENT REPORTED
    └─ Page on-call engineer
-   
+
 2. TRIAGE
    ├─ Confirm issue affecting users
    ├─ Determine severity (P0/P1/P2)
    └─ Decide: fix or rollback?
-   
+
 3. IF FIX NEEDED
    ├─ Create hotfix branch from main
    ├─ Implement fix
    ├─ Test in staging
    ├─ Get approval (can be verbal)
    └─ Deploy to production
-   
+
 4. VERIFICATION
    ├─ Confirm issue resolved
    ├─ Monitor for side effects
    └─ Notify affected users
-   
+
 5. FOLLOW-UP
    ├─ Schedule post-mortem
    ├─ Implement prevention

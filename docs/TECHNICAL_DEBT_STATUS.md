@@ -9,24 +9,25 @@
 
 ## 📊 Resumen Ejecutivo de Verificaciones
 
-| # | Tarea / Hito | Componente | Estado | Evidencia / Métrica |
-|---|---|---|---|---|
-| **1** | **Aplicar Migración P1.2** | Supabase DB (`bcnlkieshcjseyyqnrwx`) | ✅ **COMPLETADO** | `20260829000001_carbon_double_spending_prevention.sql` aplicado exitosamente |
-| **2** | **Ejecutar Testing P1.2** | SQL Engine / Ledger Audit | ✅ **COMPLETADO** | `test_p1_2_carbon_double_spending.sql` → **`ALL TESTS PASSED`** |
-| **3** | **Verificar Balance de Carbono** | `calculate_carbon_balance()` | ✅ **COMPLETADO** | Validado con org de prueba: 2000 kg comprados, balance exacto |
-| **4** | **Probar Redención Atómica** | `redeem_carbon_credits()` | ✅ **COMPLETADO** | `already_processed` por idempotency y `duplicate_reference` por reference_id |
-| **5** | **Drop Legacy Tables & Views (P0-4)** | Supabase DB / SQL Engine | ✅ **COMPLETADO** | `20260827000002_drop_legacy_tables.sql` aplicado. `verify_legacy_tables_dropped()` → `is_clean: true` |
-| **6** | **Vistas de Compatibilidad** | Postgres Views (`devices`, `child_devices`, `smart_tv_devices`) | ✅ **COMPLETADO** | Vistas creadas sobre `devices_unified`. Todas las consultas legacy resuelven con éxito |
-| **7** | **Storage Mode & Ownership (P0-1)** | Express Router (`devices-unified.ts`) | ✅ **COMPLETADO** | `PATCH /:id/storage-mode` validado con verificación de `owner_id` |
-| **8** | **Suite de Validación P0** | `scripts/testing/code-validation.ts` | ✅ **COMPLETADO** | **29/29 checks PASSED (100% éxito)** |
-| **9** | **Tests P0 Integration** | Vitest Suite (`p0-devices.test.ts`) | ✅ **COMPLETADO** | **20/20 tests PASSED (100% éxito)** |
-| **10** | **RLS Integration Testing** | Node Runner (`rls-integration.test.ts`) | ✅ **COMPLETADO** | **10/10 tests PASSED (100% aislamiento)** |
+| #      | Tarea / Hito                          | Componente                                                      | Estado            | Evidencia / Métrica                                                                                   |
+| ------ | ------------------------------------- | --------------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| **1**  | **Aplicar Migración P1.2**            | Supabase DB (`bcnlkieshcjseyyqnrwx`)                            | ✅ **COMPLETADO** | `20260829000001_carbon_double_spending_prevention.sql` aplicado exitosamente                          |
+| **2**  | **Ejecutar Testing P1.2**             | SQL Engine / Ledger Audit                                       | ✅ **COMPLETADO** | `test_p1_2_carbon_double_spending.sql` → **`ALL TESTS PASSED`**                                       |
+| **3**  | **Verificar Balance de Carbono**      | `calculate_carbon_balance()`                                    | ✅ **COMPLETADO** | Validado con org de prueba: 2000 kg comprados, balance exacto                                         |
+| **4**  | **Probar Redención Atómica**          | `redeem_carbon_credits()`                                       | ✅ **COMPLETADO** | `already_processed` por idempotency y `duplicate_reference` por reference_id                          |
+| **5**  | **Drop Legacy Tables & Views (P0-4)** | Supabase DB / SQL Engine                                        | ✅ **COMPLETADO** | `20260827000002_drop_legacy_tables.sql` aplicado. `verify_legacy_tables_dropped()` → `is_clean: true` |
+| **6**  | **Vistas de Compatibilidad**          | Postgres Views (`devices`, `child_devices`, `smart_tv_devices`) | ✅ **COMPLETADO** | Vistas creadas sobre `devices_unified`. Todas las consultas legacy resuelven con éxito                |
+| **7**  | **Storage Mode & Ownership (P0-1)**   | Express Router (`devices-unified.ts`)                           | ✅ **COMPLETADO** | `PATCH /:id/storage-mode` validado con verificación de `owner_id`                                     |
+| **8**  | **Suite de Validación P0**            | `scripts/testing/code-validation.ts`                            | ✅ **COMPLETADO** | **29/29 checks PASSED (100% éxito)**                                                                  |
+| **9**  | **Tests P0 Integration**              | Vitest Suite (`p0-devices.test.ts`)                             | ✅ **COMPLETADO** | **20/20 tests PASSED (100% éxito)**                                                                   |
+| **10** | **RLS Integration Testing**           | Node Runner (`rls-integration.test.ts`)                         | ✅ **COMPLETADO** | **10/10 tests PASSED (100% aislamiento)**                                                             |
 
 ---
 
 ## 🔒 1. Consolidación de Dispositivos y Vistas de Compatibilidad
 
 ### Estado del Schema
+
 - **Tabla Canónica:** `devices_unified` es la única fuente física de verdad para laptops, TVs, tablets y teléfonos.
 - **Tablas Físicas Legacy Eliminadas:** `devices`, `child_devices`, `smart_tv_devices` eliminadas de la base de datos con `CASCADE`.
 - **Capa de Transición Segura (Views):**
@@ -40,6 +41,7 @@
 ## 📱 2. Core Backend & Devices Unified (P0)
 
 ### Cumplimiento de Reglas Arquitectónicas
+
 - **Storage Mode**: Soporte nativo para modos `local | cloud | hybrid` persistido en columna `storage_mode` mediante `PATCH /:id/storage-mode` con verificación de ownership (`owner_id === req.user.id`).
 - **Autenticación de Dispositivos**: Emisión de Device JWT con `DEVICE_JWT_SECRET` (iss: `byebut-api`, aud: `device-agent`, validez: 30 días).
 - **Heartbeat & Telemetría**: Pipeline funcional con caché en memoria / Redis y persistencia de `last_heartbeat`.

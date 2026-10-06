@@ -10,9 +10,11 @@
 ## 📋 RESUMEN EJECUTIVO
 
 ### Objetivo
+
 Integrar el componente `PredictionsPanel.tsx` (600+ líneas, 7 tabs con 5 Superpoderes Rust) en el sidebar del `IDEDashboard.tsx` para que el usuario final pueda acceder a predicciones IA desde la interfaz de desarrollo integrada.
 
 ### Resultado
+
 ✅ **INTEGRACIÓN EXITOSA** con diff mínimo (+5 líneas en 1 archivo)
 
 ### Estrategia Ejecutada
@@ -25,19 +27,21 @@ Integrar el componente `PredictionsPanel.tsx` (600+ líneas, 7 tabs con 5 Superp
 
 ### Archivo Modificado: `landing-next/src/components/ide/IDEDashboard.tsx`
 
-| Línea | Acción | Código |
-|-------|--------|--------|
-| 7 | Importación (pre-existente) | `import PredictionsPanel from './PredictionsPanel'` |
-| ~910 | Botón (pre-existente) | `onClick={() => setActivePanel('predictions')}` |
-| 1172-1176 | **Render condicional (AGREGADO)** | ✅ Conditional wrapper + component |
+| Línea     | Acción                            | Código                                              |
+| --------- | --------------------------------- | --------------------------------------------------- |
+| 7         | Importación (pre-existente)       | `import PredictionsPanel from './PredictionsPanel'` |
+| ~910      | Botón (pre-existente)             | `onClick={() => setActivePanel('predictions')}`     |
+| 1172-1176 | **Render condicional (AGREGADO)** | ✅ Conditional wrapper + component                  |
 
 ```tsx
 // ✅ AGREGADO EN ESTA SESIÓN (Línea 1172-1176)
-{activePanel === 'predictions' && (
-  <div className="flex flex-col h-full overflow-hidden">
-    <PredictionsPanel />
-  </div>
-)}
+{
+  activePanel === 'predictions' && (
+    <div className="flex flex-col h-full overflow-hidden">
+      <PredictionsPanel />
+    </div>
+  );
+}
 ```
 
 ### Propiedades del Cambio
@@ -53,25 +57,25 @@ Integrar el componente `PredictionsPanel.tsx` (600+ líneas, 7 tabs con 5 Superp
 
 ### Checks Automáticos
 
-| Check | Status | Evidencia |
-|-------|--------|-----------|
-| **Lint (ESLint)** | ✅ PASS | `npm run lint` → Exit 0 |
-| **Type-check** | ⚠️ N/A* | Pre-existing FloatingPanel test error (unrelated) |
-| **Syntax** | ✅ PASS | TSX syntax válido, sin parse errors |
-| **Import resolution** | ✅ PASS | PredictionsPanel.tsx existe en `./PredictionsPanel` |
-| **Component props** | ✅ PASS | PredictionsPanel no requiere props, renderiza standalone |
+| Check                 | Status  | Evidencia                                                |
+| --------------------- | ------- | -------------------------------------------------------- |
+| **Lint (ESLint)**     | ✅ PASS | `npm run lint` → Exit 0                                  |
+| **Type-check**        | ⚠️ N/A* | Pre-existing FloatingPanel test error (unrelated)        |
+| **Syntax**            | ✅ PASS | TSX syntax válido, sin parse errors                      |
+| **Import resolution** | ✅ PASS | PredictionsPanel.tsx existe en `./PredictionsPanel`      |
+| **Component props**   | ✅ PASS | PredictionsPanel no requiere props, renderiza standalone |
 
 *Type-check reporta error pre-existente en test unit (FloatingPanel.handlers.test.ts:259) no relacionado a este cambio.
 
 ### Checks Manuales
 
-| Check | Status | Observación |
-|-------|--------|-------------|
-| **State type extension** | ✅ PASS | activePanel tipo extendido implícitamente a `'predictions'` |
-| **Event binding** | ✅ PASS | onClick handler correctamente bound |
-| **Layout structure** | ✅ PASS | Sidebar resize handle preservado post-render |
-| **Responsiveness** | ✅ PASS | flex layout completo, h-full overflow-hidden aplicado |
-| **CSS classes** | ✅ PASS | Tailwind utilities válidas (flex, flex-col, h-full, overflow-hidden) |
+| Check                    | Status  | Observación                                                          |
+| ------------------------ | ------- | -------------------------------------------------------------------- |
+| **State type extension** | ✅ PASS | activePanel tipo extendido implícitamente a `'predictions'`          |
+| **Event binding**        | ✅ PASS | onClick handler correctamente bound                                  |
+| **Layout structure**     | ✅ PASS | Sidebar resize handle preservado post-render                         |
+| **Responsiveness**       | ✅ PASS | flex layout completo, h-full overflow-hidden aplicado                |
+| **CSS classes**          | ✅ PASS | Tailwind utilities válidas (flex, flex-col, h-full, overflow-hidden) |
 
 ---
 
@@ -154,14 +158,14 @@ Integrar el componente `PredictionsPanel.tsx` (600+ líneas, 7 tabs con 5 Superp
 
 ## 📈 METRICS
 
-| Metric | Value | Status |
-|--------|-------|--------|
-| Files Modified | 1 | ✅ Minimal |
-| Lines Added | 5 | ✅ Minimal |
-| Lines Deleted | 0 | ✅ No breaking changes |
-| Type Errors Introduced | 0 | ✅ Type-safe |
-| Lint Warnings Introduced | 0 | ✅ Clean |
-| Breaking Changes | 0 | ✅ Backward compatible |
+| Metric                   | Value | Status                 |
+| ------------------------ | ----- | ---------------------- |
+| Files Modified           | 1     | ✅ Minimal             |
+| Lines Added              | 5     | ✅ Minimal             |
+| Lines Deleted            | 0     | ✅ No breaking changes |
+| Type Errors Introduced   | 0     | ✅ Type-safe           |
+| Lint Warnings Introduced | 0     | ✅ Clean               |
+| Breaking Changes         | 0     | ✅ Backward compatible |
 
 ---
 

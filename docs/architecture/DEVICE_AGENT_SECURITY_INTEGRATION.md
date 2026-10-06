@@ -12,7 +12,7 @@
 This guide documents the **end-to-end security architecture** for ByeBut Device Agent updates, including:
 
 1. **Ed25519 Digital Signatures** - Binary authenticity verification
-2. **SHA-256 Checksums** - Binary integrity verification  
+2. **SHA-256 Checksums** - Binary integrity verification
 3. **Secure Download Flow** - Complete validation pipeline
 4. **GDPR Parental Consent** - Parent email verification (Art. 8)
 
@@ -153,6 +153,7 @@ println!("✅ Update downloaded and verified successfully");
 ### 1.3 Public Key Storage
 
 The **Ed25519 public key** MUST be:
+
 - ✅ Embedded in device agent binary at compile time
 - ✅ Never fetched from network (prevents TOCTOU attacks)
 - ✅ Documented in code comments with generation date
@@ -224,10 +225,10 @@ async function computeAndCacheChecksum(
   fileBuffer: Buffer
 ): Promise<string> {
   const checksum = await computeFileChecksum(fileBuffer);
-  
+
   // Cache with 24-hour TTL
   await cacheChecksum(platform, architecture, version, checksum, 24 * 60 * 60);
-  
+
   return checksum;
 }
 ```
@@ -295,15 +296,15 @@ Parent registers child:
 
 ### 3.2 Security Properties
 
-| Property | Implementation | Compliance |
-|----------|---|---|
-| **Secure Code** | `crypto.randomInt()` — 6-digit random | GDPR Art. 32 |
-| **TTL** | 10 minutes | ✅ Prevents replay |
-| **Rate Limit** | 3 failed attempts = 5min lockout | ✅ Brute-force resistant |
-| **Timing-Safe** | `crypto.timingSafeEqual()` | ✅ No timing attacks |
-| **Transport** | HTTPS (enforced by backend) | ✅ Confidentiality |
-| **Audit Log** | All attempts logged to `audit_log` table | ✅ GDPR Art. 5(1)(f) |
-| **Storage** | Redis with expiration + Supabase | ✅ No plaintext storage |
+| Property        | Implementation                           | Compliance               |
+| --------------- | ---------------------------------------- | ------------------------ |
+| **Secure Code** | `crypto.randomInt()` — 6-digit random    | GDPR Art. 32             |
+| **TTL**         | 10 minutes                               | ✅ Prevents replay       |
+| **Rate Limit**  | 3 failed attempts = 5min lockout         | ✅ Brute-force resistant |
+| **Timing-Safe** | `crypto.timingSafeEqual()`               | ✅ No timing attacks     |
+| **Transport**   | HTTPS (enforced by backend)              | ✅ Confidentiality       |
+| **Audit Log**   | All attempts logged to `audit_log` table | ✅ GDPR Art. 5(1)(f)     |
+| **Storage**     | Redis with expiration + Supabase         | ✅ No plaintext storage  |
 
 ### 3.3 Email Retry Logic (Production)
 
@@ -346,7 +347,7 @@ CREATE TABLE IF NOT EXISTS device_agent_versions (
   is_active BOOLEAN DEFAULT TRUE,
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW(),
-  
+
   UNIQUE(version, platform, architecture)
 );
 ```
@@ -362,7 +363,7 @@ CREATE TABLE IF NOT EXISTS user_email_verifications (
   ip_address INET,
   user_agent TEXT,
   created_at TIMESTAMP DEFAULT NOW(),
-  
+
   UNIQUE(user_id, email)
 );
 ```
@@ -383,7 +384,7 @@ CREATE TABLE IF NOT EXISTS user_consents (
   additional_metadata JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW(),
-  
+
   CHECK (revoked_at IS NULL OR is_active = FALSE)
 );
 ```
@@ -393,6 +394,7 @@ CREATE TABLE IF NOT EXISTS user_consents (
 ## 5️⃣ API Endpoints Reference
 
 ### Version Check
+
 ```bash
 GET /api/device-updates/version?platform=windows&architecture=x64&deviceId=ABC123
 
@@ -412,6 +414,7 @@ GET /api/device-updates/version?platform=windows&architecture=x64&deviceId=ABC12
 ```
 
 ### Download Binary
+
 ```bash
 GET /api/device-updates/download/1.2.0?platform=windows&architecture=x64
 
@@ -424,6 +427,7 @@ X-Download-Size: 12345678
 ```
 
 ### Verify Integrity
+
 ```bash
 POST /api/device-updates/verify-integrity
 
@@ -444,6 +448,7 @@ POST /api/device-updates/verify-integrity
 ```
 
 ### Send Verification Email
+
 ```bash
 POST /api/consent/send-verification-email
 
@@ -460,6 +465,7 @@ POST /api/consent/send-verification-email
 ```
 
 ### Verify Email Code
+
 ```bash
 POST /api/consent/verify-email
 
@@ -476,6 +482,7 @@ POST /api/consent/verify-email
 ```
 
 ### Accept Consent
+
 ```bash
 POST /api/consent/accept
 
@@ -505,6 +512,7 @@ POST /api/consent/accept
 ## 6️⃣ Deployment Checklist
 
 ### Backend
+
 - [ ] `deviceUpdates.ts` deployed to `/server/routes/`
 - [ ] `device-agent-binaries` bucket created in Supabase Storage
 - [ ] `device_agent_versions` table created (with migrations)
@@ -513,6 +521,7 @@ POST /api/consent/accept
 - [ ] REDIS_URL configured (for caching)
 
 ### Device Agent (Rust)
+
 - [ ] Add dependencies: `ed25519-dalek`, `sha2`, `hex`, `reqwest`
 - [ ] Implement signature verification (see section 1.2)
 - [ ] Implement checksum verification (see section 2.3)
@@ -521,12 +530,14 @@ POST /api/consent/accept
 - [ ] Test checksum failure scenarios
 
 ### Database
+
 - [ ] Create migration for `device_agent_versions` table
 - [ ] Create migration for `user_email_verifications` table
 - [ ] Add indexes on `(version, platform, architecture)`
 - [ ] Add indexes on `(user_id, email)` for verifications
 
 ### Monitoring
+
 - [ ] Set up alerts for failed signature verifications
 - [ ] Set up alerts for checksum mismatches
 - [ ] Monitor SendGrid email delivery rates
@@ -603,9 +614,10 @@ shasum -a 256 agent.bin
 If a binary release is compromised:
 
 1. Mark version as inactive:
+
    ```sql
-   UPDATE device_agent_versions 
-   SET is_active = FALSE 
+   UPDATE device_agent_versions
+   SET is_active = FALSE
    WHERE version = '1.2.0';
    ```
 
@@ -634,4 +646,3 @@ If a binary release is compromised:
 **Document Status:** ✅ READY FOR PRODUCTION  
 **Last Updated:** 2026-08-05  
 **Next Review:** 2026-11-05 (quarterly)
-

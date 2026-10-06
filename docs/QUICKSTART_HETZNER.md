@@ -17,20 +17,21 @@ Railway tiene **3 problemas críticos** que te frenan:
 3. **Pricing por uso** - Escala a $500+/mes sin aviso
 
 Hetzner + Coolify resuelve TODOS:
+
 - Sin límites de tiempo
 - Precio fijo mensual
 - Sin bloqueos por crédito
 
 ### Costos Comparativos
 
-| Servicio | Railway | Hetzner + Coolify |
-|----------|---------|-------------------|
-| Express Backend | $30/mo | Incluido |
-| Rust Sidecar | $40/mo | Incluido |
-| PostgreSQL | $87/mo | Incluido |
-| Redis | $30/mo | Incluido |
-| Bandwidth | $2.50/mo | Incluido (20 TB) |
-| **TOTAL** | **~$189/mes** | **~$21/mes** |
+| Servicio        | Railway       | Hetzner + Coolify |
+| --------------- | ------------- | ----------------- |
+| Express Backend | $30/mo        | Incluido          |
+| Rust Sidecar    | $40/mo        | Incluido          |
+| PostgreSQL      | $87/mo        | Incluido          |
+| Redis           | $30/mo        | Incluido          |
+| Bandwidth       | $2.50/mo      | Incluido (20 TB)  |
+| **TOTAL**       | **~$189/mes** | **~$21/mes**      |
 
 **Ahorro: ~$168/mes (89%)**
 

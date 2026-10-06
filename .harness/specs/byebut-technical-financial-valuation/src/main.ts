@@ -46,11 +46,11 @@ interface CliArgs {
   subcommand: Subcommand;
   workspace: string;
   config?: string;
-  from?: string;        // export: path to JSON analysis file (or '-' for stdin)
-  out?: string;         // export: output directory
+  from?: string; // export: path to JSON analysis file (or '-' for stdin)
+  out?: string; // export: output directory
   dryRun: boolean;
   verbose: boolean;
-  json: boolean;        // pipe-friendly JSON output on stdout
+  json: boolean; // pipe-friendly JSON output on stdout
   interactive: boolean;
   completionShell?: 'bash' | 'zsh';
   help: boolean;
@@ -262,7 +262,7 @@ async function promptInteractive(args: CliArgs): Promise<InteractiveInputs> {
   const workspace = await ask('📁 Ruta del workspace a analizar', args.workspace || process.cwd());
   const configInput = await ask(
     '⚙  Ruta al archivo de config YAML (Enter para usar defaults)',
-    args.config,
+    args.config
   );
 
   rl.close();
@@ -293,9 +293,10 @@ async function runAnalyze(args: CliArgs): Promise<void> {
     return;
   }
 
-  const config = args.config && fs.existsSync(args.config)
-    ? cargarConfiguración(args.config)
-    : obtenerConfigPredeterminada();
+  const config =
+    args.config && fs.existsSync(args.config)
+      ? cargarConfiguración(args.config)
+      : obtenerConfigPredeterminada();
 
   // Lightweight SLOC scan using the same logic as orchestrator
   const { slocTotal, slocPorLenguaje, módulos } = scanWorkspace(args.workspace);
@@ -340,7 +341,7 @@ function calcularHashDeConfig(config: any): string {
  * Returns true if config changed (or no previous hash exists)
  */
 function detectarCambioDeConfig(
-  config: any, 
+  config: any,
   workspacePath: string
 ): { changed: boolean; previousHash?: string; currentHash: string } {
   const hashDir = path.join(workspacePath, 'config');
@@ -381,9 +382,10 @@ function actualizarHashDeConfig(config: any, workspacePath: string): void {
 
 async function runValorate(args: CliArgs): Promise<void> {
   // Load config first to track changes
-  const config = args.config && fs.existsSync(args.config)
-    ? cargarConfiguración(args.config)
-    : obtenerConfigPredeterminada();
+  const config =
+    args.config && fs.existsSync(args.config)
+      ? cargarConfiguración(args.config)
+      : obtenerConfigPredeterminada();
 
   // Detect config changes and log to audit trail
   const hashCheck = detectarCambioDeConfig(config, args.workspace);
@@ -397,7 +399,9 @@ async function runValorate(args: CliArgs): Promise<void> {
     // For a more detailed audit trail, we would need to save the old config
     // For now, we just log the hash change
     if (hashCheck.previousHash) {
-      logger.info(`Configuración cambiada (hash: ${hashCheck.previousHash.substring(0, 8)}... → ${hashCheck.currentHash.substring(0, 8)}...)`);
+      logger.info(
+        `Configuración cambiada (hash: ${hashCheck.previousHash.substring(0, 8)}... → ${hashCheck.currentHash.substring(0, 8)}...)`
+      );
     } else {
       logger.info('Primera ejecución con esta configuración');
     }
@@ -434,12 +438,18 @@ async function runValorate(args: CliArgs): Promise<void> {
 
   if (args.json) {
     // Pipe-friendly output: emit structured JSON
-    process.stdout.write(JSON.stringify({
-      subcommand: 'valorate',
-      timestamp: new Date().toISOString(),
-      workspace: args.workspace,
-      ...resultado,
-    }, null, 2) + '\n');
+    process.stdout.write(
+      JSON.stringify(
+        {
+          subcommand: 'valorate',
+          timestamp: new Date().toISOString(),
+          workspace: args.workspace,
+          ...resultado,
+        },
+        null,
+        2
+      ) + '\n'
+    );
   }
 }
 
@@ -449,7 +459,7 @@ async function runExport(args: CliArgs): Promise<void> {
   let rawJson: string;
 
   const fromFile = args.from;
-  const isStdin = !fromFile || fromFile === '-' || !process.stdin.isTTY && !fromFile;
+  const isStdin = !fromFile || fromFile === '-' || (!process.stdin.isTTY && !fromFile);
 
   if (isStdin) {
     // Read from pipe / stdin
@@ -478,12 +488,16 @@ async function runExport(args: CliArgs): Promise<void> {
   }
 
   // Build ValuationData from the parsed JSON
-  const config = (analysisData.config as ReturnType<typeof obtenerConfigPredeterminada>)
-    ?? obtenerConfigPredeterminada();
+  const config =
+    (analysisData.config as ReturnType<typeof obtenerConfigPredeterminada>) ??
+    obtenerConfigPredeterminada();
 
   // Support both 'analyze' output and 'valorate' output as input
-  const valoración = (analysisData.valoración as { bajo: number; medio: number; alto: number })
-    ?? { bajo: 0, medio: 0, alto: 0 };
+  const valoración = (analysisData.valoración as { bajo: number; medio: number; alto: number }) ?? {
+    bajo: 0,
+    medio: 0,
+    alto: 0,
+  };
 
   const data = {
     rutaWorkspace: (analysisData.workspace as string) ?? process.cwd(),
@@ -511,11 +525,17 @@ async function runExport(args: CliArgs): Promise<void> {
   });
 
   if (args.json) {
-    process.stdout.write(JSON.stringify({
-      subcommand: 'export',
-      archivos: result.archivos,
-      markdownLength: result.markdownContent.length,
-    }, null, 2) + '\n');
+    process.stdout.write(
+      JSON.stringify(
+        {
+          subcommand: 'export',
+          archivos: result.archivos,
+          markdownLength: result.markdownContent.length,
+        },
+        null,
+        2
+      ) + '\n'
+    );
   } else {
     if (result.archivos.length > 0) {
       logger.info('Archivos exportados:');
@@ -554,25 +574,28 @@ function runCompletion(shell: 'bash' | 'zsh' | undefined): void {
 // ─── Workspace scanner (shared by analyze + orchestrator) ────────────────────
 
 const EXTENSIONES: Record<string, string> = {
-  '.ts': 'TypeScript', '.tsx': 'TypeScript',
-  '.js': 'JavaScript', '.jsx': 'JavaScript',
+  '.ts': 'TypeScript',
+  '.tsx': 'TypeScript',
+  '.js': 'JavaScript',
+  '.jsx': 'JavaScript',
   '.py': 'Python',
   '.rs': 'Rust',
   '.sql': 'SQL',
   '.go': 'Go',
-  '.yaml': 'YAML', '.yml': 'YAML',
+  '.yaml': 'YAML',
+  '.yml': 'YAML',
   '.md': 'Markdown',
   '.json': 'JSON',
 };
 
 const MÓDULO_RAÍCES: Record<string, string> = {
   'landing-next': 'Landing (Next.js)',
-  'server': 'Backend (Express)',
+  server: 'Backend (Express)',
   'device-agent': 'Device Agent (Python)',
   'rust-sidecar': 'Rust Sidecar',
-  'supabase': 'Supabase / Migrations',
+  supabase: 'Supabase / Migrations',
   '.kiro': 'Kiro Specs',
-  'src': 'Valuation System (src)',
+  src: 'Valuation System (src)',
 };
 
 function scanWorkspace(rutaWorkspace: string): {
@@ -583,12 +606,25 @@ function scanWorkspace(rutaWorkspace: string): {
   const slocPorLenguaje: Record<string, number> = {};
   const módulosDetectados = new Set<string>();
 
-  const EXCLUSIONES = new Set(['node_modules', 'dist', 'build', '.next', 'target', '.git', '__pycache__', '.venv']);
+  const EXCLUSIONES = new Set([
+    'node_modules',
+    'dist',
+    'build',
+    '.next',
+    'target',
+    '.git',
+    '__pycache__',
+    '.venv',
+  ]);
 
   function walk(dir: string, depth: number): void {
     if (depth > 8) return;
     let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
 
     for (const entry of entries) {
       if (entry.name.startsWith('.') && entry.name !== '.kiro') continue;
@@ -608,13 +644,16 @@ function scanWorkspace(rutaWorkspace: string): {
 
         try {
           const content = fs.readFileSync(full, 'utf-8');
-          const nonEmpty = content.split('\n').filter(
-            (l) => l.trim().length > 0
-              && !l.trim().startsWith('//')
-              && !l.trim().startsWith('#')
-              && !l.trim().startsWith('*')
-              && !l.trim().startsWith('/*'),
-          ).length;
+          const nonEmpty = content
+            .split('\n')
+            .filter(
+              (l) =>
+                l.trim().length > 0 &&
+                !l.trim().startsWith('//') &&
+                !l.trim().startsWith('#') &&
+                !l.trim().startsWith('*') &&
+                !l.trim().startsWith('/*')
+            ).length;
           slocPorLenguaje[lang] = (slocPorLenguaje[lang] ?? 0) + nonEmpty;
         } catch {
           // skip unreadable

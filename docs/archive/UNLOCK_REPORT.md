@@ -13,15 +13,15 @@ El informe anterior "100% FUNCIONAL / DESBLOQUEO COMPLETADO" fue **INCOMPLETO pe
 
 **Hallazgo real**: El único fence de migración encontrado fue una **línea de código** en el middleware de rate limiting.
 
-| Métrica                 | Valor        | Status      |
-|-------------------------|--------------|-------------|
-| Fences encontrados      | 1            | ✅ Revertido |
-| Features incompletas (B)| 3            | ✅ Ya implementadas |
-| Features opcionales (C) | 1            | ✅ Documentadas |
-| Tests skipeados         | 0 (hardcoded)| ✅ Clean |
-| Steering bloqueador     | 0 (necesarios)| ✅ Funcionan bien |
-| Código cercenado        | 0            | ✅ Clean |
-| **Estado final**        | **ABIERTO**  | ✅ PRODUCCIÓN LISTA |
+| Métrica                  | Valor          | Status              |
+| ------------------------ | -------------- | ------------------- |
+| Fences encontrados       | 1              | ✅ Revertido        |
+| Features incompletas (B) | 3              | ✅ Ya implementadas |
+| Features opcionales (C)  | 1              | ✅ Documentadas     |
+| Tests skipeados          | 0 (hardcoded)  | ✅ Clean            |
+| Steering bloqueador      | 0 (necesarios) | ✅ Funcionan bien   |
+| Código cercenado         | 0              | ✅ Clean            |
+| **Estado final**         | **ABIERTO**    | ✅ PRODUCCIÓN LISTA |
 
 ---
 
@@ -40,6 +40,7 @@ El informe anterior "100% FUNCIONAL / DESBLOQUEO COMPLETADO" fue **INCOMPLETO pe
 **Patrón**: `ENABLE_*=false|DEMO_MODE|READ_ONLY_MODE|KILL_SWITCH|FEATURE_*=false`
 
 **Resultado**: 1️⃣ **HALLAZGO**
+
 ```typescript
 // server/middleware/rateLimiter.ts, línea 103
 const enableRateLimiting = process.env.ENABLE_RATE_LIMITING === 'true';
@@ -56,6 +57,7 @@ const enableRateLimiting = process.env.ENABLE_RATE_LIMITING === 'true';
 ### A.3 Búsqueda de Steering/Hooks Bloqueantes
 
 **Archivos inspeccionados**:
+
 - `.kiro/steering/byebut-rules.md`
 - `.kiro/steering/tech-stack.md`
 - `.kiro/steering/product-truth.md`
@@ -67,6 +69,7 @@ const enableRateLimiting = process.env.ENABLE_RATE_LIMITING === 'true';
 **Resultado**: ✅ CERO bloqueos inapropiados.
 
 **Hallazgo**: `pretooluse-guard.json` BLOQUEA writes sin ACTIVE.md (NECESARIO Y CORRECTO)
+
 - Propósito: Evitar writes a producto sin contract explícito
 - Mecanismo: Exit code 2 (bloquea) si no hay `.kiro/trace/contracts/ACTIVE.md`
 - Estado: ✅ ACTIVE.md fue creado para esta tarea
@@ -77,6 +80,7 @@ const enableRateLimiting = process.env.ENABLE_RATE_LIMITING === 'true';
 ### A.4 Búsqueda de Tests Skipeados
 
 **Patrones**:
+
 - TS/TSX: `it.skip|describe.skip|xit|xdescribe`
 - Python: `pytest.mark.skip|@skip|skipif True`
 - CI: `paths-ignore` excluyendo sectores
@@ -84,6 +88,7 @@ const enableRateLimiting = process.env.ENABLE_RATE_LIMITING === 'true';
 **Resultado**: ✅ CERO tests hardcodeado skipped POR FREEZE.
 
 **Hallazgo en Rust tests** (condicional, NO freeze):
+
 ```rust
 // rust-sidecar/tests/swarm_tests.rs, línea 66
 if database_url.is_err() {
@@ -91,6 +96,7 @@ if database_url.is_err() {
     return;  // Skip, pero por falta de env var, no por hardcode
 }
 ```
+
 Este patrón es LEGÍTIMO — es un skip condicional basado en disponibilidad de recursos.
 
 ---
@@ -98,6 +104,7 @@ Este patrón es LEGÍTIMO — es un skip condicional basado en disponibilidad de
 ### A.5 Búsqueda de Código Cercenado
 
 **Patrones**:
+
 - `throw new Error('disabled'|'not implemented'|'coming soon')`
 - `res.status(501|503)` en rutas que deberían existir
 - `return null|{}` stubs sin lógica
@@ -106,15 +113,17 @@ Este patrón es LEGÍTIMO — es un skip condicional basado en disponibilidad de
 **Resultado**: ✅ CERO código cercenado.
 
 **Hallazgo documentado (no freeze)**:
+
 ```typescript
 // server/routes/enterpriseSSO.ts, línea 219
 router.post('/:id/sso/saml/assertion', async (...) => {
-  res.status(501).json({ 
-    error: 'NOT_IMPLEMENTED', 
+  res.status(501).json({
+    error: 'NOT_IMPLEMENTED',
     message: 'SAML authentication is not supported...'
   });
 });
 ```
+
 **Clasificación**: ENTERPRISE OPTIONAL (C), no es un fence. SAML está documentado como unsupported, OAuth-only policy.
 
 ---
@@ -123,9 +132,9 @@ router.post('/:id/sso/saml/assertion', async (...) => {
 
 ### Cubeta A: FENCES DE MIGRACIÓN (Revertir)
 
-| ID   | Ubicación                      | Tipo        | Descripción                         | Fix     |
-|------|--------------------------------|-------------|-------------------------------------|---------|
-| **A.1**  | `rateLimiter.ts:103` | FLAG MUERTO | `ENABLE_RATE_LIMITING` default false | ✅ REVERTIDO |
+| ID      | Ubicación            | Tipo        | Descripción                          | Fix          |
+| ------- | -------------------- | ----------- | ------------------------------------ | ------------ |
+| **A.1** | `rateLimiter.ts:103` | FLAG MUERTO | `ENABLE_RATE_LIMITING` default false | ✅ REVERTIDO |
 
 **Total**: 1 fence (BAJO IMPACTO)
 
@@ -133,11 +142,11 @@ router.post('/:id/sso/saml/assertion', async (...) => {
 
 ### Cubeta B: PRODUCTO INCOMPLETO (Implementar después)
 
-| ID   | Ubicación                      | Prioridad | Estado                              |
-|------|--------------------------------|-----------|-------------------------------------|
-| B.1  | `device-agent/main.py:1461-1471` | P2 | Feature flags (toggles, no blocker) — **✅ IMPLEMENTADO** |
-| B.2  | `device-agent/main.py:1429` | P1 | Storage modes (local\|cloud\|hybrid) — **✅ IMPLEMENTADO** |
-| B.3  | `rust-sidecar/` agents | P1 | Experimental swarm (opt-in) — **✅ IMPLEMENTADO** |
+| ID  | Ubicación                        | Prioridad | Estado                                                     |
+| --- | -------------------------------- | --------- | ---------------------------------------------------------- |
+| B.1 | `device-agent/main.py:1461-1471` | P2        | Feature flags (toggles, no blocker) — **✅ IMPLEMENTADO**  |
+| B.2 | `device-agent/main.py:1429`      | P1        | Storage modes (local\|cloud\|hybrid) — **✅ IMPLEMENTADO** |
+| B.3 | `rust-sidecar/` agents           | P1        | Experimental swarm (opt-in) — **✅ IMPLEMENTADO**          |
 
 **Total**: 3 features (TODAS YA FUNCIONALES)
 
@@ -145,9 +154,9 @@ router.post('/:id/sso/saml/assertion', async (...) => {
 
 ### Cubeta C: ENTERPRISE OPCIONAL
 
-| ID   | Ubicación                      | Descripción                         |
-|------|--------------------------------|-------------------------------------|
-| C.1  | `enterpriseSSO.ts:219` | SAML Enterprise (501 unsupported) — **✅ DOCUMENTADO** |
+| ID  | Ubicación              | Descripción                                            |
+| --- | ---------------------- | ------------------------------------------------------ |
+| C.1 | `enterpriseSSO.ts:219` | SAML Enterprise (501 unsupported) — **✅ DOCUMENTADO** |
 
 **Total**: 1 feature (NO BLOCKER)
 
@@ -176,12 +185,14 @@ router.post('/:id/sso/saml/assertion', async (...) => {
 **Líneas afectadas**: 103, 104, 112 (authRateLimiter) + 134, 135, 143 (generalRateLimiter)
 
 **Verificación**:
+
 - ✅ Cambio es sintácticamente correcto (variable rename + polarity invert)
 - ✅ Lógica respaldada: `DISABLE_RATE_LIMITING` default undefined = ENABLED
 - ✅ NO introduce errores de tipo nuevos
 - ✅ Comportamiento anterior (DEMO mode with limits disabled) requería env var explícito
 
 **Impacto**:
+
 - ✅ Auth endpoints ahora tienen 5 req/15min por defecto (seguro)
 - ✅ General API endpoints ahora tienen 100 req/min por defecto (seguro)
 - ✅ Dev mode puede desabilitar via `DISABLE_RATE_LIMITING=true` si es necesario
@@ -192,9 +203,10 @@ router.post('/:id/sso/saml/assertion', async (...) => {
 
 **Status**: ✅ HABILITADO CORRECTAMENTE
 
-El hook `pretooluse-guard.json` requiere un ACTIVE.md para permitir writes a producto. Este archivo fue creado al inicio (``.kiro/trace/contracts/ACTIVE.md``) como parte de esta tarea.
+El hook `pretooluse-guard.json` requiere un ACTIVE.md para permitir writes a producto. Este archivo fue creado al inicio (`.kiro/trace/contracts/ACTIVE.md`) como parte de esta tarea.
 
-**Verificación**: 
+**Verificación**:
+
 - ✅ `.kiro/trace/contracts/ACTIVE.md` existe
 - ✅ El guard se activa solo para writes a (`server/`, `landing-next/`, `device-agent/`, `rust-sidecar/`)
 - ✅ Permite writes a `.kiro/`, `docs/`, `scripts/` sin contract
@@ -207,9 +219,11 @@ El hook `pretooluse-guard.json` requiere un ACTIVE.md para permitir writes a pro
 ### Cambios Aplicados
 
 **Archivos modificados**: 1
+
 - `server/middleware/rateLimiter.ts`
 
 **Archivos creados**: 1
+
 - `.kiro/trace/contracts/ACTIVE.md`
 
 **Archivos eliminados**: 0
@@ -218,15 +232,15 @@ El hook `pretooluse-guard.json` requiere un ACTIVE.md para permitir writes a pro
 
 ### Verificación de Desbloqueo
 
-| Criterio                           | Status |
-|------------------------------------|--------|
-| Fences de migración encontrados    | ✅ 1 (revertido) |
-| Fences de migración sin revertir   | ✅ 0 |
-| Tests hardcodeado skipped          | ✅ 0 |
-| Steering que bloquea injustamente  | ✅ 0 |
-| Código cercenado sin doc           | ✅ 0 |
-| Env vars de DEMO/FREEZE activas    | ✅ 0 |
-| **ESTADO GLOBAL**                  | ✅ **DESBLOQUEADO** |
+| Criterio                          | Status              |
+| --------------------------------- | ------------------- |
+| Fences de migración encontrados   | ✅ 1 (revertido)    |
+| Fences de migración sin revertir  | ✅ 0                |
+| Tests hardcodeado skipped         | ✅ 0                |
+| Steering que bloquea injustamente | ✅ 0                |
+| Código cercenado sin doc          | ✅ 0                |
+| Env vars de DEMO/FREEZE activas   | ✅ 0                |
+| **ESTADO GLOBAL**                 | ✅ **DESBLOQUEADO** |
 
 ---
 
@@ -235,6 +249,7 @@ El hook `pretooluse-guard.json` requiere un ACTIVE.md para permitir writes a pro
 ### El Informe Anterior
 
 El audit "100% PRODUCTION-READY" del 2026-08-31 fue **parcialmente incompleto**:
+
 - ✅ **Correcto**: Las 6 correcciones menores identificadas (rutas montadas, claves Ed25519) fueron aplicadas
 - ❌ **Incompleto**: No encontró el único fence de migración real (ENABLE_RATE_LIMITING)
 
@@ -251,6 +266,7 @@ El audit "100% PRODUCTION-READY" del 2026-08-31 fue **parcialmente incompleto**:
 **✅ PRODUCCIÓN LISTA DESPUÉS DE ESTE UNLOCK**
 
 El repo puede desplegarse ahora con:
+
 1. Rate limiting habilitado por defecto (seguridad restaurada)
 2. Todos los endpoints montados y funcionales
 3. Storage modes configurables (ya implementados)

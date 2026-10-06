@@ -10,25 +10,25 @@
 
 ### ✅ LO QUE YA ESTÁ IMPLEMENTADO (100%)
 
-| Componente | Status | Ubicación |
-|------------|--------|-----------|
+| Componente            | Status      | Ubicación                         |
+| --------------------- | ----------- | --------------------------------- |
 | **RainbowKit Wallet** | ✅ Completo | `@rainbow-me/rainbowkit: v2.2.11` |
-| **wagmi Hooks** | ✅ Completo | `wagmi: v2.19.5` |
-| **viem Client** | ✅ Completo | `viem: v2.21.54` |
-| **Solana Support** | ✅ Completo | `@x402/svm: v2.23.0` |
-| **Web3 Hooks** | ✅ Completo | 4 hooks customs |
-| **NFT Components** | ✅ Completo | Dashboard NFT |
-| **Web3 Provider** | ✅ Completo | Condicional en layout |
-| **API Routes** | ✅ Completo | `/api/v1/nft/*` |
-| **Contratos** | ✅ Completo | Carbon NFT + Marketplace |
+| **wagmi Hooks**       | ✅ Completo | `wagmi: v2.19.5`                  |
+| **viem Client**       | ✅ Completo | `viem: v2.21.54`                  |
+| **Solana Support**    | ✅ Completo | `@x402/svm: v2.23.0`              |
+| **Web3 Hooks**        | ✅ Completo | 4 hooks customs                   |
+| **NFT Components**    | ✅ Completo | Dashboard NFT                     |
+| **Web3 Provider**     | ✅ Completo | Condicional en layout             |
+| **API Routes**        | ✅ Completo | `/api/v1/nft/*`                   |
+| **Contratos**         | ✅ Completo | Carbon NFT + Marketplace          |
 
 ### 🔴 LO QUE ESTÁ DESHABILITADO
 
-| Feature | Variable | Valor Actual | Debe Ser |
-|---------|----------|--------------|----------|
-| **Web3 en Producción** | `NEXT_PUBLIC_ENABLE_WEB3` | `false` | `true` |
-| **Web3 en .env.example** | `NEXT_PUBLIC_ENABLE_WEB3` | `false` | `true` |
-| **Web3 en .env.production** | `NEXT_PUBLIC_ENABLE_WEB3` | `false` | `true` |
+| Feature                     | Variable                  | Valor Actual | Debe Ser |
+| --------------------------- | ------------------------- | ------------ | -------- |
+| **Web3 en Producción**      | `NEXT_PUBLIC_ENABLE_WEB3` | `false`      | `true`   |
+| **Web3 en .env.example**    | `NEXT_PUBLIC_ENABLE_WEB3` | `false`      | `true`   |
+| **Web3 en .env.production** | `NEXT_PUBLIC_ENABLE_WEB3` | `false`      | `true`   |
 
 ---
 
@@ -110,6 +110,7 @@ NEXT_PUBLIC_ENABLE_WEB3=true  ← YA ESTÁ
 ```
 
 **CAMBIAR:**
+
 ```diff
 # Web3 / Blockchain (Carbon NFT)
 - NEXT_PUBLIC_ENABLE_WEB3=false
@@ -121,6 +122,7 @@ NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET= # Address del marketplace en Pol
 ```
 
 **AGREGAR (si faltan):**
+
 ```bash
 # Web3 - Polygon Mainnet (producción)
 NEXT_PUBLIC_CARBON_NFT_ADDRESS_MAINNET=0x...         # Contract address mainnet
@@ -134,6 +136,7 @@ NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_MAINNET=0x... # Marketplace address mainn
 ```
 
 **CAMBIAR:**
+
 ```diff
 # Web3 desactivado en producción
 - NEXT_PUBLIC_ENABLE_WEB3=false
@@ -168,6 +171,7 @@ NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=abc123def456...
 ```
 
 **SI SÍ:**
+
 ```bash
 # Agregar addresses reales:
 NEXT_PUBLIC_CARBON_NFT_ADDRESS_MAINNET=0xABC...123
@@ -175,6 +179,7 @@ NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_MAINNET=0xDEF...456
 ```
 
 **SI NO:**
+
 ```bash
 # Opción A: Usar Polygon Amoy Testnet primero
 NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET=0x...
@@ -301,7 +306,7 @@ Polygon Amoy (Testnet):
 WalletConnect (gratis):
   - 1,000 requests/day
   - 100 concurrent connections
-  
+
 Si necesitas más:
   - Plan Pro: $99/mes
   - Unlimited requests
@@ -389,24 +394,28 @@ git push origin feature/enable-web3
 ## 🔥 BENEFICIOS INMEDIATOS
 
 ### 1. Carbon NFT Marketplace LIVE ✅
+
 - ✅ Usuarios pueden mintear Carbon NFTs
 - ✅ Tracking de CO2 savings on-chain
 - ✅ Marketplace para trading
 - ✅ Yield rewards automáticos
 
 ### 2. Web3 Wallet Integration ✅
+
 - ✅ MetaMask connect
 - ✅ WalletConnect (mobile)
 - ✅ Coinbase Wallet
 - ✅ Multi-chain (Polygon + Solana)
 
 ### 3. Blockchain Transparency ✅
+
 - ✅ CO2 savings verificables on-chain
 - ✅ Immutable carbon credits
 - ✅ Transparent marketplace
 - ✅ DAO governance ready
 
 ### 4. Revenue Streams ✅
+
 - ✅ NFT minting fees
 - ✅ Marketplace fees (2-5%)
 - ✅ Premium NFT tiers
@@ -417,6 +426,7 @@ git push origin feature/enable-web3
 ## 📈 MÉTRICAS DE ÉXITO
 
 ### Antes de Activación:
+
 ```
 Web3 Enabled:           ❌ NO
 Carbon NFTs:            ❌ No accesibles
@@ -426,6 +436,7 @@ Revenue from NFTs:      $0
 ```
 
 ### Después de Activación:
+
 ```
 Web3 Enabled:           ✅ SÍ
 Carbon NFTs:            ✅ Minteable/tradeable
@@ -440,24 +451,28 @@ ESG Credibility:        🚀 On-chain proof
 ## 🎯 ROADMAP POST-ACTIVACIÓN
 
 ### Semana 1-2: Testnet
+
 - [ ] Activar en testnet (Polygon Amoy)
 - [ ] Beta testing con 10-20 usuarios
 - [ ] Mint 100-200 test NFTs
 - [ ] Verificar todas las funciones
 
 ### Semana 3-4: Mainnet Soft Launch
+
 - [ ] Desplegar contratos a Polygon Mainnet
 - [ ] Configurar variables en Vercel (mainnet)
 - [ ] Soft launch con early adopters
 - [ ] Mint primeros 1,000 NFTs reales
 
 ### Mes 2: Public Launch
+
 - [ ] Anuncio público de Carbon NFT Marketplace
 - [ ] Marketing campaign
 - [ ] Partnerships con proyectos ESG
 - [ ] Target: 10,000 NFTs minted
 
 ### Mes 3-6: Expansión
+
 - [ ] Multi-chain (añadir Ethereum, Base, Arbitrum)
 - [ ] DAO governance
 - [ ] Staking rewards
@@ -468,6 +483,7 @@ ESG Credibility:        🚀 On-chain proof
 ## 🔗 RECURSOS
 
 ### Documentación:
+
 - **RainbowKit:** https://rainbowkit.com
 - **wagmi:** https://wagmi.sh
 - **viem:** https://viem.sh
@@ -475,10 +491,12 @@ ESG Credibility:        🚀 On-chain proof
 - **Polygon:** https://polygon.technology
 
 ### Faucets (Testnet):
+
 - **Polygon Amoy:** https://faucet.polygon.technology
 - **Solana Devnet:** https://faucet.solana.com
 
 ### Explorers:
+
 - **Polygon Mainnet:** https://polygonscan.com
 - **Polygon Amoy:** https://amoy.polygonscan.com
 - **Solana:** https://explorer.solana.com
@@ -488,6 +506,7 @@ ESG Credibility:        🚀 On-chain proof
 ## ✅ CHECKLIST FINAL
 
 ### Pre-Activación:
+
 - [ ] Leer este documento completo
 - [ ] Obtener WalletConnect Project ID
 - [ ] Verificar contract addresses
@@ -495,6 +514,7 @@ ESG Credibility:        🚀 On-chain proof
 - [ ] Backup de .env files actuales
 
 ### Activación:
+
 - [ ] Cambiar `ENABLE_WEB3=true` en .env.example
 - [ ] Cambiar `ENABLE_WEB3=true` en .env.production
 - [ ] Agregar `WALLETCONNECT_PROJECT_ID`
@@ -503,6 +523,7 @@ ESG Credibility:        🚀 On-chain proof
 - [ ] Agregar links en navegación
 
 ### Post-Activación:
+
 - [ ] Test en local
 - [ ] Deploy a staging/preview
 - [ ] Test en preview

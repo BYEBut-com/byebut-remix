@@ -29,11 +29,11 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Implement enums: `TipoFeed`, `EstadoValidacion`, `Decision`, `NivelConfianza`, `TipoSesgo`
     - Add serde derives for JSON serialization
     - _Requirements: 1.1, 1.2, 1.3, 11.1-11.5_
-  
+
   - [ ]* 2.2 Write property test for data model round-trip consistency
     - **Property 2: JSON API parsing maneja variaciones de schema**
     - **Validates: Requirements 1.3**
-  
+
   - [x] 2.3 Implement configuration loading from environment
     - Create `Configuracion` struct with all ENV variables
     - Implement `Umbrales` struct with 8 threshold values
@@ -47,25 +47,25 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Implement `RssParser` that extracts título/resumen/url/fecha_publicacion from XML
     - Handle malformed RSS gracefully with warnings
     - _Requirements: 1.2_
-  
+
   - [x] 3.2 Create JSON API parser for NVD CVE 2.0
     - Implement `JsonApiParser` with NVD CVE schema deserialization
     - Extract CVE fields: id, description, published_date, severity
     - Set User-Agent header for API compliance
     - _Requirements: 1.3_
-  
+
   - [x] 3.3 Create HTML scraper with CSS selectors
     - Implement `HtmlScraper` using scraper crate
     - Apply configurable CSS selectors for changelog sections
     - Extract structured content from HTML
     - Handle partially malformed HTML
     - _Requirements: 1.4_
-  
+
   - [ ]* 3.4 Write property tests for parsing resilience
     - **Property 1: Parsing preserva campos requeridos**
     - **Property 3: HTML scraping es resiliente a estructura**
     - **Validates: Requirements 1.2, 1.4**
-  
+
   - [x] 3.5 Implement MotorRelevancia keyword scorer
     - Load keywords with weights from configuration
     - Tokenize título + resumen
@@ -74,7 +74,7 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Normalize score to 0-100 range
     - Extract keywords using regex pattern `\b[A-Z]{2,}\b` with frequency > 2
     - _Requirements: 1.7, 1.8, 1.10_
-  
+
   - [x] 3.6 Implement SistemaAgregacion orchestrator
     - Fetch active fuentes from database
     - Dispatch to appropriate parser based on tipo_feed
@@ -84,7 +84,7 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Update fuentes_feeds.ultima_revision timestamp
     - Handle individual feed failures without aborting pipeline
     - _Requirements: 1.1, 1.5, 1.6, 1.9_
-  
+
   - [ ]* 3.7 Write property test for pipeline fault tolerance
     - **Property 4: Errores de fetch no abortan pipeline**
     - **Validates: Requirements 1.5**
@@ -103,11 +103,11 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Calculate payback period: `costo / beneficio_mensual`
     - Return `ResultadoROI` struct
     - _Requirements: 2.2, 2.3, 2.4, 2.5_
-  
+
   - [ ]* 5.2 Write property test for ROI calculation correctness
     - **Property 5: Cálculo ROI es matemáticamente correcto**
     - **Validates: Requirements 2.2, 2.3, 2.4**
-  
+
   - [x] 5.3 Implement SimuladorMonteCarlo with rayon parallelism
     - Create 1000 parallel simulations using rayon
     - Sample normal distributions: costo (μ=estimate, σ=20%), beneficio (μ=estimate, σ=30%)
@@ -117,11 +117,11 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Log warning if success_rate < 0.50
     - _Requirements: 2.6, 2.7, 2.8, 2.9_
     - ✅ COMPLETED 2024 - Implementation: src/analisis/matematicos/simulador_montecarlo.rs
-  
+
   - [ ]* 5.4 Write property test for MonteCarlo statistical validity
     - **Property 6: MonteCarlo produce distribución estadísticamente válida**
     - **Validates: Requirements 2.6, 2.7, 2.8**
-  
+
   - [x] 5.5 Implement ModeloBayesiano with prior calculation
     - Query decisiones_historicas for same categoria to calculate prior
     - Use default prior 0.50 if no historical data
@@ -129,11 +129,11 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Apply Bayes theorem: `posterior = (prior * likelihood) / evidence`
     - Calculate evidence: `prior * likelihood + (1-prior) * (1-likelihood)`
     - _Requirements: 2.10, 2.11, 2.12, 2.13_
-  
+
   - [ ]* 5.6 Write property test for Bayes theorem correctness
     - **Property 7: Bayes theorem se aplica correctamente**
     - **Validates: Requirements 2.11, 2.12, 2.13**
-  
+
   - [x] 5.7 Implement AnalizadorSensibilidad
     - Vary costo in range [-50%, +50%] with 10% steps
     - Vary beneficio in same range
@@ -141,28 +141,28 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Identify variable_critica by comparing absolute delta ROI
     - Generate sensitivity curves as Vec<(f64, f64)>
     - _Requirements: 2.14, 2.15, 2.16_
-  
+
   - [ ]* 5.8 Write property test for sensitivity analysis
     - **Property 8: Análisis de sensibilidad identifica variable crítica**
     - **Validates: Requirements 2.14, 2.15, 2.16**
-  
+
   - [x] 5.9 Implement MatrizDecision with weighted scoring
     - Evaluate 5 criteria: viabilidad_tecnica, roi_esperado, nivel_riesgo (inverted), tiempo_implementacion (inverted), alineacion_estrategica
     - Apply configured weights: viabilidad=0.25, roi=0.30, riesgo=0.20, tiempo=0.15, alineacion=0.10
     - Calculate weighted sum and normalize to 0-100 scale
     - _Requirements: 2.17, 2.18, 2.19_
-  
+
   - [ ]* 5.10 Write property test for matriz scoring
     - **Property 9: Matriz decisión calcula promedio ponderado**
     - **Validates: Requirements 2.17, 2.18, 2.19**
-  
+
   - [x] 5.11 Implement CalculadoraIntervalo with t-distribution
     - Calculate mean and standard deviation from samples
     - Apply t-distribution for 95% confidence intervals
     - Calculate intervals for: roi_porcentaje, probabilidad_exito, tiempo_implementacion_dias
     - Return confidence bounds: (ci_inferior, ci_superior)
     - _Requirements: 2.20_
-  
+
   - [x] 5.12 Create parallelized orchestrator for mathematical analyses
     - Spawn 6 tokio tasks for parallel execution
     - Handle individual analysis failures without aborting pipeline
@@ -188,12 +188,12 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Join with decisiones_historicas to extract roi_real, leccion_aprendida
     - Calculate factor_ajuste: 0.80 if roi_real < 0.50 * roi_estimado, else 1.0
     - _Requirements: 3.1, 3.2, 3.3, 3.4_
-  
+
   - [ ]* 7.2 Write property test for analogy search
     - **Property 10: Búsqueda de analogías usa similitud correcta**
     - **Property 11: Penalty se aplica a estimaciones pesimistas**
     - **Validates: Requirements 3.1, 3.2, 3.4**
-  
+
   - [x] 7.3 Implement CuestionadorSocratico with templates
     - Load question templates per categoria
     - Generate minimum 4 questions: asunciones críticas, dependencias técnicas, market timing, riesgos ocultos
@@ -201,11 +201,11 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Assign nivel_confianza (bajo/medio/alto) based on evidence availability
     - Recommend Decision::PedirAprobacion if any respuesta has nivel_confianza = bajo
     - _Requirements: 3.6, 3.7, 3.8, 3.9_
-  
+
   - [ ]* 7.4 Write property test for Socratic questioning
     - **Property 12: Cuestionador Socrático genera mínimo 4 preguntas**
     - **Validates: Requirements 3.6**
-  
+
   - [x] 7.5 Implement DetectorSesgos for 3 bias types
     - Detect recency bias: compare fecha_deteccion with historical temporal distribution
     - Detect confirmation bias: check if keywords match tech stack in AGENTS.md
@@ -213,13 +213,13 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Apply penalty 0.85 to final score if >= 2 biases detected
     - _Requirements: 3.10, 3.11, 3.12, 3.13_
     - ✅ COMPLETED 2026-09-XX - Implementation: src/analisis/razonamiento/detector_sesgos.rs with 16 unit tests
-  
+
   - [x] 7.6 Implement AnalizadorMultiNicho with 7 dimensions
     - Evaluate 7 dimensions (0-10 scale): complejidad_tecnica, impacto_negocio, experiencia_usuario, carga_operacional, superficie_ataque_seguridad, capacidad_escalamiento, deuda_mantenimiento
     - Use default score 5.0 (neutral) when metadata lacks information
     - Calculate weighted average with configurable weights from ENV
     - _Requirements: 3.14, 3.15, 3.16_
-  
+
   - [x] 7.7 Implement MotorMetricasTemporales with RMSE
     - Query decisiones_historicas filtered by categoria
     - Calculate RMSE of ROI predictions: sqrt(sum((estimado - real)^2) / n)
@@ -242,7 +242,7 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Generate advertencias for each principle with score <= 7.0
     - Generate violaciones if puntaje_etico < threshold
     - _Requirements: 4.1-4.11_
-  
+
   - [ ]* 8.2 Write property test for ethical veto enforcement
     - Test that puntaje_etico < threshold forces Decision::Omitir
     - Validate all 6 principles are evaluated
@@ -264,12 +264,12 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Insert ValidacionCruzada row to database
     - Log explanations for contradicciones with diff of conflicting claims
     - _Requirements: 5.1-5.15_
-  
+
   - [ ]* 9.2 Write property test for consensus calculation
     - Test consenso_score formula is correct
     - Validate estado_validacion thresholds
     - **Validates: Requirements 5.8, 5.10, 5.11, 5.12**
-  
+
   - [x] 9.3 Implement DetectorObsolescencia with exponential decay
     - Calculate edad_dias: CURRENT_DATE - fecha_primera_mencion
     - Determine halflife based on categoria: CVE=7, API=90, research=365, default=180
@@ -277,7 +277,7 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Store factor_decay in validaciones_cruzadas
     - Mark estado_validacion = 'desactualizado' if factor_decay < 0.30
     - _Requirements: 6.1-6.7_
-  
+
   - [x] 9.4 Implement re-validation batch processor
     - Iterate all insights with estado != 'obsoleto'
     - Calculate edad_dias since last validation
@@ -286,7 +286,7 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Mark original as estado_validacion = 'obsoleto' and set insight_reemplazo_id
     - Update validaciones_cruzadas.actualizado_en timestamp
     - _Requirements: 6.8-6.12_
-  
+
   - [ ]* 9.5 Write property test for decay calculation
     - Verify exponential decay formula
     - Test halflife configuration per categoria
@@ -316,12 +316,12 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Set requiere_revision_humana = true for Decision::PedirAprobacion
     - Generate razon explaining which thresholds failed or confirming all passed
     - _Requirements: 7.1-7.16_
-  
+
   - [ ]* 11.2 Write property test for threshold enforcement
     - Test all 8 thresholds trigger correct decisions
     - Verify veto conditions force Decision::Omitir
     - **Validates: Requirements 7.3-7.13**
-  
+
   - [x] 11.3 Implement ClienteGitHub for issue creation
     - Validate GITHUB_TOKEN presence in ENV
     - Log warning and continue without error if token missing
@@ -335,7 +335,7 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Do NOT retry for 401/403 authentication errors
     - Store issue URL in insights.metadata.github_issue_url
     - _Requirements: 8.1-8.11_
-  
+
   - [ ]* 11.4 Write integration test for decision pipeline
     - Test complete pipeline from insight to GitHub issue creation
     - Validate Decision::EjecutarAhora triggers issue creation
@@ -347,49 +347,49 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Define `Comando` enum with 7 variants: EscanearFeeds, ListarInsights, Reporte, ValidarCruzado, AutoDecidir, ReValidarTodos, MetricasPrecision
     - Add --help support for each subcommand with usage examples
     - _Requirements: 9.8_
-  
+
   - [x] 12.2 Implement escanear-feeds command
     - Execute Sistema_Agregacion.escanear_feeds()
     - Display number of new insights detected
     - _Requirements: 9.1_
-  
+
   - [x] 12.3 Implement listar-insights command
     - Query insights from database with ORDER BY puntaje_relevancia DESC
     - Format as ASCII table with columns: id, titulo, fuente, puntaje_relevancia, detectado_en
     - Support --sort flag for ordering options
     - Apply ANSI color coding: green for high scores, yellow for medium, normal for low
     - _Requirements: 9.2, 9.10_
-  
+
   - [x] 12.4 Implement reporte command
     - Fetch insight + reporte_decision + validacion_cruzada by insight_id
     - Display detailed report with all 13 analysis results
     - Format as ASCII table with colored output
     - _Requirements: 9.3, 9.10_
-  
+
   - [x] 12.5 Implement validar-cruzado command
     - Execute ValidadorFuentesCruzadas for insight_id
     - Display consenso_score, fuentes_confirmatorias, fuentes_contradictorias
     - Show explanations for any contradicciones found
     - _Requirements: 9.4_
-  
+
   - [x] 12.6 Implement auto-decidir command
     - Execute complete pipeline: 13 analyses + validacion + decision
     - Measure execution time with std::time::Instant
     - Display decision, razon, puntaje_final
     - Trigger GitHub issue creation if Decision::EjecutarAhora
     - _Requirements: 9.5, 8.1_
-  
+
   - [x] 12.7 Implement re-validar-todos command
     - Execute DetectorObsolescencia.re_validar_todos()
     - Display number of obsolete insights detected
     - _Requirements: 9.6_
-  
+
   - [x] 12.8 Implement metricas-precision command
     - Query aggregate statistics: num_insights_total, num_auto_ejecutados, num_rechazados, consenso_promedio, num_obsoletos_detectados
     - Calculate precision_roi as RMSE from decisiones_historicas
     - Display formatted statistics table
     - _Requirements: 9.7_
-  
+
   - [x] 12.9 Add error handling and exit codes
     - Return exit code 0 on success
     - Return non-zero exit code on errors
@@ -405,14 +405,14 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Use cache-aside pattern: check cache first, fallback to DB, populate cache on miss
     - Operate normally if Redis unavailable (graceful degradation)
     - _Requirements: 10.6, 10.7, 12.1, 12.2_
-  
+
   - [x] 13.2 Optimize database queries
     - Configure SQLx connection pool: min=2, max=10
     - Use prepared statements for repeated queries (insert insight, select by id, update validaciones)
     - Implement batch updates for re-validation
     - Avoid N+1 queries using SQL JOINs when fetching insights + validaciones + reportes
     - _Requirements: 10.5, 10.8, 10.10_
-  
+
   - [ ]* 13.3 Write performance tests
     - Test complete pipeline executes in <= 20 seconds
     - Test MonteCarlo completes 1000 simulations in <= 5 seconds
@@ -425,14 +425,14 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Log info message: "Operating without Redis - caching disabled"
     - Continue all operations with direct DB access
     - _Requirements: 12.1_
-  
+
   - [x] 14.2 Implement feed failure tolerance
     - Continue processing remaining feeds if individual feeds fail
     - Log warnings for failed feeds without aborting pipeline
     - Mark fuentes_feeds.activo = false after 3 consecutive failures
     - Send notification via log error for disabled feeds
     - _Requirements: 12.2, 12.3_
-  
+
   - [x] 14.3 Add comprehensive logging with tracing
     - Configure tracing-subscriber with INFO level by default
     - Support DEBUG level when RUST_LOG=debug
@@ -440,12 +440,12 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Record timestamp for each pipeline phase: inicio_analisis, fin_matematicos, fin_profundos, fin_etico, fin_validacion, decision_final
     - Store complete trace log in reportes_decision.metadata.trace_log as JSONB
     - _Requirements: 12.4, 12.5, 12.6, 12.7_
-  
+
   - [x] 14.4 Implement retry logic for database
     - Retry Supabase connection failures 3 times with exponential backoff
     - Fail fast with clear error message if DATABASE_URL invalid
     - _Requirements: 12.8, 12.9_
-  
+
   - [x] 14.5 Add graceful shutdown handling
     - Capture SIGTERM signal
     - Finish current analysis before exiting
@@ -459,19 +459,19 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - For Decision::PedirAprobacion, list all failing thresholds
     - For Decision::EjecutarAhora, confirm all thresholds passed with margin
     - _Requirements: 13.1, 13.2_
-  
+
   - [~] 15.2 Implement source tracking
     - Record all consulted sources in reportes_decision.metadata.fuentes_consultadas
     - Include timestamps for each source fetch
     - Track HTTP response codes and errors
     - _Requirements: 13.3_
-  
+
   - [~] 15.3 Create reproducibility snapshots
     - Store all analysis inputs in reportes_decision.metadata.inputs_snapshot
     - Record configuration umbrales at decision time
     - Include environment context (Rust version, crate versions)
     - _Requirements: 13.4_
-  
+
   - [~] 15.4 Implement decision comparison reports
     - Create función to compare two reportes_decision side-by-side
     - Highlight differences in scores and thresholds
@@ -486,7 +486,7 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Set User=intelligence-agent for least privilege
     - Configure journal logging with SyslogIdentifier
     - _Requirements: 1.1_
-  
+
   - [~] 16.2 Write deployment documentation
     - Document systemd installation steps
     - Provide activation commands: enable, start, status
@@ -508,13 +508,13 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     - Include configuration guide for environment variables
     - Document FUENTES_POC JSON format
     - _Requirements: All_
-  
+
   - [~] 18.2 Create operational runbook
     - Document how to add new feed sources
     - Explain how to tune threshold values
     - Provide troubleshooting steps for common errors
     - Include performance monitoring guidelines
-  
+
   - [~] 18.3 Write testing guide
     - Document how to run unit tests, property tests, integration tests
     - Provide test data fixtures for local development
@@ -560,7 +560,22 @@ Implementación completa en Rust como CLI standalone dentro de `rust-sidecar/cra
     { "id": 10, "tasks": ["11.1", "11.3"] },
     { "id": 11, "tasks": ["11.2", "11.4"] },
     { "id": 12, "tasks": ["12.1", "13.1", "14.1"] },
-    { "id": 13, "tasks": ["12.2", "12.3", "12.4", "12.5", "12.6", "12.7", "12.8", "13.2", "14.2", "14.3", "14.4"] },
+    {
+      "id": 13,
+      "tasks": [
+        "12.2",
+        "12.3",
+        "12.4",
+        "12.5",
+        "12.6",
+        "12.7",
+        "12.8",
+        "13.2",
+        "14.2",
+        "14.3",
+        "14.4"
+      ]
+    },
     { "id": 14, "tasks": ["12.9", "13.3", "14.5", "15.1", "15.2", "15.3"] },
     { "id": 15, "tasks": ["15.4", "16.1"] },
     { "id": 16, "tasks": ["16.2", "18.1", "18.2"] },

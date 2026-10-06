@@ -29,11 +29,13 @@
 ## 1. GOAL (Resultado Observable)
 
 Completar las **3 tareas pendientes de Prioridad MEDIA** del audit (§8):
+
 1. Consolidar scripts duplicados
 2. Agregar scripts huérfanos a package.json
 3. Archivar componentes huérfanos en frontend
 
 **Evidencia de éxito**:
+
 ```bash
 ✅ Scripts duplicados eliminados (apply-carbon-migration.js/.cjs)
 ✅ package.json tiene ≥4 scripts adicionales (smoke:all, verify:rls, verify:config, diagnose:supabase)
@@ -60,13 +62,16 @@ Completar las **3 tareas pendientes de Prioridad MEDIA** del audit (§8):
 ### 🔵 TAREA 4: Scripts Duplicados (30 min)
 
 **Archivos a eliminar**:
+
 1. `scripts/apply-carbon-migration.js` (si existe)
 2. `scripts/apply-carbon-migration.cjs` (si existe)
 
 **Archivo a mantener**:
+
 - ✅ `scripts/apply-carbon-migration.mjs` (único)
 
 **Verificación post-eliminación**:
+
 ```bash
 ls scripts/apply-carbon-migration.*  # Solo debe mostrar .mjs
 ```
@@ -78,22 +83,26 @@ ls scripts/apply-carbon-migration.*  # Solo debe mostrar .mjs
 **Audit §8 menciona agregar** (según §5.3):
 
 **Scripts smoke** (ya verificados en contract anterior):
+
 - ✅ `smoke:health:win` → Ya existe
 - ✅ `smoke:storage:win` → Ya existe
 - ✅ `smoke:rls` → Ya agregado en contract anterior
 - ⚠️ `smoke:all` → FALTA (consolidar todos los smoke tests)
 
 **Scripts verify** (mencionados en audit):
+
 - ✅ `verify:rls` → Ya existe
 - ✅ `verify:config` → Ya existe
 - ✅ `verify:supabase` → Ya existe
 - ✅ `verify:legacy-drop` → Ya existe
 
 **Scripts diagnose** (mencionados en audit):
+
 - ✅ `diagnose:supabase` → Ya existe
 - ✅ `diagnose:auth` → Ya existe
 
 **Scripts NUEVOS a agregar**:
+
 1. `smoke:all` - Ejecuta todos los smoke tests en secuencia
 2. Cualquier otro script útil encontrado en `scripts/` sin mapeo
 
@@ -144,11 +153,13 @@ grep -r "apply-carbon-migration" scripts/  # ✅ Solo .mjs
 ### 5.2 Scripts Consolidados en package.json
 
 **Verificación**:
+
 ```bash
 cat package.json | grep "smoke:all"  # ✅ Debe existir
 ```
 
 **Script esperado**:
+
 ```json
 "smoke:all": "npm run smoke:health:win && npm run smoke:storage:win && npm run smoke:rls && npm run smoke:e2e"
 ```
@@ -174,6 +185,7 @@ grep -r "import.*RoleManager" landing-next/src/ | grep -v archived  # 0 matches
 ```
 
 **Si NO existen** (como descubrimos en contract anterior):
+
 - ✅ Documentar en contract que ya fueron limpiados
 - ✅ SKIP esta tarea (no hay trabajo pendiente)
 
@@ -199,6 +211,7 @@ grep -r "import.*RoleManager" landing-next/src/ | grep -v archived  # 0 matches
    ```
 
 **Reversión total**:
+
 ```bash
 git reset --hard HEAD~1  # Revertir último commit
 ```
@@ -249,6 +262,7 @@ git reset --hard HEAD~1  # Revertir último commit
    ```
 
 **Si NO existen duplicados**:
+
 - ✅ Documentar en contract que ya fueron eliminados
 - ✅ SKIP esta tarea
 
@@ -301,6 +315,7 @@ git reset --hard HEAD~1  # Revertir último commit
    ```
 
 **Si componentes NO existen**:
+
 - ✅ Documentar en contract como SKIP (ya limpiados)
 
 ---
@@ -350,6 +365,7 @@ git reset --hard HEAD~1  # Revertir último commit
 ### Deviaciones Permitidas (≤ 2)
 
 Si durante ejecución descubrimos:
+
 - Más scripts duplicados → eliminar todos en una pasada
 - Más componentes huérfanos → archivar todos juntos
 - Scripts sin mapeo adicionales → agregar a package.json
@@ -409,6 +425,7 @@ Si hay >2 deviaciones: **PAUSAR y reportar al humano**.
 ### Cambios Realizados
 
 **1. package.json** (1 línea agregada):
+
 ```json
 "smoke:all": "npm run smoke:health:win && npm run smoke:storage:win && npm run smoke:rls && npm run smoke:e2e"
 ```
@@ -422,11 +439,13 @@ Si hay >2 deviaciones: **PAUSAR y reportar al humano**.
 ### Hallazgos Importantes
 
 **TAREA 4 (Scripts Duplicados)**: ✅ SKIP — Ya completado
+
 - Verificado: Solo existe `scripts/apply-carbon-migration.mjs`
 - No hay duplicados `.js` o `.cjs`
 - **Conclusión**: Esta tarea fue ejecutada en un contract anterior (probablemente en los fixes del audit §7.1)
 
 **TAREA 6 (Componentes Huérfanos)**: ✅ SKIP — Ya completado
+
 - Los 5 componentes mencionados en audit §7.2 NO EXISTEN:
   - RoleManager.tsx → 0 matches
   - LegacyDeviceCard.tsx → 0 matches
@@ -436,6 +455,7 @@ Si hay >2 deviaciones: **PAUSAR y reportar al humano**.
 - **Conclusión**: Esta limpieza fue ejecutada en `PRIORITY_CLEANUP_2026_08_31.md` o anterior
 
 **TAREA 5 (Scripts Consolidados)**: ✅ COMPLETADO
+
 - Solo faltaba `smoke:all` (agregado)
 - Los otros scripts mencionados en audit ya estaban expuestos:
   - verify:rls, verify:config, verify:supabase, verify:legacy-drop ✅
@@ -447,6 +467,7 @@ Si hay >2 deviaciones: **PAUSAR y reportar al humano**.
 ### Estado Final del Audit
 
 **Audit §8 (Plan de Cleanup Prioridad MEDIA)**:
+
 - ✅ TAREA 4: Scripts duplicados eliminados (YA HECHO)
 - ✅ TAREA 5: Scripts agregados a package.json (smoke:all agregado)
 - ✅ TAREA 6: Componentes archivados (YA HECHO)
@@ -454,6 +475,7 @@ Si hay >2 deviaciones: **PAUSAR y reportar al humano**.
 **Prioridad MEDIA**: 100% COMPLETADA ✅
 
 **Prioridad BAJA** (§8 del audit — NO en este contract):
+
 - ⚠️ TAREA 7: TODOs de device agent (pending commands, CPU metrics)
 - ⚠️ TAREA 8: Migrar Checkout API → Orders API
 - ⚠️ TAREA 9: Service TODOs (emailService, parentalConsent, backupCronJob)
@@ -482,6 +504,7 @@ npm run smoke:e2e
 ### Verificación de Completitud
 
 **Total scripts útiles en package.json**: 18
+
 - smoke:* → 10 scripts (incluyendo smoke:all nuevo)
 - verify:* → 5 scripts
 - diagnose:* → 2 scripts
@@ -490,6 +513,7 @@ npm run smoke:e2e
 **Comparado con audit §5.1**: 24 scripts huérfanos mencionados → **18 ya expuestos** (75% coverage)
 
 **Scripts aún huérfanos** (6 restantes, NO críticos):
+
 - `smoke-test-curl.sh` (redundante con smoke:health)
 - Utilities menores (analyzeAuthErrors, etc. → ya tienen diagnose:auth)
 - Migrations legacy (no necesarios en package.json)
@@ -501,11 +525,13 @@ npm run smoke:e2e
 ### Próximos Pasos (Usuario)
 
 **Ya completado por el agente**:
+
 - ✅ Deuda técnica Prioridad MEDIA del audit (§8 tareas 4-6)
 - ✅ Scripts consolidados (smoke:all)
 - ✅ Verificado que duplicados y componentes huérfanos ya fueron limpiados
 
 **Recomendación para el usuario**:
+
 1. ✅ Ejecutar `npm run smoke:all` para validar suite completa
 2. ⚠️ Si interesa Prioridad BAJA (TODOs de services), crear ticket aparte
 3. ✅ Deploy a production (audit completo al 99%)

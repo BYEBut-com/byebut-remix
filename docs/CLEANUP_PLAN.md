@@ -11,12 +11,14 @@
 **SECRETS EXPUESTOS EN .env:**
 
 El archivo `.env` en la raíz contiene secrets reales:
+
 - `SUPABASE_SERVICE_ROLE_KEY` (service role key - acceso completo)
 - `JWT_SECRET` (clave secreta de JWT)
 - `SESSION_SECRET` (clave de sesión)
 - `ENCRYPTION_KEY` (clave de encriptación)
 
 **Acción inmediata requerida:**
+
 1. Rotar estos secrets en Supabase
 2. Eliminar `.env` del repositorio
 3. Agregar `.env` a `.gitignore` si no está
@@ -47,6 +49,7 @@ El archivo `.env` en la raíz contiene secrets reales:
 ### 1. Limpiar archivos .env (CRÍTICO)
 
 **Problema actual:**
+
 - 7 archivos .env en raíz
 - `.env` contiene secrets reales
 - No está claro cuál usar en cada situación
@@ -54,10 +57,12 @@ El archivo `.env` en la raíz contiene secrets reales:
 **Propuesta:**
 
 **Eliminar:**
+
 - `.env` (contiene secrets - ROTAR ANTES)
 - `.env.staging.example` (redundante)
 
 **Mantener:**
+
 - `.env.example` (template)
 - `.env.local` (desarrollo local - gitignored)
 - `.env.staging` (staging - gitignored)
@@ -65,6 +70,7 @@ El archivo `.env` en la raíz contiene secrets reales:
 - `.env.railway.production` (Railway prod - gitignored)
 
 **Acciones:**
+
 ```bash
 # 1. Rotar secrets en Supabase (manual)
 # 2. Eliminar .env con secrets
@@ -85,6 +91,7 @@ cp .env.example .env.local
 ### 2. Organizar archivos de test sueltos (CRÍTICO)
 
 **Problema actual:**
+
 - 10+ archivos de test en raíz
 - Mezcla de formatos (.js, .ts, .json, .cjs)
 - No sigue estructura estándar
@@ -92,6 +99,7 @@ cp .env.example .env.local
 **Archivos a mover:**
 
 **Tests manuales (mover a tests/manual/):**
+
 - `test_fases_implementation.ts`
 - `test-mercadopago.js`
 - `test-otp-service.js`
@@ -102,13 +110,16 @@ cp .env.example .env.local
 - `test_auth_simple.cjs`
 
 **Mock data (mover a tests/fixtures/):**
+
 - `test_co2.json`
 - `test_register.json`
 
 **Backend test (mover a tests/integration/):**
+
 - `server/test_full_flow.js`
 
 **Acciones:**
+
 ```bash
 # Crear directorios
 mkdir -p tests/manual
@@ -134,6 +145,7 @@ mv server/test_full_flow.js tests/integration/
 **Riesgo:** Medio - podría romper scripts que referencian estos archivos
 
 **Scripts a actualizar:**
+
 - Verificar si algún script en `scripts/` referencia estos archivos
 - Actualizar rutas si es necesario
 
@@ -142,6 +154,7 @@ mv server/test_full_flow.js tests/integration/
 ### 3. Organizar scripts/ en subdirectorios (MEDIO)
 
 **Problema actual:**
+
 - 49 archivos en `scripts/` sin organización
 - Difícil encontrar el script correcto
 - Mezcla de lenguajes y propósitos
@@ -191,6 +204,7 @@ scripts/
 ```
 
 **Archivos a evaluar caso por caso:**
+
 - `apply-fix-duplicates.cjs` - ¿utils o migrations?
 - `fix-remaining-duplicates.cjs` - ¿utils?
 - `checkUserAndInsertDevice.js` - ¿utils o testing?
@@ -202,6 +216,7 @@ scripts/
 - `run-e2e-staging.*` - ¿testing?
 
 **Acciones:**
+
 ```bash
 # Crear directorios
 mkdir -p scripts/deployment
@@ -220,6 +235,7 @@ mv scripts/build-railway.sh scripts/deployment/
 **Riesgo:** Alto - podría romper CI/CD workflows y package.json scripts
 
 **Scripts a actualizar:**
+
 - `package.json` - actualizar rutas de scripts
 - `.github/workflows/` - actualizar rutas si es necesario
 - Documentación - actualizar rutas
@@ -229,6 +245,7 @@ mv scripts/build-railway.sh scripts/deployment/
 ### 4. Mover documentación duplicada a docs/ (MEDIO)
 
 **Problema actual:**
+
 - 30+ archivos .md en raíz
 - Contamina la raíz del proyecto
 - Difícil encontrar documentación relevante
@@ -236,6 +253,7 @@ mv scripts/build-railway.sh scripts/deployment/
 **Archivos a mover a docs/archive/:**
 
 **Documentación de sesiones (legacy):**
+
 - `AGENTS.md`
 - `AUDITORIA_HONESTA_PROYECTO.md`
 - `CI-CD-GOD-MODE.md`
@@ -257,6 +275,7 @@ mv scripts/build-railway.sh scripts/deployment/
 - `TROUBLESHOOTING_NEW_SERVICES.md`
 
 **Documentación técnica (mover a docs/):**
+
 - `GUIA_MIGRACIONES_SUPABASE.md` → `docs/integrations/`
 - `MERCADOPAGO_TEST_COVERAGE.md` → `docs/integrations/`
 - `MERGE_VALIDATION_CHECKLIST.md` → `docs/testing/`
@@ -268,12 +287,14 @@ mv scripts/build-railway.sh scripts/deployment/
 - `VALUACION_PERSPECTIVAS.md` → `docs/analysis/`
 
 **Mantener en raíz:**
+
 - `README.md`
 - `ARCHITECTURE.md`
 - `LICENSE`
 - `TODO.md` (o mover a docs/)
 
 **Acciones:**
+
 ```bash
 # Crear directorios
 mkdir -p docs/archive
@@ -292,6 +313,7 @@ mv AUDITORIA_HONESTA_PROYECTO.md docs/archive/
 **Riesgo:** Bajo - solo afecta enlaces en documentación
 
 **Enlaces a actualizar:**
+
 - `README.md` - actualizar enlaces a documentación
 - `ARCHITECTURE.md` - actualizar enlaces
 - Otros archivos .md - actualizar enlaces relativos
@@ -301,12 +323,14 @@ mv AUDITORIA_HONESTA_PROYECTO.md docs/archive/
 ### 5. Limpiar .gitignore duplicado (BAJO)
 
 **Problema actual:**
+
 - Líneas duplicadas al final del archivo
 
 **Propuesta:**
 Eliminar duplicados en `.gitignore` (líneas 134-139)
 
 **Acciones:**
+
 ```bash
 # Editar .gitignore manualmente o usar script
 ```
@@ -320,14 +344,17 @@ Eliminar duplicados en `.gitignore` (líneas 134-139)
 ### Scripts afectados
 
 **package.json scripts que podrían necesitar actualización:**
+
 - Scripts que referencian archivos en `scripts/`
 - Scripts que referencian archivos de test
 
 **CI/CD workflows:**
+
 - `.github/workflows/` - verificar rutas a scripts
 - Railway deploy scripts - verificar rutas
 
 **Documentación:**
+
 - Enlaces a archivos movidos
 - Rutas en guías de instalación
 

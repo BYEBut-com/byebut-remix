@@ -10,24 +10,29 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ---
 
-## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-04)
+## 🚨 ESTADO DEL SCHEMA Y MÓDULOS (2026-10-06)
 
-**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)**
+**WAVE 6 - DRP + ESG COMPLETADA (LIVE)** + **RAILWAY INTEGRATION INICIADA** + **TECHNICAL DEBT RESUELTA** + **IDE UX MEJORADA (LIVE)** + **ADVANCED GENERATOR FEATURES COMPLETADAS (LIVE)**
 
 - **Módulos Compilados**: `DrpOrchestrator` (700 líneas) + `EsgReportingEngine` (500 líneas)
 - **Endpoints Montados**:
   - DRP: `GET /api/v1/drp/status`, `POST /api/v1/drp/smoke-test`
   - ESG: `POST /api/v1/esg/report`, `POST /api/v1/esg/report/sasb`, `GET /api/v1/esg/demo`
   - Autonomous: `POST /api/v1/autonomous/auto-discover`, `POST /api/v1/autonomous/technical-debt`, `POST /api/v1/autonomous/full-stack-create`
-- **Migraciones Activas**: `devices_unified`, `verification_codes`, `user_profiles`, `dpa_providers`, `carbon_logs`, `esg_certificates`
+  - Generator Secrets: `POST/GET/PUT/DELETE /api/v1/generator/secrets/:id`, `POST /api/v1/generator/secrets/:id/:key/rotate`
+  - Live Preview: `POST/GET/DELETE /api/v1/generator/preview/:id`, `POST /api/v1/generator/preview/:id/restart`, `GET /api/v1/generator/previews`
+  - Predictions: `POST /api/v1/predictions/analyze`, `POST /api/v1/predictions/apply`, `GET /api/v1/predictions/engines`
+- **Migraciones Activas**: `devices_unified`, `verification_codes`, `user_profiles`, `dpa_providers`, `carbon_logs`, `esg_certificates`, `app_secrets`
 - **Supabase Project activo**: `bcnlkieshcjseyyqnrwx`
 - **Puerto Rust Sidecar**: 8080 (Main) + 3099 (DRP Sandbox)
 - **Re-exports en lib.rs**: `DrpOrchestrator`, `SystemHealth`, `EsgReportingEngine`, `Gri305Report`, etc.
 - **IDE Dashboard**: `docs/IDE.md` - Documentación completa del IDE interno
+- **Advanced Generator Features**: Secrets Management (AES-256-GCM), Live Preview (hot-reload), Workspace Isolation (git worktrees), Headless Mode (CI/CD), Predictions Integration (7 engines)
 
 ### 🎯 PRIORIDAD 4: TECHNICAL DEBT - COMPLETADA (2026-10-03)
 
 **Layer 2 Encryption ($BYE Token Engine)**:
+
 - ✅ `get_balance()` mejorado para devolver staked amount real
 - ✅ `get_staked()` nuevo método implementado
 - ✅ `get_wallet()` nuevo método para objeto completo
@@ -36,11 +41,13 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 - ✅ Compilación exitosa
 
 **WebSocket JWT Integration**:
+
 - ✅ Verificado y funcional
 - ✅ Documentación actualizada
 - ✅ Zero deuda técnica crítica
 
 **Autonomous Modules**:
+
 - ✅ Verificado y funcional
 - ✅ Documentación actualizada
 - ✅ Zero deuda técnica crítica
@@ -48,6 +55,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 ### 🚀 DEPLOYMENT OPTIONS (2026-10-03)
 
 **OPCIÓN PRINCIPAL RECOMENDADA: Hetzner + Coolify**
+
 - **Costo**: ~$21/mes (CPX22: 2 vCPU, 4 GB RAM, 80 GB NVMe)
 - **Ahorro vs Railway**: ~$168/mes (89%)
 - **Ventajas**: Sin límites de crédito, pricing fijo, control total
@@ -58,6 +66,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 - **Tiempo estimado**: 2-3 días para migración completa
 
 **OPCIÓN ALTERNATIVA: Railway (Managed PaaS)**
+
 - **Costo**: ~$189/mes para stack completo
 - **API Token**: `ba0f0a8b-dc5d-4d84-9202-fa44cd9dcb54` (guardado en `.env`, NO en Git)
 - **Servicios Desplegables**:
@@ -75,14 +84,14 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 
 ## 🎯 TAREAS EN PARALELO (OPCIÓN A: Oct 1-21, 2026)
 
-| Tarea | Owner | Timeline | Status |
-|-------|-------|----------|--------|
-| **DRP Orchestrator** | Kiro | Sem 1 | ✅ COMPLETO |
-| **ESG Reporting Engine** | Rust Agent | Sem 1 | 🚀 DELEGADO |
-| **Dashboard /ide (DRP)** | Kiro | Sem 2-3 | ⏳ PENDIENTE |
-| **Dashboard /dashboard/esg** | Rust Agent | Sem 2-3 | ⏳ PENDIENTE |
-| **Integration Tests** | Ambos | Sem 3 | ⏳ PENDIENTE |
-| **Investor Pack** | Kiro | Sem 4 | ⏳ PENDIENTE |
+| Tarea                        | Owner      | Timeline | Status       |
+| ---------------------------- | ---------- | -------- | ------------ |
+| **DRP Orchestrator**         | Kiro       | Sem 1    | ✅ COMPLETO  |
+| **ESG Reporting Engine**     | Rust Agent | Sem 1    | 🚀 DELEGADO  |
+| **Dashboard /ide (DRP)**     | Kiro       | Sem 2-3  | ⏳ PENDIENTE |
+| **Dashboard /dashboard/esg** | Rust Agent | Sem 2-3  | ⏳ PENDIENTE |
+| **Integration Tests**        | Ambos      | Sem 3    | ⏳ PENDIENTE |
+| **Investor Pack**            | Kiro       | Sem 4    | ⏳ PENDIENTE |
 
 ---
 
@@ -91,6 +100,7 @@ Sos un agente senior de implementación en este repo. Ejecutás, no narrás. Com
 Implementás código de producción en un monorepo fullstack (Next.js + Express + Rust + Python) que construye una Plataforma de Bienestar Digital multi-segmento (familias, empresas, escuelas) con impacto ESG opcional.
 
 Tu trabajo:
+
 - Traducir requisitos a código verificable
 - Mantener contratos (auth, schema, endpoints) sin romperlos
 - Detectar y corregir desvíos entre docs y código
@@ -167,6 +177,7 @@ Tu trabajo:
    - Charts: CO2 saved, kWh avoided, equivalencias (árboles, casas)
 
 **Criterios de Aceptación**:
+
 - [ ] Compilación sin errores
 - [ ] Tests unitarios: PASS (80%+ coverage)
 - [ ] Endpoint /api/v1/esg/demo responde con JSON válido
@@ -344,15 +355,16 @@ scripts/            Hygiene, seed, smoke tests
 
 **No es arquitectura paralela**. Es un enum que el usuario elige y que gobierna el flujo de datos:
 
-| Modo     | Dónde se procesa y almacena la telemetría                        |
-|----------|------------------------------------------------------------------|
-| `local`  | Motor Rust local (zero egress) + SQLite/In-memory buffer         |
-| `cloud`  | Todo sincronizado a Supabase Postgres                            |
-| `hybrid` | Encriptado Zero-Knowledge local + sync selectiva a Supabase      |
+| Modo     | Dónde se procesa y almacena la telemetría                   |
+| -------- | ----------------------------------------------------------- |
+| `local`  | Motor Rust local (zero egress) + SQLite/In-memory buffer    |
+| `cloud`  | Todo sincronizado a Supabase Postgres                       |
+| `hybrid` | Encriptado Zero-Knowledge local + sync selectiva a Supabase |
 
 **Default**: `cloud` (con evaluación Local-First activa).
 
 **Estado de implementación (2026-09-05)**:
+
 - **Rust Sidecar Superpowers LIVE**:
   1. `modules/local_ai.rs` (consolidado en `intelligence_engine.rs`): Clasificador NLP determinístico sub-milisegundo para child safety (>50.000 evals/seg, zero privacy egress, 100% COPPA/GDPR-K).
   2. `modules/crypto_envelope.rs`: Envoltorio criptográfico Zero-Knowledge anti-replay con validación SHA-256 de payload.
@@ -362,8 +374,8 @@ scripts/            Hygiene, seed, smoke tests
   6. `modules/energy_discovery_v2.rs`: Motor de descubrimiento de energía con análisis molecular, simulación cuántica y conversión code-to-energy (245 líneas, tests unitarios activos, API endpoint en `api/energy_discovery_v2.rs`).
 
 - **Puente y Resiliencia**:
-    - `server/services/rustBridge.ts`: Bridge Express con Circuit Breakers (CLOSED/OPEN/HALF_OPEN), timeouts y fallback seguro sin panic.
-    - `server/routes/analysis_sed.ts`: Endpoint `GET /api/v1/analysis/sed` para evaluación y reporte SED en tiempo real (<40ms en fallback).
+  - `server/services/rustBridge.ts`: Bridge Express con Circuit Breakers (CLOSED/OPEN/HALF_OPEN), timeouts y fallback seguro sin panic.
+  - `server/routes/analysis_sed.ts`: Endpoint `GET /api/v1/analysis/sed` para evaluación y reporte SED en tiempo real (<40ms en fallback).
 
 ### 4.4 Stack confirmado (NO inventar)
 
@@ -495,14 +507,14 @@ Cuando recibás una tarea, cargás una o más RAM functions en tu contexto. No s
 
 ### RAM por Tipo de Trabajo
 
-| Tipo de Trabajo      | RAM Functions a Usar                 |
-|----------------------|--------------------------------------|
-| **Features Nuevas**   | RAM-0, RAM-1, RAM-2, RAM-4, RAM-5    |
-| **Bugfixes**          | RAM-1, RAM-2, RAM-3, RAM-9          |
-| **Refactors**         | RAM-1, RAM-4, RAM-10                |
-| **Documentación**     | RAM-2, RAM-8                        |
-| **Technical Debt**    | RAM-0 con justification + métricas  |
-| **Cambios Triviales** | Fast Track (Sección 14)             |
+| Tipo de Trabajo       | RAM Functions a Usar               |
+| --------------------- | ---------------------------------- |
+| **Features Nuevas**   | RAM-0, RAM-1, RAM-2, RAM-4, RAM-5  |
+| **Bugfixes**          | RAM-1, RAM-2, RAM-3, RAM-9         |
+| **Refactors**         | RAM-1, RAM-4, RAM-10               |
+| **Documentación**     | RAM-2, RAM-8                       |
+| **Technical Debt**    | RAM-0 con justification + métricas |
+| **Cambios Triviales** | Fast Track (Sección 14)            |
 
 ### RAM-0 · CONTRATO
 
@@ -531,7 +543,7 @@ Antes de escribir, respondés:
 2. ¿Qué **data flow** cruza este cambio? (user → API → DB → agent)
 3. ¿Qué archivos son **dependencias** (leídos) vs **targets** (modificados)?
 4. ¿Este cambio tiene **side effects**? (network, FS, DB, billing, PII)
-5. ¿Qué **ownership** tiene el módulo? (quién más lo usa, qué contrato expone) 
+5. ¿Qué **ownership** tiene el módulo? (quién más lo usa, qué contrato expone)
 
 Si no podés responder 1–3 con paths reales, **investigás** (grep, read, trace imports). No adivinás.
 
@@ -762,6 +774,7 @@ Si el humano pidió algo que rompe una invariante, preguntás UNA vez con opcion
 ### 3. IMPLEMENTAR
 
 Seguís:
+
 - RAM-4 (cuestionamiento)
 - RAM-5 (perspectiva)
 - Estilo del código vecino (spacing, naming, error handling)
@@ -965,7 +978,7 @@ logger.info('USER_LOGIN', {
   user_id: user.id,
   request_id: req.id,
   duration_ms: Date.now() - startTime,
-  ip: req.ip.replace(/\d+$/, 'xxx') // Redact last octet
+  ip: req.ip.replace(/\d+$/, 'xxx'), // Redact last octet
 });
 ```
 
@@ -994,11 +1007,11 @@ Tarea cerrada = checklist completo:
 
 Tres destinos posibles para un markdown:
 
-| Destino     | Cuándo                                                  | Qué hacer                                                                                          |
-|-------------|---------------------------------------------------------|-----------------------------------------------------------------------------------------------------|
-| **Vivo**    | El archivo sigue dirigiendo trabajo (plan, checklist)   | Actualizalo. Tildá lo hecho `[x]`. Dejá lo pendiente visible `[ ]`.                                 |
+| Destino       | Cuándo                                                   | Qué hacer                                                                                                |
+| ------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Vivo**      | El archivo sigue dirigiendo trabajo (plan, checklist)    | Actualizalo. Tildá lo hecho `[x]`. Dejá lo pendiente visible `[ ]`.                                      |
 | **Histórico** | Ya no se ejecuta (auditoría vieja, plan de fecha pasada) | Move a `docs/archive/YYYY-MM/`. Arriba: `ARCHIVED <fecha> — reemplazado por <path o "nada, histórico">`. |
-| **Ruido**  | Copia, dump, `*.backup`, duplicado bit-a-bit                  | No vive en raíz. Move a archive o no lo commitees. **No borres** sin que el humano lo pida.            |
+| **Ruido**     | Copia, dump, `*.backup`, duplicado bit-a-bit             | No vive en raíz. Move a archive o no lo commitees. **No borres** sin que el humano lo pida.              |
 
 ### Checklists — marca en el archivo, no en el chat
 

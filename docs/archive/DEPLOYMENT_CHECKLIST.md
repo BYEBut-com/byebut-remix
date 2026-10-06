@@ -2,7 +2,7 @@
 
 **Status**: Ready for Implementation  
 **Demo Date**: 2026-08-31 (4 days)  
-**Time to Deploy**: ~30-45 minutes  
+**Time to Deploy**: ~30-45 minutes
 
 ---
 
@@ -30,6 +30,7 @@
 - [ ] Test manually with curl
 
 **Test**:
+
 ```bash
 curl -X PATCH http://localhost:3002/api/devices/test-device/storage-mode \
   -H "Content-Type: application/json" \
@@ -49,6 +50,7 @@ curl -X PATCH http://localhost:3002/api/devices/test-device/storage-mode \
 - [ ] Add to test suite in `package.json`
 
 **Test**:
+
 ```bash
 npm run test:rls
 # Expected: ✅ All 10 RLS tests passed
@@ -66,6 +68,7 @@ npm run test:rls
 - [ ] ✅ Verify signature validation active
 
 **Verification**:
+
 ```bash
 grep -n "DEVICE_JWT_SECRET\|user-123\|bypass" server/middleware/deviceAuth.ts
 # Should show: DEVICE_JWT_SECRET references only, no hardcoding
@@ -78,13 +81,14 @@ grep -n "DEVICE_JWT_SECRET\|user-123\|bypass" server/middleware/deviceAuth.ts
 - [ ] Create file: `supabase/migrations/20260827000002_drop_legacy_tables.sql`
 - [ ] Add DROP TABLE statements:
   - [ ] DROP TABLE IF EXISTS devices CASCADE
-  - [ ] DROP TABLE IF EXISTS child_devices CASCADE  
+  - [ ] DROP TABLE IF EXISTS child_devices CASCADE
   - [ ] DROP TABLE IF EXISTS smart_tv_devices CASCADE
 - [ ] Add verification query
 - [ ] Test migration locally
 - [ ] Verify no foreign key violations
 
 **Migration Template**:
+
 ```sql
 -- Drop deprecated tables (all data consolidated in devices_unified)
 DROP TABLE IF EXISTS devices CASCADE;
@@ -103,6 +107,7 @@ DROP TABLE IF EXISTS smart_tv_devices CASCADE;
 - [ ] Test by stopping Redis and checking startup failure
 
 **Implementation**:
+
 ```typescript
 const redis = createRedisClient(process.env.REDIS_URL);
 try {
@@ -129,6 +134,7 @@ try {
 - [ ] Verify different from regular JWT_SECRET
 
 **Verification**:
+
 ```bash
 echo $DEVICE_JWT_SECRET | wc -c
 # Should output: 65 or higher (includes newline)
@@ -148,6 +154,7 @@ chmod +x scripts/validation/pre-staging-checklist.sh
 **Expected**: ✅ All checks passed
 
 All these should show green:
+
 - [ ] P0-1: Storage mode endpoint ✅
 - [ ] P0-2: RLS HTTP tests ✅
 - [ ] P0-3: Device JWT validation ✅
@@ -171,6 +178,7 @@ chmod +x scripts/deployment/staging-deploy.sh
 ```
 
 **What happens**:
+
 1. Validates prerequisites (2 min)
 2. Validates configuration (1 min)
 3. Builds Docker images (5-10 min)
@@ -182,6 +190,7 @@ chmod +x scripts/deployment/staging-deploy.sh
 **Expected**: ✅ Deployment completed successfully
 
 Check services:
+
 ```bash
 docker-compose ps
 # All containers should show: Up X minutes (healthy or running)
@@ -199,6 +208,7 @@ npm run test:heartbeat
 ```
 
 Tests verify:
+
 - [ ] Device registration
 - [ ] JWT generation
 - [ ] Heartbeat submission
@@ -216,6 +226,7 @@ npm run test:rls
 ```
 
 Tests verify:
+
 - [ ] User A cannot see User B's devices
 - [ ] Cross-user device access denied
 - [ ] Update operations denied
@@ -230,6 +241,7 @@ npm run test:smoke
 ```
 
 Tests verify:
+
 - [ ] Backend health
 - [ ] Metrics endpoint
 - [ ] Rust sidecar health
@@ -238,6 +250,7 @@ Tests verify:
 - [ ] API endpoints responsive
 
 **All Tests Summary**:
+
 ```
 ✅ Heartbeat tests: 10/10 passed
 ✅ RLS tests: 10/10 passed
@@ -254,6 +267,7 @@ Tests verify:
 See `docs/MONITORING_SETUP.md` for detailed setup
 
 Quick setup:
+
 - [ ] Update docker-compose.yml with Prometheus service
 - [ ] Update docker-compose.yml with Grafana service
 - [ ] Create `monitoring/prometheus.yml` config
@@ -266,6 +280,7 @@ Quick setup:
 - [ ] Import dashboards
 
 **Dashboards to Create**:
+
 - [ ] Dashboard 1: Heartbeat Overview
 - [ ] Dashboard 2: Auth & Security
 - [ ] Dashboard 3: Infrastructure Health
@@ -316,16 +331,16 @@ Quick setup:
 
 Verify these metrics before demo:
 
-| Metric | Target | Pass/Fail |
-|--------|--------|-----------|
-| Heartbeat latency (p95) | < 500ms | [ ] |
-| Heartbeat success rate | > 99% | [ ] |
-| JWT validation time | < 10ms | [ ] |
-| RLS evaluation time (p95) | < 50ms | [ ] |
-| Auth failure rate | < 0.1% | [ ] |
-| Redis response time | < 10ms | [ ] |
-| Backend uptime | > 99.5% | [ ] |
-| Service startup time | < 30s | [ ] |
+| Metric                    | Target  | Pass/Fail |
+| ------------------------- | ------- | --------- |
+| Heartbeat latency (p95)   | < 500ms | [ ]       |
+| Heartbeat success rate    | > 99%   | [ ]       |
+| JWT validation time       | < 10ms  | [ ]       |
+| RLS evaluation time (p95) | < 50ms  | [ ]       |
+| Auth failure rate         | < 0.1%  | [ ]       |
+| Redis response time       | < 10ms  | [ ]       |
+| Backend uptime            | > 99.5% | [ ]       |
+| Service startup time      | < 30s   | [ ]       |
 
 ---
 
@@ -346,14 +361,14 @@ Before demo, verify:
 
 ## 📚 Documentation Quick Links
 
-| Document | Use Case |
-|----------|----------|
-| `docs/IMPLEMENTATION_SUMMARY.md` | Overall plan & tasks |
+| Document                          | Use Case                        |
+| --------------------------------- | ------------------------------- |
+| `docs/IMPLEMENTATION_SUMMARY.md`  | Overall plan & tasks            |
 | `docs/STAGING_DEPLOYMENT_PLAN.md` | Detailed architecture & roadmap |
-| `docs/DEPLOYMENT_QUICK_START.md` | Step-by-step deployment guide |
-| `docs/MONITORING_SETUP.md` | Prometheus/Grafana setup |
-| `docs/SOURCE_OF_TRUTH.md` | Architecture overview |
-| `docs/TROUBLESHOOTING.md` | Common issues & solutions |
+| `docs/DEPLOYMENT_QUICK_START.md`  | Step-by-step deployment guide   |
+| `docs/MONITORING_SETUP.md`        | Prometheus/Grafana setup        |
+| `docs/SOURCE_OF_TRUTH.md`         | Architecture overview           |
+| `docs/TROUBLESHOOTING.md`         | Common issues & solutions       |
 
 ---
 
@@ -418,4 +433,3 @@ When complete, you should have:
 **Last Updated**: 2026-08-27  
 **Next Review**: 2026-08-28 09:00 UTC  
 **Demo Date**: 2026-08-31
-

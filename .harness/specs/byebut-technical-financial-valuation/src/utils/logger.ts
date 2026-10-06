@@ -45,7 +45,7 @@ function buildTransports() {
         format.printf(({ timestamp, level, message, ...meta }) => {
           const extras = Object.keys(meta).length ? ` ${JSON.stringify(meta)}` : '';
           return `${timestamp} [${level}] ${message}${extras}`;
-        }),
+        })
       ),
     }),
   ];
@@ -58,7 +58,7 @@ function buildTransports() {
         format: format.combine(format.timestamp(), format.json()),
         maxsize: 5 * 1024 * 1024, // 5 MB
         maxFiles: 3,
-      }),
+      })
     );
   }
 

@@ -69,52 +69,56 @@ curl "http://localhost:3002/api/v1/video?status=published&limit=20" \
 
 ## API Endpoints
 
-| Method | Path | Description | Auth Required |
-|--------|------|-------------|---|
-| GET | `/video/health` | Health check | No |
-| GET | `/video` | List videos (paginated) | Yes |
-| POST | `/video` | Upload video | Yes |
-| GET | `/video/{videoId}` | Get video metadata | Yes |
-| DELETE | `/video/{videoId}` | Delete video | Yes |
-| PUT | `/video/{videoId}/schedule` | Schedule publication | Yes |
+| Method | Path                        | Description             | Auth Required |
+| ------ | --------------------------- | ----------------------- | ------------- |
+| GET    | `/video/health`             | Health check            | No            |
+| GET    | `/video`                    | List videos (paginated) | Yes           |
+| POST   | `/video`                    | Upload video            | Yes           |
+| GET    | `/video/{videoId}`          | Get video metadata      | Yes           |
+| DELETE | `/video/{videoId}`          | Delete video            | Yes           |
+| PUT    | `/video/{videoId}/schedule` | Schedule publication    | Yes           |
 
 ## Base URLs
 
-| Environment | URL |
-|-------------|-----|
-| Development | `http://localhost:3002/api/v1` |
-| Staging | `https://staging-api.byebut.com/api/v1` |
-| Production | `https://api.byebut.com/api/v1` |
+| Environment | URL                                     |
+| ----------- | --------------------------------------- |
+| Development | `http://localhost:3002/api/v1`          |
+| Staging     | `https://staging-api.byebut.com/api/v1` |
+| Production  | `https://api.byebut.com/api/v1`         |
 
 ## Status Codes
 
-| Code | Meaning |
-|------|---------|
-| 200 | OK - Operation succeeded |
-| 201 | Created - Resource created successfully |
-| 204 | No Content - Resource deleted successfully |
-| 400 | Bad Request - Validation error |
-| 401 | Unauthorized - Missing/invalid JWT |
-| 404 | Not Found - Resource not found |
-| 503 | Service Unavailable - Database down |
+| Code | Meaning                                    |
+| ---- | ------------------------------------------ |
+| 200  | OK - Operation succeeded                   |
+| 201  | Created - Resource created successfully    |
+| 204  | No Content - Resource deleted successfully |
+| 400  | Bad Request - Validation error             |
+| 401  | Unauthorized - Missing/invalid JWT         |
+| 404  | Not Found - Resource not found             |
+| 503  | Service Unavailable - Database down        |
 
 ## Common Errors
 
 ### 401 Unauthorized
+
 **Problem**: JWT token missing or invalid  
 **Solution**: Check `Authorization: Bearer <token>` header
 
 ### 400 Bad Request (Validation Error)
+
 **Problem**: Invalid input data  
 **Solution**: Verify field types match OpenAPI schema
 
 ### 404 Not Found
+
 **Problem**: Video doesn't exist or user doesn't own it  
 **Solution**: Verify video ID and user ownership
 
 ## Request Examples
 
 ### JavaScript/Node.js
+
 ```javascript
 const token = 'your_jwt_token';
 
@@ -122,13 +126,13 @@ const token = 'your_jwt_token';
 const response = await fetch('http://localhost:3002/api/v1/video', {
   method: 'POST',
   headers: {
-    'Authorization': `Bearer ${token}`,
-    'Content-Type': 'application/json'
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
   },
   body: JSON.stringify({
     title: 'My Video',
-    storage_url: 'https://example.com/video.mp4'
-  })
+    storage_url: 'https://example.com/video.mp4',
+  }),
 });
 
 const video = await response.json();
@@ -136,6 +140,7 @@ console.log('Created video:', video.id);
 ```
 
 ### Python
+
 ```python
 import requests
 
@@ -194,6 +199,7 @@ curl "http://localhost:3002/api/v1/video?limit=20&offset=20" \
 - **DELETE /video/{id}**: 30 requests/minute
 
 Headers include rate limit info:
+
 ```
 X-RateLimit-Limit: 100
 X-RateLimit-Remaining: 95
@@ -229,6 +235,7 @@ swagger-codegen generate \
 ## Best Practices
 
 ✅ **DO**:
+
 - Always validate input before sending
 - Use pagination for large result sets
 - Implement exponential backoff for retries
@@ -236,6 +243,7 @@ swagger-codegen generate \
 - Use HTTPS for all requests in production
 
 ❌ **DON'T**:
+
 - Expose JWT tokens in client-side code
 - Make requests without proper error handling
 - Commit `.env` files with secrets
@@ -245,19 +253,23 @@ swagger-codegen generate \
 ## Troubleshooting
 
 ### Connection Refused
+
 - Verify server is running: `curl http://localhost:3002/api/v1/video/health`
 - Check port 3002 is not blocked by firewall
 
 ### 401 Unauthorized
+
 - Verify JWT token is valid and not expired
 - Check header format: `Authorization: Bearer <token>`
 
 ### 400 Validation Error
+
 - Check all required fields are present
 - Verify field types match schema
 - Ensure URLs are properly formatted
 
 ### 503 Service Unavailable
+
 - Database connection failed
 - Wait a few seconds and retry
 - Check database connection in logs

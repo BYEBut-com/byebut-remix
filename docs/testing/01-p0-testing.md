@@ -10,6 +10,7 @@
 ### P0 #1: Email Verification (Parental Consent - GDPR Art. 8)
 
 #### Step 1: Generate Verification Code
+
 ```bash
 curl -X POST http://localhost:3001/api/consent/send-verification-email \
   -H "Content-Type: application/json" \
@@ -26,6 +27,7 @@ curl -X POST http://localhost:3001/api/consent/send-verification-email \
 ```
 
 **What to check:**
+
 - ✅ Response contains `message` field
 - ✅ `expiresIn` = 600 seconds (10 minutes)
 - ✅ Email should arrive in parent@example.com (check spam folder)
@@ -33,6 +35,7 @@ curl -X POST http://localhost:3001/api/consent/send-verification-email \
 - ✅ Email has expiration warning
 
 #### Step 2: Test Email Retry Logic
+
 ```bash
 # Temporarily break SendGrid (remove API key from .env)
 # Re-run Step 1
@@ -43,6 +46,7 @@ tail -f .logs/app.log | grep "Email send failed"
 ```
 
 #### Step 3: Verify Email Code
+
 ```bash
 # Extract 6-digit code from email
 CODE="123456"
@@ -62,11 +66,13 @@ curl -X POST http://localhost:3001/api/consent/verify-email \
 ```
 
 **What to check:**
+
 - ✅ Verification succeeds with correct code
 - ✅ Returns email in response
 - ✅ Try with wrong code → Should return 400 error
 
 #### Step 4: Test Lockout (3 Failed Attempts)
+
 ```bash
 # Try with wrong code 3 times
 for i in {1..3}; do
@@ -88,9 +94,10 @@ sleep 300
 ```
 
 **Audit Log Check:**
+
 ```sql
-SELECT * FROM audit_log 
-WHERE event_type LIKE '%consent%' 
+SELECT * FROM audit_log
+WHERE event_type LIKE '%consent%'
 ORDER BY created_at DESC LIMIT 10;
 
 -- Should see:
@@ -104,6 +111,7 @@ ORDER BY created_at DESC LIMIT 10;
 ### P0 #2: Device Agent Ed25519 Signature
 
 #### Step 1: Verify Script Works
+
 ```bash
 cd device-agent
 
@@ -122,10 +130,12 @@ python3 generate_ed25519_keys.py
 ```
 
 **What to check:**
+
 - ✅ `private_key.hex` = 64 hex characters (32 bytes)
 - ✅ `public_key.hex` = 64 hex characters (32 bytes)
 
 #### Step 2: Sign Test Binary
+
 ```bash
 # Create a small test binary
 echo "test_binary_content" > test_agent_1.0.0.bin
@@ -155,12 +165,14 @@ cat version_info_1.0.0.json
 ```
 
 **What to check:**
+
 - ✅ Signature is 128 hex characters (64 bytes)
 - ✅ Checksum is 64 hex characters (32 bytes)
 - ✅ version_info JSON is valid
 - ✅ All fields present
 
 #### Step 3: Verify Signature Cannot Be Forged
+
 ```bash
 # Modify the binary
 echo "modified" >> test_agent_1.0.0.bin
@@ -178,6 +190,7 @@ python3 verify_signature.py test_agent_1.0.0.bin \
 ### P0 #3: SHA-256 Checksum Validation
 
 #### Step 1: Test Endpoint Registration
+
 ```bash
 # Verify route is registered
 curl -X GET http://localhost:3001/api/device-updates/version \
@@ -200,11 +213,13 @@ curl -X GET http://localhost:3001/api/device-updates/version \
 ```
 
 **What to check:**
+
 - ✅ Endpoint responds with 200 OK
 - ✅ Checksum is 64 hex chars
 - ✅ Signature is 128 hex chars
 
 #### Step 2: Download Binary with Checksum Headers
+
 ```bash
 curl -X GET "http://localhost:3001/api/device-updates/download/1.0.0?platform=windows&architecture=x64" \
   -o downloaded_agent.bin \
@@ -219,11 +234,13 @@ curl -X GET "http://localhost:3001/api/device-updates/download/1.0.0?platform=wi
 ```
 
 **What to check:**
+
 - ✅ Status code 200
 - ✅ All crypto headers present
 - ✅ Binary data received
 
 #### Step 3: Verify Checksum Client-Side
+
 ```bash
 # Compute checksum of downloaded file
 COMPUTED=$(shasum -a 256 downloaded_agent.bin | cut -d' ' -f1)
@@ -242,10 +259,12 @@ fi
 ```
 
 **What to check:**
+
 - ✅ Computed checksum matches header value
 - ✅ File was not corrupted in transit
 
 #### Step 4: Test Checksum Mismatch Detection
+
 ```bash
 # Simulate network corruption - modify binary after download
 echo "corrupted" >> downloaded_agent.bin
@@ -270,6 +289,7 @@ curl -X POST http://localhost:3001/api/device-updates/verify-integrity \
 ```
 
 **What to check:**
+
 - ✅ Backend rejects corrupted binary
 - ✅ Audit log records failed checksum
 
@@ -278,6 +298,7 @@ curl -X POST http://localhost:3001/api/device-updates/verify-integrity \
 ## 🔍 Audit Log Verification
 
 ### Check all security events
+
 ```sql
 -- All device update events
 SELECT event_type, count(*) as count
@@ -295,6 +316,7 @@ ORDER BY created_at DESC;
 ```
 
 ### Expected audit entries:
+
 - ✅ `binary_downloaded` - when device downloads binary
 - ✅ `binary_checksum_mismatch` - if checksum fails
 - ✅ `binary_integrity_verified` - when device confirms verification
@@ -306,6 +328,7 @@ ORDER BY created_at DESC;
 ## 🚀 End-to-End Flow Test
 
 ### Complete Device Update Workflow
+
 ```bash
 # 1. Generate/sign binary (done in P0 #2)
 
@@ -339,6 +362,7 @@ curl -X POST http://localhost:3001/api/device-updates/verify-integrity \
 ## 🔐 Security Test Cases
 
 ### Test: Timing Attack Resistance
+
 ```bash
 # Try to guess verification code through timing differences
 time curl -X POST http://localhost:3001/api/consent/verify-email \
@@ -350,6 +374,7 @@ time curl -X POST http://localhost:3001/api/consent/verify-email \
 ```
 
 ### Test: Replay Attack Prevention
+
 ```bash
 # Fetch version info twice with same parameters
 curl -X GET "http://localhost:3001/api/device-updates/version?platform=windows&architecture=x64&deviceId=TEST123"
@@ -359,6 +384,7 @@ curl -X GET "http://localhost:3001/api/device-updates/version?platform=windows&a
 ```
 
 ### Test: Man-in-Middle Prevention
+
 ```bash
 # If HTTPS not enforced in dev, manually verify:
 # 1. All sensitive endpoints require HTTPS in production
@@ -371,6 +397,7 @@ curl -X GET "http://localhost:3001/api/device-updates/version?platform=windows&a
 ## 📊 Performance Tests
 
 ### Email Send Latency (With Retry)
+
 ```bash
 time curl -X POST http://localhost:3001/api/consent/send-verification-email \
   -H "Content-Type: application/json" \
@@ -381,6 +408,7 @@ time curl -X POST http://localhost:3001/api/consent/send-verification-email \
 ```
 
 ### Binary Download Performance
+
 ```bash
 # Download 50MB binary
 time curl -X GET "http://localhost:3001/api/device-updates/download/1.0.0" \
@@ -415,6 +443,7 @@ Before deploying to production:
 ## ❌ Troubleshooting
 
 ### Email not being sent
+
 ```bash
 # 1. Check SendGrid API key configured
 echo $SENDGRID_API_KEY
@@ -427,6 +456,7 @@ tail -f .logs/app.log | grep -i sendgrid
 ```
 
 ### Checksum mismatch on download
+
 ```bash
 # 1. Verify binary not corrupted in storage
 # 2. Ensure SHA-256 computed consistently
@@ -435,6 +465,7 @@ tail -f .logs/app.log | grep -i sendgrid
 ```
 
 ### Signature verification failing
+
 ```bash
 # 1. Verify public key embedded in binary matches actual key
 # 2. Ensure private key used for signing is same as public key
@@ -447,8 +478,8 @@ tail -f .logs/app.log | grep -i sendgrid
 ## 📞 Support
 
 For issues during testing:
+
 - Backend: Check `server/routes/deviceUpdates.ts`
 - Email: Check `server/routes/consent.ts`
 - Signing: Check `device-agent/sign_release.py`
 - Integration: See `DEVICE_AGENT_SECURITY_INTEGRATION.md`
-

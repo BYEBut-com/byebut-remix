@@ -41,11 +41,13 @@ Even after fixing the health check path, you MUST add the 4 critical environment
 ## 🎯 **WHY BOTH FIXES ARE REQUIRED**
 
 **Health Check Path:**
+
 - Railway is checking `/salud` (Spanish)
 - Your endpoint is `/health` (English)
 - This causes immediate health check failure
 
 **Environment Variables:**
+
 - Without Supabase variables, service won't start
 - Container will keep restarting
 - Health check will fail even with correct path
@@ -55,6 +57,7 @@ Even after fixing the health check path, you MUST add the 4 critical environment
 ## 📋 **VERIFICATION**
 
 After both fixes:
+
 1. Health check should use `/health` path
 2. Service should start with Supabase connection
 3. Health check should return 200 status

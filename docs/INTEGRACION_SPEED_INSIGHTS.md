@@ -8,27 +8,27 @@ Vercel Speed Insights proporciona métricas de rendimiento reales de usuarios (R
 
 ### Relación con Otras Herramientas
 
-| Herramienta | Propósito | Ubicación | Datos |
-|-------------|-----------|-----------|-------|
-| **Speed Insights** | Rendimiento FCP/LCP/CLS/TTFB/INP | Landing (Vercel) | Métricas de carga |
-| **PostHog** | Analytics de usuario | Backend + Frontend | Eventos, funnels, cohorts |
-| **Sentry** | Error tracking | Backend + Frontend | Exceptions, logs |
-| **Datadog** | APM y monitoring | Backend (Railway) | Logs, metrics, traces |
+| Herramienta        | Propósito                        | Ubicación          | Datos                     |
+| ------------------ | -------------------------------- | ------------------ | ------------------------- |
+| **Speed Insights** | Rendimiento FCP/LCP/CLS/TTFB/INP | Landing (Vercel)   | Métricas de carga         |
+| **PostHog**        | Analytics de usuario             | Backend + Frontend | Eventos, funnels, cohorts |
+| **Sentry**         | Error tracking                   | Backend + Frontend | Exceptions, logs          |
+| **Datadog**        | APM y monitoring                 | Backend (Railway)  | Logs, metrics, traces     |
 
 ## Configuración
 
 ### Archivos Modificados
 
-| Archivo | Cambio |
-|---------|--------|
-| `landing-next/package.json` | Agregada dependencia `@vercel/speed-insights@^2.0.0` |
-| `landing-next/src/app/layout.tsx` | Importación y uso de `<SpeedInsights />` |
+| Archivo                           | Cambio                                               |
+| --------------------------------- | ---------------------------------------------------- |
+| `landing-next/package.json`       | Agregada dependencia `@vercel/speed-insights@^2.0.0` |
+| `landing-next/src/app/layout.tsx` | Importación y uso de `<SpeedInsights />`             |
 
 ### Código Agregado
 
 ```tsx
 // landing-next/src/app/layout.tsx
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SpeedInsights } from '@vercel/speed-insights/next';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

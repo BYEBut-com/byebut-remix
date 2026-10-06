@@ -90,7 +90,7 @@ export interface PatrónesDetectados {
 export interface ResultadoDeAtribuciónGit {
   archivo: string;
   atribución: AtribuciónEstimada;
-  confianza: "alta" | "media" | "baja";
+  confianza: 'alta' | 'media' | 'baja';
   justificación: string;
 }
 
@@ -100,7 +100,7 @@ export interface ResultadoDeAtribuciónGit {
 export interface ResultadoDeAtribuciónDeEstilo {
   archivo: string;
   atribución: AtribuciónEstimada;
-  confianza: "alta" | "media" | "baja";
+  confianza: 'alta' | 'media' | 'baja';
   justificación: string;
 }
 

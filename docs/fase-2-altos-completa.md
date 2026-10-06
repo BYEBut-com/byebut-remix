@@ -8,6 +8,7 @@
 ### 1. ✅ Security Scanning Automatizado
 
 #### SAST con SonarQube
+
 - **Archivo**: `sonar-project.properties`
 - **Workflow**: `.github/workflows/sonarqube.yml`
 - **Documentación**: `docs/SONARQUBE_SETUP.md`
@@ -19,6 +20,7 @@
   - Quality Gates configurados
 
 #### DAST con OWASP ZAP
+
 - **Workflow**: `.github/workflows/owasp-zap.yml`
 - **Reglas**: `.zap/rules.tsv`
 - **Documentación**: `docs/OWASP_ZAP_SETUP.md`
@@ -30,6 +32,7 @@
   - Reportes HTML generados automáticamente
 
 #### Dependency Scanning con Snyk
+
 - **Scripts**: `npm run security:snyk`, `npm run security:snyk:monitor`
 - **Características**:
   - Ya configurado en package.json
@@ -40,6 +43,7 @@
 ### 2. ✅ Redis Producción Garantizado
 
 #### Configuración de Redis
+
 - **Archivo**: `server/utils/redis.ts` (ya existente)
 - **Script**: `server/scripts/configureRedisRailway.ts`
 - **Documentación**: `docs/REDIS_UPSTASH_SETUP.md`
@@ -51,6 +55,7 @@
   - Configuración para Railway y Upstash
 
 #### Distributed Rate Limiting
+
 - **Archivo**: `server/middleware/rateLimiter.ts`
 - **Mejoras implementadas**:
   - Integración con circuit breaker de Redis
@@ -62,6 +67,7 @@
 ### 3. ✅ Log Aggregation con Loki
 
 #### Implementación de Loki Logger
+
 - **Archivo**: `server/utils/lokiLogger.ts`
 - **Configuración**: `loki-config.yml`, `promtail-config.yml`
 - **Dashboards**: `grafana-datasources.yml`, `grafana-dashboards.yml`
@@ -78,6 +84,7 @@
 ### 4. ✅ Graceful Degradation Completo
 
 #### Circuit Breakers en Node.js Backend
+
 - **Archivo**: `server/utils/circuitBreaker.ts` (NUEVO)
 - **Características**:
   - Implementación completa del patrón Circuit Breaker
@@ -88,6 +95,7 @@
   - Pre-configurado para: Database, Redis, Supabase, Mercado Pago, SendGrid, Twilio, Loki
 
 #### Integración en Servicios
+
 - **Supabase**: `server/services/supabaseClient.ts` - Wrapper con circuit breaker
 - **Email**: `server/services/emailService.ts` - Envío de emails con circuit breaker
 - **Rate Limiting**: `server/middleware/rateLimiter.ts` - Redis con circuit breaker
@@ -96,6 +104,7 @@
 ### 5. ✅ Performance Testing con k6
 
 #### Scripts de Testing
+
 - **Directorio**: `k6/`
 - **Scripts**:
   - `load-test.js` - Test de carga normal (100 usuarios)
@@ -112,6 +121,7 @@
 ### 6. ✅ MFA Implementation
 
 #### Servicio MFA Completo
+
 - **Archivo**: `server/services/mfaService.ts` (NUEVO)
 - **Migración**: `migrations/create_mfa_settings_table.sql` (NUEVO)
 - **Características**:
@@ -124,6 +134,7 @@
   - **Rate Limiting**: Protección contra ataques de fuerza bruta
 
 #### Funciones Implementadas
+
 - `generateTOTPSecret()` - Generar secreto TOTP y QR code
 - `verifyTOTP()` - Verificar código TOTP
 - `enableTOTP()` / `disableTOTP()` - Habilitar/deshabilitar TOTP
@@ -137,6 +148,7 @@
 ## Archivos Creados/Modificados
 
 ### Nuevos Archivos
+
 - `server/utils/circuitBreaker.ts` - Circuit breaker implementation
 - `server/utils/lokiLogger.ts` - Loki log aggregation
 - `server/services/mfaService.ts` - MFA service completo
@@ -155,12 +167,14 @@
 - `grafana-dashboards.yml` - Grafana dashboards
 
 ### Archivos Modificados
+
 - `server/services/supabaseClient.ts` - Integración circuit breaker
 - `server/services/emailService.ts` - Integración circuit breaker
 - `server/middleware/rateLimiter.ts` - Integración circuit breaker Redis
 - `package.json` - Scripts de k6 y dependencias (otplib, k6)
 
 ### Documentación
+
 - `docs/SONARQUBE_SETUP.md` - Guía de SonarQube
 - `docs/OWASP_ZAP_SETUP.md` - Guía de OWASP ZAP
 - `docs/LOKI_GRAFANA_SETUP.md` - Guía de Loki/Grafana
@@ -169,6 +183,7 @@
 ## Configuración de Environment Variables
 
 ### Nuevas Variables Requeridas
+
 ```bash
 # Loki Log Aggregation
 LOKI_URL=http://localhost:3100/loki/api/v1/push
@@ -194,12 +209,14 @@ TWILIO_PHONE_NUMBER=+1234567890
 ## Próximos Pasos
 
 ### Inmediatos
+
 1. Ejecutar migración de MFA: `node --import tsx migrations/create_mfa_settings_table.sql`
 2. Configurar Railway Redis: `npm run redis:configure:railway`
 3. Iniciar stack de logging: `docker-compose -f docker-compose.logging.yml up -d`
 4. Configurar SonarCloud y agregar secrets a GitHub
 
 ### Producción
+
 1. Configurar Loki/Grafana en Railway o servidor dedicado
 2. Configurar SonarQube Cloud o self-hosted
 3. Configurar Twilio para SMS 2FA
@@ -209,6 +226,7 @@ TWILIO_PHONE_NUMBER=+1234567890
 ## Costos Estimados
 
 ### Servicios Gratuitos
+
 - **Snyk**: Gratis para open-source
 - **OWASP ZAP**: Open-source (gratis)
 - **SonarCloud**: Gratis para open-source
@@ -216,6 +234,7 @@ TWILIO_PHONE_NUMBER=+1234567890
 - **k6**: Open-source (gratis)
 
 ### Servicios de Pago (Opcionales)
+
 - **SonarCloud Private**: $10/month
 - **Grafana Cloud**: $50/month (500GB logs)
 - **Twilio SMS**: ~$0.0079/SMS
@@ -224,24 +243,28 @@ TWILIO_PHONE_NUMBER=+1234567890
 ## Métricas de Éxito
 
 ### Seguridad
+
 - ✅ SAST configurado (SonarQube)
 - ✅ DAST configurado (OWASP ZAP)
 - ✅ Dependency scanning configurado (Snyk)
 - ✅ MFA implementado (TOTP, SMS, Recovery Codes)
 
 ### Monitoring
+
 - ✅ Log aggregation configurado (Loki)
 - ✅ Dashboards configurados (Grafana)
 - ✅ Circuit breakers implementados
 - ✅ Health checks mejorados
 
 ### Performance
+
 - ✅ Load testing configurado (k6)
 - ✅ Stress testing configurado (k6)
 - ✅ Spike testing configurado (k6)
 - ✅ Soak testing configurado (k6)
 
 ### Resiliencia
+
 - ✅ Redis con distributed rate limiting
 - ✅ Graceful degradation implementado
 - ✅ Fallbacks automáticos

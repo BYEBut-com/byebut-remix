@@ -470,7 +470,7 @@ El sistema opera completamente en Rust como CLI, sin dependencias de LLMs extern
 
 #### Acceptance Criteria
 
-14.1. THE Timer_Systemd SHALL estar definido en archivo intelligence-feed-poc.timer con OnCalendar=*-*-* 00,06,12,18:00:00
+14.1. THE Timer_Systemd SHALL estar definido en archivo intelligence-feed-poc.timer con OnCalendar=_-_-* 00,06,12,18:00:00
 
 14.2. THE Timer_Systemd SHALL invocar service intelligence-feed-poc.service
 
@@ -651,4 +651,3 @@ El sistema opera completamente en Rust como CLI, sin dependencias de LLMs extern
 20.7. WHERE POC no detecta ningún insight con esos criterios en 2 semanas, THE Sistema SHALL log retrospectiva con razones: feeds incorrectos, umbrales muy altos, categorías no relevantes
 
 20.8. THE retrospectiva SHALL incluir recomendaciones: ajustar umbrales, agregar feeds específicos, modificar keywords relevancia
-

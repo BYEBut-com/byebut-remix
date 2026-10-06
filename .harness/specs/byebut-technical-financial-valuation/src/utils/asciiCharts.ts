@@ -33,16 +33,16 @@ export interface ChartOptions {
 // ─── ANSI colors (gracefully disabled when NO_COLOR is set) ──────────────────
 
 const COLORS = {
-  reset:  '\x1b[0m',
-  bold:   '\x1b[1m',
-  dim:    '\x1b[2m',
-  cyan:   '\x1b[36m',
-  green:  '\x1b[32m',
+  reset: '\x1b[0m',
+  bold: '\x1b[1m',
+  dim: '\x1b[2m',
+  cyan: '\x1b[36m',
+  green: '\x1b[32m',
   yellow: '\x1b[33m',
-  blue:   '\x1b[34m',
+  blue: '\x1b[34m',
   magenta: '\x1b[35m',
-  red:    '\x1b[31m',
-  white:  '\x1b[37m',
+  red: '\x1b[31m',
+  white: '\x1b[37m',
   bgBlue: '\x1b[44m',
 };
 
@@ -68,10 +68,10 @@ function c(code: string, text: string, useColor: boolean): string {
  * ```
  */
 export function renderBarChart(items: BarItem[], opts: ChartOptions = {}): string {
-  const width    = opts.width   ?? 60;
-  const useColor = opts.color   ?? true;
-  const prefix   = opts.prefix  ?? '';
-  const title    = opts.title   ?? 'Comparación de Valores';
+  const width = opts.width ?? 60;
+  const useColor = opts.color ?? true;
+  const prefix = opts.prefix ?? '';
+  const title = opts.title ?? 'Comparación de Valores';
 
   if (items.length === 0) return '(sin datos)';
 
@@ -80,20 +80,21 @@ export function renderBarChart(items: BarItem[], opts: ChartOptions = {}): strin
   const barWidth = width - maxLabel - 18; // room for label + value
   const innerWidth = width - 2;
 
-  const sep  = '═'.repeat(innerWidth);
-  const top  = `╔${sep}╗`;
-  const mid  = `╠${sep}╣`;
-  const bot  = `╚${sep}╝`;
+  const sep = '═'.repeat(innerWidth);
+  const top = `╔${sep}╗`;
+  const mid = `╠${sep}╣`;
+  const bot = `╚${sep}╝`;
 
   const titleLine = centrar(c(COLORS.bold, title, useColor), innerWidth);
 
   const rows = items.map((item) => {
     const filled = Math.round((item.value / maxValue) * barWidth);
-    const empty  = barWidth - filled;
-    const bar    = c(COLORS.cyan, '█'.repeat(Math.max(0, filled)), useColor) +
-                   c(COLORS.dim, '░'.repeat(Math.max(0, empty)), useColor);
-    const label  = item.label.padEnd(maxLabel);
-    const val    = item.displayValue ?? `${prefix}${formatNum(item.value)}`;
+    const empty = barWidth - filled;
+    const bar =
+      c(COLORS.cyan, '█'.repeat(Math.max(0, filled)), useColor) +
+      c(COLORS.dim, '░'.repeat(Math.max(0, empty)), useColor);
+    const label = item.label.padEnd(maxLabel);
+    const val = item.displayValue ?? `${prefix}${formatNum(item.value)}`;
     const valPad = val.padStart(12);
     return `║ ${label} ${bar} ${valPad} ║`;
   });
@@ -115,11 +116,11 @@ export function renderBarChart(items: BarItem[], opts: ChartOptions = {}): strin
  */
 export function renderSLOCChart(
   slocPorLenguaje: Record<string, number>,
-  opts: ChartOptions = {},
+  opts: ChartOptions = {}
 ): string {
-  const width    = opts.width   ?? 50;
-  const useColor = opts.color   ?? true;
-  const title    = opts.title   ?? 'Distribución SLOC por Lenguaje';
+  const width = opts.width ?? 50;
+  const useColor = opts.color ?? true;
+  const title = opts.title ?? 'Distribución SLOC por Lenguaje';
 
   const total = Object.values(slocPorLenguaje).reduce((s, v) => s + v, 0);
   if (total === 0) return '(sin datos SLOC)';
@@ -132,21 +133,27 @@ export function renderSLOCChart(
   const BAR_W = width;
 
   const colorPalette = [
-    COLORS.cyan, COLORS.green, COLORS.yellow, COLORS.blue,
-    COLORS.magenta, COLORS.red, COLORS.white,
+    COLORS.cyan,
+    COLORS.green,
+    COLORS.yellow,
+    COLORS.blue,
+    COLORS.magenta,
+    COLORS.red,
+    COLORS.white,
   ];
 
   const lines: string[] = [c(COLORS.bold, `\n  ${title}`, useColor), ''];
 
   entries.forEach(([lang, sloc], idx) => {
-    const pct     = (sloc / total) * 100;
-    const filled  = Math.round((pct / 100) * BAR_W);
-    const empty   = BAR_W - filled;
-    const clr     = colorPalette[idx % colorPalette.length];
-    const bar     = c(clr, '█'.repeat(Math.max(0, filled)), useColor) +
-                    c(COLORS.dim, '░'.repeat(Math.max(0, empty)), useColor);
-    const label   = lang.padEnd(maxLabel);
-    const pctStr  = `${pct.toFixed(1)}%`.padStart(6);
+    const pct = (sloc / total) * 100;
+    const filled = Math.round((pct / 100) * BAR_W);
+    const empty = BAR_W - filled;
+    const clr = colorPalette[idx % colorPalette.length];
+    const bar =
+      c(clr, '█'.repeat(Math.max(0, filled)), useColor) +
+      c(COLORS.dim, '░'.repeat(Math.max(0, empty)), useColor);
+    const label = lang.padEnd(maxLabel);
+    const pctStr = `${pct.toFixed(1)}%`.padStart(6);
     const slocStr = `(${formatNum(sloc)} SLOC)`.padStart(14);
     lines.push(`  ${label} ${bar} ${pctStr}  ${slocStr}`);
   });
@@ -175,10 +182,10 @@ export function renderSensitivityMatrix(
   waccValues: number[],
   growthValues: number[],
   grid: number[][],
-  opts: ChartOptions = {},
+  opts: ChartOptions = {}
 ): string {
   const useColor = opts.color ?? true;
-  const title    = opts.title ?? 'Sensibilidad DCF — Valor Empresa (USD)';
+  const title = opts.title ?? 'Sensibilidad DCF — Valor Empresa (USD)';
 
   const allValues = grid.flat().filter((v) => v > 0);
   const minVal = Math.min(...allValues, 0);
@@ -201,15 +208,21 @@ export function renderSensitivityMatrix(
 
   grid.forEach((row, i) => {
     const waccLabel = `${(waccValues[i] * 100).toFixed(0)}%`.padEnd(labelW);
-    const cells = row.map((val) => {
-      const normalized = maxVal > minVal ? (val - minVal) / (maxVal - minVal) : 0.5;
-      const clr = normalized > 0.75 ? COLORS.green
-                : normalized > 0.5  ? COLORS.cyan
-                : normalized > 0.25 ? COLORS.yellow
+    const cells = row
+      .map((val) => {
+        const normalized = maxVal > minVal ? (val - minVal) / (maxVal - minVal) : 0.5;
+        const clr =
+          normalized > 0.75
+            ? COLORS.green
+            : normalized > 0.5
+              ? COLORS.cyan
+              : normalized > 0.25
+                ? COLORS.yellow
                 : COLORS.red;
-      const txt = formatCompact(val).padStart(colW);
-      return c(clr, txt, useColor);
-    }).join('');
+        const txt = formatCompact(val).padStart(colW);
+        return c(clr, txt, useColor);
+      })
+      .join('');
     lines.push(`  ${waccLabel}  ${cells}`);
   });
 
@@ -236,7 +249,7 @@ export function renderValuationSummary(
   bajo: number,
   medio: number,
   alto: number,
-  opts: ChartOptions = {},
+  opts: ChartOptions = {}
 ): string {
   const useColor = opts.color ?? true;
   const innerW = 41;
@@ -245,9 +258,9 @@ export function renderValuationSummary(
   const lines = [
     `┌${sep}┐`,
     `│  ${c(COLORS.bold, 'Valoración ByeBut (LatAm, USD)', useColor).padEnd(innerW - 1)}│`,
-    `│  ${c(COLORS.dim,   '▼ Bajo: ', useColor)}${c(COLORS.yellow, formatUSD(bajo),  useColor).padEnd(innerW - 10)}│`,
-    `│  ${c(COLORS.cyan,  '◆ Medio:', useColor)} ${c(COLORS.bold + COLORS.green, formatUSD(medio), useColor)} ← central${' '.repeat(Math.max(0, innerW - 24 - formatUSD(medio).length))}│`,
-    `│  ${c(COLORS.dim,   '▲ Alto: ', useColor)}${c(COLORS.green, formatUSD(alto),   useColor).padEnd(innerW - 10)}│`,
+    `│  ${c(COLORS.dim, '▼ Bajo: ', useColor)}${c(COLORS.yellow, formatUSD(bajo), useColor).padEnd(innerW - 10)}│`,
+    `│  ${c(COLORS.cyan, '◆ Medio:', useColor)} ${c(COLORS.bold + COLORS.green, formatUSD(medio), useColor)} ← central${' '.repeat(Math.max(0, innerW - 24 - formatUSD(medio).length))}│`,
+    `│  ${c(COLORS.dim, '▲ Alto: ', useColor)}${c(COLORS.green, formatUSD(alto), useColor).padEnd(innerW - 10)}│`,
     `└${sep}┘`,
   ];
 
@@ -265,14 +278,14 @@ export function renderProgressBar(
   porcentaje: number,
   mensaje: string,
   width: number = 20,
-  useColor: boolean = true,
+  useColor: boolean = true
 ): string {
-  const pct     = Math.max(0, Math.min(100, porcentaje));
-  const filled  = Math.round((pct / 100) * width);
-  const empty   = width - filled;
-  const bar     = c(COLORS.cyan, '█'.repeat(filled), useColor) +
-                  c(COLORS.dim, '░'.repeat(empty), useColor);
-  const pctStr  = `${pct.toFixed(0)}%`.padStart(4);
+  const pct = Math.max(0, Math.min(100, porcentaje));
+  const filled = Math.round((pct / 100) * width);
+  const empty = width - filled;
+  const bar =
+    c(COLORS.cyan, '█'.repeat(filled), useColor) + c(COLORS.dim, '░'.repeat(empty), useColor);
+  const pctStr = `${pct.toFixed(0)}%`.padStart(4);
   return `[${bar}] ${pctStr}  ${mensaje}`;
 }
 
@@ -284,13 +297,13 @@ function formatNum(n: number): string {
 
 function formatUSD(n: number): string {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
-  if (n >= 1_000)     return `$${(n / 1_000).toFixed(1)}K`;
+  if (n >= 1_000) return `$${(n / 1_000).toFixed(1)}K`;
   return `$${n}`;
 }
 
 function formatCompact(n: number): string {
   if (Math.abs(n) >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(n) >= 1_000)     return `$${(n / 1_000).toFixed(0)}K`;
+  if (Math.abs(n) >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
   return `$${n}`;
 }
 
@@ -298,7 +311,7 @@ function centrar(text: string, width: number): string {
   // Strip ANSI when measuring visible length
   const visible = text.replace(/\x1b\[[0-9;]*m/g, '');
   const pad = Math.max(0, width - visible.length);
-  const left  = Math.floor(pad / 2);
+  const left = Math.floor(pad / 2);
   const right = pad - left;
   return ' '.repeat(left) + text + ' '.repeat(right);
 }

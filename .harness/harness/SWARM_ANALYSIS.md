@@ -37,11 +37,13 @@ SWARM_HARNESS/
 ### 1. **Crate `swarm-harness`** ✅
 
 **Qué hace**: Implementa el loop `before_dispatch()`:
+
 - Input: DispatchInput (tenant, correlation_id, agent, action, meta, payload_bytes_len, learning_delta)
 - Process: `run_sensors()` chequea 8 invariantes contra PolicyEnvelope
 - Output: GateDecision enum (Observe, RecordOnly, NeedsApproval, Execute, Block)
 
 **Invariantes (8 benches)**:
+
 1. `shadow_never_executes` — ✅ autonomy=shadow → RecordOnly + was_executed=false
 2. `off_never_proposes_side_effect` — ✅ autonomy=off → no permite side-effect
 3. `zk_payload_blocked` — ✅ meta contiene "payload" → Block
@@ -60,6 +62,7 @@ SWARM_HARNESS/
 **Qué es**: El equivalente en runtime de `.kiro/trace/contracts/ACTIVE.md`.
 
 Define por tenant+agent:
+
 - `allowed_actions` — qué puede hacer cada agente (ej: Curfew: ["pause", "resume", "set_curfew", "unlock", "clear_all"])
 - `allowed_meta_keys` — qué puede emitir en metadata (ej: Curfew: ["device_id", "window", "reason_code", "policy_id"])
 - `forbidden_meta_keys` — NUNCA puede emitir (ej: Curfew: ["payload", "ciphertext", "child_name", "raw_screen_time"])
@@ -70,6 +73,7 @@ Define por tenant+agent:
 - `max_correction_loops` — 3 (igual que Kiro)
 
 **Config por agente** (ya embutida en PolicyEnvelope::for_agent):
+
 - Curfew: 8 actions, forbids payload+child_name
 - Sentiment: 2 actions, forbids payload+raw_text
 - Co2: 2 actions, forbids payload
@@ -86,6 +90,7 @@ Define por tenant+agent:
 `run_sensors()` chequea contra PolicyEnvelope:
 
 **Checks**:
+
 - ✅ Action scope — ¿agent permite action?
 - ✅ Metadata forbidden keys — ¿meta contiene "payload", "ciphertext", etc?
 - ✅ Envelope size — ¿payload_bytes > max?
@@ -103,6 +108,7 @@ Define por tenant+agent:
 ### 4. **Deviation.rs** ✅
 
 Si los sensores retornan SensorHit con Severity::Block:
+
 - Crea `Deviation` con id=dev-{corr_id}-{loop_n}
 - Retorna `GateDecision::Block { deviation }`
 - Aplica `Correction` dependiendo de qué sensor falló:
@@ -121,6 +127,7 @@ Si los sensores retornan SensorHit con Severity::Block:
 ### 5. **Trace.rs** ✅
 
 `TraceSink` trait (abstracto):
+
 ```rust
 pub trait TraceSink {
     fn record_decision(&mut self, trace: DecisionTrace);
@@ -132,6 +139,7 @@ pub trait TraceSink {
 En prod: implementar sobre tu store cifrado (multi-tenant partition obligatoria).
 
 **DecisionTrace fields**:
+
 - tenant_id, correlation_id, agent, action, autonomy, gate, hits, was_executed, why, deviation_id (si hubo Block)
 
 **Assessment**: Abstracción limpia, listo para tu store.
@@ -141,6 +149,7 @@ En prod: implementar sobre tu store cifrado (multi-tenant partition obligatoria)
 ### 6. **Python adapter** ✅
 
 `DeviceAgentHarness`:
+
 - `before_apply(cmd)` chequea:
   - ✅ cmd_type ∈ ALLOWED = {"pause", "resume", "set_curfew", "unlock", "clear_all"}
   - ✅ correlation_id presente (sin id → no aplica)
@@ -154,6 +163,7 @@ En prod: implementar sobre tu store cifrado (multi-tenant partition obligatoria)
 ### 7. **Node adapter** ✅
 
 `beforeProxy(cmd)` verifica:
+
 - ✅ correlationId presente
 - ✅ action ∈ ACTIONS = {"pause", "resume", "set_curfew", "unlock", "clear_all"}
 - ✅ autonomy válido → retorna Gate ("observe", "record_only", "needs_approval", "execute")
@@ -165,11 +175,13 @@ En prod: implementar sobre tu store cifrado (multi-tenant partition obligatoria)
 ## 🚀 Plan de integración
 
 ### ✅ Cosas que copiar tal cual:
+
 1. `SWARM_HARNESS/crates/swarm-harness/` → `rust-sidecar/crates/swarm-harness/`
 2. `SWARM_HARNESS/adapters/python/` → `device-agent/adapters/python/`
 3. `SWARM_HARNESS/adapters/node/` → `rust-sidecar/adapters/node/` (o landing-next si el bridge ahí)
 
 ### ⚙️ Cambios mínimos necesarios:
+
 1. `rust-sidecar/Cargo.toml` — agregar miembro "crates/swarm-harness"
 2. `rust-sidecar/crates/swarm/src/orchestrator.rs` — hookear `before_dispatch()`
 3. `rust-sidecar/crates/swarm/Cargo.toml` — dependency a swarm-harness
@@ -177,6 +189,7 @@ En prod: implementar sobre tu store cifrado (multi-tenant partition obligatoria)
 5. Node bridge: usar `beforeProxy()` antes de despachar
 
 ### 📄 Documentación a copiar/adaptar:
+
 1. `SWARM_HARNESS/README.md` → `.kiro/harness/SWARM_README.md` (resumen)
 2. `SWARM_HARNESS/INTEGRATION.md` → `.kiro/harness/SWARM_INTEGRATION.md` (detalles)
 
@@ -185,21 +198,27 @@ En prod: implementar sobre tu store cifrado (multi-tenant partition obligatoria)
 ## ⚠️ Ajustes sugeridos
 
 ### 1. **Logging de TraceSink** (Optional)
+
 Agregar método a `TraceSink` trait:
+
 ```rust
 fn log_summary(&self) -> String;  // para debug
 ```
 
 ### 2. **Configuración externalized de PolicyEnvelope**
+
 Hoy está hardcodeada en `for_agent()`. Para prod, considerar:
+
 ```rust
 let env = load_policy_from_file(tenant_id, agent)?;
 ```
 
 ### 3. **CLI tool para inspeccionar traces** (Future)
+
 Script que desencripta `swarm_state.enc` por tenant para revisar traces. No crítico ahora.
 
 ### 4. **CI hook** (Future)
+
 `cargo test -p swarm-harness` en GitHub Actions al pushear. Para ahora: local.
 
 ---
@@ -219,16 +238,16 @@ Script que desencripta `swarm_state.enc` por tenant para revisar traces. No crí
 
 ## 📊 Resumen ejecutivo
 
-| Aspecto | Status | Notas |
-|--------|--------|-------|
-| Crate Rust | ✅ Completo | Sin deps externas, tests embebidos |
-| Invariantes | ✅ 8/8 | Pasan en cargo test |
-| PolicyEnvelope | ✅ Sólido | Bien particionado por agente |
-| Sensores | ✅ Determinísticos | No LLM, rápido |
-| Deviation loop | ✅ Align with Kiro | Max 3, mismo pattern |
-| Python adapter | ✅ Fail-safe | Sin gate=execute → no aplica |
-| Node adapter | ✅ Lightweight | Pre-flight checks en bridge |
-| Documentación | ✅ Clara | README + INTEGRATION.md suficiente |
+| Aspecto        | Status             | Notas                              |
+| -------------- | ------------------ | ---------------------------------- |
+| Crate Rust     | ✅ Completo        | Sin deps externas, tests embebidos |
+| Invariantes    | ✅ 8/8             | Pasan en cargo test                |
+| PolicyEnvelope | ✅ Sólido          | Bien particionado por agente       |
+| Sensores       | ✅ Determinísticos | No LLM, rápido                     |
+| Deviation loop | ✅ Align with Kiro | Max 3, mismo pattern               |
+| Python adapter | ✅ Fail-safe       | Sin gate=execute → no aplica       |
+| Node adapter   | ✅ Lightweight     | Pre-flight checks en bridge        |
+| Documentación  | ✅ Clara           | README + INTEGRATION.md suficiente |
 
 **Conclusión**: El pack está **production-ready**. Copiar e integrar.
 

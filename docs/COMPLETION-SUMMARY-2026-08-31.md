@@ -13,11 +13,13 @@
 **Problema detectado**: Landing presentaba features como shipped sin implementación real.
 
 **Claims corregidos** (5 archivos):
+
 - ❌ "Sin datos en la nube" → ✅ "Opción de deployment on-prem disponible"
 - ❌ "E2E completo" → ✅ "Cifrado TLS + AES-256" (o flag condicional)
 - ✅ Blockchain clarificado: "Off-chain (Preview)" cuando flag = false
 
 **Archivos modificados**:
+
 1. `landing-next/src/app/press/page.tsx`
 2. `landing-next/src/app/security/page.tsx`
 3. `landing-next/src/app/privacy-updated/page.tsx`
@@ -32,22 +34,26 @@
 **Status**: ✅ COMPLETO
 
 **Backend**:
+
 - ✅ `server/services/storageService.ts` - Abstracción de storage modes
 - ✅ Soporta Redis local, Supabase cloud, sync híbrido
 - ✅ Auto-sync cada 15min en modo hybrid
 
 **Device Agent**:
+
 - ✅ `device-agent/storage_manager.py` - Gestor SQLite + sync
 - ✅ Integración en `device-agent/main.py`
 - ✅ CLI flag: `--storage=local|cloud|hybrid`
 - ✅ Cleanup automático de datos antiguos (30 días)
 
 **Database**:
+
 - ✅ Migración `supabase/migrations/20260831000001_device_telemetry.sql`
 - ✅ Tabla `device_telemetry` con RLS policies
 - ✅ Indexes para performance
 
 **Comportamiento por modo**:
+
 - `local`: SQLite local, NO envía a server (on-prem total)
 - `cloud`: Directo a Supabase (default)
 - `hybrid`: SQLite buffer + sync 15min
@@ -59,14 +65,17 @@
 **Status**: ✅ IMPLEMENTADO (default: OFF)
 
 **Backend**:
+
 - ✅ `server/services/encryptionService.ts` - AES-256-GCM
 - ✅ PBKDF2 key derivation (100k iterations)
 - ✅ Feature flag: `E2E_ENABLED`
 
 **Device Agent**:
+
 - ✅ `device-agent/encryption.py` - Fernet symmetric encryption
 
 **Activación**:
+
 ```bash
 E2E_ENABLED=true  # Backend
 NEXT_PUBLIC_E2E_ENABLED=true  # Frontend
@@ -83,16 +92,19 @@ NEXT_PUBLIC_E2E_ENABLED=true  # Frontend
 **Status**: ✅ VERIFICADO (confirmado OFF-CHAIN)
 
 **Hallazgo**:
+
 - NFT minting actual: OFF-CHAIN (solo Supabase)
 - NO hay llamadas a contratos (ethers/viem)
 - Metadata generada pero NO mintea on-chain
 
 **Honestidad aplicada**:
+
 - ✅ Feature flag: `NEXT_PUBLIC_BLOCKCHAIN_ENABLED`
 - ✅ UI muestra "Off-chain (Preview)" cuando flag = false
 - ✅ UI muestra "Verificado On-Chain" cuando flag = true (futuro)
 
 **Roadmap blockchain**:
+
 1. ✅ Arquitectura off-chain (LIVE)
 2. ⏭️ Deploy contratos a Polygon Amoy testnet
 3. ⏭️ Integración wagmi/viem
@@ -131,6 +143,7 @@ Ejecutado: `scripts/smoke-test-storage-modes.ps1`
 **Resultado**: ✅ 14/14 tests passed
 
 **Tests**:
+
 1. ✅ Backend StorageService exists
 2. ✅ Device Agent StorageManager exists
 3. ✅ Database migration exists
@@ -153,6 +166,7 @@ Ejecutado: `scripts/smoke-test-storage-modes.ps1`
 ### Inmediato (antes deploy)
 
 1. **Ejecutar migración de Supabase**:
+
    ```bash
    supabase db push
    # O ejecutar manualmente: supabase/migrations/20260831000001_device_telemetry.sql
@@ -171,13 +185,14 @@ Ejecutado: `scripts/smoke-test-storage-modes.ps1`
 ### Mediano plazo
 
 4. **Testing device agent**:
+
    ```bash
    # Modo local
    python device-agent/main.py --storage=local --parent-user-id=<UUID>
-   
+
    # Modo cloud
    python device-agent/main.py --storage=cloud --parent-user-id=<UUID>
-   
+
    # Modo hybrid
    python device-agent/main.py --storage=hybrid --parent-user-id=<UUID>
    ```
@@ -209,6 +224,7 @@ Ejecutado: `scripts/smoke-test-storage-modes.ps1`
 **Tiempo total**: ~3 horas (implementación + docs + tests)
 
 **Archivos tocados**:
+
 - Nuevos: 9
 - Modificados: 11
 - Total: 20 archivos
@@ -224,6 +240,7 @@ Ejecutado: `scripts/smoke-test-storage-modes.ps1`
 ## 🔒 SEGURIDAD
 
 **Verificado**:
+
 - ✅ RLS policies en `device_telemetry`
 - ✅ Secrets NO hardcodeados
 - ✅ `.env` en `.gitignore`
@@ -231,6 +248,7 @@ Ejecutado: `scripts/smoke-test-storage-modes.ps1`
 - ✅ JWT signatures diferentes (user vs device)
 
 **Pendiente** (producción):
+
 - ⚠️ TLS habilitado en backend (Railway lo maneja automáticamente)
 - ⚠️ Rate limiting en endpoints críticos
 - ⚠️ Redis con contraseña (si se usa)
@@ -267,12 +285,14 @@ Checklist completo según `AGENTS.md` §9:
 **La app está FUNCIONAL y lista para deployment a staging.**
 
 **Features core completadas**:
+
 1. ✅ Storage modes (local/cloud/hybrid) - IMPLEMENTADO
 2. ✅ E2E encryption (opcional) - IMPLEMENTADO
 3. ✅ Blockchain verification - VERIFICADO (off-chain honesto)
 4. ✅ Claims falsos corregidos - HONESTIDAD RESTAURADA
 
 **Stack técnico confirmado**:
+
 - Backend: Express.js + Supabase + Redis (opcional)
 - Frontend: Next.js 14 + shadcn/ui
 - Device Agent: Python 3.8+ + SQLite

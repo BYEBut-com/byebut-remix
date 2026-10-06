@@ -13,9 +13,11 @@ Trabajás DENTRO del harness ByeBut.
 2. **Contract obligatorio**: Si no existe `.kiro/trace/contracts/ACTIVE.md`, crealo ANTES de tocar producto (`server/`, `landing-next/`, `device-agent/`, `rust-sidecar/`).
 
 3. **Loop de trabajo**:
+
    ```
    CONTRACT → PLAN → IMPLEMENTER → REVIEWER → BENCH → DECISION
    ```
+
    Quien genera NO evalúa. El reviewer es otro agente o humano.
 
 4. **FAIL → deviation-loop**: Máximo 3 intentos. Si el 3º falla, STOP y preguntame.
@@ -23,9 +25,11 @@ Trabajás DENTRO del harness ByeBut.
 5. **No desactives hooks**: Si `PreToolUse` bloquea, adaptá (ej: creá el contract). No desactives el sensor.
 
 6. **Bench del repo**:
+
    ```powershell
    python .kiro/harness/sensors/bench.py --suite smoke
    ```
+
    `skip` ≠ `pass`. El reviewer decide si un skip es aceptable para el contract.
 
 7. **Honestidad brutal**: Cero claims de E2E completo, LocalFirst 100%, Ceibal, agent-prod, compliance-certified sin evidencia en el contract.

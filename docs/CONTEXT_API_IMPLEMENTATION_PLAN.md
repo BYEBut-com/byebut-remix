@@ -3,6 +3,7 @@
 ## Overview
 
 Current state management in `App.tsx` uses **props drilling**, passing state down through multiple component levels. This causes:
+
 - Unnecessary re-renders
 - Difficult debugging
 - Hard-to-maintain component hierarchies
@@ -13,35 +14,40 @@ Current state management in `App.tsx` uses **props drilling**, passing state dow
 ### Props Drilled Through App.tsx
 
 **UI State** (28+ pieces)
+
 ```typescript
-showInstallWizard, setShowInstallWizard
-showOnboarding, setShowOnboarding
-showGuidedOnboarding, setShowGuidedOnboarding
-showAuthModal, setShowAuthModal
-onboardingData, setOnboardingData
-corporateFormData, setCorporateFormData
-userType, setUserType
-customChallenge, setCustomChallenge
+(showInstallWizard, setShowInstallWizard);
+(showOnboarding, setShowOnboarding);
+(showGuidedOnboarding, setShowGuidedOnboarding);
+(showAuthModal, setShowAuthModal);
+(onboardingData, setOnboardingData);
+(corporateFormData, setCorporateFormData);
+(userType, setUserType);
+(customChallenge, setCustomChallenge);
 // ... and more
 ```
 
 **i18n State**
+
 ```typescript
-currentLang, setCurrentLang
-currentCurrency, setCurrentCurrency
+(currentLang, setCurrentLang);
+(currentCurrency, setCurrentCurrency);
 ```
 
 **Theme State**
+
 ```typescript
-theme, setTheme
+(theme, setTheme);
 ```
 
 **Auth State** (from useAuth hook - partially isolated)
+
 ```typescript
-session, user, loading, isAuthenticated, login, logout
+(session, user, loading, isAuthenticated, login, logout);
 ```
 
 **WebSocket State** (from useWebSocket hook - partially isolated)
+
 ```typescript
 connectionStatus, clientId, requestCurfewStatus, completeHabit, calculateXp, etc.
 ```
@@ -60,6 +66,7 @@ connectionStatus, clientId, requestCurfewStatus, completeHabit, calculateXp, etc
 ### Phase 1: Foundation (Week 1)
 
 #### 1.1 Create ThemeContext (Simplest)
+
 ```bash
 src/contexts/ThemeContext.tsx
 src/hooks/useTheme.ts
@@ -68,24 +75,28 @@ src/hooks/useTheme.ts
 **Why first?** Simple, well-isolated, no dependencies
 
 #### 1.2 Create I18nContext
+
 ```bash
 src/contexts/I18nContext.tsx
 src/hooks/useI18n.ts
 ```
 
 **Features:**
+
 - currentLang, setCurrentLang
 - currentCurrency, setCurrentCurrency
 - translations selector
 - localStorage persistence
 
 #### 1.3 Create AppUIContext
+
 ```bash
 src/contexts/AppUIContext.tsx
 src/hooks/useAppUI.ts
 ```
 
 **Features:**
+
 - Modal states (Auth, etc.)
 - Wizard states (Install, Onboarding)
 - Form data (Corporate, Onboarding)
@@ -94,13 +105,14 @@ src/hooks/useAppUI.ts
 ### Phase 2: Migration (Week 2-3)
 
 #### 2.1 Update App.tsx
+
 ```typescript
 // Before
 function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [currentLang, setCurrentLang] = useState('es');
   const [theme, setTheme] = useState('dark');
-  
+
   return (
     <AppRouter
       showAuthModal={showAuthModal}
@@ -129,6 +141,7 @@ function App() {
 ```
 
 #### 2.2 Update Consumer Components
+
 ```typescript
 // Before (FamilyDashboard.tsx)
 function FamilyDashboard({ currentLang, setCurrentLang, theme, onOpenAuthModal }) {
@@ -147,6 +160,7 @@ function FamilyDashboard() {
 #### 2.3 Remove Props from Components
 
 Target components for cleanup:
+
 - `AppRouter.tsx` - Remove 40+ props
 - `FamilyDashboard.tsx` - Remove 15+ props
 - `AuthenticationSystem.tsx` - Remove 10+ props
@@ -156,16 +170,19 @@ Target components for cleanup:
 ### Phase 3: Optimization (Week 4)
 
 #### 3.1 Add useCallback Memoization
+
 ```typescript
 const { setShowAuthModal } = useAppUI();
 const openAuthModal = useCallback(() => setShowAuthModal(true), [setShowAuthModal]);
 ```
 
 #### 3.2 Consider Context Splitting
+
 - Split large contexts into smaller ones
 - Prevent unnecessary re-renders of unrelated context consumers
 
 #### 3.3 Add TypeScript Types
+
 ```typescript
 interface ThemeContextType {
   theme: 'light' | 'dark';
@@ -184,6 +201,7 @@ interface I18nContextType {
 ## Example Implementation
 
 ### ThemeContext.tsx
+
 ```typescript
 import { createContext, ReactNode, useState, useEffect } from 'react';
 
@@ -218,6 +236,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 ```
 
 ### useTheme.ts
+
 ```typescript
 import { useContext } from 'react';
 import { ThemeContext } from '../contexts/ThemeContext';
@@ -233,14 +252,14 @@ export function useTheme() {
 
 ## Benefits
 
-| Metric | Before | After |
-|--------|--------|-------|
-| App.tsx props | 50+ | 0 |
-| AppRouter props | 30+ | 0 |
-| Component coupling | High | Low |
-| Re-render efficiency | Poor | Good |
-| Developer experience | Difficult | Easy |
-| Debugging | Tedious | Simple |
+| Metric               | Before    | After  |
+| -------------------- | --------- | ------ |
+| App.tsx props        | 50+       | 0      |
+| AppRouter props      | 30+       | 0      |
+| Component coupling   | High      | Low    |
+| Re-render efficiency | Poor      | Good   |
+| Developer experience | Difficult | Easy   |
+| Debugging            | Tedious   | Simple |
 
 ## Migration Checklist
 
@@ -259,13 +278,17 @@ export function useTheme() {
 ## Future Considerations
 
 ### Zustand Alternative
+
 Once context is stable, consider migrating to Zustand for:
+
 - Better performance with large state trees
 - DevTools for time-travel debugging
 - Easier middleware support
 
 ### Redux DevTools
+
 Add DevTools support for debugging contexts:
+
 ```typescript
 const useStore = create((set) => ({
   // state
@@ -274,12 +297,12 @@ const useStore = create((set) => ({
 
 ## Risks & Mitigations
 
-| Risk | Mitigation |
-|------|-----------|
-| Breaking changes | Branch → thorough testing → PR review |
-| Performance regression | Memoization + benchmarking |
-| Lost functionality | Comprehensive test suite |
-| Build errors | Type checking before deploy |
+| Risk                   | Mitigation                            |
+| ---------------------- | ------------------------------------- |
+| Breaking changes       | Branch → thorough testing → PR review |
+| Performance regression | Memoization + benchmarking            |
+| Lost functionality     | Comprehensive test suite              |
+| Build errors           | Type checking before deploy           |
 
 ## Success Criteria
 
@@ -318,7 +341,9 @@ const useStore = create((set) => ({
 - [ ] QA Lead
 
 ## Created
+
 August 2026
 
 ## Last Modified
+
 August 2026

@@ -12,10 +12,12 @@
 [Resumen de lo implementado, 2-4 oraciones]
 
 **Commits**:
+
 - `abc1234` — [mensaje]
 - `def5678` — [mensaje]
 
 **Archivos modificados** (del diff real):
+
 - `path/to/file1.ts` — [qué cambió]
 - `path/to/file2.py` — [qué cambió]
 
@@ -34,6 +36,7 @@
 3. [✅ | ❌] Criterio 3 del contract
 
 **Bench result**:
+
 ```
 PASS: X  FAIL: Y  SKIP: Z
 ```
@@ -43,10 +46,12 @@ PASS: X  FAIL: Y  SKIP: Z
 ## Out-of-scope respetado
 
 **Cosas que NO se tocaron** (como prometió el contract):
+
 - ✅ [Módulo X no tocado]
 - ✅ [Feature Y pospuesta]
 
 **Cosas que se salieron de scope** (si hubo):
+
 - ⚠️ [Archivo extra tocado] — razón: [por qué fue necesario]
 
 ---
@@ -54,10 +59,12 @@ PASS: X  FAIL: Y  SKIP: Z
 ## Reviewer feedback
 
 **PASS reasons**:
+
 - [Razón 1]
 - [Razón 2]
 
 **Warnings** (no bloqueantes):
+
 - [Warning 1]
 - [Warning 2]
 
@@ -66,7 +73,7 @@ PASS: X  FAIL: Y  SKIP: Z
 ## Deviation loop (si hubo fails)
 
 | Intento | Qué falló | Fix aplicado | Resultado |
-|---------|-----------|--------------|-----------|
+| ------- | --------- | ------------ | --------- |
 | 1       | [desc]    | [fix]        | FAIL      |
 | 2       | [desc]    | [fix]        | PASS      |
 
@@ -77,10 +84,12 @@ PASS: X  FAIL: Y  SKIP: Z
 ## Qué queda pendiente
 
 **Para el siguiente contract** (no bugs, features nuevas):
+
 - [ ] [Pendiente 1]
 - [ ] [Pendiente 2]
 
 **Bugs conocidos** (si encontraste algo roto que no era del scope):
+
 - [ ] [Bug 1] — severidad: low/med/high
 
 ---

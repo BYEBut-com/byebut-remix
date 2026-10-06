@@ -30,13 +30,13 @@ This design resolves the 4 critical MVP blockers preventing ByeBut from launchin
 
 ### System Layers
 
-| Layer | Components | Status |
-|-------|-----------|--------|
-| **Frontend** | Next.js 14 App Router, React hooks, shadcn/ui | ✅ Infrastructure ready |
-| **API Gateway** | Next.js API routes (`/api/checkout`, `/api/download`) | ❌ To implement |
-| **Backend** | Express.js (port 3002), WebSocket server (port 8082) | ✅ Production-ready |
-| **Database** | Supabase Postgres (devices_unified, subscriptions) | ✅ Schema complete |
-| **External** | Mercado Pago (payments), Cloudflare R2 (installer CDN) | ⚠️ Partial config |
+| Layer           | Components                                             | Status                  |
+| --------------- | ------------------------------------------------------ | ----------------------- |
+| **Frontend**    | Next.js 14 App Router, React hooks, shadcn/ui          | ✅ Infrastructure ready |
+| **API Gateway** | Next.js API routes (`/api/checkout`, `/api/download`)  | ❌ To implement         |
+| **Backend**     | Express.js (port 3002), WebSocket server (port 8082)   | ✅ Production-ready     |
+| **Database**    | Supabase Postgres (devices_unified, subscriptions)     | ✅ Schema complete      |
+| **External**    | Mercado Pago (payments), Cloudflare R2 (installer CDN) | ⚠️ Partial config       |
 
 ### Design Principles
 
@@ -54,15 +54,18 @@ This design resolves the 4 critical MVP blockers preventing ByeBut from launchin
 **Interface**: User clicks "Actualizar a Premium" → Mercado Pago hosted checkout → Webhook updates DB
 
 **Frontend Components**:
+
 - `landing-next/src/app/api/checkout/route.ts`: Next.js API route
 - `landing-next/src/app/dashboard/billing/page.tsx`: Billing UI with checkout button
 - `landing-next/src/app/dashboard/page.tsx`: Success/failure toast handler
 
 **Backend Integration**:
+
 - Calls existing `POST /api/v1/payments/create-preference`
 - Webhook handled by existing `POST /api/v1/payments/webhook`
 
 **Data Flow**:
+
 ```typescript
 // Request
 POST /api/checkout
@@ -84,14 +87,17 @@ Body: { type: 'payment', data: { ... } }
 **Interface**: React hook manages WebSocket lifecycle, components subscribe to events
 
 **Frontend Components**:
+
 - `landing-next/src/hooks/useWebSocket.ts`: Connection management hook
 - `landing-next/src/app/dashboard/devices/[id]/page.tsx`: Device detail page
 
 **Backend Integration**:
+
 - Connects to existing WebSocket server on port 8082
 - Consumes events: `metrics_update`, `burnout_alert`, `esg_update`
 
 **Data Flow**:
+
 ```typescript
 // WebSocket Connection
 const ws = new WebSocket('ws://localhost:8082?token=<jwt>');
@@ -107,6 +113,7 @@ setMetrics(data) → Chart re-renders → User sees update
 ```
 
 **Reconnection Strategy**:
+
 - Exponential backoff: 1s, 2s, 4s, 8s, max 30s
 - Fallback to REST polling if max retries exceeded
 
@@ -117,14 +124,17 @@ setMetrics(data) → Chart re-renders → User sees update
 **Interface**: One-click download → Run .exe → Auto-register → Appears in dashboard
 
 **Frontend Components**:
+
 - `landing-next/src/app/api/download/agent/windows/route.ts`: Download API
 - `landing-next/src/app/dashboard/devices/page.tsx`: Download button
 
 **Backend Integration**:
+
 - Serves installer from Cloudflare R2 CDN
 - Existing `/api/v1/devices/register` handles agent registration
 
 **Build Pipeline**:
+
 ```
 PyInstaller (build-windows.ps1)
   → dist/ByeButAgent.exe (10MB, UPX compressed)
@@ -139,16 +149,19 @@ PyInstaller (build-windows.ps1)
 **Interface**: 3-step guided flow (Plan → Download → Verify)
 
 **Frontend Components**:
+
 - `landing-next/src/app/onboarding/page.tsx`: Main wizard controller
 - `landing-next/src/components/onboarding/PlanSelection.tsx`: Step 1
 - `landing-next/src/components/onboarding/DownloadAgent.tsx`: Step 2
 - `landing-next/src/components/onboarding/VerifyConnection.tsx`: Step 3
 
 **Backend Integration**:
+
 - Step 1: Calls `/api/checkout` if Premium selected
 - Step 3: Polls `GET /api/v1/devices?recent=true` every 5 seconds
 
 **State Management**:
+
 - URL params: `/onboarding?step=2` (shareable, back button works)
 - localStorage backup for step persistence across refreshes
 - DB: `user_profiles.onboarding_completed_at` tracks completion
@@ -174,7 +187,7 @@ CREATE TABLE user_profiles (
 ### Modified Table: subscriptions
 
 ```sql
-ALTER TABLE subscriptions 
+ALTER TABLE subscriptions
 ADD COLUMN external_reference TEXT UNIQUE;
 ```
 
@@ -189,9 +202,9 @@ interface MetricsUpdateEvent {
   type: 'metrics_update';
   data: {
     device_id: string;
-    screen_time: number;        // minutes
+    screen_time: number; // minutes
     app_usage: Record<string, number>;
-    last_updated: string;       // ISO 8601
+    last_updated: string; // ISO 8601
   };
 }
 
@@ -217,6 +230,7 @@ interface BurnoutAlertEvent {
 **Mechanism**: Backend webhook checks `external_reference` (Mercado Pago payment ID) against existing records before updating subscription.
 
 **Test**:
+
 ```bash
 # Send duplicate webhook
 curl -X POST http://localhost:3002/api/v1/payments/webhook \
@@ -236,6 +250,7 @@ curl -X POST http://localhost:3002/api/v1/payments/webhook \
 **Mechanism**: Each `metrics_update` includes `last_updated` timestamp. Frontend sorts by timestamp before rendering.
 
 **Test**:
+
 ```javascript
 // Send out-of-order events
 ws.send({ type: 'metrics_update', data: { last_updated: '2026-09-03T10:02:00Z', ... } });
@@ -253,6 +268,7 @@ ws.send({ type: 'metrics_update', data: { last_updated: '2026-09-03T10:01:00Z', 
 **Mechanism**: Code signing certificate (SHA256 signature embedded in .exe).
 
 **Test**:
+
 ```bash
 # Verify signature
 signtool verify /pa dist/ByeButAgent.exe
@@ -268,6 +284,7 @@ signtool verify /pa dist/ByeButAgent.exe
 **Mechanism**: "Omitir" button sets `onboarding_completed_at` but does NOT block device registration or payment.
 
 **Test**:
+
 ```bash
 # Skip onboarding
 POST /api/user/complete-onboarding
@@ -282,12 +299,12 @@ POST /api/user/complete-onboarding
 
 ### Payment Errors
 
-| Error | Cause | User Experience |
-|-------|-------|-----------------|
-| `UNAUTHORIZED` | User not logged in | Toast: "Sesión expirada, ingresá nuevamente" |
-| `BACKEND_UNAVAILABLE` | Express server down | Toast: "Error de conexión, intentá en unos minutos" |
-| `MERCADOPAGO_ERROR` | API rate limit, invalid credentials | Toast: "Error al procesar pago, contactá soporte" |
-| `WEBHOOK_FAILED` | Signature mismatch, duplicate payment | Backend logs error, retry after 5 min |
+| Error                 | Cause                                 | User Experience                                     |
+| --------------------- | ------------------------------------- | --------------------------------------------------- |
+| `UNAUTHORIZED`        | User not logged in                    | Toast: "Sesión expirada, ingresá nuevamente"        |
+| `BACKEND_UNAVAILABLE` | Express server down                   | Toast: "Error de conexión, intentá en unos minutos" |
+| `MERCADOPAGO_ERROR`   | API rate limit, invalid credentials   | Toast: "Error al procesar pago, contactá soporte"   |
+| `WEBHOOK_FAILED`      | Signature mismatch, duplicate payment | Backend logs error, retry after 5 min               |
 
 **Retry Strategy**: User-facing errors show "Reintentar" button. Backend webhook retries handled by Mercado Pago (exponential backoff, max 10 attempts).
 
@@ -295,11 +312,11 @@ POST /api/user/complete-onboarding
 
 ### WebSocket Errors
 
-| Error | Cause | User Experience |
-|-------|-------|-----------------|
-| `CONNECTION_FAILED` | Server offline, network issue | Status: 🔴 Desconectado, fallback to REST polling |
-| `AUTH_EXPIRED` | JWT token expired | Reconnect with refreshed token from Supabase session |
-| `MAX_RETRIES` | Persistent server outage | Banner: "Modo sin conexión — datos se actualizan cada 30s" |
+| Error               | Cause                         | User Experience                                            |
+| ------------------- | ----------------------------- | ---------------------------------------------------------- |
+| `CONNECTION_FAILED` | Server offline, network issue | Status: 🔴 Desconectado, fallback to REST polling          |
+| `AUTH_EXPIRED`      | JWT token expired             | Reconnect with refreshed token from Supabase session       |
+| `MAX_RETRIES`       | Persistent server outage      | Banner: "Modo sin conexión — datos se actualizan cada 30s" |
 
 **Fallback Strategy**: After max retries (10), switch to polling `GET /api/v1/telemetry/latest` every 30 seconds.
 
@@ -307,10 +324,10 @@ POST /api/user/complete-onboarding
 
 ### Installer Errors
 
-| Error | Cause | User Experience |
-|-------|-------|-----------------|
-| `DOWNLOAD_FAILED` | CDN outage, network timeout | Toast: "Error al descargar, reintentá en unos minutos" |
-| `INSTALL_ABORTED` | User cancels installer | Onboarding Step 2: "Volver a descargar" button visible |
+| Error             | Cause                                | User Experience                                                          |
+| ----------------- | ------------------------------------ | ------------------------------------------------------------------------ |
+| `DOWNLOAD_FAILED` | CDN outage, network timeout          | Toast: "Error al descargar, reintentá en unos minutos"                   |
+| `INSTALL_ABORTED` | User cancels installer               | Onboarding Step 2: "Volver a descargar" button visible                   |
 | `ANTIVIRUS_BLOCK` | Windows Defender flags unsigned .exe | Banner: "Si Windows bloquea la instalación, seguí [estas instrucciones]" |
 
 **Mitigation**: Code signing certificate prevents most antivirus false positives. Fallback: Manual installation instructions (Python + pip).
@@ -321,21 +338,22 @@ POST /api/user/complete-onboarding
 
 ### Unit Tests
 
-| Component | Test Framework | Coverage Target |
-|-----------|---------------|-----------------|
-| `useWebSocket` hook | Jest + React Testing Library | 90% |
-| Onboarding components | Jest + RTL | 80% |
-| API routes | Jest + Supertest | 90% |
+| Component             | Test Framework               | Coverage Target |
+| --------------------- | ---------------------------- | --------------- |
+| `useWebSocket` hook   | Jest + React Testing Library | 90%             |
+| Onboarding components | Jest + RTL                   | 80%             |
+| API routes            | Jest + Supertest             | 90%             |
 
 **Example**:
+
 ```typescript
 // useWebSocket.test.ts
 test('reconnects with exponential backoff', async () => {
   const { result } = renderHook(() => useWebSocket({ url: 'ws://localhost' }));
-  
+
   // Simulate disconnect
   mockWs.onclose();
-  
+
   await waitFor(() => expect(result.current.status).toBe('reconnecting'));
   await waitFor(() => expect(mockWs.connect).toHaveBeenCalledTimes(2), { timeout: 3000 });
 });
@@ -345,13 +363,14 @@ test('reconnects with exponential backoff', async () => {
 
 ### Integration Tests
 
-| Flow | Tool | Environment |
-|------|------|-------------|
-| Payment webhook → DB update | Supertest | Staging (Mercado Pago sandbox) |
-| Device agent heartbeat → WebSocket broadcast | Node.js script | Local |
-| Installer build → CDN upload | GitHub Actions | CI |
+| Flow                                         | Tool           | Environment                    |
+| -------------------------------------------- | -------------- | ------------------------------ |
+| Payment webhook → DB update                  | Supertest      | Staging (Mercado Pago sandbox) |
+| Device agent heartbeat → WebSocket broadcast | Node.js script | Local                          |
+| Installer build → CDN upload                 | GitHub Actions | CI                             |
 
 **Example**:
+
 ```bash
 # Test webhook integration
 cd server
@@ -362,24 +381,25 @@ npm run test:integration -- --grep "payment webhook updates subscription"
 
 ### End-to-End Tests
 
-| Scenario | Tool | Duration |
-|----------|------|----------|
-| Signup → Onboarding → Payment → Dashboard | Playwright | 60s |
-| Download installer → Install → First heartbeat | Manual (Windows VM) | 5 min |
-| WebSocket disconnect → Reconnect | Playwright | 30s |
+| Scenario                                       | Tool                | Duration |
+| ---------------------------------------------- | ------------------- | -------- |
+| Signup → Onboarding → Payment → Dashboard      | Playwright          | 60s      |
+| Download installer → Install → First heartbeat | Manual (Windows VM) | 5 min    |
+| WebSocket disconnect → Reconnect               | Playwright          | 30s      |
 
 **Example**:
+
 ```typescript
 // payment-flow.spec.ts
 test('complete payment flow', async ({ page }) => {
   await page.goto('/dashboard/billing');
   await page.click('text=Actualizar a Premium');
-  
+
   // Mercado Pago sandbox page
   await page.fill('[name=cardNumber]', '4509 9535 6623 3704');
   await page.fill('[name=securityCode]', '123');
   await page.click('text=Pagar');
-  
+
   // Verify redirect and toast
   await expect(page).toHaveURL('/dashboard?payment_status=success');
   await expect(page.locator('text=¡Suscripción activada!')).toBeVisible();
@@ -419,8 +439,10 @@ export async function POST(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
-  
-  const { data: { user } } = await supabase.auth.getUser();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -431,31 +453,32 @@ export async function POST(request: NextRequest) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${user.id}` // Backend validates this
+      Authorization: `Bearer ${user.id}`, // Backend validates this
     },
     body: JSON.stringify({
       user_id: user.id,
       plan: 'premium',
       amount: 9.99,
-      currency: 'USD'
-    })
+      currency: 'USD',
+    }),
   });
 
   const data = await response.json();
-  
+
   if (!response.ok) {
     return NextResponse.json({ error: data.error }, { status: response.status });
   }
 
   // 3. Return init_point (Mercado Pago checkout URL)
-  return NextResponse.json({ 
+  return NextResponse.json({
     checkout_url: data.init_point,
-    preference_id: data.preference_id 
+    preference_id: data.preference_id,
   });
 }
 ```
 
-**Rationale**: 
+**Rationale**:
+
 - Next.js API route allows calling backend with service_role privileges
 - Backend already has Mercado Pago integration, no duplication
 - Keeps Mercado Pago credentials server-side only
@@ -465,11 +488,13 @@ export async function POST(request: NextRequest) {
 #### 2. `landing-next/src/app/dashboard/billing/page.tsx` (MODIFY)
 
 **Current Code** (line ~154):
+
 ```typescript
 <Button variant="outline">Agregar tarjeta</Button>
 ```
 
 **New Code**:
+
 ```typescript
 const [loading, setLoading] = useState(false);
 
@@ -478,7 +503,7 @@ const handleUpgrade = async () => {
   try {
     const response = await fetch('/api/checkout', { method: 'POST' });
     const data = await response.json();
-    
+
     if (response.ok) {
       // Redirect to Mercado Pago hosted checkout
       window.location.href = data.checkout_url;
@@ -492,9 +517,9 @@ const handleUpgrade = async () => {
   }
 };
 
-<Button 
-  variant="outline" 
-  onClick={handleUpgrade} 
+<Button
+  variant="outline"
+  onClick={handleUpgrade}
   disabled={loading}
 >
   {loading ? 'Procesando...' : 'Actualizar a Premium'}
@@ -502,6 +527,7 @@ const handleUpgrade = async () => {
 ```
 
 **Rationale**:
+
 - Simple fetch to Next.js API route (no Mercado Pago SDK needed in frontend)
 - Loading state prevents double-clicks
 - Error handling with toast notifications
@@ -520,7 +546,7 @@ import { toast } from 'sonner';
 
 export default function DashboardPage() {
   const searchParams = useSearchParams();
-  
+
   useEffect(() => {
     const status = searchParams.get('payment_status');
     if (status === 'success') {
@@ -535,6 +561,7 @@ export default function DashboardPage() {
 ```
 
 **Rationale**:
+
 - Mercado Pago redirects to `success_url` with query params
 - Backend configures `success_url` as `https://app.byebut.com/dashboard?payment_status=success`
 - No API call needed, webhook already updated DB
@@ -544,7 +571,7 @@ export default function DashboardPage() {
 ### Data Flow
 
 ```
-User clicks "Actualizar" 
+User clicks "Actualizar"
   → POST /api/checkout (Next.js)
     → POST /api/v1/payments/create-preference (Backend)
       → Mercado Pago API: Create preference
@@ -562,13 +589,13 @@ User clicks "Actualizar"
 
 ### Error Handling
 
-| Error Scenario | Handler | User Experience |
-|----------------|---------|-----------------|
-| User not logged in | API route returns 401 | Toast: "Sesión expirada, ingresá nuevamente" |
-| Backend unavailable | Fetch catch block | Toast: "Error de conexión, intentá en unos minutos" |
-| Mercado Pago API error | Backend returns 500 | Toast: "Error al procesar pago, contactá soporte" |
-| Webhook fails | Backend logs error, retries | User sees success but subscription not active → support ticket |
-| User cancels payment | Mercado Pago redirects to failure_url | Toast: "Pago cancelado" |
+| Error Scenario         | Handler                               | User Experience                                                |
+| ---------------------- | ------------------------------------- | -------------------------------------------------------------- |
+| User not logged in     | API route returns 401                 | Toast: "Sesión expirada, ingresá nuevamente"                   |
+| Backend unavailable    | Fetch catch block                     | Toast: "Error de conexión, intentá en unos minutos"            |
+| Mercado Pago API error | Backend returns 500                   | Toast: "Error al procesar pago, contactá soporte"              |
+| Webhook fails          | Backend logs error, retries           | User sees success but subscription not active → support ticket |
+| User cancels payment   | Mercado Pago redirects to failure_url | Toast: "Pago cancelado"                                        |
 
 ### Testing Strategy
 
@@ -625,12 +652,7 @@ interface UseWebSocketOptions {
 }
 
 export function useWebSocket(options: UseWebSocketOptions) {
-  const {
-    url,
-    token,
-    reconnectInterval = 1000,
-    maxReconnectAttempts = 10
-  } = options;
+  const { url, token, reconnectInterval = 1000, maxReconnectAttempts = 10 } = options;
 
   const [status, setStatus] = useState<ConnectionStatus>('disconnected');
   const wsRef = useRef<WebSocket | null>(null);
@@ -651,7 +673,7 @@ export function useWebSocket(options: UseWebSocketOptions) {
     ws.onmessage = (event) => {
       const message = JSON.parse(event.data);
       const handlers = eventHandlersRef.current.get(message.type);
-      handlers?.forEach(handler => handler(message.data));
+      handlers?.forEach((handler) => handler(message.data));
     };
 
     ws.onerror = (error) => {
@@ -660,7 +682,7 @@ export function useWebSocket(options: UseWebSocketOptions) {
 
     ws.onclose = () => {
       setStatus('disconnected');
-      
+
       // Exponential backoff reconnection
       if (reconnectCountRef.current < maxReconnectAttempts) {
         setStatus('reconnecting');
@@ -708,6 +730,7 @@ export function useWebSocket(options: UseWebSocketOptions) {
 ```
 
 **Rationale**:
+
 - Encapsulates WebSocket lifecycle (connect, reconnect, disconnect)
 - Exponential backoff prevents server overload during outages
 - Event-based API matches backend message format
@@ -720,6 +743,7 @@ export function useWebSocket(options: UseWebSocketOptions) {
 **Current Code**: Static chart with hardcoded data.
 
 **New Code**:
+
 ```typescript
 'use client';
 import { useWebSocket } from '@/hooks/useWebSocket';
@@ -728,9 +752,9 @@ import { toast } from 'sonner';
 
 export default function DeviceDetailPage({ params }: { params: { id: string } }) {
   const [metrics, setMetrics] = useState<any>(null);
-  
+
   const wsUrl = process.env.NEXT_PUBLIC_WS_URL || 'ws://localhost:8082';
-  const { status, on, off } = useWebSocket({ 
+  const { status, on, off } = useWebSocket({
     url: wsUrl,
     token: 'user-jwt-token' // TODO: Get from Supabase session
   });
@@ -749,9 +773,9 @@ export default function DeviceDetailPage({ params }: { params: { id: string } })
     const handleBurnoutAlert = (data: any) => {
       if (data.device_id === params.id) {
         const variant = data.severity === 'critical' ? 'destructive' : 'default';
-        toast(data.message, { 
+        toast(data.message, {
           description: data.recommendation,
-          variant 
+          variant
         });
       }
     };
@@ -773,14 +797,14 @@ export default function DeviceDetailPage({ params }: { params: { id: string } })
           {status === 'connected' ? '🟢 Conectado' : '🔴 Desconectado'}
         </span>
       </div>
-      
+
       {metrics && (
         <div>
           <p>Tiempo de pantalla: {metrics.screen_time} min</p>
           <p>Última actualización: {new Date(metrics.last_updated).toLocaleTimeString()}</p>
         </div>
       )}
-      
+
       {/* Chart components consume metrics state */}
     </div>
   );
@@ -788,6 +812,7 @@ export default function DeviceDetailPage({ params }: { params: { id: string } })
 ```
 
 **Rationale**:
+
 - `useWebSocket` hook isolates connection logic
 - Component only handles device-specific events (filter by `device_id`)
 - Toast notifications for alerts (non-intrusive)
@@ -798,7 +823,7 @@ export default function DeviceDetailPage({ params }: { params: { id: string } })
 ### Data Flow
 
 ```
-Device Agent sends heartbeat 
+Device Agent sends heartbeat
   → POST /api/v1/devices/heartbeat
     → Backend updates last_heartbeat in DB
     → Backend broadcasts WS event:
@@ -812,12 +837,12 @@ Device Agent sends heartbeat
 
 ### Reconnection Strategy
 
-| Scenario | Behavior | User Experience |
-|----------|----------|-----------------|
-| Initial connect | Immediate | Status: 🟢 Conectado |
-| Network drops | Retry after 1s, 2s, 4s, 8s, ... (max 30s) | Status: 🟡 Reconectando... |
-| Max retries exceeded | Stop retrying, show error | Status: 🔴 Desconectado + toast "Verificá tu conexión" |
-| Manual refresh | Reconnects on mount | Fresh connection |
+| Scenario             | Behavior                                  | User Experience                                        |
+| -------------------- | ----------------------------------------- | ------------------------------------------------------ |
+| Initial connect      | Immediate                                 | Status: 🟢 Conectado                                   |
+| Network drops        | Retry after 1s, 2s, 4s, 8s, ... (max 30s) | Status: 🟡 Reconectando...                             |
+| Max retries exceeded | Stop retrying, show error                 | Status: 🔴 Desconectado + toast "Verificá tu conexión" |
+| Manual refresh       | Reconnects on mount                       | Fresh connection                                       |
 
 ### Testing Strategy
 
@@ -913,6 +938,7 @@ exe = EXE(
 ```
 
 **Rationale**:
+
 - `hiddenimports` ensures all runtime dependencies included
 - `upx=True` reduces file size significantly
 - `console=False` prevents black terminal window (system tray only)
@@ -965,6 +991,7 @@ Write-Host "✅ Upload complete: https://cdn.byebut.com/installers/$filename" -F
 ```
 
 **Rationale**:
+
 - Checks for virtual environment (prevents system Python pollution)
 - Uses `--clean` to ensure fresh build
 - Version tagging for rollback capability
@@ -986,8 +1013,10 @@ export async function GET(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
-  
-  const { data: { user } } = await supabase.auth.getUser();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -1005,8 +1034,8 @@ export async function GET(request: NextRequest) {
       event: 'agent_download',
       user_id: user.id,
       platform: 'windows',
-      version: latestVersion
-    })
+      version: latestVersion,
+    }),
   });
 
   // 4. Redirect to CDN (avoid proxying large file through Next.js)
@@ -1015,6 +1044,7 @@ export async function GET(request: NextRequest) {
 ```
 
 **Rationale**:
+
 - Authentication prevents public download links (reduces abuse)
 - Redirect to CDN avoids bandwidth cost on Vercel
 - Analytics tracking for conversion funnel
@@ -1024,6 +1054,7 @@ export async function GET(request: NextRequest) {
 #### 4. `landing-next/src/app/dashboard/devices/page.tsx` (MODIFY)
 
 **Add download button**:
+
 ```typescript
 <Button onClick={() => window.location.href = '/api/download/agent/windows'}>
   <DownloadIcon className="mr-2" />
@@ -1045,6 +1076,7 @@ Developer commits to main
 ```
 
 **CI Config** (`.github/workflows/build-agent.yml`):
+
 ```yaml
 name: Build Device Agent
 
@@ -1188,6 +1220,7 @@ export default function OnboardingPage() {
 ```
 
 **Rationale**:
+
 - URL params maintain step state (shareable, back button works)
 - Progress bar shows completion percentage
 - Skip option for advanced users
@@ -1355,7 +1388,7 @@ export function VerifyConnection({ onComplete }: VerifyConnectionProps) {
   return (
     <div className="text-center">
       <h2 className="text-2xl font-bold mb-4">Verificando conexión</h2>
-      
+
       {!deviceDetected ? (
         <>
           <Loader2 className="w-16 h-16 animate-spin mx-auto mb-4 text-primary" />
@@ -1386,6 +1419,7 @@ export function VerifyConnection({ onComplete }: VerifyConnectionProps) {
 ```
 
 **Rationale**:
+
 - `useSWR` with `refreshInterval: 5000` polls backend every 5 seconds
 - Backend filters devices with `last_heartbeat` within 2 minutes
 - Auto-complete after 5 seconds prevents user from skipping too fast
@@ -1396,6 +1430,7 @@ export function VerifyConnection({ onComplete }: VerifyConnectionProps) {
 #### 5. `landing-next/src/app/signup/page.tsx` (MODIFY)
 
 **Redirect to onboarding after signup**:
+
 ```typescript
 const handleSignup = async () => {
   // ... existing signup logic
@@ -1420,8 +1455,10 @@ export async function POST(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!
   );
-  
-  const { data: { user } } = await supabase.auth.getUser();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -1444,7 +1481,7 @@ export async function POST(request: NextRequest) {
 User completes signup
   → POST /auth/signup (Supabase Auth)
     → Redirect to /onboarding?step=1
-  
+
 Step 1: User selects plan
   → Free: goToStep(2)
   → Premium: POST /api/checkout → Mercado Pago → webhook updates subscription → goToStep(2)
@@ -1473,6 +1510,7 @@ Step 3: Frontend polls for device
 ### Environment Variables
 
 **New variables required**:
+
 ```bash
 # landing-next/.env.local
 NEXT_PUBLIC_WS_URL=ws://localhost:8082  # WebSocket server
@@ -1486,6 +1524,7 @@ MERCADOPAGO_WEBHOOK_SECRET=xxxx         # Signature validation
 ### Database Schema
 
 **New table**: `user_profiles` (if not exists)
+
 ```sql
 CREATE TABLE user_profiles (
   user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -1495,6 +1534,7 @@ CREATE TABLE user_profiles (
 ```
 
 **New column**: `subscriptions.external_reference` (idempotency key for Mercado Pago)
+
 ```sql
 ALTER TABLE subscriptions ADD COLUMN external_reference TEXT UNIQUE;
 ```
@@ -1549,12 +1589,12 @@ ALTER TABLE subscriptions ADD COLUMN external_reference TEXT UNIQUE;
 
 ## Rollback Plan
 
-| Component | Rollback Strategy | Time to Rollback |
-|-----------|-------------------|------------------|
+| Component    | Rollback Strategy                                | Time to Rollback        |
+| ------------ | ------------------------------------------------ | ----------------------- |
 | Payment Flow | Disable checkout button, revert to "Coming Soon" | 2 minutes (code deploy) |
-| WebSocket | Disable `useWebSocket` hook, show static data | 2 minutes (code deploy) |
-| Installer | Serve previous version from CDN | 1 minute (CDN update) |
-| Onboarding | Redirect signup to /dashboard directly | 2 minutes (code deploy) |
+| WebSocket    | Disable `useWebSocket` hook, show static data    | 2 minutes (code deploy) |
+| Installer    | Serve previous version from CDN                  | 1 minute (CDN update)   |
+| Onboarding   | Redirect signup to /dashboard directly           | 2 minutes (code deploy) |
 
 ---
 
@@ -1580,6 +1620,6 @@ ALTER TABLE subscriptions ADD COLUMN external_reference TEXT UNIQUE;
 
 ## Revision History
 
-| Date | Version | Author | Changes |
-|------|---------|--------|---------|
-| 2026-09-03 | 1.0 | Kiro AI | Initial design for MVP blocker resolution |
+| Date       | Version | Author  | Changes                                   |
+| ---------- | ------- | ------- | ----------------------------------------- |
+| 2026-09-03 | 1.0     | Kiro AI | Initial design for MVP blocker resolution |

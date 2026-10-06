@@ -20,6 +20,7 @@ This document establishes clear governance rules for device agent development in
 **Definition:** Software that runs directly on child devices (Windows, macOS, Linux, Android, iOS) and enforces parental controls.
 
 **Responsibilities:**
+
 - Network blocking and DNS filtering
 - Application blocking and process termination
 - Screen time tracking and analytics
@@ -37,6 +38,7 @@ This document establishes clear governance rules for device agent development in
 **Definition:** Backend service that provides computational services to the platform, running on server infrastructure.
 
 **Responsibilities:**
+
 - Blind relay for E2E encrypted device-to-device communication
 - Curfew engine calculations
 - CO₂ tracking and environmental impact calculations
@@ -53,6 +55,7 @@ This document establishes clear governance rules for device agent development in
 **Definition:** Research project for future platform migration and architectural exploration.
 
 **Purpose:**
+
 - Security research (Ed25519, AES-256-GCM)
 - Performance benchmarking
 - Cross-platform readiness evaluation
@@ -69,6 +72,7 @@ This document establishes clear governance rules for device agent development in
 **All new endpoint enforcement features MUST be implemented in the Python Device Agent first.**
 
 **Examples of enforcement features:**
+
 - Network blocking rules
 - DNS filtering mechanisms
 - Application blocking logic
@@ -86,6 +90,7 @@ This document establishes clear governance rules for device agent development in
 **Backend computational features belong in rust-sidecar, not in device agents.**
 
 **Examples of backend features:**
+
 - Blind relay E2E encryption
 - Curfew engine calculations
 - CO₂ tracking algorithms
@@ -102,6 +107,7 @@ This document establishes clear governance rules for device agent development in
 **rust-device-agent/ is for research and experimentation ONLY.**
 
 **Allowed Activities:**
+
 - ✅ Security research (Ed25519, AES-256-GCM)
 - ✅ Performance benchmarking vs Python
 - ✅ Cross-platform architecture exploration
@@ -109,6 +115,7 @@ This document establishes clear governance rules for device agent development in
 - ✅ Firewall reconciliation research
 
 **Prohibited Activities:**
+
 - ❌ Production deployments
 - ❌ Customer-facing releases
 - ❌ Installer development
@@ -153,24 +160,24 @@ This document establishes clear governance rules for device agent development in
 
 ## Feature Placement Guide
 
-| Feature Type | Location | Rationale |
-|--------------|----------|-----------|
-| Network blocking (Windows) | `device-agent/` | Production enforcement |
-| DNS filtering | `device-agent/` | Production enforcement |
-| Application blocking | `device-agent/` | Production enforcement |
-| Screen time tracking | `device-agent/` | Production enforcement |
-| System tray / local UI | `device-agent/` | Production enforcement |
-| Anti-tampering | `device-agent/` | Production enforcement |
-| Auto-update | `device-agent/` | Production enforcement |
-| Installer infrastructure | `device-agent/` | Production deployment |
-| Ed25519 signatures research | `rust-device-agent/` | Security research |
-| AES-256-GCM encryption research | `rust-device-agent/` | Security research |
-| Blind relay E2E | `rust-sidecar/` | Backend service |
-| Curfew engine | `rust-sidecar/` | Backend service |
-| CO₂ tracking | `rust-sidecar/` | Backend service |
-| Habit validation | `rust-sidecar/` | Backend service |
-| XP calculation | `rust-sidecar/` | Backend service |
-| Sentiment analysis | `rust-sidecar/` | Backend service |
+| Feature Type                    | Location             | Rationale              |
+| ------------------------------- | -------------------- | ---------------------- |
+| Network blocking (Windows)      | `device-agent/`      | Production enforcement |
+| DNS filtering                   | `device-agent/`      | Production enforcement |
+| Application blocking            | `device-agent/`      | Production enforcement |
+| Screen time tracking            | `device-agent/`      | Production enforcement |
+| System tray / local UI          | `device-agent/`      | Production enforcement |
+| Anti-tampering                  | `device-agent/`      | Production enforcement |
+| Auto-update                     | `device-agent/`      | Production enforcement |
+| Installer infrastructure        | `device-agent/`      | Production deployment  |
+| Ed25519 signatures research     | `rust-device-agent/` | Security research      |
+| AES-256-GCM encryption research | `rust-device-agent/` | Security research      |
+| Blind relay E2E                 | `rust-sidecar/`      | Backend service        |
+| Curfew engine                   | `rust-sidecar/`      | Backend service        |
+| CO₂ tracking                    | `rust-sidecar/`      | Backend service        |
+| Habit validation                | `rust-sidecar/`      | Backend service        |
+| XP calculation                  | `rust-sidecar/`      | Backend service        |
+| Sentiment analysis              | `rust-sidecar/`      | Backend service        |
 
 ---
 
@@ -181,6 +188,7 @@ This document establishes clear governance rules for device agent development in
 **Approach:** Python agent as orchestrator, Rust components for security/performance.
 
 **Planned Integrations:**
+
 1. Python-Rust FFI interface for crypto operations
 2. Rust Ed25519 signatures integrated into Python agent
 3. Rust AES-256-GCM for cross-platform state encryption
@@ -195,6 +203,7 @@ This document establishes clear governance rules for device agent development in
 **Decision Point:** 12-18 months from decision date (2026-08-17)
 
 **Prerequisites:**
+
 - Feature parity with Python agent
 - Complete installer infrastructure
 - Code signing infrastructure
@@ -203,6 +212,7 @@ This document establishes clear governance rules for device agent development in
 - Cost-benefit analysis approval
 
 **Process:**
+
 1. Staff Engineer review
 2. Stakeholder approval
 3. Migration plan with rollback strategy
@@ -215,10 +225,12 @@ This document establishes clear governance rules for device agent development in
 ### Python Device Agent Changes
 
 **Required Reviewers:**
+
 - At least one senior engineer
 - Security team (for enforcement changes)
 
 **Checklist:**
+
 - [ ] Backward compatibility maintained
 - [ ] Security implications assessed
 - [ ] Installer impact evaluated
@@ -230,10 +242,12 @@ This document establishes clear governance rules for device agent development in
 ### Rust Device Agent Changes
 
 **Required Reviewers:**
+
 - Staff Engineer
 - Security team
 
 **Checklist:**
+
 - [ ] Purpose is research/experimentation
 - [ ] No production deployment risk
 - [ ] Backend API coordination completed
@@ -245,10 +259,12 @@ This document establishes clear governance rules for device agent development in
 ### Rust Sidecar Changes
 
 **Required Reviewers:**
+
 - Backend team lead
 - At least one senior engineer
 
 **Checklist:**
+
 - [ ] No device enforcement features added
 - [ ] Backend service scope maintained
 - [ ] API changes documented
@@ -262,6 +278,7 @@ This document establishes clear governance rules for device agent development in
 ### Python Device Agent
 
 **Production Deployment:**
+
 - ✅ Use official MSI installers (Windows)
 - ✅ Code sign all releases
 - ✅ Test on all supported platforms
@@ -269,6 +286,7 @@ This document establishes clear governance rules for device agent development in
 - ✅ Maintain backward compatibility
 
 **Staging Deployment:**
+
 - ✅ Test with beta customers
 - ✅ Monitor for issues
 - ✅ Rollback plan ready
@@ -278,6 +296,7 @@ This document establishes clear governance rules for device agent development in
 ### Rust Device Agent
 
 **Deployment:**
+
 - ❌ NO production deployments
 - ❌ NO customer-facing releases
 - ✅ Local testing only
@@ -288,6 +307,7 @@ This document establishes clear governance rules for device agent development in
 ### Rust Sidecar
 
 **Production Deployment:**
+
 - ✅ Deploy as backend service (Railway, Fly.io)
 - ✅ Containerized deployment
 - ✅ Monitoring and observability
@@ -300,6 +320,7 @@ This document establishes clear governance rules for device agent development in
 ### All Components
 
 **Required Documentation:**
+
 - README with clear status and purpose
 - API documentation (for services)
 - Integration examples
@@ -309,22 +330,25 @@ This document establishes clear governance rules for device agent development in
 ### Status Blocks
 
 **Python Device Agent README:**
+
 ```
-**STATUS: PRODUCTION**  
-Este es el Device Agent oficial de producción para Windows.  
+**STATUS: PRODUCTION**
+Este es el Device Agent oficial de producción para Windows.
 Ver docs/AGENT_DECISION.md para la decisión arquitectónica oficial.
 ```
 
 **Rust Device Agent README:**
+
 ```
-**STATUS: FUTURE / EXPERIMENTAL**  
+**STATUS: FUTURE / EXPERIMENTAL**
 No es el agente de producción. Ver docs/AGENT_DECISION.md para la decisión arquitectónica oficial.
 ```
 
 **Rust Sidecar README:**
+
 ```
-**STATUS: BACKEND SERVICE**  
-This is a backend microservice for computational services, NOT a device agent.  
+**STATUS: BACKEND SERVICE**
+This is a backend microservice for computational services, NOT a device agent.
 Ver docs/AGENT_DECISION.md para la decisión arquitectónica oficial.
 ```
 
@@ -335,22 +359,26 @@ Ver docs/AGENT_DECISION.md para la decisión arquitectónica oficial.
 ### Intentional Violations
 
 **First Offense:**
+
 - Code review rejection
 - Mandatory re-education on guidelines
 - Team lead notification
 
 **Second Offense:**
+
 - Formal warning
 - Architectural review required for all future changes
 - Potential impact on performance review
 
 **Third Offense:**
+
 - Escalation to Staff Engineer
 - Potential removal from agent-related projects
 
 ### Unintentional Violations
 
 **Process:**
+
 1. Gentle correction during code review
 2. Explanation of rationale
 3. Guidance to proper location
@@ -363,17 +391,21 @@ Ver docs/AGENT_DECISION.md para la decisión arquitectónica oficial.
 ### Who to Contact
 
 **Technical Questions:**
+
 - Staff Engineer / System Architect
 
 **Process Questions:**
+
 - Engineering Team Lead
 
 **Security Questions:**
+
 - Security Team
 
 ### Requesting Exceptions
 
 **Process:**
+
 1. Document rationale for exception
 2. Create ADR with impact analysis
 3. Staff Engineer review
@@ -389,6 +421,7 @@ Ver docs/AGENT_DECISION.md para la decisión arquitectónica oficial.
 **Stakeholders:** Engineering Team, Product Team, Security Team
 
 **Update Triggers:**
+
 - New agent implementation proposed
 - Migration milestones reached
 - Architecture changes

@@ -16,18 +16,21 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 ### Deliverables
 
 ✅ **Event Handlers** (376 lines of production code):
+
 - `handle_device_status_update()` — Device connectivity changes
-- `handle_carbon_update()` — CO₂ savings events  
+- `handle_carbon_update()` — CO₂ savings events
 - `handle_challenge_progress()` — Challenge participation updates
 - `handle_nft_purchased()` — NFT marketplace transactions
 
 ✅ **Comprehensive Test Suite** (14 tests, 100% pass):
+
 - Input validation tests (empty/invalid fields)
 - Boundary condition tests (0%, 100% progress, battery limits)
 - Happy path tests (valid payloads)
 - Enum validation (all valid activity types, statuses)
 
 ✅ **Documentation** (880 lines):
+
 - Integration guide with Express backend
 - Handler responsibilities and data flows
 - Frontend reaction patterns
@@ -35,6 +38,7 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 - Error handling strategy
 
 ✅ **Verification**:
+
 - ✅ `cargo check --lib` passes with 0 errors, 0 warnings
 - ✅ All 14 event handler tests pass
 - ✅ No clippy warnings
@@ -49,6 +53,7 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Function:** `handle_device_status_update(device_id, status, battery_level, signal_strength, account_id)`
 
 **Validates:**
+
 - ✅ Status enum: "online" | "offline" | "restricted"
 - ✅ Battery level: 0–100 (if present)
 - ✅ Signal strength: dBm (any value accepted)
@@ -56,17 +61,20 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Returns:** `RealtimeEvent::DeviceStatusUpdate` with last_seen timestamp
 
 **Tests:**
+
 - ✅ Valid happy path with all fields
 - ✅ Invalid status rejected with error
 - ✅ Battery > 100 rejected
 - ✅ All three status values accepted
 
 **Requirements Covered:**
+
 - ✅ Requirement 7.4: Device status broadcast
 - ✅ Requirement 20.5: Update device last_seen timestamp
 - ✅ Requirement 20.6: Mark offline after 5 minutes (backend responsibility)
 
 **Properties Validated:**
+
 - ✅ Property 12: Device offline detection
 
 ---
@@ -76,6 +84,7 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Function:** `handle_carbon_update(account_id, member_id, co2_saved_kg, activity_type)`
 
 **Validates:**
+
 - ✅ Activity type enum: screen_off, low_brightness, wifi_off, sleep_mode, cloud_sync_optimized, efficient_usage
 - ✅ CO₂ saved is non-negative (Property 6)
 - ✅ Member ID can be None (account-wide updates)
@@ -83,17 +92,20 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Returns:** `RealtimeEvent::CarbonUpdate` with CO₂ and activity type
 
 **Tests:**
+
 - ✅ Valid happy path
 - ✅ Invalid activity type rejected
 - ✅ Negative CO₂ rejected (Property 6 validation)
 - ✅ All six activity types accepted
 
 **Requirements Covered:**
+
 - ✅ Requirement 6.1: Calculate CO₂ saved
 - ✅ Requirement 7.5: Broadcast carbon update
 - ✅ Requirement 9.1: Award eco_points
 
 **Properties Validated:**
+
 - ✅ Property 5: Calculation consistency (via calculator in task 3.1)
 - ✅ Property 6: Carbon non-negativity
 - ✅ Property 22: Stats aggregation (background job in task 3.18)
@@ -105,6 +117,7 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Function:** `handle_challenge_progress(challenge_id, member_id, contribution, progress_percentage)`
 
 **Validates:**
+
 - ✅ Contribution is non-negative (Property 11)
 - ✅ Progress percentage in [0, 100] range (Property 11)
 - ✅ Handles completion trigger (progress >= 100%)
@@ -112,17 +125,20 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Returns:** `RealtimeEvent::ChallengeProgress` with current progress
 
 **Tests:**
+
 - ✅ Valid happy path
 - ✅ Negative contribution rejected
 - ✅ Boundary values (0%, 25%, 50%, 75%, 100%) accepted
 - ✅ > 100% progress rejected
 
 **Requirements Covered:**
+
 - ✅ Requirement 7.6: Broadcast challenge progress
 - ✅ Requirement 10.6–7: Track contribution
 - ✅ Requirement 10.8–9: Mark completed and award rewards
 
 **Properties Validated:**
+
 - ✅ Property 11: Challenge progress bounds
 - ✅ Property 17: Challenge completion reward (triggered at 100%)
 
@@ -133,6 +149,7 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Function:** `handle_nft_purchased(account_id, member_id, nft_id, nft_name)`
 
 **Validates:**
+
 - ✅ NFT ID non-empty (required field)
 - ✅ NFT name non-empty (required field)
 - ✅ Account ID non-empty
@@ -141,15 +158,18 @@ Successfully implemented four core WebSocket event handlers for the ByeBut Unifi
 **Returns:** `RealtimeEvent::NFTPurchased` with transaction details
 
 **Tests:**
+
 - ✅ Valid happy path
 - ✅ Empty nft_id rejected
 - ✅ Empty nft_name rejected
 
 **Requirements Covered:**
+
 - ✅ Requirement 7.7: Broadcast NFT purchase
 - ✅ Requirement 8.4–6: Atomic transaction (deduct buyer, add seller, transfer NFT)
 
 **Properties Validated:**
+
 - ✅ Property 8: NFT ownership transfer
 - ✅ Property 12: Points conservation
 - ✅ Property 13: Sufficient balance validation (Express responsibility)
@@ -182,12 +202,12 @@ test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured
 
 ### Coverage Analysis
 
-| Handler | Tests | Coverage |
-|---------|-------|----------|
-| `handle_device_status_update` | 4 | Happy path + 2 error cases + enum validation |
-| `handle_carbon_update` | 4 | Happy path + 2 error cases + enum validation |
-| `handle_challenge_progress` | 3 | Happy path + 2 error cases |
-| `handle_nft_purchased` | 3 | Happy path + 2 error cases |
+| Handler                       | Tests | Coverage                                     |
+| ----------------------------- | ----- | -------------------------------------------- |
+| `handle_device_status_update` | 4     | Happy path + 2 error cases + enum validation |
+| `handle_carbon_update`        | 4     | Happy path + 2 error cases + enum validation |
+| `handle_challenge_progress`   | 3     | Happy path + 2 error cases                   |
+| `handle_nft_purchased`        | 3     | Happy path + 2 error cases                   |
 
 ---
 
@@ -200,48 +220,48 @@ test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured
 ```typescript
 export const realtimeService = {
   async broadcast(data: BroadcastEvent): Promise<void> {
-    const sidecarUrl = process.env.REALTIME_SIDECAR_URL || "http://localhost:8080";
+    const sidecarUrl = process.env.REALTIME_SIDECAR_URL || 'http://localhost:8080';
     try {
       const response = await fetch(`${sidecarUrl}/broadcast`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
-        timeout: 5000
+        timeout: 5000,
       });
       if (!response.ok) {
         console.error(`Broadcast failed: ${response.status}`);
       }
     } catch (error) {
-      console.error("[Realtime] Broadcast error:", error);
+      console.error('[Realtime] Broadcast error:', error);
     }
-  }
+  },
 };
 ```
 
 **Example Usage in Device Heartbeat:**
 
 ```typescript
-app.post("/api/devices/heartbeat", authenticateDevice, async (req, res) => {
+app.post('/api/devices/heartbeat', authenticateDevice, async (req, res) => {
   const { device_id } = req.body;
-  
+
   // Update DB
   const device = await supabase
-    .from("devices_unified")
-    .update({ status: "online", last_heartbeat: NOW() })
-    .eq("device_id", device_id)
+    .from('devices_unified')
+    .update({ status: 'online', last_heartbeat: NOW() })
+    .eq('device_id', device_id)
     .single();
 
   // Broadcast real-time update
   await realtimeService.broadcast({
     account_id: device.account_id,
     event: {
-      type: "DeviceStatusUpdate",
+      type: 'DeviceStatusUpdate',
       payload: {
         device_id,
-        status: "online",
-        last_seen: new Date().toISOString()
-      }
-    }
+        status: 'online',
+        last_seen: new Date().toISOString(),
+      },
+    },
   });
 
   res.json({ success: true });
@@ -261,13 +281,15 @@ export function useRealtime({ accountId, onEvent }) {
   const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
-    const ws = new WebSocket("ws://localhost:8080/ws");
+    const ws = new WebSocket('ws://localhost:8080/ws');
 
     ws.onopen = () => {
-      ws.send(JSON.stringify({
-        token: session.access_token,
-        account_id: accountId
-      }));
+      ws.send(
+        JSON.stringify({
+          token: session.access_token,
+          account_id: accountId,
+        })
+      );
     };
 
     ws.onmessage = (event) => {
@@ -396,6 +418,7 @@ function DeviceStatusWidget({ accountId }) {
 **Objective:** Connect Express backend to Rust sidecar broadcast endpoint
 
 **Tasks:**
+
 1. Create `server/services/realtimeService.ts`
 2. Add `POST /broadcast` client wrapper
 3. Integrate into:
@@ -417,6 +440,7 @@ function DeviceStatusWidget({ accountId }) {
 **Objective:** React hook for WebSocket connection management
 
 **Tasks:**
+
 1. Create `landing-next/lib/hooks/useRealtime.ts`
 2. WebSocket lifecycle management (connect, reconnect, cleanup)
 3. Exponential backoff: 1s → 2s → 4s → 8s → 16s → 30s (cap)
@@ -435,6 +459,7 @@ function DeviceStatusWidget({ accountId }) {
 **Objective:** Subscribe all widgets to real-time events
 
 **Widgets to Update:**
+
 1. DeviceStatusWidget → DeviceStatusUpdate
 2. CarbonFootprintWidget → CarbonUpdate
 3. ChallengesWidget → ChallengeProgress
@@ -452,6 +477,7 @@ function DeviceStatusWidget({ accountId }) {
 **Decision:** Express doesn't wait for client delivery confirmation
 
 **Rationale:**
+
 - API response time is critical
 - Real-time is best-effort (not guaranteed delivery)
 - Network failures don't block Express
@@ -462,6 +488,7 @@ function DeviceStatusWidget({ accountId }) {
 **Decision:** Each account has one `tokio::sync::broadcast` channel
 
 **Rationale:**
+
 - Prevents cross-tenant event leakage (Property 13)
 - Efficient: only subscribers receive events
 - Scales: new accounts don't affect existing channels
@@ -472,6 +499,7 @@ function DeviceStatusWidget({ accountId }) {
 **Decision:** Handlers validate input, Express validates business logic
 
 **Rationale:**
+
 - Handlers check data types, bounds, enums (local logic)
 - Express checks ownership, balance, permissions (business logic)
 - Separation of concerns: sidecar is stateless
@@ -482,6 +510,7 @@ function DeviceStatusWidget({ accountId }) {
 **Decision:** Use info for success, warn for invalid input, error for unexpected failures
 
 **Rationale:**
+
 - `info`: Track event flow for audit trail
 - `warn`: Highlight potential abuse (malformed requests)
 - `error`: Alert on infrastructure issues
@@ -495,7 +524,7 @@ function DeviceStatusWidget({ accountId }) {
 
 1. **No Event Persistence:** If WebSocket clients are offline, events are lost (by design)
    - Future: Implement event log table + replay mechanism
-   
+
 2. **No Rate Limiting:** Broadcasting not rate-limited per account
    - Future: Add per-account rate limit (e.g., 1000 events/min)
 

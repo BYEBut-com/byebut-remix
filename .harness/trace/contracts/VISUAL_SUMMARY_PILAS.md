@@ -57,6 +57,7 @@
 ## 📋 Las 9 Pilas — Vista Rápida
 
 ### 🔴 **Pila 1: Core P0** — Device Registration & JWT
+
 ```
 ├─ Criticidad: ALTA (bloqueador para todo)
 ├─ Commits: 3 (ya en main)
@@ -70,6 +71,7 @@
 ```
 
 ### 🟠 **Pila 2: P1.2 Carbon** — Double-Spending Prevention
+
 ```
 ├─ Criticidad: ALTA-MEDIA
 ├─ Commits: 1 (ya en main)
@@ -83,6 +85,7 @@
 ```
 
 ### 🟠 **Pila 3: Rust Sidecar** — WebSocket + Relay
+
 ```
 ├─ Criticidad: MEDIA
 ├─ Commits: 2 (ya en main)
@@ -99,6 +102,7 @@
 ```
 
 ### 🟠 **Pila 4: Device Agent** — Python + Testing
+
 ```
 ├─ Criticidad: MEDIA
 ├─ Commits: 3 (ya en main)
@@ -114,6 +118,7 @@
 ```
 
 ### 🟡 **Pila 5: Valoración Técnico-Financiera** — Spec
+
 ```
 ├─ Criticidad: MEDIA
 ├─ Commits: 2 (ya en main)
@@ -132,6 +137,7 @@
 ```
 
 ### 🟠 **Pila 6: Tests & Security** — Integration
+
 ```
 ├─ Criticidad: MEDIA
 ├─ Commits: 3 (ya en main)
@@ -149,6 +155,7 @@
 ```
 
 ### 🟡 **Pila 7: Documentación & Config** — Docs + Steering
+
 ```
 ├─ Criticidad: MEDIA (soporta todas)
 ├─ Commits: 8 (ya en main)
@@ -168,6 +175,7 @@
 ```
 
 ### 🟡 **Pila 8: Landing & Web3** — byebut.com
+
 ```
 ├─ Criticidad: MEDIA
 ├─ Commits: 2 (ya en main)
@@ -185,6 +193,7 @@
 ```
 
 ### 🟢 **Pila 9: Harness & Tooling** — Infra
+
 ```
 ├─ Criticidad: BAJA-MEDIA (tooling)
 ├─ Commits: 1 (ya en main)
@@ -223,28 +232,33 @@
 ## 🚦 Orden Recomendado de Commit (SIN PUSH)
 
 ### Fase A — Foundation (crítica)
+
 ```
 1. Pila 1 (P0 core)
 2. Pila 2 (P1.2 carbon)
 ```
 
 ### Fase B — Core Features (resuelve dependencias)
+
 ```
 3. Pila 3 (Rust sidecar)
 4. Pila 4 (Device agent)
 ```
 
 ### Fase C — Quality Assurance
+
 ```
 5. Pila 6 (Tests & security)
 ```
 
 ### Fase D — Documentation
+
 ```
 6. Pila 7 (Docs & steering & skills)
 ```
 
 ### Fase E — Complementaria
+
 ```
 7. Pila 5 (Valoración spec)
 8. Pila 8 (Web3)

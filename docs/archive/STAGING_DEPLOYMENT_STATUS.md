@@ -13,12 +13,14 @@
 **Ubicación**: `server/routes/devices-unified.ts` (línea 245-306)  
 **Endpoint**: `PATCH /api/v1/devices/:id/storage-mode`  
 **Validaciones**:
+
 - ✅ Solo el propietario puede cambiar
 - ✅ Valida storage_mode: local, cloud, hybrid
 - ✅ Actualiza dispositivo en devices_unified
 - ✅ Retorna JSON con ok: true
 
 **Test**:
+
 ```bash
 npm run test:smoke  # Incluye test de storage mode
 ```
@@ -29,6 +31,7 @@ npm run test:smoke  # Incluye test de storage mode
 
 **Ubicación**: `scripts/testing/rls-verification.ts`  
 **10 Tests incluidos**:
+
 - ✅ User A ve solo sus dispositivos
 - ✅ User B ve solo sus dispositivos
 - ✅ User A no puede acceder a dispositivos de User B
@@ -36,6 +39,7 @@ npm run test:smoke  # Incluye test de storage mode
 - ✅ Own-device operations funcionan
 
 **Test**:
+
 ```bash
 npm run test:rls  # Ejecuta 10 tests de seguridad RLS
 ```
@@ -46,12 +50,14 @@ npm run test:rls  # Ejecuta 10 tests de seguridad RLS
 
 **Ubicación**: `server/middleware/deviceAuth.ts`  
 **Características**:
+
 - ✅ Lee DEVICE_JWT_SECRET de environment
 - ✅ No hardcoding de secretos
 - ✅ Usa jsonwebtoken para verificación
 - ✅ Error handling completo
 
 **Verificación**:
+
 ```bash
 grep "DEVICE_JWT_SECRET\|process.env" server/middleware/deviceAuth.ts
 ```
@@ -62,12 +68,14 @@ grep "DEVICE_JWT_SECRET\|process.env" server/middleware/deviceAuth.ts
 
 **Ubicación**: `supabase/migrations/20260827000002_drop_legacy_tables.sql`  
 **Qué se elimina**:
+
 - ✅ DROP TABLE devices CASCADE
 - ✅ DROP TABLE child_devices CASCADE
 - ✅ DROP TABLE smart_tv_devices CASCADE
 - ✅ Función de verificación incluida
 
 **Verificación**:
+
 ```sql
 SELECT * FROM verify_legacy_tables_dropped();
 -- Expected: 3 tables DROPPED, 1 table EXISTS (devices_unified)
@@ -79,16 +87,18 @@ SELECT * FROM verify_legacy_tables_dropped();
 
 **Ubicación**: `server/index.ts` (línea 396-434)  
 **Comportamiento**:
+
 - ✅ Production: Redis OBLIGATORIO (fail-fast)
 - ✅ Development: Redis opcional (warning)
 - ✅ Log detallado de estado
 - ✅ Exit code 1 si Redis no está disponible
 
 **Código**:
+
 ```typescript
 if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true') {
   if (redisHealthAtStartup.status !== 'healthy') {
-    process.exit(1);  // Fail-fast
+    process.exit(1); // Fail-fast
   }
 }
 ```
@@ -98,15 +108,18 @@ if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'tru
 ### P0-6: DEVICE_JWT_SECRET Configuration ✅
 
 **Ubicación**:
+
 - ✅ `.env.example` (línea 33): Documentado
 - ✅ `.env` (línea 34): Configurado con valor real
 
 **Valor actual**:
+
 ```bash
 DEVICE_JWT_SECRET=ByeBut_Device_JWT_Secret_8w9k4L2mN5pQ7r3sT1uV6xY9zB0cD2eF4gH5iJ6kL7mN
 ```
 
 **Características**:
+
 - ✅ Diferente de JWT_SECRET
 - ✅ Suficiente longitud (64+ caracteres)
 - ✅ No expuesto en repositorio
@@ -134,8 +147,9 @@ npm run test:all:staging # Corre los 3 tests juntos (27 total)
 ```
 
 **Notas sobre resultados del script**:
+
 - ✅ P0-1: Storage endpoint - **IMPLEMENTADO**
-- ✅ P0-2: RLS tests - **IMPLEMENTADO** 
+- ✅ P0-2: RLS tests - **IMPLEMENTADO**
 - ✅ P0-3: JWT validation - **IMPLEMENTADO**
 - ✅ P0-4: Drop legacy tables - **IMPLEMENTADO** (warning = búsqueda de regex)
 - ✅ P0-5: Redis required - **IMPLEMENTADO**
@@ -146,6 +160,7 @@ npm run test:all:staging # Corre los 3 tests juntos (27 total)
 ## 🚀 Próximos Pasos - Orden Recomendado
 
 ### **FASE 1: Validación (5 min)**
+
 ```bash
 # Asegúrate de que Docker está running
 docker-compose up -d
@@ -158,11 +173,13 @@ docker-compose ps
 ```
 
 **Esperado**:
+
 ```
 STATUS: Up X seconds (healthy)
 ```
 
 ### **FASE 2: Tests (10-15 min)**
+
 ```bash
 # Test 1: Smoke tests (health checks)
 npm run test:smoke
@@ -178,11 +195,13 @@ npm run test:all:staging
 ```
 
 **Esperado**:
+
 ```
 ✅ All tests passed (27/27)
 ```
 
 ### **FASE 3: Verificación Manual (opcional)**
+
 ```bash
 # Health check de backend
 curl http://localhost:3002/api/health | jq .
@@ -198,6 +217,7 @@ curl -X PATCH http://localhost:3002/api/v1/devices/test-id/storage-mode \
 ```
 
 ### **FASE 4: Deploy a Staging (si todo está verde)**
+
 ```bash
 # Opción A: Via Railway
 npm run railway:deploy
@@ -224,30 +244,33 @@ docker-compose -f docker-compose.yml -f docker-compose.logging.yml up -d
 
 ## ⏱️ Timeline Estimado
 
-| Fase | Duración | Tarea |
-|---|---|---|
-| **Validación** | 5 min | Iniciar Docker, health checks |
-| **Tests** | 15 min | Correr 27 tests (smoke + heartbeat + RLS) |
-| **Deploy** | 30 min | Build images, start containers |
-| **Post-Deploy** | 10 min | Verificar servicios |
-| **TOTAL** | ~60 min | Despliegue completo a staging |
+| Fase            | Duración | Tarea                                     |
+| --------------- | -------- | ----------------------------------------- |
+| **Validación**  | 5 min    | Iniciar Docker, health checks             |
+| **Tests**       | 15 min   | Correr 27 tests (smoke + heartbeat + RLS) |
+| **Deploy**      | 30 min   | Build images, start containers            |
+| **Post-Deploy** | 10 min   | Verificar servicios                       |
+| **TOTAL**       | ~60 min  | Despliegue completo a staging             |
 
 ---
 
 ## 🎯 Criterios de Éxito
 
 **Mínimo (sistema operativo)**:
+
 - ✅ Todos los containers running (healthy)
 - ✅ Health endpoints retornan 200 OK
 - ✅ Smoke tests 7/7 ✅
 
 **Estándar (listo para demo)**:
+
 - ✅ Todos los tests 27/27 ✅
 - ✅ Heartbeat latency < 500ms
 - ✅ RLS policies working
 - ✅ No error logs
 
 **Ideal (production-ready)**:
+
 - ✅ Monitoreo configurado
 - ✅ Backups automáticos
 - ✅ Load testing completado
@@ -298,12 +321,14 @@ SELECT * FROM verify_legacy_tables_dropped();
 ## ✨ Resumen Ejecutivo
 
 **Hoy (27 de agosto)**:
+
 - ✅ Verificados y completados los 6 P0s
 - ✅ Agregados npm scripts para tests
 - ✅ Documentación lista
 - ✅ Docker-compose configurado
 
 **Mañana (28 de agosto)**:
+
 - 🚀 Ejecutar tests
 - 🚀 Deploy a staging
 - 🚀 Verificación post-deploy

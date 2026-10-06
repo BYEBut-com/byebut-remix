@@ -8,6 +8,7 @@
 ## 📊 Análisis Histórico de Landing
 
 ### Último Commit Significativo
+
 - **Commit:** `9a8ec43` - "feat: unify color palette to emerald/teal and remove FamilyLanding"
 - **Fecha:** 8 de Agosto 2026
 - **Cambios principales:** Unificación de paleta de colores, eliminación de FamilyLanding, estructura completa de landing
@@ -15,6 +16,7 @@
 ### Evolución Posterior (8-18 Agosto 2026)
 
 #### Commits Relevantes en Landing:
+
 1. `a5fbe62` - feat: Add frontend OAuth improvements and landing pages
 2. `f66053e` - feat: landing-next enhancements with new components and API routes
 3. `fb61b9b` - Enhance landing page with new features and components
@@ -29,6 +31,7 @@
 ### Estructura de page.tsx
 
 **Versión 9a8ec43 (8 Agosto):**
+
 ```typescript
 export const dynamic = 'force-static';
 
@@ -58,6 +61,7 @@ export default function LandingPage() {
 ```
 
 **Versión Actual (18 Agosto):**
+
 ```typescript
 export const dynamic = 'auto'; // ✅ CORREGIDO
 
@@ -85,11 +89,13 @@ export default function LandingPage() {
 ### Cambios en Hero.tsx
 
 **Versión 9a8ec43:**
+
 - Hero simple con redirect a `/auth`
 - Componentes básicos: Button, DashboardMockup, FloatingParticles
 - Texto estático para segmento FAMILIA
 
 **Versión Actual:**
+
 - Hero con sistema de contextos dinámicos (Productividad, Trabajo Remoto, Reuniones, Call Center, RRHH, Escuelas, Familias)
 - Integración con AuthModal
 - Sistema de selección de segmentos con useState
@@ -101,24 +107,28 @@ export default function LandingPage() {
 ## ⚠️ Errores Recurrentes Identificados
 
 ### 1. Configuración de Rendering Estático
+
 **Problema:** `export const dynamic = 'force-static';` causaba que los cambios no se reflejaran en modo desarrollo
 **Impacto:** Usuarios no veían cambios actualizados en localhost:3000
 **Solución:** Cambiar a `export const dynamic = 'auto';` para desarrollo dinámico
 **Prevención:** Usar `force-static` solo en producción, nunca en desarrollo
 
 ### 2. Propiedades DOM Inválidas en SVG
+
 **Problema:** `flood-color` y `flood-opacity` en lugar de `floodColor` y `floodOpacity`
 **Impacto:** Errores de consola en React, warnings de propiedades inválidas
 **Solución:** Usar camelCase para propiedades SVG en React
 **Prevención:** Linting específico para SVG properties
 
 ### 3. Cache de Turbopack Corrupto
+
 **Problema:** Archivos de cache corruptos causaban panic en Rust backend
 **Impacto:** Servidor no se iniciaba, errores de archivos faltantes
 **Solución:** Limpiar cache con `Remove-Item -Recurse -Force .next\dev\cache\turbopack`
 **Prevención:** Limpiar cache periódicamente, especialmente después de cambios grandes
 
 ### 4. Puerto 3000 en Uso
+
 **Problema:** Procesos zombie ocupando el puerto
 **Impacto:** Error `EADDRINUSE` al iniciar servidor
 **Solución:** Identificar y matar proceso con `netstat -ano | findstr :3000` y `taskkill /F /PID <PID>`
@@ -129,13 +139,16 @@ export default function LandingPage() {
 ## 📋 Workflow Profesional Recomendado
 
 ### Antes de Comenzar Desarrollo
+
 1. **Verificar estado de Git:**
+
    ```bash
    git status
    git pull origin main
    ```
 
 2. **Limpiar cache si es necesario:**
+
    ```bash
    cd landing-next
    Remove-Item -Recurse -Force .next\dev\cache\turbopack
@@ -147,7 +160,9 @@ export default function LandingPage() {
    ```
 
 ### Durante Desarrollo
+
 1. **Usar modo desarrollo dinámico:**
+
    ```typescript
    export const dynamic = 'auto'; // Desarrollo
    export const dynamic = 'force-static'; // Producción
@@ -164,17 +179,21 @@ export default function LandingPage() {
    ```
 
 ### Antes de Deploy
+
 1. **Cambiar a modo estático:**
+
    ```typescript
    export const dynamic = 'force-static';
    ```
 
 2. **Build completo:**
+
    ```bash
    npm run build
    ```
 
 3. **Test en producción:**
+
    ```bash
    npm run start
    ```
@@ -242,6 +261,7 @@ export default function LandingPage() {
 ## 🔧 Scripts de Automatización
 
 ### Script de Limpieza (clean-cache.ps1)
+
 ```powershell
 Write-Host "Limpiando cache de Next.js..."
 Remove-Item -Recurse -Force .next\dev\cache\turbopack -ErrorAction SilentlyContinue
@@ -249,6 +269,7 @@ Write-Host "Cache limpiado exitosamente."
 ```
 
 ### Script de Verificación de Puerto (check-port.ps1)
+
 ```powershell
 $port = 3000
 $process = netstat -ano | findstr ":$port"

@@ -20,6 +20,7 @@ Complete documentation for ByeBut's video streaming API, including endpoints, au
 ## Overview
 
 The Video Streaming & Scheduled Programming API provides endpoints to:
+
 - **Upload** video metadata and associate with cloud storage URLs
 - **Manage** video lifecycle (draft → scheduled → published → archived)
 - **Schedule** videos for automatic publication at specific dates/times
@@ -27,6 +28,7 @@ The Video Streaming & Scheduled Programming API provides endpoints to:
 - **Delete** videos when no longer needed
 
 **Key Features:**
+
 - JWT-based authentication via Supabase
 - Pagination support for video listings
 - Video status filtering (draft, scheduled, published, failed, archived)
@@ -151,11 +153,11 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 ## Base URL
 
-| Environment | Base URL |
-|-------------|----------|
-| Development | `http://localhost:3002/api/v1` |
-| Staging | `https://staging-api.byebut.com/api/v1` |
-| Production | `https://api.byebut.com/api/v1` |
+| Environment | Base URL                                |
+| ----------- | --------------------------------------- |
+| Development | `http://localhost:3002/api/v1`          |
+| Staging     | `https://staging-api.byebut.com/api/v1` |
+| Production  | `https://api.byebut.com/api/v1`         |
 
 All examples use the production URL. Replace with your environment's base URL.
 
@@ -172,6 +174,7 @@ curl https://api.byebut.com/api/v1/video/health
 ```
 
 **Response (200):**
+
 ```json
 {
   "status": "ok",
@@ -186,17 +189,20 @@ curl https://api.byebut.com/api/v1/video/health
 Retrieve paginated list of videos for the authenticated user.
 
 **Query Parameters:**
+
 - `status` (optional): Filter by status (`draft`, `scheduled`, `published`, `failed`, `archived`)
 - `limit` (optional, default: 20, max: 100): Number of videos per page
 - `offset` (optional, default: 0): Number of videos to skip
 
 **Example:**
+
 ```bash
 curl "https://api.byebut.com/api/v1/video?status=published&limit=50&offset=0" \
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
 ```
 
 **Response (200):**
+
 ```json
 {
   "data": [
@@ -232,6 +238,7 @@ curl "https://api.byebut.com/api/v1/video?status=published&limit=50&offset=0" \
 Create a new video with metadata. Video status is automatically set to `draft`.
 
 **Request Body:**
+
 ```json
 {
   "title": "Birthday Party 2026",
@@ -248,6 +255,7 @@ Create a new video with metadata. Video status is automatically set to `draft`.
 ```
 
 **Response (201):**
+
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -267,12 +275,14 @@ Create a new video with metadata. Video status is automatically set to `draft`.
 Retrieve metadata for a specific video by ID. Only the video owner can access it.
 
 **Example:**
+
 ```bash
 curl https://api.byebut.com/api/v1/video/550e8400-e29b-41d4-a716-446655440000 \
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
 ```
 
 **Response (200):**
+
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -290,6 +300,7 @@ curl https://api.byebut.com/api/v1/video/550e8400-e29b-41d4-a716-446655440000 \
 Schedule video for automatic publication at a specific date/time, or revert to draft status.
 
 **Request Body:**
+
 ```json
 {
   "scheduled_at": "2026-12-25T18:00:00Z"
@@ -297,6 +308,7 @@ Schedule video for automatic publication at a specific date/time, or revert to d
 ```
 
 To revert to draft, send `null`:
+
 ```json
 {
   "scheduled_at": null
@@ -304,6 +316,7 @@ To revert to draft, send `null`:
 ```
 
 **Response (200):**
+
 ```json
 {
   "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -320,12 +333,14 @@ To revert to draft, send `null`:
 Permanently delete a video. This operation is irreversible.
 
 **Example:**
+
 ```bash
 curl -X DELETE https://api.byebut.com/api/v1/video/550e8400-e29b-41d4-a716-446655440000 \
   -H "Authorization: Bearer YOUR_JWT_TOKEN"
 ```
 
 **Response (204 No Content):**
+
 ```
 (empty response body)
 ```
@@ -378,15 +393,15 @@ TOTAL_FETCHED=0
 while true; do
   RESPONSE=$(curl -s "https://api.byebut.com/api/v1/video?limit=$LIMIT&offset=$TOTAL_FETCHED" \
     -H "Authorization: Bearer $TOKEN")
-  
+
   VIDEOS=$(echo $RESPONSE | jq '.data | length')
-  
+
   if [ "$VIDEOS" -eq 0 ]; then
     break
   fi
-  
+
   echo $RESPONSE | jq '.data[] | {id, title, status}'
-  
+
   TOTAL_FETCHED=$((TOTAL_FETCHED + VIDEOS))
 done
 ```
@@ -398,6 +413,7 @@ All endpoints follow a consistent error response format:
 ### Error Response Structure
 
 **Format 1: General Error**
+
 ```json
 {
   "error": "Error message describing what went wrong",
@@ -406,6 +422,7 @@ All endpoints follow a consistent error response format:
 ```
 
 **Format 2: Validation Error**
+
 ```json
 {
   "error": "Invalid input",
@@ -424,36 +441,37 @@ All endpoints follow a consistent error response format:
 
 ### Common Errors
 
-| Status | Error | Cause | Solution |
-|--------|-------|-------|----------|
-| 400 | `Invalid input` | Validation error in request body | Check field types and constraints |
-| 401 | `User not authenticated` | Missing or invalid JWT token | Include valid JWT in Authorization header |
-| 401 | `Missing authorization header` | No Authorization header provided | Add `Authorization: Bearer <token>` |
-| 404 | `Video not found` | Video doesn't exist or user doesn't own it | Verify video ID and ownership |
-| 500 | `Internal server error` | Server-side error | Try again; contact support if persists |
-| 503 | `Database connection failed` | Database unavailable | Video service health check failed |
+| Status | Error                          | Cause                                      | Solution                                  |
+| ------ | ------------------------------ | ------------------------------------------ | ----------------------------------------- |
+| 400    | `Invalid input`                | Validation error in request body           | Check field types and constraints         |
+| 401    | `User not authenticated`       | Missing or invalid JWT token               | Include valid JWT in Authorization header |
+| 401    | `Missing authorization header` | No Authorization header provided           | Add `Authorization: Bearer <token>`       |
+| 404    | `Video not found`              | Video doesn't exist or user doesn't own it | Verify video ID and ownership             |
+| 500    | `Internal server error`        | Server-side error                          | Try again; contact support if persists    |
+| 503    | `Database connection failed`   | Database unavailable                       | Video service health check failed         |
 
 ### Error Handling in Code
 
 **JavaScript/Node.js:**
+
 ```javascript
 async function uploadVideo(title, storageUrl, token) {
   try {
     const response = await fetch('https://api.byebut.com/api/v1/video', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         title,
-        storage_url: storageUrl
-      })
+        storage_url: storageUrl,
+      }),
     });
 
     if (!response.ok) {
       const errorData = await response.json();
-      
+
       if (response.status === 400) {
         console.error('Validation error:', errorData.details);
       } else if (response.status === 401) {
@@ -461,7 +479,7 @@ async function uploadVideo(title, storageUrl, token) {
       } else {
         console.error('Error:', errorData.error);
       }
-      
+
       throw new Error(`${response.status}: ${errorData.error}`);
     }
 
@@ -474,6 +492,7 @@ async function uploadVideo(title, storageUrl, token) {
 ```
 
 **Python:**
+
 ```python
 import requests
 
@@ -487,9 +506,9 @@ def upload_video(title, storage_url, token):
         'title': title,
         'storage_url': storage_url
     }
-    
+
     response = requests.post(url, json=data, headers=headers)
-    
+
     if response.status_code != 201:
         error_data = response.json()
         print(f"Error ({response.status_code}): {error_data['error']}")
@@ -497,7 +516,7 @@ def upload_video(title, storage_url, token):
             for detail in error_data['details']:
                 print(f"  - {detail['path']}: {detail['message']}")
         raise Exception(f"Failed to upload video: {error_data['error']}")
-    
+
     return response.json()
 ```
 
@@ -505,13 +524,13 @@ def upload_video(title, storage_url, token):
 
 The video API applies rate limiting to prevent abuse:
 
-| Endpoint | Rate Limit | Window |
-|----------|-----------|--------|
-| `GET /video` | 100 requests | 1 minute |
-| `POST /video` | 20 requests | 1 minute |
-| `GET /video/{id}` | 200 requests | 1 minute |
-| `PUT /video/{id}/schedule` | 50 requests | 1 minute |
-| `DELETE /video/{id}` | 30 requests | 1 minute |
+| Endpoint                   | Rate Limit   | Window   |
+| -------------------------- | ------------ | -------- |
+| `GET /video`               | 100 requests | 1 minute |
+| `POST /video`              | 20 requests  | 1 minute |
+| `GET /video/{id}`          | 200 requests | 1 minute |
+| `PUT /video/{id}/schedule` | 50 requests  | 1 minute |
+| `DELETE /video/{id}`       | 30 requests  | 1 minute |
 
 ### Rate Limit Headers
 
@@ -542,34 +561,34 @@ When rate limit is exceeded (HTTP 429):
 async function fetchWithRetry(url, options, maxRetries = 3) {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     const response = await fetch(url, options);
-    
+
     if (response.status === 429) {
-      const retryAfter = response.headers.get('Retry-After') || (2 ** attempt);
+      const retryAfter = response.headers.get('Retry-After') || 2 ** attempt;
       console.log(`Rate limited. Retrying after ${retryAfter}s...`);
-      await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
+      await new Promise((resolve) => setTimeout(resolve, retryAfter * 1000));
       continue;
     }
-    
+
     return response;
   }
-  
+
   throw new Error('Max retries exceeded');
 }
 ```
 
 ## Status Codes Reference
 
-| Code | Status | Meaning |
-|------|--------|---------|
-| 200 | OK | Request succeeded |
-| 201 | Created | Video successfully created |
-| 204 | No Content | Video successfully deleted |
-| 400 | Bad Request | Validation error in request |
-| 401 | Unauthorized | Invalid or missing authentication |
-| 404 | Not Found | Video or resource not found |
-| 429 | Too Many Requests | Rate limit exceeded |
-| 500 | Internal Server Error | Server-side error |
-| 503 | Service Unavailable | Database or service down |
+| Code | Status                | Meaning                           |
+| ---- | --------------------- | --------------------------------- |
+| 200  | OK                    | Request succeeded                 |
+| 201  | Created               | Video successfully created        |
+| 204  | No Content            | Video successfully deleted        |
+| 400  | Bad Request           | Validation error in request       |
+| 401  | Unauthorized          | Invalid or missing authentication |
+| 404  | Not Found             | Video or resource not found       |
+| 429  | Too Many Requests     | Rate limit exceeded               |
+| 500  | Internal Server Error | Server-side error                 |
+| 503  | Service Unavailable   | Database or service down          |
 
 ## SDKs & Code Generation
 
@@ -604,12 +623,14 @@ swagger-codegen generate -i video-streaming-openapi.yaml \
 Video lifecycle events can trigger webhooks. Configure webhook URLs in your account settings.
 
 **Events:**
+
 - `video.created`: Video successfully uploaded
 - `video.scheduled`: Video scheduled for publication
 - `video.published`: Video published automatically
 - `video.failed`: Video publication failed
 
 **Webhook Payload:**
+
 ```json
 {
   "event": "video.published",
@@ -688,4 +709,3 @@ For issues or questions:
 **API Documentation Version**: 1.0.0  
 **Last Updated**: 2026-09-05  
 **Stability**: Stable
-

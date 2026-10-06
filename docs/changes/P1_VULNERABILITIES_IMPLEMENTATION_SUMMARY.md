@@ -10,12 +10,12 @@
 
 Se han implementado exitosamente las **4 vulnerabilidades P1 críticas** que bloqueaban la producción:
 
-| # | Vulnerabilidad | Sector | Estado | Archivos | Esfuerzo |
-|---|---|---|---|---|---|
-| 1 | Deletion jobs no automáticas | GDPR | ✅ HECHO | 1 migration | 2h |
-| 2 | Carbon double-spending | Carbon | ✅ HECHO (ADAPTADO) | 1 migration adaptada (20260829000001) | 3h |
-| 3 | API key rotation no doc | Infraestructura | ✅ HECHO | 1 documento (120+ líneas) | 2h |
-| 4 | Replay attack webhooks | Pagos | ✅ HECHO | 1 middleware + actualización routes | 3h |
+| #   | Vulnerabilidad               | Sector          | Estado              | Archivos                              | Esfuerzo |
+| --- | ---------------------------- | --------------- | ------------------- | ------------------------------------- | -------- |
+| 1   | Deletion jobs no automáticas | GDPR            | ✅ HECHO            | 1 migration                           | 2h       |
+| 2   | Carbon double-spending       | Carbon          | ✅ HECHO (ADAPTADO) | 1 migration adaptada (20260829000001) | 3h       |
+| 3   | API key rotation no doc      | Infraestructura | ✅ HECHO            | 1 documento (120+ líneas)             | 2h       |
+| 4   | Replay attack webhooks       | Pagos           | ✅ HECHO            | 1 middleware + actualización routes   | 3h       |
 
 **TOTAL TIEMPO:** ~10 horas + 1h adaptación P1.2  
 **RIESGO:** BAJO (migraciones idempotentes, cambios bien aislados)  
@@ -61,12 +61,14 @@ Se han implementado exitosamente las **4 vulnerabilidades P1 críticas** que blo
 ```
 
 **Compliance:**
+
 - ✅ GDPR Art. 17 (Derecho al olvido) - Automatizado
 - ✅ GDPR Art. 5(e) (Limitación de retención) - Implementado
 - ✅ Auditoría completa de eliminaciones
 - ✅ Período de gracia de 30 días respetado
 
 **Testing requerido:**
+
 ```bash
 # Ejecutar manualmente para testing
 SELECT process_expired_deletion_requests();
@@ -77,6 +79,7 @@ SELECT * FROM retention_job_audit ORDER BY execution_start DESC LIMIT 10;
 ```
 
 **Deployment:**
+
 ```bash
 # Supabase: Ejecutar migration
 # pg_cron se habilita automáticamente en Supabase
@@ -140,6 +143,7 @@ SELECT * FROM retention_job_audit ORDER BY execution_start DESC LIMIT 10;
 ```
 
 **Compliance:**
+
 - ✅ Prevención de double-spending (Financial integrity)
 - ✅ FIFO compliance para carbon registries
 - ✅ Auditoría inmutable de transacciones
@@ -150,33 +154,32 @@ SELECT * FROM retention_job_audit ORDER BY execution_start DESC LIMIT 10;
 ```typescript
 // server/services/carbonCredits.ts - ACTUALIZAR para usar:
 
-const result = await supabaseAdmin
-  .rpc('redeem_carbon_credits', {
-    p_organization_id: orgId,
-    p_amount_tons: 5.0,
-    p_reference_id: invoice_id,
-    p_source_description: 'Screen time reduction Q3',
-    p_idempotency_key: crypto.randomUUID()
-  });
+const result = await supabaseAdmin.rpc('redeem_carbon_credits', {
+  p_organization_id: orgId,
+  p_amount_tons: 5.0,
+  p_reference_id: invoice_id,
+  p_source_description: 'Screen time reduction Q3',
+  p_idempotency_key: crypto.randomUUID(),
+});
 
 // Verificar balance
-const { data: balance } = await supabaseAdmin
-  .rpc('calculate_carbon_balance', {
-    p_organization_id: orgId
-  });
+const { data: balance } = await supabaseAdmin.rpc('calculate_carbon_balance', {
+  p_organization_id: orgId,
+});
 ```
 
 **Testing:**
+
 ```sql
 -- Test: Redención exitosa
 SELECT * FROM redeem_carbon_credits(
-  'org-uuid', 5.0, 'invoice-001', 
+  'org-uuid', 5.0, 'invoice-001',
   'Test redemption', gen_random_uuid()
 );
 
 -- Test: Redención duplicada (debe ser idempotente)
 SELECT * FROM redeem_carbon_credits(
-  'org-uuid', 5.0, 'invoice-001', 
+  'org-uuid', 5.0, 'invoice-001',
   'Test redemption', 'same-idempotency-key'
 );
 -- Resultado: success (segunda vez retorna transacción existente)
@@ -185,8 +188,8 @@ SELECT * FROM redeem_carbon_credits(
 SELECT * FROM calculate_carbon_balance('org-uuid');
 
 -- Ver ledger de movimientos
-SELECT * FROM carbon_transaction_ledger 
-WHERE organization_id = 'org-uuid' 
+SELECT * FROM carbon_transaction_ledger
+WHERE organization_id = 'org-uuid'
 ORDER BY recorded_at DESC;
 ```
 
@@ -200,68 +203,76 @@ ORDER BY recorded_at DESC;
 
 ```markdown
 ✅ POLÍTICA DE ROTACIÓN
-   - Frecuencias por tipo de clave
-   - Impacto si cada clave es comprometida
-   - Responsabilidades por rol
+
+- Frecuencias por tipo de clave
+- Impacto si cada clave es comprometida
+- Responsabilidades por rol
 
 ✅ GUÍAS DETALLADAS POR PROVEEDOR
-   1. Supabase
-      - Rotación de Secret Key (90 días)
-      - Zero-downtime deployment
-      - Validación post-rotación
 
-   2. MercadoPago
-      - Rotación de Access Token (90 días)
-      - Validación de webhooks
-      - Confirmación de suscripciones
+1.  Supabase
+    - Rotación de Secret Key (90 días)
+    - Zero-downtime deployment
+    - Validación post-rotación
 
-   3. SendGrid
-      - Rotación de API Key (180 días)
-      - Pruebas de envío de email
-      - Limpieza de keys antiguas
+2.  MercadoPago
+    - Rotación de Access Token (90 días)
+    - Validación de webhooks
+    - Confirmación de suscripciones
 
-   4. Device Agent (Ed25519)
-      - Rotación de pares de claves (anualmente)
-      - Estrategia de canary deployment
-      - Monitoreo de adopción
+3.  SendGrid
+    - Rotación de API Key (180 días)
+    - Pruebas de envío de email
+    - Limpieza de keys antiguas
 
-   5. AWS Credentials
-      - Rotación de Access Keys (90 días)
-      - Deactivation → deletion workflow
-      - Audit trail en CloudTrail
+4.  Device Agent (Ed25519)
+    - Rotación de pares de claves (anualmente)
+    - Estrategia de canary deployment
+    - Monitoreo de adopción
+
+5.  AWS Credentials
+    - Rotación de Access Keys (90 días)
+    - Deactivation → deletion workflow
+    - Audit trail en CloudTrail
 
 ✅ PROCEDIMIENTO GENERAL
-   - Pre-rotación (backup, notificación)
-   - Generación de nueva clave
-   - Actualización zero-downtime
-   - Validación en staging
-   - Validación en producción
-   - Post-rotación (eliminación de antigua)
+
+- Pre-rotación (backup, notificación)
+- Generación de nueva clave
+- Actualización zero-downtime
+- Validación en staging
+- Validación en producción
+- Post-rotación (eliminación de antigua)
 
 ✅ MONITOREO POST-ROTACIÓN
-   - Script de validación
-   - Alertas de Prometheus
-   - Dashboard de integridad
+
+- Script de validación
+- Alertas de Prometheus
+- Dashboard de integridad
 
 ✅ PLAN DE EMERGENCIA
-   - Qué hacer si clave es comprometida
-   - Procedimiento de rollback
-   - Contactos de emergencia
+
+- Qué hacer si clave es comprometida
+- Procedimiento de rollback
+- Contactos de emergencia
 
 ✅ CHECKLIST COMPLETO
-   - Pre-rotación (7 items)
-   - Durante rotación (8 items)
-   - Post-rotación 30min (6 items)
-   - Finalización 24h (4 items)
+
+- Pre-rotación (7 items)
+- Durante rotación (8 items)
+- Post-rotación 30min (6 items)
+- Finalización 24h (4 items)
 ```
 
 **Cumplimiento:**
+
 - ✅ PCI-DSS 3.4.1 (Key rotation)
 - ✅ GDPR Art. 32 (Security measures)
 - ✅ SOC 2 Type II (Access controls)
 - ✅ ISO 27001 (Key management)
 
 **Uso:**
+
 ```bash
 # Para equipo de DevOps/Security:
 # 1. Leer sección relevante del proveedor
@@ -277,7 +288,8 @@ bash SECURITY_KEY_ROTATION.md # Ver sección 4.2
 
 ### P1.4 - Replay Attack Webhook Prevention
 
-**Archivos:** 
+**Archivos:**
+
 - `server/middleware/webhookSecurity.ts` (300+ líneas)
 - `server/routes/payments.ts` (actualizado)
 
@@ -332,12 +344,12 @@ Request MercadoPago → Rate Limit Check
 
 **Protecciones contra:**
 
-| Ataque | Prevención | Mechanism |
-|--------|------------|-----------|
-| **Replay** | Timestamp validation | Solo ±5min window |
-| **Spoofing** | HMAC signature | Solo quien conoce secret |
-| **Double-spending** | Idempotency tracking | Reference_id único |
-| **DoS** | Rate limiting | Mercado Pago rate limit |
+| Ataque              | Prevención           | Mechanism                |
+| ------------------- | -------------------- | ------------------------ |
+| **Replay**          | Timestamp validation | Solo ±5min window        |
+| **Spoofing**        | HMAC signature       | Solo quien conoce secret |
+| **Double-spending** | Idempotency tracking | Reference_id único       |
+| **DoS**             | Rate limiting        | Mercado Pago rate limit  |
 
 **Testing:**
 
@@ -413,6 +425,7 @@ kubectl apply -f monitoring/webhook-security-alerts.yaml
 **Orden de aplicación:**
 
 1. **Database** (sin downtime)
+
    ```bash
    # Ejecutar en Supabase Console
    # Migraciones 063 y 064
@@ -420,6 +433,7 @@ kubectl apply -f monitoring/webhook-security-alerts.yaml
    ```
 
 2. **Backend Code** (zero-downtime rollout)
+
    ```bash
    git commit -m "P1: Implement deletion jobs, carbon safety, and webhook security"
    git push origin main
@@ -444,24 +458,28 @@ kubectl apply -f monitoring/webhook-security-alerts.yaml
 ## 📈 Métricas de Éxito
 
 ### Deletion Jobs
+
 - ✅ Jobs corren sin errores
 - ✅ Usuarios con período gracia vencido se eliminan automáticamente
 - ✅ Audit log mostradetalles de cada ejecución
 - ✅ Cero brechas de compliance GDPR
 
 ### Carbon Safety
+
 - ✅ 0 transacciones de double-spending
 - ✅ 100% de operaciones en ledger
 - ✅ Balance real = suma de ledger
 - ✅ Idempotency keys funcionando
 
 ### API Key Rotation
+
 - ✅ Documentación disponible
 - ✅ Equipo adiestrado
 - ✅ Procedimientos testados
 - ✅ Automatización en lugar (CI/CD)
 
 ### Webhook Security
+
 - ✅ 0 replay attacks exitosos
 - ✅ Todos los webhooks validados
 - ✅ Timestamps siendo chequeados
@@ -472,16 +490,19 @@ kubectl apply -f monitoring/webhook-security-alerts.yaml
 ## 📞 Próximos Pasos
 
 ### Inmediato (Hoy)
+
 1. Code review de las 4 implementaciones
 2. Testing en staging
 3. Merge a main branch
 
 ### Corto plazo (Próximos 2 días)
+
 1. Despliegue a producción
 2. Monitoreo intensivo 24h
 3. Validación de métricas
 
 ### Mediano plazo (Próxima semana)
+
 1. Completar todos los P1s (8 más)
 2. Cerrar P0s restantes
 3. Preparar para lanzamiento LATAM/US (2 semanas)
@@ -491,12 +512,14 @@ kubectl apply -f monitoring/webhook-security-alerts.yaml
 ## 📚 Referencias
 
 **Documentos relacionados:**
+
 - [RESUMEN_EJECUTIVO_AUDITORIA.md](RESUMEN_EJECUTIVO_AUDITORIA.md)
 - [PLAN_ACCION_INMEDIATA.md](PLAN_ACCION_INMEDIATA.md)
 - [VULNERABILIDADES_P0_CORREGIDAS.md](VULNERABILIDADES_P0_CORREGIDAS.md)
 - [SECURITY_KEY_ROTATION.md](SECURITY_KEY_ROTATION.md)
 
 **Archivos creados:**
+
 1. `migrations/063_retention_jobs_gdpr_art17.sql` - 250+ líneas
 2. `migrations/064_carbon_double_spending_prevention.sql` - 350+ líneas
 3. `server/middleware/webhookSecurity.ts` - 300+ líneas

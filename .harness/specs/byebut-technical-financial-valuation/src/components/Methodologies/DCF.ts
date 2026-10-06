@@ -18,12 +18,12 @@ import { EstimaciónDeRango } from '../../types/costs';
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 /** Recommended WACC range for early-stage LatAm SaaS */
-export const WACC_LATAM_MINIMO = 0.30;
-export const WACC_LATAM_MAXIMO = 0.60;
+export const WACC_LATAM_MINIMO = 0.3;
+export const WACC_LATAM_MAXIMO = 0.6;
 
 /** Sensitivity grid steps */
-const WACC_PASOS = [-0.10, -0.05, 0, 0.05, 0.10];
-const GROWTH_PASOS = [-0.20, -0.10, 0, 0.10, 0.20];
+const WACC_PASOS = [-0.1, -0.05, 0, 0.05, 0.1];
+const GROWTH_PASOS = [-0.2, -0.1, 0, 0.1, 0.2];
 
 // ─── Core calculation ────────────────────────────────────────────────────────
 
@@ -31,8 +31,15 @@ const GROWTH_PASOS = [-0.20, -0.10, 0, 0.10, 0.20];
  * Project annual free cash flows for n years
  */
 function proyectarFlujos(supuestos: Required<SupuestosDCF>): ProyecciónAnual[] {
-  const { años, arrActual, tasaDeCrecimientoAlta, tasaDeCrecimientoBaja,
-          margenEbitda, capexComoFracciónDeIngresos, wacc } = supuestos;
+  const {
+    años,
+    arrActual,
+    tasaDeCrecimientoAlta,
+    tasaDeCrecimientoBaja,
+    margenEbitda,
+    capexComoFracciónDeIngresos,
+    wacc,
+  } = supuestos;
 
   const proyecciones: ProyecciónAnual[] = [];
   let ingresosAnteriores = arrActual;
@@ -69,7 +76,7 @@ function proyectarFlujos(supuestos: Required<SupuestosDCF>): ProyecciónAnual[] 
  */
 function calcularValorTerminal(
   supuestos: Required<SupuestosDCF>,
-  proyecciones: ProyecciónAnual[],
+  proyecciones: ProyecciónAnual[]
 ): { valorTerminal: number; vpTerminal: number } {
   const { wacc, tasaDeCrecimientoTerminal, múltiploSalida, años } = supuestos;
   const últimoFCL = proyecciones[proyecciones.length - 1].flujoDeCajaLibre;
@@ -86,8 +93,8 @@ function calcularValorTerminal(
       // Avoid division by zero or negative denominator
       valorTerminal = últimoFCL * 10; // fallback cap
     } else {
-      valorTerminal = (últimoFCL * (1 + tasaDeCrecimientoTerminal)) /
-                      (wacc - tasaDeCrecimientoTerminal);
+      valorTerminal =
+        (últimoFCL * (1 + tasaDeCrecimientoTerminal)) / (wacc - tasaDeCrecimientoTerminal);
     }
   }
 
@@ -101,9 +108,7 @@ function calcularValorTerminal(
  */
 function construirMatrizDeSensibilidad(supuestos: Required<SupuestosDCF>): MatrizDeSensibilidad {
   const waccValues = WACC_PASOS.map((d) => roundFrac(supuestos.wacc + d));
-  const growthValues = GROWTH_PASOS.map((d) =>
-    roundFrac(supuestos.tasaDeCrecimientoAlta + d),
-  );
+  const growthValues = GROWTH_PASOS.map((d) => roundFrac(supuestos.tasaDeCrecimientoAlta + d));
 
   const grid: number[][] = waccValues.map((w) =>
     growthValues.map((g) => {
@@ -117,7 +122,7 @@ function construirMatrizDeSensibilidad(supuestos: Required<SupuestosDCF>): Matri
       const vpnFlujos = projs.reduce((sum, p) => sum + p.valorPresente, 0);
       const { vpTerminal } = calcularValorTerminal(modified, projs);
       return roundUSD(vpnFlujos + vpTerminal);
-    }),
+    })
   );
 
   const casoBase = grid[Math.floor(WACC_PASOS.length / 2)][Math.floor(GROWTH_PASOS.length / 2)];
@@ -131,16 +136,24 @@ function construirMatrizDeSensibilidad(supuestos: Required<SupuestosDCF>): Matri
 function construirAdvertencias(supuestos: Required<SupuestosDCF>): string[] {
   const w: string[] = [];
   if (supuestos.wacc < WACC_LATAM_MINIMO) {
-    w.push(`WACC ${(supuestos.wacc * 100).toFixed(0)}% es bajo para LatAm (mín recomendado: ${WACC_LATAM_MINIMO * 100}%)`);
+    w.push(
+      `WACC ${(supuestos.wacc * 100).toFixed(0)}% es bajo para LatAm (mín recomendado: ${WACC_LATAM_MINIMO * 100}%)`
+    );
   }
   if (supuestos.wacc > WACC_LATAM_MAXIMO) {
-    w.push(`WACC ${(supuestos.wacc * 100).toFixed(0)}% es muy alto (máx recomendado: ${WACC_LATAM_MAXIMO * 100}%)`);
+    w.push(
+      `WACC ${(supuestos.wacc * 100).toFixed(0)}% es muy alto (máx recomendado: ${WACC_LATAM_MAXIMO * 100}%)`
+    );
   }
-  if (supuestos.margenEbitda > 0.40) {
-    w.push(`Margen EBITDA ${(supuestos.margenEbitda * 100).toFixed(0)}% es optimista para etapa seed`);
+  if (supuestos.margenEbitda > 0.4) {
+    w.push(
+      `Margen EBITDA ${(supuestos.margenEbitda * 100).toFixed(0)}% es optimista para etapa seed`
+    );
   }
   if (supuestos.tasaDeCrecimientoAlta > 3.0) {
-    w.push(`Tasa de crecimiento ${(supuestos.tasaDeCrecimientoAlta * 100).toFixed(0)}% excede benchmarks de industria`);
+    w.push(
+      `Tasa de crecimiento ${(supuestos.tasaDeCrecimientoAlta * 100).toFixed(0)}% excede benchmarks de industria`
+    );
   }
   if (supuestos.arrActual <= 0) {
     w.push('ARR = 0 produce flujos vacíos — resultado solo indicativo');
@@ -188,21 +201,19 @@ export function calcularDCF(supuestos: SupuestosDCF): FlujoDeCajaDescontado {
   };
 
   const proyecciones = proyectarFlujos(supuestosCompletos);
-  const vpnFlujos = roundUSD(
-    proyecciones.reduce((sum, p) => sum + p.valorPresente, 0),
-  );
+  const vpnFlujos = roundUSD(proyecciones.reduce((sum, p) => sum + p.valorPresente, 0));
   const { valorTerminal, vpTerminal } = calcularValorTerminal(supuestosCompletos, proyecciones);
   const valorEmpresa = roundUSD(vpnFlujos + vpTerminal);
 
   // Value range: ±20% on WACC — computed WITHOUT recursion
-  const waccLow  = Math.min(supuestosCompletos.wacc * 1.2, WACC_LATAM_MAXIMO);
+  const waccLow = Math.min(supuestosCompletos.wacc * 1.2, WACC_LATAM_MAXIMO);
   const waccHigh = Math.max(supuestosCompletos.wacc * 0.8, WACC_LATAM_MINIMO);
-  const low  = _calcularValorEmpresa({ ...supuestosCompletos, wacc: waccLow });
+  const low = _calcularValorEmpresa({ ...supuestosCompletos, wacc: waccLow });
   const high = _calcularValorEmpresa({ ...supuestosCompletos, wacc: waccHigh });
   const rangoDeValor: EstimaciónDeRango = {
-    bajo:  Math.min(low, valorEmpresa),
+    bajo: Math.min(low, valorEmpresa),
     medio: valorEmpresa,
-    alto:  Math.max(high, valorEmpresa),
+    alto: Math.max(high, valorEmpresa),
   };
 
   const matrizDeSensibilidad = construirMatrizDeSensibilidad(supuestosCompletos);

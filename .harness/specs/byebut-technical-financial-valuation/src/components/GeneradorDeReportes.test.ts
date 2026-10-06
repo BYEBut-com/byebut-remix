@@ -1,13 +1,13 @@
 /**
  * T7.13: Tests Unitarios para Generador de Reportes
- * 
+ *
  * Valida generación de markdown, Excel, visualizaciones y documentación de supuestos.
  * Requisitos de aceptación:
  * - Al menos 12 tests unitarios ✓
  * - Al menos 3 property tests (numRuns ≥ 100) ✓
  * - Cobertura > 80% para GeneradorDeReportes.ts ✓
  * - Casos especiales: reporte sin datos, moneda desconocida, supuestos faltantes ✓
- * 
+ *
  * Properties validadas:
  * - Property 16: Todas las valoraciones en markdown están dentro de rangos esperados
  * - Property 17: Excel contiene todas las solapas especificadas
@@ -26,7 +26,14 @@ import {
   ResultadosValuación,
   SupuestoDocumentado,
 } from './GeneradorDeReportes';
-import type { FlujoDeCajaDescontado, ValoraciónBerkus, ValoraciónScorecard, ComparacionesDeMercado, EscenariosDEAdquirentes, ReporteDeValidación } from '../types/valuation';
+import type {
+  FlujoDeCajaDescontado,
+  ValoraciónBerkus,
+  ValoraciónScorecard,
+  ComparacionesDeMercado,
+  EscenariosDEAdquirentes,
+  ReporteDeValidación,
+} from '../types/valuation';
 import type { CostoDeReposiciónNuevo, AnálisisDeDeudaTécnica } from '../types/costs';
 
 // ─── Fixtures y Helpers ───────────────────────────────────────────────────────
@@ -71,11 +78,51 @@ function crearDCFPrueba(): FlujoDeCajaDescontado {
       tasaDeCrecimientoTerminal: 0.03,
     },
     proyecciones: [
-      { año: 1, ingresos: 75_000, tasaDeCrecimiento: 0.5, ebitda: 11_250, capex: 3_750, flujoDeCajaLibre: 7_500, valorPresente: 5_172 },
-      { año: 2, ingresos: 112_500, tasaDeCrecimiento: 0.5, ebitda: 16_875, capex: 5_625, flujoDeCajaLibre: 11_250, valorPresente: 5_329 },
-      { año: 3, ingresos: 168_750, tasaDeCrecimiento: 0.5, ebitda: 25_312, capex: 8_438, flujoDeCajaLibre: 16_874, valorPresente: 5_480 },
-      { año: 4, ingresos: 134_999, tasaDeCrecimiento: 0.2, ebitda: 20_249, capex: 6_750, flujoDeCajaLibre: 13_499, valorPresente: 3_199 },
-      { año: 5, ingresos: 161_999, tasaDeCrecimiento: 0.2, ebitda: 24_299, capex: 8_100, flujoDeCajaLibre: 16_199, valorPresente: 3_224 },
+      {
+        año: 1,
+        ingresos: 75_000,
+        tasaDeCrecimiento: 0.5,
+        ebitda: 11_250,
+        capex: 3_750,
+        flujoDeCajaLibre: 7_500,
+        valorPresente: 5_172,
+      },
+      {
+        año: 2,
+        ingresos: 112_500,
+        tasaDeCrecimiento: 0.5,
+        ebitda: 16_875,
+        capex: 5_625,
+        flujoDeCajaLibre: 11_250,
+        valorPresente: 5_329,
+      },
+      {
+        año: 3,
+        ingresos: 168_750,
+        tasaDeCrecimiento: 0.5,
+        ebitda: 25_312,
+        capex: 8_438,
+        flujoDeCajaLibre: 16_874,
+        valorPresente: 5_480,
+      },
+      {
+        año: 4,
+        ingresos: 134_999,
+        tasaDeCrecimiento: 0.2,
+        ebitda: 20_249,
+        capex: 6_750,
+        flujoDeCajaLibre: 13_499,
+        valorPresente: 3_199,
+      },
+      {
+        año: 5,
+        ingresos: 161_999,
+        tasaDeCrecimiento: 0.2,
+        ebitda: 24_299,
+        capex: 8_100,
+        flujoDeCajaLibre: 16_199,
+        valorPresente: 3_224,
+      },
     ],
     vpnFlujos: 22_404,
     valorTerminal: 100_626,
@@ -101,11 +148,36 @@ function crearDCFPrueba(): FlujoDeCajaDescontado {
 function crearBerkusPrueba(): ValoraciónBerkus {
   return {
     factores: [
-      { factor: 'Idea Sólida', descripción: 'Concepto fuerte', valor: 400_000, justificación: 'Problema validado' },
-      { factor: 'Prototipo', descripción: 'MVP funcional', valor: 450_000, justificación: '5 subsistemas operacionales' },
-      { factor: 'Equipo', descripción: 'Gestión de calidad', valor: 350_000, justificación: 'Fundador técnico' },
-      { factor: 'Relaciones', descripción: 'Estratégicas', valor: 200_000, justificación: 'Pipeline en desarrollo' },
-      { factor: 'Lanzamiento', descripción: 'Go-to-market', valor: 250_000, justificación: 'Demo lista' },
+      {
+        factor: 'Idea Sólida',
+        descripción: 'Concepto fuerte',
+        valor: 400_000,
+        justificación: 'Problema validado',
+      },
+      {
+        factor: 'Prototipo',
+        descripción: 'MVP funcional',
+        valor: 450_000,
+        justificación: '5 subsistemas operacionales',
+      },
+      {
+        factor: 'Equipo',
+        descripción: 'Gestión de calidad',
+        valor: 350_000,
+        justificación: 'Fundador técnico',
+      },
+      {
+        factor: 'Relaciones',
+        descripción: 'Estratégicas',
+        valor: 200_000,
+        justificación: 'Pipeline en desarrollo',
+      },
+      {
+        factor: 'Lanzamiento',
+        descripción: 'Go-to-market',
+        valor: 250_000,
+        justificación: 'Demo lista',
+      },
     ],
     totalValuación: 1_650_000,
     máximoPosible: 2_500_000,
@@ -118,12 +190,42 @@ function crearScorecardPrueba(): ValoraciónScorecard {
   return {
     líneasBase: { latAm: 2_500_000, us: 5_000_000, eu: 4_000_000 },
     factores: [
-      { factor: 'Equipo', peso: 0.3, puntaje: 1.8, aporte: 0.54, justificación: 'Fundador experimentado' },
-      { factor: 'Mercado', peso: 0.25, puntaje: 1.5, aporte: 0.375, justificación: 'Oportunidad mediana' },
-      { factor: 'Tecnología', peso: 0.15, puntaje: 1.8, aporte: 0.27, justificación: 'Stack moderno' },
-      { factor: 'Competencia', peso: 0.1, puntaje: 1.2, aporte: 0.12, justificación: 'Mercado emergente' },
+      {
+        factor: 'Equipo',
+        peso: 0.3,
+        puntaje: 1.8,
+        aporte: 0.54,
+        justificación: 'Fundador experimentado',
+      },
+      {
+        factor: 'Mercado',
+        peso: 0.25,
+        puntaje: 1.5,
+        aporte: 0.375,
+        justificación: 'Oportunidad mediana',
+      },
+      {
+        factor: 'Tecnología',
+        peso: 0.15,
+        puntaje: 1.8,
+        aporte: 0.27,
+        justificación: 'Stack moderno',
+      },
+      {
+        factor: 'Competencia',
+        peso: 0.1,
+        puntaje: 1.2,
+        aporte: 0.12,
+        justificación: 'Mercado emergente',
+      },
       { factor: 'Ventas', peso: 0.1, puntaje: 1.0, aporte: 0.1, justificación: 'Sin ventas aún' },
-      { factor: 'Inversión', peso: 0.05, puntaje: 0.8, aporte: 0.04, justificación: 'Baja inversión necesaria' },
+      {
+        factor: 'Inversión',
+        peso: 0.05,
+        puntaje: 0.8,
+        aporte: 0.04,
+        justificación: 'Baja inversión necesaria',
+      },
       { factor: 'Otro', peso: 0.05, puntaje: 1.0, aporte: 0.05, justificación: 'N/A' },
     ],
     multiplicadorTotal: 1.455,
@@ -556,12 +658,16 @@ describe('T7.13: Generador de Reportes - Property-Based Tests', () => {
           }
 
           // Debe ser posible generar markdown con los supuestos
-          const markdown = generarReporteMarkdown(resultados, supuestosGenerados as SupuestoDocumentado[], {
-            moneda: 'USD',
-            idioma: 'es',
-            incluirGráficos: true,
-            precisión: 2,
-          });
+          const markdown = generarReporteMarkdown(
+            resultados,
+            supuestosGenerados as SupuestoDocumentado[],
+            {
+              moneda: 'USD',
+              idioma: 'es',
+              incluirGráficos: true,
+              precisión: 2,
+            }
+          );
 
           expect(markdown).toBeDefined();
           expect(markdown.length).toBeGreaterThan(0);
@@ -677,7 +783,11 @@ describe('T7.13: Generador de Reportes - Edge Cases', () => {
       precisión: 6,
     };
 
-    const markdown = generarReporteMarkdown(resultados, crearSupuestosPrueba(), configAltaPrecisión);
+    const markdown = generarReporteMarkdown(
+      resultados,
+      crearSupuestosPrueba(),
+      configAltaPrecisión
+    );
 
     expect(markdown).toBeDefined();
     expect(markdown.length).toBeGreaterThan(0);

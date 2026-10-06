@@ -42,9 +42,11 @@
 ## Migraciones Creadas
 
 ### 1. `20260727000001_fix_security_definer_functions.sql`
+
 **Propósito:** Endurecer funciones SECURITY DEFINER
 
 **Cambios:**
+
 - Revocar permisos EXECUTE para roles públicos en funciones sensibles
 - Fijar `search_path = public` en todas las funciones SECURITY DEFINER
 - Actualizar funciones:
@@ -58,16 +60,20 @@
   - `cleanup_retention_jobs()`
 
 ### 2. `20260727000002_add_fk_covering_indexes.sql`
+
 **Propósito:** Agregar índices de cobertura para FKs
 
 **Cambios:**
+
 - Crear índice `idx_audit_log_device_id` en `public.audit_log(device_id)`
 - Crear índice `idx_curfew_configs_device_id` en `public.curfew_configs(device_id)`
 
 ### 3. `20260727000003_ensure_xp_transactions_rls.sql`
+
 **Propósito:** Asegurar políticas RLS para xp_transactions
 
 **Cambios:**
+
 - Habilitar RLS en `public.xp_transactions`
 - Crear políticas:
   - `xp_transactions_select_own` - SELECT para usuarios autenticados
@@ -86,17 +92,20 @@ Esta opción no requiere configuración local y es la más directa.
 4. Ejecutar cada archivo de migración en orden:
 
 **Primero:** `20260727000004_fix_security_robust.sql`
+
 - Copiar el contenido del archivo
 - Pegar en el SQL Editor
 - Click en **Run** (o presionar Ctrl+Enter)
 - **Nota:** Esta versión usa IF EXISTS para evitar errores con funciones que no existen
 
 **Segundo:** `20260727000002_add_fk_covering_indexes.sql`
+
 - Copiar el contenido del archivo
 - Pegar en el SQL Editor
 - Click en **Run**
 
 **Tercero:** `20260727000003_ensure_xp_transactions_rls.sql`
+
 - Copiar el contenido del archivo
 - Pegar en el SQL Editor
 - Click en **Run**
@@ -116,9 +125,10 @@ supabase db push
 ## Verificación Post-Implementación
 
 ### 1. Verificar políticas RLS en xp_transactions
+
 ```sql
 -- Verificar que las políticas existen
-SELECT 
+SELECT
     schemaname,
     tablename,
     policyname,
@@ -132,12 +142,13 @@ WHERE tablename = 'xp_transactions';
 ```
 
 ### 2. Verificar permisos de funciones
+
 ```sql
 -- Verificar que los permisos fueron revocados
-SELECT 
+SELECT
     proname as function_name,
     array_agg(
-        grantee::regrole 
+        grantee::regrole
         ORDER BY grantee::regrole
     ) as granted_to
 FROM pg_proc p
@@ -153,9 +164,10 @@ GROUP BY proname;
 ```
 
 ### 3. Verificar índices creados
+
 ```sql
 -- Verificar que los índices existen
-SELECT 
+SELECT
     schemaname,
     tablename,
     indexname,
@@ -168,9 +180,10 @@ WHERE indexname IN (
 ```
 
 ### 4. Verificar search_path en funciones
+
 ```sql
 -- Verificar que search_path está fijado
-SELECT 
+SELECT
     proname as function_name,
     prosecdef as is_security_definer,
     proconfig as config
@@ -184,13 +197,17 @@ WHERE proname IN (
 ## Problemas NO Abordados (Requieren Análisis Adicional)
 
 ### Índices No Utilizados
+
 El reporte indica muchos índices no utilizados. **No se eliminaron** porque:
+
 - Requieren análisis de patrones de consulta reales
 - Podrían ser necesarios para operaciones periódicas o reports
 - Recomendación: Monitorear por 30 días y luego decidir
 
 ### Errores en Logs Históricos
+
 Los logs muestran errores de esquema históricos:
+
 - `devices.owner_user_id no existe` - Ya corregido en migraciones anteriores
 - `profiles no existe en trigger` - Ya corregido con trigger robusto
 - FK violations en audit_log - Requieren revisión de datos existentes
@@ -212,6 +229,7 @@ Los logs muestran errores de esquema históricos:
 ## Contacto
 
 Para preguntas o problemas con estas migraciones, revisar:
+
 - Documentación de Supabase: https://supabase.com/docs
 - Logs de migraciones en el dashboard de Supabase
 - Archivo de migración específico para detalles técnicos

@@ -7,6 +7,7 @@
 ## 📝 Mensajes Clave (por sección)
 
 ### Hero
+
 ```
 Headline:    "Control parental donde TÚ controlas."
 Tagline:     "Qué datos compartir, cuándo, con quién."
@@ -16,6 +17,7 @@ CTA 2:       "Ver roadmap (90 seg)"
 ```
 
 ### Problem Section
+
 ```
 "El problema que nadie te cuenta"
 - Otros apps envían TODOS los datos a sus servidores
@@ -23,6 +25,7 @@ CTA 2:       "Ver roadmap (90 seg)"
 ```
 
 ### Solution Section
+
 ```
 "ByeBut invierte esta ecuación"
 1️⃣ Almacena todo localmente
@@ -31,6 +34,7 @@ CTA 2:       "Ver roadmap (90 seg)"
 ```
 
 ### Features (4 cards)
+
 ```
 ⏰ Límites inteligentes
 📊 Foco y productividad
@@ -39,6 +43,7 @@ CTA 2:       "Ver roadmap (90 seg)"
 ```
 
 ### MVP vs Roadmap
+
 ```
 MVP (Septiembre 2026):
 ✓ Android + Web
@@ -58,6 +63,7 @@ Roadmap (Q4 2026+):
 ```
 
 ### Comparison Table
+
 ```
 3 COLUMNAS: HOY | Q4 2026 | Competencia
 
@@ -69,6 +75,7 @@ Seguridad enterprise:       ⚠️ | ✅ | ❌
 ```
 
 ### Privacy Claims
+
 ```
 VEMOS:     Email, metadata, diagnósticos Sentry
 NO VEMOS:  Apps, sitios, ubicación, mensajes, fotos
@@ -78,6 +85,7 @@ SENTRY:    "1 tracker para diagnósticos técnicos (no datos sensibles)"
 ```
 
 ### Pricing
+
 ```
 AHORA (Beta):              GRATIS
 Q4 2026 (Prod):            $7/mes familiar
@@ -85,12 +93,14 @@ Proyección:                Break-even Q2 2027 ($50k burn/mes)
 ```
 
 ### Ventaja Competitiva
+
 ```
 "Ventaja defendible de 2-3 años en arquitectura LocalFirst
 vs competencia centralizada."
 ```
 
 ### Testimonios
+
 ```
 1. Dev (tech credibility):      "Seguridad enterprise"
 2. Psicóloga (parenting):       "Colaborativo, no invasivo"
@@ -146,13 +156,13 @@ Y eso lo documenta, audita, y abrirá Q4 2026."
 
 ## 📊 Comparativa Rápida
 
-| Claim | Antes | Ahora | Razón |
-|-------|-------|-------|-------|
-| MVP | ✅ Completo | 🔧 En construcción | Honestidad |
-| E2E | Ahora | Q4 2026 | Timeline |
-| Trackers | 0 | 1 (Sentry) | Transparencia |
-| Ventaja | Imposible | 2-3 años | Realismo |
-| Pricing | $7 hoy | Beta gratis / $7 Q4 | Honestidad |
+| Claim    | Antes       | Ahora               | Razón         |
+| -------- | ----------- | ------------------- | ------------- |
+| MVP      | ✅ Completo | 🔧 En construcción  | Honestidad    |
+| E2E      | Ahora       | Q4 2026             | Timeline      |
+| Trackers | 0           | 1 (Sentry)          | Transparencia |
+| Ventaja  | Imposible   | 2-3 años            | Realismo      |
+| Pricing  | $7 hoy      | Beta gratis / $7 Q4 | Honestidad    |
 
 ---
 

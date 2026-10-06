@@ -5,6 +5,7 @@
 **Dashboard:** https://dashboard.reown.com/a4b2042c-1f4a-4405-b967-c210f2b02e9f/709ff593-3011-47cd-97da-70c5cda6a89c
 
 **Detalles:**
+
 - **Equipo:** ByeBut FullStack
 - **Proyecto:** byebut.com
 - **Project ID:** `4a5a54881d3c5d7a5b6f54ae4a1c834c`
@@ -175,8 +176,8 @@ Con WalletConnect configurado, estas features están disponibles:
 
 ```typescript
 // Polygon Amoy Testnet (configurado en .env)
-NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET=0x0000000000000000000000000000000000000000
-NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET=0x0000000000000000000000000000000000000000
+NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET = 0x0000000000000000000000000000000000000000;
+NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET = 0x0000000000000000000000000000000000000000;
 
 // ⚠️ Actualizar con addresses reales cuando se depliegue
 ```
@@ -276,10 +277,11 @@ landing-next/src/components/web3/__tests__/
    - ❌ API Keys/Secrets deben estar en backend solo
 
 2. **Validar transacciones en backend**
+
    ```typescript
    // ❌ NO confiar solo en frontend
    // ✅ Siempre verificar en backend
-   
+
    // Backend debe:
    - Verificar firma de transacción
    - Validar monto y destinatario
@@ -289,10 +291,13 @@ landing-next/src/components/web3/__tests__/
 3. **Rate limiting**
    ```typescript
    // Proteger endpoints de Web3
-   app.use('/api/v1/nft', rateLimit({
-     windowMs: 15 * 60 * 1000, // 15 minutos
-     max: 100 // 100 requests por IP
-   }));
+   app.use(
+     '/api/v1/nft',
+     rateLimit({
+       windowMs: 15 * 60 * 1000, // 15 minutos
+       max: 100, // 100 requests por IP
+     })
+   );
    ```
 
 ---
@@ -315,7 +320,7 @@ import { analytics } from '@/lib/analytics';
 analytics.track('wallet_connected', {
   wallet_type: 'metamask',
   user_id: userId,
-  timestamp: Date.now()
+  timestamp: Date.now(),
 });
 ```
 

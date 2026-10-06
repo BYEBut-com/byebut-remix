@@ -3,11 +3,13 @@
 ## Internal API Key Management
 
 ### Purpose
+
 The `INTERNAL_API_KEY` is used for service-to-service communication between the Node.js backend and Rust sidecar. This key protects internal endpoints from unauthorized access.
 
 ### Best Practices
 
 #### 1. Never Commit Real Keys
+
 **CRITICAL**: Never commit actual API keys to version control. Use placeholder values in `.env.example` files.
 
 ```bash
@@ -19,6 +21,7 @@ INTERNAL_API_KEY=abc123def456ghi789jkl012mno345pq
 ```
 
 #### 2. Generate Strong Keys in Production
+
 Use OpenSSL to generate cryptographically secure random keys:
 
 ```bash
@@ -29,6 +32,7 @@ openssl rand -hex 32
 ```
 
 #### 3. Different Keys per Environment
+
 Use different keys for development, staging, and production:
 
 ```bash
@@ -43,7 +47,9 @@ INTERNAL_API_KEY=prod-[generated-secure-key]
 ```
 
 #### 4. Key Rotation Schedule
+
 Rotate internal API keys periodically:
+
 - **Development**: Monthly or when compromised
 - **Staging**: Quarterly
 - **Production**: Every 6 months or immediately if compromised
@@ -51,12 +57,14 @@ Rotate internal API keys periodically:
 #### 5. Environment Variable Configuration
 
 **Node.js Backend (.env):**
+
 ```bash
 INTERNAL_API_KEY=your-generated-key-here
 NODE_BACKEND_URL=http://localhost:3001
 ```
 
 **Rust Sidecar (.env):**
+
 ```bash
 INTERNAL_API_KEY=your-generated-key-here
 NODE_BACKEND_URL=http://localhost:3001
@@ -67,10 +75,12 @@ NODE_BACKEND_URL=http://localhost:3001
 ### Implementation Details
 
 #### Current Protected Endpoints
+
 - `POST /api/notifications/connectivity-alert` (Node.js)
 - Internal service communication from Rust to Node.js
 
 #### Key Validation
+
 The key is validated via the `X-API-Key` header:
 
 ```bash
@@ -95,13 +105,17 @@ curl -X POST http://localhost:3001/api/notifications/connectivity-alert \
 ### Troubleshooting
 
 #### "Unauthorized" Errors
+
 If you see 401 Unauthorized errors between services:
+
 1. Verify `INTERNAL_API_KEY` matches in both `.env` files
 2. Check that the key is passed in the `X-API-Key` header
 3. Ensure no whitespace or special characters in the key
 
 #### Connection Issues
+
 If Rust cannot reach Node.js:
+
 1. Verify `NODE_BACKEND_URL` is correct
 2. Check that Node.js backend is running
 3. Ensure no firewall blocking the connection
@@ -110,6 +124,7 @@ If Rust cannot reach Node.js:
 ### Monitoring and Alerts
 
 Set up monitoring for:
+
 - Failed authentication attempts (indicates key compromise)
 - High rate of internal API calls (indicates potential abuse)
 - Connection failures between services
@@ -117,6 +132,7 @@ Set up monitoring for:
 ### Incident Response
 
 If a key is compromised:
+
 1. **Immediately** generate a new key using `openssl rand -hex 32`
 2. Update `.env` files in both backends
 3. Restart both services

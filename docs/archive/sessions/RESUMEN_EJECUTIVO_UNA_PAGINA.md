@@ -10,6 +10,7 @@
 ## 🎯 LA IDEA EN 30 SEGUNDOS
 
 **ByeBut** es una plataforma que reduce conflictos sobre pantallas (familia, escuelas, empresas) mediante:
+
 1. **Enforcement técnico:** Agent en el dispositivo que bloquea/ralentiza apps (Rust + Ed25519)
 2. **Gamificación:** Recompensas por menos pantalla en lugar de prohibición pura
 3. **Datos honestos:** Padres/admins ven qué pasa sin espionaje invasivo
@@ -20,14 +21,14 @@
 
 ## 💻 QUÉ HEMOS CONSTRUIDO
 
-| COMPONENTE | STATUS | VALUE |
-|-----------|--------|-------|
-| **Código** | ✅ Producción-ready | $500-700K (IPR) |
-| **Backend** | 112 migraciones GDPR | $100-150K |
-| **Rust Agent** | Anti-tampering real | $150-250K |
-| **Frontend** | 79 componentes UI | $80-120K |
-| **Equipo** | Founders saben tech | Capaz de ejecutar |
-| **Usuarios** | 0 en producción | 🚨 CRÍTICO |
+| COMPONENTE     | STATUS               | VALUE             |
+| -------------- | -------------------- | ----------------- |
+| **Código**     | ✅ Producción-ready  | $500-700K (IPR)   |
+| **Backend**    | 112 migraciones GDPR | $100-150K         |
+| **Rust Agent** | Anti-tampering real  | $150-250K         |
+| **Frontend**   | 79 componentes UI    | $80-120K          |
+| **Equipo**     | Founders saben tech  | Capaz de ejecutar |
+| **Usuarios**   | 0 en producción      | 🚨 CRÍTICO        |
 
 **Veredicto técnico:** 7/10 - Código sólido, tests bajos (15% coverage), sobre-engineered en frontend.
 
@@ -56,6 +57,7 @@ UPSIDE POTENCIAL: $1.0M → $8M (8x en 9 meses)
 ## 📊 LA REALIDAD (Sin Mentiras)
 
 ### ✅ LO BUENO
+
 - ✅ Problema **REAL** (familias conflictean con pantallas)
 - ✅ Tech moderna (React 19, TypeScript, Rust)
 - ✅ GDPR compliance **serio** (112 migraciones)
@@ -63,6 +65,7 @@ UPSIDE POTENCIAL: $1.0M → $8M (8x en 9 meses)
 - ✅ Diferenciador único (Rust agent = difícil copiar)
 
 ### ❌ LO MALO (CRITICAL)
+
 - ❌ **Traction CERO** (0 usuarios pagos)
 - ❌ **Tabla comparativa falsa** (promete E2E encryption que no existe)
 - ❌ **4 segmentos simultáneamente** (confusión, no PMF)
@@ -77,17 +80,20 @@ UPSIDE POTENCIAL: $1.0M → $8M (8x en 9 meses)
 ## 🛣️ ROADMAP 90 DÍAS (Go-to-Market)
 
 ### SEMANA 1: Crisis Management
+
 - [ ] Remover tabla comparativa falsa (30 min)
 - [ ] Deploy landing estática + SEO (1 día)
 - [ ] Email honesto a stakeholders (1 día)
 
 ### SEMANAS 2-8: Cleanup + MVP Limpio
+
 - [ ] Refactor: 79 componentes → 40
 - [ ] Tests: coverage 15% → 25%
 - [ ] LocalFirst v0.1 (IndexedDB demo)
 - [ ] Beta privada: 100 usuarios amigos
 
 ### SEMANAS 9-12: Beta Pública + Conversión
+
 - [ ] Landing → Lighthouse 80+
 - [ ] Monitoreo producción (Sentry + Datadog)
 - [ ] Primeros ingresos ($2-5K/mes)
@@ -115,6 +121,7 @@ Unit economics         🟡 Neutral      ✅ Positive     ✅ Strong
 ## 🎯 PUNTOS DE DECISIÓN (AHORA)
 
 ### Para Founders
+
 1. **Ejecutan roadmap 90 días?** → Sí/No (commitment)
 2. **Eligen 1 segmento?** → Familia O Escuelas (no ambos)
 3. **Arreglan honestidad hoy?** → Sí/No (reputacional)
@@ -123,6 +130,7 @@ Unit economics         🟡 Neutral      ✅ Positive     ✅ Strong
 **IF NO:** Problema de credibilidad, fundraising difícil
 
 ### Para Inversores
+
 1. **Pre-seed HOY?** → $200-300K a founders que ejecuten
 2. **Seed DESPUÉS?** → $800K-1.5M cuando traction existe
 3. **Series A?** → $2-4M en Q1'27 si 100+ usuarios
@@ -142,6 +150,7 @@ Valuation            $1M        $3.5M      $10M       $25M       $50M+
 ```
 
 **Supuestos:**
+
 - 20% MoM growth (conservador)
 - $10 ARPU promedio (mezcla segmentos)
 - Churn <3%/mes (industria standard)
@@ -195,5 +204,5 @@ Valuation            $1M        $3.5M      $10M       $25M       $50M+
 
 ---
 
-*Documentado: Agosto 7, 2026*  
-*Validez: 90 días (revisar Q4 2026 con tracción real)*
+_Documentado: Agosto 7, 2026_  
+_Validez: 90 días (revisar Q4 2026 con tracción real)_

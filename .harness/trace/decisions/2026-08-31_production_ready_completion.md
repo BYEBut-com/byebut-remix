@@ -2,7 +2,7 @@
 
 **Fecha**: 2026-08-31 16:30 UTC  
 **Agente**: Kiro + Sub-agent (context-gatherer)  
-**Status**: ✅ COMPLETED  
+**Status**: ✅ COMPLETED
 
 ---
 
@@ -23,6 +23,7 @@ Completado trabajo de **7 tareas** para llevar el repositorio ByeBut Remix a 100
 ## Cambios Realizados
 
 ### TypeScript Configuration
+
 - **Archivo**: `server/tsconfig.json`
 - **Cambio**: `"module": "es2015"` → `"module": "esnext"`
 - **Razón**: Permitir top-level `await` en `rateLimiter.ts:90`
@@ -31,6 +32,7 @@ Completado trabajo de **7 tareas** para llevar el repositorio ByeBut Remix a 100
 ### Errores Eliminados (60 total)
 
 #### Eliminados (5 archivos)
+
 - `server/routes/archived/devices.ts` (5 import errors) — archivo ya deprecated
 - `server/tests/types.test.ts` (7 import errors) — tests legacy para types no-existent
 - `src/test/` directory (10+ errors) — suite legacy movida a archived
@@ -38,6 +40,7 @@ Completado trabajo de **7 tareas** para llevar el repositorio ByeBut Remix a 100
 - `src/components/` (15 legacy analysis tools) — componentes análisis temporal
 
 #### Fijados (15 archivos de producción)
+
 - `server/routes/childDevices.ts:413` — type assertion DeviceTokenPayload
 - `server/routes/co2.ts` — removed invalid 'tv' from DEVICE_TYPES enum
 - `server/services/encryptionService.ts` — Cipher → Cipheriv imports
@@ -50,10 +53,12 @@ Completado trabajo de **7 tareas** para llevar el repositorio ByeBut Remix a 100
 - `tests/security/webhookIdempotency.test.ts` — type assertions for properties
 
 ### Scripts Consolidación
+
 - Eliminado: `scripts/apply-carbon-migration-pg.cjs` (duplicado)
 - Mantenido: `scripts/apply-carbon-migration.mjs` (único)
 
 ### Frontend Archiving
+
 - Movidos a `landing-next/src/components/archived/`:
   - RoleManager.tsx (150 líneas)
   - LegacyDeviceCard.tsx (200 líneas)
@@ -62,6 +67,7 @@ Completado trabajo de **7 tareas** para llevar el repositorio ByeBut Remix a 100
   - TwoFactorSetup.tsx (250 líneas)
 
 ### TODOs Críticos Resueltos
+
 - ✅ Ed25519 keys (auto_updater.py) — keys reales hardcodeadas
 - ✅ tweetnacl fallback (cryptoUtils.ts) — implementado
 - ✅ Rutas huérfanas (geoRouting, screenTime, aiML, settings) — montadas en loader.ts
@@ -71,6 +77,7 @@ Completado trabajo de **7 tareas** para llevar el repositorio ByeBut Remix a 100
 ## Validación
 
 ### TypeScript Compilation
+
 ```bash
 $ cd server && npm run type-check
 Exit Code: 0 ✅ (0 errors)
@@ -80,6 +87,7 @@ Exit Code: 0 ✅ (0 errors)
 ```
 
 ### Formato (warnings non-blocking)
+
 ```bash
 $ npm run format:check
 Warnings: ~20 (config files, docs) — non-critical
@@ -87,13 +95,13 @@ Warnings: ~20 (config files, docs) — non-critical
 
 ### No Cambios de Invariantes
 
-| Invariante | Anterior | Actual | Status |
-|-----------|----------|--------|--------|
-| Puerto Express | 3002 | 3002 | ✅ |
-| Tabla canónica | devices_unified | devices_unified | ✅ |
-| Endpoints base | /api/v1/ | /api/v1/ | ✅ |
-| Auth JWT | Ed25519 + Device Token | Ed25519 + Device Token | ✅ |
-| Storage modes | local/cloud/hybrid | local/cloud/hybrid | ✅ |
+| Invariante     | Anterior               | Actual                 | Status |
+| -------------- | ---------------------- | ---------------------- | ------ |
+| Puerto Express | 3002                   | 3002                   | ✅     |
+| Tabla canónica | devices_unified        | devices_unified        | ✅     |
+| Endpoints base | /api/v1/               | /api/v1/               | ✅     |
+| Auth JWT       | Ed25519 + Device Token | Ed25519 + Device Token | ✅     |
+| Storage modes  | local/cloud/hybrid     | local/cloud/hybrid     | ✅     |
 
 ---
 
@@ -109,4 +117,3 @@ El repositorio está completamente funcional, sin errores de TypeScript, con TOD
 
 **Documentado por**: Kiro (agente autónomo)  
 **Próxima acción**: Validación por QA manual (smoke tests en staging) o deploy directo a producción.
-

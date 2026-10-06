@@ -12,7 +12,7 @@ El Agente Rust ahora tiene capacidad REAL para refactorizar la landing page de B
 ### ✅ Implementaciones Completadas
 
 1. **CodeGenerator conectado al SevenStepExecutor** - Generación real de código vía LLM
-2. **Verificación real (step4_verify)** - Ejecuta `npm run type-check` y `npm run lint` 
+2. **Verificación real (step4_verify)** - Ejecuta `npm run type-check` y `npm run lint`
 3. **Diagnóstico real (step5_diagnose)** - Parsea errores de compilación/lint y clasifica riesgos
 4. **Auto-fix real (step6_iterate)** - Genera fixes y escribe archivos automáticamente
 5. **Inicialización en main.rs** - CodeGenerator integrado con LLM client
@@ -77,22 +77,26 @@ GET /api/v1/autonomous/execution/550e8400-e29b-41d4-a716-446655440000
 ## 🔄 Workflow de 7 Pasos (REAL)
 
 ### Paso 1: UNDERSTAND
+
 - **Estado**: ✅ Implementado
 - **Función**: Anticipa riesgos antes de ejecutar
 - **Output**: `TaskContext` con análisis de riesgos
 
 ### Paso 2: PLAN
+
 - **Estado**: ✅ Implementado
 - **Función**: Diseña solución basada en el goal
 - **Output**: `ExecutionPlan` con archivos objetivo y dependencias
 
 ### Paso 3: EXECUTE
+
 - **Estado**: ✅ IMPLEMENTADO REAL
 - **Función**: Genera código real usando CodeGenerator + LLM
 - **Output**: Código TypeScript/React generado
 - **LLM**: Usa Groq u OpenAI (configurado en .env)
 
 ### Paso 4: VERIFY
+
 - **Estado**: ✅ IMPLEMENTADO REAL
 - **Función**: Ejecuta comandos de verificación reales
 - **Comandos**:
@@ -101,6 +105,7 @@ GET /api/v1/autonomous/execution/550e8400-e29b-41d4-a716-446655440000
 - **Output**: `VerificationReport` con resultados reales
 
 ### Paso 5: DIAGNOSE
+
 - **Estado**: ✅ IMPLEMENTADO REAL
 - **Función**: Parsea errores y clasifica riesgos
 - **Clasificación**:
@@ -110,6 +115,7 @@ GET /api/v1/autonomous/execution/550e8400-e29b-41d4-a716-446655440000
 - **Output**: `Vec<RiskSignal>` con diagnósticos específicos
 
 ### Paso 6: ITERATE
+
 - **Estado**: ✅ IMPLEMENTADO REAL
 - **Función**: Genera fixes y escribe archivos automáticamente
 - **Proceso**:
@@ -120,6 +126,7 @@ GET /api/v1/autonomous/execution/550e8400-e29b-41d4-a716-446655440000
 - **Max retries**: 3 (configurado en executor)
 
 ### Paso 7: REPORT
+
 - **Estado**: ✅ Implementado
 - **Función**: Documenta outcome final
 - **Output**: JSON con status, duration, diagnostics
@@ -234,12 +241,14 @@ Según predicción en `LANDING_REFACTOR_PREDICTION.md`:
 ## 📊 Comparación: Antes vs Después
 
 ### Antes (MOCK)
+
 - `step3_execute`: Retornaba "Generated X files" (falso)
 - `step4_verify`: Asumía que todo pasaba
 - `step5_diagnose`: Retornaba vacío
 - `step6_iterate`: Retornaba plan vacío
 
 ### Después (REAL)
+
 - `step3_execute`: Genera código real vía LLM
 - `step4_verify`: Ejecuta `npm run type-check` y `npm run lint`
 - `step5_diagnose`: Parsea errores reales y clasifica riesgos

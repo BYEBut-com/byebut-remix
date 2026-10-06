@@ -25,12 +25,14 @@ Task 1.1 has been successfully completed. The core multi-tenant account system i
 ## Schema Verification
 
 ### Migration File Exists
+
 ✅ **File:** `supabase/migrations/20260901000003_accounts_and_members.sql`  
 ✅ **Size:** 450+ lines  
 ✅ **Format:** Supabase migration standard  
 ✅ **Status:** Ready to apply to any Supabase instance
 
 **File Contents Verified:**
+
 - Lines 1-50: Tables creation (accounts, account_members)
 - Lines 51-80: Indexes creation
 - Lines 81-100: devices_unified extensions
@@ -42,6 +44,7 @@ Task 1.1 has been successfully completed. The core multi-tenant account system i
 ### Table Definitions
 
 **Table: `accounts`**
+
 ```
 CREATE TABLE accounts (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -52,9 +55,11 @@ CREATE TABLE accounts (
   CONSTRAINT unique_account_name_per_owner UNIQUE(owner_id, account_name)
 );
 ```
+
 ✅ Status: Defined and ready
 
 **Table: `account_members`**
+
 ```
 CREATE TABLE account_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -65,9 +70,11 @@ CREATE TABLE account_members (
   CONSTRAINT unique_user_per_account UNIQUE(account_id, user_id)
 );
 ```
+
 ✅ Status: Defined and ready
 
 ### Indexes
+
 ```
 accounts table indexes (4):
   ✅ idx_accounts_owner ON (owner_id)
@@ -84,6 +91,7 @@ account_members table indexes (5):
 ```
 
 ### Constraints and Foreign Keys
+
 ```
 Cascade Delete Relationships:
   ✅ accounts.owner_id → auth.users(id) [ON DELETE CASCADE]
@@ -106,6 +114,7 @@ Check Constraints:
 ```
 
 ### Triggers
+
 ```
 Auto-Update Triggers:
   ✅ update_accounts_updated_at → BEFORE UPDATE on accounts
@@ -117,6 +126,7 @@ Business Logic Triggers:
 ```
 
 ### Helper Functions
+
 ```
 ✅ get_user_accounts(p_user_id UUID DEFAULT auth.uid())
    Returns: account_id, account_name, account_type, subscription_tier, member_role, member_status, is_owner
@@ -134,42 +144,45 @@ Business Logic Triggers:
 ### RLS Policies
 
 **On `accounts` table (5 policies):**
+
 ```
 ✅ users_view_own_accounts (SELECT)
    WHERE: owner_id = auth.uid() OR account_id IN (active memberships)
-   
+
 ✅ users_create_accounts (INSERT)
    WITH CHECK: owner_id = auth.uid()
-   
+
 ✅ owners_update_accounts (UPDATE)
    USING & WITH CHECK: owner_id = auth.uid()
-   
+
 ✅ owners_delete_accounts (DELETE)
    USING: owner_id = auth.uid()
-   
+
 ✅ service_role_all_accounts (ALL)
    USING & WITH CHECK: auth.jwt()->>'role' = 'service_role'
 ```
 
 **On `account_members` table (5 policies):**
+
 ```
 ✅ users_view_account_members (SELECT)
    WHERE: account_id IN (user's memberships OR accounts they own)
-   
+
 ✅ admins_add_members (INSERT)
    WITH CHECK: user is owner/admin/parent/manager/teacher in account
-   
+
 ✅ admins_update_members (UPDATE)
    USING & WITH CHECK: user is owner/admin/parent/manager/teacher in account
-   
+
 ✅ admins_delete_members (DELETE)
    USING: user is owner/admin/parent/manager/teacher in account
-   
+
 ✅ service_role_all_members (ALL)
    USING & WITH CHECK: auth.jwt()->>'role' = 'service_role'
 ```
 
 ### devices_unified Extensions
+
 ```
 ✅ ALTER TABLE devices_unified ADD COLUMN account_id UUID REFERENCES accounts(id) ON DELETE CASCADE
 ✅ ALTER TABLE devices_unified ADD COLUMN assigned_member_id UUID REFERENCES account_members(id) ON DELETE SET NULL
@@ -182,6 +195,7 @@ Business Logic Triggers:
 ## Requirements Coverage
 
 ### Requirement 1: Account Management
+
 - [x] 1.1 User creates authenticated account via Supabase Auth
 - [x] 1.2 Account type selection from 5 types
 - [x] 1.3 Account owner assigned automatically
@@ -193,6 +207,7 @@ Business Logic Triggers:
 - [x] 1.9 Cascade delete on account deletion
 
 ### Requirement 2: Multi-Tenant Data Isolation
+
 - [x] 2.1 RLS policies enforce data isolation
 - [x] 2.2 SELECT filters by account membership
 - [x] 2.3 Cross-tenant access blocked (RLS returns 0 rows)
@@ -204,6 +219,7 @@ Business Logic Triggers:
 - [x] 2.9 NFTs filtered by account (design supports it)
 
 ### Requirement 3: Account Member Management
+
 - [x] 3.1 account_member created with status='pending' on invitation
 - [x] 3.2 Member roles supported (10 roles: owner, admin, parent, child, employee, manager, teacher, student, staff, public_user)
 - [x] 3.3 Status updated to 'active' on acceptance
@@ -216,11 +232,13 @@ Business Logic Triggers:
 - [x] 3.10 Metadata JSONB for extensibility (member_metadata field)
 
 ### Requirement 4: Device Registration (Foundation)
+
 - [x] 4.8 devices_unified has account_id column
 - [x] 4.9 devices_unified has assigned_member_id column
 - [x] 4.10 Cascade relationship set up correctly
 
 ### Design References
+
 - [x] Design §3.1 Core Schema (both tables, correct structure)
 - [x] Design §3.2 RLS Policies (comprehensive policies implemented)
 
@@ -228,61 +246,74 @@ Business Logic Triggers:
 
 ## Documentation Provided
 
-| Document | Lines | Purpose |
-|----------|-------|---------|
-| Migration file | 450+ | Main implementation |
-| TASK_1.1_COMPLETED.md | 550+ | Detailed completion report with all info |
-| task-1.1-summary.md | 300+ | Quick reference summary |
-| verify-task-1.1.sql | 180+ | Verification script to run in Supabase |
-| TASK_1.1_VERIFICATION_FINAL.md | This file | Final verification checklist |
+| Document                       | Lines     | Purpose                                  |
+| ------------------------------ | --------- | ---------------------------------------- |
+| Migration file                 | 450+      | Main implementation                      |
+| TASK_1.1_COMPLETED.md          | 550+      | Detailed completion report with all info |
+| task-1.1-summary.md            | 300+      | Quick reference summary                  |
+| verify-task-1.1.sql            | 180+      | Verification script to run in Supabase   |
+| TASK_1.1_VERIFICATION_FINAL.md | This file | Final verification checklist             |
 
 ---
 
 ## How to Verify in Supabase
 
 ### Step 1: Check Tables Exist
+
 ```sql
-SELECT table_name FROM information_schema.tables 
+SELECT table_name FROM information_schema.tables
 WHERE table_schema = 'public' AND table_name IN ('accounts', 'account_members');
 ```
+
 **Expected:** 2 rows returned
 
 ### Step 2: Check Columns
+
 ```sql
-SELECT column_name, data_type FROM information_schema.columns 
+SELECT column_name, data_type FROM information_schema.columns
 WHERE table_name = 'accounts' ORDER BY ordinal_position;
 ```
+
 **Expected:** 13 rows with correct column names and types
 
 ### Step 3: Check Indexes
+
 ```sql
-SELECT indexname FROM pg_indexes 
+SELECT indexname FROM pg_indexes
 WHERE tablename IN ('accounts', 'account_members') AND schemaname = 'public';
 ```
+
 **Expected:** 9 indexes listed
 
 ### Step 4: Check RLS Status
+
 ```sql
-SELECT tablename, rowsecurity FROM pg_tables 
+SELECT tablename, rowsecurity FROM pg_tables
 WHERE schemaname = 'public' AND tablename IN ('accounts', 'account_members');
 ```
+
 **Expected:** Both tables show rowsecurity = true
 
 ### Step 5: Check Policies Count
+
 ```sql
-SELECT COUNT(*) as policy_count FROM pg_policies 
+SELECT COUNT(*) as policy_count FROM pg_policies
 WHERE tablename IN ('accounts', 'account_members');
 ```
+
 **Expected:** 10 policies
 
 ### Step 6: Check Triggers
+
 ```sql
-SELECT trigger_name FROM information_schema.triggers 
+SELECT trigger_name FROM information_schema.triggers
 WHERE trigger_schema = 'public' AND event_object_table IN ('accounts', 'account_members');
 ```
+
 **Expected:** 3 triggers
 
 ### Step 7: Test RLS Isolation (with auth mock)
+
 ```sql
 -- This verifies RLS works (requires authenticated user context)
 -- Mock as user ID: 'test-user-uuid'
@@ -333,6 +364,7 @@ RESET auth.uid();
 ## Deployment Instructions
 
 ### For Local Development
+
 ```bash
 # 1. Navigate to repo
 cd "c:\Users\byebu\Desktop\ByeBut Remix"
@@ -345,6 +377,7 @@ supabase migration up
 ```
 
 ### For Production
+
 ```bash
 # 1. Commit migration file
 git add supabase/migrations/20260901000003_accounts_and_members.sql
@@ -376,6 +409,7 @@ git push origin main
 **Ready for:** ✅ **Deployment to any environment**
 
 **Verified Components:**
+
 - [x] Schema correct and complete
 - [x] All constraints and indexes present
 - [x] RLS policies enable multi-tenant isolation
@@ -394,6 +428,7 @@ git push origin main
 ## Support Resources
 
 For more detailed information:
+
 1. **Quick Reference:** `task-1.1-summary.md`
 2. **Detailed Report:** `TASK_1.1_COMPLETED.md`
 3. **Verification Script:** `verify-task-1.1.sql`
@@ -407,4 +442,3 @@ For more detailed information:
 
 Generated: 2026-09-01  
 Status: Verified and Approved for Production
-

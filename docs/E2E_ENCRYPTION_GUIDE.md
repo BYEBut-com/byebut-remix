@@ -39,6 +39,7 @@ Public Key A                               Public Key B
 ```
 
 **Key Properties:**
+
 - **Forward Secrecy:** Compromising one message doesn't compromise others
 - **Authentication:** Receiver can verify sender
 - **Integrity:** Tampering detected automatically
@@ -103,16 +104,14 @@ export async function generateKeyPair(): Promise<{
 ```
 
 **Storage:**
+
 - **Public key:** Store in database (users table, column `public_key`)
 - **Private key:** Store in browser `IndexedDB` or device secure storage (NEVER send to server)
 
 ### Encryption (Already Implemented)
 
 ```typescript
-export async function encryptPayload(
-  data: any,
-  recipientPublicKey: string
-): Promise<Uint8Array> {
+export async function encryptPayload(data: any, recipientPublicKey: string): Promise<Uint8Array> {
   const subtle = getSubtleCrypto();
   const jsonStr = JSON.stringify(data);
   const encodedData = new TextEncoder().encode(jsonStr);
@@ -123,11 +122,7 @@ export async function encryptPayload(
   const ephemeralSenderPair = await generateKeyPair();
   const aesKey = await deriveSharedAesKey(ephemeralSenderPair.privateKey, recipientPublicKey);
 
-  const cipherBuffer = await subtle.encrypt(
-    { name: 'AES-GCM', iv },
-    aesKey,
-    encodedData
-  );
+  const cipherBuffer = await subtle.encrypt({ name: 'AES-GCM', iv }, aesKey, encodedData);
 
   // Package: 12-byte IV + Ephemeral Public Key Len (2 bytes) + Ephemeral Public Key + Ciphertext
   const ephemeralPubBytes = base64ToBuffer(ephemeralSenderPair.publicKey);
@@ -147,6 +142,7 @@ export async function encryptPayload(
 ```
 
 **What happens:**
+
 - Message is encrypted with recipient's public key via ECDH
 - Ephemeral sender keypair provides forward secrecy
 - Only the holder of the matching private key can decrypt
@@ -161,7 +157,8 @@ export async function decryptPayload(
   publicKey: string
 ): Promise<any> {
   const subtle = getSubtleCrypto();
-  const bytes = encryptedBytes instanceof Uint8Array ? encryptedBytes : new Uint8Array(encryptedBytes);
+  const bytes =
+    encryptedBytes instanceof Uint8Array ? encryptedBytes : new Uint8Array(encryptedBytes);
 
   const iv = bytes.slice(0, 12);
 
@@ -173,11 +170,7 @@ export async function decryptPayload(
 
   // Derive shared key and decrypt
   const aesKey = await deriveSharedAesKey(privateKey, ephemeralPubBase64);
-  const decryptedBuffer = await subtle.decrypt(
-    { name: 'AES-GCM', iv },
-    aesKey,
-    ciphertext
-  );
+  const decryptedBuffer = await subtle.decrypt({ name: 'AES-GCM', iv }, aesKey, ciphertext);
 
   const jsonStr = new TextDecoder().decode(decryptedBuffer);
   return JSON.parse(jsonStr);
@@ -191,14 +184,10 @@ export async function decryptPayload(
 import { encryptPayload, decryptPayload } from './crypto/e2e';
 
 class BlindRelayClient {
-  async sendEncrypted(
-    toDeviceId: string,
-    data: any,
-    recipientPublicKey: string
-  ) {
+  async sendEncrypted(toDeviceId: string, data: any, recipientPublicKey: string) {
     // 1. Encrypt payload (only recipient can decrypt)
     const encrypted = await encryptPayload(data, recipientPublicKey);
-    
+
     // 2. Create envelope
     const envelope = {
       message_id: crypto.randomUUID(),
@@ -208,22 +197,22 @@ class BlindRelayClient {
       encrypted_payload: Array.from(encrypted), // Convert to JSON-serializable
       message_type: 'sync_request',
     };
-    
+
     // 3. Send via WebSocket
     this.ws.send(JSON.stringify(envelope));
   }
-  
+
   async onMessage(handler: (data: any) => void) {
     this.ws.onmessage = async (event) => {
       const envelope = JSON.parse(event.data);
-      
+
       // Decrypt payload (only we can do this)
       const decrypted = await decryptPayload(
         new Uint8Array(envelope.encrypted_payload),
         this.privateKey,
         this.publicKey
       );
-      
+
       handler(decrypted);
     };
   }
@@ -237,12 +226,14 @@ class BlindRelayClient {
 ### 1. Key Management
 
 **Private keys must NEVER:**
+
 - Be sent to backend
 - Be logged
 - Be stored in localStorage (use IndexedDB with encryption wrapper)
 - Be transmitted over WebSocket
 
 **Public keys:**
+
 - Can be stored in database
 - Can be shared openly
 - Should have expiration dates (rotate every 6-12 months)
@@ -274,12 +265,14 @@ const encrypted = sodium.crypto_box_easy(
 ### 4. Metadata Leakage
 
 Even with E2E encryption, metadata is visible to relay:
+
 - Device IDs (who talks to whom)
 - Timestamps (when)
 - Message size (how much data)
 - Message frequency (how often)
 
 **Mitigation:**
+
 - Use device IDs that don't reveal identity
 - Pad message sizes to standard lengths
 - Add dummy messages to obscure frequency
@@ -297,14 +290,14 @@ test('E2E encryption works', async () => {
   // Generate keys for two devices
   const aliceKeys = await generateKeyPair();
   const bobKeys = await generateKeyPair();
-  
+
   // Alice sends encrypted message to Bob
   const message = { curfew: { start: '22:00', end: '07:00' } };
   const encrypted = await encryptPayload(message, bobKeys.publicKey);
-  
+
   // Bob decrypts
   const decrypted = await decryptPayload(encrypted, bobKeys.privateKey, bobKeys.publicKey);
-  
+
   expect(decrypted).toEqual(message);
 });
 
@@ -312,14 +305,12 @@ test('Cannot decrypt without correct key', async () => {
   const aliceKeys = await generateKeyPair();
   const bobKeys = await generateKeyPair();
   const eveKeys = await generateKeyPair(); // Attacker
-  
+
   const message = { secret: 'data' };
   const encrypted = await encryptPayload(message, bobKeys.publicKey);
-  
+
   // Eve tries to decrypt with her own keys
-  await expect(
-    decryptPayload(encrypted, eveKeys.privateKey, eveKeys.publicKey)
-  ).rejects.toThrow();
+  await expect(decryptPayload(encrypted, eveKeys.privateKey, eveKeys.publicKey)).rejects.toThrow();
 });
 ```
 
@@ -329,20 +320,20 @@ test('Cannot decrypt without correct key', async () => {
 test('Blind relay cannot read encrypted messages', async () => {
   // 1. Create relay session
   const { session_id } = await createRelaySession(['device_a', 'device_b']);
-  
+
   // 2. Generate keys
   const deviceAKeys = await generateKeyPair();
   const deviceBKeys = await generateKeyPair();
-  
+
   // 3. Device A encrypts and sends
   const sensitiveData = { password: '123456' };
   const encrypted = await encryptPayload(sensitiveData, deviceBKeys.publicKey);
-  
+
   // 4. Relay sees only bytes
   expect(encrypted).toBeInstanceOf(Uint8Array);
   expect(encrypted.toString()).not.toContain('password');
   expect(encrypted.toString()).not.toContain('123456');
-  
+
   // 5. Device B can decrypt
   const decrypted = await decryptPayload(encrypted, deviceBKeys.privateKey, deviceBKeys.publicKey);
   expect(decrypted.password).toBe('123456');
@@ -371,12 +362,12 @@ For external security auditors:
 
 ### Benchmarks (libsodium.js on modern devices)
 
-| Operation | Time | Notes |
-|-----------|------|-------|
-| Key generation | ~10ms | Once per device install |
-| Encryption (1KB) | ~1ms | Per message |
-| Decryption (1KB) | ~1ms | Per message |
-| Encryption (100KB) | ~15ms | Large payloads |
+| Operation          | Time  | Notes                   |
+| ------------------ | ----- | ----------------------- |
+| Key generation     | ~10ms | Once per device install |
+| Encryption (1KB)   | ~1ms  | Per message             |
+| Decryption (1KB)   | ~1ms  | Per message             |
+| Encryption (100KB) | ~15ms | Large payloads          |
 
 **Recommendation:** Encrypt only sensitive data. Non-sensitive metadata (timestamps, device IDs) can remain plaintext for routing.
 
@@ -385,18 +376,21 @@ For external security auditors:
 ## Migration Plan
 
 ### Phase 1: Simple E2E (Current Sprint)
+
 - Use libsodium sealed boxes
 - One key pair per device
 - No forward secrecy
 - **Goal:** Prove relay is blind
 
 ### Phase 2: Enhanced Security (Q3 2026)
+
 - Add message authentication
 - Implement key rotation
 - Add replay protection
 - **Goal:** Production-grade security
 
 ### Phase 3: Perfect Forward Secrecy (Q4 2026)
+
 - Implement Signal Protocol or Double Ratchet
 - Session keys that expire
 - Post-compromise security
@@ -407,16 +401,19 @@ For external security auditors:
 ## Resources
 
 ### Libraries
+
 - **libsodium.js**: https://github.com/jedisct1/libsodium.js
 - **TweetNaCl.js** (alternative, smaller): https://github.com/dchest/tweetnacl-js
 - **Signal Protocol** (advanced): https://github.com/signalapp/libsignal
 
 ### Learning
+
 - **Practical Cryptography for Developers**: https://cryptobook.nakov.com/
 - **libsodium documentation**: https://doc.libsodium.org/
 - **Signal Protocol spec**: https://signal.org/docs/
 
 ### Audit Firms
+
 - **Trail of Bits**: https://www.trailofbits.com/
 - **NCC Group**: https://www.nccgroup.com/
 - **Cure53**: https://cure53.de/

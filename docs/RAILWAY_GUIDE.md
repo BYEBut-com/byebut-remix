@@ -9,19 +9,22 @@
 ## 🚨 **ESTADO ACTUAL DE PRODUCCIÓN (18 Agosto 2026)**
 
 ### **Validación Realizada:**
+
 - ✅ **Frontend:** https://www.byebut.com (Vercel) - **ACTIVO**
 - ✅ **Backend Railway:** https://byebut-remix-production.up.railway.app - **ACTIVO**
 - ❌ **Backend Vercel:** https://byebut.vercel.app - **NO DESPLEGADO**
 
 ### **Componentes:**
-| Componente | Estado Producción | Estado Código Fase 1 |
-|------------|-------------------|---------------------|
-| Node API | ❌ NO DESPLEGADO | ✅ Listo con Redis health |
-| Database (Supabase) | ✅ ACTIVO | ✅ Configurado |
-| Redis | ❌ NO CONFIGURADO | ✅ Health check implementado |
-| Rust Sidecar | ❌ NO DESPLEGADO | ✅ Configuración lista |
+
+| Componente          | Estado Producción | Estado Código Fase 1         |
+| ------------------- | ----------------- | ---------------------------- |
+| Node API            | ❌ NO DESPLEGADO  | ✅ Listo con Redis health    |
+| Database (Supabase) | ✅ ACTIVO         | ✅ Configurado               |
+| Redis               | ❌ NO CONFIGURADO | ✅ Health check implementado |
+| Rust Sidecar        | ❌ NO DESPLEGADO  | ✅ Configuración lista       |
 
 ### **Conclusión:**
+
 **El código de Fase 1 está implementado y listo, pero el backend NO está desplegado en Railway actualmente.** Se requiere deployment inicial antes de validar health checks en producción.
 
 ---
@@ -29,6 +32,7 @@
 ## 🏥 **FASE 1 COMPLETADA - Estabilización (17 Agosto 2026)**
 
 ### ✅ **Objetivos de Fase 1**
+
 - Mejorar healthchecks del backend Node sin downtime
 - Confirmar/configurar Redis de forma segura con degradación elegante
 - Validar conectividad con Rust sidecar desde health
@@ -37,7 +41,8 @@
 
 ### ✅ **Cambios Realizados en Fase 1**
 
-#### 1. **Health Check Mejorado** 
+#### 1. **Health Check Mejorado**
+
 - **Archivo modificado:** `server/index.ts`
 - **Nuevo servicio:** `server/services/redisCheck.ts`
 - **Cambios:**
@@ -48,6 +53,7 @@
   - Logs mejorados sin exponer secrets
 
 #### 2. **Redis Health Check Service**
+
 - **Archivo nuevo:** `server/services/redisCheck.ts`
 - **Funcionalidad:**
   - Verifica conexión Redis con PING
@@ -57,6 +63,7 @@
   - Logs informativos sin exponer datos sensibles
 
 #### 3. **Smoke Tests para Validación**
+
 - **Archivos nuevos:**
   - `scripts/smoke-test-health.sh` (Linux/Mac)
   - `scripts/smoke-test-health.ps1` (Windows)
@@ -67,6 +74,7 @@
   - `npm run smoke:curl` - Test rápido con curl
 
 #### 4. **Comportamiento de Health Checks**
+
 - **`/health`**: Simple health check para Railway (sin cambios críticos)
 - **`/api/health`**: Ahora incluye:
   - Node API status
@@ -77,6 +85,7 @@
 - **`/api/health/admin`**: Health check detallado con token admin
 
 ### 📋 **Variables de Entorno Relevantes (Fase 1)**
+
 - `REDIS_URL` - URL de conexión Redis (opcional, sistema funciona sin ella)
 - `ADMIN_HEALTH_TOKEN` - Token para health checks administrativos
 - `RUST_SIDECAR_URL` - URL del Rust sidecar (auto-configurada en Railway)
@@ -84,6 +93,7 @@
 ### 🧪 **Cómo Validar Fase 1**
 
 #### **Opción 1: Smoke Tests Automatizados**
+
 ```bash
 # Linux/Mac
 npm run smoke:health
@@ -96,6 +106,7 @@ npm run smoke:curl
 ```
 
 #### **Opción 2: Manual curl Commands**
+
 ```bash
 # Basic health
 curl http://localhost:3002/health
@@ -111,6 +122,7 @@ curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" http://localhost:3002/api/healt
 ```
 
 #### **Opción 3: En Railway**
+
 ```bash
 # Reemplazar con tu Railway URL
 curl https://your-backend.railway.app/health
@@ -119,13 +131,16 @@ curl https://your-backend.railway.app/api/health/redis
 ```
 
 ### 🔄 **Rollback Fase 1**
+
 Si algo sale mal:
-1. Revertir cambios en `server/index.ts` 
+
+1. Revertir cambios en `server/index.ts`
 2. Eliminar `server/services/redisCheck.ts`
 3. Los cambios son backwards compatible - no rompen API existente
 4. Redis es opcional - sistema funciona sin él
 
 ### ✅ **Confirmación de No Impacto**
+
 - ✅ NO se partieron services
 - ✅ NO se migró Device Agents
 - ✅ NO se modificó Go backend service
@@ -140,6 +155,7 @@ Si algo sale mal:
 ## 📋 **PREPARACIÓN COMPLETADA**
 
 ### ✅ **Archivos de Configuración Creados:**
+
 1. ✅ `railway.toml` - Configuración Railway con ambos servicios
 2. ✅ `Dockerfile` - Build para Node.js backend
 3. ✅ `Dockerfile.rust` - Build para Rust sidecar
@@ -196,12 +212,14 @@ Si algo sale mal:
 **COPIAR el contenido de `.env.railway`** y pegar en Railway.
 
 **IMPORTANTE:** Generar NUEVOS secretos para producción:
+
 - `JWT_SECRET` - Generar random 32 chars
 - `SESSION_SECRET` - Generar random
 - `ENCRYPTION_KEY` - Generar random 32 chars
 - `SWARM_ENCRYPTION_KEY` - Generar random 32 chars
 
 **Generador de secrets:**
+
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
@@ -217,6 +235,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ## 🔧 **Variables de Entorno Críticas**
 
 ### **Supabase (Cloud DB)**
+
 ```bash
 SUPABASE_URL=https://bcnlkieshcjseyyqnrwx.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=your_production_key
@@ -224,6 +243,7 @@ DATABASE_URL=postgresql://postgres:password@aws-0-sa-east-1.pooler.supabase.com:
 ```
 
 ### **Security (GENERAR NUEVOS)**
+
 ```bash
 JWT_SECRET=generar_random_32_chars
 SESSION_SECRET=generar_random
@@ -232,12 +252,14 @@ SWARM_ENCRYPTION_KEY=generar_random_32_chars
 ```
 
 ### **Mercado Pago (Test Mode)**
+
 ```bash
 MERCADOPAGO_PUBLIC_KEY=APP_USR-your_public_key
 MERCADOPAGO_ACCESS_TOKEN=APP_USR-your_access_token
 ```
 
 ### **Cloudflare R2**
+
 ```bash
 R2_ACCOUNT_ID=your_account_id
 R2_ACCESS_KEY_ID=your_access_key
@@ -251,6 +273,7 @@ R2_SECRET_ACCESS_KEY=your_secret_key
 ### **Problema 1: Build Fails - "Module not found"**
 
 **Síntoma:**
+
 ```
 Error: Cannot find module 'express'
 Error: Cannot find module '@supabase/supabase-js'
@@ -259,6 +282,7 @@ Error: Cannot find module '@supabase/supabase-js'
 **Causa:** Dependencies no instaladas
 
 **Solución:**
+
 1. Ir a Railway dashboard → Servicio → Settings → Build
 2. Verificar Build Command
 3. Cambiar a: `npm install && node --import tsx server/index.ts`
@@ -267,6 +291,7 @@ Error: Cannot find module '@supabase/supabase-js'
 ### **Problema 2: Rust Sidecar Build Fails**
 
 **Síntoma:**
+
 ```
 Error: cargo build failed
 Error: Database connection failed
@@ -275,6 +300,7 @@ Error: Database connection failed
 **Causa:** Dependencias de database o entorno
 
 **Solución:**
+
 1. Verificar que `DATABASE_URL` esté configurado en Railway
 2. Verificar que use `sslmode=require` en DATABASE_URL
 3. Asegurar que Supabase project esté activo
@@ -283,6 +309,7 @@ Error: Database connection failed
 ### **Problema 3: Health Check Fails - "database: unhealthy"**
 
 **Síntoma:**
+
 ```json
 {
   "status": "unhealthy",
@@ -295,6 +322,7 @@ Error: Database connection failed
 **Causa:** Database connection o Supabase project inactivo
 
 **Solución:**
+
 1. Verificar Supabase project esté activo
 2. Rotar database password en Supabase dashboard
 3. Actualizar `DATABASE_URL` en Railway variables
@@ -303,13 +331,16 @@ Error: Database connection failed
 ### **Problema 4: CORS Errors**
 
 **Síntoma:**
+
 ```
 Access to fetch at 'https://byebut-remix-production.up.railway.app' from origin 'https://www.byebut.com' has been blocked by CORS policy
 ```
 
 **Solución:**
+
 1. Verificar `ALLOWED_ORIGINS` en Railway variables
 2. Incluir todos los dominios necesarios:
+
 ```bash
 ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-production.up.railway.app
 ```
@@ -319,6 +350,7 @@ ALLOWED_ORIGINS=https://www.byebut.com,https://byebut.com,https://byebut-remix-p
 ## 📋 **Scripts Útiles**
 
 ### **Local Development**
+
 ```bash
 # Preparar build para Railway
 npm run railway:prepare
@@ -332,6 +364,7 @@ npm run railway:test
 ```
 
 ### **Railway CLI**
+
 ```bash
 # Setup Railway CLI
 npm run railway:setup
@@ -350,6 +383,7 @@ npm run railway:env
 **Endpoint:** `https://byebut-remix-production.up.railway.app/health`
 
 **Response esperado:**
+
 ```json
 {
   "status": "healthy",

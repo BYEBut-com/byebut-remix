@@ -39,6 +39,7 @@ Task 3.18 implements real-time challenge progress tracking with automated reward
 ## Bug Fix
 
 **Found & Fixed:** Line 203 in `challengeProgressService.ts`
+
 - **Issue:** Field name `amount` used instead of `points` in eco_points_transactions insert
 - **Schema Definition:** `eco_points_transactions` table has column `points`, not `amount`
 - **Fix:** Changed `amount: pointsToAward` to `points: pointsToAward`
@@ -47,27 +48,28 @@ Task 3.18 implements real-time challenge progress tracking with automated reward
 ## Properties Verified
 
 ### Property 11: Contribution Bounds
+
 - **Requirement:** For any challenge participant, the contribution value SHALL be >= 0 AND <= goal_target
 - **Implementation:** In `calcParticipantProgress()`, clamped to `[0, target_value]`
 - **Code:**
   ```typescript
-  const currentValue = targetValue > 0
-    ? Math.min(Math.max(0, rawValue), targetValue)
-    : Math.max(0, rawValue);
+  const currentValue =
+    targetValue > 0 ? Math.min(Math.max(0, rawValue), targetValue) : Math.max(0, rawValue);
   ```
 
 ### Property 17: Challenge Completion Reward Distribution
+
 - **Requirement:** When challenge reaches 100% completion, ALL participants receive reward_eco_points proportional to contribution
 - **Implementation:** In `awardEcoPoints()`, calculated share as `currentValue / totalContribution`
 - **Code:**
   ```typescript
-  const share = totalContribution > 0
-    ? participant.current_value / totalContribution
-    : 1 / breakdown.length;
+  const share =
+    totalContribution > 0 ? participant.current_value / totalContribution : 1 / breakdown.length;
   const pointsToAward = Math.round(challenge.reward_eco_points * share);
   ```
 
 ### Property 7: Balance Non-Negativity
+
 - **Requirement:** For any eco_points transaction, balance_after >= 0
 - **Implementation:** Check enforced before inserting, DB CHECK constraint enforces it
 - **Code:**
@@ -84,7 +86,7 @@ Task 3.18 implements real-time challenge progress tracking with automated reward
 
 1. **updateChallengeProgress(challengeId)**
    - SELECT * FROM family_challenges WHERE id = ? (single)
-   - SELECT co2_saved_kg, member_id FROM carbon_logs WHERE account_id = ? AND member_id IN (?) AND logged_at >= ? 
+   - SELECT co2_saved_kg, member_id FROM carbon_logs WHERE account_id = ? AND member_id IN (?) AND logged_at >= ?
    - UPDATE family_challenges SET progress = ?, status = ?, updated_at = ? WHERE id = ?
 
 2. **awardEcoPoints(challenge, breakdown)**
@@ -102,9 +104,11 @@ Task 3.18 implements real-time challenge progress tracking with automated reward
 ## File Changes
 
 ### Modified
+
 - `server/services/challengeProgressService.ts` — Fixed `amount` → `points` field name (line 203)
 
 ### Created
+
 - `.kiro/specs/unified-platform-dashboard/TASK_3.18_COMPLETED.md` — This document
 - `server/services/__tests__/challengeProgressService.test.ts` — Unit tests
 - `server/routes/dashboard/__tests__/challenges.integration.test.ts` — Integration tests
@@ -112,6 +116,7 @@ Task 3.18 implements real-time challenge progress tracking with automated reward
 ## Endpoints
 
 ### POST /api/challenges/:id/progress
+
 **Manual trigger for progress recalculation**
 
 ```bash
@@ -120,6 +125,7 @@ curl -X POST http://localhost:3002/api/challenges/{challengeId}/progress \
 ```
 
 **Response (200 OK):**
+
 ```json
 {
   "success": true,
@@ -141,6 +147,7 @@ curl -X POST http://localhost:3002/api/challenges/{challengeId}/progress \
 ```
 
 ### GET /api/challenges/:id/progress
+
 **Fetch challenge with per-participant breakdown**
 
 ```bash
@@ -148,9 +155,10 @@ curl http://localhost:3002/api/challenges/{challengeId}/progress
 ```
 
 **Response (200 OK):**
+
 ```json
 {
-  "challenge": { /* full challenge object */ },
+  "challenge": {/* full challenge object */},
   "progress": [
     {
       "member_id": "...",
@@ -173,6 +181,7 @@ curl http://localhost:3002/api/challenges/{challengeId}/progress
 ## Background Job Integration
 
 ### Starting the Job
+
 The background job is **automatically started** when the Express server starts:
 
 ```typescript
@@ -181,8 +190,12 @@ startChallengeProgressJob(60_000); // 60 second interval
 ```
 
 ### Manual Control (if needed)
+
 ```typescript
-import { startChallengeProgressJob, stopChallengeProgressJob } from './services/challengeProgressService';
+import {
+  startChallengeProgressJob,
+  stopChallengeProgressJob,
+} from './services/challengeProgressService';
 
 // Start manually with custom interval
 startChallengeProgressJob(120_000); // 2 minute interval
@@ -210,13 +223,13 @@ When a challenge progress update occurs, a `challenge_progress` event is broadca
 
 ## Requirements Coverage
 
-| Req | Description | Implementation |
-|-----|-------------|-----------------|
-| 10.6 | Track challenge progress per participant | ✅ calcParticipantProgress() |
-| 10.7 | Calculate overall progress percentage | ✅ Overall % as average of participants |
-| 10.8 | Complete challenge when >= 100% | ✅ status = 'completed' when overallPercentage >= 100 |
-| 10.9 | Award eco_points on completion | ✅ awardEcoPoints() with Property 17 compliance |
-| 10.10 | Award NFT to top contributor | ✅ awardNFTToTopContributor() |
+| Req   | Description                              | Implementation                                        |
+| ----- | ---------------------------------------- | ----------------------------------------------------- |
+| 10.6  | Track challenge progress per participant | ✅ calcParticipantProgress()                          |
+| 10.7  | Calculate overall progress percentage    | ✅ Overall % as average of participants               |
+| 10.8  | Complete challenge when >= 100%          | ✅ status = 'completed' when overallPercentage >= 100 |
+| 10.9  | Award eco_points on completion           | ✅ awardEcoPoints() with Property 17 compliance       |
+| 10.10 | Award NFT to top contributor             | ✅ awardNFTToTopContributor()                         |
 
 ## Next Steps
 

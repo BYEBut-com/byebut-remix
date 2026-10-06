@@ -86,29 +86,29 @@ Response: {
 CREATE TABLE child_devices (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     parent_user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    
+
     -- Device identification
     device_id VARCHAR(255) NOT NULL UNIQUE, -- ID generado por el agent
     device_name VARCHAR(100) NOT NULL,
     platform VARCHAR(50) NOT NULL, -- 'windows', 'mac', 'android', 'ios'
-    
+
     -- Authentication
     device_token_hash VARCHAR(255) NOT NULL, -- Hash del JWT del agent
-    
+
     -- Registration
     registration_code VARCHAR(20) UNIQUE, -- Código para vincular en dashboard
     registered_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     linked_at TIMESTAMP WITH TIME ZONE, -- Cuando el padre lo vincula en dashboard
-    
+
     -- Status
     is_active BOOLEAN DEFAULT TRUE,
     last_heartbeat_at TIMESTAMP WITH TIME ZONE,
     heartbeat_interval_seconds INTEGER DEFAULT 30,
-    
+
     -- Enforcement state
     enforcement_status VARCHAR(20) DEFAULT 'active', -- 'active', 'paused'
     last_enforcement_update TIMESTAMP WITH TIME ZONE,
-    
+
     CONSTRAINT platform_valid CHECK (platform IN ('windows', 'mac', 'android', 'ios'))
 );
 
@@ -123,12 +123,12 @@ CREATE INDEX idx_child_devices_last_heartbeat ON child_devices(last_heartbeat_at
 CREATE TABLE enforcement_rules (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     child_device_id UUID NOT NULL REFERENCES child_devices(id) ON DELETE CASCADE,
-    
+
     -- Rules
     block_all BOOLEAN DEFAULT FALSE,
     allowed_domains JSONB, -- Array de dominios permitidos
     blocked_domains JSONB, -- Array de dominios bloqueados
-    
+
     -- Metadata
     created_by VARCHAR(100) DEFAULT 'parent',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
@@ -157,7 +157,7 @@ const deviceToken = jwt.sign(
   {
     device_id: childDevice.device_id,
     parent_user_id: childDevice.parent_user_id,
-    platform: childDevice.platform
+    platform: childDevice.platform,
   },
   process.env.DEVICE_JWT_SECRET,
   { expiresIn: '30d' }
@@ -279,6 +279,7 @@ def apply_dns_rules(rules):
 ## MVP - Alcance Inicial
 
 **Incluye**:
+
 - Device agent para Windows
 - DNS filtering básico (bloquear todo o nada)
 - Polling de reglas cada 30 segundos
@@ -286,6 +287,7 @@ def apply_dns_rules(rules):
 - Vinculación por registration code
 
 **No incluye en MVP**:
+
 - Device agent para Mac/Android/iOS (fases posteriores)
 - Filtering por dominio específico
 - VPN client (fase intermedia si DNS filtering es insuficiente)

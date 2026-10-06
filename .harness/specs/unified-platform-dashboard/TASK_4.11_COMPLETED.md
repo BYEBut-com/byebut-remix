@@ -6,9 +6,11 @@
 ## What was implemented
 
 ### Files created:
+
 - `landing-next/src/lib/navigation-config.ts` - Navigation configuration with account type and role permissions
 
 ### Files modified:
+
 - `landing-next/src/components/dashboard/DashboardShell.tsx` - Updated to use dynamic navigation
 - `landing-next/src/app/(dashboard)/README.md` - Updated documentation
 
@@ -17,22 +19,26 @@
 Created `navigation-config.ts` with:
 
 #### Data structures:
+
 - `NavItem` interface with href, label, icon, accountTypes, roles, requiresSubscription
 - `AccountType` enum: 'family' | 'enterprise' | 'school' | 'government'
 - `Role` enum: 'owner' | 'admin' | 'manager' | 'parent' | 'teacher' | 'staff' | 'employee'
 
 #### NAV_ITEMS:
+
 - **Family**: dashboard, devices, carbon, marketplace, children, challenges, settings
 - **Enterprise**: dashboard, devices, carbon, marketplace, employees, departments, settings
 - **School**: dashboard, devices, carbon, marketplace, students, classrooms, settings
 - **Government**: dashboard, devices, carbon, marketplace, institutions, settings
 
 #### Helper function:
+
 - `getNavigationItems(accountType: AccountType, role: Role)` - Filters nav items by account type and role
 
 ### DashboardShell Updates
 
 Modified DashboardShell to:
+
 1. Import new icons: Building2, BookOpen, Trophy
 2. Get accountType and role from auth context (placeholder implementation)
 3. Conditionally render nav items based on account type:

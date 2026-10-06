@@ -64,7 +64,7 @@ El módulo se auto-inicializa cuando el DOM está listo y descubre automáticame
 
 ```javascript
 // El módulo está disponible globalmente
-window.chartExporter // Instancia del módulo
+window.chartExporter; // Instancia del módulo
 
 // Auto-descubrimiento de gráficos
 window.chartExporter.autoDiscoverCharts(); // Ya se ejecuta automáticamente
@@ -82,9 +82,9 @@ window.chartExporter.showExportModal('myChartId');
 // Registrar un gráfico manualmente
 const myChart = new Chart(ctx, config);
 window.chartExporter.registerChart('myChartId', myChart, {
-    title: 'Mi Gráfico',
-    description: 'Descripción del gráfico',
-    category: 'financial'
+  title: 'Mi Gráfico',
+  description: 'Descripción del gráfico',
+  category: 'financial',
 });
 ```
 
@@ -96,10 +96,10 @@ window.chartExporter.registerChart('myChartId', myChart, {
 
 ```javascript
 const exporter = new ChartExportModule({
-    watermark: 'Mi Empresa © 2026',      // Marca de agua
-    logoUrl: 'https://example.com/logo.png', // URL del logo
-    brandColor: '#2563eb',                // Color de marca
-    defaultResolution: 2                  // Resolución por defecto (2x)
+  watermark: 'Mi Empresa © 2026', // Marca de agua
+  logoUrl: 'https://example.com/logo.png', // URL del logo
+  brandColor: '#2563eb', // Color de marca
+  defaultResolution: 2, // Resolución por defecto (2x)
 });
 ```
 
@@ -120,15 +120,15 @@ El módulo incluye 8 paletas de colores profesionales:
 
 ```javascript
 const options = {
-    resolution: 2,              // 1x, 2x, 3x, 4x
-    width: 1920,                // Ancho en píxeles
-    height: 1080,               // Alto en píxeles
-    background: 'white',        // 'white', 'dark', 'transparent', 'custom'
-    palette: 'default',         // Ver paletas arriba
-    includeLegend: true,        // Incluir leyenda
-    includeTitle: true,         // Incluir título
-    includeWatermark: true,     // Marca de agua
-    includeLogo: false          // Logo corporativo
+  resolution: 2, // 1x, 2x, 3x, 4x
+  width: 1920, // Ancho en píxeles
+  height: 1080, // Alto en píxeles
+  background: 'white', // 'white', 'dark', 'transparent', 'custom'
+  palette: 'default', // Ver paletas arriba
+  includeLegend: true, // Incluir leyenda
+  includeTitle: true, // Incluir título
+  includeWatermark: true, // Marca de agua
+  includeLogo: false, // Logo corporativo
 };
 ```
 
@@ -141,10 +141,11 @@ const options = {
 #### Constructor
 
 ```javascript
-new ChartExportModule(config)
+new ChartExportModule(config);
 ```
 
 **Parámetros:**
+
 - `config.watermark` (string): Texto de marca de agua
 - `config.logoUrl` (string): URL del logo
 - `config.brandColor` (string): Color hex de marca
@@ -153,17 +154,19 @@ new ChartExportModule(config)
 #### Métodos Públicos
 
 ##### registerChart(chartId, chartInstance, metadata)
+
 Registra un gráfico Chart.js para exportación.
 
 ```javascript
 exporter.registerChart('sales2023', salesChart, {
-    title: 'Ventas 2023',
-    description: 'Ventas mensuales del año 2023',
-    category: 'financial'
+  title: 'Ventas 2023',
+  description: 'Ventas mensuales del año 2023',
+  category: 'financial',
 });
 ```
 
 ##### autoDiscoverCharts()
+
 Descubre automáticamente todos los gráficos Chart.js en la página.
 
 ```javascript
@@ -172,6 +175,7 @@ console.log(`Descubiertos ${discovered} gráficos`);
 ```
 
 ##### showExportModal(chartId?)
+
 Muestra el modal de exportación.
 
 ```javascript
@@ -183,6 +187,7 @@ exporter.showExportModal('myChartId');
 ```
 
 ##### closeExportModal()
+
 Cierra el modal de exportación.
 
 ```javascript
@@ -190,6 +195,7 @@ exporter.closeExportModal();
 ```
 
 ##### exportToPNG(chartData, options)
+
 Exporta un gráfico a PNG.
 
 ```javascript
@@ -198,6 +204,7 @@ await exporter.exportToPNG(chartData, options);
 ```
 
 ##### exportToJSON(chartData)
+
 Exporta datos y configuración a JSON.
 
 ```javascript
@@ -205,6 +212,7 @@ exporter.exportToJSON(chartData);
 ```
 
 ##### exportToCSV(chartData)
+
 Exporta datos a CSV.
 
 ```javascript
@@ -280,6 +288,7 @@ window.chartExporter.exportToCSV(chartData);
 El modal incluye 3 pestañas principales:
 
 #### 1. Gráfico Individual
+
 - Selector de gráfico
 - Botones de formato (PNG, SVG, PDF, JSON, CSV)
 - Opciones de personalización:
@@ -291,6 +300,7 @@ El modal incluye 3 pestañas principales:
 - Vista previa en tiempo real
 
 #### 2. Exportación en Lote
+
 - Lista de checkboxes con todos los gráficos
 - Botones "Seleccionar Todos" / "Deseleccionar Todos"
 - Selector de formato del lote:
@@ -301,6 +311,7 @@ El modal incluye 3 pestañas principales:
 - Barra de progreso durante exportación
 
 #### 3. Reporte Completo
+
 - Selector de template:
   - Resumen Ejecutivo
   - Reporte Técnico Completo
@@ -323,14 +334,10 @@ El modal incluye 3 pestañas principales:
 
 ```html
 <!-- Botón en cualquier lugar del dashboard -->
-<button onclick="window.chartExporter.showExportModal('myChart')">
-    📊 Exportar Gráfico
-</button>
+<button onclick="window.chartExporter.showExportModal('myChart')">📊 Exportar Gráfico</button>
 
 <!-- Botón de exportación global -->
-<button onclick="window.chartExporter.showExportModal()">
-    ⬇️ Exportar Dashboard
-</button>
+<button onclick="window.chartExporter.showExportModal()">⬇️ Exportar Dashboard</button>
 ```
 
 ---
@@ -341,8 +348,12 @@ El modal incluye 3 pestañas principales:
 
 ```javascript
 window.chartExporter.customPalettes.myCustom = [
-    '#ff0000', '#00ff00', '#0000ff',
-    '#ffff00', '#ff00ff', '#00ffff'
+  '#ff0000',
+  '#00ff00',
+  '#0000ff',
+  '#ffff00',
+  '#ff00ff',
+  '#00ffff',
 ];
 ```
 
@@ -356,11 +367,11 @@ window.chartExporter.config.watermark = 'Mi Nueva Marca © 2026';
 
 ```javascript
 const exporter = new ChartExportModule({
-    // ... otras opciones
-    onExportComplete: (chartId, format) => {
-        console.log(`Exportado ${chartId} en formato ${format}`);
-        // Analytics, notificaciones, etc.
-    }
+  // ... otras opciones
+  onExportComplete: (chartId, format) => {
+    console.log(`Exportado ${chartId} en formato ${format}`);
+    // Analytics, notificaciones, etc.
+  },
 });
 ```
 
@@ -381,10 +392,7 @@ Asegúrate de que tus canvas tengan IDs únicos:
 ### Paso 2: Crear Gráficos Chart.js
 
 ```javascript
-const salesChart = new Chart(
-    document.getElementById('salesChart'),
-    config
-);
+const salesChart = new Chart(document.getElementById('salesChart'), config);
 ```
 
 ### Paso 3: Auto-registro
@@ -393,9 +401,9 @@ El módulo descubrirá automáticamente los gráficos. Opcionalmente, registra m
 
 ```javascript
 window.chartExporter.registerChart('salesChart', salesChart, {
-    title: 'Ventas Mensuales 2023',
-    description: 'Comparativa de ventas por mes',
-    category: 'financial'
+  title: 'Ventas Mensuales 2023',
+  description: 'Comparativa de ventas por mes',
+  category: 'financial',
 });
 ```
 
@@ -403,13 +411,11 @@ window.chartExporter.registerChart('salesChart', salesChart, {
 
 ```html
 <div class="chart-card">
-    <div class="chart-header">
-        <h3>Ventas 2023</h3>
-        <button onclick="window.chartExporter.showExportModal('salesChart')">
-            Exportar
-        </button>
-    </div>
-    <canvas id="salesChart"></canvas>
+  <div class="chart-header">
+    <h3>Ventas 2023</h3>
+    <button onclick="window.chartExporter.showExportModal('salesChart')">Exportar</button>
+  </div>
+  <canvas id="salesChart"></canvas>
 </div>
 ```
 
@@ -422,36 +428,36 @@ window.chartExporter.registerChart('salesChart', salesChart, {
 ```html
 <!DOCTYPE html>
 <html>
-<head>
+  <head>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script src="chart-export-module.js"></script>
-</head>
-<body>
-    <button onclick="window.chartExporter.showExportModal()">
-        Exportar Dashboard
-    </button>
-    
+  </head>
+  <body>
+    <button onclick="window.chartExporter.showExportModal()">Exportar Dashboard</button>
+
     <canvas id="myChart"></canvas>
 
     <script>
-        const ctx = document.getElementById('myChart').getContext('2d');
-        const myChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: ['Ene', 'Feb', 'Mar', 'Abr'],
-                datasets: [{
-                    label: 'Ventas',
-                    data: [12, 19, 3, 5]
-                }]
-            }
-        });
+      const ctx = document.getElementById('myChart').getContext('2d');
+      const myChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Ene', 'Feb', 'Mar', 'Abr'],
+          datasets: [
+            {
+              label: 'Ventas',
+              data: [12, 19, 3, 5],
+            },
+          ],
+        },
+      });
 
-        // Registrar con metadata
-        window.chartExporter.registerChart('myChart', myChart, {
-            title: 'Ventas Trimestrales'
-        });
+      // Registrar con metadata
+      window.chartExporter.registerChart('myChart', myChart, {
+        title: 'Ventas Trimestrales',
+      });
     </script>
-</body>
+  </body>
 </html>
 ```
 
@@ -459,22 +465,22 @@ window.chartExporter.registerChart('salesChart', salesChart, {
 
 ```javascript
 async function exportAllChartsAsPDF() {
-    // Obtener todos los IDs de gráficos
-    const chartIds = Array.from(window.chartExporter.charts.keys());
-    
-    // Configurar opciones
-    const options = {
-        resolution: 2,
-        width: 1920,
-        height: 1080,
-        background: 'white',
-        includeWatermark: true
-    };
-    
-    // Exportar a PDF
-    await window.chartExporter.exportBatchPDF(chartIds, options);
-    
-    console.log('✓ Todos los gráficos exportados a PDF');
+  // Obtener todos los IDs de gráficos
+  const chartIds = Array.from(window.chartExporter.charts.keys());
+
+  // Configurar opciones
+  const options = {
+    resolution: 2,
+    width: 1920,
+    height: 1080,
+    background: 'white',
+    includeWatermark: true,
+  };
+
+  // Exportar a PDF
+  await window.chartExporter.exportBatchPDF(chartIds, options);
+
+  console.log('✓ Todos los gráficos exportados a PDF');
 }
 ```
 
@@ -493,6 +499,7 @@ window.chartExporter.showExportModal('myChart');
 ## 🐛 Troubleshooting
 
 ### El modal no aparece
+
 ```javascript
 // Verificar que el módulo está cargado
 console.log(window.chartExporter);
@@ -503,6 +510,7 @@ console.log(typeof html2canvas); // "function"
 ```
 
 ### Los gráficos no se descubren automáticamente
+
 ```javascript
 // Ejecutar manualmente el descubrimiento
 window.chartExporter.autoDiscoverCharts();
@@ -512,10 +520,13 @@ window.chartExporter.registerChart('myChart', chartInstance);
 ```
 
 ### Exportación SVG no funciona
+
 SVG requiere una librería adicional como `canvas2svg`. Por ahora, usa PNG de alta resolución (4x) como alternativa vectorial.
 
 ### Error al exportar PowerPoint
+
 Verifica que PptxGenJS está cargado:
+
 ```javascript
 console.log(typeof PptxGenJS); // "function"
 ```
@@ -525,6 +536,7 @@ console.log(typeof PptxGenJS); // "function"
 ## 🚀 Roadmap
 
 ### v1.1 (Próximamente)
+
 - [ ] Soporte SVG nativo
 - [ ] Exportación ZIP con formatos mixtos
 - [ ] Templates de reporte personalizables
@@ -532,6 +544,7 @@ console.log(typeof PptxGenJS); // "function"
 - [ ] Animaciones en PowerPoint
 
 ### v2.0 (Futuro)
+
 - [ ] Soporte para gráficos D3.js
 - [ ] Editor visual de reportes
 - [ ] Scheduling de exportaciones
@@ -543,6 +556,7 @@ console.log(typeof PptxGenJS); // "function"
 ## 📝 Changelog
 
 ### v1.0.0 (2026-12-30)
+
 - ✨ Lanzamiento inicial
 - 📊 Soporte para 6 formatos de exportación
 - 🎨 8 paletas de colores predefinidas
@@ -576,6 +590,7 @@ MIT License - Ver archivo LICENSE para detalles.
 ## 👨‍💻 Autor
 
 **ByeBut Team**
+
 - Website: https://byebut.com
 - Email: hello@byebut.com
 - GitHub: [@byebut](https://github.com/byebut)

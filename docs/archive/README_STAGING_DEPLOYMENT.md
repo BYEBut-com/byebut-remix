@@ -10,12 +10,14 @@
 ## 📊 What Has Been Created
 
 ### Architecture Analysis ✅
+
 - [x] Analyzed 44 migrations and complete schema
 - [x] Identified 6 P0 blocker gaps
 - [x] Mapped all services and dependencies
 - [x] Verified auth flows and RLS policies
 
 ### Documentation (5 files)
+
 1. **`docs/IMPLEMENTATION_SUMMARY.md`** - Executive overview & implementation tasks
 2. **`docs/STAGING_DEPLOYMENT_PLAN.md`** - Detailed deployment roadmap with architecture diagrams
 3. **`docs/DEPLOYMENT_QUICK_START.md`** - Step-by-step deployment instructions
@@ -23,6 +25,7 @@
 5. **`DEPLOYMENT_CHECKLIST.md`** - Master checklist for go-live (this folder)
 
 ### Automation Scripts (4 files)
+
 1. **`scripts/deployment/staging-deploy.sh`** - One-command deployment automation
 2. **`scripts/testing/heartbeat-e2e.ts`** - 10 heartbeat E2E tests
 3. **`scripts/testing/rls-verification.ts`** - 10 RLS security tests
@@ -92,14 +95,14 @@ npm run test:smoke
 
 ## 🎯 The 6 P0 Gaps (Must Fix)
 
-| # | Gap | Time | Status | Files |
-|---|---|---|---|---|
-| 1 | Storage mode endpoint incomplete | 30m | 📋 TODO | `server/routes/storage.ts` |
-| 2 | RLS policies not HTTP tested | 45m | ✅ Script created | `scripts/testing/rls-verification.ts` |
-| 3 | Device JWT validation audit | 10m | ✅ Verify | `server/middleware/deviceAuth.ts` |
-| 4 | Legacy tables not dropped | 60m | 📋 TODO | Create migration |
-| 5 | Redis optional (should be required) | 20m | 📋 TODO | `server/index.ts` |
-| 6 | DEVICE_JWT_SECRET not documented | 5m | 📋 TODO | `.env.example` |
+| #   | Gap                                 | Time | Status            | Files                                 |
+| --- | ----------------------------------- | ---- | ----------------- | ------------------------------------- |
+| 1   | Storage mode endpoint incomplete    | 30m  | 📋 TODO           | `server/routes/storage.ts`            |
+| 2   | RLS policies not HTTP tested        | 45m  | ✅ Script created | `scripts/testing/rls-verification.ts` |
+| 3   | Device JWT validation audit         | 10m  | ✅ Verify         | `server/middleware/deviceAuth.ts`     |
+| 4   | Legacy tables not dropped           | 60m  | 📋 TODO           | Create migration                      |
+| 5   | Redis optional (should be required) | 20m  | 📋 TODO           | `server/index.ts`                     |
+| 6   | DEVICE_JWT_SECRET not documented    | 5m   | 📋 TODO           | `.env.example`                        |
 
 **See `DEPLOYMENT_CHECKLIST.md` for implementation details**
 
@@ -142,19 +145,20 @@ npm run test:smoke
 
 ## 📊 Key Services & Health Checks
 
-| Service | Port | Health URL | Expected |
-|---------|------|-----------|----------|
-| **Express Backend** | 3002 | `http://localhost:3002/api/health` | 200 OK |
-| **Rust Sidecar** | 8080 | `http://localhost:8080/health` | 200 OK |
-| **Go Backend** | 8081 | `http://localhost:8081/health` | 200 OK |
-| **PostgreSQL** | 5432 | Via docker | Running |
-| **Redis** | 6379 | Via docker | Running |
+| Service             | Port | Health URL                         | Expected |
+| ------------------- | ---- | ---------------------------------- | -------- |
+| **Express Backend** | 3002 | `http://localhost:3002/api/health` | 200 OK   |
+| **Rust Sidecar**    | 8080 | `http://localhost:8080/health`     | 200 OK   |
+| **Go Backend**      | 8081 | `http://localhost:8081/health`     | 200 OK   |
+| **PostgreSQL**      | 5432 | Via docker                         | Running  |
+| **Redis**           | 6379 | Via docker                         | Running  |
 
 ---
 
 ## 🧪 What Gets Tested
 
 ### Heartbeat E2E Tests (10 tests, ~2 min)
+
 ```
 ✅ Device Registration
 ✅ Generate Device JWT
@@ -169,6 +173,7 @@ npm run test:smoke
 ```
 
 ### RLS Security Tests (10 tests, ~2 min)
+
 ```
 ✅ User A registers device A
 ✅ User B registers device B
@@ -183,6 +188,7 @@ npm run test:smoke
 ```
 
 ### Smoke Tests (7 tests, ~1 min)
+
 ```
 ✅ Backend Health Check
 ✅ Backend Metrics Endpoint
@@ -269,25 +275,27 @@ Before demo, verify:
 
 ## ⏱️ Time Breakdown
 
-| Phase | Duration | What Happens |
-|-------|----------|--------------|
-| **Implementation** | 2-4h | Fix 6 P0 gaps |
-| **Validation** | 15min | Run checklist (20+ checks) |
-| **Deployment** | 20-30min | Build + start all services |
-| **Testing** | 10-15min | Run 27 E2E tests |
-| **Monitoring** | 10min | Set up Prometheus/Grafana |
-| **TOTAL** | ~4-5h | End-to-end to go-live |
+| Phase              | Duration | What Happens               |
+| ------------------ | -------- | -------------------------- |
+| **Implementation** | 2-4h     | Fix 6 P0 gaps              |
+| **Validation**     | 15min    | Run checklist (20+ checks) |
+| **Deployment**     | 20-30min | Build + start all services |
+| **Testing**        | 10-15min | Run 27 E2E tests           |
+| **Monitoring**     | 10min    | Set up Prometheus/Grafana  |
+| **TOTAL**          | ~4-5h    | End-to-end to go-live      |
 
 ---
 
 ## 🎯 Success Criteria
 
 ### Minimal (What gets you to "deployed")
+
 - [ ] All docker containers running
 - [ ] All health endpoints return 200 OK
 - [ ] Smoke tests pass (7/7)
 
 ### Standard (What's required for demo)
+
 - [ ] All E2E tests pass (27/27)
 - [ ] Heartbeat latency < 500ms (p95)
 - [ ] RLS security verified
@@ -295,6 +303,7 @@ Before demo, verify:
 - [ ] No error logs
 
 ### Ideal (Best practices)
+
 - [ ] Monitoring dashboards populated
 - [ ] Performance targets met
 - [ ] Load tested (100+ concurrent)
@@ -305,14 +314,14 @@ Before demo, verify:
 
 ## ⚠️ Common Gotchas
 
-| Issue | Fix |
-|-------|-----|
-| "DEVICE_JWT_SECRET not set" | Add to `.env` & verify 64+ chars |
-| "RLS policy bypassed" | Verify `ALTER TABLE ENABLE RLS` executed |
-| "Redis connection refused" | Check `.env` REDIS_URL, verify redis running |
+| Issue                               | Fix                                             |
+| ----------------------------------- | ----------------------------------------------- |
+| "DEVICE_JWT_SECRET not set"         | Add to `.env` & verify 64+ chars                |
+| "RLS policy bypassed"               | Verify `ALTER TABLE ENABLE RLS` executed        |
+| "Redis connection refused"          | Check `.env` REDIS_URL, verify redis running    |
 | "Storage mode endpoint returns 404" | Implement `PATCH /api/devices/:id/storage-mode` |
-| "Heartbeat timeout" | Check JWT validation, network connectivity |
-| "Legacy tables still exist" | Create & run migration to DROP tables |
+| "Heartbeat timeout"                 | Check JWT validation, network connectivity      |
+| "Legacy tables still exist"         | Create & run migration to DROP tables           |
 
 ---
 
@@ -343,13 +352,13 @@ Before demo, verify:
 
 ## 📞 Support & Questions
 
-| Question | Answer |
-|----------|--------|
-| "What do I implement first?" | P0-1 (Storage endpoint), see `DEPLOYMENT_CHECKLIST.md` |
-| "How long does deployment take?" | 30-45 min, includes builds |
-| "What if tests fail?" | Check `docs/TROUBLESHOOTING.md` or logs |
-| "Where's the architecture?" | `docs/SOURCE_OF_TRUTH.md` or `docs/STAGING_DEPLOYMENT_PLAN.md` |
-| "How do I monitor in production?" | `docs/MONITORING_SETUP.md` |
+| Question                          | Answer                                                         |
+| --------------------------------- | -------------------------------------------------------------- |
+| "What do I implement first?"      | P0-1 (Storage endpoint), see `DEPLOYMENT_CHECKLIST.md`         |
+| "How long does deployment take?"  | 30-45 min, includes builds                                     |
+| "What if tests fail?"             | Check `docs/TROUBLESHOOTING.md` or logs                        |
+| "Where's the architecture?"       | `docs/SOURCE_OF_TRUTH.md` or `docs/STAGING_DEPLOYMENT_PLAN.md` |
+| "How do I monitor in production?" | `docs/MONITORING_SETUP.md`                                     |
 
 ---
 
@@ -384,6 +393,7 @@ Total: 9 files created, ~2000+ lines of content
 ## 🎓 What You'll Learn
 
 By following this guide, you'll:
+
 - ✅ Understand ByeBut's complete architecture
 - ✅ Learn DevOps deployment patterns
 - ✅ Practice RLS security verification
@@ -396,6 +406,7 @@ By following this guide, you'll:
 ## ✨ Final Thoughts
 
 **You now have everything needed to:**
+
 1. ✅ Understand what needs to be fixed (6 P0 gaps)
 2. ✅ Know how to implement it (detailed tasks)
 3. ✅ Verify it works (27 E2E tests)
@@ -423,4 +434,3 @@ By following this guide, you'll:
 **Created**: 2026-08-27 14:35 UTC  
 **Status**: Ready for Implementation  
 **Next Step**: Open `DEPLOYMENT_CHECKLIST.md`
-

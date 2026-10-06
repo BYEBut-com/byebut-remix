@@ -3,6 +3,7 @@
 ## 📊 ESTADO ACTUAL: 75% COMPLETO
 
 ### ✅ COMPLETADO
+
 - Frontend Next.js 16 moderno con App Router
 - Backend Node.js/Express con 45+ endpoints
 - LocalFirst technical implementation (IndexedDB + SyncEngine)
@@ -14,6 +15,7 @@
 - Device enrollment wizard con QR code
 
 ### ⚠️ PENDIENTE (CRÍTICO)
+
 - Deployment híbrido configurado (Vercel + VPS)
 - CI/CD pipeline automatizado
 - Seed data automatizado
@@ -24,6 +26,7 @@
 ## 🚀 FASE 1: DEPLOYMENT HÍBRIDO (DURACIÓN: 2-3 DÍAS)
 
 ### TAREA 1.1: Configurar Vercel para Frontend
+
 **Archivo:** `vercel.json` (crear)
 
 ```json
@@ -55,6 +58,7 @@
 ```
 
 **Pasos:**
+
 1. Crear cuenta Vercel
 2. Conectar repo GitHub
 3. Configurar environment variables
@@ -64,6 +68,7 @@
 **Tiempo estimado:** 2 horas
 
 ### TAREA 1.2: Configurar Vercel Serverless Functions para Backend
+
 **Archivo:** `vercel.json` (actualizar)
 
 ```json
@@ -84,6 +89,7 @@
 ```
 
 **Pasos:**
+
 1. Mover `server/` a `api/` para Vercel serverless
 2. Configurar function handlers
 3. Set environment variables
@@ -94,9 +100,11 @@
 **Tiempo estimado:** 4 horas
 
 ### TAREA 1.3: Deploy Rust Sidecar en VPS
+
 **Proveedor:** DigitalOcean Droplet ($6/mes)
 
 **Pasos:**
+
 1. Crear Droplet Ubuntu 22.04
 2. SSH access configurado
 3. Instalar Rust toolchain
@@ -126,7 +134,9 @@
 **Tiempo estimado:** 4 horas
 
 ### TAREA 1.4: Configurar WebSocket Server en VPS
+
 **Pasos:**
+
 1. Mover WebSocket server a VPS (mismo que Rust sidecar)
 2. Configurar puerto 8082
 3. Crear systemd service separado
@@ -137,6 +147,7 @@
 **Tiempo estimado:** 2 horas
 
 ### TAREA 1.5: Configurar Environment Variables Centralizadas
+
 **Archivo:** `.env.example` (crear)
 
 ```bash
@@ -166,6 +177,7 @@ R2_BUCKET_NAME=byebut-storage
 ```
 
 **Pasos:**
+
 1. Crear `.env.example`
 2. Configurar Vercel environment variables
 3. Configurar VPS environment variables
@@ -176,6 +188,7 @@ R2_BUCKET_NAME=byebut-storage
 ## 🔧 FASE 2: CI/CD PIPELINE (DURACIÓN: 1-2 DÍAS)
 
 ### TAREA 2.1: Configurar GitHub Actions
+
 **Archivo:** `.github/workflows/deploy.yml` (crear)
 
 ```yaml
@@ -232,6 +245,7 @@ jobs:
 ```
 
 **Pasos:**
+
 1. Crear workflow YAML
 2. Configurar GitHub secrets
 3. Test workflow manualmente
@@ -240,7 +254,9 @@ jobs:
 **Tiempo estimado:** 3 horas
 
 ### TAREA 2.2: Configurar Automated Tests
+
 **Pasos:**
+
 1. Configurar Jest para frontend
 2. Configurar Mocha/Chai para backend
 3. Crear tests para endpoints críticos
@@ -250,7 +266,9 @@ jobs:
 **Tiempo estimado:** 4 horas
 
 ### TAREA 2.3: Configurar Rollback Automático
+
 **Pasos:**
+
 1. Configurar Vercel rollback
 2. Configurar VPS backup y rollback
 3. Crear scripts de rollback
@@ -261,6 +279,7 @@ jobs:
 ## 🌱 FASE 3: SEED DATA Y DATABASE HEALTH (DURACIÓN: 1 DÍA)
 
 ### TAREA 3.1: Crear Seed Data Script
+
 **Archivo:** `server/scripts/seedData.js` (crear)
 
 ```javascript
@@ -299,6 +318,7 @@ seedData();
 ```
 
 **Pasos:**
+
 1. Crear script de seed data
 2. Test en development
 3. Documentar usage
@@ -307,6 +327,7 @@ seedData();
 **Tiempo estimado:** 2 horas
 
 ### TAREA 3.2: Configurar Database Health Checks
+
 **Archivo:** `server/scripts/dbHealthCheck.js` (crear)
 
 ```javascript
@@ -319,12 +340,12 @@ import { supabaseAdmin } from '../services/supabaseClient.js';
 async function checkDatabaseHealth() {
   // Check connection
   const { data, error } = await supabaseAdmin.rpc('check_database_health');
-  
+
   if (error) {
     console.error('Database health check failed:', error);
     process.exit(1);
   }
-  
+
   console.log('Database health: OK');
   process.exit(0);
 }
@@ -333,6 +354,7 @@ checkDatabaseHealth();
 ```
 
 **Pasos:**
+
 1. Crear health check script
 2. Agregar a server startup
 3. Configurar en CI/CD
@@ -341,7 +363,9 @@ checkDatabaseHealth();
 **Tiempo estimado:** 1 hora
 
 ### TAREA 3.3: Configurar Automated Backups
+
 **Pasos:**
+
 1. Configurar Supabase automated backups (built-in)
 2. Configurar R2 backups para storage
 3. Documentar restore procedure
@@ -352,6 +376,7 @@ checkDatabaseHealth();
 ## 🔌 FASE 4: WEBSOCKET ROBUSTNESS (DURACIÓN: 1 DÍA)
 
 ### TAREA 4.1: Implementar Exponential Backoff
+
 **Archivo:** `landing-next/src/lib/lib/websocketClient.ts` (crear/actualizar)
 
 ```typescript
@@ -387,6 +412,7 @@ class WebSocketClient {
 ```
 
 **Pasos:**
+
 1. Implementar exponential backoff
 2. Implementar jitter
 3. Test reconnection logic
@@ -395,6 +421,7 @@ class WebSocketClient {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 4.2: Implementar Heartbeat
+
 **Archivo:** `landing-next/src/lib/lib/websocketClient.ts` (actualizar)
 
 ```typescript
@@ -420,6 +447,7 @@ class WebSocketClient {
 ```
 
 **Pasos:**
+
 1. Implementar ping/pong
 2. Detectar connection health
 3. Auto-reconnect si heartbeat falla
@@ -428,6 +456,7 @@ class WebSocketClient {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 4.3: Implementar Fallback Polling
+
 **Archivo:** `landing-next/src/lib/lib/syncEngine.ts` (actualizar)
 
 ```typescript
@@ -439,7 +468,7 @@ class SyncEngine {
   private enablePolling(): void {
     this.pollingMode = true;
     this.websocketMode = false;
-    
+
     this.pollingTimer = setInterval(() => {
       this.pollForUpdates();
     }, this.pollingInterval);
@@ -447,8 +476,8 @@ class SyncEngine {
 
   private pollForUpdates(): void {
     fetch('/api/sync/updates')
-      .then(res => res.json())
-      .then(data => {
+      .then((res) => res.json())
+      .then((data) => {
         this.processUpdates(data);
       });
   }
@@ -456,6 +485,7 @@ class SyncEngine {
 ```
 
 **Pasos:**
+
 1. Implementar polling fallback
 2. Switch a polling si WebSocket falla 3 veces
 3. Try WebSocket again periodicamente
@@ -464,6 +494,7 @@ class SyncEngine {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 4.4: Connection State UI Indicator
+
 **Archivo:** `landing-next/src/components/dashboard/ConnectionStatus.tsx` (crear)
 
 ```typescript
@@ -488,6 +519,7 @@ export function ConnectionStatus() {
 ```
 
 **Pasos:**
+
 1. Crear componente de estado de conexión
 2. Integrar en dashboard
 3. Mostrar indicador visual
@@ -498,7 +530,9 @@ export function ConnectionStatus() {
 ## 📊 FASE 5: MONITORING Y ALERTING (DURACIÓN: 1 DÍA)
 
 ### TAREA 5.1: Configurar Sentry para Error Tracking
+
 **Pasos:**
+
 1. Crear cuenta Sentry
 2. Instalar Sentry SDK en frontend
 3. Instalar Sentry SDK en backend
@@ -508,7 +542,9 @@ export function ConnectionStatus() {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 5.2: Configurar PostHog para Analytics
+
 **Pasos:**
+
 1. Crear cuenta PostHog
 2. Instalar PostHog en frontend
 3. Configurar event tracking
@@ -518,7 +554,9 @@ export function ConnectionStatus() {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 5.3: Configurar Uptime Monitoring
+
 **Pasos:**
+
 1. Configurar UptimeRobot (gratis)
 2. Monitorear: frontend, backend, Rust sidecar, WebSocket
 3. Configurar alertas
@@ -527,7 +565,9 @@ export function ConnectionStatus() {
 **Tiempo estimado:** 1 hora
 
 ### TAREA 5.4: Configurar Logging Centralizado
+
 **Pasos:**
+
 1. Configurar Winston en backend
 2. Stream logs a external service (Papertrail, Logtail)
 3. Configurar log levels
@@ -538,9 +578,11 @@ export function ConnectionStatus() {
 ## 📚 FASE 6: DOCUMENTACIÓN FINAL (DURACIÓN: 1 DÍA)
 
 ### TAREA 6.1: Documentación de Deployment
+
 **Archivo:** `docs/DEPLOYMENT.md` (crear)
 
 **Contenido:**
+
 - Prerequisites
 - Vercel deployment
 - VPS deployment
@@ -551,9 +593,11 @@ export function ConnectionStatus() {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 6.2: Documentación de Troubleshooting
+
 **Archivo:** `docs/TROUBLESHOOTING.md` (crear)
 
 **Contenido:**
+
 - Common issues
 - Debug procedures
 - Error codes
@@ -562,9 +606,11 @@ export function ConnectionStatus() {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 6.3: API Documentation Update
+
 **Archivo:** `docs/API.md` (actualizar)
 
 **Contenido:**
+
 - All endpoints documented
 - Request/response examples
 - Authentication
@@ -573,9 +619,11 @@ export function ConnectionStatus() {
 **Tiempo estimado:** 2 horas
 
 ### TAREA 6.4: User Documentation
+
 **Archivo:** `docs/USER_GUIDE.md` (crear)
 
 **Contenido:**
+
 - Getting started
 - Dashboard guide
 - Device enrollment
@@ -586,19 +634,20 @@ export function ConnectionStatus() {
 
 ## 🎯 RESUMEN DE TIEMPOS
 
-| FASE | Tareas | Tiempo Estimado |
-|------|--------|-----------------|
-| FASE 1: Deployment Híbrido | 5 | 13 horas |
-| FASE 2: CI/CD Pipeline | 3 | 9 horas |
-| FASE 3: Seed Data & DB Health | 3 | 5 horas |
-| FASE 4: WebSocket Robustness | 4 | 7 horas |
-| FASE 5: Monitoring & Alerting | 4 | 7 horas |
-| FASE 6: Documentación | 4 | 8 horas |
-| **TOTAL** | **23** | **49 horas (~6 días)** |
+| FASE                          | Tareas | Tiempo Estimado        |
+| ----------------------------- | ------ | ---------------------- |
+| FASE 1: Deployment Híbrido    | 5      | 13 horas               |
+| FASE 2: CI/CD Pipeline        | 3      | 9 horas                |
+| FASE 3: Seed Data & DB Health | 3      | 5 horas                |
+| FASE 4: WebSocket Robustness  | 4      | 7 horas                |
+| FASE 5: Monitoring & Alerting | 4      | 7 horas                |
+| FASE 6: Documentación         | 4      | 8 horas                |
+| **TOTAL**                     | **23** | **49 horas (~6 días)** |
 
 ## 📋 CHECKLIST FINAL
 
 ### PRE-DEPLOYMENT
+
 - [ ] Environment variables configuradas
 - [ ] Database migraciones ejecutadas
 - [ ] Seed data cargado (development)
@@ -607,6 +656,7 @@ export function ConnectionStatus() {
 - [ ] Security audit completado
 
 ### DEPLOYMENT
+
 - [ ] Frontend deployado en Vercel
 - [ ] Backend deployado en Vercel serverless
 - [ ] Rust sidecar deployado en VPS
@@ -615,6 +665,7 @@ export function ConnectionStatus() {
 - [ ] Firewall configurado
 
 ### POST-DEPLOYMENT
+
 - [ ] Health checks pasando
 - [ ] Endpoints respondiendo
 - [ ] WebSocket conectando
@@ -623,6 +674,7 @@ export function ConnectionStatus() {
 - [ ] Logs recibiendo datos
 
 ### VERIFICATION
+
 - [ ] Registro de usuario funciona
 - [ ] Login funciona
 - [ ] Device enrollment funciona
@@ -633,16 +685,16 @@ export function ConnectionStatus() {
 
 ## 💰 COSTOS MENSUALES ESTIMADOS
 
-| Servicio | Costo |
-|----------|-------|
-| Vercel (frontend) | $0 (gratuito) |
-| Vercel (serverless) | $10-50 (según uso) |
-| DigitalOcean VPS | $6/mes |
-| Supabase (database) | $25/mes (pro) |
-| Sentry (error tracking) | $26/mes (developer) |
-| PostHog (analytics) | $0 (gratuito hasta 1M events) |
-| UptimeRobot (monitoring) | $0 (gratuito) |
-| **TOTAL** | **$67-107/mes** |
+| Servicio                 | Costo                         |
+| ------------------------ | ----------------------------- |
+| Vercel (frontend)        | $0 (gratuito)                 |
+| Vercel (serverless)      | $10-50 (según uso)            |
+| DigitalOcean VPS         | $6/mes                        |
+| Supabase (database)      | $25/mes (pro)                 |
+| Sentry (error tracking)  | $26/mes (developer)           |
+| PostHog (analytics)      | $0 (gratuito hasta 1M events) |
+| UptimeRobot (monitoring) | $0 (gratuito)                 |
+| **TOTAL**                | **$67-107/mes**               |
 
 ## 🚀 COMANDOS RÁPIDOS DE DEPLOYMENT
 
@@ -679,6 +731,7 @@ node scripts/seedData.js
 **INCREMENTO POR DEPLOYMENT:** +$400K - $350K
 
 **Justificación:**
+
 - Deployment híbrido configurado y probado
 - CI/CD pipeline automatizado
 - Monitoring y alerting en producción
@@ -688,6 +741,7 @@ node scripts/seedData.js
 ## ✅ ESTADO FINAL ESPERADO
 
 **SISTEMA 100% OPERACIONAL:**
+
 - ✅ Frontend en Vercel (production)
 - ✅ Backend en Vercel serverless (production)
 - ✅ Rust sidecar en VPS (production)
@@ -700,6 +754,7 @@ node scripts/seedData.js
 - ✅ Ready for users reales
 
 **READY FOR:**
+
 - Beta testing con usuarios reales
 - Demo para inversores
 - Launch público

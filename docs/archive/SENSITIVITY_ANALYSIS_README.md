@@ -5,6 +5,7 @@ Sistema avanzado de análisis de sensibilidad con sliders multi-parámetro y vis
 ## 📋 Descripción
 
 Módulo extraordinario que permite ajustar parámetros clave de valoración mediante sliders interactivos y ver el impacto en tiempo real sobre:
+
 - **RCN** (Replacement Cost New - Costo de Reposición)
 - **DCF** (Discounted Cash Flow - Flujo de Caja Descontado)
 - **Valoración Total** (promedio ponderado)
@@ -112,6 +113,7 @@ Añade estos scripts al final del `<body>` en `dashboard-valoracion-byebut.html`
 ```
 
 Esto agregará automáticamente:
+
 - Un botón "🎛️ Análisis de Sensibilidad" en el header
 - Modal overlay con el módulo completo
 - Integración de resultados con las métricas del dashboard
@@ -121,11 +123,11 @@ Esto agregará automáticamente:
 ```javascript
 // Inicializar manualmente
 const sensitivity = new SensitivityAnalysis({
-    containerSelector: '#mi-contenedor',
-    updateCallback: (results, params) => {
-        console.log('Valoración actualizada:', results);
-        // Tu lógica personalizada aquí
-    }
+  containerSelector: '#mi-contenedor',
+  updateCallback: (results, params) => {
+    console.log('Valoración actualizada:', results);
+    // Tu lógica personalizada aquí
+  },
 });
 
 // Obtener resultados actuales
@@ -183,14 +185,14 @@ console.log(data);
 ```javascript
 // Escuchar actualizaciones
 document.addEventListener('sensitivity-update', (event) => {
-    const { results, params } = event.detail;
-    console.log('Nueva valoración:', results.weighted);
+  const { results, params } = event.detail;
+  console.log('Nueva valoración:', results.weighted);
 });
 
 // Escuchar actualizaciones de gráficos
 document.addEventListener('update-charts', (event) => {
-    const { results } = event.detail;
-    // Actualizar tus gráficos personalizados
+  const { results } = event.detail;
+  // Actualizar tus gráficos personalizados
 });
 ```
 
@@ -204,14 +206,17 @@ window.SensitivityIntegration.open();
 window.SensitivityIntegration.close();
 
 // Cargar parámetros desde otra ventana (iframe)
-window.postMessage({
+window.postMessage(
+  {
     type: 'load-params',
     params: {
-        aiFactor: 4.5,
-        wacc: 35,
-        // ... otros parámetros
-    }
-}, '*');
+      aiFactor: 4.5,
+      wacc: 35,
+      // ... otros parámetros
+    },
+  },
+  '*'
+);
 ```
 
 ## 📐 Metodología de Cálculo
@@ -242,10 +247,10 @@ for (year = 1 to 5) {
     // Crecimiento con decay exponencial
     Effective_Growth = Growth_Rate × (0.85)^(year-1)
     Revenue[year] = Revenue[year-1] × (1 + Effective_Growth)
-    
+
     // Cash Flow
     Cash_Flow[year] = Revenue[year] × Operating_Margin
-    
+
     // Valor presente
     PV[year] = Cash_Flow[year] / (1 + WACC)^year
 }
@@ -283,11 +288,11 @@ Confidence = max(40, min(95, 90 - Avg_Deviation × 100))
 
 ```css
 :root {
-    --primary: #2563eb;        /* Azul principal */
-    --primary-dark: #1e40af;   /* Azul oscuro */
-    --secondary: #10b981;       /* Verde éxito */
-    --accent: #f59e0b;          /* Naranja acento */
-    --danger: #ef4444;          /* Rojo peligro */
+  --primary: #2563eb; /* Azul principal */
+  --primary-dark: #1e40af; /* Azul oscuro */
+  --secondary: #10b981; /* Verde éxito */
+  --accent: #f59e0b; /* Naranja acento */
+  --danger: #ef4444; /* Rojo peligro */
 }
 ```
 
@@ -306,25 +311,28 @@ En el método `calculate()`:
 
 ```javascript
 // Cambiar de 30/70 a 50/50
-const weightedValuation = (rcnld * 0.5) + (dcf * 0.5);
+const weightedValuation = rcnld * 0.5 + dcf * 0.5;
 ```
 
 ### Añadir Nuevo Parámetro
 
 1. Añadir a `baseParams` en el constructor:
+
 ```javascript
 this.baseParams = {
-    // ... existentes
-    miNuevoParam: 100
+  // ... existentes
+  miNuevoParam: 100,
 };
 ```
 
 2. Añadir slider en `render()`:
+
 ```javascript
 ${this.renderSlider('miNuevoParam', 'Mi Parámetro', 0, 200, 5, '%', '🎯')}
 ```
 
 3. Usar en cálculos:
+
 ```javascript
 calculateDCF(params) {
     // ... código existente
@@ -340,6 +348,7 @@ calculateDCF(params) {
 **Objetivo**: Determinar si una inversión de $500K justifica la valoración.
 
 **Pasos**:
+
 1. Cargar "Caso Base"
 2. Observar valoración total (~$3.8M)
 3. Ajustar parámetros clave (WACC, Growth Rate)
@@ -350,6 +359,7 @@ calculateDCF(params) {
 **Objetivo**: Preparar rango de valoración defendible.
 
 **Pasos**:
+
 1. Preparar 3 escenarios (Conservador, Base, Best)
 2. Exportar comparación CSV
 3. En pitch: "Nuestra valoración base es $3.8M, con rango de $2.4M - $5.8M"
@@ -360,6 +370,7 @@ calculateDCF(params) {
 **Objetivo**: Identificar qué iniciativas maximizan valor.
 
 **Pasos**:
+
 1. Baseline en "Caso Base"
 2. Ajustar "Factor IA" → ver impacto en valoración
 3. Ajustar "Deuda Técnica" → ver impacto de refactorización
@@ -370,6 +381,7 @@ calculateDCF(params) {
 **Objetivo**: Validar supuestos de valoración del vendedor.
 
 **Pasos**:
+
 1. Ingresar supuestos del vendedor como parámetros
 2. Verificar si resultado coincide con valoración reclamada
 3. Usar "Peor Caso" para stress-test
@@ -382,6 +394,7 @@ calculateDCF(params) {
 **Problema**: Página en blanco o error en consola.
 
 **Solución**:
+
 ```javascript
 // Verificar en consola del navegador
 console.log(typeof SensitivityAnalysis);
@@ -397,6 +410,7 @@ console.log(typeof Chart);
 **Problema**: Cambiar sliders no actualiza valores.
 
 **Solución**:
+
 - Verificar event listeners: `this.attachEventListeners()` debe ejecutarse
 - Abrir DevTools → Network → verificar que `sensitivity-analysis.js` se cargó
 - Recargar con Ctrl+F5 (hard refresh)
@@ -406,6 +420,7 @@ console.log(typeof Chart);
 **Problema**: Espacios en blanco donde deberían estar los gráficos.
 
 **Solución**:
+
 ```javascript
 // Verificar canvas
 const canvas = document.getElementById('tornado-chart');
@@ -420,6 +435,7 @@ console.log(Chart.version); // Debe ser >= 4.4.0
 **Problema**: Cálculos no coinciden con expectativas.
 
 **Solución**:
+
 - Verificar parámetros base en `this.baseParams`
 - Revisar fórmulas en `calculateDCF()` y `calculateCOCOMOEffort()`
 - Usar `console.log()` en métodos de cálculo
@@ -430,6 +446,7 @@ console.log(Chart.version); // Debe ser >= 4.4.0
 **Problema**: Modal de integración se queda abierto.
 
 **Solución**:
+
 ```javascript
 // Forzar cierre programáticamente
 document.getElementById('sensitivity-modal').classList.remove('active');
@@ -457,16 +474,16 @@ document.body.style.overflow = 'auto';
 ```javascript
 // Desactivar animaciones en dispositivos lentos
 if (navigator.hardwareConcurrency <= 2) {
-    // Reducir complejidad de gráficos
-    Chart.defaults.animation.duration = 0;
+  // Reducir complejidad de gráficos
+  Chart.defaults.animation.duration = 0;
 }
 
 // Lazy load del módulo
 const observer = new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting) {
-        initSensitivityModule();
-        observer.disconnect();
-    }
+  if (entries[0].isIntersecting) {
+    initSensitivityModule();
+    observer.disconnect();
+  }
 });
 observer.observe(document.querySelector('#trigger-element'));
 ```
@@ -475,13 +492,13 @@ observer.observe(document.querySelector('#trigger-element'));
 
 ### Navegadores Soportados
 
-| Navegador | Versión Mínima | Soporte |
-|-----------|---------------|---------|
-| Chrome    | 90+           | ✅ Completo |
-| Firefox   | 88+           | ✅ Completo |
-| Safari    | 14+           | ✅ Completo |
-| Edge      | 90+           | ✅ Completo |
-| Opera     | 76+           | ✅ Completo |
+| Navegador | Versión Mínima | Soporte     |
+| --------- | -------------- | ----------- |
+| Chrome    | 90+            | ✅ Completo |
+| Firefox   | 88+            | ✅ Completo |
+| Safari    | 14+            | ✅ Completo |
+| Edge      | 90+            | ✅ Completo |
+| Opera     | 76+            | ✅ Completo |
 
 ### Dispositivos
 
@@ -522,18 +539,21 @@ element.textContent = value; // No .innerHTML
 ## 📈 Roadmap
 
 ### v1.1 (Próximo)
+
 - [ ] Guardar/cargar escenarios personalizados
 - [ ] Comparación histórica de valoraciones
 - [ ] Export a Excel con fórmulas
 - [ ] Modo de presentación (fullscreen)
 
 ### v1.2 (Futuro)
+
 - [ ] Monte Carlo simulation
 - [ ] Análisis de correlación entre parámetros
 - [ ] AI recommendations basadas en industria
 - [ ] Integración con APIs financieras (ratios de mercado)
 
 ### v2.0 (Visión)
+
 - [ ] Módulo de machine learning para proyecciones
 - [ ] Comparación con competidores
 - [ ] Real-time collaboration
@@ -544,6 +564,7 @@ element.textContent = value; // No .innerHTML
 ### Reportar Bugs
 
 Abre un issue con:
+
 1. **Descripción** del problema
 2. **Pasos para reproducir**
 3. **Comportamiento esperado vs actual**
@@ -553,6 +574,7 @@ Abre un issue con:
 ### Proponer Mejoras
 
 Formato de propuesta:
+
 ```markdown
 ## Feature: [Nombre]
 

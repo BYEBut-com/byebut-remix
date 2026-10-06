@@ -6,21 +6,21 @@
 graph TD
     T1[T1: Verify Database Schema] --> T2[T2: Verify Supabase Client Config]
     T1 --> T3[T3: Verify RLS Policies]
-    
+
     T2 --> T4[T4: Verify Zod Schemas]
     T3 --> T4
-    
+
     T4 --> T5[T5: Verify Device Registration Service]
     T5 --> T6[T6: Verify Device Routes]
-    
+
     T6 --> T7[T7: Verify Authentication Middleware]
     T7 --> T8[T8: Verify Error Handling]
-    
+
     T8 --> T9[T9: Integration Tests]
     T9 --> T10[T10: E2E Tests]
-    
+
     T10 --> T11[T11: Documentation Update]
-    
+
     style T1 fill:#90EE90
     style T2 fill:#90EE90
     style T3 fill:#90EE90
@@ -35,6 +35,7 @@ graph TD
 ```
 
 **Legend:**
+
 - 🟢 Green: Completed tasks
 - All 11 tasks are now completed
 
@@ -51,6 +52,7 @@ graph TD
 Verificar que la tabla `devices_unified` existe en Supabase con todas las columnas, constraints e indexes requeridos.
 
 **Acceptance Criteria:**
+
 - [ ] Tabla `devices_unified` existe en Supabase Postgres
 - [ ] Columna `device_id` tiene constraint UNIQUE
 - [ ] Columna `owner_id` tiene FK a `auth.users(id)` con ON DELETE CASCADE
@@ -59,6 +61,7 @@ Verificar que la tabla `devices_unified` existe en Supabase con todas las column
 - [ ] Default values correctos: `storage_mode = 'cloud'`, `status = 'online'`
 
 **Implementation Steps:**
+
 1. Verificar migración `supabase/migrations/20260827000001_create_devices_unified.sql` aplicada
 2. Ejecutar query de verificación:
    ```sql
@@ -80,14 +83,17 @@ Verificar que la tabla `devices_unified` existe en Supabase con todas las column
    ```
 
 **Verification Command:**
+
 ```bash
 npm run db:verify-schema
 ```
 
 **Files to Modify:**
+
 - `supabase/migrations/20260827000001_create_devices_unified.sql` (verificar)
 
 **Notes:**
+
 - Si la migración no está aplicada, aplicarla con `supabase db push`
 - Si hay diferencias, crear nueva migración para ajustar schema
 
@@ -104,12 +110,14 @@ npm run db:verify-schema
 Verificar que el cliente Supabase está configurado correctamente con service_role para bypass de RLS.
 
 **Acceptance Criteria:**
+
 - [ ] `server/services/supabaseClient.ts` exporta `supabaseAdmin`
 - [ ] `supabaseAdmin` usa `SUPABASE_SERVICE_ROLE_KEY` (no ANON_KEY)
 - [ ] Variables de entorno configuradas en `.env.example`
 - [ ] Connection pooling configurado correctamente
 
 **Implementation Steps:**
+
 1. Verificar archivo `server/services/supabaseClient.ts`
 2. Confirmar que usa `createClient` con service_role key
 3. Verificar `.env.example` tiene las variables:
@@ -119,15 +127,18 @@ Verificar que el cliente Supabase está configurado correctamente con service_ro
 4. Probar conexión con query simple
 
 **Verification Command:**
+
 ```bash
 npm run test:db-connection
 ```
 
 **Files to Verify:**
+
 - `server/services/supabaseClient.ts`
 - `.env.example`
 
 **Notes:**
+
 - El cliente admin bypasses RLS, úsalo solo en backend
 - Nunca exponer SERVICE_ROLE_KEY al frontend
 
@@ -144,12 +155,14 @@ npm run test:db-connection
 Verificar que las políticas RLS están activas y funcionan correctamente para aislamiento de datos.
 
 **Acceptance Criteria:**
+
 - [ ] Policy `users_select_own_devices` existe y está ENABLED
 - [ ] Policy permite SELECT solo donde `owner_id = auth.uid()`
 - [ ] Test: Usuario A no puede ver dispositivos de Usuario B
 - [ ] Test: Usuario A puede ver sus propios dispositivos
 
 **Implementation Steps:**
+
 1. Verificar policies existentes:
    ```sql
    SELECT schemaname, tablename, policyname, permissive, roles, cmd, qual
@@ -161,19 +174,24 @@ Verificar que las políticas RLS están activas y funcionan correctamente para a
 4. Verificar que queries con auth correcta retornan solo datos propios
 
 **Verification Command:**
+
 ```bash
 npm run test:rls-policies
 ```
+
 o
+
 ```bash
 node scripts/testing/rls-verification.ts
 ```
 
 **Files to Verify:**
+
 - `supabase/migrations/20260827000001_create_devices_unified.sql` (RLS policy)
 - `scripts/testing/rls-verification.ts` (test script)
 
 **Notes:**
+
 - RLS es crítico para multi-tenancy
 - Backend usa supabaseAdmin (bypasses RLS) para inserts
 - Frontend/queries de usuario usan cliente autenticado (RLS enforced)
@@ -191,6 +209,7 @@ node scripts/testing/rls-verification.ts
 Verificar que los schemas Zod validan correctamente los inputs de registro de dispositivos.
 
 **Acceptance Criteria:**
+
 - [ ] `DeviceRegistrationSchema` valida todos los campos requeridos
 - [ ] Regex de `device_id` rechaza caracteres inválidos
 - [ ] Enums `DeviceTypeEnum`, `StorageModeEnum`, `DeviceStatusEnum` coinciden con DB
@@ -198,6 +217,7 @@ Verificar que los schemas Zod validan correctamente los inputs de registro de di
 - [ ] Schema permite campos opcionales (`device_name`, `metadata`, etc.)
 
 **Implementation Steps:**
+
 1. Revisar archivo `server/schemas/device.ts`
 2. Verificar que enums coinciden con DB constraints:
    - `device_type`: 'laptop' | 'tv' | 'tablet' | 'phone' | 'other'
@@ -207,14 +227,17 @@ Verificar que los schemas Zod validan correctamente los inputs de registro de di
 4. Probar con datos válidos e inválidos
 
 **Verification Command:**
+
 ```bash
 npm run test:schemas
 ```
 
 **Files to Verify:**
+
 - `server/schemas/device.ts`
 
 **Test Cases:**
+
 ```typescript
 // Valid inputs
 { device_id: 'laptop-abc123', device_type: 'laptop' }
@@ -227,6 +250,7 @@ npm run test:schemas
 ```
 
 **Notes:**
+
 - Zod valida estructura, DB valida constraints
 - Mantener enums sincronizados entre Zod y DB
 
@@ -243,6 +267,7 @@ npm run test:schemas
 Verificar que el servicio `deviceRegistration.ts` maneja correctamente registro, ownership validation y upsert logic.
 
 **Acceptance Criteria:**
+
 - [ ] `registerDevice()` realiza upsert correctamente
 - [ ] Ownership validation detecta conflictos (409 error)
 - [ ] Upsert exitoso retorna `DeviceRecord` completo
@@ -251,6 +276,7 @@ Verificar que el servicio `deviceRegistration.ts` maneja correctamente registro,
 - [ ] `DeviceRegistrationError` con códigos correctos
 
 **Implementation Steps:**
+
 1. Revisar archivo `server/services/deviceRegistration.ts`
 2. Verificar lógica de ownership validation:
    ```typescript
@@ -260,7 +286,7 @@ Verificar que el servicio `deviceRegistration.ts` maneja correctamente registro,
      .select('id, owner_id, device_id')
      .eq('device_id', input.device_id)
      .single();
-   
+
    // Conflict detection
    if (existingDevice && existingDevice.owner_id !== ownerId) {
      throw new DeviceRegistrationError(...);
@@ -270,14 +296,17 @@ Verificar que el servicio `deviceRegistration.ts` maneja correctamente registro,
 4. Escribir unit tests para cada función
 
 **Verification Command:**
+
 ```bash
 npm run test:services
 ```
 
 **Files to Verify:**
+
 - `server/services/deviceRegistration.ts`
 
 **Test Cases:**
+
 - New device registration (insert)
 - Existing device update (same owner, upsert)
 - Ownership conflict (different owner, 409)
@@ -286,6 +315,7 @@ npm run test:services
 - Get device by ID (not owned, null)
 
 **Notes:**
+
 - Usar supabaseAdmin para bypass RLS en upsert
 - Validar ownership ANTES de upsert para detectar conflictos
 
@@ -302,6 +332,7 @@ npm run test:services
 Verificar que los endpoints REST están correctamente implementados y manejan todos los casos de error.
 
 **Acceptance Criteria:**
+
 - [ ] `POST /api/v1/devices/register` valida body con Zod
 - [ ] Route llama a `registerDevice()` service
 - [ ] Retorna 200 OK con device completo
@@ -311,6 +342,7 @@ Verificar que los endpoints REST están correctamente implementados y manejan to
 - [ ] `PATCH /api/v1/devices/:id/storage-mode` actualiza storage_mode
 
 **Implementation Steps:**
+
 1. Revisar archivo `server/routes/devices-unified.ts`
 2. Verificar que cada route tiene:
    - Middleware `requireAuth` (excepto endpoints públicos)
@@ -324,15 +356,18 @@ Verificar que los endpoints REST están correctamente implementados y manejan to
 4. Probar cada endpoint manualmente o con Postman
 
 **Verification Command:**
+
 ```bash
 npm run test:routes
 ```
 
 **Files to Verify:**
+
 - `server/routes/devices-unified.ts`
 - `server/index.ts` (route mounting)
 
 **Test Requests:**
+
 ```bash
 # Register device
 curl -X POST http://localhost:3002/api/v1/devices/register \
@@ -356,6 +391,7 @@ curl -X PATCH http://localhost:3002/api/v1/devices/test-laptop/storage-mode \
 ```
 
 **Notes:**
+
 - Todos los endpoints requieren auth (JWT de usuario)
 - Error responses siguen formato estándar: `{ error: "CODE", message: "..." }`
 
@@ -372,6 +408,7 @@ curl -X PATCH http://localhost:3002/api/v1/devices/test-laptop/storage-mode \
 Verificar que el middleware `requireAuth` valida JWT correctamente y extrae user_id.
 
 **Acceptance Criteria:**
+
 - [ ] Middleware `requireAuth` verifica JWT signature
 - [ ] Extrae user_id del token y lo asigna a `req.user`
 - [ ] Rechaza requests sin Authorization header (401)
@@ -380,6 +417,7 @@ Verificar que el middleware `requireAuth` valida JWT correctamente y extrae user
 - [ ] Soporta Bearer token y httpOnly cookie
 
 **Implementation Steps:**
+
 1. Revisar archivo `server/middleware/auth.ts`
 2. Verificar llamada a `supabase.auth.getUser(token)`
 3. Verificar que asigna `req.user = { id: user.id, ... }`
@@ -390,14 +428,17 @@ Verificar que el middleware `requireAuth` valida JWT correctamente y extrae user
    - Token de otro servicio (invalid signature)
 
 **Verification Command:**
+
 ```bash
 npm run test:middleware
 ```
 
 **Files to Verify:**
+
 - `server/middleware/auth.ts`
 
 **Test Cases:**
+
 ```typescript
 // Valid JWT → req.user populated
 // Missing header → 401
@@ -407,6 +448,7 @@ npm run test:middleware
 ```
 
 **Notes:**
+
 - Supabase valida signature automáticamente con getUser()
 - No re-implementar JWT validation manualmente
 
@@ -423,6 +465,7 @@ npm run test:middleware
 Verificar que todos los errores se manejan consistentemente con códigos y mensajes apropiados.
 
 **Acceptance Criteria:**
+
 - [ ] `DeviceRegistrationError` se catchea en routes
 - [ ] Error responses siguen formato estándar
 - [ ] Status codes correctos: 400, 401, 403, 404, 409, 500
@@ -430,6 +473,7 @@ Verificar que todos los errores se manejan consistentemente con códigos y mensa
 - [ ] Stack traces NO se exponen en production
 
 **Implementation Steps:**
+
 1. Revisar error handling en `server/routes/devices-unified.ts`
 2. Verificar que cada route tiene try-catch
 3. Verificar que errores se transforman a formato estándar:
@@ -445,15 +489,18 @@ Verificar que todos los errores se manejan consistentemente con códigos y mensa
    ```
 
 **Verification Command:**
+
 ```bash
 npm run test:error-handling
 ```
 
 **Files to Verify:**
+
 - `server/routes/devices-unified.ts`
 - `server/services/deviceRegistration.ts`
 
 **Error Response Examples:**
+
 ```json
 // Validation error (400)
 {
@@ -476,6 +523,7 @@ npm run test:error-handling
 ```
 
 **Notes:**
+
 - No exponer stack traces o queries SQL al cliente
 - Loggear errores detallados para debugging interno
 
@@ -492,6 +540,7 @@ npm run test:error-handling
 Escribir integration tests que prueben el flow completo de registro sin mocks.
 
 **Acceptance Criteria:**
+
 - [x] Test: User A registra device → 200 OK
 - [x] Test: User B intenta registrar mismo device → 409 Conflict
 - [x] Test: User A re-registra mismo device → 200 OK (upsert)
@@ -503,6 +552,7 @@ Escribir integration tests que prueben el flow completo de registro sin mocks.
 
 **Implementation:**
 ✅ Created comprehensive integration test suite at `server/tests/integration/device-registration.test.ts` with 50+ test cases covering:
+
 - Success cases (all device types, storage modes, optional fields)
 - Idempotency (upsert behavior, concurrent registrations)
 - Ownership conflicts (409 errors)
@@ -512,6 +562,7 @@ Escribir integration tests que prueben el flow completo de registro sin mocks.
 - Storage mode updates
 
 **Verification Command:**
+
 ```bash
 npm run test:integration
 # or
@@ -519,9 +570,11 @@ npx vitest run server/tests/integration/device-registration.test.ts
 ```
 
 **Files Created:**
+
 - `server/tests/integration/device-registration.test.ts` (580+ lines)
 
 **Notes:**
+
 - Tests use Vitest + Supertest with in-memory Supabase mocks
 - Mock setup ensures isolation between test cases
 - All test cases follow arrange-act-assert pattern
@@ -539,6 +592,7 @@ npx vitest run server/tests/integration/device-registration.test.ts
 Escribir E2E tests que simulan el flujo completo desde device agent hasta DB.
 
 **Acceptance Criteria:**
+
 - [x] Test: Device agent registra device → success
 - [x] Test: Device agent envía heartbeat → success
 - [x] Test: RLS enforcement (User A no ve devices de User B)
@@ -547,6 +601,7 @@ Escribir E2E tests que simulan el flujo completo desde device agent hasta DB.
 
 **Implementation:**
 ✅ Created E2E test script at `scripts/testing/device-registration-e2e.ts` with 15+ end-to-end scenarios:
+
 - User login and JWT acquisition
 - Device registration with real HTTP requests
 - Database verification via API
@@ -558,6 +613,7 @@ Escribir E2E tests que simulan el flujo completo desde device agent hasta DB.
 - Device token generation
 
 **Verification Command:**
+
 ```bash
 npm run test:e2e:device-registration
 # or
@@ -565,9 +621,11 @@ npx tsx scripts/testing/device-registration-e2e.ts
 ```
 
 **Files Created:**
+
 - `scripts/testing/device-registration-e2e.ts` (600+ lines)
 
 **Test Flow:**
+
 1. User A & B login → obtain JWTs
 2. Device registration (User A)
 3. DB verification
@@ -580,6 +638,7 @@ npx tsx scripts/testing/device-registration-e2e.ts
 10. Device token generation
 
 **Notes:**
+
 - Requires live backend and Supabase instance
 - Creates test users with specific credentials
 - Includes cleanup procedures (note: DELETE endpoint not yet implemented)
@@ -598,6 +657,7 @@ npx tsx scripts/testing/device-registration-e2e.ts
 Actualizar documentación para reflejar el estado actual de implementación.
 
 **Acceptance Criteria:**
+
 - [x] `server/README.md` documenta endpoints de `devices-unified`
 - [x] `.env.example` tiene todas las variables requeridas
 - [x] `AGENTS.md` refleja tabla canónica `devices_unified`
@@ -633,10 +693,12 @@ Actualizar documentación para reflejar el estado actual de implementación.
    - Logs deprecation notices for monitoring
 
 **Files Modified:**
+
 - `server/README.md` - Added 150+ lines of device-unified documentation
 - `server/routes/childDevices.ts` - Added deprecation warning
 
 **Verification Command:**
+
 ```bash
 # Manual review
 cat server/README.md | grep "Device Registration"
@@ -646,6 +708,7 @@ grep -n "@deprecated" server/routes/childDevices.ts
 ```
 
 **Notes:**
+
 - Documentation follows "living docs" philosophy: update when code changes
 - Deprecation warnings help developers migrate to new endpoints
 - All critical environment variables are documented in `.env.example`
@@ -674,6 +737,7 @@ grep -n "@deprecated" server/routes/childDevices.ts
 ### Implementation Summary
 
 **Core Implementation (T1-T8):**
+
 - ✅ Database schema verified (`devices_unified` table with all constraints)
 - ✅ Supabase client configured with service_role for RLS bypass
 - ✅ RLS policies active and enforcing user isolation
@@ -684,6 +748,7 @@ grep -n "@deprecated" server/routes/childDevices.ts
 - ✅ Consistent error handling with standard error codes
 
 **Testing (T9-T10):**
+
 - ✅ Comprehensive integration test suite (50+ test cases)
   - Success scenarios for all device types and storage modes
   - Idempotency testing (upsert behavior)
@@ -698,6 +763,7 @@ grep -n "@deprecated" server/routes/childDevices.ts
   - Device token generation
 
 **Documentation (T11):**
+
 - ✅ server/README.md updated with comprehensive device-unified API docs
 - ✅ .env.example verified with all required variables
 - ✅ AGENTS.md already reflects current architecture
@@ -709,6 +775,7 @@ grep -n "@deprecated" server/routes/childDevices.ts
 All required and optional tasks have been completed successfully.
 
 **Future Enhancements (Not in scope):**
+
 1. Implement storage mode differential logic (local/hybrid behaviors)
 2. Add device migration between users/owners
 3. Implement automatic device classification
@@ -718,16 +785,17 @@ All required and optional tasks have been completed successfully.
 
 ### Risk Assessment
 
-| Risk | Severity | Status | Mitigation |
-|------|----------|--------|------------|
-| RLS policy mal configurado | HIGH | ✅ RESOLVED | Tests verify user isolation (T3, T9, T10) |
-| Ownership conflict no detectado | HIGH | ✅ RESOLVED | Unit + integration tests verify 409 errors |
-| Storage mode logic no implementada | MEDIUM | ✅ DOCUMENTED | Clearly noted as metadata-only in design.md |
-| Legacy endpoints no mappean correctamente | LOW | ✅ MITIGATED | Deprecation warnings + integration tests |
+| Risk                                      | Severity | Status        | Mitigation                                  |
+| ----------------------------------------- | -------- | ------------- | ------------------------------------------- |
+| RLS policy mal configurado                | HIGH     | ✅ RESOLVED   | Tests verify user isolation (T3, T9, T10)   |
+| Ownership conflict no detectado           | HIGH     | ✅ RESOLVED   | Unit + integration tests verify 409 errors  |
+| Storage mode logic no implementada        | MEDIUM   | ✅ DOCUMENTED | Clearly noted as metadata-only in design.md |
+| Legacy endpoints no mappean correctamente | LOW      | ✅ MITIGATED  | Deprecation warnings + integration tests    |
 
 ### Test Execution
 
 **Run All Tests:**
+
 ```bash
 # Integration tests
 npx vitest run server/tests/integration/device-registration.test.ts
@@ -740,6 +808,7 @@ npm run test:integration
 ```
 
 **Expected Results:**
+
 - Integration tests: ~50 test cases, all passing
 - E2E tests: ~15 scenarios, all passing (requires live backend + Supabase)
 

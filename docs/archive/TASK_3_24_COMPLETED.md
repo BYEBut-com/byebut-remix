@@ -16,21 +16,26 @@ Successfully implemented a production-ready React hook for WebSocket real-time d
 ### Deliverables
 
 ✅ **Main Hook Implementation** (262 lines):
+
 - `landing-next/src/hooks/useRealtime.ts` — Core hook with connection management
 
 ✅ **Type Definitions** (38 lines):
+
 - `landing-next/src/types/realtime.ts` — TypeScript interfaces for events and options
 
 ✅ **Comprehensive Test Suite** (29 tests, 100% passing):
+
 - `landing-next/src/hooks/useRealtime.test.ts` — Property-based tests for core logic
 
 ✅ **Documentation** (this file):
+
 - Integration guide
 - API reference
 - Usage examples
 - Error handling strategy
 
 ✅ **Verification**:
+
 - ✅ TypeScript compiles without errors
 - ✅ All 29 tests pass
 - ✅ Follows React best practices (hooks, cleanup)
@@ -46,32 +51,34 @@ Successfully implemented a production-ready React hook for WebSocket real-time d
 The `useRealtime` hook provides:
 
 ```typescript
-function useRealtime(options: UseRealtimeOptions): UseRealtimeReturn
+function useRealtime(options: UseRealtimeOptions): UseRealtimeReturn;
 ```
 
 **Input Options:**
+
 ```typescript
 interface UseRealtimeOptions {
-  accountId: string;                    // (required) account to subscribe to
-  onEvent?: (event: RealtimeEvent) => void;  // callback for incoming events
-  autoReconnect?: boolean;              // (default: true) auto-reconnect on drop
-  reconnectInterval?: number;           // (default: 5000ms) base backoff interval
-  maxReconnectAttempts?: number;        // (default: Infinity) max retry count
-  maxReconnectInterval?: number;        // (default: 30000ms) backoff cap
-  wsUrl?: string;                       // (optional) override WS URL for testing
+  accountId: string; // (required) account to subscribe to
+  onEvent?: (event: RealtimeEvent) => void; // callback for incoming events
+  autoReconnect?: boolean; // (default: true) auto-reconnect on drop
+  reconnectInterval?: number; // (default: 5000ms) base backoff interval
+  maxReconnectAttempts?: number; // (default: Infinity) max retry count
+  maxReconnectInterval?: number; // (default: 30000ms) backoff cap
+  wsUrl?: string; // (optional) override WS URL for testing
 }
 ```
 
 **Output State:**
+
 ```typescript
 interface UseRealtimeReturn {
-  isConnected: boolean;                 // currently authenticated and ready
-  lastEvent: RealtimeEvent | null;      // most recent event received
-  connectionError: string | null;       // error message if connection failed
-  sendMessage: (message: any) => void;  // send JSON to WebSocket
-  reconnect: () => void;                // manually trigger reconnection
-  disconnect: () => void;               // manually close connection
-  reconnectAttempts: number;            // current attempt count (for UX)
+  isConnected: boolean; // currently authenticated and ready
+  lastEvent: RealtimeEvent | null; // most recent event received
+  connectionError: string | null; // error message if connection failed
+  sendMessage: (message: any) => void; // send JSON to WebSocket
+  reconnect: () => void; // manually trigger reconnection
+  disconnect: () => void; // manually close connection
+  reconnectAttempts: number; // current attempt count (for UX)
 }
 ```
 
@@ -104,6 +111,7 @@ interface UseRealtimeReturn {
 **Formula:** `min(baseInterval * 2^attempt, maxReconnectInterval)`
 
 **Schedule with defaults (5s base, 30s cap):**
+
 - Attempt 0 (1st reconnect): 5 seconds
 - Attempt 1 (2nd reconnect): 10 seconds
 - Attempt 2 (3rd reconnect): 20 seconds
@@ -114,27 +122,30 @@ interface UseRealtimeReturn {
 ### 4. Event Handling
 
 **Supported Event Types** (Requirement 7.4-7.7):
+
 ```typescript
 type RealtimeEventType =
-  | 'device_status_update'   // device online/offline, battery, signal
-  | 'carbon_update'          // CO₂ saved, activity type
-  | 'challenge_progress'     // challenge participation updates
-  | 'nft_purchased'          // marketplace transactions
-  | 'widget_update';         // generic widget data
+  | 'device_status_update' // device online/offline, battery, signal
+  | 'carbon_update' // CO₂ saved, activity type
+  | 'challenge_progress' // challenge participation updates
+  | 'nft_purchased' // marketplace transactions
+  | 'widget_update'; // generic widget data
 ```
 
 **Event Structure:**
+
 ```typescript
 interface RealtimeEvent {
   type: RealtimeEventType;
-  data: any;                  // payload from server
-  timestamp: string;          // ISO string when received
+  data: any; // payload from server
+  timestamp: string; // ISO string when received
 }
 ```
 
 ### 5. Keep-Alive Ping
 
 Per Requirement 7.10, sends keep-alive ping every 60 seconds:
+
 ```typescript
 ws.send(JSON.stringify({ type: 'ping' }));
 ```
@@ -144,12 +155,14 @@ Server responds with `{type: 'pong'}` (silently ignored, doesn't trigger onEvent
 ### 6. Error Handling
 
 **Connection Errors:**
+
 - WebSocket fails to create → `connectionError` set, no reconnection
 - Authentication fails → `connectionError` set with server message
 - Connection drops → attempts reconnection (if autoReconnect enabled)
 - Max attempts reached → `connectionError = "Max reconnection attempts reached"`
 
 **Message Parsing:**
+
 - Malformed JSON → logged as warning, connection stays open
 - Unknown event type → accepted (future-proof for new event types)
 - Missing required fields → logged as warning
@@ -157,6 +170,7 @@ Server responds with `{type: 'pong'}` (silently ignored, doesn't trigger onEvent
 ### 7. Cleanup
 
 On component unmount:
+
 - Closes WebSocket
 - Clears reconnection timeout
 - Clears ping interval
@@ -238,21 +252,25 @@ On component unmount:
 ### Best Practices Applied
 
 ✅ **React Hooks Rules:**
+
 - Proper dependency arrays in useEffect
 - Cleanup function returns
 - No conditional hook calls
 
 ✅ **Memory Management:**
+
 - Properly cleans up timers (reconnectTimeout, pingInterval)
 - Closes WebSocket on unmount
 - No memory leaks from event listeners
 
 ✅ **Error Handling:**
+
 - Graceful degradation on auth failure
 - Logs meaningful error messages
 - Never throws (always uses try-catch)
 
 ✅ **Reusability:**
+
 - Configurable via options (URL, intervals, max attempts)
 - Works with any event callback
 - Supports manual control (reconnect, disconnect, send)
@@ -261,15 +279,15 @@ On component unmount:
 
 ## Requirements Coverage
 
-| Requirement | Status | Evidence |
-|-------------|--------|----------|
-| 7.1: WebSocket connection to port 8080 | ✅ | Default URL: `ws://localhost:8080/ws` |
-| 7.2: Authentication with JWT and account_id | ✅ | Sends `{token, account_id}` on open |
-| 7.3: Account channel isolation | ✅ | account_id in auth message routes to correct channel |
-| 7.4-7.7: Event broadcasting | ✅ | Supports all 5 event types |
-| 7.8: Automatic reconnection | ✅ | Reconnects with setTimeout on close |
-| 7.9: 5-second interval, exponential backoff | ✅ | Base 5s, formula: 5 * 2^n, capped at 30s |
-| 7.10: Keep-alive ping (60s) | ✅ | Sends ping every 60000ms |
+| Requirement                                 | Status | Evidence                                             |
+| ------------------------------------------- | ------ | ---------------------------------------------------- |
+| 7.1: WebSocket connection to port 8080      | ✅     | Default URL: `ws://localhost:8080/ws`                |
+| 7.2: Authentication with JWT and account_id | ✅     | Sends `{token, account_id}` on open                  |
+| 7.3: Account channel isolation              | ✅     | account_id in auth message routes to correct channel |
+| 7.4-7.7: Event broadcasting                 | ✅     | Supports all 5 event types                           |
+| 7.8: Automatic reconnection                 | ✅     | Reconnects with setTimeout on close                  |
+| 7.9: 5-second interval, exponential backoff | ✅     | Base 5s, formula: 5 * 2^n, capped at 30s             |
+| 7.10: Keep-alive ping (60s)                 | ✅     | Sends ping every 60000ms                             |
 
 ---
 
@@ -308,7 +326,7 @@ export function DashboardPage({ accountId }: { accountId: string }) {
       <div className={`connection-badge ${isConnected ? 'connected' : 'disconnected'}`}>
         {isConnected ? 'Connected' : 'Disconnected'}
       </div>
-      
+
       <DeviceGrid devices={devices} />
     </div>
   );
@@ -359,7 +377,7 @@ return (
         onRetry={() => reconnect()}
       />
     )}
-    
+
     {!isConnected && !connectionError && (
       <LoadingSpinner text="Connecting to real-time updates..." />
     )}
@@ -372,6 +390,7 @@ return (
 ## Files Created
 
 ### 1. `landing-next/src/hooks/useRealtime.ts` (262 lines)
+
 - Main hook implementation
 - Connection lifecycle management
 - Exponential backoff logic
@@ -380,6 +399,7 @@ return (
 - Manual controls (reconnect, disconnect, send)
 
 ### 2. `landing-next/src/types/realtime.ts` (38 lines)
+
 - `RealtimeEvent` interface
 - `RealtimeEventType` union type
 - `WebSocketAuthMessage` interface
@@ -387,6 +407,7 @@ return (
 - `UseRealtimeReturn` interface
 
 ### 3. `landing-next/src/hooks/useRealtime.test.ts` (400 lines)
+
 - 29 unit tests covering:
   - Exponential backoff calculation
   - Authentication message format
@@ -397,6 +418,7 @@ return (
   - Connection state management
 
 ### 4. `TASK_3_24_COMPLETED.md` (this file)
+
 - Completion report
 - Implementation details
 - Test results
@@ -446,6 +468,7 @@ return (
 **Decision:** Double the delay each attempt, but cap at 30 seconds
 
 **Rationale:**
+
 - Exponential backoff prevents thundering herd on server recovery
 - 30-second cap prevents excessive delays for user experience
 - Aligns with industry standards (AWS, GCP, etc.)
@@ -456,6 +479,7 @@ return (
 **Decision:** Use useRef for WebSocket and timers, useState for display state
 
 **Rationale:**
+
 - Timers don't need to trigger re-renders when cleared
 - WebSocket is a side effect resource, not UI state
 - Separates display state (isConnected) from implementation details
@@ -465,6 +489,7 @@ return (
 **Decision:** Manual ping/pong instead of relying on native WebSocket ping
 
 **Rationale:**
+
 - Some proxies don't support WebSocket control frames
 - Explicit 60-second interval per requirement
 - Easier to test and debug
@@ -475,6 +500,7 @@ return (
 **Decision:** Pass all events to onEvent callback, let components filter
 
 **Rationale:**
+
 - More flexible for multiple widget types
 - Components know what events they care about
 - Can add filtering layer later without changing hook
@@ -485,6 +511,7 @@ return (
 **Decision:** `onEvent` is optional; hook still manages connection
 
 **Rationale:**
+
 - Allows components to just check `isConnected` status
 - Can use hook without callbacks for connection testing
 - Enables fallback to polling if needed
@@ -524,14 +551,17 @@ return (
 ## Integration with Existing Tasks
 
 ### Previous Task: 3.23 Broadcasting Endpoint Integration
+
 - ✅ Expected Express to broadcast to Rust sidecar
 - ✅ This hook now receives those broadcasts
 
 ### Next Task: 3.25 Integrate WebSocket into Widgets
+
 - ✅ Hook is ready to be imported by widget components
 - ✅ All event types supported (device_status, carbon, challenge, nft)
 
 ### Related: Task 3.21 WebSocket Server (Rust Sidecar)
+
 - ✅ Hook connects to `/ws` endpoint
 - ✅ Sends authentication as per server expectation
 - ✅ Receives events in server's JSON format
@@ -578,6 +608,7 @@ NEXT_PUBLIC_WS_URL=wss://api.example.com:8080/ws
 Task 3.24 is **100% complete** with a production-ready React hook for WebSocket real-time synchronization. The hook implements all requirements (7.8, 7.9), passes 29 comprehensive tests, and integrates seamlessly with existing dashboard components.
 
 **Key Achievements:**
+
 - ✅ Exponential backoff with configurable cap (Requirement 7.9)
 - ✅ Automatic reconnection with manual controls (Requirement 7.8)
 - ✅ Full type safety with TypeScript
@@ -586,4 +617,3 @@ Task 3.24 is **100% complete** with a production-ready React hook for WebSocket 
 - ✅ Matches design specification exactly
 
 **Status: READY FOR WIDGET INTEGRATION (Task 3.25) ✅**
-

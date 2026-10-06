@@ -33,12 +33,12 @@ NEXT_PUBLIC_ENABLE_WEB3=false     NEXT_PUBLIC_ENABLE_WEB3=true
 
 ## Variables de Entorno
 
-| Variable | Dev (.env.local) | Prod (.env.production) | Descripción |
-| :--- | :--- | :--- | :--- |
-| `NEXT_PUBLIC_ENABLE_WEB3` | `true` | `false` | Feature flag maestro Web3 |
-| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | `4a5a54881d3c5d7a...` | (Opcional) | ID de proyecto Reown / WalletConnect |
-| `NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET` | Placeholder / 0x0... | Placeholder | Smart contract CarbonNFT (Polygon Amoy) |
-| `NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET` | Placeholder / 0x0... | Placeholder | Smart contract Marketplace (Polygon Amoy) |
+| Variable                                         | Dev (.env.local)      | Prod (.env.production) | Descripción                               |
+| :----------------------------------------------- | :-------------------- | :--------------------- | :---------------------------------------- |
+| `NEXT_PUBLIC_ENABLE_WEB3`                        | `true`                | `false`                | Feature flag maestro Web3                 |
+| `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`           | `4a5a54881d3c5d7a...` | (Opcional)             | ID de proyecto Reown / WalletConnect      |
+| `NEXT_PUBLIC_CARBON_NFT_ADDRESS_TESTNET`         | Placeholder / 0x0...  | Placeholder            | Smart contract CarbonNFT (Polygon Amoy)   |
+| `NEXT_PUBLIC_CARBON_MARKETPLACE_ADDRESS_TESTNET` | Placeholder / 0x0...  | Placeholder            | Smart contract Marketplace (Polygon Amoy) |
 
 ---
 

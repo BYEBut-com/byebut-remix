@@ -4,11 +4,11 @@
 
 ByeBut es una **Plataforma de Bienestar Digital** multi-segmento.
 
-| Segmento | Prioridad | Descripción |
-|----------|-----------|-------------|
-| **Familia** | PRIMARY | Control parental, bienestar infantil, límites de uso |
+| Segmento    | Prioridad | Descripción                                               |
+| ----------- | --------- | --------------------------------------------------------- |
+| **Familia** | PRIMARY   | Control parental, bienestar infantil, límites de uso      |
 | **Empresa** | SECONDARY | Productividad, wellbeing laboral, gestión de dispositivos |
-| **Escuela** | TERTIARY | Entornos educativos seguros, monitoreo pedagógico |
+| **Escuela** | TERTIARY  | Entornos educativos seguros, monitoreo pedagógico         |
 
 **Módulo ESG**: diferenciador opcional (carbon tracking, GRI/SASB/TCFD). No es core MVP. Roadmap Q4 2026.
 

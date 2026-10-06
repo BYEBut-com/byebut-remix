@@ -134,6 +134,7 @@ CREATE POLICY "Users can update their verification codes" ON verification_codes
 #### 5.1 Configurar Email Templates para Staging
 
 En Authentication → Email Templates:
+
 - **Subject prefix:** `[ByeBut Staging]`
 - **From email:** `noreply-staging@byebut.com`
 - **Redirect URL:** `https://byebut-staging.vercel.app/auth/callback`
@@ -141,12 +142,14 @@ En Authentication → Email Templates:
 #### 5.2 Configurar OAuth Providers (Opcional)
 
 Para pruebas con Google/GitHub:
+
 - Usar credenciales de desarrollo
 - Redirect URLs: `https://byebut-staging.supabase.co/auth/v1/callback`
 
 ### 6. Configurar Storage (Opcional)
 
 Crear bucket para staging:
+
 ```bash
 Bucket Name: staging-assets
 Public: true
@@ -157,6 +160,7 @@ Allowed MIME types: image/*, application/pdf
 ### 7. Configurar Edge Functions (Opcional)
 
 Para pruebas de serverless functions:
+
 ```bash
 supabase functions deploy --project-ref byebut-staging
 ```
@@ -164,12 +168,14 @@ supabase functions deploy --project-ref byebut-staging
 ### 8. Configurar Realtime
 
 En Database → Realtime:
+
 - Habilitar realtime para staging
 - Configurar publications para tablas necesarias
 
 ### 9. Configurar Database Backups
 
 En Database → Backups:
+
 - **Automatic Backups:** Habilitar
 - **Schedule:** Daily
 - **Retention:** 7 días
@@ -178,6 +184,7 @@ En Database → Backups:
 ### 10. Configurar Monitoring
 
 En Project Settings → Logs:
+
 - Habilitar log retention (7 días)
 - Configurar alertas para errores críticos
 
@@ -286,25 +293,33 @@ INSERT INTO devices_unified (
 ## Troubleshooting
 
 ### Problema: Conexión a Supabase falla
+
 **Solución:**
+
 1. Verificar que el proyecto existe y está activo
 2. Verificar credenciales (URL, keys)
 3. Verificar que la base de datos está corriendo
 
 ### Problema: RLS bloquea operaciones
+
 **Solución:**
+
 1. Verificar que usuario está autenticado
 2. Verificar policies en tablas
 3. Usar service_role_key para operaciones administrativas
 
 ### Problema: Migraciones no aplican
+
 **Solución:**
+
 1. Verificar que Supabase CLI está correctamente configurado
 2. Verificar permisos de service_role_key
 3. Ejecutar migraciones manualmente en SQL Editor
 
 ### Problema: Storage no accesible
+
 **Solución:**
+
 1. Verificar que bucket existe
 2. Verificar políticas de RLS en storage
 3. Verificar credenciales de anon/service role
@@ -314,6 +329,7 @@ INSERT INTO devices_unified (
 ## Seguridad para Staging
 
 ### Buenas Prácticas:
+
 1. **NO usar** credenciales de producción en staging
 2. **Deshabilitar** servicios no esenciales en staging
 3. **Limitar** acceso a datos sensibles
@@ -325,15 +341,12 @@ INSERT INTO devices_unified (
 ## Estado Actual del Día 2
 
 ✅ **Completado:**
+
 1. Variables de entorno staging creadas
 2. Endpoints de health extendidos implementados
 3. Configuración de Railway para backend staging
 4. Configuración de Vercel para frontend staging
 
-🔧 **En Progreso:**
-5. Configuración de Supabase proyecto staging
+🔧 **En Progreso:** 5. Configuración de Supabase proyecto staging
 
-📋 **Próximo:**
-6. Configuración de GitHub Actions para deployment staging
-7. Configuración de monitoring básico para staging
-8. Verificar endpoints de timeline funcionando
+📋 **Próximo:** 6. Configuración de GitHub Actions para deployment staging 7. Configuración de monitoring básico para staging 8. Verificar endpoints de timeline funcionando

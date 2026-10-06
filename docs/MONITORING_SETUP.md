@@ -54,7 +54,7 @@ prometheus:
     - '--storage.tsdb.path=/prometheus'
     - '--storage.tsdb.retention.time=15d'
   ports:
-    - "9090:9090"
+    - '9090:9090'
   networks:
     - byebut-network
   restart: unless-stopped
@@ -70,7 +70,7 @@ grafana:
     - ./monitoring/grafana-dashboards:/etc/grafana/provisioning/dashboards
     - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
   ports:
-    - "3001:3000"
+    - '3001:3000'
   depends_on:
     - prometheus
   networks:
@@ -174,8 +174,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "High heartbeat timeout rate"
-          description: "{{ $value }} heartbeat timeouts in last 5 minutes"
+          summary: 'High heartbeat timeout rate'
+          description: '{{ $value }} heartbeat timeouts in last 5 minutes'
 
       # Authentication failures
       - alert: AuthFailureRate
@@ -184,8 +184,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "High auth failure rate"
-          description: "Auth failure rate: {{ $value | humanizePercentage }}"
+          summary: 'High auth failure rate'
+          description: 'Auth failure rate: {{ $value | humanizePercentage }}'
 
       # Device JWT errors
       - alert: DeviceJWTErrors
@@ -194,8 +194,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "Device JWT validation errors"
-          description: "{{ $value }} JWT errors in last 5 minutes"
+          summary: 'Device JWT validation errors'
+          description: '{{ $value }} JWT errors in last 5 minutes'
 
       # RLS evaluation slow
       - alert: RLSEvaluationSlow
@@ -204,8 +204,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "RLS policy evaluation slow (p95 > 100ms)"
-          description: "p95 RLS time: {{ $value }}s"
+          summary: 'RLS policy evaluation slow (p95 > 100ms)'
+          description: 'p95 RLS time: {{ $value }}s'
 
       # Redis down
       - alert: RedisDown
@@ -214,8 +214,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Redis is down"
-          description: "Redis instance is unavailable"
+          summary: 'Redis is down'
+          description: 'Redis instance is unavailable'
 
       # Database connection pool exhausted
       - alert: DBConnectionPoolExhausted
@@ -224,8 +224,8 @@ groups:
         labels:
           severity: critical
         annotations:
-          summary: "Database connection pool nearly exhausted"
-          description: "Pool usage: {{ $value | humanizePercentage }}"
+          summary: 'Database connection pool nearly exhausted'
+          description: 'Pool usage: {{ $value | humanizePercentage }}'
 
       # High API latency
       - alert: HighAPILatency
@@ -234,8 +234,8 @@ groups:
         labels:
           severity: warning
         annotations:
-          summary: "High API latency (p95 > 1s)"
-          description: "p95 latency: {{ $value }}s"
+          summary: 'High API latency (p95 > 1s)'
+          description: 'p95 latency: {{ $value }}s'
 ```
 
 ---
@@ -312,17 +312,21 @@ histogram_quantile(0.99, http_request_duration_seconds_bucket)  # p99
 **Refresh**: 5s
 
 Panels:
+
 1. **Heartbeat Success Rate** (graph)
+
    ```promql
    rate(heartbeat_success_total[5m])
    ```
 
 2. **Heartbeat Latency** (heatmap)
+
    ```promql
    histogram_quantile(0.95, heartbeat_duration_seconds_bucket)
    ```
 
 3. **Heartbeat Count by Status** (pie chart)
+
    ```promql
    increase(heartbeat_total{status=~"online|offline|locked"}[5m]) by (status)
    ```
@@ -338,17 +342,21 @@ Panels:
 **Refresh**: 30s
 
 Panels:
+
 1. **JWT Validation Success Rate** (gauge)
+
    ```promql
    rate(jwt_validation_success_total[5m]) / rate(jwt_validation_total[5m])
    ```
 
 2. **Device JWT Errors** (graph)
+
    ```promql
    rate(device_jwt_error_total[5m])
    ```
 
 3. **RLS Evaluation Time** (heatmap)
+
    ```promql
    rls_evaluation_duration_seconds_bucket
    ```
@@ -364,17 +372,21 @@ Panels:
 **Refresh**: 30s
 
 Panels:
+
 1. **Redis Memory Usage** (gauge)
+
    ```promql
    redis_memory_used_bytes / redis_memory_max_bytes
    ```
 
 2. **DB Connection Pool** (gauge)
+
    ```promql
    db_connection_pool_used / db_connection_pool_total
    ```
 
 3. **API Latency Percentiles** (graph)
+
    ```promql
    histogram_quantile(0.95, http_request_duration_seconds_bucket)
    ```
@@ -442,15 +454,15 @@ receivers:
 
 ## 📐 Performance Targets
 
-| Metric | Target | Current | Status |
-|--------|--------|---------|--------|
-| Heartbeat Latency (p95) | < 500ms | ? | ❓ |
-| Heartbeat Success Rate | > 99% | ? | ❓ |
-| JWT Validation Time | < 10ms | ? | ❓ |
-| RLS Evaluation (p95) | < 50ms | ? | ❓ |
-| Auth Failure Rate | < 0.1% | ? | ❓ |
-| Redis Response Time | < 10ms | ? | ❓ |
-| Overall Availability | > 99.5% | ? | ❓ |
+| Metric                  | Target  | Current | Status |
+| ----------------------- | ------- | ------- | ------ |
+| Heartbeat Latency (p95) | < 500ms | ?       | ❓     |
+| Heartbeat Success Rate  | > 99%   | ?       | ❓     |
+| JWT Validation Time     | < 10ms  | ?       | ❓     |
+| RLS Evaluation (p95)    | < 50ms  | ?       | ❓     |
+| Auth Failure Rate       | < 0.1%  | ?       | ❓     |
+| Redis Response Time     | < 10ms  | ?       | ❓     |
+| Overall Availability    | > 99.5% | ?       | ❓     |
 
 ---
 
@@ -487,4 +499,3 @@ curl http://localhost:8080/health
 - [Grafana Dashboard Guide](https://grafana.com/docs/grafana/latest/dashboards/)
 - [AlertManager](https://prometheus.io/docs/alerting/latest/overview/)
 - [PromQL Query Guide](https://prometheus.io/docs/prometheus/latest/querying/basics/)
-

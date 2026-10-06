@@ -10,6 +10,7 @@
 Tus datos viven en TU celular/tablet/computadora, no en los servidores de ByeBut.
 
 **Analogía**:
+
 - **Google Drive**: Tus archivos están en servidores de Google. Ellos pueden verlos.
 - **Disco duro externo**: Tus archivos están en TU poder. Nadie más puede verlos.
 - **ByeBut es como el disco duro**, no como Google Drive.
@@ -29,6 +30,7 @@ Es como si tu hijo/a tuviera un diario personal en su habitación. Vos (el padre
 ## 📱 ¿Qué datos están en mi celular vs en servidores de ByeBut?
 
 ### EN TU CELULAR (LocalFirst):
+
 - ✅ Historial de navegación
 - ✅ Apps usadas + tiempo
 - ✅ Mensajes/conversaciones
@@ -37,6 +39,7 @@ Es como si tu hijo/a tuviera un diario personal en su habitación. Vos (el padre
 - ✅ Reglas que configuraste
 
 ### EN SERVIDORES BYEBUT:
+
 - Email que usaste para registrarte
 - Contraseña (cifrada, no la vemos)
 - Qué plan tenés (gratis/premium)
@@ -49,12 +52,14 @@ Es como si tu hijo/a tuviera un diario personal en su habitación. Vos (el padre
 ## 🔄 ¿Cómo se sincronizan mis dispositivos si los datos no pasan por ByeBut?
 
 **Sincronización Directa** (WiFi local):
+
 ```
 [Tu Celular] ←────────→ [Celular de tu hijo/a]
      (cifrado end-to-end, nadie puede leer)
 ```
 
 **Sincronización Remota** (si no estás en casa):
+
 ```
 [Tu Celular]
     ↓ (datos CIFRADOS)
@@ -72,10 +77,12 @@ El servidor actúa como "cartero ciego": solo entrega el sobre, no puede leer qu
 **Buenas noticias**: Los datos de tu familia están a salvo.
 
 Los hackers podrían ver:
+
 - ❌ Emails de cuentas
 - ❌ Qué plan tenés
 
 Pero NO podrían ver:
+
 - ✅ Qué hace tu hijo/a online
 - ✅ Conversaciones
 - ✅ Ubicación
@@ -84,6 +91,7 @@ Pero NO podrían ver:
 **Por qué**: Porque esos datos están en TUS dispositivos, no en nuestros servidores.
 
 **Comparación**:
+
 - **Qustodio/Bark**: Si los hackean, exponen datos de millones de menores (está TODO en sus servidores)
 - **ByeBut**: Si nos hackean, solo ven emails (los datos sensibles están dispersos en millones de dispositivos)
 
@@ -91,7 +99,7 @@ Pero NO podrían ver:
 
 ## 💾 ¿Qué pasa si pierdo mi celular?
 
-**Si NO hiciste backup**: 
+**Si NO hiciste backup**:
 Perdés los datos (como perderías fotos si tu celular no tiene backup).
 
 **Si activaste backup cifrado**:
@@ -106,11 +114,13 @@ Los datos se guardan en TU nube (iCloud, Google Drive, Dropbox) con cifrado que 
 ✅ **SÍ**
 
 Como los datos están en tu dispositivo (no en "la nube"), funciona perfectamente offline:
+
 - Reglas se aplican (curfew, límites de tiempo)
 - Puedes ver estadísticas
 - Puedes configurar nuevas reglas
 
 **Lo único que NO funciona offline**:
+
 - Sincronización con otros dispositivos (necesita WiFi/internet)
 - Actualizar dashboard si estás en el trabajo y querés ver qué hace tu hijo/a en casa
 
@@ -141,6 +151,7 @@ Como los datos están en tu dispositivo (no en "la nube"), funciona perfectament
 ✅ **SÍ**, sin problema.
 
 **Proceso**:
+
 1. Vas a Configuración → Exportar Datos
 2. Descargas todo en formato JSON/CSV
 3. Instalas la otra app
@@ -168,24 +179,26 @@ Almacenar datos de millones de usuarios es carísimo. LocalFirst reduce nuestros
 
 ## 🆚 ¿En qué se diferencia de Qustodio o Bark?
 
-| Pregunta | Qustodio/Bark | ByeBut |
-|---|---|---|
-| **¿Dónde están los datos de actividad?** | Servidores de la empresa | TU dispositivo |
-| **¿La empresa puede leer conversaciones?** | Sí (por diseño) | No (técnicamente imposible) |
-| **¿Funciona offline?** | No / Limitado | Sí, completamente |
-| **¿Qué pasa si hackean la empresa?** | Datos expuestos | Datos a salvo (no los tienen) |
-| **¿Puedo exportar mis datos?** | Difícil | Fácil (JSON/CSV) |
-| **¿Mis datos quedan en mi país?** | No garantizado | Sí (LocalFirst) |
+| Pregunta                                   | Qustodio/Bark            | ByeBut                        |
+| ------------------------------------------ | ------------------------ | ----------------------------- |
+| **¿Dónde están los datos de actividad?**   | Servidores de la empresa | TU dispositivo                |
+| **¿La empresa puede leer conversaciones?** | Sí (por diseño)          | No (técnicamente imposible)   |
+| **¿Funciona offline?**                     | No / Limitado            | Sí, completamente             |
+| **¿Qué pasa si hackean la empresa?**       | Datos expuestos          | Datos a salvo (no los tienen) |
+| **¿Puedo exportar mis datos?**             | Difícil                  | Fácil (JSON/CSV)              |
+| **¿Mis datos quedan en mi país?**          | No garantizado           | Sí (LocalFirst)               |
 
 ---
 
 ## 🎂 ¿Qué pasa cuando mi hijo/a cumple 18 años?
 
 **30 días antes**, ByeBut avisa a ambos:
+
 > "Tu hijo/a pronto cumplirá 18 años y tendrá control total de su cuenta"
 
 **Al cumplir 18**:
 Tu hijo/a puede:
+
 - ✅ Exportar todos sus datos históricos
 - ✅ Eliminar datos que no quiera conservar
 - ✅ Transferir la cuenta a su nombre
@@ -193,10 +206,12 @@ Tu hijo/a puede:
 - ✅ Cambiar todas las configuraciones
 
 **Vos NO podés**:
+
 - ❌ Impedir que exporte/elimine
 - ❌ Seguir monitoreando sin su consentimiento
 
 **Pero SÍ podés**:
+
 - ✅ Conservar una copia de los datos (en TUS dispositivos, es tu responsabilidad)
 
 ---
@@ -206,16 +221,19 @@ Tu hijo/a puede:
 ✅ **SÍ**, pero el enfoque es diferente según la edad:
 
 **0-7 años** (Primera Infancia):
+
 - Enfoque: Límites de tiempo de pantalla
 - Recomendación: Uso supervisado directo (estás ahí con ellos)
 - Configuración: Simple, pocas reglas
 
 **8-12 años** (Niñez):
+
 - Enfoque: Desarrollar hábitos digitales saludables
 - Recomendación: Involucrar al niño/a en establecer reglas
 - Configuración: Más autonomía, con supervisión
 
 **13-17 años** (Adolescencia):
+
 - Enfoque: Co-gestión, transición hacia auto-regulación
 - Recomendación: Diálogo abierto, menos monitoreo invasivo
 - Configuración: Autonomía progresiva
@@ -227,11 +245,13 @@ Tu hijo/a puede:
 **SÍ**, pero con un enfoque diferente:
 
 **Otras apps** (Bark, etc.):
+
 - Leen TODO el contenido de mensajes en sus servidores
 - IA detecta palabras clave (bullying, drogas, sexo)
 - Te alertan
 
 **ByeBut**:
+
 - NO leemos mensajes (están en tus dispositivos)
 - Analizamos patrones de comportamiento (tiempo, apps, horarios)
 - Alertas inteligentes sin leer contenido:
@@ -248,14 +268,17 @@ Tu hijo/a puede:
 **Si activás** esta opción (OFF por defecto):
 
 **Lo que compartimos**:
+
 - "Niños 10-12 años en Uruguay usan redes sociales promedio 2.5h/día"
 - (NO: "Tu hijo Juan usa Instagram 2.5h/día")
 
 **Técnica**:
+
 - Differential privacy (ruido matemático)
 - K-anonymity (mínimo 1000 usuarios similares)
 
 **Finalidad**:
+
 - Investigación sobre bienestar digital infantil
 - Mejorar recomendaciones de límites saludables
 
@@ -270,8 +293,9 @@ Tu hijo/a puede:
 ByeBut puede instalarse en **servidores de la institución**, no en los nuestros.
 
 **Ejemplo: Plan Ceibal (Uruguay)**
+
 ```
-[Ceibalitas estudiantes] 
+[Ceibalitas estudiantes]
     ↓
 [Servidores de Plan Ceibal en Uruguay] ← ByeBut software instalado aquí
     ↓
@@ -281,6 +305,7 @@ ByeBut puede instalarse en **servidores de la institución**, no en los nuestros
 **ByeBut NO tiene acceso** a datos de estudiantes.
 
 **Ventaja**:
+
 - Datos quedan en Uruguay (soberanía)
 - Cumple leyes de protección de menores
 - Plan Ceibal controla TODO
@@ -292,10 +317,12 @@ ByeBut puede instalarse en **servidores de la institución**, no en los nuestros
 **NO. Nunca.**
 
 **Nuestro modelo de negocio**:
+
 - Planes freemium (gratis para 1 menor, premium para más)
 - Subscripciones institucionales (escuelas, empresas)
 
 **NO ganamos dinero con**:
+
 - ❌ Vender datos
 - ❌ Publicidad targeted
 - ❌ Compartir con "partners"
@@ -309,6 +336,7 @@ ByeBut puede instalarse en **servidores de la institución**, no en los nuestros
 **NO.**
 
 **Garantías técnicas**:
+
 - No hay "master keys"
 - No hay backdoors
 - No hay acceso remoto oculto
@@ -316,6 +344,7 @@ ByeBut puede instalarse en **servidores de la institución**, no en los nuestros
 
 **Warrant Canary**:
 Publicamos trimestralmente:
+
 > "Al [Fecha], ByeBut NO ha recibido órdenes gubernamentales de implementar backdoors"
 
 Si esa declaración desaparece → asumí que recibimos y rechazamos una orden de ese tipo.
@@ -325,15 +354,18 @@ Si esa declaración desaparece → asumí que recibimos y rechazamos una orden d
 ## 📧 ¿Cómo puedo verificar que ByeBut cumple lo que promete?
 
 **Auditorías independientes**:
+
 - Publicadas en: byebut.com/security/audits
 - Firmas: [A definir - empresas de seguridad reconocidas]
 - Frecuencia: Anual
 
 **Bug bounty**:
+
 - $100 - $10,000 por vulnerabilidades
 - Enfoque: Romper encryption, extraer datos
 
 **Transparencia**:
+
 - Reporte anual de solicitudes gubernamentales
 - Changelog público de privacidad
 - Respuesta rápida a preguntas (privacy@byebut.com)
@@ -355,6 +387,7 @@ Si esa declaración desaparece → asumí que recibimos y rechazamos una orden d
 **Última actualización**: 22 Julio 2026
 
 **Ver también**:
+
 - [Términos y Condiciones](../legal/TERMINOS_Y_CONDICIONES_MENORES.md)
 - [Política de Privacidad](../legal/POLITICA_DE_PRIVACIDAD.md)
 - [Comparación con Competencia](./POSICIONAMIENTO_VS_COMPETENCIA.md)

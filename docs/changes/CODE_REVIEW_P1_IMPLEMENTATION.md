@@ -9,14 +9,14 @@
 
 ## 📊 RESUMEN EJECUTIVO
 
-| Aspecto | Rating | Status |
-|---------|--------|--------|
-| **Seguridad** | ⭐⭐⭐⭐⭐ | ✅ EXCELENTE |
-| **Compliance** | ⭐⭐⭐⭐⭐ | ✅ EXCELENTE |
-| **Rendimiento** | ⭐⭐⭐⭐ | ⚠️ RECOMENDACIÓN |
-| **Error Handling** | ⭐⭐⭐⭐ | ✅ BUENO |
-| **Readability** | ⭐⭐⭐⭐⭐ | ✅ EXCELENTE |
-| **Edge Cases** | ⭐⭐⭐⭐ | ⚠️ MINOR |
+| Aspecto            | Rating     | Status           |
+| ------------------ | ---------- | ---------------- |
+| **Seguridad**      | ⭐⭐⭐⭐⭐ | ✅ EXCELENTE     |
+| **Compliance**     | ⭐⭐⭐⭐⭐ | ✅ EXCELENTE     |
+| **Rendimiento**    | ⭐⭐⭐⭐   | ⚠️ RECOMENDACIÓN |
+| **Error Handling** | ⭐⭐⭐⭐   | ✅ BUENO         |
+| **Readability**    | ⭐⭐⭐⭐⭐ | ✅ EXCELENTE     |
+| **Edge Cases**     | ⭐⭐⭐⭐   | ⚠️ MINOR         |
 
 **RECOMENDACIÓN:** ✅ **APPROVED FOR MERGE** - Merge cuando se implementen las sugerencias menores.
 
@@ -29,28 +29,33 @@
 #### ✅ LO QUE ESTÁ BIEN
 
 **Seguridad:**
+
 - ✅ `SECURITY DEFINER` en todas las funciones (previene privilege escalation)
 - ✅ `WHERE user_id IS NOT NULL` (previene eliminaciones accidentales)
 - ✅ Funciones preparadas para inyección SQL (no hay input directo)
 - ✅ Transacciones atómicas con `EXCEPTION WHEN OTHERS` (fail-safe)
 
 **Compliance GDPR:**
+
 - ✅ `COALESCE(admin_notes, '') || ' | ...'` (no sobrescribe notas previas)
 - ✅ `anonymize_audit_log_user()` preserva audit trail (Art. 17 compliance)
 - ✅ 7 años de retención de audit logs (cumple Art. 5(e))
 - ✅ Logging completo de operaciones para compliance
 
 **Monitoreo:**
+
 - ✅ `retention_job_audit` table con auditoría completa
 - ✅ `verify_retention_job_health()` para alertas
 - ✅ Timestamps precisos `TIMESTAMP WITH TIME ZONE`
 - ✅ JSON metadata para debugging
 
 **Índices:**
+
 - ✅ Índices en `job_name` y `created_at DESC` para queries rápidas
 - ✅ Índice compuesto podría ayudar pero no es crítico
 
 **Edge Cases:**
+
 - ✅ Maneja `NULL user_id` correctamente
 - ✅ Continúa si un job falla (robustez)
 - ✅ Detalle en error messages para debugging
@@ -93,7 +98,7 @@ BEGIN
     -- Procesar en batches para evitar locks prolongados
     WHILE TRUE LOOP
         processed_count := 0;
-        
+
         FOR req IN
             SELECT id, user_id...
             WHERE status = 'pending'
@@ -105,7 +110,7 @@ BEGIN
             -- ... procesar ...
             processed_count := processed_count + 1;
         END LOOP;
-        
+
         EXIT WHEN processed_count = 0;  -- No hay más
     END LOOP;
 END;
@@ -119,7 +124,7 @@ admin_notes = COALESCE(admin_notes, '') || ' | Procesado automáticamente ' || N
 
 -- PREOCUPACIÓN: NOW()::text en admin_notes podría variar entre timezones
 -- RECOMENDACIÓN:
-admin_notes = COALESCE(admin_notes, '') || ' | Procesado automáticamente ' || 
+admin_notes = COALESCE(admin_notes, '') || ' | Procesado automáticamente ' ||
               NOW()::text || ' UTC'
 ```
 
@@ -146,24 +151,28 @@ admin_notes = COALESCE(admin_notes, '') || ' | Procesado automáticamente ' ||
 #### ✅ LO QUE ESTÁ BIEN
 
 **Anti-Double-Spending:**
+
 - ✅ `UNIQUE (organization_id, reference_id)` previene duplicados
 - ✅ `idempotency_key UUID UNIQUE` para transacciones idempotentes
 - ✅ `transaction_hash VARCHAR(256) UNIQUE` para integridad
 - ✅ Función atómica `redeem_carbon_credits()` con validaciones
 
 **Seguridad Transaccional:**
+
 - ✅ `FOR UPDATE` lock (línea 204) previene race conditions
 - ✅ Validación de cantidad antes de gastar
 - ✅ `CHECK (amount_tons > 0)` constraint en DB
 - ✅ Trigger `validate_carbon_transaction()` re-valida en INSERT/UPDATE
 
 **Compliance:**
+
 - ✅ FIFO ledger para compliance de registries (ClimateTrade, Gold Standard)
 - ✅ Auditoría inmutable de cada transacción
 - ✅ RLS policies para acceso seguro
 - ✅ Metadata JSONB para extensibilidad
 
 **Error Handling:**
+
 - ✅ Retorna `already_processed` si idempotency_key existe
 - ✅ Retorna `duplicate_reference` si reference_id duplicado
 - ✅ Retorna `insufficient_balance` con detalle
@@ -183,7 +192,7 @@ SELECT
 FROM carbon_transaction_ledger
 WHERE organization_id = p_organization_id;
 
--- PROBLEMA: Si hay inserts entre línea 168 y 180, 
+-- PROBLEMA: Si hay inserts entre línea 168 y 180,
 -- el balance podría no sincronizar con carbon_credentials
 
 -- RECOMENDACIÓN: Usar SERIALIZABLE isolation
@@ -214,7 +223,7 @@ IF EXISTS (
 -- O mejor: nunca permitir reutilización (más seguro para auditoría)
 
 -- SUGERENCIA:
-AND (status IN ('pending', 'verified') 
+AND (status IN ('pending', 'verified')
      OR (status = 'failed' AND updated_at < NOW() - INTERVAL '24 hours'))
 ```
 
@@ -222,10 +231,10 @@ AND (status IN ('pending', 'verified')
 
 ```sql
 -- Falta: índice compuesto para queries comunes
-CREATE INDEX idx_carbon_ledger_org_movement 
+CREATE INDEX idx_carbon_ledger_org_movement
 ON carbon_transaction_ledger(organization_id, movement_type);
 
-CREATE INDEX idx_carbon_ledger_org_recorded 
+CREATE INDEX idx_carbon_ledger_org_recorded
 ON carbon_transaction_ledger(organization_id, recorded_at DESC);
 ```
 
@@ -269,30 +278,35 @@ EXECUTE FUNCTION sync_carbon_credentials_balance();
 #### ✅ LO QUE ESTÁ BIEN
 
 **Validación de Timestamp:**
+
 - ✅ Parsing seguro con `parseInt()` + `isNaN()` check
 - ✅ Clock skew tolerance (60s) es razonable
 - ✅ Rechaza future timestamps
 - ✅ Mensajes de error específicos
 
 **HMAC Verification:**
+
 - ✅ Usa `crypto.createHmac()` (stdlib, no vulnerable)
 - ✅ SHA256 (no SHA1 débil)
 - ✅ Case-insensitive comparison (correcto para hex)
 - ✅ Manifest format igual a MercadoPago
 
 **Idempotency Tracking:**
+
 - ✅ Redis support + fallback local (flexible)
 - ✅ 24h TTL razonable
 - ✅ Auto-cleanup de entradas antiguas
 - ✅ `isWebhookDuplicate()` retorna boolean + isNew flag
 
 **Security:**
+
 - ✅ `SECURITY DEFINER` equivalent con validaciones
 - ✅ Logging de intentos fallidos (audit trail)
 - ✅ No exposición de secrets en logs
 - ✅ Request ID tracking (debugging)
 
 **Error Handling:**
+
 - ✅ Try/catch wrapper
 - ✅ Graceful degradation
 - ✅ 200 OK para duplicados (MercadoPago no reintente)
@@ -309,7 +323,7 @@ EXECUTE FUNCTION sync_carbon_credentials_balance();
 const isValid = computed.toLowerCase() === signature.toLowerCase();
 
 // PROBLEMA: === es vulnerable a timing attacks
-// Si attacker puede medir tiempo de respuesta, 
+// Si attacker puede medir tiempo de respuesta,
 // puede averiguar caracteres correctos lentamente
 
 // RECOMENDACIÓN: Usar constant-time comparison
@@ -322,11 +336,9 @@ const isValid = crypto.timingSafeEqual(
 
 // PERO REQUIERE: ambos buffers tengan igual largo
 // Solución segura:
-const isValid = computed.length === signature.length &&
-  crypto.timingSafeEqual(
-    Buffer.from(computed),
-    Buffer.from(signature)
-  );
+const isValid =
+  computed.length === signature.length &&
+  crypto.timingSafeEqual(Buffer.from(computed), Buffer.from(signature));
 ```
 
 **Parser de x-signature:**
@@ -335,7 +347,7 @@ const isValid = computed.length === signature.length &&
 // ACTUAL (línea 85-92):
 const parts = signatureHeader.split(',');
 for (const part of parts) {
-  const [key, val] = part.split('=').map(s => s.trim());
+  const [key, val] = part.split('=').map((s) => s.trim());
   if (key === 'ts') ts = val;
   if (key === 'v1') v1 = val;
 }
@@ -349,8 +361,8 @@ for (const part of parts) {
 // "ts=100,ts=200" → último gana (potencial issue)
 
 // RECOMENDACIÓN: Validar cantidad de keys
-const tsCount = parts.filter(p => p.startsWith('ts=')).length;
-const v1Count = parts.filter(p => p.startsWith('v1=')).length;
+const tsCount = parts.filter((p) => p.startsWith('ts=')).length;
+const v1Count = parts.filter((p) => p.startsWith('v1=')).length;
 
 if (tsCount !== 1 || v1Count !== 1) {
   return { isValid: false, reason: 'DUPLICATE_SIGNATURE_PARAMS' };
@@ -407,24 +419,28 @@ setInterval(() => {...}, 5 * 60 * 1000);
 #### ✅ LO QUE ESTÁ BIEN
 
 **Cobertura:**
+
 - ✅ 5 proveedores críticos cubiertos
 - ✅ Frecuencias documentadas
 - ✅ Impacto si clave es comprometida
 - ✅ Procedimientos paso a paso
 
 **Procedimientos:**
+
 - ✅ Pre-rotación: backup + notificación
 - ✅ Zero-downtime strategy
 - ✅ Validation checklist
 - ✅ Rollback procedures
 
 **Compliance:**
+
 - ✅ PCI-DSS 3.4.1 mencionado
 - ✅ GDPR Art. 32 referenciado
 - ✅ SOC 2 compliance
 - ✅ ISO 27001 alignment
 
 **Seguridad:**
+
 - ✅ Private key rotation covered
 - ✅ AWS Secrets Manager integration
 - ✅ Audit trail en CloudTrail
@@ -438,9 +454,11 @@ setInterval(() => {...}, 5 * 60 * 1000);
 
 ```markdown
 # ACTUAL:
+
 "MercadoPago solo permite 1 token activo a la vez"
 
 # VERIFICACIÓN REQUERIDA:
+
 ¿Es esto cierto? ¿O puede haber múltiples tokens?
 Si es verdad, esto es crítico - no hay período de overlap
 
@@ -451,13 +469,17 @@ Si es verdad, esto es crítico - no hay período de overlap
 
 ```markdown
 # ACTUAL (Sección 4.4):
+
 "Firmar agent N+1 con clave privada VIEJA"
 
 # ISSUE: ¿Qué pasa si clave vieja está comprometida?
+
 # Agent N detectaría firma como válida, pero...
 
-# RECOMENDACIÓN: 
+# RECOMENDACIÓN:
+
 "Usar rolling deployment:
+
 1. Deploy agent v2.5.0 con clave pública NUEVA
 2. Agents v2.4.0 descargan v2.5.0 (firmado con clave VIEJA)
 3. Cuando 90% adopta v2.5.0, deprecar clave vieja"
@@ -467,13 +489,15 @@ Si es verdad, esto es crítico - no hay período de overlap
 
 ```markdown
 # ACTUAL: No menciona cómo rotar en Kubernetes
+
 # RECOMENDACIÓN: Agregar sección específica
 
 ## Rotación en Kubernetes
+
 kubectl set env deployment/byebut-api \
-  -n production \
-  AWS_ACCESS_KEY_ID=new_key \
-  --record
+-n production \
+AWS_ACCESS_KEY_ID=new_key \
+--record
 
 # Esto trigger rolling update automático ✅
 ```
@@ -482,11 +506,13 @@ kubectl set env deployment/byebut-api \
 
 ```markdown
 # FALTA: Cómo verificar que nueva clave está siendo usada
+
 # SUGERENCIA: Agregar verificación
 
 # En logs, buscar:
+
 kubectl logs -n production -l app=byebut-api | \
-  grep "ERROR\|UNAUTHORIZED" | head -20
+grep "ERROR\|UNAUTHORIZED" | head -20
 
 # Si hay cero errores de auth en 10min → éxito
 ```
@@ -513,6 +539,7 @@ kubectl logs -n production -l app=byebut-api | \
 ## 📋 CHECKLIST PRE-MERGE
 
 ### Seguridad ✅
+
 - [x] No hay inyección SQL
 - [x] No hay XSS vulnerabilities
 - [x] No hay race conditions (mayormente)
@@ -522,6 +549,7 @@ kubectl logs -n production -l app=byebut-api | \
 - [x] Error messages no revelan info sensible
 
 ### Compliance ✅
+
 - [x] GDPR Art. 17 (derecho al olvido)
 - [x] GDPR Art. 5(e) (retención)
 - [x] GDPR Art. 32 (seguridad)
@@ -530,6 +558,7 @@ kubectl logs -n production -l app=byebut-api | \
 - [x] Auditoría completa
 
 ### Performance ⚠️
+
 - [ ] Batch processing para deletion jobs (SUGERENCIA)
 - [ ] Índices en carbon_transaction_ledger (SUGERENCIA)
 - [x] Query optimization
@@ -537,18 +566,21 @@ kubectl logs -n production -l app=byebut-api | \
 - [x] Índices existentes
 
 ### Testing ✅
+
 - [x] Test cases incluidos
 - [x] Edge cases considerados
 - [x] Error scenarios cubiertos
 - [x] Rollback procedures definidas
 
 ### Documentation ✅
+
 - [x] Inline comments
 - [x] Function documentation
 - [x] Usage examples
 - [x] Deployment instructions
 
 ### Code Quality ✅
+
 - [x] Readable code
 - [x] Consistent naming
 - [x] Proper formatting
@@ -561,6 +593,7 @@ kubectl logs -n production -l app=byebut-api | \
 ### ANTES DE MERGE (Críticas)
 
 1. **webhookSecurity.ts:** Implementar `crypto.timingSafeEqual()` para HMAC
+
    ```typescript
    // Cambiar línea 125
    const isValid = crypto.timingSafeEqual(

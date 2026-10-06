@@ -5,6 +5,7 @@
 **Objetivo**: Pricing transparente, sin fricción, que comunique valor claramente a cada segmento sin confundir comparativas.
 
 **Principios**:
+
 1. ✅ **Transparencia Total**: Sin costos ocultos, sin sorpresas
 2. ✅ **Valor Claro**: Cada tier tiene diferenciador obvio
 3. ✅ **Accesibilidad**: Planes gratuitos para empezar sin fricción
@@ -31,13 +32,15 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**Psicología**: 
+**Psicología**:
+
 - Free tier permite **probar sin riesgo** → baja fricción
 - Premium **justificado** por IA + features familiares
 - Precio bajo ($4.99) = **"café al mes"** framing
 - 14 días gratis = **"Sin compromisos"** messaging
 
 **Métricas de Conversión Esperadas**:
+
 - Free → Premium: 5-8% (conversión típica)
 - Churn: <5% (familia está comprometida)
 
@@ -61,12 +64,14 @@
 ```
 
 **Psicología**:
+
 - "Por colaborador" metric = **comprable** vs. competidores
 - Profesional = **caja de entrada** → low-touch sales
 - Corporativo = **contactar ventas** → high-touch, relación
 - ROI garantizado = **sin riesgo** para decisor
 
 **Métricas de Conversión Esperadas**:
+
 - Profesional trials: 30-40%
 - Trial → paid: 60-70%
 - CAC payback: <6 meses (gracias a ARR)
@@ -91,12 +96,14 @@
 ```
 
 **Psicología**:
+
 - Free pilot = **zero-risk** decision
 - "No requiere presupuesto inmediato" = acuerdo con ministerio
 - Institucional = **bulk pricing** (100 alumnos = <$2/año = ridículamente barato)
 - On-Premise = **for data-sensitive** institutions
 
 **Métricas de Conversión Esperadas**:
+
 - Pilot → Institutional: 40-50% (después de 60 días convincentes)
 - Churn: <3% (escuelas mantienen suscripciones)
 - Expansion: +15-20% anuales (nuevos colegios en red)
@@ -216,18 +223,21 @@ Enviar: "Aquí ves el impacto. ¿Qué dicen los padres?"
 ## 4. PSICOLOGÍA DETRÁS DE CADA PRECIO
 
 ### $4.99/mes (Familia Premium)
+
 - **Por qué**: Típico de "apps pequeñas" (Spotify = $12.99)
 - **Framing**: "Un café + croissant al mes"
 - **Táctica**: Facturación anual ($59.88) pero mostrar mensual
 - **Garantía**: 14 días gratis, sin tarjeta
 
 ### $12/emp/mes (Corporate Professional)
+
 - **Por qué**: Bajo vs. competencia, accesible para pymes
 - **Framing**: "Menos que 1 hora de salario promedio"
 - **Táctica**: Mostrar "Mínimo 10 empleados" = ~$120/mes
 - **Garantía**: 30 días trial, ROI garantizado
 
 ### $2/alumno/año (School Institutional)
+
 - **Por qué**: Ridículamente barato, sin fricción presupuestaria
 - **Framing**: "Menos de una fotocopia por alumno al año"
 - **Táctica**: Calcular: "100 alumnos = $200/año" (insistir en total, no unitario)
@@ -239,13 +249,16 @@ Enviar: "Aquí ves el impacto. ¿Qué dicen los padres?"
 
 ### "¿Por qué tan caro?"
 
-**Familia**: 
+**Familia**:
+
 - "No es caro. Es $4.99/mes. Compara: Spotify $13, Netflix $16. ByeBut = tu familia."
 
 **Empresas**:
+
 - "No costo, es inversión. $12/empleado × 50 emplleados × 12 = $7,200/año. Ahorras $X en rotación."
 
 **Escuelas**:
+
 - "$2/año es gratis. Piloto es 60 días sin costar nada."
 
 ### "¿Puedo cambiar de plan?"
@@ -263,18 +276,21 @@ Enviar: "Aquí ves el impacto. ¿Qué dicen los padres?"
 ## 6. MÉTRICAS CLAVE A MONITOREAR
 
 ### Familia
+
 - Free sign-ups/día
 - Free → Premium conversion rate (meta: 5-8%)
 - Churn rate premium (meta: <5%)
 - LTV (3+ años = $180+)
 
 ### Empresas
+
 - Trial sign-ups/mes
 - Trial → Paid conversion (meta: 60-70%)
 - Avg. deal size (meta: $5k-20k ARR)
 - Expansion rate (meta: 20%+ anuales)
 
 ### Escuelas
+
 - Pilot sign-ups/mes
 - Pilot → Institutional (meta: 40-50%)
 - Churn (meta: <3%)
@@ -310,6 +326,7 @@ Enviar: "Aquí ves el impacto. ¿Qué dicen los padres?"
 ## RESUMEN
 
 La estrategia de pricing unificada balancea:
+
 - ✅ **Transparencia**: Nada oculto
 - ✅ **Valor**: Claro diferencial entre tiers
 - ✅ **Accesibilidad**: Todos pueden empezar gratis

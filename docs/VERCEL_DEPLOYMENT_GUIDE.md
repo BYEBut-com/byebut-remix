@@ -23,9 +23,9 @@ enlazado.
 
 - **Frontend Next.js (`landing-next/`)**: Vercel `byebut-remix` (activo).
 - **Backend Express (`server/`)**: no desplegado; requiere hosting disponible
-   o ejecución local.
+  o ejecución local.
 - **Rust sidecar (`rust-sidecar/`)**: no desplegado; ejecución local en
-   `8080`.
+  `8080`.
 - **Base de datos y auth**: Supabase (externo).
 
 Por tanto, el frontend puede estar online aunque las funciones que requieren
@@ -86,13 +86,13 @@ Tu carpeta tenía **9 GB** principalmente por:
 ### Issues Conocidos
 
 - ⚠️ **Dominio personalizado**: `byebut.com` tiene proxy Cloudflare detectado
-   (requiere configuración DNS).
+  (requiere configuración DNS).
 - ⚠️ **Warnings de npm**: `whatwg-encoding@3.1.1` y `scmp@2.1.0` deprecados
-   (no críticos).
+  (no críticos).
 - ⚠️ **Vulnerabilidades npm**: 2 vulnerabilidades de alta severidad restantes
-   (no críticas para funcionamiento).
+  (no críticas para funcionamiento).
 - ✅ **CORS**: Configuración CORS implementada para permitir comunicación
-   entre frontend y backend.
+  entre frontend y backend.
 
 ## ✅ Solución Optimizada
 
@@ -180,11 +180,11 @@ Más simple pero menos control:
 
 ## 📊 Comparación de Opciones
 
-| Opción | Automatización | Control | Tiempo Setup | Recomendado |
-| -------- | --------------- | --------- | -------------- | ------------- |
-| GitHub Actions | ✅ Completa | ✅ Alto | 15 min | ⭐⭐⭐⭐⭐ |
-| Vercel CLI | ❌ Manual | ✅ Alto | 5 min | ⭐⭐⭐⭐ |
-| Vercel Direct | ✅ Auto | ⚠️ Medio | 2 min | ⭐⭐⭐ |
+| Opción         | Automatización | Control  | Tiempo Setup | Recomendado |
+| -------------- | -------------- | -------- | ------------ | ----------- |
+| GitHub Actions | ✅ Completa    | ✅ Alto  | 15 min       | ⭐⭐⭐⭐⭐  |
+| Vercel CLI     | ❌ Manual      | ✅ Alto  | 5 min        | ⭐⭐⭐⭐    |
+| Vercel Direct  | ✅ Auto        | ⚠️ Medio | 2 min        | ⭐⭐⭐      |
 
 ## 🔧 Scripts Disponibles
 
@@ -246,7 +246,7 @@ Build con optimizaciones adicionales.
 ### Antes (8.78 GB)
 
 - node_modules: ~3 GB
-- rust-sidecar/target: ~4 GB  
+- rust-sidecar/target: ~4 GB
 - rust-device-agent/target: ~1 GB
 - Build artifacts: ~0.5 GB
 - Código fuente: ~50 MB
@@ -433,13 +433,13 @@ Tu proyecto estará desplegado en Vercel con un stack profesional.
 
 ### Métricas Recopiladas
 
-| Métrica | Descripción | Target |
-| --------- | ------------- | -------- |
-| FCP | First Contentful Paint | < 1.8s |
-| LCP | Largest Contentful Paint | < 2.5s |
-| CLS | Cumulative Layout Shift | < 0.1 |
-| TTFB | Time to First Byte | < 600ms |
-| INP | Input Next Paint | < 200ms |
+| Métrica | Descripción              | Target  |
+| ------- | ------------------------ | ------- |
+| FCP     | First Contentful Paint   | < 1.8s  |
+| LCP     | Largest Contentful Paint | < 2.5s  |
+| CLS     | Cumulative Layout Shift  | < 0.1   |
+| TTFB    | Time to First Byte       | < 600ms |
+| INP     | Input Next Paint         | < 200ms |
 
 ### Acceso a Datos
 

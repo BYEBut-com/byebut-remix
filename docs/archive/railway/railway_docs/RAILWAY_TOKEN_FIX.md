@@ -9,6 +9,7 @@
 ## 🚨 **PROBLEM IDENTIFIED**
 
 **Error from GitHub Actions:**
+
 ```
 Invalid RAILWAY_TOKEN. Please check that it is valid and has access to the resource you're trying to use.
 ```
@@ -21,12 +22,14 @@ Invalid RAILWAY_TOKEN. Please check that it is valid and has access to the resou
 ## 🔧 **SOLUTION: GENERATE NEW RAILWAY TOKEN**
 
 ### **STEP 1: Go to Railway Dashboard**
+
 1. Visit: https://railway.app
 2. Login with your account
 3. Click on your profile (top right)
 4. Click "Account Settings"
 
 ### **STEP 2: Generate New Token**
+
 1. Go to "Tokens" section
 2. Click "New Token"
 3. Token Name: "GitHub Actions Deployment"
@@ -39,14 +42,17 @@ Invalid RAILWAY_TOKEN. Please check that it is valid and has access to the resou
 6. **Copy the token immediately** (you won't see it again)
 
 ### **STEP 3: Update GitHub Secret**
+
 Once you have the new token, I'll update the GitHub secret:
 
 **Option A: Automated (recommended)**
+
 ```powershell
 # Tell me the new token and I'll update it automatically
 ```
 
 **Option B: Manual**
+
 1. Go to https://github.com/ByeBut/byebut-remix/settings/secrets/actions
 2. Find `RAILWAY_TOKEN`
 3. Click "Update"
@@ -60,6 +66,7 @@ Once you have the new token, I'll update the GitHub secret:
 Once the new token is configured:
 
 1. **Trigger new deployment:**
+
    ```powershell
    & "C:\Program Files\GitHub CLI\gh.exe" workflow run railway-deploy.yml -f deploy_rust=true
    ```

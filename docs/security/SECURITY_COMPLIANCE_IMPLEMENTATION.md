@@ -9,6 +9,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 ### P0 - GDPR Compliance
 
 #### 1. Parental Verification (Art. 8)
+
 **Status:** ✅ Complete
 
 - **6-digit verification codes** generated with `crypto.randomInt` (cryptographically secure)
@@ -19,17 +20,20 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Audit logging** of all verification attempts
 
 **Endpoints:**
+
 - `POST /api/verification/generate` - Generate and send verification code
 - `POST /api/verification/verify` - Verify code with timing-safe comparison
 - `GET /api/verification/status/:email` - Check lockout status
 
 **Database:**
+
 - Table: `verification_codes`
 - Cron job: Cleanup expired codes every 6 hours
 
 ---
 
 #### 2. Data Export (Art. 20 - Right to Data Portability)
+
 **Status:** ✅ Complete
 
 - **Streaming export** for JSON and CSV formats
@@ -39,21 +43,25 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Error handling** with retry logic
 
 **Endpoints:**
+
 - `POST /api/data/export` - Create export request
 - `GET /api/data/export/:exportId/progress` - Get export progress
 - `GET /api/data/export/:exportId/download` - Get signed download URL
 
 **Database:**
+
 - Table: `data_exports`
 - Cron job: Cleanup expired exports daily at 04:00 UTC
 
 **DPA Requirements:**
+
 - Requires valid DPA with Supabase
 - Requires valid DPA with Cloudflare R2
 
 ---
 
 #### 3. Data Deletion (Art. 17 - Right to Erasure)
+
 **Status:** ✅ Complete
 
 - **Grace period:** 7 days (configurable 1-90 days)
@@ -62,21 +70,25 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Cancellation support:** During grace period only
 
 **Endpoints:**
+
 - `POST /api/data/deletion/request` - Create deletion request
 - `POST /api/data/deletion/:requestId/cancel` - Cancel deletion request
 - `GET /api/data/deletion/:requestId/status` - Get deletion status
 
 **Database:**
+
 - Table: `deletion_requests`
 - Cron job: Process pending deletions daily at 02:00 UTC
 - Functions: `create_deletion_request`, `cancel_deletion_request`, `process_pending_deletions`
 
 **DPA Requirements:**
+
 - Requires valid DPA with Supabase
 
 ---
 
 #### 4. DPA Provider Validation (Art. 28 - Data Processing Agreements)
+
 **Status:** ✅ Complete
 
 - **O(1) Redis caching** of DPA status
@@ -85,6 +97,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Expiration alerting:** 30 days before expiration
 
 **Providers Configured:**
+
 - Supabase (database)
 - Mercado Pago (payment)
 - Stripe (payment)
@@ -92,12 +105,14 @@ This document outlines the critical P0/P1 security and compliance features imple
 - Cloudflare R2 (storage)
 
 **Endpoints:**
+
 - `GET /api/dpa/providers` - List all DPA providers
 - `GET /api/dpa/providers/:providerName` - Get DPA status
 - `PUT /api/dpa/providers/:providerName` - Update DPA status (admin)
 - `GET /api/dpa/alerts` - Get providers needing attention
 
 **Database:**
+
 - Table: `dpa_providers`
 - Cron job: Check DPA expirations daily at 09:00 UTC
 - Function: `check_dpa_compliance`
@@ -107,6 +122,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 ### P0 - Device Agent Security
 
 #### 5. Ed25519 Signature Verification
+
 **Status:** ✅ Complete
 
 - **TweetNaCl implementation** (constant-time verification)
@@ -116,9 +132,11 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Audit logging** of all verification attempts
 
 **Middleware:**
+
 - `verifyDeviceSignature` - Applied to all device command endpoints
 
 **Redis Cache:**
+
 - Key format: `ed25519:pubkey:{deviceId}`
 - TTL: 90 days
 - Invalidation: On key rotation or device reboot
@@ -126,6 +144,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 ---
 
 #### 6. SHA-256 Checksum Validation
+
 **Status:** ✅ Complete
 
 - **Binary integrity validation** for all device agent downloads
@@ -134,10 +153,12 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Security event logging** for failed validations
 
 **Middleware:**
+
 - `validateBinaryChecksum` - For binary download endpoints
 - `verifyUploadedChecksum` - For binary upload endpoints
 
 **Redis Cache:**
+
 - Key format: `checksum:{platform}:{architecture}:{version}`
 - TTL: 24 hours
 
@@ -146,6 +167,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 ### P1 - Webhook Security
 
 #### 7. Timing-Safe Signature Verification
+
 **Status:** ✅ Complete
 
 - **HMAC-SHA256 verification** with `crypto.timingSafeEqual`
@@ -154,15 +176,18 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Attack detection:** Block after 100 failures/minute
 
 **Middleware:**
+
 - `verifyWebhookSignature(provider)` - Provider-specific signature verification
 
 **Supported Providers:**
+
 - Mercado Pago
 - Stripe
 
 ---
 
 #### 8. Replay Attack Prevention
+
 **Status:** ✅ Complete
 
 - **Timestamp validation:** 5-minute window
@@ -172,10 +197,12 @@ This document outlines the critical P0/P1 security and compliance features imple
 - **Auto-cleanup:** Every 5 minutes
 
 **Middleware:**
+
 - `validateWebhookTimestamp` - Timestamp validation
 - `preventReplayAttack` - Nonce-based duplicate detection
 
 **LRU Cache:**
+
 - Max size: 10,000 entries
 - TTL: 15 minutes
 - Auto-cleanup interval: 5 minutes
@@ -187,6 +214,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 ### Health Checks
 
 **Endpoints:**
+
 - `GET /api/monitoring/health` - Overall system health
 - `GET /api/monitoring/security` - Security metrics
 - `GET /api/monitoring/webhooks` - Webhook-specific metrics
@@ -197,20 +225,24 @@ This document outlines the critical P0/P1 security and compliance features imple
 ### Metrics Exposed
 
 **Webhook Security:**
+
 - Nonce cache size, hit rate, duplicate rate
 - Oldest nonce age
 - Total requests, cache hits/misses
 
 **Device Security:**
+
 - Verification failure count per device
 - Block status and expiration
 - Last failure timestamp
 
 **Redis:**
+
 - Connection status
 - Latency (ms)
 
 **R2:**
+
 - Connection status
 - Bucket accessibility
 
@@ -219,6 +251,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 ## 🗂️ Database Migrations
 
 **Created:**
+
 1. `20260804000002_dpa_providers.sql` - DPA provider registry
 2. `20260804000003_verification_codes.sql` - Parental verification codes
 3. `20260804000004_deletion_requests.sql` - GDPR deletion requests
@@ -226,6 +259,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 5. `20260804000006_data_exports.sql` - Data export tracking
 
 **Cron Jobs Configured:**
+
 - `cleanup-expired-verification-codes` - Every 6 hours
 - `check-dpa-expirations` - Daily at 09:00 UTC
 - `process-pending-deletions` - Daily at 02:00 UTC
@@ -236,6 +270,7 @@ This document outlines the critical P0/P1 security and compliance features imple
 ## 🔧 Environment Variables
 
 **Required:**
+
 ```bash
 # SendGrid (Parental Verification)
 SENDGRID_API_KEY=your_sendgrid_api_key
@@ -310,12 +345,14 @@ STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 ## 🧪 Testing
 
 **Unit Tests Required:**
+
 - Timing-safe comparison (property tests)
 - Ed25519 signature verification
 - SHA-256 checksum computation
 - Nonce LRU cache behavior
 
 **Integration Tests Required:**
+
 - Verification code flow (generate → email → verify → lockout)
 - Data export flow (create → process → download)
 - Deletion request flow (create → grace period → process)
@@ -323,6 +360,7 @@ STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 - Webhook replay attack prevention
 
 **Manual Testing:**
+
 - Send verification email and verify code
 - Create data export and download
 - Create deletion request and cancel
@@ -334,10 +372,12 @@ STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 ## 📚 Documentation
 
 **API Documentation:**
+
 - All new endpoints documented in OpenAPI spec
 - Available at `/api/docs`
 
 **Code Documentation:**
+
 - JSDoc comments on all public functions
 - Inline comments for complex logic
 - README files in each service directory
@@ -347,17 +387,20 @@ STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 ## 🔐 Security Considerations
 
 **Secrets Management:**
+
 - Never commit secrets to version control
 - Use environment variables for all sensitive data
 - Rotate webhook secrets periodically
 - Rotate DPA documents annually
 
 **Rate Limiting:**
+
 - Verification endpoints: 5 requests/15min per IP
 - Webhook endpoints: 100 requests/min per provider
 - Data export endpoints: 3 requests/hour per user
 
 **Audit Logging:**
+
 - All security events logged to `audit_log` table
 - Logs retained for 7 years (GDPR compliance)
 - Critical events: verification failures, DPA violations, signature failures
@@ -367,24 +410,28 @@ STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 ## 🆘 Troubleshooting
 
 ### Verification Codes Not Sending
+
 1. Check SendGrid API key is valid
 2. Verify sender email is verified in SendGrid
 3. Check SendGrid account is not suspended
 4. Review audit_log for error messages
 
 ### Data Export Failing
+
 1. Check R2 credentials are valid
 2. Verify R2 bucket exists and is accessible
 3. Check user has data to export
 4. Review data_exports table for error_message
 
 ### Deletion Requests Not Processing
+
 1. Check pg_cron is enabled in Supabase
 2. Verify cron job is scheduled correctly
 3. Check deletion_requests table for failed status
 4. Review admin escalation queue
 
 ### DPA Validation Blocking Operations
+
 1. Check DPA status in dpa_providers table
 2. Update DPA status if signed
 3. Invalidate Redis cache: `DEL dpa:status:{provider}`
@@ -395,6 +442,7 @@ STRIPE_WEBHOOK_SECRET=whsec_your_stripe_webhook_secret
 ## 📞 Support
 
 For questions or issues:
+
 - Technical: dev@byebut.com
 - Security: security@byebut.com
 - Compliance: legal@byebut.com

@@ -2,7 +2,7 @@
 
 **Fecha:** 24 de Agosto, 2026  
 **Objetivo:** Activar TODAS las features implementadas pero deshabilitadas  
-**Scope:** 40 horas de commits recientes  
+**Scope:** 40 horas de commits recientes
 
 ---
 
@@ -10,15 +10,15 @@
 
 ### 🔴 ENCONTRADO: Features Desactivadas
 
-| Categoría | Cantidad | Status |
-|-----------|----------|--------|
-| **GitHub Actions Workflows** | 20 archivos `.disabled` | 🔴 DESHABILITADO |
-| **Web3/Blockchain** | 1 variable env | 🟡 PARCIAL (local=✅, prod=❌) |
-| **Payment Methods** | 3 sistemas (Stripe, Pix, Solana Pay) | ✅ IMPLEMENTADO pero no integrado |
-| **Smart TV** | 7 API endpoints | ✅ IMPLEMENTADO |
-| **NFT Dashboard** | 6 API endpoints | ✅ IMPLEMENTADO |
-| **WebSocket** | Variable deshabilitada | 🔴 DESHABILITADO |
-| **CRM Integration** | Variable deshabilitada | 🔴 DESHABILITADO |
+| Categoría                    | Cantidad                             | Status                            |
+| ---------------------------- | ------------------------------------ | --------------------------------- |
+| **GitHub Actions Workflows** | 20 archivos `.disabled`              | 🔴 DESHABILITADO                  |
+| **Web3/Blockchain**          | 1 variable env                       | 🟡 PARCIAL (local=✅, prod=❌)    |
+| **Payment Methods**          | 3 sistemas (Stripe, Pix, Solana Pay) | ✅ IMPLEMENTADO pero no integrado |
+| **Smart TV**                 | 7 API endpoints                      | ✅ IMPLEMENTADO                   |
+| **NFT Dashboard**            | 6 API endpoints                      | ✅ IMPLEMENTADO                   |
+| **WebSocket**                | Variable deshabilitada               | 🔴 DESHABILITADO                  |
+| **CRM Integration**          | Variable deshabilitada               | 🔴 DESHABILITADO                  |
 
 ---
 
@@ -83,11 +83,13 @@
 ### 🔴 1. Web3 en Producción (landing-next/.env.production)
 
 **ACTUAL:**
+
 ```bash
 NEXT_PUBLIC_ENABLE_WEB3=false  ← DESHABILITADO
 ```
 
 **CAMBIAR A:**
+
 ```bash
 NEXT_PUBLIC_ENABLE_WEB3=true   ← HABILITAR
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=tu_project_id
@@ -96,11 +98,13 @@ NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=tu_project_id
 ### 🔴 2. WebSocket (landing-next/.env.example)
 
 **ACTUAL:**
+
 ```bash
 NEXT_PUBLIC_WS_ENABLED=false  ← DESHABILITADO
 ```
 
 **CAMBIAR A:**
+
 ```bash
 NEXT_PUBLIC_WS_ENABLED=true   ← HABILITAR (si backend WebSocket está corriendo)
 ```
@@ -108,12 +112,14 @@ NEXT_PUBLIC_WS_ENABLED=true   ← HABILITAR (si backend WebSocket está corriend
 ### 🔴 3. CRM Integration (landing-next/.env.example)
 
 **ACTUAL:**
+
 ```bash
 NEXT_PUBLIC_CRM_ENABLED=false  ← DESHABILITADO
 NEXT_PUBLIC_CRM_PROVIDER=none
 ```
 
 **CAMBIAR A:**
+
 ```bash
 NEXT_PUBLIC_CRM_ENABLED=true
 NEXT_PUBLIC_CRM_PROVIDER=hubspot  # o salesforce, pipedrive
@@ -128,6 +134,7 @@ NEXT_PUBLIC_CRM_ENDPOINT=https://api.hubspot.com/v3
 ### ✅ Sistemas de Pago Listos:
 
 #### 1. **Stripe Checkout** ✅
+
 ```typescript
 // landing-next/src/app/api/payments/stripe-checkout/route.ts
 ✅ POST /api/payments/stripe-checkout
@@ -137,11 +144,13 @@ NEXT_PUBLIC_CRM_ENDPOINT=https://api.hubspot.com/v3
 ```
 
 **Variables necesarias:**
+
 ```bash
 STRIPE_SECRET_KEY=sk_live_...  # Obtener de stripe.com
 ```
 
 #### 2. **Pix (Brasil)** ✅
+
 ```typescript
 // landing-next/src/app/api/payments/pix/route.ts
 ✅ POST /api/payments/pix
@@ -153,6 +162,7 @@ STRIPE_SECRET_KEY=sk_live_...  # Obtener de stripe.com
 **Sin variables necesarias** - Ya funciona out-of-the-box
 
 #### 3. **Solana Pay** ✅
+
 ```typescript
 // landing-next/src/app/api/payments/solana-pay/route.ts
 ✅ POST /api/payments/solana-pay
@@ -163,6 +173,7 @@ STRIPE_SECRET_KEY=sk_live_...  # Obtener de stripe.com
 ```
 
 **Variables necesarias:**
+
 ```bash
 SOLANA_TREASURY_ADDRESS=7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU
 # ↑ Ya tiene default
@@ -405,6 +416,7 @@ echo "6. git push"
 ## 📊 MÉTRICAS DE ACTIVACIÓN
 
 ### Antes:
+
 ```
 GitHub Actions:        0/20 activos (0%)
 Web3 Producción:       ❌ Deshabilitado
@@ -414,6 +426,7 @@ NFT Dashboard:         ❌ No visible
 ```
 
 ### Después:
+
 ```
 GitHub Actions:        7/20 activos (35%) ← Esenciales
 Web3 Producción:       ✅ Habilitado
@@ -430,6 +443,7 @@ Revenue Streams:       +3 nuevos métodos
 ### 🔴 Riesgo 1: GitHub Actions consumen minutos
 
 **Mitigación:**
+
 - Plan Free GitHub: 2,000 minutos/mes
 - Workflows esenciales: ~10-15 min/deploy
 - Suficiente para 100-150 deploys/mes
@@ -437,6 +451,7 @@ Revenue Streams:       +3 nuevos métodos
 ### 🔴 Riesgo 2: Costos de gas blockchain
 
 **Mitigación:**
+
 - Usar Polygon (gas bajo: $0.01-0.10)
 - Testnet primero (gratis)
 - Implementar límites de transacciones
@@ -444,6 +459,7 @@ Revenue Streams:       +3 nuevos métodos
 ### 🔴 Riesgo 3: Stripe fees
 
 **Mitigación:**
+
 - Stripe: 2.9% + $0.30 por transacción
 - Ofrecer alternativas: Pix (gratis), Solana Pay (casi gratis)
 - Transparencia en precios
@@ -453,6 +469,7 @@ Revenue Streams:       +3 nuevos métodos
 ## ✅ CHECKLIST FINAL
 
 ### Pre-Activación:
+
 - [ ] Leer este documento completo
 - [ ] Backup de archivos .env actuales
 - [ ] Backup de .github/workflows/
@@ -460,6 +477,7 @@ Revenue Streams:       +3 nuevos métodos
 - [ ] Verificar que Supabase está configurado
 
 ### Activación:
+
 - [ ] Cambiar `ENABLE_WEB3=true` en .env.production
 - [ ] Cambiar `ENABLE_WEB3=true` en .env.example (YA HECHO ✅)
 - [ ] Habilitar 7 workflows esenciales
@@ -470,6 +488,7 @@ Revenue Streams:       +3 nuevos métodos
 - [ ] Agregar links navegación (/dashboard/nft, /tv)
 
 ### Post-Activación:
+
 - [ ] Test local
 - [ ] Deploy a staging
 - [ ] Test en staging
@@ -484,9 +503,10 @@ Revenue Streams:       +3 nuevos métodos
 ## 🎯 IMPACTO INMEDIATO
 
 ### Revenue:
+
 ```
 Antes: $0 de features blockchain/payments
-Después: 
+Después:
   - NFT minting fees: 2-5% por transacción
   - Marketplace fees: 2-5% por venta
   - Premium NFT tiers: $50-500 cada uno
@@ -495,6 +515,7 @@ Después:
 ```
 
 ### Features:
+
 ```
 Antes: 0 features blockchain visibles
 Después:

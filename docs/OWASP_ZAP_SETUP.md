@@ -11,12 +11,14 @@ ByeBut uses OWASP ZAP (Zed Attack Proxy) for Dynamic Application Security Testin
 Already configured in `.github/workflows/owasp-zap.yml`:
 
 **Triggers:**
+
 - Push to main/develop branches
 - Pull requests to main/develop
 - Weekly schedule (Sundays at 2 AM UTC)
 - Manual trigger (workflow_dispatch)
 
 **Workflows:**
+
 - **Full Scan**: Comprehensive security scan with all active rules
 - **Baseline Scan**: Quick scan for critical vulnerabilities
 
@@ -61,6 +63,7 @@ rule_id    status    reason
 ```
 
 **Status values:**
+
 - `ON`: Enable rule
 - `OFF`: Disable rule
 - `IGNORE`: Ignore rule
@@ -68,11 +71,13 @@ rule_id    status    reason
 ### Scan Configuration
 
 **Baseline Scan:**
+
 - Quick scan (5-10 minutes)
 - Focuses on critical vulnerabilities
 - Suitable for CI/CD pipelines
 
 **Full Scan:**
+
 - Comprehensive scan (30-60 minutes)
 - Tests all active rules
 - Suitable for weekly security audits
@@ -82,22 +87,26 @@ rule_id    status    reason
 ### Critical Vulnerabilities
 
 **XSS (Cross-Site Scripting):**
+
 - Reflected XSS
 - Stored XSS
 - DOM-based XSS
 
 **Injection:**
+
 - SQL Injection
 - Command Injection
 - LDAP Injection
 - XPath Injection
 
 **Authentication:**
+
 - Weak passwords
 - Session fixation
 - CSRF (Cross-Site Request Forgery)
 
 **Data Exposure:**
+
 - Information disclosure
 - Sensitive data in URLs
 - Missing security headers
@@ -105,17 +114,20 @@ rule_id    status    reason
 ### Medium Vulnerabilities
 
 **Configuration:**
+
 - Missing security headers
 - Cookie security issues
 - TLS/SSL issues
 
 **Business Logic:**
+
 - Privilege escalation
 - Authorization bypass
 
 ### Low Vulnerabilities
 
 **Best Practices:**
+
 - Outdated libraries
 - Missing cache controls
 - Content type issues
@@ -148,6 +160,7 @@ If ZAP reports a false positive:
 ### GitHub Actions
 
 The workflow automatically:
+
 1. Starts the application
 2. Runs ZAP scan
 3. Uploads reports as artifacts
@@ -174,11 +187,13 @@ gh workflow run owasp-zap.yml
 ### Scan Fails
 
 **Application Not Starting:**
+
 - Check server logs
 - Verify port availability
 - Ensure dependencies installed
 
 **ZAP Connection Issues:**
+
 - Verify target URL is accessible
 - Check firewall settings
 - Ensure ZAP can reach the application
@@ -186,6 +201,7 @@ gh workflow run owasp-zap.yml
 ### High False Positive Rate
 
 **Adjust Rules:**
+
 - Disable noisy rules in `.zap/rules.tsv`
 - Add exclusions for known safe endpoints
 - Configure authentication for protected areas
@@ -193,6 +209,7 @@ gh workflow run owasp-zap.yml
 ### Slow Scans
 
 **Optimize Scan:**
+
 - Use baseline scan for CI/CD
 - Limit scan scope to critical endpoints
 - Reduce spider depth and duration
@@ -200,11 +217,13 @@ gh workflow run owasp-zap.yml
 ## Cost Estimation
 
 ### Self-hosted
+
 - **Free**: OWASP ZAP is open-source
 - **Infrastructure**: Your server costs
 - **Maintenance**: Your time
 
 ### Cloud Services
+
 - **OWASP ZAP Cloud**: Free tier available
 - **Enterprise DAST**: Custom pricing
 

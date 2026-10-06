@@ -191,7 +191,7 @@ CREATE TABLE intelligence.decisiones_historicas (
 CREATE TABLE intelligence.reportes_decision (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     insight_id UUID NOT NULL REFERENCES intelligence.insights(id),
-    
+
     -- Análisis matemáticos
     roi_porcentaje FLOAT,
     payback_period_meses FLOAT,
@@ -206,7 +206,7 @@ CREATE TABLE intelligence.reportes_decision (
     puntaje_matriz FLOAT,
     matriz_criterios JSONB,  -- {viabilidad, roi, riesgo, tiempo, alineacion}
     intervalos_confianza JSONB,  -- {roi_ci, exito_ci, tiempo_ci}
-    
+
     -- Análisis razonamiento
     analogias JSONB,  -- [{titulo, similitud, leccion, factor_ajuste}]
     preguntas_socraticas JSONB,  -- [{pregunta, respuesta, nivel_confianza}]
@@ -214,19 +214,19 @@ CREATE TABLE intelligence.reportes_decision (
     puntaje_multinicho FLOAT,
     dimensiones_nicho JSONB,  -- {tecnico, negocio, usuario, ops, seguridad, escala, mantenimiento}
     precision_temporal JSONB,  -- {rmse, bias, num_samples, boost_factor}
-    
+
     -- Análisis ético
     puntaje_etico FLOAT CHECK (puntaje_etico >= 0 AND puntaje_etico <= 10),
     principios_eticos JSONB,  -- {privacidad, transparencia, equidad, seguridad, sostenibilidad, bienestar}
     violaciones_eticas TEXT[],
     advertencias_eticas TEXT[],
-    
+
     -- Decisión final
     decision TEXT NOT NULL,  -- 'ejecutar_ahora' | 'pedir_aprobacion' | 'omitir'
     razon TEXT NOT NULL,
     puntaje_final FLOAT,
     requiere_revision_humana BOOLEAN NOT NULL,
-    
+
     -- Metadata
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -236,22 +236,22 @@ CREATE TABLE intelligence.reportes_decision (
 CREATE TABLE intelligence.validaciones_cruzadas (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     insight_id UUID NOT NULL REFERENCES intelligence.insights(id),
-    
+
     -- Cross-source validation
     fuentes_confirmatorias JSONB,  -- [{nombre, url, similitud, fecha}]
     fuentes_contradictorias JSONB,  -- [{nombre, url, similitud, fecha, explicacion}]
     consenso_score FLOAT NOT NULL CHECK (consenso_score >= 0 AND consenso_score <= 100),
-    
+
     -- Temporal tracking
     fecha_primera_mencion DATE,
     fecha_ultima_actualizacion DATE,
     edad_dias INT,
     factor_decay FLOAT CHECK (factor_decay >= 0 AND factor_decay <= 1),
-    
+
     -- Estado
     estado_validacion TEXT NOT NULL,  -- 'confirmado' | 'controversial' | 'no_validado' | 'desactualizado' | 'obsoleto'
     insight_reemplazo_id UUID REFERENCES intelligence.insights(id),
-    
+
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     actualizado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -333,7 +333,7 @@ pub enum TipoFeed {
 pub struct ReporteDecision {
     pub id: Uuid,
     pub insight_id: Uuid,
-    
+
     // Matemáticos
     pub roi_porcentaje: Option<f64>,
     pub payback_period_meses: Option<f64>,
@@ -348,7 +348,7 @@ pub struct ReporteDecision {
     pub puntaje_matriz: Option<f64>,
     pub matriz_criterios: Option<serde_json::Value>,
     pub intervalos_confianza: Option<serde_json::Value>,
-    
+
     // Razonamiento
     pub analogias: Option<serde_json::Value>,
     pub preguntas_socraticas: Option<serde_json::Value>,
@@ -356,19 +356,19 @@ pub struct ReporteDecision {
     pub puntaje_multinicho: Option<f64>,
     pub dimensiones_nicho: Option<serde_json::Value>,
     pub precision_temporal: Option<serde_json::Value>,
-    
+
     // Ético
     pub puntaje_etico: Option<f64>,
     pub principios_eticos: Option<serde_json::Value>,
     pub violaciones_eticas: Option<Vec<String>>,
     pub advertencias_eticas: Option<Vec<String>>,
-    
+
     // Decisión
     pub decision: String,
     pub razon: String,
     pub puntaje_final: Option<f64>,
     pub requiere_revision_humana: bool,
-    
+
     pub metadata: serde_json::Value,
     pub creado_en: DateTime<Utc>,
 }
@@ -563,7 +563,7 @@ impl SistemaAgregacion {
         // 5. Insertar insights con puntaje >= 30
         // 6. Actualizar fuentes_feeds.ultima_revision
     }
-    
+
     async fn parsear_fuente(&self, fuente: &FuenteFeed) -> Result<Vec<ContenidoRaw>, Error> {
         match fuente.tipo_feed {
             TipoFeed::RSS => self.parsear_rss(&fuente.url).await,
@@ -586,7 +586,7 @@ impl MotorRelevancia {
         // 4. Aplicar boost por frecuencia term
         // 5. Cap a 100
     }
-    
+
     /// Extrae keywords usando regex de términos técnicos (2+ letras mayúsculas)
     pub fn extraer_keywords(&self, texto: &str) -> Vec<String> {
         // Regex: \b[A-Z]{2,}\b con frecuencia > 2
@@ -605,10 +605,10 @@ impl CalculadoraROI {
         let costo = self.extraer_costo(&insight.metadata)?;
         let beneficio_mensual = self.extraer_beneficio_mensual(&insight.metadata)?;
         let beneficio_anual = beneficio_mensual * 12.0;
-        
+
         let roi_porcentaje = ((beneficio_anual - costo) / costo) * 100.0;
         let payback_period = costo / beneficio_mensual;
-        
+
         Ok(ResultadoROI {
             costo_implementacion: costo,
             beneficio_anual,
@@ -627,7 +627,7 @@ impl SimuladorMonteCarlo {
     /// Ejecuta N simulaciones con distribuciones normales para costo/beneficio
     pub fn simular(&mut self, resultado_roi: &ResultadoROI, umbral_roi: f64) -> ResultadoMonteCarlo {
         use rayon::prelude::*;
-        
+
         let simulaciones: Vec<f64> = (0..self.num_simulaciones)
             .into_par_iter()
             .map(|_| {
@@ -636,18 +636,18 @@ impl SimuladorMonteCarlo {
                 ((beneficio_sim - costo_sim) / costo_sim) * 100.0
             })
             .collect();
-        
+
         // Calcular percentiles y success rate
         let mut sorted = simulaciones.clone();
         sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
-        
+
         let p10 = sorted[(self.num_simulaciones as f64 * 0.10) as usize];
         let p50 = sorted[(self.num_simulaciones as f64 * 0.50) as usize];
         let p90 = sorted[(self.num_simulaciones as f64 * 0.90) as usize];
-        
+
         let exitos = simulaciones.iter().filter(|&&roi| roi > umbral_roi).count();
         let success_rate = exitos as f64 / self.num_simulaciones as f64;
-        
+
         ResultadoMonteCarlo { /* ... */ }
     }
 }
@@ -666,14 +666,14 @@ impl ModeloBayesiano {
     ) -> Result<ResultadoBayesiano, Error> {
         // 1. Query decisiones_historicas para categoria
         let prior = self.calcular_prior(&insight.categoria).await?;
-        
+
         // 2. Calcular likelihood basado en relevancia + monte carlo
         let likelihood = (puntaje_relevancia / 100.0) * monte_carlo_success;
-        
+
         // 3. Aplicar Bayes theorem
         let evidence = prior * likelihood + (1.0 - prior) * (1.0 - likelihood);
         let posterior = (prior * likelihood) / evidence;
-        
+
         Ok(ResultadoBayesiano { prior, likelihood, posterior, evidence })
     }
 }
@@ -687,33 +687,33 @@ impl AnalizadorSensibilidad {
         let mut sens_beneficio = vec![];
         let mut max_delta = 0.0;
         let mut variable_critica = "costo";
-        
+
         for var in -5..=5 {
             let variacion = var as f64 * 0.10;
-            
+
             // Sensitivity al costo
             let costo_ajustado = resultado_roi.costo_implementacion * (1.0 + variacion);
             let roi_costo = ((resultado_roi.beneficio_anual - costo_ajustado) / costo_ajustado) * 100.0;
             sens_costo.push((variacion, roi_costo));
-            
+
             // Sensitivity al beneficio
             let beneficio_ajustado = resultado_roi.beneficio_anual * (1.0 + variacion);
-            let roi_beneficio = ((beneficio_ajustado - resultado_roi.costo_implementacion) 
+            let roi_beneficio = ((beneficio_ajustado - resultado_roi.costo_implementacion)
                 / resultado_roi.costo_implementacion) * 100.0;
             sens_beneficio.push((variacion, roi_beneficio));
         }
-        
+
         // Identificar variable crítica (mayor delta ROI absoluto)
         let delta_costo = (sens_costo.last().unwrap().1 - sens_costo.first().unwrap().1).abs();
         let delta_beneficio = (sens_beneficio.last().unwrap().1 - sens_beneficio.first().unwrap().1).abs();
-        
+
         if delta_beneficio > delta_costo {
             max_delta = delta_beneficio;
             variable_critica = "beneficio";
         } else {
             max_delta = delta_costo;
         }
-        
+
         ResultadoSensibilidad { /* ... */ }
     }
 }
@@ -730,16 +730,16 @@ impl MatrizDecision {
         let riesgo_inv = 10.0 - self.evaluar_nivel_riesgo(&insight.metadata);  // Invertido
         let tiempo_inv = 10.0 - self.evaluar_tiempo(&insight.metadata);  // Invertido
         let alineacion = self.evaluar_alineacion_estrategica(&insight.categoria);
-        
-        let puntaje_ponderado = 
+
+        let puntaje_ponderado =
             viabilidad * self.pesos.viabilidad +
             roi_score * self.pesos.roi +
             riesgo_inv * self.pesos.riesgo +
             tiempo_inv * self.pesos.tiempo +
             alineacion * self.pesos.alineacion;
-        
+
         let puntaje_matriz = (puntaje_ponderado / 10.0) * 100.0;  // Normalizar a 0-100
-        
+
         ResultadoMatriz { /* ... */ }
     }
 }
@@ -755,10 +755,10 @@ impl CalculadoraIntervalo {
             .map(|x| (x - mean).powi(2))
             .sum::<f64>() / (n - 1.0))
             .sqrt();
-        
+
         let t_value = self.t_distribution(n - 1.0, 0.025);  // 95% CI
         let margin = t_value * (std_dev / n.sqrt());
-        
+
         (mean - margin, mean + margin)
     }
 }
@@ -776,7 +776,7 @@ impl MotorAnalogias {
     pub async fn buscar_analogias(&self, insight: &Insight) -> Result<Vec<Analogia>, Error> {
         // 1. Calcular vector embedding de keywords del insight
         let vector_actual = self.vectorizar_keywords(&insight.keywords);
-        
+
         // 2. Query insights históricos
         // 3. Calcular cosine similarity con cada uno
         // 4. Filtrar similitud >= 0.30
@@ -784,10 +784,10 @@ impl MotorAnalogias {
         // 6. Tomar top 3
         // 7. Join con decisiones_historicas para obtener ROI real
         // 8. Calcular factor_ajuste basado en desviación ROI
-        
+
         Ok(analogias)
     }
-    
+
     fn calcular_factor_ajuste(&self, roi_estimado: f64, roi_real: f64) -> f64 {
         if roi_real < roi_estimado * 0.50 {
             0.80  // Aplicar penalty
@@ -805,24 +805,24 @@ impl CuestionadorSocratico {
     /// Genera mínimo 4 preguntas críticas y auto-responde con heurísticas
     pub fn cuestionar(&self, insight: &Insight, metadata: &serde_json::Value) -> Vec<PreguntaSocratica> {
         let templates = self.templates.get(&insight.categoria).unwrap_or(&self.templates["default"]);
-        
+
         let mut preguntas = vec![];
-        
+
         // Pregunta 1: Asunciones críticas
         preguntas.push(self.generar_pregunta_asunciones(insight, metadata));
-        
+
         // Pregunta 2: Dependencias técnicas
         preguntas.push(self.generar_pregunta_dependencias(insight, metadata));
-        
+
         // Pregunta 3: Market timing
         preguntas.push(self.generar_pregunta_timing(insight, metadata));
-        
+
         // Pregunta 4: Riesgos ocultos
         preguntas.push(self.generar_pregunta_riesgos(insight, metadata));
-        
+
         preguntas
     }
-    
+
     fn auto_responder(&self, pregunta: &str, insight: &Insight) -> (String, NivelConfianza) {
         // Heurísticas basadas en metadata disponible
         // Retorna respuesta + nivel confianza
@@ -835,7 +835,7 @@ impl DetectorSesgos {
     /// Detecta recency, confirmation y sunk cost bias
     pub fn detectar(&self, insight: &Insight, historico: &[Insight]) -> Vec<Sesgo> {
         let mut sesgos = vec![];
-        
+
         // Recency bias: comparar fecha con distribución histórica
         if self.es_recency_bias(&insight.detectado_en, historico) {
             sesgos.push(Sesgo {
@@ -844,7 +844,7 @@ impl DetectorSesgos {
                 penalty: 0.85,
             });
         }
-        
+
         // Confirmation bias: keywords coinciden con tech stack
         if self.es_confirmation_bias(&insight.keywords) {
             sesgos.push(Sesgo {
@@ -853,7 +853,7 @@ impl DetectorSesgos {
                 penalty: 0.90,
             });
         }
-        
+
         // Sunk cost bias: referencias a proyectos previos
         if self.es_sunk_cost_bias(&insight.metadata) {
             sesgos.push(Sesgo {
@@ -862,7 +862,7 @@ impl DetectorSesgos {
                 penalty: 0.85,
             });
         }
-        
+
         sesgos
     }
 }
@@ -873,7 +873,7 @@ impl AnalizadorMultiNicho {
     /// Evalúa 7 dimensiones con pesos configurables
     pub fn evaluar(&self, insight: &Insight) -> (f64, serde_json::Value) {
         let mut dimensiones = HashMap::new();
-        
+
         dimensiones.insert("complejidad_tecnica", self.evaluar_complejidad(&insight.metadata));
         dimensiones.insert("impacto_negocio", self.evaluar_impacto_negocio(&insight.categoria));
         dimensiones.insert("experiencia_usuario", self.evaluar_ux(&insight.metadata));
@@ -881,9 +881,9 @@ impl AnalizadorMultiNicho {
         dimensiones.insert("superficie_ataque", self.evaluar_seguridad(&insight.keywords));
         dimensiones.insert("capacidad_escalamiento", self.evaluar_escala(&insight.metadata));
         dimensiones.insert("deuda_mantenimiento", self.evaluar_mantenibilidad(&insight.metadata));
-        
+
         let puntaje_agregado = dimensiones.values().sum::<f64>() / dimensiones.len() as f64;
-        
+
         (puntaje_agregado, serde_json::to_value(dimensiones).unwrap())
     }
 }
@@ -896,14 +896,14 @@ impl MotorMetricasTemporales {
     /// Calcula precision histórica (RMSE) y aplica boost/penalty
     pub async fn calcular_precision(&self, categoria: &str) -> Result<(f64, f64), Error> {
         let historico = self.query_decisiones_historicas(categoria).await?;
-        
+
         if historico.is_empty() {
             return Ok((0.5, 1.0));  // Sin datos, neutral
         }
-        
+
         let rmse = self.calcular_rmse(&historico);
         let precision = 1.0 - rmse;  // Normalizar
-        
+
         let boost_factor = if precision > 0.80 {
             1.15
         } else if precision < 0.50 {
@@ -911,15 +911,15 @@ impl MotorMetricasTemporales {
         } else {
             1.0
         };
-        
+
         Ok((precision, boost_factor))
     }
-    
+
     fn calcular_rmse(&self, historico: &[(f64, f64)]) -> f64 {
         let sum_squared_error: f64 = historico.iter()
             .map(|(estimado, real)| (estimado - real).powi(2))
             .sum();
-        
+
         (sum_squared_error / historico.len() as f64).sqrt()
     }
 }
@@ -938,49 +938,49 @@ impl MotorRazonamientoEtico {
         let mut principios = HashMap::new();
         let mut violaciones = vec![];
         let mut advertencias = vec![];
-        
+
         // Principio 1: Privacidad de datos
         let privacidad = self.evaluar_privacidad(&insight.metadata, &insight.keywords);
         if privacidad <= 7.0 && insight.metadata.get("procesa_datos_personales").is_some() {
             advertencias.push("Requiere DPA compliance check".to_string());
         }
         principios.insert("privacidad_datos", privacidad);
-        
+
         // Principio 2: Transparencia algorítmica
         let transparencia = self.evaluar_transparencia(&insight.metadata);
         if transparencia <= 6.0 {
             advertencias.push("Requiere explicabilidad".to_string());
         }
         principios.insert("transparencia_algoritmica", transparencia);
-        
+
         // Principio 3: Equidad de acceso
         let equidad = self.evaluar_equidad(&insight.metadata);
         if equidad <= 6.0 {
             advertencias.push("Barrera económica detectada".to_string());
         }
         principios.insert("equidad_acceso", equidad);
-        
+
         // Principio 4: Seguridad de usuarios
         let seguridad = self.evaluar_seguridad_usuarios(&insight.keywords);
         principios.insert("seguridad_usuarios", seguridad);
-        
+
         // Principio 5: Sostenibilidad ambiental
         let sostenibilidad = self.evaluar_sostenibilidad(&insight.metadata);
         principios.insert("sostenibilidad_ambiental", sostenibilidad);
-        
+
         // Principio 6: Bienestar digital
         let bienestar = self.evaluar_bienestar_digital(&insight.keywords);
         principios.insert("bienestar_digital", bienestar);
-        
+
         let puntaje_etico: f64 = principios.values().sum::<f64>() / principios.len() as f64;
-        
+
         let veto = if puntaje_etico < self.umbral_minimo {
             violaciones.push(format!("Puntaje ético {} < umbral {}", puntaje_etico, self.umbral_minimo));
             true
         } else {
             false
         };
-        
+
         ResultadoEtico {
             puntaje_etico,
             privacidad_datos: principios["privacidad_datos"],
@@ -994,7 +994,7 @@ impl MotorRazonamientoEtico {
             veto,
         }
     }
-    
+
     fn evaluar_privacidad(&self, metadata: &serde_json::Value, keywords: &[String]) -> f64 {
         // Lógica: si procesa datos personales, reducir score
         if metadata.get("procesa_datos_personales").is_some() {
@@ -1002,13 +1002,13 @@ impl MotorRazonamientoEtico {
         }
         10.0
     }
-    
+
     fn evaluar_seguridad_usuarios(&self, keywords: &[String]) -> f64 {
         // Detectar keywords de ataque: api, auth, token, credential
         let attack_keywords = ["API", "AUTH", "TOKEN", "CREDENTIAL"];
         let contiene_attack = keywords.iter()
             .any(|k| attack_keywords.contains(&k.to_uppercase().as_str()));
-        
+
         if contiene_attack {
             7.0
         } else {
@@ -1031,25 +1031,25 @@ impl ValidadorFuentesCruzadas {
     pub async fn validar(&self, insight: &Insight) -> Result<ValidacionCruzada, Error> {
         // 1. Identificar fuente original
         let fuente_original = &insight.fuente;
-        
+
         // 2. Query otras fuentes activas
         let otras_fuentes = self.obtener_otras_fuentes(fuente_original).await?;
-        
+
         if otras_fuentes.len() < 4 {
             warn!("Validación cruzada limitada: solo {} fuentes disponibles", otras_fuentes.len() + 1);
         }
-        
+
         // 3. Fetch contenido reciente (últimas 48h) de cada fuente
         let contenidos = self.fetch_contenido_reciente(&otras_fuentes).await?;
-        
+
         // 4. Calcular similitud TF-IDF con insight original
         let mut confirmatorias = vec![];
         let mut contradictorias = vec![];
-        
+
         for (fuente, articulos) in contenidos {
             for articulo in articulos {
                 let similitud = self.calcular_similitud_tfidf(&insight.titulo, &articulo.titulo);
-                
+
                 if similitud >= 0.70 {
                     confirmatorias.push(FuenteValidacion {
                         nombre: fuente.nombre.clone(),
@@ -1069,11 +1069,11 @@ impl ValidadorFuentesCruzadas {
                 }
             }
         }
-        
+
         // 5. Calcular consenso_score
         let num_validadas = otras_fuentes.len();
         let consenso_score = (confirmatorias.len() as f64 / num_validadas as f64) * 100.0;
-        
+
         // 6. Determinar estado
         let estado_validacion = if consenso_score < 50.0 {
             EstadoValidacion::Controversial
@@ -1082,7 +1082,7 @@ impl ValidadorFuentesCruzadas {
         } else {
             EstadoValidacion::NoValidado
         };
-        
+
         // 7. Calcular fechas primera mención y última actualización
         let fecha_primera = confirmatorias.iter()
             .map(|f| f.fecha_publicacion)
@@ -1090,7 +1090,7 @@ impl ValidadorFuentesCruzadas {
         let fecha_ultima = confirmatorias.iter()
             .map(|f| f.fecha_publicacion)
             .max();
-        
+
         Ok(ValidacionCruzada {
             id: Uuid::new_v4(),
             insight_id: insight.id,
@@ -1107,7 +1107,7 @@ impl ValidadorFuentesCruzadas {
             actualizado_en: Utc::now(),
         })
     }
-    
+
     fn calcular_similitud_tfidf(&self, texto1: &str, texto2: &str) -> f64 {
         // Implementación TF-IDF cosine similarity
         // 1. Tokenizar ambos textos
@@ -1127,36 +1127,36 @@ impl DetectorObsolescencia {
     pub fn calcular_decay(&self, insight: &Insight, validacion: &ValidacionCruzada) -> f64 {
         let fecha_referencia = validacion.fecha_primera_mencion
             .unwrap_or(insight.detectado_en.date_naive());
-        
+
         let edad_dias = (Utc::now().date_naive() - fecha_referencia).num_days() as f64;
-        
+
         // Determinar halflife según categoría
         let halflife = if insight.categoria == "cve" || insight.fuente.contains("nvd") {
             self.halflife_config.cve
         } else if insight.categoria.contains("api") {
             self.halflife_config.api
-        } else if insight.keywords.contains(&"paper".to_string()) 
+        } else if insight.keywords.contains(&"paper".to_string())
                   || insight.keywords.contains(&"study".to_string()) {
             self.halflife_config.research
         } else {
             self.halflife_config.default
         };
-        
+
         // Exponential decay: 0.5^(edad / halflife)
         0.5_f64.powf(edad_dias / halflife)
     }
-    
+
     /// Re-valida todos los insights y detecta obsoletos
     pub async fn re_validar_todos(&self) -> Result<usize, Error> {
         let insights = self.db.fetch_insights_no_obsoletos().await?;
         let mut num_obsoletos = 0;
-        
+
         for insight in insights {
             let validacion = self.db.fetch_validacion(&insight.id).await?;
-            
+
             if let Some(val) = validacion {
                 let edad_dias = self.calcular_edad_dias(&val);
-                
+
                 // Buscar versión actualizada si edad > 7 días
                 if edad_dias > 7 {
                     if let Some(nuevo_insight) = self.buscar_version_actualizada(&insight).await? {
@@ -1167,7 +1167,7 @@ impl DetectorObsolescencia {
                 }
             }
         }
-        
+
         Ok(num_obsoletos)
     }
 }
@@ -1202,28 +1202,28 @@ impl MotorDecision {
         let mut razones = vec![];
         let mut debe_omitir = false;
         let mut debe_pedir_aprobacion = false;
-        
+
         // Veto ético (prioridad máxima)
         if let Some(puntaje_etico) = reporte.puntaje_etico {
             if puntaje_etico < self.umbrales.etico_min {
                 debe_omitir = true;
-                razones.push(format!("Veto ético: puntaje {} < umbral {}", 
+                razones.push(format!("Veto ético: puntaje {} < umbral {}",
                     puntaje_etico, self.umbrales.etico_min));
             }
         }
-        
+
         // Consenso controversial (veto)
         if validacion.consenso_score < 50.0 {
             debe_omitir = true;
             razones.push(format!("Insight controversial: consenso {}%", validacion.consenso_score));
         }
-        
+
         // Estado obsoleto (veto)
         if matches!(validacion.estado_validacion, EstadoValidacion::Obsoleto) {
             debe_omitir = true;
             razones.push("Insight obsoleto".to_string());
         }
-        
+
         // Evaluación de umbrales (solicitar aprobación si fallan)
         if let Some(roi) = reporte.roi_porcentaje {
             if roi < self.umbrales.roi_minimo {
@@ -1231,40 +1231,40 @@ impl MotorDecision {
                 razones.push(format!("ROI {} < umbral {}", roi, self.umbrales.roi_minimo));
             }
         }
-        
+
         if let Some(exito) = reporte.probabilidad_exito {
             if exito < self.umbrales.exito_minimo {
                 debe_pedir_aprobacion = true;
-                razones.push(format!("Probabilidad éxito {} < umbral {}", 
+                razones.push(format!("Probabilidad éxito {} < umbral {}",
                     exito, self.umbrales.exito_minimo));
             }
         }
-        
+
         if let Some(mc_rate) = reporte.monte_carlo_success_rate {
             if mc_rate < self.umbrales.montecarlo_min {
                 debe_pedir_aprobacion = true;
-                razones.push(format!("MonteCarlo success {} < umbral {}", 
+                razones.push(format!("MonteCarlo success {} < umbral {}",
                     mc_rate, self.umbrales.montecarlo_min));
             }
         }
-        
+
         if validacion.consenso_score < self.umbrales.consenso_min {
             debe_pedir_aprobacion = true;
-            razones.push(format!("Consenso {}% < umbral {}%", 
+            razones.push(format!("Consenso {}% < umbral {}%",
                 validacion.consenso_score, self.umbrales.consenso_min));
         }
-        
+
         if let Some(decay) = validacion.factor_decay {
             if decay < self.umbrales.decay_min {
                 debe_pedir_aprobacion = true;
-                razones.push(format!("Decay factor {} < umbral {}", 
+                razones.push(format!("Decay factor {} < umbral {}",
                     decay, self.umbrales.decay_min));
             }
         }
-        
+
         // Calcular puntaje final (promedio ponderado)
         let puntaje_final = self.calcular_puntaje_final(reporte, validacion);
-        
+
         // Decisión final
         let decision = if debe_omitir {
             Decision::Omitir
@@ -1273,16 +1273,16 @@ impl MotorDecision {
         } else {
             Decision::EjecutarAhora
         };
-        
+
         let razon_final = if razones.is_empty() {
             format!("Todos los umbrales cumplidos (puntaje final: {:.2})", puntaje_final)
         } else {
             razones.join("; ")
         };
-        
+
         (decision, razon_final, puntaje_final)
     }
-    
+
     fn calcular_puntaje_final(&self, reporte: &ReporteDecisionParcial, validacion: &ValidacionCruzada) -> f64 {
         let roi_norm = reporte.roi_porcentaje.unwrap_or(0.0) / 100.0;
         let exito = reporte.probabilidad_exito.unwrap_or(0.0);
@@ -1291,8 +1291,8 @@ impl MotorDecision {
         let etico = reporte.puntaje_etico.unwrap_or(0.0) / 10.0;
         let consenso = validacion.consenso_score / 100.0;
         let decay = validacion.factor_decay.unwrap_or(1.0);
-        
-        (roi_norm * 0.20 + exito * 0.20 + mc * 0.15 + matriz * 0.15 + 
+
+        (roi_norm * 0.20 + exito * 0.20 + mc * 0.15 + matriz * 0.15 +
          etico * 0.15 + consenso * 0.10 + decay * 0.05) * 100.0
     }
 }
@@ -1313,31 +1313,31 @@ struct Cli {
 enum Comando {
     /// Escanea todas las fuentes activas y detecta nuevos insights
     EscanearFeeds,
-    
+
     /// Lista insights detectados ordenados por puntaje
     ListarInsights {
         #[arg(long, default_value = "puntaje")]
         sort: String,
     },
-    
+
     /// Muestra reporte detallado de un insight
     Reporte {
         insight_id: Uuid,
     },
-    
+
     /// Ejecuta validación cruzada de fuentes
     ValidarCruzado {
         insight_id: Uuid,
     },
-    
+
     /// Ejecuta pipeline completo de análisis y toma decisión
     AutoDecidir {
         insight_id: Uuid,
     },
-    
+
     /// Re-valida todos los insights y detecta obsoletos
     ReValidarTodos,
-    
+
     /// Calcula y muestra métricas de precisión del POC
     MetricasPrecision,
 }
@@ -1349,12 +1349,12 @@ pub async fn ejecutar_comando(cli: Cli, ctx: &AppContext) -> Result<(), Error> {
             let insights = ctx.sistema_agregacion.escanear_feeds().await?;
             println!("✅ Detectados {} insights nuevos", insights.len());
         },
-        
+
         Comando::AutoDecidir { insight_id } => {
             info!("🤖 Ejecutando pipeline de decisión para insight {}", insight_id);
-            
+
             let inicio = std::time::Instant::now();
-            
+
             // Ejecutar 13 análisis en paralelo
             let (matematicos, razonamiento, etico, validacion) = tokio::join!(
                 ctx.ejecutar_analisis_matematicos(&insight_id),
@@ -1362,17 +1362,17 @@ pub async fn ejecutar_comando(cli: Cli, ctx: &AppContext) -> Result<(), Error> {
                 ctx.ejecutar_analisis_etico(&insight_id),
                 ctx.ejecutar_validacion_cruzada(&insight_id),
             );
-            
+
             // Motor de decisión
             let (decision, razon, puntaje) = ctx.motor_decision.decidir(
                 &matematicos?, &razonamiento?, &etico?, &validacion?,
             );
-            
+
             let duracion = inicio.elapsed();
-            
+
             // Mostrar resultado
             imprimir_decision(&decision, &razon, puntaje, duracion);
-            
+
             // Auto-crear issue si ejecutar_ahora
             if matches!(decision, Decision::EjecutarAhora) {
                 if let Some(ref github) = ctx.cliente_github {
@@ -1381,10 +1381,10 @@ pub async fn ejecutar_comando(cli: Cli, ctx: &AppContext) -> Result<(), Error> {
                 }
             }
         },
-        
+
         _ => { /* Otros comandos */ }
     }
-    
+
     Ok(())
 }
 ```
@@ -1476,9 +1476,9 @@ use anyhow::{Context, Result};
 pub async fn ejecutar_pipeline(insight_id: Uuid) -> Result<ReporteDecision> {
     let insight = db.fetch_insight(&insight_id).await
         .context("Error al fetch insight desde DB")?;
-    
+
     // Análisis matemáticos en paralelo
-    let (roi_result, mc_result, bayes_result, sens_result, matriz_result, interval_result) = 
+    let (roi_result, mc_result, bayes_result, sens_result, matriz_result, interval_result) =
         tokio::join!(
             calcular_roi(&insight).map_err(|e| {
                 error!("Error en Calculadora ROI: {:?}", e);
@@ -1486,7 +1486,7 @@ pub async fn ejecutar_pipeline(insight_id: Uuid) -> Result<ReporteDecision> {
             }),
             // ... resto de análisis con error handling similar
         );
-    
+
     // Construir reporte con valores parciales
     Ok(ReporteDecision {
         roi_porcentaje: roi_result.ok().map(|r| r.roi_porcentaje),
@@ -1521,14 +1521,14 @@ pub async fn fetch_validacion_cached(&self, insight_id: Uuid) -> Result<Validaci
             return Ok(serde_json::from_str(&cached)?);
         }
     }
-    
+
     let validacion = self.db.fetch_validacion(insight_id).await?;
-    
+
     if let Some(ref redis) = self.redis {
         let cache_key = format!("validacion:{}", insight_id);
         let _ = redis.set_ex(&cache_key, serde_json::to_string(&validacion)?, 6 * 3600).await;
     }
-    
+
     Ok(validacion)
 }
 ```
@@ -1590,6 +1590,7 @@ WantedBy=multi-user.target
 ```
 
 Activación:
+
 ```bash
 sudo systemctl enable intelligence-feed-poc.timer
 sudo systemctl start intelligence-feed-poc.timer
@@ -1598,155 +1599,155 @@ sudo systemctl status intelligence-feed-poc.timer
 
 ## Correctness Properties
 
-*Una propiedad es una característica o comportamiento que debe cumplirse en todas las ejecuciones válidas del sistema — esencialmente, una declaración formal sobre lo que el sistema debe hacer. Las propiedades sirven como el puente entre especificaciones legibles por humanos y garantías de correctitud verificables por máquina.*
+_Una propiedad es una característica o comportamiento que debe cumplirse en todas las ejecuciones válidas del sistema — esencialmente, una declaración formal sobre lo que el sistema debe hacer. Las propiedades sirven como el puente entre especificaciones legibles por humanos y garantías de correctitud verificables por máquina._
 
 ### Property 1: Parsing preserva campos requeridos
 
-*Para cualquier* feed RSS válido, el parser SHALL extraer título, resumen, url y fecha_publicacion sin pérdida de información
+_Para cualquier_ feed RSS válido, el parser SHALL extraer título, resumen, url y fecha_publicacion sin pérdida de información
 
 **Validates: Requirements 1.2**
 
 ### Property 2: JSON API parsing maneja variaciones de schema
 
-*Para cualquier* respuesta JSON API que cumpla NVD CVE 2.0 schema, el parser SHALL extraer campos requeridos independientemente de campos opcionales presentes
+_Para cualquier_ respuesta JSON API que cumpla NVD CVE 2.0 schema, el parser SHALL extraer campos requeridos independientemente de campos opcionales presentes
 
 **Validates: Requirements 1.3**
 
 ### Property 3: HTML scraping es resiliente a estructura
 
-*Para cualquier* documento HTML que contenga el selector CSS configurado, el scraper SHALL extraer contenido incluso si el HTML está parcialmente malformado
+_Para cualquier_ documento HTML que contenga el selector CSS configurado, el scraper SHALL extraer contenido incluso si el HTML está parcialmente malformado
 
 **Validates: Requirements 1.4**
 
 ### Property 4: Errores de fetch no abortan pipeline
 
-*Para cualquier* combinación de fuentes donde N fuentes fallan (timeout/HTTP error), el sistema SHALL procesar las 5-N fuentes restantes y loggear warnings sin abortar
+_Para cualquier_ combinación de fuentes donde N fuentes fallan (timeout/HTTP error), el sistema SHALL procesar las 5-N fuentes restantes y loggear warnings sin abortar
 
 **Validates: Requirements 1.5**
 
 ### Property 5: Cálculo ROI es matemáticamente correcto
 
-*Para cualquier* par de valores (costo, beneficio_anual) válidos, la fórmula ROI SHALL retornar ((beneficio - costo) / costo) * 100 con precisión numérica estándar
+_Para cualquier_ par de valores (costo, beneficio_anual) válidos, la fórmula ROI SHALL retornar ((beneficio - costo) / costo) * 100 con precisión numérica estándar
 
 **Validates: Requirements 2.2, 2.3, 2.4**
 
 ### Property 6: MonteCarlo produce distribución estadísticamente válida
 
-*Para cualquier* insight con costo/beneficio estimados, las 1000 simulaciones SHALL producir percentiles donde P10 < P50 < P90 y success_rate es el porcentaje de simulaciones donde ROI > umbral
+_Para cualquier_ insight con costo/beneficio estimados, las 1000 simulaciones SHALL producir percentiles donde P10 < P50 < P90 y success_rate es el porcentaje de simulaciones donde ROI > umbral
 
 **Validates: Requirements 2.6, 2.7, 2.8**
 
 ### Property 7: Bayes theorem se aplica correctamente
 
-*Para cualquier* combinación de prior/likelihood válidos (0-1), el posterior SHALL ser igual a (prior * likelihood) / evidence donde evidence = prior * likelihood + (1-prior) * (1-likelihood)
+_Para cualquier_ combinación de prior/likelihood válidos (0-1), el posterior SHALL ser igual a (prior * likelihood) / evidence donde evidence = prior * likelihood + (1-prior) * (1-likelihood)
 
 **Validates: Requirements 2.11, 2.12, 2.13**
 
 ### Property 8: Análisis de sensibilidad identifica variable crítica
 
-*Para cualquier* insight con costo/beneficio base, la variable con mayor delta ROI absoluto en el rango [-50%, +50%] SHALL ser identificada como variable_critica
+_Para cualquier_ insight con costo/beneficio base, la variable con mayor delta ROI absoluto en el rango [-50%, +50%] SHALL ser identificada como variable_critica
 
 **Validates: Requirements 2.14, 2.15, 2.16**
 
 ### Property 9: Matriz decisión calcula promedio ponderado
 
-*Para cualquier* conjunto de 5 criterios (0-10) con pesos configurados, el puntaje_matriz SHALL ser la suma ponderada normalizada a escala 0-100
+_Para cualquier_ conjunto de 5 criterios (0-10) con pesos configurados, el puntaje_matriz SHALL ser la suma ponderada normalizada a escala 0-100
 
 **Validates: Requirements 2.17, 2.18, 2.19**
 
 ### Property 10: Búsqueda de analogías usa similitud correcta
 
-*Para cualquier* insight con keywords K, los top 3 insights históricos retornados SHALL tener cosine similarity >= 0.30 y estar rankeados por (0.7 * similitud + 0.3 * recency)
+_Para cualquier_ insight con keywords K, los top 3 insights históricos retornados SHALL tener cosine similarity >= 0.30 y estar rankeados por (0.7 * similitud + 0.3 * recency)
 
 **Validates: Requirements 3.1, 3.2**
 
 ### Property 11: Penalty se aplica a estimaciones pesimistas
 
-*Para cualquier* analogía donde roi_real < 0.50 * roi_estimado, el factor_ajuste aplicado SHALL ser 0.80
+_Para cualquier_ analogía donde roi_real < 0.50 * roi_estimado, el factor_ajuste aplicado SHALL ser 0.80
 
 **Validates: Requirements 3.4**
 
 ### Property 12: Cuestionador Socrático genera mínimo 4 preguntas
 
-*Para cualquier* insight independientemente de categoría, el sistema SHALL generar al menos 4 preguntas con nivel_confianza asignado (bajo/medio/alto)
+_Para cualquier_ insight independientemente de categoría, el sistema SHALL generar al menos 4 preguntas con nivel_confianza asignado (bajo/medio/alto)
 
 **Validates: Requirements 3.6, 3.7, 3.8**
 
 ### Property 13: Detección de sesgos aplica penalties consistentes
 
-*Para cualquier* insight que exhiba >= 2 sesgos significativos (recency/confirmation/sunk_cost), el sistema SHALL aplicar penalty 0.85 al puntaje final
+_Para cualquier_ insight que exhiba >= 2 sesgos significativos (recency/confirmation/sunk_cost), el sistema SHALL aplicar penalty 0.85 al puntaje final
 
 **Validates: Requirements 3.13**
 
 ### Property 14: Evaluación ética es determinística
 
-*Para cualquier* insight con metadata M y keywords K, el puntaje_etico SHALL ser el promedio aritmético de los 6 principios evaluados, produciendo el mismo resultado en evaluaciones repetidas
+_Para cualquier_ insight con metadata M y keywords K, el puntaje_etico SHALL ser el promedio aritmético de los 6 principios evaluados, produciendo el mismo resultado en evaluaciones repetidas
 
 **Validates: Requirements 4.8**
 
 ### Property 15: Veto ético es absoluto
 
-*Para cualquier* insight donde puntaje_etico < umbral configurado, la decisión SHALL ser Omitir independientemente de todos los demás scores
+_Para cualquier_ insight donde puntaje_etico < umbral configurado, la decisión SHALL ser Omitir independientemente de todos los demás scores
 
 **Validates: Requirements 4.9, 4.10**
 
 ### Property 16: Consenso se calcula como porcentaje de confirmación
 
-*Para cualquier* validación cruzada con N fuentes validadas y C fuentes confirmatorias, consenso_score SHALL ser (C / N) * 100
+_Para cualquier_ validación cruzada con N fuentes validadas y C fuentes confirmatorias, consenso_score SHALL ser (C / N) * 100
 
 **Validates: Requirements 5.8**
 
 ### Property 17: Clasificación de estado es determinística
 
-*Para cualquier* consenso_score S, el estado_validacion SHALL ser: Controversial si S < 50, NoValidado si 50 <= S < 70, Confirmado si S >= 70
+_Para cualquier_ consenso_score S, el estado_validacion SHALL ser: Controversial si S < 50, NoValidado si 50 <= S < 70, Confirmado si S >= 70
 
 **Validates: Requirements 5.10, 5.11, 5.12**
 
 ### Property 18: Decay exponencial es matemáticamente correcto
 
-*Para cualquier* insight con edad_dias D y halflife H, factor_decay SHALL ser 0.5^(D / H)
+_Para cualquier_ insight con edad_dias D y halflife H, factor_decay SHALL ser 0.5^(D / H)
 
 **Validates: Requirements 6.5**
 
 ### Property 19: Obsolescencia fuerza omisión
 
-*Para cualquier* insight con estado_validacion = Obsoleto, la decisión SHALL ser Omitir independientemente de otros scores
+_Para cualquier_ insight con estado_validacion = Obsoleto, la decisión SHALL ser Omitir independientemente de otros scores
 
 **Validates: Requirements 6.13, 7.12**
 
 ### Property 20: Decisión evalúa todos los umbrales
 
-*Para cualquier* reporte con scores S y validación V, la decisión SHALL comparar cada score contra su umbral configurado y clasificar como EjecutarAhora solo si todos >= umbrales Y puntaje_etico >= min Y consenso >= min Y decay >= min
+_Para cualquier_ reporte con scores S y validación V, la decisión SHALL comparar cada score contra su umbral configurado y clasificar como EjecutarAhora solo si todos >= umbrales Y puntaje_etico >= min Y consenso >= min Y decay >= min
 
 **Validates: Requirements 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.9, 7.11, 7.13**
 
 ### Property 21: Puntaje final es promedio ponderado
 
-*Para cualquier* conjunto de scores normalizados, puntaje_final SHALL ser (roi*0.20 + exito*0.20 + mc*0.15 + matriz*0.15 + etico*0.15 + consenso*0.10 + decay*0.05) * 100
+_Para cualquier_ conjunto de scores normalizados, puntaje_final SHALL ser (roi*0.20 + exito*0.20 + mc*0.15 + matriz*0.15 + etico*0.15 + consenso*0.10 + decay*0.05) * 100
 
 **Validates: Requirements 7.14**
 
 ### Property 22: Degradación sin Redis es transparente
 
-*Para cualquier* operación cuando REDIS_URL no está presente, el sistema SHALL ejecutar la operación sin cache y loggear info "Operating without Redis" sin errores
+_Para cualquier_ operación cuando REDIS_URL no está presente, el sistema SHALL ejecutar la operación sin cache y loggear info "Operating without Redis" sin errores
 
 **Validates: Requirements 12.1**
 
 ### Property 23: Fallo de fuente no aborta batch
 
-*Para cualquier* conjunto de 5 fuentes donde F fuentes fallan, el sistema SHALL procesar las (5-F) fuentes restantes y retornar sus insights sin abortar el pipeline completo
+_Para cualquier_ conjunto de 5 fuentes donde F fuentes fallan, el sistema SHALL procesar las (5-F) fuentes restantes y retornar sus insights sin abortar el pipeline completo
 
 **Validates: Requirements 12.2**
 
 ### Property 24: Errores individuales no propagan
 
-*Para cualquier* análisis de los 13 que genere exception, el sistema SHALL capturar el error, loggear stack trace, retornar score 0.0 para ese módulo, y continuar con los 12 análisis restantes
+_Para cualquier_ análisis de los 13 que genere exception, el sistema SHALL capturar el error, loggear stack trace, retornar score 0.0 para ese módulo, y continuar con los 12 análisis restantes
 
 **Validates: Requirements 12.5**
 
 ### Property 25: Audit trail es completo
 
-*Para cualquier* decisión tomada, el sistema SHALL guardar: razon textual, scores de los 13 análisis, fuentes consultadas, consenso, decay, timestamps, permitiendo reproducir la decisión
+_Para cualquier_ decisión tomada, el sistema SHALL guardar: razon textual, scores de los 13 análisis, fuentes consultadas, consenso, decay, timestamps, permitiendo reproducir la decisión
 
 **Validates: Requirements 13.1, 13.4, 13.5, 13.6**
 
@@ -1755,6 +1756,7 @@ sudo systemctl status intelligence-feed-poc.timer
 ### Unit Tests (Property-Based + Examples)
 
 Cada uno de los 13 módulos de análisis tendrá:
+
 - **Property tests** (100+ iterations): Validar propiedades universales con inputs generados aleatoriamente
 - **Example tests**: Casos específicos conocidos con valores esperados
 
@@ -1765,34 +1767,34 @@ Ejemplo para Calculadora ROI:
 mod tests {
     use super::*;
     use quickcheck::{Arbitrary, Gen, QuickCheck};
-    
+
     #[test]
     fn property_roi_formula_correctness() {
         fn prop(costo: f64, beneficio_anual: f64) -> bool {
             if costo <= 0.0 || beneficio_anual < 0.0 {
                 return true;  // Skip invalid inputs
             }
-            
+
             let calculadora = CalculadoraROI;
             let mut insight = Insight::default();
             insight.metadata = serde_json::json!({
                 "costo_implementacion": costo,
                 "beneficio_estimado_mensual": beneficio_anual / 12.0
             });
-            
+
             let resultado = calculadora.calcular(&insight).unwrap();
-            
+
             // Verify ROI formula
             let expected_roi = ((beneficio_anual - costo) / costo) * 100.0;
             let expected_payback = costo / (beneficio_anual / 12.0);
-            
+
             (resultado.roi_porcentaje - expected_roi).abs() < 0.01 &&
             (resultado.payback_period_meses - expected_payback).abs() < 0.01
         }
-        
+
         QuickCheck::new().tests(100).quickcheck(prop as fn(f64, f64) -> bool);
     }
-    
+
     #[test]
     fn example_roi_known_values() {
         let calculadora = CalculadoraROI;
@@ -1801,9 +1803,9 @@ mod tests {
             "costo_implementacion": 1000.0,
             "beneficio_estimado_mensual": 200.0
         });
-        
+
         let resultado = calculadora.calcular(&insight).unwrap();
-        
+
         assert_eq!(resultado.roi_porcentaje, 140.0);  // (2400-1000)/1000*100
         assert_eq!(resultado.payback_period_meses, 5.0);  // 1000/200
     }
@@ -1820,17 +1822,17 @@ async fn integration_pipeline_completo() {
     // Setup: Insertar insight mock en DB test
     let db_pool = setup_test_db().await;
     let insight = insert_mock_insight(&db_pool).await;
-    
+
     // Execute: Correr auto-decidir completo
     let ctx = AppContext::new_test(db_pool).await;
     let resultado = ctx.auto_decidir(insight.id).await.unwrap();
-    
+
     // Verify: Reporte creado con todos los campos
     assert!(resultado.roi_porcentaje.is_some());
     assert!(resultado.monte_carlo_success_rate.is_some());
     assert!(resultado.puntaje_etico.is_some());
-    assert!(resultado.decision == "ejecutar_ahora" || 
-            resultado.decision == "pedir_aprobacion" || 
+    assert!(resultado.decision == "ejecutar_ahora" ||
+            resultado.decision == "pedir_aprobacion" ||
             resultado.decision == "omitir");
 }
 ```
@@ -1842,11 +1844,11 @@ async fn integration_pipeline_completo() {
 async fn performance_analisis_completo_under_20s() {
     let ctx = AppContext::new_test(setup_test_db().await).await;
     let insight = insert_mock_insight(&ctx.db).await;
-    
+
     let inicio = std::time::Instant::now();
     let _ = ctx.auto_decidir(insight.id).await.unwrap();
     let duracion = inicio.elapsed();
-    
+
     assert!(duracion.as_secs() < 20, "Análisis tomó {:?}, excede 20s", duracion);
 }
 ```
@@ -1877,4 +1879,4 @@ Si el POC cumple los success metrics:
 
 ---
 
-*Este diseño implementa un sistema de inteligencia autónomo end-to-end en Rust, con 13 tipos de análisis rigurosos, validación cruzada de fuentes, detección de obsolescencia temporal, y toma de decisiones basada en 8 umbrales configurables incluyendo consenso y vigencia. El sistema está diseñado para operar automáticamente vía systemd timer y auto-crear issues en GitHub cuando la confianza es alta.*
+_Este diseño implementa un sistema de inteligencia autónomo end-to-end en Rust, con 13 tipos de análisis rigurosos, validación cruzada de fuentes, detección de obsolescencia temporal, y toma de decisiones basada en 8 umbrales configurables incluyendo consenso y vigencia. El sistema está diseñado para operar automáticamente vía systemd timer y auto-crear issues en GitHub cuando la confianza es alta._

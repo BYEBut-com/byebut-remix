@@ -8,12 +8,14 @@
 ## Estado Actual
 
 ### ✅ Completado
+
 - MVP Familiar implementado (enforcement + screen time tracking + monitoring)
 - Migraciones SQL creadas (002_child_devices_enforcement.sql, 003_screen_time_tracking.sql)
 - Docker Compose configurado (local + staging)
 - Variables de entorno documentadas (.env.example, .env.staging.example)
 
 ### ⚠️ Pendiente para Deployment
+
 - Archivo .env real con secrets de producción
 - Ejecución de migraciones en base de datos de staging
 - Build de producción validado
@@ -25,6 +27,7 @@
 ## Fase 1: Preparación de Variables de Entorno
 
 ### 1.1 Crear .env para Staging
+
 ```bash
 # Copiar template
 cp .env.staging.example .env.staging
@@ -40,6 +43,7 @@ cp .env.staging.example .env.staging
 ```
 
 ### 1.2 Verificar Secrets Críticos
+
 - [ ] JWT_SECRET tiene 32+ caracteres
 - [ ] SWARM_ENCRYPTION_KEY tiene 32+ caracteres
 - [ ] Supabase keys son de entorno staging (no producción)
@@ -50,12 +54,14 @@ cp .env.staging.example .env.staging
 ## Fase 2: Preparación de Base de Datos
 
 ### 2.1 Crear Proyecto Supabase Staging
+
 1. Crear nuevo proyecto en Supabase Dashboard
 2. Configurar database password seguro
 3. Habilitar Row Level Security (RLS)
 4. Obtener API keys (publishable + secret)
 
 ### 2.2 Ejecutar Migraciones
+
 ```bash
 # Opción A: Usar script de migraciones
 cd migrations
@@ -93,15 +99,16 @@ node run-migrations.js
 ```
 
 ### 2.3 Verificar Schema
+
 ```sql
 -- Verificar tablas críticas
-SELECT table_name FROM information_schema.tables 
-WHERE table_schema = 'public' 
+SELECT table_name FROM information_schema.tables
+WHERE table_schema = 'public'
 AND table_name IN ('child_devices', 'screen_time_sessions', 'screen_time_daily_summary');
 
 -- Verificar RLS policies
-SELECT schemaname, tablename, policyname 
-FROM pg_policies 
+SELECT schemaname, tablename, policyname
+FROM pg_policies
 WHERE tablename IN ('child_devices', 'screen_time_sessions');
 ```
 
@@ -110,6 +117,7 @@ WHERE tablename IN ('child_devices', 'screen_time_sessions');
 ## Fase 3: Build de Producción
 
 ### 3.1 Build Local
+
 ```bash
 # Instalar dependencias
 npm ci
@@ -122,6 +130,7 @@ ls -la dist/
 ```
 
 ### 3.2 Build Docker
+
 ```bash
 # Build imagen local
 docker build -t byebut-remix:staging .
@@ -131,6 +140,7 @@ docker images | grep byebut
 ```
 
 ### 3.3 Test de Build
+
 ```bash
 # Ejecutar contenedor localmente
 docker run -p 3000:3000 -p 3001:3001 \
@@ -147,6 +157,7 @@ curl http://localhost:3002/api/monitoring/health
 ## Fase 4: Deployment Staging
 
 ### 4.1 Usar Docker Compose Staging
+
 ```bash
 # Cargar variables de entorno
 export $(cat .env.staging | xargs)
@@ -162,6 +173,7 @@ docker-compose -f docker-compose.staging.yml ps
 ```
 
 ### 4.2 Verificar Integración
+
 ```bash
 # Health check backend
 curl http://localhost:3001/api/monitoring/health
@@ -178,6 +190,7 @@ open http://localhost:3000
 ## Fase 5: Device Agent para Pilotos
 
 ### 5.1 Preparar Installer
+
 ```bash
 # En device-agent/
 python -m PyInstaller --onefile --windowed main.py
@@ -186,6 +199,7 @@ python -m PyInstaller --onefile --windowed main.py
 ```
 
 ### 5.2 Configurar Agent para Staging
+
 ```python
 # En device-agent/config.py
 API_BASE_URL = "https://staging.byebut.com/api"  # Cambiar a URL real
@@ -194,6 +208,7 @@ HEARTBEAT_INTERVAL = 30
 ```
 
 ### 5.3 Distribuir a Pilotos
+
 - [ ] Crear installer firmado (Windows)
 - [ ] Crear DMG/APP (Mac)
 - [ ] Crear .deb/.rpm (Linux)
@@ -205,6 +220,7 @@ HEARTBEAT_INTERVAL = 30
 ## Fase 6: Smoke Tests en Staging
 
 ### 6.1 Tests Automatizados
+
 ```bash
 # Ejecutar tests E2E contra staging
 E2E_BASE_URL=http://localhost:3000 npm run test:e2e
@@ -214,6 +230,7 @@ npm run test
 ```
 
 ### 6.2 Tests Manuales
+
 - [ ] Registro de nuevo usuario
 - [ ] Login con credenciales válidas
 - [ ] Crear dispositivo hijo (registration code)
@@ -231,6 +248,7 @@ npm run test
 ## Fase 7: Monitoreo en Beta
 
 ### 7.1 Métricas Clave
+
 - Uptime de servicios (app, rust-sidecar, postgres)
 - Latencia de API endpoints
 - Tasa de errores de device agent
@@ -238,11 +256,13 @@ npm run test
 - Enforcement latency
 
 ### 7.2 Logs
+
 - Revisar logs de application errors
 - Revisar logs de device agent connection failures
 - Revisar logs de enforcement failures
 
 ### 7.3 Feedback de Pilotos
+
 - Encuesta de usabilidad
 - Reporte de bugs
 - Sugerencias de features
@@ -252,6 +272,7 @@ npm run test
 ## Checklist de Go/No-Go para Beta
 
 ### Technical
+
 - [ ] Todos los servicios levantan sin errores
 - [ ] Health checks responden 200 OK
 - [ ] Migraciones ejecutadas exitosamente
@@ -261,6 +282,7 @@ npm run test
 - [ ] Screen time tracking reporta datos reales
 
 ### Security
+
 - [ ] Secrets no están hardcoded en código
 - [ ] JWT_SECRET es único y seguro
 - [ ] SWARM_ENCRYPTION_KEY es único y seguro
@@ -269,6 +291,7 @@ npm run test
 - [ ] Rate limiting está activo
 
 ### Operations
+
 - [ ] Logs están configurados y accesibles
 - [ ] Monitoring endpoints funcionan
 - [ ] Backup de base de datos está configurado
@@ -276,6 +299,7 @@ npm run test
 - [ ] Documentación de troubleshooting existe
 
 ### User Experience
+
 - [ ] Onboarding flow funciona
 - [ ] Device agent installation es simple
 - [ ] Dashboard es usable
@@ -296,19 +320,20 @@ npm run test
 
 ## Riesgos y Mitigaciones
 
-| Riesgo | Probabilidad | Impacto | Mitigación |
-|--------|--------------|---------|------------|
-| Device agent no instala en algunos OS | Media | Alto | Testear en Windows/Mac/Linux antes |
-| Enforcement no funciona en ciertas redes | Media | Alto | Fallback a UI warning claro |
-| Base de datos Supabase tiene downtime | Baja | Alto | Implementar retry logic + cache |
-| Pilotos reportan bugs críticos | Alta | Medio | Hotfix pipeline rápido |
-| Escalabilidad no suficiente | Baja | Medio | Monitorizar load y escalar si needed |
+| Riesgo                                   | Probabilidad | Impacto | Mitigación                           |
+| ---------------------------------------- | ------------ | ------- | ------------------------------------ |
+| Device agent no instala en algunos OS    | Media        | Alto    | Testear en Windows/Mac/Linux antes   |
+| Enforcement no funciona en ciertas redes | Media        | Alto    | Fallback a UI warning claro          |
+| Base de datos Supabase tiene downtime    | Baja         | Alto    | Implementar retry logic + cache      |
+| Pilotos reportan bugs críticos           | Alta         | Medio   | Hotfix pipeline rápido               |
+| Escalabilidad no suficiente              | Baja         | Medio   | Monitorizar load y escalar si needed |
 
 ---
 
 ## Comunicación con Pilotos
 
 ### Onboarding Email Template
+
 ```
 Hola [Nombre],
 
@@ -339,16 +364,19 @@ Equipo ByeBut
 ## Post-Beta: Decisiones
 
 ### Si Beta es Exitosa (>70% satisfacción)
+
 - Escalar a 50-100 familias
 - Mejorar device agent (auto-update)
 - Implementar features adicionales (categorización de apps, horarios)
 
 ### Si Beta tiene Problemas Críticos
+
 - Pausar onboarding de nuevos pilotos
 - Fix bugs críticos
 - Relanzar beta con fixes
 
 ### Si Beta Falla (<30% satisfacción)
+
 - Análisis post-mortem
 - Revisar arquitectura si needed
 - Pivot o discontinuar

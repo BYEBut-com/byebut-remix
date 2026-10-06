@@ -8,12 +8,14 @@
 ## 🔍 Diagnóstico del Problema
 
 Los logs muestran:
+
 ```
 Path: /salud
 El intento #1 falló y el servicio no está disponible
 ```
 
 **Causas posibles:**
+
 1. Railway está usando configuración de `/salud` en lugar de `/health`
 2. El servidor no está arrancando correctamente
 3. Puerto incorrecto o variable de entorno faltante
@@ -35,6 +37,7 @@ El intento #1 falló y el servicio no está disponible
 ### Opción B: Actualizar railway.toml
 
 El archivo `railway.toml` ya tiene la configuración correcta:
+
 ```toml
 [deploy]
 healthcheckPath = "/health"
@@ -52,11 +55,13 @@ Si no puedes cambiar la configuración de Railway, agrega un alias en tu código
 ### Modificar `server/index.ts`
 
 Busca la línea donde está el health check:
+
 ```typescript
 app.get('/health', healthCheck);
 ```
 
 Y agrega justo después:
+
 ```typescript
 // Alias para Railway (español)
 app.get('/salud', healthCheck);
@@ -82,6 +87,7 @@ SESSION_SECRET=<tu_session_secret>
 ```
 
 **Verificar con Railway CLI:**
+
 ```bash
 railway variables list
 ```
@@ -99,6 +105,7 @@ railway logs --tail 50
 ```
 
 **Errores comunes:**
+
 - `Module not found` → Dependencia faltante
 - `Port already in use` → Variable PORT incorrecta
 - `Cannot connect to database` → DATABASE_URL incorrecta
@@ -123,7 +130,7 @@ app.get('/api/salud', async (req: Request, res: Response) => {
     status: 'ok',
     timestamp: new Date().toISOString(),
     version: '1.0.0',
-    service: 'backend'
+    service: 'backend',
   });
 });
 ```
@@ -182,6 +189,7 @@ railway logs --filter "salud"
 ```
 
 **Mensaje esperado:**
+
 ```
 Server listening on port 3002
 GET /salud 200 - - ms
@@ -192,18 +200,21 @@ GET /salud 200 - - ms
 ## 🎯 Checklist de Verificación
 
 ### Pre-Deploy
+
 - [ ] `/health` endpoint existe en código
 - [ ] `/salud` endpoint agregado como alias
 - [ ] Variables de entorno configuradas en Railway
 - [ ] `railway.toml` con `healthcheckPath = "/health"`
 
 ### Post-Deploy
+
 - [ ] Build exitoso (sin errores)
 - [ ] Server arrancó (ver logs "Server listening")
 - [ ] Health check pasando
 - [ ] No hay errores en logs
 
 ### Verificación Externa
+
 ```bash
 # Desde tu máquina local
 curl https://byebut-backend-production.railway.app/health
@@ -225,6 +236,7 @@ railway logs --filter "build" --tail 200
 ```
 
 Buscar errores de:
+
 - Instalación de dependencias
 - Compilación de TypeScript
 - Variables de entorno faltantes
@@ -236,6 +248,7 @@ railway logs --tail 200
 ```
 
 Buscar:
+
 - `Error: Cannot find module` → npm install faltante
 - `EADDRINUSE` → Puerto ocupado
 - `Connection refused` → Database no accesible
@@ -244,6 +257,7 @@ Buscar:
 ### 3. Verificar Puerto
 
 Railway asigna automáticamente un puerto. Tu código debe usar:
+
 ```typescript
 const PORT = process.env.PORT || 3002;
 ```
@@ -266,21 +280,25 @@ railway run -- node -e "
 ## 📞 Comandos de Emergencia
 
 ### Forzar Redespliegue
+
 ```bash
 railway redeploy
 ```
 
 ### Rollback a Despliegue Anterior
+
 ```bash
 railway rollback
 ```
 
 ### Ver Estado del Servicio
+
 ```bash
 railway status
 ```
 
 ### Ejecutar Comando en Contenedor
+
 ```bash
 railway run -- node --version
 railway run -- env | grep PORT
@@ -312,8 +330,8 @@ app.get('/api/health', async (req, res) => {
     services: {
       database: await checkDatabaseHealth(),
       redis: await checkRedisHealth(),
-      rust: await rustBridge.healthCheck()
-    }
+      rust: await rustBridge.healthCheck(),
+    },
   };
   res.status(200).json(health);
 });
@@ -332,11 +350,13 @@ app.get('/health', (req, res) => {
 ### 3. Timeout Apropiado
 
 En `railway.toml`:
+
 ```toml
 healthcheckTimeout = 300  # 5 minutos
 ```
 
 Esto le da tiempo al servidor para:
+
 - Instalar dependencias
 - Compilar código
 - Conectar a database
@@ -355,6 +375,7 @@ app.get('/salud', healthCheck); // ← AGREGAR ESTA LÍNEA
 ```
 
 Luego:
+
 ```bash
 git add server/index.ts
 git commit -m "fix: add /salud endpoint for Railway"

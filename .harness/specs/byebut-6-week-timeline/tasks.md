@@ -1,10 +1,12 @@
 # Plan de Tareas Detallado: ByeBut Timeline de 6 Semanas
 
 ## 📅 **Resumen del Timeline**
+
 **Equipo**: 6 desarrolladores full-time (2 frontend, 2 backend, 1 mobile, 1 devops/qa)
 **Duración**: 6 semanas (30 días hábiles)
 
 ### Distribución de Roles:
+
 - **FE1, FE2**: Frontend (Next.js, PWA, UI/UX)
 - **BE1, BE2**: Backend (Express, Supabase, APIs)
 - **MO1**: Mobile (Flutter, iOS/Android)
@@ -15,10 +17,12 @@
 ## 🗓️ **Semana 1: Setup + Auth Endpoints + Conexión**
 
 ### **Día 1: Configuración Inicial y Repositorios**
+
 **Horas estimadas**: 8 horas por persona
 **Responsable**: DO1 con soporte de todos
 
 #### Tareas:
+
 1. ✅ **DO1**: Setup repositorio y branching strategy (main, develop, feature/)
    - Establecer commit conventions
    - Configurar .gitignore completo
@@ -45,10 +49,12 @@
    - Setup dependencias base (provider, http, etc.)
 
 ### **Día 2: Variables de Entorno y Deployment Staging**
+
 **Horas estimadas**: 8 horas
 **Responsable**: DO1 con BE1/BE2
 
 #### Tareas:
+
 1. ✅ **DO1**: Configurar Railway para backend staging
    - Crear proyecto Railway
    - Setup PostgreSQL addon
@@ -75,10 +81,12 @@
    - Setup database migrations iniciales
 
 ### **Día 3: Database Migrations y Schemas**
+
 **Horas estimadas**: 8 horas
 **Responsable**: BE1/BE2
 
 #### Tareas:
+
 1. ✅ **BE1**: Crear migración inicial `devices_unified`
    - SQL schema completo con RLS policies
    - Índices para performance
@@ -105,10 +113,12 @@
    - Documentar schema actual
 
 ### **Día 4: Auth Endpoints - Usuario**
+
 **Horas estimadas**: 8 horas
 **Responsable**: BE1/BE2
 
 #### Tareas:
+
 1. ✅ **BE1**: Implementar `/api/auth/register`
    - Validar email/password con Zod
    - Crear usuario en Supabase Auth
@@ -138,10 +148,12 @@
    - Edge cases (email ya registrado, etc.)
 
 ### **Día 5: Auth Endpoints - Dispositivo y Heartbeat**
+
 **Horas estimadas**: 8 horas
 **Responsable**: BE1/BE2
 
 #### Tareas:
+
 1. ✅ **BE1**: Implementar `/api/auth/device-token`
    - Validar user JWT + device_id
    - Verificar ownership del device
@@ -174,10 +186,12 @@
 ## 🗓️ **Semana 2: Dashboard MVP - Core Features**
 
 ### **Día 6: Frontend Setup y Auth UI**
+
 **Horas estimadas**: 8 horas
 **Responsable**: FE1/FE2
 
 #### Tareas:
+
 1. ✅ **FE1**: Configurar Next.js Auth helpers
    - Setup Supabase auth client
    - Implementar session management
@@ -204,10 +218,12 @@
    - Error handling global
 
 ### **Día 7: Device Management - Lista y CRUD**
+
 **Horas estimadas**: 8 horas
 **Responsable**: BE1/BE2 (backend), FE1/FE2 (frontend)
 
 #### Backend Tareas:
+
 1. ✅ **BE1**: Implementar `/api/devices` (GET)
    - Listar devices del usuario actual
    - Incluir online/offline status
@@ -223,6 +239,7 @@
    - Tests de integración
 
 #### Frontend Tareas:
+
 4. ✅ **FE1**: Crear DeviceList component
    - Fetch y mostrar lista de devices
    - Online/offline indicators
@@ -234,10 +251,12 @@
    - Responsive layout
 
 ### **Día 8: Device Management - UI Completa**
+
 **Horas estimadas**: 8 horas
 **Responsable**: FE1/FE2
 
 #### Tareas:
+
 1. ✅ **FE1**: Crear DeviceForm component
    - Form para crear/editar device
    - Device type selector
@@ -264,10 +283,12 @@
    - Loading states en todas las acciones
 
 ### **Día 9: Telemetry Display - Backend**
+
 **Horas estimadas**: 8 horas
 **Responsable**: BE1/BE2
 
 #### Tareas:
+
 1. ✅ **BE1**: Implementar `/api/devices/:id/telemetry`
    - Filtrar por fecha range
    - Agrupar por tipo de métrica
@@ -294,10 +315,12 @@
    - Load testing básico
 
 ### **Día 10: Telemetry Display - Frontend**
+
 **Horas estimadas**: 8 horas
 **Responsable**: FE1/FE2
 
 #### Tareas:
+
 1. ✅ **FE1**: Implementar UsageChart component
    - Gráfica de tiempo de uso (Recharts/Chart.js)
    - Time range selector (day/week/month)
@@ -328,10 +351,12 @@
 ## 🗓️ **Semana 3: Dashboard MVP - Alerts, Reports, PWA**
 
 ### **Día 11: Alerts System - Backend**
+
 **Horas estimadas**: 8 horas
 **Responsable**: BE1/BE2
 
 #### Tareas:
+
 1. ✅ **BE1**: Implementar alert generation logic
    - Detectar uso excesivo (>4 horas diarias)
    - Detectar acceso a apps bloqueadas
@@ -358,10 +383,12 @@
    - E2E tests para flow completo
 
 ### **Día 12: Alerts System - Frontend**
+
 **Horas estimadas**: 8 horas
 **Responsable**: FE1/FE2
 
 #### Tareas:
+
 1. ✅ **FE1**: Crear AlertPanel component
    - Lista de alertas ordenadas por timestamp
    - Severity badges (info/warning/critical)
@@ -388,10 +415,12 @@
    - Accessibility testing
 
 ### **Día 13: Weekly Reports - Backend y Frontend**
+
 **Horas estimadas**: 8 horas (4 BE, 4 FE)
 **Responsable**: BE1/BE2, FE1/FE2
 
 #### Backend Tareas:
+
 1. ✅ **BE1**: Implementar weekly report generation
    - Cron job que corre cada lunes
    - Calcular métricas agregadas
@@ -403,6 +432,7 @@
    - PDF generation endpoint
 
 #### Frontend Tareas:
+
 3. ✅ **FE1**: Crear ReportsDashboard page
    - Lista de reports semanales
    - Week selector navigation
@@ -419,10 +449,12 @@
    - Trend analysis
 
 ### **Día 14: PWA Setup - Service Worker y Offline**
+
 **Horas estimadas**: 8 horas
 **Responsable**: FE1/FE2
 
 #### Tareas:
+
 1. ✅ **FE1**: Configurar next-pwa package
    - Setup service worker generation
    - Configure caching strategies
@@ -449,10 +481,12 @@
    - Cache invalidation
 
 ### **Día 15: PWA Push Notifications y Install Flow**
+
 **Horas estimadas**: 8 horas
 **Responsable**: FE1/FE2 (frontend), BE1 (backend)
 
 #### Frontend Tareas:
+
 1. ✅ **FE1**: Implementar Web Push API
    - Solicitar permisos de notificación
    - Generar y enviar subscription a backend
@@ -464,6 +498,7 @@
    - Post-install instructions
 
 #### Backend Tareas:
+
 3. ✅ **BE1**: Implementar push notification service
    - Almacenar push subscriptions
    - Enviar notificaciones via Web Push
@@ -484,10 +519,12 @@
 ## 🗓️ **Semana 4: Preparación Flutter**
 
 ### **Día 16: Flutter Project Setup y Auth**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Setup proyecto Flutter completo
    - Estructura de carpetas definida en design
    - Dependencias core instaladas
@@ -514,10 +551,12 @@
    - Hive para datos offline
 
 ### **Día 17: Flutter Device Management**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Crear DevicesScreen
    - Lista de devices con pull-to-refresh
    - DeviceCard widgets
@@ -544,10 +583,12 @@
    - Performance profiling
 
 ### **Día 18: Flutter Telemetry y Charts**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Implementar telemetry data models
    - Model classes para todas las métricas
    - JSON serialization/deserialization
@@ -574,10 +615,12 @@
    - Memory management
 
 ### **Día 19: Flutter Push Notifications y Offline**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Setup Firebase Cloud Messaging
    - firebase_messaging integration
    - Android e iOS configuration
@@ -604,10 +647,12 @@
    - Error states
 
 ### **Día 20: Flutter CI/CD y Testing**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1 con DO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Escribir tests completos
    - Widget tests para todos los componentes
    - Integration tests para flujos críticos
@@ -638,10 +683,12 @@
 ## 🗓️ **Semana 5: Flutter Features Completos y Testing**
 
 ### **Día 21: Reports y Analytics en Flutter**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Implementar ReportsScreen
    - Weekly reports list
    - Report detail view
@@ -668,10 +715,12 @@
    - Battery impact testing
 
 ### **Día 22: Polish y Refinamiento UI/UX**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1 con FE1/FE2
 
 #### Tareas:
+
 1. ✅ **MO1**: Implementar design system consistente
    - Colors, typography, spacing
    - Component library
@@ -698,10 +747,12 @@
    - Locale switching
 
 ### **Día 23: App Store Preparation - iOS**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1 con DO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Configurar iOS project
    - Update ios/Runner/Info.plist
    - Configure app icons todos los tamaños
@@ -728,10 +779,12 @@
    - TestFlight distribution
 
 ### **Día 24: Play Store Preparation - Android**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1 con DO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Configurar Android project
    - Update android/app/build.gradle
    - Configure app icons todas las densities
@@ -758,10 +811,12 @@
    - Internal testing track
 
 ### **Día 25: Testing Completos y QA**
+
 **Horas estimadas**: 8 horas
 **Responsable**: Todos (mob testing)
 
 #### Tareas:
+
 1. ✅ **DO1**: Ejecutar test suite completo
    - Backend integration tests
    - Frontend E2E tests
@@ -792,10 +847,12 @@
 ## 🗓️ **Semana 6: Publicación y Post-Launch**
 
 ### **Día 26: App Store Submission**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1 con DO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Build final iOS release
    - Archive con App Store distribution
    - Version number 1.0.0
@@ -822,10 +879,12 @@
    - Re-submission workflow
 
 ### **Día 27: Play Store Submission**
+
 **Horas estimadas**: 8 horas
 **Responsable**: MO1 con DO1
 
 #### Tareas:
+
 1. ✅ **MO1**: Build final Android release
    - Generate signed AAB
    - Version code 1
@@ -852,10 +911,12 @@
    - Feedback collection
 
 ### **Día 28: Production Deployment y Monitoring**
+
 **Horas estimadas**: 8 horas
 **Responsable**: DO1 con BE1/BE2
 
 #### Tareas:
+
 1. ✅ **DO1**: Deploy backend a production
    - Database migration final
    - Environment variables production
@@ -882,10 +943,12 @@
    - Security headers
 
 ### **Día 29: Launch Preparation y Documentation**
+
 **Horas estimadas**: 8 horas
 **Responsable**: Todos
 
 #### Tareas:
+
 1. ✅ **DO1**: Create launch checklist
    - Pre-launch verification
    - Post-launch monitoring plan
@@ -912,10 +975,12 @@
    - Cross-platform testing
 
 ### **Día 30: Launch y Post-Launch Support**
+
 **Horas estimadas**: 8 horas
 **Responsable**: Todos
 
 #### Tareas:
+
 1. ✅ **DO1**: Execute launch sequence
    - App Store: make app publicly available
    - Play Store: promote from internal to production
@@ -946,30 +1011,35 @@
 ## 📊 **Métricas de Success por Semana**
 
 ### **Fin de Semana 1:**
+
 - ✅ CI/CD pipeline funcionando
 - ✅ Auth endpoints completos y testeados
 - ✅ Database migrations aplicadas
 - ✅ Health checks pasando
 
 ### **Fin de Semana 2-3:**
+
 - ✅ Dashboard MVP deployado a Vercel
 - ✅ Device management completo
 - ✅ Telemetry display funcionando
 - ✅ PWA instalable con offline support
 
 ### **Fin de Semana 4:**
+
 - ✅ Flutter project configurado
 - ✅ Auth flow móvil funcionando
 - ✅ Device management en móvil
 - ✅ CI/CD para Flutter setup
 
 ### **Fin de Semana 5:**
+
 - ✅ Flutter feature completo
 - ✅ Push notifications móvil
 - ✅ App Store/Play Store assets preparados
 - ✅ Testing completo pasado
 
 ### **Fin de Semana 6:**
+
 - ✅ Apps publicadas en ambas stores
 - ✅ Production deployment completado
 - ✅ Monitoring y observabilidad setup
@@ -980,6 +1050,7 @@
 ## ⚠️ **Riesgos y Mitigaciones**
 
 ### **Riesgos Técnicos:**
+
 1. **App Store rejection**
    - Mitigación: Pre-submission checklist, beta testing extensivo
 2. **Performance issues con large datasets**
@@ -988,6 +1059,7 @@
    - Mitigación: Testing temprano en todos los browsers target
 
 ### **Riesgos Operacionales:**
+
 1. **Team velocity slower than expected**
    - Mitigación: Daily standups, scope adjustment semanal
 2. **Production incidents post-launch**
@@ -996,6 +1068,7 @@
    - Mitigación: A/B testing onboarding, user feedback loops
 
 ### **Riesgos de Recursos:**
+
 1. **Developer dependencies blocking progress**
    - Mitigación: Parallel work streams, clear interfaces
 2. **Third-party service outages**
@@ -1006,21 +1079,25 @@
 ## 📋 **Daily Standup Structure**
 
 ### **Morning Standup (9:00 AM - 9:15 AM)**
+
 1. What did you accomplish yesterday?
 2. What will you work on today?
 3. Any blockers or challenges?
 
 ### **End of Day Sync (5:00 PM - 5:15 PM)**
+
 1. Progress update
 2. Demo of completed work
 3. Planning for next day
 
 ### **Weekly Planning (Lunes 9:30 AM)**
+
 1. Review previous week accomplishments
 2. Plan current week tasks
 3. Adjust scope if needed
 
 ### **Weekly Retro (Viernes 4:00 PM)**
+
 1. What went well this week?
 2. What could be improved?
 3. Action items for next week
@@ -1030,6 +1107,7 @@
 ## 🎯 **Definition of Done por Tarea**
 
 Cada tarea debe cumplir con:
+
 1. ✅ Code completado y revisado
 2. ✅ Tests escritos y pasando
 3. ✅ Documentation actualizada

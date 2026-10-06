@@ -12,6 +12,7 @@
 Consolidar scripts huérfanos en `package.json`, limpiar componentes duplicados en frontend, y validar smoke tests para staging.
 
 **Evidencia de éxito**:
+
 ```bash
 ✅ package.json tiene ≥15 scripts adicionales expuestos (smoke tests, verify-*, diagnose-*)
 ✅ landing-next/src/components/archived/ contiene 5+ componentes huérfanos movidos
@@ -43,6 +44,7 @@ Consolidar scripts huérfanos en `package.json`, limpiar componentes duplicados 
 5. **package.json** (root) — Agregar/verificar scripts smoke:*
 
 **Endpoints a validar**:
+
 - GET /health (backend Express)
 - GET /api/v1/geo-routing/health
 - GET /api/v1/screen-time/stats
@@ -72,7 +74,8 @@ Consolidar scripts huérfanos en `package.json`, limpiar componentes duplicados 
 17. **landing-next/src/components/InAppPurchaseModal.tsx** → mover a archived/
 18. **landing-next/src/components/TwoFactorSetup.tsx** → mover a archived/
 
-**Verificación post-move**: 
+**Verificación post-move**:
+
 ```bash
 grep -r "import.*RoleManager" landing-next/src/  # debe retornar 0 matches (salvo archived/)
 ```
@@ -112,6 +115,7 @@ curl http://localhost:3002/api/v1/screen-time/stats  # ✅ 200 (o 401 si sin aut
 ### 5.2 Scripts Consolidados en package.json
 
 **Verificación**:
+
 ```bash
 cat package.json | grep "smoke:" | wc -l  # ≥7 scripts smoke:*
 cat package.json | grep "verify:" | wc -l  # ≥5 scripts verify:*
@@ -119,6 +123,7 @@ cat package.json | grep "diagnose:" | wc -l  # ≥2 scripts diagnose:*
 ```
 
 **Scripts requeridos** (según audit):
+
 - ✅ `smoke:health`, `smoke:health:win`
 - ✅ `smoke:storage`, `smoke:storage:win`
 - ✅ `smoke:railway:prod`, `smoke:railway:prod:win`
@@ -134,6 +139,7 @@ cat package.json | grep "diagnose:" | wc -l  # ≥2 scripts diagnose:*
 **Directorio objetivo**: `landing-next/src/components/archived/`
 
 **Verificación**:
+
 ```bash
 ls landing-next/src/components/archived/RoleManager.tsx  # ✅ existe
 ls landing-next/src/components/archived/LegacyDeviceCard.tsx  # ✅ existe
@@ -174,7 +180,7 @@ tail -f server/logs/combined.log | grep "heartbeat"  # debe loguear heartbeat re
 **Puntos de control**:
 
 1. **Pre-cambios**: `git log -1 --oneline` → Commit actual guardado
-2. **Si falla package.json**: 
+2. **Si falla package.json**:
    ```bash
    git checkout package.json
    npm install
@@ -190,6 +196,7 @@ tail -f server/logs/combined.log | grep "heartbeat"  # debe loguear heartbeat re
    ```
 
 **Reversión total**:
+
 ```bash
 git reset --hard HEAD~1  # Solo si commit fue pushado sin review
 ```
@@ -284,6 +291,7 @@ git reset --hard HEAD~1  # Solo si commit fue pushado sin review
 ### Deviaciones Permitidas (≤ 2)
 
 Si durante limpieza descubrimos:
+
 - Más componentes huérfanos → archivar todos en una pasada
 - Scripts duplicados (.js + .cjs del mismo) → eliminar duplicado
 - Imports rotos tras mover componente → fijar import en 1 archivo

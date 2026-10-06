@@ -12,15 +12,17 @@
 Ejecutamos **Opción B: Diagnosticar y resolver hallazgos no-bloqueantes**.
 
 ### Hallazgos Encontrados
+
 - **43 TypeScript errors** (en spec de valoración y tests)
 - **4 Network errors** (false negatives de JSDOM config, no bugs reales)
 
 ### Clasificación
-| Severidad | Cantidad | Prioridad |
-|-----------|----------|-----------|
-| 🔴 CRÍTICO | 1 | AHORA (antes de Phase 2) |
-| 🟡 MEDIO | 30 | Phase 2 (Sept 1-7) |
-| 🟢 BAJO | 2 | Phase 3+ (deuda) |
+
+| Severidad  | Cantidad | Prioridad                |
+| ---------- | -------- | ------------------------ |
+| 🔴 CRÍTICO | 1        | AHORA (antes de Phase 2) |
+| 🟡 MEDIO   | 30       | Phase 2 (Sept 1-7)       |
+| 🟢 BAJO    | 2        | Phase 3+ (deuda)         |
 
 ---
 
@@ -29,6 +31,7 @@ Ejecutamos **Opción B: Diagnosticar y resolver hallazgos no-bloqueantes**.
 Creamos **5 documentos nuevos** + **2 actualizados** en `.kiro/trace/contracts/`:
 
 ### Nuevos (Opción B)
+
 1. **FINDINGS_CLASSIFICATION_2026_08_31.md** (150 líneas)
    - Tabla de todos 43+4 hallazgos con severidad y root cause
    - Para: Técnicos, PM, Auditoría
@@ -42,6 +45,7 @@ Creamos **5 documentos nuevos** + **2 actualizados** en `.kiro/trace/contracts/`
    - Overview de hallazgos, conclusiones, recomendaciones
 
 ### Actualizados
+
 4. **DECISION_LOG_2026_08_31.md** (+200 líneas)
    - Decisiones D5-D10: por qué no bloqueantes, explicaciones
 
@@ -57,6 +61,7 @@ Creamos **5 documentos nuevos** + **2 actualizados** en `.kiro/trace/contracts/`
 **Qué:** En `server/routes/co2.ts`, el código usa `device_type: "tv"` pero el enum de schema probablemente no lo incluye.
 
 **Solución:** Requiere **decisión de producto**:
+
 - ¿"tv" es válido? → Agregar a enum
 - ¿"tv" es error? → Cambiar a "smart_tv"
 
@@ -71,11 +76,12 @@ Creamos **5 documentos nuevos** + **2 actualizados** en `.kiro/trace/contracts/`
 **Problema:** Interfaces en `src/types/` fueron redefinidas pero componentes no se sincronizaron.
 
 **Ejemplo:**
+
 ```typescript
 // ❌ ERROR: Property 'atribuci├│n' missing
 src/components/AggregatorDeAtribuci├│n.ts (4 errores)
 
-// ❌ ERROR: Property 'ubicaci├│n' missing  
+// ❌ ERROR: Property 'ubicaci├│n' missing
 src/test/generateSampleReport.ts (6 errores)
 ```
 
@@ -109,14 +115,15 @@ src/test/generateSampleReport.ts (6 errores)
 
 ### ¿Es Bloqueante?
 
-| Aspecto | Respuesta |
-|---------|-----------|
-| ¿Bloquea push a main? | ❌ NO (ya sucedió) |
-| ¿Bloquea Phase 1? | ❌ NO (ya cerró) |
-| ¿Bloquea Phase 2 inicio? | ⚠️ Parcialmente (1 CRÍTICO) |
+| Aspecto                   | Respuesta                              |
+| ------------------------- | -------------------------------------- |
+| ¿Bloquea push a main?     | ❌ NO (ya sucedió)                     |
+| ¿Bloquea Phase 1?         | ❌ NO (ya cerró)                       |
+| ¿Bloquea Phase 2 inicio?  | ⚠️ Parcialmente (1 CRÍTICO)            |
 | ¿Bloquea Phase 2 testing? | ❌ NO (non-blocking, mejora con fixes) |
 
 ### Veredicto
+
 🟢 **NO BLOQUEANTE, pero requiere atención estratégica**
 
 ---
@@ -124,42 +131,48 @@ src/test/generateSampleReport.ts (6 errores)
 ## 🚀 Próximos Pasos
 
 ### Inmediato (Antes de Sept 1)
+
 - [ ] **Producto:** Revisar `product-truth` y confirmar si `device_type: "tv"` es válido (T.Future-1)
 
 ### Phase 2 (Sept 1-7)
+
 - [ ] **Dev:** Ejecutar T.Future-2 a T.Future-9 (~10 horas)
 - [ ] **QA:** Iniciar Phase 2 testing (con o sin fixes, pero mejor con)
 
 ### Phase 3+ (Deuda)
+
 - [ ] **Dev:** T.Future-10 (reorganizar tests) + T.Future-11 (cleanup)
 
 ---
 
 ## 📊 Esfuerzo Estimado para Fixes
 
-| Ticket | Esfuerzo | Timeline |
-|--------|----------|----------|
-| T.Future-1 (device_type) | 0.5-1h | AHORA |
-| T.Future-2 a T.Future-9 | ~10h | Phase 2 |
-| T.Future-10 a T.Future-11 | ~2.25h | Phase 3 |
-| **TOTAL** | **~12.25h** | Distribuido |
+| Ticket                    | Esfuerzo    | Timeline    |
+| ------------------------- | ----------- | ----------- |
+| T.Future-1 (device_type)  | 0.5-1h      | AHORA       |
+| T.Future-2 a T.Future-9   | ~10h        | Phase 2     |
+| T.Future-10 a T.Future-11 | ~2.25h      | Phase 3     |
+| **TOTAL**                 | **~12.25h** | Distribuido |
 
 ---
 
 ## 🎁 Qué Entregas
 
 ✅ **Documentación completa y ejecutable**
+
 - Clasificación exhaustiva de todos los errores
 - Tickets con código de ejemplo y acceptance criteria
 - Decisiones documentadas para auditoría
 - Timeline claro para próximas fases
 
 ✅ **Sin sorpresas en Phase 2**
+
 - Todos los hallazgos están mapeados
 - Soluciones ya propuestas
 - Prioridad establecida
 
 ✅ **Autorización para continuar**
+
 - Push ya sucedió exitosamente
 - Hallazgos documentados
 - Phase 2 puede empezar (con or sin fixes, pero mejor con)
@@ -191,6 +204,7 @@ src/test/generateSampleReport.ts (6 errores)
 - 🟢 **LISTO PARA PHASE 2**
 
 ### Requisito para Phase 2
+
 - ⏳ Confirmación de `device_type: "tv"` (T.Future-1)
 - 🟢 TODO LO DEMÁS: ya está listo
 
@@ -199,4 +213,3 @@ src/test/generateSampleReport.ts (6 errores)
 **Sesión Finalizada:** 31 Ago 2026 UTC  
 **Commits:** 2 (ea0630a: push exitoso, 93bc6aa: opción B docs)  
 **Status:** ✅ LISTO PARA FASE 2
-

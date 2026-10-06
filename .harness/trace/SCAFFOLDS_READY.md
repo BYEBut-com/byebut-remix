@@ -8,13 +8,16 @@
 ## ✅ Carpetas y Archivos Creados
 
 ### A. Backend (Express) — YA EXISTE
+
 `server/routes/devices-unified.ts` - Endpoints implementados:
+
 - ✅ POST /api/v1/devices/register
 - ✅ POST /api/v1/devices/heartbeat
 - ✅ GET /api/v1/devices/list
 - ✅ GET /api/v1/devices/:device_id
 
 **Acción pendiente:** Agregar endpoints en `server/routes/`:
+
 - dashboard.ts (GET /dashboard/summary, GET /dashboard/alerts)
 - auth.ts (completar si no existe)
 - children.ts (GET /children, POST /children/:id/activity)
@@ -22,9 +25,11 @@
 ---
 
 ### B. PWA (Next.js) — CREADO
+
 **Ruta:** `byebut-pwa/`
 
 ✅ Archivos creados:
+
 - package.json ← npm install aquí
 - tsconfig.json ← TypeScript config
 - next.config.js ← Next.js config
@@ -40,6 +45,7 @@
 - README.md ← Setup + docs
 
 **Próximos pasos:**
+
 1. cd byebut-pwa
 2. npm install
 3. npm run dev (localhost:3000)
@@ -49,9 +55,11 @@
 ---
 
 ### C. Flutter — CREADO
+
 **Ruta:** `byebut_app/`
 
 ✅ Archivos creados:
+
 - pubspec.yaml ← flutter pub get aquí
 - .env.example ← Android/iOS config
 - lib/main.dart ← Entry point
@@ -65,6 +73,7 @@
 - README.md ← Setup + docs
 
 **Próximos pasos:**
+
 1. flutter create byebut_app (si no existe)
 2. cd byebut_app
 3. flutter pub get
@@ -77,15 +86,17 @@
 ## 🎯 CÓMO EMPEZAR AHORA
 
 ### Backend Team
+
 cd server
 npm run dev
 
 Endpoints que deben existir:
-POST   /api/v1/auth/signup
-POST   /api/v1/auth/login
-GET    /api/v1/dashboard/summary
+POST /api/v1/auth/signup
+POST /api/v1/auth/login
+GET /api/v1/dashboard/summary
 
 ### PWA Team
+
 cd byebut-pwa
 npm install
 npm run dev
@@ -94,6 +105,7 @@ Navegá a http://localhost:3000/login
 Intenta login (va a conectar a backend en 3002)
 
 ### Flutter Team
+
 cd byebut_app
 flutter pub get
 
@@ -110,18 +122,21 @@ Intenta login en app (va a conectar a backend en 3002)
 ## 📋 CHECKLIST INMEDIATO
 
 Backend:
+
 - [ ] POST /api/v1/auth/login funciona
 - [ ] GET /api/v1/dashboard/summary devuelve datos
 - [ ] Endpoints validatean con Zod
 - [ ] JWT firmado correctamente
 
 PWA:
+
 - [ ] npm run dev corre sin errores
 - [ ] Login page renderiza
 - [ ] Conecta a backend sin CORS issues
 - [ ] Zustand store persiste JWT
 
 Flutter:
+
 - [ ] flutter run funciona en Android/iOS
 - [ ] Login screen renderiza
 - [ ] Conecta a backend API
@@ -132,12 +147,14 @@ Flutter:
 ## 🔗 SINCRONIZACIÓN
 
 **Mañana 10 AM - Daily Standup:**
+
 1. Backend: ¿endpoints listos?
 2. PWA: ¿login funciona?
 3. Flutter: ¿app compila?
 4. API_CONTRACT: ¿hay cambios?
 
 **Comunicación:**
+
 - Cambios en API_CONTRACT = notificar a todos
 - Merges a main = requiere aprobación de 3 teams
 - Bloqueados = reportar en daily (máx 2h sin desbloquear)
@@ -146,14 +163,14 @@ Flutter:
 
 ## 📊 Timeline de Referencia
 
-| Hito | Semana | Status |
-|------|--------|--------|
-| Scaffolds creados | 1 | ✅ HOY |
-| Endpoints básicos | 1 | ⏳ En progreso |
-| Auth completo | 1-2 | ⏳ Pendiente |
-| Dashboard MVP | 2-3 | ⏳ Pendiente |
-| Testing | 4 | ⏳ Pendiente |
-| Deployment | 5-6 | ⏳ Pendiente |
+| Hito              | Semana | Status         |
+| ----------------- | ------ | -------------- |
+| Scaffolds creados | 1      | ✅ HOY         |
+| Endpoints básicos | 1      | ⏳ En progreso |
+| Auth completo     | 1-2    | ⏳ Pendiente   |
+| Dashboard MVP     | 2-3    | ⏳ Pendiente   |
+| Testing           | 4      | ⏳ Pendiente   |
+| Deployment        | 5-6    | ⏳ Pendiente   |
 
 ---
 

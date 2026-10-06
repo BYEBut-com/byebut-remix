@@ -4,14 +4,14 @@
 
 ### Componentes Principales
 
-| Componente | Puerto | Tecnología | Propósito |
-|------------|--------|------------|-----------|
-| **Frontend (Landing)** | 3000 | Next.js 16 | Landing page, dashboard, UI principal |
-| **Backend API** | 3002 | Express/Node.js | API REST, auth, lógica de negocio |
-| **Rust Sidecar** | 8080 | Rust | Computaciones pesadas, swarm intelligence |
-| **WebSocket Server** | 8082 | Node.js | Comunicación en tiempo real |
-| **Supabase** | - | PostgreSQL + Auth | Base de datos y autenticación |
-| **Redis** | 6379 | Redis | Caching, rate limiting |
+| Componente             | Puerto | Tecnología        | Propósito                                 |
+| ---------------------- | ------ | ----------------- | ----------------------------------------- |
+| **Frontend (Landing)** | 3000   | Next.js 16        | Landing page, dashboard, UI principal     |
+| **Backend API**        | 3002   | Express/Node.js   | API REST, auth, lógica de negocio         |
+| **Rust Sidecar**       | 8080   | Rust              | Computaciones pesadas, swarm intelligence |
+| **WebSocket Server**   | 8082   | Node.js           | Comunicación en tiempo real               |
+| **Supabase**           | -      | PostgreSQL + Auth | Base de datos y autenticación             |
+| **Redis**              | 6379   | Redis             | Caching, rate limiting                    |
 
 ### Flujo de Datos Actual
 
@@ -49,6 +49,7 @@
 **Problema**: Múltiples variables de entorno para URLs que pueden causar confusión.
 
 **Variables Actuales**:
+
 - `FRONTEND_URL=http://localhost:3000`
 - `BACKEND_URL=http://localhost:3002`
 - `VITE_API_URL=http://localhost:3002`
@@ -56,11 +57,13 @@
 - `ALLOWED_ORIGINS` (para CORS)
 
 **Impacto**:
+
 - Dificultad para cambiar entre dev/staging/prod
 - Errores de CORS si las URLs no coinciden
 - Confusión sobre cuál variable usar en cada contexto
 
 **Solución Recomendada**:
+
 ```bash
 # Estandarizar a estas variables:
 NEXT_PUBLIC_API_URL=http://localhost:3002  # Frontend usa esta
@@ -74,6 +77,7 @@ ALLOWED_ORIGINS=http://localhost:3000      # Backend usa para CORS
 **Problema**: El frontend tiene rutas API en `src/app/api/` pero también llama al backend Express. No está claro cuándo usar cada uno.
 
 **Rutas Next.js Actuales**:
+
 - `src/app/api/carbon/` - Rutas de carbon footprint
 - `src/app/api/child-devices/` - Rutas de dispositivos
 - `src/app/api/devices/` - Rutas de dispositivos
@@ -82,10 +86,12 @@ ALLOWED_ORIGINS=http://localhost:3000      # Backend usa para CORS
 - `src/app/api/v1/` - Rutas de API v1
 
 **Rutas Backend Express**:
+
 - Todas las rutas están en `server/routes/`
 - Montadas en `/api/v1/` y `/api/`
 
 **Solución Recomendada**:
+
 - **Usar Backend Express** para todas las operaciones de negocio
 - **Usar Next.js API Routes** solo para:
   - Server-side rendering (SSR) data fetching
@@ -98,10 +104,15 @@ ALLOWED_ORIGINS=http://localhost:3000      # Backend usa para CORS
 **Problema**: La configuración de CORS puede bloquear peticiones en producción.
 
 **Configuración Actual** (server/index.ts):
+
 ```typescript
 const allowedOrigins = (
-  process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:3000'
-).split(',').map(o => o.trim());
+  process.env.ALLOWED_ORIGINS ||
+  process.env.FRONTEND_URL ||
+  'http://localhost:3000'
+)
+  .split(',')
+  .map((o) => o.trim());
 
 if (process.env.NODE_ENV === 'production') {
   allowedOrigins.push('https://www.byebut.com');
@@ -110,6 +121,7 @@ if (process.env.NODE_ENV === 'production') {
 ```
 
 **Solución Recomendada**:
+
 ```typescript
 // En .env.production:
 ALLOWED_ORIGINS=https://byebut.com,https://www.byebut.com,https://landing-next.vercel.app
@@ -129,16 +141,19 @@ ALLOWED_ORIGINS=http://localhost:3000
 **Problema**: El frontend usa Supabase Auth pero el backend también tiene endpoints de auth. El flujo no está completamente claro.
 
 **Flujo Actual**:
+
 1. Frontend llama a `supabase.auth.signInWithPassword()`
 2. Supabase devuelve session token
 3. Frontend incluye token en headers (Authorization: Bearer)
 4. Backend valida token con Supabase JWKS
 
 **Gaps**:
+
 - El backend tiene endpoints `/api/auth/login`, `/api/auth/register` que pueden no ser necesarios
 - No está claro si el backend valida tokens correctamente
 
 **Solución Recomendada**:
+
 - **Usar Supabase Auth exclusivamente** para autenticación
 - **Eliminar endpoints de auth redundantes** del backend
 - **Backend solo valida tokens** usando Supabase JWKS
@@ -149,6 +164,7 @@ ALLOWED_ORIGINS=http://localhost:3000
 **Problema**: El backend tiene WebSocket server en puerto 8082 pero no está claro si el frontend lo usa.
 
 **Solución Recomendada**:
+
 - Verificar si el frontend usa WebSocket
 - Si no se usa, eliminar o documentar para futuro uso
 - Si se usa, crear cliente WebSocket en el frontend
@@ -158,6 +174,7 @@ ALLOWED_ORIGINS=http://localhost:3000
 ### Backend Express (server/routes/)
 
 #### Auth & User Management
+
 - `POST /api/v1/auth/login` - Login (¿necesario?)
 - `POST /api/v1/auth/register` - Registro (¿necesario?)
 - `GET /api/v1/auth/me` - Obtener usuario actual
@@ -166,6 +183,7 @@ ALLOWED_ORIGINS=http://localhost:3000
 - `GET /api/v1/user` - Perfil de usuario (alternativa)
 
 #### Organizations
+
 - `GET /api/v1/organizations` - Listar organizaciones
 - `POST /api/v1/organizations` - Crear organización
 - `GET /api/v1/organizations/:id` - Obtener organización
@@ -173,6 +191,7 @@ ALLOWED_ORIGINS=http://localhost:3000
 - `DELETE /api/v1/organizations/:id` - Eliminar organización
 
 #### Devices
+
 - `GET /api/v1/devices` - Listar dispositivos
 - `POST /api/v1/devices/register` - Registrar dispositivo
 - `GET /api/v1/devices/:id` - Obtener dispositivo
@@ -182,6 +201,7 @@ ALLOWED_ORIGINS=http://localhost:3000
 - `DELETE /api/v1/devices/:id` - Eliminar dispositivo
 
 #### Child Devices (Enforcement)
+
 - `GET /api/v1/child-devices/list` - Listar dispositivos de hijos
 - `GET /api/v1/child-devices/:id` - Obtener dispositivo de hijo
 - `POST /api/v1/child-devices/link-by-code` - Vincular por código
@@ -190,6 +210,7 @@ ALLOWED_ORIGINS=http://localhost:3000
 - `GET /api/v1/child-devices/:id/screen-time` - Obtener tiempo de pantalla
 
 #### Payments (Mercado Pago)
+
 - `GET /api/v1/payments/config` - Obtener configuración de pagos
 - `POST /api/v1/payments/subscription-plan` - Crear plan de suscripción
 - `POST /api/v1/payments/checkout` - Crear checkout
@@ -197,11 +218,13 @@ ALLOWED_ORIGINS=http://localhost:3000
 - `POST /api/v1/payments/family-subscription` - Crear suscripción familiar
 
 #### Swarm & AI
+
 - `GET /api/v1/swarm/decisions` - Obtener decisiones del swarm
 - `POST /api/v1/swarm/dispatch` - Dispatch evento al swarm
 - `GET /api/v1/swarm/autonomy` - Obtener nivel de autonomía
 
 #### Analytics & Metrics
+
 - `GET /api/v1/analytics` - Analytics general
 - `GET /api/v1/dashboard-analytics` - Analytics del dashboard
 - `GET /api/v1/enterprise-metrics` - Metrics empresariales
@@ -212,12 +235,14 @@ ALLOWED_ORIGINS=http://localhost:3000
 El frontend usa un cliente API centralizado que llama al backend Express:
 
 ```typescript
-const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? (process.env.NEXT_PUBLIC_API_URL || '/api')
-  : (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002');
+const API_BASE_URL =
+  process.env.NODE_ENV === 'production'
+    ? process.env.NEXT_PUBLIC_API_URL || '/api'
+    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3002';
 ```
 
 **Funciones API Principales**:
+
 - `authApi.login()` - Llama a `/api/auth/login`
 - `authApi.register()` - Llama a `/api/auth/register`
 - `organizationsApi.list()` - Llama a `/api/organizations`
@@ -283,18 +308,21 @@ FORCE_SIMULATION_MODE=true
 ### 2. Configurar CORS Correctamente
 
 **En desarrollo** (.env.local):
+
 ```bash
 ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3002
 FRONTEND_URL=http://localhost:3000
 ```
 
 **En producción Railway** (.env.railway.production):
+
 ```bash
 ALLOWED_ORIGINS=https://byebut.com,https://www.byebut.com,https://landing-next.vercel.app
 FRONTEND_URL=https://byebut.com
 ```
 
 **En producción Vercel** (.env.production):
+
 ```bash
 ALLOWED_ORIGINS=https://byebut.com,https://www.byebut.com
 FRONTEND_URL=https://byebut.com
@@ -306,6 +334,7 @@ NEXT_PUBLIC_API_URL=/api  # Usa serverless functions
 **Recomendación**: Usar exclusivamente Supabase Auth
 
 **Pasos**:
+
 1. Frontend usa `supabase.auth.signInWithPassword()`
 2. Supabase devuelve session token
 3. Frontend incluye token en headers: `Authorization: Bearer <token>`
@@ -313,11 +342,13 @@ NEXT_PUBLIC_API_URL=/api  # Usa serverless functions
 5. Backend no necesita endpoints de login/register propios
 
 **Eliminar del backend**:
+
 - `POST /api/v1/auth/login` (no necesario)
 - `POST /api/v1/auth/register` (no necesario)
 - `POST /api/v1/auth/logout` (no necesario)
 
 **Mantener en el backend**:
+
 - `GET /api/v1/auth/me` - Validar token y devolver usuario
 - Middleware de auth para validar tokens
 
@@ -331,15 +362,15 @@ import { request } from '../landing-next/src/lib/api';
 
 async function testEndpoints() {
   console.log('Testing API endpoints...');
-  
+
   // Test health check
   const health = await healthApi.check();
   console.log('Health:', health);
-  
+
   // Test organizations
   const orgs = await organizationsApi.list();
   console.log('Organizations:', orgs);
-  
+
   // Test devices
   const devices = await devicesApi.list();
   console.log('Devices:', devices);
@@ -349,6 +380,7 @@ async function testEndpoints() {
 ### 5. Implementar Error Handling Centralizado
 
 **En el frontend** (src/lib/api.ts):
+
 ```typescript
 // Ya existe, pero verificar que maneje todos los casos:
 - 401 Unauthorized → Refresh token
@@ -359,6 +391,7 @@ async function testEndpoints() {
 ```
 
 **En el backend** (server/middleware/errorHandler.ts):
+
 ```typescript
 // Ya existe, pero verificar:
 - Logging de errores
@@ -369,15 +402,18 @@ async function testEndpoints() {
 ### 6. Implementar Monitoring
 
 **Health Checks**:
+
 - `GET /health` - Health check básico
 - `GET /api/health` - Health check detallado
 - `GET /api/health/admin` - Health check admin (requiere token)
 
 **Metrics**:
+
 - `GET /api/metrics` - Métricas básicas
 - `GET /api/metrics/admin` - Métricas detalladas (requiere token)
 
 **Logging**:
+
 - Request logging middleware
 - Error logging middleware
 - Performance metrics
@@ -387,11 +423,13 @@ async function testEndpoints() {
 ### Test de Conexión
 
 **1. Verificar que el backend está corriendo**:
+
 ```bash
 curl http://localhost:3002/health
 ```
 
 **2. Verificar CORS**:
+
 ```bash
 curl -H "Origin: http://localhost:3000" \
      -H "Access-Control-Request-Method: GET" \
@@ -399,6 +437,7 @@ curl -H "Origin: http://localhost:3000" \
 ```
 
 **3. Verificar auth**:
+
 ```bash
 curl -H "Authorization: Bearer <token>" \
      http://localhost:3002/api/v1/auth/me
@@ -407,23 +446,27 @@ curl -H "Authorization: Bearer <token>" \
 ### Debugging Checklist
 
 **Frontend no conecta al backend**:
+
 - [ ] Backend está corriendo en puerto 3002
 - [ ] NEXT_PUBLIC_API_URL está configurado correctamente
 - [ ] CORS permite el origen del frontend
 - [ ] No hay firewall bloqueando la conexión
 
 **Auth falla**:
+
 - [ ] Supabase está configurado correctamente
 - [ ] JWT_SECRET coincide entre frontend y backend
 - [ ] Token se está enviando en headers
 - [ ] Token no está expirado
 
 **WebSocket no conecta**:
+
 - [ ] WebSocket server está corriendo en puerto 8082
 - [ ] Frontend tiene cliente WebSocket
 - [ ] No hay proxy bloqueando WebSocket
 
 **Redis no conecta**:
+
 - [ ] Redis está corriendo en puerto 6379
 - [ ] REDIS_URL está configurado correctamente
 - [ ] No hay firewall bloqueando Redis
@@ -431,28 +474,36 @@ curl -H "Authorization: Bearer <token>" \
 ## 📚 Documentación Recomendada
 
 ### 1. Diagrama de Arquitectura
+
 Crear diagrama visual mostrando:
+
 - Todos los componentes
 - Flujo de datos
 - Puertos
 - Conexiones
 
 ### 2. Guía de API
+
 Documentar:
+
 - Todos los endpoints
 - Request/response schemas
 - Authentication requirements
 - Rate limits
 
 ### 3. Guía de Deployment
+
 Documentar:
+
 - Variables de entorno por ambiente
 - Pasos de deployment
 - Health checks post-deployment
 - Rollback procedures
 
 ### 4. Guía de Troubleshooting
+
 Documentar:
+
 - Problemas comunes
 - Soluciones
 - Logs a revisar
@@ -461,18 +512,21 @@ Documentar:
 ## 🚀 Próximos Pasos
 
 ### Inmediato (Esta semana)
+
 1. Estandarizar variables de entorno
 2. Configurar CORS correctamente
 3. Testear todos los endpoints principales
 4. Documentar auth flow
 
 ### Corto Plazo (2 semanas)
+
 1. Eliminar endpoints de auth redundantes
 2. Implementar error handling mejorado
 3. Agregar monitoring completo
 4. Crear guía de API
 
 ### Mediano Plazo (1 mes)
+
 1. Optimizar performance
 2. Implementar caching agresivo
 3. Agregar tests E2E
@@ -481,6 +535,7 @@ Documentar:
 ## 📞 Soporte
 
 Si tienes problemas:
+
 1. Revisa los logs del backend: `server/logs/`
 2. Revisa los logs del frontend: Next.js console
 3. Usa los health checks para diagnosticar

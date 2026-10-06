@@ -39,7 +39,7 @@ The E2E testing infrastructure for ByeBut Remix includes:
 
 ### Required Software
 
-- **Node.js** 20+ 
+- **Node.js** 20+
 - **Rust** (para sidecar local)
 - **PostgreSQL** 15+ (local installation o Supabase)
 - **Docker** y Docker Compose (opcional, solo para staging)
@@ -55,6 +55,7 @@ cp .env.staging.example .env.staging
 ```
 
 Required variables:
+
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`
 - `JWT_SECRET` - Use a strong secret for staging
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
@@ -74,11 +75,13 @@ npm run test:e2e:install
 ### Quick Start
 
 **Windows:**
+
 ```bash
 npm run local:start:win
 ```
 
 **Linux/Mac:**
+
 ```bash
 npm run local:start
 ```
@@ -86,33 +89,37 @@ npm run local:start
 ### Manual Setup
 
 1. **Asegúrate de que PostgreSQL esté ejecutándose:**
+
    ```bash
    # Linux/Mac
    pg_isready -h localhost -p 5432
-   
+
    # Windows
    # PostgreSQL debe estar instalado y ejecutándose
    ```
 
 2. **Configura variables de entorno:**
+
    ```bash
    cp .env.example .env
    # Edita .env con tu configuración
    ```
 
 3. **Ejecuta migraciones:**
+
    ```bash
    npm run migrate:db
    ```
 
 4. **Inicia servicios manualmente:**
+
    ```bash
    # Terminal 1: Rust sidecar
    npm run local:rust
-   
+
    # Terminal 2: Backend server
    npm run local:server
-   
+
    # Terminal 3: Frontend
    npm run dev
    ```
@@ -135,11 +142,13 @@ npm run local:start
 ### Quick Start
 
 **Windows:**
+
 ```bash
 npm run staging:deploy:win
 ```
 
 **Linux/Mac:**
+
 ```bash
 npm run staging:deploy
 ```
@@ -147,21 +156,24 @@ npm run staging:deploy
 ### Manual Setup
 
 1. **Load environment variables:**
+
    ```bash
    # Windows
    copy .env.staging .env.local
-   
+
    # Linux/Mac
    cp .env.staging .env.local
    ```
 
 2. **Build and start services:**
+
    ```bash
    docker-compose -f docker-compose.staging.yml build
    docker-compose -f docker-compose.staging.yml up -d
    ```
 
 3. **Verify services are running:**
+
    ```bash
    docker-compose -f docker-compose.staging.yml ps
    ```
@@ -219,11 +231,13 @@ npx playwright test --config=e2e/playwright.config.ts --debug
 Tests against the staging deployment:
 
 **Windows:**
+
 ```bash
 npm run staging:test:win
 ```
 
 **Linux/Mac:**
+
 ```bash
 npm run staging:test
 ```
@@ -260,32 +274,38 @@ npx playwright show-report playwright-report-staging
 ### Critical Flow Tests (`critical-flow.spec.ts`)
 
 ✅ **Registration Flow**
+
 - Email/password registration
 - Form validation
 - Post-registration redirection
 
 ✅ **Login Flow**
+
 - Email/password authentication
 - Session persistence
 - Logout functionality
 
 ✅ **Dashboard Navigation**
+
 - Dashboard loading
 - Device section display
 - Empty state handling
 
 ✅ **Device Management**
+
 - Device pause functionality
 - Status updates
 - Resume functionality
 
 ✅ **Swarm Decision Panel**
+
 - Decision display
 - Explanation content
 - Agent role badges
 - Autonomy level indicators
 
 ✅ **Feedback Submission**
+
 - Approve/reject actions
 - Star rating submission
 - Feedback confirmation
@@ -338,7 +358,7 @@ import {
   createTestPaymentPayload,
   createPaymentWithStatus,
   sendTestWebhook,
-  MercadoPagoTestScenarios
+  MercadoPagoTestScenarios,
 } from './utils/webhook-tester';
 
 // Create test payment
@@ -346,16 +366,19 @@ const payload = createTestPaymentPayload({
   external_reference: 'test_user_123',
   metadata: {
     user_id: 'test-user-123',
-    plan_id: 'family-monthly'
-  }
+    plan_id: 'family-monthly',
+  },
 });
 
 // Send webhook
-const result = await sendTestWebhook({
-  webhookUrl: 'http://localhost:3002/api/payments/webhook',
-  secretKey: 'your-webhook-secret',
-  testMode: true
-}, payload);
+const result = await sendTestWebhook(
+  {
+    webhookUrl: 'http://localhost:3002/api/payments/webhook',
+    secretKey: 'your-webhook-secret',
+    testMode: true,
+  },
+  payload
+);
 ```
 
 #### Webhook Test Scenarios
@@ -380,6 +403,7 @@ This creates a public tunnel to your staging backend for receiving real MercadoP
 ### Staging Environment Issues
 
 **Services won't start:**
+
 ```bash
 # Check logs
 docker-compose -f docker-compose.staging.yml logs
@@ -392,6 +416,7 @@ docker-compose -f docker-compose.staging.yml up -d --build
 ```
 
 **Database connection issues:**
+
 ```bash
 # Check PostgreSQL health
 docker-compose -f docker-compose.staging.yml exec postgres pg_isready
@@ -403,16 +428,19 @@ docker-compose -f docker-compose.staging.yml logs postgres
 ### E2E Test Failures
 
 **Tests timeout:**
+
 - Increase timeout in `playwright.config.ts`
 - Check if staging services are running
 - Verify network connectivity
 
 **Authentication failures:**
+
 - Check test user credentials in global setup
 - Verify Supabase connection
 - Check environment variables
 
 **Element not found errors:**
+
 - Update selectors to match current UI
 - Increase wait times for dynamic content
 - Check if page structure has changed
@@ -420,11 +448,13 @@ docker-compose -f docker-compose.staging.yml logs postgres
 ### Webhook Testing Issues
 
 **Signature verification failures:**
+
 - Ensure `MERCADOPAGO_WEBHOOK_SECRET` matches
 - Check webhook payload format
 - Verify signature generation method
 
 **Webhook not received:**
+
 - Check ngrok tunnel is running
 - Verify webhook URL in MercadoPago dashboard
 - Check firewall rules
@@ -445,21 +475,21 @@ on:
 jobs:
   e2e-tests:
     runs-on: ubuntu-latest
-    
+
     steps:
       - uses: actions/checkout@v3
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
           node-version: '20'
-          
+
       - name: Install dependencies
         run: npm install
-        
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
-        
+
       - name: Deploy staging
         run: npm run staging:deploy
         env:
@@ -467,20 +497,20 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          
+
       - name: Run E2E tests
         run: npm run staging:test
         env:
           STAGING_FRONTEND_URL: http://localhost:3000
           STAGING_BACKEND_URL: http://localhost:3002
-          
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v3
         with:
           name: playwright-report
           path: playwright-report-staging/
-          
+
       - name: Stop staging
         if: always()
         run: npm run staging:stop
@@ -499,6 +529,7 @@ jobs:
 ## Support
 
 For issues or questions:
+
 - Check the troubleshooting section above
 - Review test logs in `playwright-report/`
 - Check staging service logs with `npm run staging:logs`

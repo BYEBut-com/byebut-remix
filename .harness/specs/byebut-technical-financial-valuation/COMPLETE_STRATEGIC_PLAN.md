@@ -2,13 +2,14 @@
 
 **Fecha:** 2026-09-02  
 **Autores:** Kiro Agent + ByeBut Core Team  
-**Estado:** DRAFT - AWAITING FEEDBACK  
+**Estado:** DRAFT - AWAITING FEEDBACK
 
 ---
 
 ## EJECUTIVO
 
 Este documento presenta:
+
 1. **Remediación inmediata** de 12 inconsistencias críticas (45 horas)
 2. **Ocho oportunidades de mejora** con ROI financiero
 3. **Modelo de negocio SaaS** basado en este sistema
@@ -111,6 +112,7 @@ El sistema de valoración es **modular y reutilizable**. Cada componente tiene v
 
 **Descripción:**  
 Convertir CLI + YAML en UI web interactiva donde usuarios pueden:
+
 - Editar parámetros en tiempo real
 - Ver valuación actualizar en <1 segundo
 - Generar análisis de sensibilidad visualmente
@@ -118,9 +120,10 @@ Convertir CLI + YAML en UI web interactiva donde usuarios pueden:
 
 **Inversión:** 24 horas  
 **Stack:** React 18 + D3.js + TypeScript + Tailwind  
-**Resultado:** 
+**Resultado:**
+
 ```
-ANTES: 
+ANTES:
 - Editar YAML → CLI → esperar 20s → generar reporte
 
 DESPUÉS:
@@ -130,6 +133,7 @@ DESPUÉS:
 ```
 
 **Monetización:**
+
 - Freemium: 1 project gratis, 5 valuations/mes
 - Pro: $49/mes (unlimited projects, export PDF, API)
 - Enterprise: $499/mes (multi-tenant, webhooks, Carta integration)
@@ -137,6 +141,7 @@ DESPUÉS:
 **Mercado:** 2000+ VC firms, 5000+ PE firms, 10000+ startups = $500K-$1.5M MRR potencial
 
 **User Stories:**
+
 ```
 Como fundador, quiero ver cómo cada parámetro afecta mi valuación
 Entonces puedo tomar decisiones informadas sobre fund-raising
@@ -156,6 +161,7 @@ Entonces puedo validar independientemente
 Abrir acceso a todo startup/inversionist para valorar cualquier codebase.
 
 **Modelo de Negocio:**
+
 ```
 ┌─────────────────────────────────────┐
 │ Tier         │ Precio    │ Features  │
@@ -168,11 +174,13 @@ Abrir acceso a todo startup/inversionist para valorar cualquier codebase.
 ```
 
 **Ingresos Estimados (Year 1):**
+
 - 100 Professional @ $99/mo = $10K MRR
 - 10 Enterprise @ $500/mo = $5K MRR
 - **Total:** $180K-$240K (conservative)
 
 **Inversión:**
+
 - Backend scaling: 20 horas
 - Multi-tenant architecture: 16 horas
 - Stripe integration + billing: 12 horas
@@ -181,6 +189,7 @@ Abrir acceso a todo startup/inversionist para valorar cualquier codebase.
 - **Total:** 72 horas
 
 **Revenue Timeline:**
+
 ```
 Mes 1-2: 50 signups (5% conversion)           → $2K MRR
 Mes 3-4: 200 signups (word of mouth)          → $6K MRR
@@ -194,15 +203,17 @@ Año 1: 2000+ active users                     → $60-80K MRR
 
 **Descripción:**  
 Exponer el motor de valoración como API REST para:
+
 - **Integración con GitHub Actions:** Revalorizar en cada push
 - **Integración con Notion:** Agregar valuación a base de datos de startups
 - **Integración con Carta:** Comparar valuación interna vs. Carta benchmark
 - **Integración con PitchBook:** Sincronizar datos de mercado
 
 **Inversión:** 20 horas  
-**Stack:** Express + OpenAPI/Swagger + Rate limiting + API keys  
+**Stack:** Express + OpenAPI/Swagger + Rate limiting + API keys
 
 **Endpoints:**
+
 ```
 POST /api/v1/valuations
   - Análisis de codebase
@@ -223,6 +234,7 @@ POST /api/v1/sensitivity
 ```
 
 **Monetización:**
+
 - Freemium: 100 API calls/mes
 - $0.10 per call después
 - Enterprise: $500-$2000/mes (unlimited calls + SLA)
@@ -235,14 +247,16 @@ POST /api/v1/sensitivity
 
 **Descripción:**  
 Conectar con Carta (base de datos de VC comparables real-time) para:
+
 - Benchmarks automáticos contra startups similares
 - Múltiplos de mercado actuales
 - Ajustes de riesgo por geografía
 
 **Inversión:** 12 horas  
-**Revenue Upside:** Diferenciador crítico vs. competidores  
+**Revenue Upside:** Diferenciador crítico vs. competidores
 
 **Ejemplo de Output:**
+
 ```
 Valuación Interna ByeBut:        $1.7M
 Carta Comparable Promedio:       $2.1M  (+23% vs. nuestro modelo)
@@ -258,15 +272,17 @@ Recomendación: Tu modelo es conservador (23% downside vs. mercado)
 Crear plugins que reportan deuda técnica directamente en CI/CD.
 
 **Plugins:**
+
 ```
 eslint-plugin-valuate-debtcost  → Reporta $ costo de cada issue ESLint
 clippy-plugin-valuate-debtcost  → Idem para Rust
 pylint-plugin-valuate-debtcost  → Idem para Python
 ```
 
-**Inversión:** 16 horas (4 horas por plugin)  
+**Inversión:** 16 horas (4 horas por plugin)
 
 **Uso:**
+
 ```bash
 # En CI/CD (GitHub Actions / GitLab CI)
 eslint . --plugin valuate-debtcost
@@ -288,6 +304,7 @@ eslint . --plugin valuate-debtcost
 Crear reporte anual "State of Code Quality + Valuation" para VC firms/PE firms.
 
 **Ejemplo:**
+
 ```
 "2026 LatAm SaaS Benchmark Report"
 - Promedio SLOC por módulo: 12,450
@@ -311,12 +328,13 @@ Your portfolio (50 companies):
 
 **Descripción:**  
 Ofrecer:
+
 - **Workshop:** "Valuing Your Startup" (4 horas, $500 per person)
 - **Consulting:** "Technical Valuation Due Diligence" ($5K-$15K per project)
 - **Training:** "How to Use Valuation System" ($2K-$5K per team)
 
 **Inversión:** 0 (es tiempo / servicios)  
-**Margin:** 80%+  
+**Margin:** 80%+
 
 **Potential:** $200K-$500K/año si 100 workshops/año
 
@@ -326,6 +344,7 @@ Ofrecer:
 
 **Descripción:**  
 Targets potenciales para venta del sistema:
+
 - **Carta:** $50-100M valuation, complementaría su producto
 - **PitchBook:** $30-50M valuation, llevaría a 10M+ users
 - **AngelList:** $20-30M valuation, para su plataforma de inversión
@@ -342,18 +361,20 @@ Targets potenciales para venta del sistema:
 **Objetivo:** Eliminar inconsistencias, garantizar reproducibilidad
 
 **Tareas (45 horas):**
-| # | Tarea | Horas | Dueño | Blocker Para |
-|---|-------|-------|-------|--------------|
-| 1 | Extraer hardcodes a YAML | 8 | Dev | Todo |
-| 2 | Config versioning + metadata en reportes | 6 | Dev | Audit |
-| 3 | Invalidation check logic | 4 | Dev | Reproducibilidad |
-| 4 | Config schema + documentation | 3 | Tech Writer | UX |
-| 5 | Workspace snapshot (reproducible analysis) | 4 | Dev | CI/CD |
-| 6 | Audit trail of changes (JSONL format) | 4 | Dev | Compliance |
-| 7 | Add financial invariants to tests | 4 | QA | Release |
-| 8 | Sensitivity heatmap in reports | 5 | Dev | Features |
+
+| #   | Tarea                                      | Horas | Dueño       | Blocker Para     |
+| --- | ------------------------------------------ | ----- | ----------- | ---------------- |
+| 1   | Extraer hardcodes a YAML                   | 8     | Dev         | Todo             |
+| 2   | Config versioning + metadata en reportes   | 6     | Dev         | Audit            |
+| 3   | Invalidation check logic                   | 4     | Dev         | Reproducibilidad |
+| 4   | Config schema + documentation              | 3     | Tech Writer | UX               |
+| 5   | Workspace snapshot (reproducible analysis) | 4     | Dev         | CI/CD            |
+| 6   | Audit trail of changes (JSONL format)      | 4     | Dev         | Compliance       |
+| 7   | Add financial invariants to tests          | 4     | QA          | Release          |
+| 8   | Sensitivity heatmap in reports             | 5     | Dev         | Features         |
 
 **Deliverables:**
+
 - ✅ `valuation_config.yaml.example` con 100+ parámetros documentados
 - ✅ Metadata embebida en cada reporte (timestamp, config hash, version)
 - ✅ `valuation_audit_trail.jsonl` grabado con cada cambio
@@ -367,14 +388,16 @@ Targets potenciales para venta del sistema:
 **Objetivo:** Permitir iteración rápida sobre supuestos sin re-escanear código
 
 **Tareas (20 horas):**
-| # | Tarea | Horas | Dueño |
-|---|-------|-------|-------|
-| 9 | `npm run valorate:update-param` command | 6 | Dev |
-| 10 | `npm run valorate:refresh-reports` command | 4 | Dev |
-| 11 | `npm run valorate:compare` command | 5 | Dev |
-| 12 | `npm run valorate:sensitivity` command | 5 | Dev |
+
+| #   | Tarea                                      | Horas | Dueño |
+| --- | ------------------------------------------ | ----- | ----- |
+| 9   | `npm run valorate:update-param` command    | 6     | Dev   |
+| 10  | `npm run valorate:refresh-reports` command | 4     | Dev   |
+| 11  | `npm run valorate:compare` command         | 5     | Dev   |
+| 12  | `npm run valorate:sensitivity` command     | 5     | Dev   |
 
 **Deliverables:**
+
 ```bash
 # ANTES:
 npm run valorate --config config.yaml --workspace .  # 25s
@@ -394,15 +417,17 @@ npm run valorate:sensitivity WACC 0.35:0.55:0.05    # 10s ⚡
 **Objetivo:** Interfaz visual para iteración en tiempo real
 
 **Tareas (30 horas):**
-| # | Tarea | Horas | Dueño |
-|---|-------|-------|-------|
-| 13 | React frontend setup + skeleton | 4 | Frontend |
-| 14 | Parameter input controls | 6 | Frontend |
-| 15 | Real-time valuation calculation | 6 | Backend |
-| 16 | Valuation chart (D3.js) | 8 | Frontend |
-| 17 | Sensitivity heatmap (D3.js) | 6 | Frontend |
+
+| #   | Tarea                           | Horas | Dueño    |
+| --- | ------------------------------- | ----- | -------- |
+| 13  | React frontend setup + skeleton | 4     | Frontend |
+| 14  | Parameter input controls        | 6     | Frontend |
+| 15  | Real-time valuation calculation | 6     | Backend  |
+| 16  | Valuation chart (D3.js)         | 8     | Frontend |
+| 17  | Sensitivity heatmap (D3.js)     | 6     | Frontend |
 
 **Deliverables:**
+
 - ✅ `http://localhost:3003/dashboard` (dev server)
 - ✅ Editar parámetros → valuación actualiza en <500ms
 - ✅ Heatmap interactivo (hover para valores)
@@ -415,15 +440,17 @@ npm run valorate:sensitivity WACC 0.35:0.55:0.05    # 10s ⚡
 **Objetivo:** Preparar para SaaS público
 
 **Tareas (35 horas):**
-| # | Tarea | Horas | Dueño |
-|---|-------|-------|-------|
-| 18 | Express backend setup | 5 | Backend |
-| 19 | Database schema (Supabase) | 5 | Backend |
-| 20 | Authentication (Supabase Auth) | 8 | Backend |
-| 21 | REST API endpoints | 12 | Backend |
-| 22 | Rate limiting + API keys | 5 | Backend |
+
+| #   | Tarea                          | Horas | Dueño   |
+| --- | ------------------------------ | ----- | ------- |
+| 18  | Express backend setup          | 5     | Backend |
+| 19  | Database schema (Supabase)     | 5     | Backend |
+| 20  | Authentication (Supabase Auth) | 8     | Backend |
+| 21  | REST API endpoints             | 12    | Backend |
+| 22  | Rate limiting + API keys       | 5     | Backend |
 
 **API Endpoints:**
+
 ```
 POST   /api/v1/valuations
 GET    /api/v1/valuations/:id
@@ -438,40 +465,43 @@ DELETE /api/v1/valuations/:id
 ### SEMANA 9-10: Billing + Multi-Format Export
 
 **Tareas (25 horas):**
-| # | Tarea | Horas | Dueño |
-|---|-------|-------|-------|
-| 23 | Stripe integration | 8 | Backend |
-| 24 | Billing dashboard | 6 | Frontend |
-| 25 | PDF export (jsPDF) | 4 | Dev |
-| 26 | JSON export | 2 | Dev |
-| 27 | CSV export | 2 | Dev |
-| 28 | Email reports (Nodemailer) | 3 | Backend |
+
+| #   | Tarea                      | Horas | Dueño    |
+| --- | -------------------------- | ----- | -------- |
+| 23  | Stripe integration         | 8     | Backend  |
+| 24  | Billing dashboard          | 6     | Frontend |
+| 25  | PDF export (jsPDF)         | 4     | Dev      |
+| 26  | JSON export                | 2     | Dev      |
+| 27  | CSV export                 | 2     | Dev      |
+| 28  | Email reports (Nodemailer) | 3     | Backend  |
 
 ---
 
 ### SEMANA 11-12: Carta Integration + Documentation
 
 **Tareas (30 horas):**
-| # | Tarea | Horas | Dueño |
-|---|-------|-------|-------|
-| 29 | Carta API client (OAuth) | 8 | Backend |
-| 30 | Comparable matching logic | 8 | Dev |
-| 31 | Benchmark comparison report | 4 | Dev |
-| 32 | Documentation (API docs) | 5 | Tech Writer |
-| 33 | Marketing website | 5 | Marketer |
+
+| #   | Tarea                       | Horas | Dueño       |
+| --- | --------------------------- | ----- | ----------- |
+| 29  | Carta API client (OAuth)    | 8     | Backend     |
+| 30  | Comparable matching logic   | 8     | Dev         |
+| 31  | Benchmark comparison report | 4     | Dev         |
+| 32  | Documentation (API docs)    | 5     | Tech Writer |
+| 33  | Marketing website           | 5     | Marketer    |
 
 ---
 
 ### SEMANA 13: Launch Preparation + QA
 
 **Tareas (20 horas):**
-| # | Tarea | Horas | Dueño |
-|---|-------|-------|-------|
-| 34 | Security audit | 6 | Security |
-| 35 | Performance testing (k6) | 4 | QA |
-| 36 | User acceptance testing | 5 | QA |
-| 37 | Deploy to production | 3 | DevOps |
-| 38 | Launch + monitoring setup | 2 | DevOps |
+
+| #   | Tarea                     | Horas | Dueño    |
+| --- | ------------------------- | ----- | -------- |
+| 34  | Security audit            | 6     | Security |
+| 35  | Performance testing (k6)  | 4     | QA       |
+| 36  | User acceptance testing   | 5     | QA       |
+| 37  | Deploy to production      | 3     | DevOps   |
+| 38  | Launch + monitoring setup | 2     | DevOps   |
 
 ---
 
@@ -548,12 +578,12 @@ Enterprise Tier ($500-2000/mo):
 
 ### Competidores Directos (BAJO RIESGO)
 
-| Competidor | Fortalezas | Debilidades | Nuestro Diferenciador |
-|------------|-----------|-------------|----------------------|
-| **Carta** | Base de datos enorme | Caro ($10K+/año), UI antigua | Automatizado, específico para code |
-| **PitchBook** | VC adoption alto | Manual, no escalable | Real-time, IA-assisted |
-| **Altvia** | Buena UX | Limitado a SaaS | Cubre cualquier codebase |
-| **None** | No hay SaaS específico | - | PRIMER MOVER ✅ |
+| Competidor    | Fortalezas             | Debilidades                  | Nuestro Diferenciador              |
+| ------------- | ---------------------- | ---------------------------- | ---------------------------------- |
+| **Carta**     | Base de datos enorme   | Caro ($10K+/año), UI antigua | Automatizado, específico para code |
+| **PitchBook** | VC adoption alto       | Manual, no escalable         | Real-time, IA-assisted             |
+| **Altvia**    | Buena UX               | Limitado a SaaS              | Cubre cualquier codebase           |
+| **None**      | No hay SaaS específico | -                            | PRIMER MOVER ✅                    |
 
 ### Defensibilidad (MOAT)
 
@@ -573,9 +603,10 @@ Intellectual Property: ✅ (COCOMO II + Berkus + proprietary models)
 
 **Target:** Founders + Early-Stage VCs  
 **Channel:** Product Hunt, Twitter, Angel List  
-**Messaging:** "Know your startup's true valuation in 5 minutes"  
+**Messaging:** "Know your startup's true valuation in 5 minutes"
 
 **Activities:**
+
 - Product Hunt launch (Week 1)
 - Twitter threads about valuation methodology
 - Angel List profile + 1K+ founder network
@@ -589,9 +620,10 @@ Intellectual Property: ✅ (COCOMO II + Berkus + proprietary models)
 ### Phase 2: Sales + Partnerships (Month 3-4)
 
 **Target:** VC firms, Angel networks  
-**Channel:** Direct sales + strategic partnerships  
+**Channel:** Direct sales + strategic partnerships
 
 **Partnerships:**
+
 - Brex (VCs use Brex credit cards)
 - AngelList (direct integration)
 - Slack + Notion (plugins)
@@ -604,6 +636,7 @@ Intellectual Property: ✅ (COCOMO II + Berkus + proprietary models)
 ### Phase 3: Content + SEO (Month 5-6+)
 
 **Content Strategy:**
+
 - "Valuation benchmarks by industry" blog posts
 - YouTube videos: "How VCs really value startups"
 - Podcast sponsorships (20VC, The Fold, etc.)
@@ -617,28 +650,28 @@ Intellectual Property: ✅ (COCOMO II + Berkus + proprietary models)
 
 ### Technical Risks
 
-| Risk | Probability | Impact | Mitigation |
-|------|-------------|--------|-----------|
-| COCOMO II assumptions invalid | Low | High | Industry benchmarks, published papers |
-| Hardcoded values cause bugs | Medium | High | Extract to YAML (Week 1) |
-| API scalability issues | Low | High | Load testing + caching |
-| Security vulnerabilities | Medium | Critical | Penetration testing |
+| Risk                          | Probability | Impact   | Mitigation                            |
+| ----------------------------- | ----------- | -------- | ------------------------------------- |
+| COCOMO II assumptions invalid | Low         | High     | Industry benchmarks, published papers |
+| Hardcoded values cause bugs   | Medium      | High     | Extract to YAML (Week 1)              |
+| API scalability issues        | Low         | High     | Load testing + caching                |
+| Security vulnerabilities      | Medium      | Critical | Penetration testing                   |
 
 ### Market Risks
 
-| Risk | Probability | Impact | Mitigation |
-|------|-------------|--------|-----------|
-| VCs resist automated valuation | High | Medium | Position as "augment, not replace" |
-| Carta integrates competing feature | Medium | Medium | Fast first-mover advantage |
-| Low conversion rates | Medium | Medium | A/B testing, user research |
+| Risk                               | Probability | Impact | Mitigation                         |
+| ---------------------------------- | ----------- | ------ | ---------------------------------- |
+| VCs resist automated valuation     | High        | Medium | Position as "augment, not replace" |
+| Carta integrates competing feature | Medium      | Medium | Fast first-mover advantage         |
+| Low conversion rates               | Medium      | Medium | A/B testing, user research         |
 
 ### Operational Risks
 
-| Risk | Probability | Impact | Mitigation |
-|------|-------------|--------|-----------|
-| Team capacity | High | High | Hire contractors (designers, marketing) |
-| Carta API rate limits | Low | Medium | Request enterprise access early |
-| Churn > 10%/month | Medium | Medium | Product iteration + support |
+| Risk                  | Probability | Impact | Mitigation                              |
+| --------------------- | ----------- | ------ | --------------------------------------- |
+| Team capacity         | High        | High   | Hire contractors (designers, marketing) |
+| Carta API rate limits | Low         | Medium | Request enterprise access early         |
+| Churn > 10%/month     | Medium      | Medium | Product iteration + support             |
 
 ---
 
@@ -691,10 +724,11 @@ Intellectual Property: ✅ (COCOMO II + Berkus + proprietary models)
 Este sistema tiene **potencial de $1-10M** en valuación dependiendo de:
 
 1. **Conservador:** Venderlo a Carta / PitchBook → $30-100M exit (acelerador 30x)
-2. **Moderado:** SaaS público + consulting → $10M valuation (multiple 20x) 
+2. **Moderado:** SaaS público + consulting → $10M valuation (multiple 20x)
 3. **Agresivo:** Buildout completo + venture → $100M+ (si traction es exponential)
 
-**Recomendación:** 
+**Recomendación:**
+
 - **Invest NOW** en remediación (Week 1-2): $20K, 1 senior dev
 - **Evaluate ENTÃO** si SaaS es viable (semana 3): data will tell
 - **Scale if signals are positive** (semana 4+): commit $200K+ seedround
@@ -704,4 +738,3 @@ Este sistema tiene **potencial de $1-10M** en valuación dependiendo de:
 ---
 
 **Next Document:** `WEEK1_IMPLEMENTATION_CHECKLIST.md` con código ready to implement.
-

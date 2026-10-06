@@ -8,7 +8,7 @@
         /\
        /  \      E2E Tests (10%)
       /----\     Playwright - Critical user flows
-     /------\    
+     /------\
     /--------\   Integration Tests (30%)
    /----------\  API + Database + Service integration
   /------------\
@@ -19,18 +19,21 @@
 ## 📊 Current Testing Status
 
 ### Frontend (React + TypeScript)
+
 - **Framework**: Vitest + Testing Library
 - **E2E**: Playwright
 - **Coverage**: Configurado pero necesita expansión
 - **Status**: ⚠️ Parcial - Necesita más tests de componentes
 
 ### Backend (Node.js + Express)
+
 - **Framework**: Vitest
 - **Integration**: Tests de servicios existentes
 - **Coverage**: Parcial
 - **Status**: ⚠️ Parcial - Necesita más tests de rutas API
 
 ### Rust Sidecar
+
 - **Framework**: Cargo test + Criterion (benchmarks)
 - **Status**: ⚠️ Parcial - Tests básicos existentes
 - **Necesita**: Más tests de integración con PostgreSQL
@@ -38,6 +41,7 @@
 ## 🧪 Unit Tests
 
 ### Frontend Components
+
 ```bash
 # Run unit tests
 npm run test
@@ -50,12 +54,14 @@ npm run test:ui
 ```
 
 ### Backend Services
+
 ```bash
 # Test backend services
 npm run test -- server/tests/
 ```
 
 ### Rust Modules
+
 ```bash
 # Test Rust sidecar
 cd rust-sidecar
@@ -71,18 +77,21 @@ cargo test -- --nocapture
 ## 🔗 Integration Tests
 
 ### API Integration
+
 ```bash
 # Test API endpoints
 npm run test -- server/tests/integration/
 ```
 
 ### Database Integration
+
 ```bash
 # Test database operations
 npm run test -- server/tests/database/
 ```
 
 ### Service Integration
+
 ```bash
 # Test service layer
 npm run test -- server/tests/services/
@@ -91,6 +100,7 @@ npm run test -- server/tests/services/
 ## 🎭 E2E Tests
 
 ### Critical User Flows
+
 ```bash
 # Install Playwright browsers
 npm run test:e2e:install
@@ -106,6 +116,7 @@ npm run test:all
 ```
 
 ### E2E Test Coverage
+
 - ✅ User registration flow
 - ✅ Login flow
 - ✅ Device registration
@@ -116,11 +127,13 @@ npm run test:all
 ## 📈 Coverage Goals
 
 ### Target Coverage
+
 - **Frontend**: 80%+
 - **Backend**: 85%+
 - **Rust Sidecar**: 75%+
 
 ### Current Coverage (Estimado)
+
 - **Frontend**: ~45%
 - **Backend**: ~55%
 - **Rust Sidecar**: ~40%
@@ -128,13 +141,14 @@ npm run test:all
 ## 🔧 Testing Best Practices
 
 ### 1. Test Naming
+
 ```typescript
 // ✅ Good
 describe('UserService', () => {
   it('should create user with valid data', async () => {
     // test
   });
-  
+
   it('should throw error with invalid email', async () => {
     // test
   });
@@ -149,6 +163,7 @@ describe('UserService', () => {
 ```
 
 ### 2. Test Isolation
+
 ```typescript
 // ✅ Good - Each test is independent
 beforeEach(async () => {
@@ -171,6 +186,7 @@ it('updates user', async () => {
 ```
 
 ### 3. Mock External Services
+
 ```typescript
 // ✅ Good - Mock external dependencies
 jest.mock('@supabase/supabase-js', () => ({
@@ -186,6 +202,7 @@ const supabase = createClient(process.env.SUPABASE_URL);
 ```
 
 ### 4. Use Test Data Builders
+
 ```typescript
 // ✅ Good - Test data builder
 const buildUser = (overrides = {}) => ({
@@ -214,7 +231,9 @@ it('should create user', async () => {
 ## 🚀 CI/CD Integration
 
 ### GitHub Actions Pipeline
+
 El pipeline CI/CD ya está configurado en `.github/workflows/ci.yml`:
+
 - Frontend quality checks (lint, type-check, unit tests)
 - Backend quality checks (TypeScript, tests)
 - Rust quality checks (clippy, tests, format)
@@ -224,6 +243,7 @@ El pipeline CI/CD ya está configurado en `.github/workflows/ci.yml`:
 - Performance tests (Lighthouse CI)
 
 ### Pre-commit Hooks
+
 ```bash
 # Husky pre-commit hook ejecuta:
 # - npm run lint
@@ -240,6 +260,7 @@ El pipeline CI/CD ya está configurado en `.github/workflows/ci.yml`:
 3. **E2E Test**: Test complete user flows
 
 ### Test File Structure
+
 ```
 src/
 ├── components/
@@ -257,16 +278,19 @@ e2e/
 ## 🔍 Debugging Tests
 
 ### Vitest Debug Mode
+
 ```bash
 npm run test:ui
 ```
 
 ### Playwright Debug Mode
+
 ```bash
 npm run test:e2e:ui
 ```
 
 ### Rust Test Debug
+
 ```bash
 cargo test -- --nocapture
 ```
@@ -274,6 +298,7 @@ cargo test -- --nocapture
 ## 📊 Test Reports
 
 ### Coverage Reports
+
 ```bash
 # Generate coverage report
 npm run test:coverage
@@ -283,6 +308,7 @@ open coverage/index.html
 ```
 
 ### E2E Reports
+
 ```bash
 # Playwright generates HTML report
 open playwright-report/index.html
@@ -291,16 +317,19 @@ open playwright-report/index.html
 ## 🎯 Next Steps
 
 ### Immediate (Week 1)
+
 - [ ] Add unit tests for critical components (Button, Input, Modal)
 - [ ] Add integration tests for API routes
 - [ ] Add E2E tests for payment flow
 
 ### Short-term (Week 2-3)
+
 - [ ] Increase frontend coverage to 70%+
 - [ ] Increase backend coverage to 75%+
 - [ ] Add Rust integration tests
 
 ### Long-term (Month 1)
+
 - [ ] Achieve 80%+ coverage across all layers
 - [ ] Add performance regression tests
 - [ ] Add visual regression tests

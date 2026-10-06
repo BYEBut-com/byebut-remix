@@ -6,6 +6,7 @@
 ## What was implemented
 
 ### Files created:
+
 - `landing-next/src/app/(dashboard)/enterprise/layout.tsx` - Enterprise account layout wrapper
 - `landing-next/src/app/(dashboard)/enterprise/employees/page.tsx` - Employee management page
 - `landing-next/src/app/(dashboard)/enterprise/departments/page.tsx` - Department management page
@@ -13,6 +14,7 @@
 ### Features implemented:
 
 #### Enterprise/Employees Page
+
 - **Employee overview table** - Shows name, department, role, devices, active devices, productivity score
 - **Add employee dialog** - With name, email, department, and role selection
 - **Department breakdown** - Visual progress bars for department distribution
@@ -22,6 +24,7 @@
 - **Stats summary** - Total employees, active devices, avg productivity, compliance rate
 
 #### Enterprise/Departments Page
+
 - **Department cards** - Shows name, manager, employees count, devices count
 - **Compliance display** - Shows compliance percentage per department
 - **Add department dialog** - With name, description, and manager selection
@@ -29,6 +32,7 @@
 - **Action dropdown** - Configure, View Employees, View Devices options
 
 #### Enterprise Layout
+
 - Integrates with DashboardShell for consistent navigation
 - Specialized layout for enterprise account type features
 

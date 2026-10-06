@@ -69,17 +69,20 @@
 ## 🚀 Environments
 
 ### Development
+
 - **Branch**: feature branches
 - **URL**: Local development
 - **Purpose**: Feature development and testing
 
 ### Staging
+
 - **Branch**: `develop`
 - **URL**: https://staging.byebut.com
 - **Purpose**: Pre-production testing
 - **Deploy**: Automatic on push to develop
 
 ### Production
+
 - **Branch**: `main`
 - **URL**: https://byebut.com
 - **Purpose**: Live production
@@ -98,12 +101,14 @@ Configure these secrets in GitHub repository settings:
 ## 📊 Monitoring
 
 ### Pipeline Monitoring
+
 - GitHub Actions dashboard
 - Test results and coverage
 - Build artifacts
 - Deployment status
 
 ### Application Monitoring
+
 - Sentry for error tracking
 - PostHog for analytics
 - Core Web Vitals monitoring
@@ -120,6 +125,7 @@ feature/* (development)
 ```
 
 ### Workflow
+
 1. Create feature branch from `develop`
 2. Develop and test locally
 3. Push to feature branch (runs CI)
@@ -132,10 +138,12 @@ feature/* (development)
 ## 🚨 Rollback Procedure
 
 ### Automatic Rollback
+
 - If smoke tests fail, deployment doesn't go live
 - Previous version continues serving traffic
 
 ### Manual Rollback
+
 1. Revert commit on `main`
 2. Push revert
 3. CI/CD pipeline runs
@@ -143,6 +151,7 @@ feature/* (development)
 5. Traffic switches back
 
 ### Emergency Rollback
+
 1. Go to Vercel dashboard
 2. Select previous deployment
 3. Click "Promote to Production"

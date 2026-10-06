@@ -12,15 +12,15 @@ El Agente Rust está **completamente funcional** y listo para producir refactors
 
 ### ✅ Capacidades Implementadas
 
-| Funcionalidad | Estado | Detalles |
-|--------------|--------|----------|
-| **Generación de código real** | ✅ READY | CodeGenerator conectado a LLM (Groq + OpenAI fallback) |
-| **Verificación real** | ✅ READY | Ejecuta `npm run type-check` y `npm run lint` con rutas absolutas en Windows |
-| **Diagnóstico real** | ✅ READY | Parsea errores y clasifica riesgos (High/Medium/Low) |
-| **Auto-fix real** | ✅ READY | Genera fixes y escribe archivos automáticamente |
-| **Sistema de retry** | ✅ READY | Max 3 intentos con aprendizaje iterativo |
-| **Fallback LLM** | ✅ READY | Groq → OpenAI cuando hay rate limit |
-| **Endpoint específico** | ✅ READY | `POST /api/v1/autonomous/refactor-landing` |
+| Funcionalidad                 | Estado   | Detalles                                                                     |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------- |
+| **Generación de código real** | ✅ READY | CodeGenerator conectado a LLM (Groq + OpenAI fallback)                       |
+| **Verificación real**         | ✅ READY | Ejecuta `npm run type-check` y `npm run lint` con rutas absolutas en Windows |
+| **Diagnóstico real**          | ✅ READY | Parsea errores y clasifica riesgos (High/Medium/Low)                         |
+| **Auto-fix real**             | ✅ READY | Genera fixes y escribe archivos automáticamente                              |
+| **Sistema de retry**          | ✅ READY | Max 3 intentos con aprendizaje iterativo                                     |
+| **Fallback LLM**              | ✅ READY | Groq → OpenAI cuando hay rate limit                                          |
+| **Endpoint específico**       | ✅ READY | `POST /api/v1/autonomous/refactor-landing`                                   |
 
 ---
 
@@ -29,15 +29,18 @@ El Agente Rust está **completamente funcional** y listo para producir refactors
 Según la predicción en `LANDING_REFACTOR_PREDICTION.md`:
 
 ### 1. PricingReal → Stripe Integration (+40% conversión)
+
 **Estado**: READY TO EXECUTE
 **Archivos**: `landing-next/src/components/sections/PricingReal.tsx`
 **Criterios de aceptación**:
+
 - TypeScript compilation passes
 - ESLint passes
 - Stripe checkout button added
 - Urgency messaging implemented
 
 **Endpoint de ejecución**:
+
 ```bash
 curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing \
   -H "Content-Type: application/json" \
@@ -55,15 +58,18 @@ curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing \
 ```
 
 ### 2. CTAPremium → Urgency + Social Proof (+25% conversión)
+
 **Estado**: READY TO EXECUTE
 **Archivos**: `landing-next/src/components/sections/CTAPremium.tsx`
 **Criterios de aceptación**:
+
 - TypeScript compilation passes
 - ESLint passes
 - Urgency messaging added
 - Social proof elements added
 
 **Endpoint de ejecución**:
+
 ```bash
 curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing \
   -H "Content-Type: application/json" \
@@ -81,15 +87,18 @@ curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing \
 ```
 
 ### 3. HeroPremium → Value Proposition Clarity (+30% bounce rate reduction)
+
 **Estado**: READY TO EXECUTE
 **Archivos**: `landing-next/src/components/sections/HeroPremium.tsx`
 **Criterios de aceptación**:
+
 - TypeScript compilation passes
 - ESLint passes
 - Value proposition clarified
 - Copy improved for clarity
 
 **Endpoint de ejecución**:
+
 ```bash
 curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing \
   -H "Content-Type: application/json" \
@@ -111,8 +120,10 @@ curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing \
 ## 🔧 Mejoras Implementadas en Esta Sesión
 
 ### 1. Configuración de npm en PATH (Windows)
+
 **Problema**: El proceso Rust no encontraba `npm` en Windows
 **Solución**: Implementé detección de rutas absolutas para npm en Windows
+
 ```rust
 let npm_path = if cfg!(windows) {
     let possible_paths = vec![
@@ -128,8 +139,10 @@ let npm_path = if cfg!(windows) {
 ```
 
 ### 2. Fallback de LLM (Groq → OpenAI)
+
 **Problema**: Rate limit de Groq (8000 TPM) interrumpía refactors
 **Solución**: Implementé soporte multi-cliente con fallback automático
+
 ```rust
 let mut llm_clients: Vec<Arc<AdvancedLLMClient>> = Vec::new();
 
@@ -148,8 +161,10 @@ let llm_client = llm_clients.first().cloned();
 ```
 
 ### 3. Queries SQLX sin validación en compile-time
+
 **Problema**: SQLX requería conexión a DB en compile-time
 **Solución**: Cambié de `sqlx::query!` a `sqlx::query_scalar` con fallback
+
 ```rust
 let families: i64 = match sqlx::query_scalar::<_, i64>(
     r#"SELECT COUNT(DISTINCT user_id) FROM devices_unified WHERE user_id IS NOT NULL"#
@@ -168,6 +183,7 @@ let families: i64 = match sqlx::query_scalar::<_, i64>(
 ### Test Ejecutado: "Test simple refactor - add urgency to CTAPremium section"
 
 **Workflow ejecutado exitosamente**:
+
 1. ✅ Step 1 (Understand) - Completado
 2. ✅ Step 2 (Plan) - Completado
 3. ✅ Step 3 (Execute) - Generó código real (4135 tokens)
@@ -177,6 +193,7 @@ let families: i64 = match sqlx::query_scalar::<_, i64>(
 7. ✅ Step 7 (Report) - Completado
 
 **Logs clave**:
+
 ```
 [Executor] Step 3 (Execute) - Using CodeGenerator for real execution
 [CodeGenerator] 🌌 Generating ultra-premium code for language: Some("typescript")
@@ -193,12 +210,15 @@ let families: i64 = match sqlx::query_scalar::<_, i64>(
 ## 🎯 Próximos Pasos para Producción
 
 ### Opción A: Ejecutar Refactors Manuales
+
 1. Iniciar servidor Rust: `cd rust-sidecar && cargo run`
 2. Ejecutar cada refactor individualmente usando los endpoints anteriores
 3. Monitorear progreso con: `GET /api/v1/autonomous/execution/{id}`
 
 ### Opción B: Ejecutar Refactors en Secuencia Automática
+
 Crear un script que ejecute los 3 refactors en secuencia:
+
 ```bash
 # Refactor 1: PricingReal → Stripe
 curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing -d '{"goal": "...", "target_sections": ["PricingReal"], ...}'
@@ -215,7 +235,9 @@ curl -X POST http://localhost:8080/api/v1/autonomous/refactor-landing -d '{"goal
 ```
 
 ### Opción C: Integración en IDE Dashboard
+
 Agregar panel de control en el IDE Dashboard para:
+
 - Ver predicciones de refactor
 - Ejecutar refactors con un click
 - Monitorear progreso en tiempo real
@@ -226,6 +248,7 @@ Agregar panel de control en el IDE Dashboard para:
 ## ⚙️ Configuración Requerida
 
 ### Environment Variables (.env)
+
 ```bash
 # LLM para CodeGenerator (Groq primary, OpenAI fallback)
 GROQ_API_KEY=gsk-your-groq-api-key-here
@@ -236,6 +259,7 @@ DATABASE_URL=postgres://user:password@localhost:5432/byebut
 ```
 
 ### Requisitos del Sistema
+
 - **Rust Sidecar**: Corriendo en `localhost:8080`
 - **Landing Next**: Debe tener `package.json` con scripts:
   - `type-check`: `tsc --noEmit`
@@ -249,11 +273,11 @@ DATABASE_URL=postgres://user:password@localhost:5432/byebut
 
 Según `LANDING_REFACTOR_PREDICTION.md`:
 
-| Refactor | Impacto Estimado | Tiempo Estimado | Riesgo |
-|----------|----------------|-----------------|--------|
-| PricingReal → Stripe | +40% conversión | 2-3 horas | LOW |
-| CTAPremium → Urgency | +25% conversión | 1 hora | LOW |
-| HeroPremium → Clarity | +30% bounce rate reduction | 1-2 horas | LOW |
+| Refactor              | Impacto Estimado           | Tiempo Estimado | Riesgo |
+| --------------------- | -------------------------- | --------------- | ------ |
+| PricingReal → Stripe  | +40% conversión            | 2-3 horas       | LOW    |
+| CTAPremium → Urgency  | +25% conversión            | 1 hora          | LOW    |
+| HeroPremium → Clarity | +30% bounce rate reduction | 1-2 horas       | LOW    |
 
 **Tiempo total estimado**: 4-6 horas de trabajo autónomo
 **ROI esperado**: Incremento significativo en conversión y reducción de bounce rate
@@ -281,6 +305,7 @@ Según `LANDING_REFACTOR_PREDICTION.md`:
 **El Agente Rust está completamente funcional y listo para producción**.
 
 El workflow autónomo de 7 pasos con implementaciones reales está trabajando correctamente:
+
 - Generación de código real con LLM
 - Verificación con comandos npm reales
 - Diagnóstico y clasificación de errores

@@ -21,6 +21,7 @@ Resolver 6 blockers críticos identificados en el audit exhaustivo del código.
 **Solución**: Agregados 4 imports + 4 líneas `apiV1Router.use()` en `server/routes/loader.ts`
 
 **Resultado**:
+
 - ✅ `/api/v1/geo-routing/*` ahora accesible (365 líneas de código activado)
 - ✅ `/api/v1/ai-ml/*` ahora accesible (194 líneas)
 - ✅ `/api/v1/screen-time/*` ahora accesible (274 líneas)
@@ -45,11 +46,13 @@ Resolver 6 blockers críticos identificados en el audit exhaustivo del código.
 **Problema**: `device-agent/auto_updater.py` usaba clave placeholder `"000...000"` (inseguro)
 
 **Solución**:
+
 1. Generado par de claves Ed25519 con `nacl.signing.SigningKey.generate()`
 2. Public key hardcodeada en `auto_updater.py:24`
 3. Private key documentada en `.kiro/trace/ED25519_KEYS_PRODUCTION.md`
 
 **Claves generadas**:
+
 - **Public**: `5631aef55570e572bf853d67933d82faf5ba53dc78eb5ba4aa7d47986c6ebfad`
 - **Private**: `81a5d4af9499325af0c193db1b661073011014d0917a29fad1c0c8d68198cb6a` (Railway secret)
 
@@ -64,11 +67,13 @@ Resolver 6 blockers críticos identificados en el audit exhaustivo del código.
 **Problema**: `server/utils/cryptoUtils.ts:203` retornaba `false` (stub sin implementación)
 
 **Solución**:
+
 1. Instalado `tweetnacl@1.0.3`
 2. Implementado `verifyEd25519SignatureRaw()` con `nacl.sign.detached.verify()`
 3. Lazy-loading para evitar bundle bloat
 
 **Código aplicado**:
+
 ```typescript
 const nacl = require('tweetnacl');
 const isValid = nacl.sign.detached.verify(messageArray, signatureArray, publicKeyArray);
@@ -82,11 +87,13 @@ return isValid;
 ## 📊 Impacto Total
 
 ### Antes de Fixes
+
 - **Estado**: 94% production-ready
 - **Blockers críticos**: 6
 - **Rutas accesibles**: 76/80 (95%)
 
 ### Después de Fixes
+
 - **Estado**: ✅ **99% production-ready**
 - **Blockers críticos**: 0
 - **Rutas accesibles**: 80/80 (100%)
@@ -124,24 +131,30 @@ return isValid;
 ## ✅ Verificación
 
 ### Typecheck
+
 ```bash
 npm run type-check
 ```
+
 **Resultado**: ✅ Sin errores en archivos modificados
 
 ### Sintaxis
+
 ```bash
 node --check routes/loader.ts
 ```
+
 **Resultado**: ✅ Sintaxis válida
 
 ### Smoke Tests (post-deploy)
+
 ```bash
 curl http://localhost:3002/api/v1/geo-routing/health
 curl http://localhost:3002/api/v1/screen-time/stats
 curl http://localhost:3002/api/v1/ai-ml/models
 curl http://localhost:3002/api/v1/settings/preferences
 ```
+
 **Expected**: 200 OK (o 401 si requiere auth)
 
 ---
@@ -149,6 +162,7 @@ curl http://localhost:3002/api/v1/settings/preferences
 ## 🚀 Próximos Pasos
 
 ### 1. Deploy Inmediato (Staging)
+
 ```bash
 git add server/routes/loader.ts server/utils/cryptoUtils.ts device-agent/auto_updater.py .kiro/trace/
 git commit -m "fix: mount 4 orphan routes + implement Ed25519 verification + remove duplicates"
@@ -158,12 +172,14 @@ git push origin main
 Railway desplegará automáticamente.
 
 ### 2. Smoke Tests en Staging
+
 ```bash
 curl https://api-staging.byebut.com/api/v1/geo-routing/health
 curl https://api-staging.byebut.com/api/v1/screen-time/stats
 ```
 
 ### 3. Test Device Agent con Nuevas Claves
+
 ```bash
 # En una VM/device de prueba:
 python device-agent/main.py --storage=cloud
@@ -174,6 +190,7 @@ python device-agent/main.py --storage=cloud
 ```
 
 ### 4. Rotación de Keys (Opcional, Pre-Producción)
+
 Ver instrucciones completas en `.kiro/trace/ED25519_KEYS_PRODUCTION.md`
 
 ---
@@ -191,6 +208,7 @@ Ver instrucciones completas en `.kiro/trace/ED25519_KEYS_PRODUCTION.md`
 ## 📝 Deuda Técnica Restante (NO bloqueante)
 
 **LOW priority** (post-deploy):
+
 1. ⚠️ 24 scripts huérfanos sin referencia en package.json (agregar en 1-2 días)
 2. ⚠️ ~30 componentes en `landing-next/src/components/archived/` (cleanup 1 día)
 3. ⚠️ 12 TODOs medium priority en services (emails, LDAP, backups — 1 semana)

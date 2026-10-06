@@ -6,11 +6,11 @@ This contract defines what ByeBut actually guarantees for minor telemetry. A con
 
 ## Modes
 
-| Mode | Minor telemetry leaves the device? | What the current code does |
-| --- | --- | --- |
-| `local` | No | Stores telemetry in the device agent's SQLite database and does not send telemetry heartbeat data. Device registration metadata and authentication remain separate control-plane traffic. |
-| `cloud` | Yes | Sends telemetry to the configured ByeBut backend, which can persist it through Supabase. This is not zero-knowledge encryption. |
-| `hybrid` | Yes, selectively | Stores a local queue and later sends queued telemetry batches to the configured backend. This is not a guarantee of national residency. |
+| Mode     | Minor telemetry leaves the device? | What the current code does                                                                                                                                                                |
+| -------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local`  | No                                 | Stores telemetry in the device agent's SQLite database and does not send telemetry heartbeat data. Device registration metadata and authentication remain separate control-plane traffic. |
+| `cloud`  | Yes                                | Sends telemetry to the configured ByeBut backend, which can persist it through Supabase. This is not zero-knowledge encryption.                                                           |
+| `hybrid` | Yes, selectively                   | Stores a local queue and later sends queued telemetry batches to the configured backend. This is not a guarantee of national residency.                                                   |
 
 ## Consent gate
 

@@ -9,11 +9,11 @@
 
 ## 📋 Quick Overview
 
-| Task | Day | Duration | Success Criteria |
-|------|-----|----------|------------------|
-| **T2.0** Stress Test 100 Devices | 29 | 2-3h | p99 < 3s, 0 errors |
-| **T2.1** RLS Security Matrix | 29-30 | 1.5-2h | 10/10 tests pass |
-| **T2.2** Performance Baseline | 30 | 1-2h | Metrics documented |
+| Task                             | Day   | Duration | Success Criteria   |
+| -------------------------------- | ----- | -------- | ------------------ |
+| **T2.0** Stress Test 100 Devices | 29    | 2-3h     | p99 < 3s, 0 errors |
+| **T2.1** RLS Security Matrix     | 29-30 | 1.5-2h   | 10/10 tests pass   |
+| **T2.2** Performance Baseline    | 30    | 1-2h     | Metrics documented |
 
 **Total Time**: ~6 hours across 2 days  
 **Ready for Demo**: 31 Aug ✅
@@ -23,9 +23,11 @@
 ## 📊 Task T2.0: Stress Test 100 Concurrent Devices
 
 ### Objective
+
 Simulate 100 devices registering and sending heartbeats in parallel. Measure performance and verify zero data corruption.
 
 ### Prerequisites
+
 - Backend running: https://byebut-remix-production.up.railway.app
 - Health check passing
 - Database accessible
@@ -34,16 +36,19 @@ Simulate 100 devices registering and sending heartbeats in parallel. Measure per
 ### Execution
 
 **Command** (PowerShell):
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File tests\stress-test-100-devices.ps1
 ```
 
 **Command** (Bash alternative):
+
 ```bash
 bash tests/stress-test-100-devices.sh
 ```
 
 ### What Happens
+
 ```
 1. Verify backend connectivity
 2. Generate 100 unique device IDs
@@ -66,6 +71,7 @@ bash tests/stress-test-100-devices.sh
 ### Expected Results
 
 **Healthy System**:
+
 - Registered: 100/100 ✅
 - Success Rate: 100% ✅
 - Latency P50: ~100-200ms
@@ -74,18 +80,21 @@ bash tests/stress-test-100-devices.sh
 - Total Time: ~30-60 seconds
 
 **Degraded System** (acceptable):
+
 - Registered: 99-100
 - Success Rate: 99%+
 - Latency P99: < 3000ms
 - Review: Check DB connection pool size
 
 **Failed System** (investigate):
+
 - Registered: < 95
 - Success Rate: < 98%
 - Latency P99: > 5000ms
 - Action: Check backend logs, Redis status
 
 ### Output Files
+
 - Console output with detailed metrics
 - Latency histogram (in memory)
 - Error log (if any failures)
@@ -93,6 +102,7 @@ bash tests/stress-test-100-devices.sh
 ### How to Debug if Issues
 
 **If registration fails**:
+
 ```bash
 # Check backend logs
 railway logs --service byebut-remix -f
@@ -105,6 +115,7 @@ psql $DATABASE_URL -c "SELECT COUNT(*) FROM devices_unified;"
 ```
 
 **If latency is high (P99 > 5s)**:
+
 ```bash
 # Check connection pool
 railway logs --service byebut-remix -f | grep -i "pool"
@@ -121,9 +132,11 @@ psql $DATABASE_URL -c "SELECT COUNT(*) FROM pg_stat_activity;"
 ## 🔐 Task T2.1: RLS Security Matrix Test (10 Edge Cases)
 
 ### Objective
+
 Verify Row Level Security policies prevent unauthorized data access. User A cannot see User B's devices in any scenario.
 
 ### Prerequisites
+
 - Test database with fresh test data
 - Supabase RLS policies enabled
 - Service role key available
@@ -131,11 +144,13 @@ Verify Row Level Security policies prevent unauthorized data access. User A cann
 ### Execution
 
 **Command**:
+
 ```bash
 npm run test:rls:integration
 ```
 
 **Or with npm test**:
+
 ```bash
 npm test -- rls-integration
 ```
@@ -143,6 +158,7 @@ npm test -- rls-integration
 ### The 10 Test Cases
 
 #### 1. ✅ User can SELECT own devices
+
 ```
 User A → SELECT devices WHERE owner_id = user_a_id
 Expected: Returns user_a's devices
@@ -150,6 +166,7 @@ Result: Device count = 1 ✅
 ```
 
 #### 2. ✅ User can UPDATE own device
+
 ```
 User A → UPDATE device storage_mode WHERE device_id = device_a_id
 Expected: Update succeeds
@@ -157,6 +174,7 @@ Result: storage_mode = "cloud" ✅
 ```
 
 #### 3. ✅ User can DELETE own device
+
 ```
 User A → DELETE device WHERE device_id = device_a_id
 Expected: Device deleted
@@ -164,6 +182,7 @@ Result: COUNT = 0 ✅
 ```
 
 #### 4. ❌ User CANNOT SELECT other user's devices
+
 ```
 User A → SELECT devices WHERE owner_id = user_b_id
 Expected: Returns empty (RLS filters out)
@@ -171,6 +190,7 @@ Result: COUNT = 0 ✅
 ```
 
 #### 5. ❌ User CANNOT UPDATE other user's device
+
 ```
 User A → UPDATE device storage_mode WHERE device_id = device_b_id
 Expected: Fails with permission error
@@ -178,6 +198,7 @@ Result: Error: "new row violates row-level security policy" ✅
 ```
 
 #### 6. ❌ User CANNOT DELETE other user's device
+
 ```
 User A → DELETE device WHERE device_id = device_b_id
 Expected: Fails with permission error
@@ -185,6 +206,7 @@ Result: Error: "new row violates row-level security policy" ✅
 ```
 
 #### 7. ✅ Service role bypasses RLS (admin)
+
 ```
 Service Role → SELECT all devices
 Expected: Returns all devices (bypasses RLS)
@@ -192,6 +214,7 @@ Result: COUNT = multiple ✅
 ```
 
 #### 8. ❌ Anon/unauthenticated cannot access any devices
+
 ```
 Anon Key (no JWT) → SELECT devices
 Expected: Fails with auth error
@@ -199,6 +222,7 @@ Result: Error: "JWT malformed" or similar ✅
 ```
 
 #### 9. ✅ List endpoint respects RLS
+
 ```
 User A → GET /api/v1/devices
 Expected: Only returns user_a's devices
@@ -206,6 +230,7 @@ Result: COUNT = 1 ✅
 ```
 
 #### 10. ✅ Cleanup: RLS policies active after test
+
 ```
 Verify: RLS is_active = true in schema
 Expected: All policies still enabled
@@ -246,26 +271,30 @@ TOTAL: 10/10 PASSED (1,320ms)
 **If RLS test fails**:
 
 1. **Check RLS policies exist**:
+
 ```sql
-SELECT * FROM pg_policies 
-WHERE schemaname = 'public' 
+SELECT * FROM pg_policies
+WHERE schemaname = 'public'
 AND tablename = 'devices_unified';
 ```
 
 2. **Verify policies are enabled**:
+
 ```sql
 ALTER TABLE public.devices_unified ENABLE ROW LEVEL SECURITY;
 ```
 
 3. **Check user JWT claims**:
+
 ```bash
 # In test logs, look for JWT decode errors
 npm test -- rls-integration --verbose
 ```
 
 4. **Verify test data inserted correctly**:
+
 ```sql
-SELECT owner_id, COUNT(*) FROM devices_unified 
+SELECT owner_id, COUNT(*) FROM devices_unified
 GROUP BY owner_id;
 ```
 
@@ -274,9 +303,11 @@ GROUP BY owner_id;
 ## 📈 Task T2.2: Performance Baseline Establishment
 
 ### Objective
+
 Document baseline performance metrics for future optimization and regression detection.
 
 ### Prerequisites
+
 - Successful completion of T2.0 (stress test)
 - Successful completion of T2.1 (RLS tests)
 - Backend stable and responsive
@@ -284,6 +315,7 @@ Document baseline performance metrics for future optimization and regression det
 ### Metrics to Capture
 
 #### 1. Device Registration
+
 ```
 Metric: Time to register one device
 Sample: From T2.0 stress test results
@@ -297,13 +329,14 @@ Values:
 ```
 
 #### 2. Heartbeat Submission
+
 ```
 Metric: Time to submit heartbeat
 Execution:
   1. Register device
   2. Send heartbeat (POST /api/v1/devices/heartbeat)
   3. Measure latency
-  
+
 Values:
   - Min: _____ ms
   - Avg: _____ ms
@@ -311,6 +344,7 @@ Values:
 ```
 
 #### 3. Device List Query
+
 ```
 Metric: Time to fetch device list
 
@@ -324,6 +358,7 @@ Test B: 100 devices
 ```
 
 #### 4. RLS Policy Overhead
+
 ```
 Metric: Time difference with/without RLS
 
@@ -337,6 +372,7 @@ Overhead: _____ ms (should be < 5ms)
 ```
 
 #### 5. Database Connection Pool
+
 ```
 Metric: DB connection pool statistics
 
@@ -347,6 +383,7 @@ Waiting Clients: _____
 ```
 
 #### 6. Redis Operations
+
 ```
 Metric: Redis cache operations
 
@@ -359,6 +396,7 @@ Session cache (get): _____ ms
 ### Execution
 
 **Step 1: Extract metrics from T2.0**
+
 ```powershell
 # Run stress test and capture output
 $output = . .\tests\stress-test-100-devices.ps1
@@ -366,6 +404,7 @@ $output = . .\tests\stress-test-100-devices.ps1
 ```
 
 **Step 2: Manual API tests**
+
 ```bash
 # Test device list with 10 devices
 time curl https://byebut-remix-production.up.railway.app/api/v1/devices \
@@ -379,9 +418,10 @@ time curl https://byebut-remix-production.up.railway.app/api/v1/devices/heartbea
 ```
 
 **Step 3: Database queries**
+
 ```sql
 -- Connection pool stats
-SELECT 
+SELECT
   database,
   count(*) as total_connections,
   sum(case when state = 'active' then 1 else 0 end) as active,
@@ -405,29 +445,35 @@ Generated: 2026-08-28 18:30 UTC
 Test System: Staging (Railway)
 
 ## Device Registration
-- Min:  _____ ms
-- Avg:  _____ ms
-- P99:  _____ ms ✅ PASS (< 3000ms)
+
+- Min: _____ ms
+- Avg: _____ ms
+- P99: _____ ms ✅ PASS (< 3000ms)
 
 ## Heartbeat Submission
-- Min:  _____ ms
-- Avg:  _____ ms
-- P99:  _____ ms
+
+- Min: _____ ms
+- Avg: _____ ms
+- P99: _____ ms
 
 ## Device List Query
-- 10 devices:  _____ ms
+
+- 10 devices: _____ ms
 - 100 devices: _____ ms
 
 ## RLS Overhead
+
 - Direct query: _____ ms
-- With RLS:     _____ ms
-- Overhead:     _____ ms
+- With RLS: _____ ms
+- Overhead: _____ ms
 
 ## Database Pool
+
 - Max: _____
 - Active: _____
 
 ## Note
+
 These are baseline metrics for 2026-08-28.
 Use for regression detection in future tests.
 ```
@@ -448,19 +494,23 @@ Use for regression detection in future tests.
 ## 📅 Execution Schedule
 
 ### Day 1 (29 Aug) — Morning
+
 - [ ] 08:00-08:30: Prepare test environment
 - [ ] 08:30-10:30: Run T2.0 Stress Test (100 devices)
 - [ ] 10:30-11:00: Analyze results
 
 ### Day 1 (29 Aug) — Afternoon
+
 - [ ] 14:00-15:30: Run T2.1 RLS Security Matrix
 - [ ] 15:30-16:00: Review RLS test results
 
 ### Day 2 (30 Aug) — Morning
+
 - [ ] 09:00-10:00: Collect performance metrics
 - [ ] 10:00-11:00: Compile baseline documentation
 
 ### Day 2 (30 Aug) — Afternoon
+
 - [ ] 14:00-15:00: Final verification
 - [ ] 15:00-16:00: Ready for demo review
 
@@ -492,14 +542,14 @@ Use for regression detection in future tests.
 
 By end of Days 2-3:
 
-| Metric | Target | Status |
-|--------|--------|--------|
-| Devices Registered | 100/100 | ⏳ |
-| Registration Success Rate | 100% | ⏳ |
-| Latency P99 | < 3s | ⏳ |
-| RLS Tests Passing | 10/10 | ⏳ |
-| Performance Baseline | Documented | ⏳ |
-| **Ready for Demo** | **31 Aug** | ⏳ |
+| Metric                    | Target     | Status |
+| ------------------------- | ---------- | ------ |
+| Devices Registered        | 100/100    | ⏳     |
+| Registration Success Rate | 100%       | ⏳     |
+| Latency P99               | < 3s       | ⏳     |
+| RLS Tests Passing         | 10/10      | ⏳     |
+| Performance Baseline      | Documented | ⏳     |
+| **Ready for Demo**        | **31 Aug** | ⏳     |
 
 ---
 
@@ -516,4 +566,3 @@ By end of Days 2-3:
 **Date**: 2026-08-28  
 **Status**: ✅ **READY FOR EXECUTION**  
 **Next Phase**: Day 4 Demo Execution (31 Aug)
-

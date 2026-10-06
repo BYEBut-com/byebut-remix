@@ -7,6 +7,7 @@
 ## 🎯 OBJETIVO
 
 Obtener consentimiento parental de forma que:
+
 1. **Cumple legalmente** (COPPA, GDPR, LGPD)
 2. **Es comprensible** (lenguaje claro, no legal-ese)
 3. **Es honesto** (explica qué datos se recolectan y por qué)
@@ -20,6 +21,7 @@ Obtener consentimiento parental de forma que:
 ### Paso 1: Registro Inicial (Padre/Madre)
 
 **Screen 1.1: Bienvenida**
+
 ```
 ┌─────────────────────────────────────┐
 │  🛡️ ByeBut - Control Parental       │
@@ -36,6 +38,7 @@ Obtener consentimiento parental de forma que:
 ```
 
 **Screen 1.2: Email y Contraseña**
+
 ```
 ┌─────────────────────────────────────┐
 │  Crea tu cuenta                     │
@@ -59,6 +62,7 @@ Obtener consentimiento parental de forma que:
 ### Paso 2: Explicación LocalFirst (CRÍTICO)
 
 **Screen 2.1: ¿Qué hace ByeBut diferente?**
+
 ```
 ┌─────────────────────────────────────┐
 │  🤔 ¿En qué somos diferentes?        │
@@ -81,6 +85,7 @@ Obtener consentimiento parental de forma que:
 ```
 
 **Screen 2.2: Qué significa para vos**
+
 ```
 ┌─────────────────────────────────────┐
 │  ✅ Lo que esto significa para vos:  │
@@ -109,6 +114,7 @@ Obtener consentimiento parental de forma que:
 ### Paso 3: Agregar Primer Hijo/a (Consentimiento Explícito)
 
 **Screen 3.1: Datos del Menor**
+
 ```
 ┌─────────────────────────────────────┐
 │  Agregar hijo/a                     │
@@ -129,6 +135,7 @@ Obtener consentimiento parental de forma que:
 ```
 
 **Screen 3.2: Consentimiento Parental (CRÍTICO)**
+
 ```
 ┌─────────────────────────────────────┐
 │  ⚖️ Consentimiento Parental          │
@@ -163,6 +170,7 @@ Obtener consentimiento parental de forma que:
 ### Paso 4: Configuración Inicial de Privacidad
 
 **Screen 4.1: Qué monitorear**
+
 ```
 ┌─────────────────────────────────────┐
 │  🔍 ¿Qué querés monitorear?          │
@@ -187,6 +195,7 @@ Obtener consentimiento parental de forma que:
 ```
 
 **Screen 4.2: Métricas Anónimas (OPT-IN)**
+
 ```
 ┌─────────────────────────────────────┐
 │  📊 Ayudanos a mejorar (Opcional)    │
@@ -221,6 +230,7 @@ Obtener consentimiento parental de forma que:
 ### Paso 5: Instalación en Dispositivo del Menor
 
 **Screen 5.1: Instrucciones**
+
 ```
 ┌─────────────────────────────────────┐
 │  📲 Instalar en dispositivo de       │
@@ -248,6 +258,7 @@ Obtener consentimiento parental de forma que:
 ```
 
 **Screen 5.2: Conversación con el Menor (Sugerida)**
+
 ```
 ┌─────────────────────────────────────┐
 │  💬 Hablá con tu hijo/a              │
@@ -282,6 +293,7 @@ Obtener consentimiento parental de forma que:
 ### Paso 6: Confirmación y Educación
 
 **Screen 6.1: Todo Listo**
+
 ```
 ┌─────────────────────────────────────┐
 │  ✅ ¡Todo listo!                     │
@@ -369,6 +381,7 @@ Obtener consentimiento parental de forma que:
 ### Primera Semana
 
 **Día 1**: Notificación
+
 ```
 💡 Tip del día:
 ByeBut funciona offline porque los datos están en TU dispositivo.
@@ -376,6 +389,7 @@ Perfecto para viajes o lugares sin señal.
 ```
 
 **Día 3**: Notificación
+
 ```
 💡 ¿Sabías qué?
 A diferencia de otras apps, nosotros NO podemos ver la actividad
@@ -384,6 +398,7 @@ de tu hijo/a. Técnicamente imposible.
 ```
 
 **Día 7**: Notificación
+
 ```
 💡 Recomendación:
 Hablá con tu hijo/a sobre las reglas cada semana.
@@ -394,16 +409,19 @@ La comunicación es más efectiva que el monitoreo.
 ### Primer Mes
 
 **Semana 2**: Email
+
 > **Cómo usar ByeBut sin dañar la confianza familiar**
+>
 > - Ser transparente sobre qué monitoreás
 > - Involucrar al menor en crear reglas
 > - Adaptar según edad y madurez
-> [Leer guía completa]
+>   [Leer guía completa]
 
 **Semana 4**: In-app
+
 ```
 🎯 Revisión Mensual
-Has usado ByeBut por 1 mes. 
+Has usado ByeBut por 1 mes.
 
 Métricas:
 • Tiempo de pantalla promedio: X horas
@@ -422,6 +440,7 @@ Métricas:
 ### Flow Adicional para Teens
 
 **Screen Teen.1: Para el Adolescente**
+
 ```
 ┌─────────────────────────────────────┐
 │  👋 Hola [Nombre del Teen]           │
@@ -447,6 +466,7 @@ Métricas:
 ```
 
 **Screen Teen.2: Reglas Co-Creadas**
+
 ```
 ┌─────────────────────────────────────┐
 │  📝 Crear Reglas Juntos              │
@@ -477,12 +497,14 @@ Métricas:
 ### COPPA (USA - Menores de 13)
 
 **Requerimientos**:
+
 - ✅ Consentimiento parental verificable
 - ✅ Notificación clara de qué se recolecta
 - ✅ Opción de revisar/eliminar datos
 - ✅ No disclosure a terceros
 
 **Implementación ByeBut**:
+
 - Email de confirmación + checkbox explícito
 - Screen 3.2 detalla qué se recolecta
 - Screen 6.1 + Configuración permite revisar
@@ -491,12 +513,14 @@ Métricas:
 ### GDPR (Europa)
 
 **Requerimientos**:
+
 - ✅ Lawful basis (consentimiento parental)
 - ✅ Información clara (lenguaje simple)
 - ✅ Derecho de acceso, rectificación, eliminación
 - ✅ Data minimization
 
 **Implementación ByeBut**:
+
 - Screen 3.2 es lawful basis
 - Screens 2.1, 2.2 explican en lenguaje simple
 - Export/delete disponible en Configuración
@@ -505,12 +529,14 @@ Métricas:
 ### LGPD (Brasil)
 
 **Requerimientos**:
+
 - ✅ Base legal (consentimiento + protección del menor)
 - ✅ Finalidade específica
 - ✅ Tratamento adequado
 - ✅ Direitos do titular
 
 **Implementación ByeBut**:
+
 - Consentimiento explícito + protección
 - Screen 3.2 especifica finalidad
 - LocalFirst = tratamento adequado
@@ -521,18 +547,22 @@ Métricas:
 ## 📊 MÉTRICAS DE ÉXITO DEL FLOW
 
 **Completion Rate**:
+
 - Meta: >80% completan onboarding
 - Métrica: % que llegan a Screen 6.1
 
 **Comprensión LocalFirst**:
+
 - Meta: >70% entienden el concepto
 - Métrica: Quiz opcional al final
 
 **Tiempo de Onboarding**:
+
 - Meta: <10 minutos
 - Métrica: Time from Screen 1.1 to 6.1
 
 **Satisfaction**:
+
 - Meta: >4/5 estrellas
 - Métrica: Survey post-onboarding (1 semana)
 

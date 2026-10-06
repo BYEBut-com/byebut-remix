@@ -15,6 +15,7 @@ Esta política establece los estándares y procedimientos para la protección, r
 ## 2. Alcance
 
 Esta política aplica a:
+
 - Todos los usuarios menores de 18 años
 - Datos personales recopilados de menores
 - Padres/tutores legales que gestionan cuentas de menores
@@ -26,13 +27,16 @@ Esta política aplica a:
 ## 3. Definiciones
 
 ### 3.1 Menor
+
 - **COPPA:** Menor de 13 años
 - **GDPR Art. 8:** Menor de 16 años (puede variar por estado miembro a 13-15)
 - **LGPD:** Menor de 12 años
 - **ByeBut Remix:** Aplica el estándar más estricto (13 años mínimo)
 
 ### 3.2 Datos Personales de Menores
+
 Cualquier información que identifique o pueda identificar a un menor:
+
 - Nombre, fecha de nacimiento, email
 - Información de ubicación
 - Datos de uso de dispositivos
@@ -40,6 +44,7 @@ Cualquier información que identifique o pueda identificar a un menor:
 - Metadatos de actividad
 
 ### 3.3 Consentimiento Parental Verificable
+
 Proceso por el cual un padre/tutor legal autoriza explícitamente la recopilación y uso de datos de su hijo, con verificación de identidad.
 
 ---
@@ -68,7 +73,7 @@ Proceso por el cual un padre/tutor legal autoriza explícitamente la recopilaci�
 
 ```typescript
 const MINIMUM_AGE = 13; // COPPA
-const ADULT_AGE = 18;   // GDPR Art. 8
+const ADULT_AGE = 18; // GDPR Art. 8
 
 if (age < MINIMUM_AGE) {
   // Rechazar registro - COPPA violation
@@ -134,12 +139,12 @@ POST /api/age-verification/parental-consent/verify
 
 ### 6.1 Categorías de Retención
 
-| Política | Descripción | Período | Aplicación |
-|----------|-------------|---------|------------|
-| `standard` | Retención estándar de adultos | Hasta 18 años | Usuarios ≥18 |
-| `minor_extended` | Retención extendida para menores | Hasta 19 años | Menores 13-17 |
-| `parent_controlled` | Control parental de retención | Configurable por padres | A elección de padres |
-| `legal_hold` | Retención por requerimiento legal | Indefinido | Orden judicial |
+| Política            | Descripción                       | Período                 | Aplicación           |
+| ------------------- | --------------------------------- | ----------------------- | -------------------- |
+| `standard`          | Retención estándar de adultos     | Hasta 18 años           | Usuarios ≥18         |
+| `minor_extended`    | Retención extendida para menores  | Hasta 19 años           | Menores 13-17        |
+| `parent_controlled` | Control parental de retención     | Configurable por padres | A elección de padres |
+| `legal_hold`        | Retención por requerimiento legal | Indefinido              | Orden judicial       |
 
 ### 6.2 Cálculo Automático
 
@@ -171,12 +176,14 @@ POST /api/minor-protection/retention/set
 ### 7.1 Tipos de Borrado
 
 #### Borrado Lógico (Soft Delete)
+
 - Marca datos como eliminados
 - Mantiene registro para auditoría
 - Permite cancelación durante grace period
 - **Grace period:** 7 días (configurable)
 
 #### Borrado Permanente (Hard Delete)
+
 - Eliminación irreversible de datos personales
 - Anonimización de identificadores
 - Mantenimiento de logs de auditoría
@@ -185,6 +192,7 @@ POST /api/minor-protection/retention/set
 ### 7.2 Solicitud de Borrado
 
 #### Por el Usuario Menor
+
 ```typescript
 POST /api/minor-protection/deletion/request
 {
@@ -195,6 +203,7 @@ POST /api/minor-protection/deletion/request
 ```
 
 #### Por Padre/Tutor
+
 ```typescript
 POST /api/minor-protection/deletion/request/:userId
 {
@@ -206,6 +215,7 @@ POST /api/minor-protection/deletion/request/:userId
 ```
 
 #### Por Autoridad Legal
+
 ```typescript
 POST /api/minor-protection/deletion/request
 {
@@ -228,9 +238,9 @@ POST /api/minor-protection/deletion/request
 ### 7.4 Cancelación de Borrado
 
 ```typescript
-POST /api/minor-protection/deletion/cancel
+POST / api / minor - protection / deletion / cancel;
 {
-  reason: 'Changed mind'
+  reason: 'Changed mind';
 }
 ```
 
@@ -278,18 +288,21 @@ GET /api/minor-protection/admin/compliance-status
 ## 9. Endpoints de Compliance
 
 ### 9.1 Registro y Verificación
+
 - `POST /api/auth/register` - Registro con birthDate obligatorio
 - `POST /api/age-verification/birth-date` - Actualizar fecha de nacimiento
 - `GET /api/age-verification/status` - Estado de verificación
 - `GET /api/age-verification/restricted-features` - Features restringidas
 
 ### 9.2 Consentimiento Parental
+
 - `POST /api/age-verification/parental-consent/request` - Solicitar consentimiento
 - `POST /api/age-verification/parental-consent/verify` - Verificar consentimiento
 - `GET /api/age-verification/parental-consent/status` - Estado de consentimiento
 - `POST /api/age-verification/parental-consent/revoke` - Revocar consentimiento
 
 ### 9.3 Protección de Datos de Menores
+
 - `POST /api/minor-protection/deletion/request` - Solicitar borrado
 - `POST /api/minor-protection/deletion/request/:userId` - Padre solicita borrado
 - `GET /api/minor-protection/deletion/status` - Estado de borrado
@@ -304,17 +317,20 @@ GET /api/minor-protection/admin/compliance-status
 ## 10. Seguridad y Protección
 
 ### 10.1 Control de Acceso
+
 - **Autenticación requerida:** Todos los endpoints protegidos
 - **Rate limiting:** Limitación de requests por usuario/IP
 - **Role-based access:** Admin vs user vs parent
 - **IP whitelisting:** Para endpoints sensibles
 
 ### 10.2 Encriptación
+
 - **En tránsito:** TLS 1.3 para todas las conexiones
 - **En reposo:** AES-256 para datos sensibles
 - **Tokens:** JWT con firma RSA
 
 ### 10.3 Separación de Datos
+
 - **Menores:** Tabla `profiles` con flag `is_minor`
 - **Consentimiento:** Tabla `parental_consent` separada
 - **Auditoría:** Logs separados por compliance
@@ -324,6 +340,7 @@ GET /api/minor-protection/admin/compliance-status
 ## 11. Procedimientos de Emergencia
 
 ### 11.1 Brecha de Datos de Menores
+
 1. **Detección:** Sistema alerta automáticamente
 2. **Contención:** Bloqueo inmediato de accesos
 3. **Notificación:** Padres/tutores en 72h
@@ -332,6 +349,7 @@ GET /api/minor-protection/admin/compliance-status
 6. **Reporte:** Autoridades de protección de datos
 
 ### 11.2 Requerimiento Legal
+
 1. **Validación:** Verificar orden judicial
 2. **Preservación:** Activar `legal_hold`
 3. **Cooperación:** Proporcionar datos solicitados
@@ -343,12 +361,14 @@ GET /api/minor-protection/admin/compliance-status
 ## 12. Capacitación y Conciencia
 
 ### 12.1 Staff
+
 - **Capacitación obligatoria:** COPPA/GDPR/LGPD
 - **Certificación:** Anual
 - **Procedimientos:** Documentados y accesibles
 - **Simulacros:** Semestrales
 
 ### 12.2 Padres/Tutores
+
 - **Guías claras:** Procesos de consentimiento
 - **FAQ:** Preguntas frecuentes
 - **Soporte:** Canal dedicado
@@ -359,11 +379,13 @@ GET /api/minor-protection/admin/compliance-status
 ## 13. Revisión y Actualización
 
 ### 13.1 Revisión Periódica
+
 - **Frecuencia:** Anual
 - **Trigger:** Cambios regulatorios
 - **Stakeholders:** Legal, Seguridad, Producto
 
 ### 13.2 Versión
+
 - **Versión actual:** 1.0 (2026-08-17)
 - **Próxima revisión:** 2027-08-17
 - **Historial:** Mantenido en git
@@ -374,7 +396,7 @@ GET /api/minor-protection/admin/compliance-status
 
 **Equipo de Compliance:** compliance@byebut.com  
 **DPO (Data Protection Officer):** dpo@byebut.com  
-**Emergencias:** security@byebut.com  
+**Emergencias:** security@byebut.com
 
 ---
 

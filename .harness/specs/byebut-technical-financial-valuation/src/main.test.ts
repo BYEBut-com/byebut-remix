@@ -90,14 +90,10 @@ describe('CLI — Subcomandos (T16)', () => {
 
   it('analyze --workspace . --json emite JSON válido a stdout', async () => {
     const { execFileSync } = await import('child_process');
-    const stdout = execFileSync(
-      'node',
-      [distMain, 'analyze', '--workspace', specRoot, '--json'],
-      {
-        encoding: 'utf-8',
-        env: { ...process.env, LOG_LEVEL: 'error' },
-      },
-    );
+    const stdout = execFileSync('node', [distMain, 'analyze', '--workspace', specRoot, '--json'], {
+      encoding: 'utf-8',
+      env: { ...process.env, LOG_LEVEL: 'error' },
+    });
     const parsed = JSON.parse(stdout);
     expect(parsed).toHaveProperty('subcommand', 'analyze');
     expect(parsed).toHaveProperty('slocTotal');
@@ -123,15 +119,11 @@ describe('CLI — Subcomandos (T16)', () => {
     fs.writeFileSync(tmpFile, JSON.stringify(mockAnalysis), 'utf-8');
 
     try {
-      const stderr = execFileSync(
-        'node',
-        [distMain, 'export', '--from', tmpFile, '--dry-run'],
-        {
-          encoding: 'utf-8',
-          env: { ...process.env, LOG_LEVEL: 'info' },
-          stdio: ['pipe', 'pipe', 'pipe'],
-        },
-      );
+      const stderr = execFileSync('node', [distMain, 'export', '--from', tmpFile, '--dry-run'], {
+        encoding: 'utf-8',
+        env: { ...process.env, LOG_LEVEL: 'info' },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
       // When dry-run, logger should mention it
       // The command should exit 0 (no throw means exit 0)
       expect(typeof stderr).toBe('string');

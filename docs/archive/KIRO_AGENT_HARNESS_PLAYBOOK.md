@@ -10,11 +10,11 @@ Esto no es un prompt más. Es un **sistema operativo de agentes**: contexto pers
 
 Kiro (y cualquier coding agent) optimiza “completar el turno”. Sin arnés pasa esto:
 
-- No hay rastro de *por qué* eligió X
+- No hay rastro de _por qué_ eligió X
 - El siguiente chat no sabe qué se decidió
 - El agente se auto-aprueba
 - Inventa scope (Ceibal, E2E “completo”, Rust-agent-prod)
-- No hay bench del *repo*, solo vibe
+- No hay bench del _repo_, solo vibe
 
 El modelo es el fulcro. El harness es la palanca. Acá movemos la palanca.
 
@@ -42,17 +42,17 @@ Error clásico: meter todo en steering. Eso pudre el context window y el agente 
 
 ## Sensores — cuándo, dónde, por qué
 
-| Hook | Cuándo | Dónde escribe | Por qué existe |
-|---|---|---|---|
-| SessionStart | Arranca el chat | stdout → contexto del agente + `trace/sessions` | No amnesia: ve contract, last decisions, deviations |
-| UserPromptSubmit | Mandás un mensaje | sessions jsonl + reminder | Empuja a crear contract si no hay |
-| PreToolUse | Antes de cada tool | block exit 2 o warning | Bloquea `.env`, writes sin contract, avisa claims |
-| PostToolUse | Después del tool | sessions jsonl | Trazabilidad de tools/paths |
-| PostFileSave | Guardó un file | sessions + claim-scan | “dónde” exacto + hits de marketing mentiroso |
-| Stop | Terminó el turno | reminder stdout | Si hubo writes y no hay decision log, lo grita |
-| Pre/PostTaskExec | Spec task | ledger | Une specs Kiro con el contract |
+| Hook             | Cuándo             | Dónde escribe                                   | Por qué existe                                      |
+| ---------------- | ------------------ | ----------------------------------------------- | --------------------------------------------------- |
+| SessionStart     | Arranca el chat    | stdout → contexto del agente + `trace/sessions` | No amnesia: ve contract, last decisions, deviations |
+| UserPromptSubmit | Mandás un mensaje  | sessions jsonl + reminder                       | Empuja a crear contract si no hay                   |
+| PreToolUse       | Antes de cada tool | block exit 2 o warning                          | Bloquea `.env`, writes sin contract, avisa claims   |
+| PostToolUse      | Después del tool   | sessions jsonl                                  | Trazabilidad de tools/paths                         |
+| PostFileSave     | Guardó un file     | sessions + claim-scan                           | “dónde” exacto + hits de marketing mentiroso        |
+| Stop             | Terminó el turno   | reminder stdout                                 | Si hubo writes y no hay decision log, lo grita      |
+| Pre/PostTaskExec | Spec task          | ledger                                          | Une specs Kiro con el contract                      |
 
-El PreToolUse es el único que **bloquea** (exit code 2). El resto observa e inyecta texto. No automatizamos el producto. Automatizamos la *disciplina*.
+El PreToolUse es el único que **bloquea** (exit code 2). El resto observa e inyecta texto. No automatizamos el producto. Automatizamos la _disciplina_.
 
 ## Feedback loop (esto es lo que corrige)
 
@@ -93,7 +93,7 @@ python .kiro/harness/sensors/bench.py --suite claims
 python .kiro/harness/sensors/bench.py --suite all
 ```
 
-Hoy miden cosas que *siempre* existen:
+Hoy miden cosas que _siempre_ existen:
 
 - hay contract activo
 - git responde
@@ -101,7 +101,7 @@ Hoy miden cosas que *siempre* existen:
 - el session_start inyecta contexto
 - claim-scan sobre landings/README/T&C
 
-Skip ≠ pass. Si no hay `package.json` o `cargo`, el bench de web/agent sale `skip` con razón. El reviewer decide si ese skip es aceptable *para ese contract*.
+Skip ≠ pass. Si no hay `package.json` o `cargo`, el bench de web/agent sale `skip` con razón. El reviewer decide si ese skip es aceptable _para ese contract_.
 
 Cuando el repo tenga runners estables, agregá en `bench.py`:
 
@@ -129,7 +129,7 @@ No toques producto.
 5. Confirmá que `session_start` inyecta el bloque `HARNESS CONTEXT`.
 6. Recién ahí le das una tarea real (header/landings, agent, lo que sea).
 
-## Cómo se usa con *otros* agentes (Cursor, Claude Code, Codex, Aider)
+## Cómo se usa con _otros_ agentes (Cursor, Claude Code, Codex, Aider)
 
 No tienen hooks de Kiro. Les queda:
 
@@ -153,7 +153,7 @@ Si el otro agente no puede ejecutar hooks, **el humano corre el bench y el claim
 9. **Review humano en 3 gates:** claims, datos de menores, money/crypto. El resto puede ir más rápido.
 10. **Cadencia de poda.** Cada upgrade de modelo, recortá reglas que ya no hacen falta. Harness que crece sin techo se vuelve ruido.
 
-## Qué *no* hacer
+## Qué _no_ hacer
 
 - Desactivar hooks “porque molestan”
 - Dejar que el implementer se auto-review
@@ -161,7 +161,7 @@ Si el otro agente no puede ejecutar hooks, **el humano corre el bench y el claim
 - Usar Coding Agent Index / Terminal-Bench como criterio de done
 - Pedirle al LLM que sea el sensor (olvida, miente, se lo saltea)
 
-## Definición de done de *cualquier* tarea
+## Definición de done de _cualquier_ tarea
 
 - [ ] Contract en `trace/contracts/` + `ACTIVE.md`
 - [ ] Diff dentro de in-scope

@@ -28,7 +28,7 @@ Se ha implementado exitosamente el componente **T5.7 - Detector de Deuda Técnic
 export function detectarProblemasDEDeudaTécnica(
   inventario: InventarioDeArchivos,
   config: ConfigDEDetector = {}
-): ProblemaDeDeudaTécnica[]
+): ProblemaDeDeudaTécnica[];
 ```
 
 - ✅ Ejecuta ESLint para archivos TS/JS
@@ -45,13 +45,11 @@ export function detectarProblemasDEDeudaTécnica(
 ### ✅ 5.7.2: Implementar `ejecutarESLint`
 
 ```typescript
-export function ejecutarESLint(
-  archivos: string[],
-  configPath?: string
-): ProblemaDeDeudaTécnica[]
+export function ejecutarESLint(archivos: string[], configPath?: string): ProblemaDeDeudaTécnica[];
 ```
 
 **Características**:
+
 - ✅ Busca `.eslintrc.json` en el workspace
 - ✅ Ejecuta eslint con flag `--format json`
 - ✅ Parsea output JSON
@@ -64,12 +62,11 @@ export function ejecutarESLint(
 ### ✅ 5.7.3: Implementar `ejecutarPylint`
 
 ```typescript
-export function ejecutarPylint(
-  archivos: string[]
-): ProblemaDeDeudaTécnica[]
+export function ejecutarPylint(archivos: string[]): ProblemaDeDeudaTécnica[];
 ```
 
 **Características**:
+
 - ✅ Ejecuta pylint con flag `--output-format=json`
 - ✅ Parsea output JSON
 - ✅ Mapea campos: `path` → `archivo`, `line` → `línea`
@@ -84,14 +81,16 @@ export function ejecutarPylint(
 export function categorizarSeveridad(
   herramienta: string,
   nivel: string | number
-): 'crítica' | 'alta' | 'media' | 'baja'
+): 'crítica' | 'alta' | 'media' | 'baja';
 ```
 
 **Mapeo ESLint**:
+
 - `2` o "error" → **crítica**
 - `1` o "warning" → **alta**
 
 **Mapeo Pylint**:
+
 - `C` (convention) → **media**
 - `R` (refactor) → **media**
 - `W` (warning) → **alta**
@@ -105,16 +104,13 @@ export function categorizarSeveridad(
 ### ✅ 5.7.5: Implementar `generarIDProblema`
 
 ```typescript
-export function generarIDProblema(
-  archivo: string,
-  línea: number,
-  tipo: string
-): string
+export function generarIDProblema(archivo: string, línea: number, tipo: string): string;
 ```
 
 **Formato**: `debt-<hash>-<línea>-<tipo>`
 
 **Características**:
+
 - ✅ Hash simple consistente del path del archivo
 - ✅ Incluye número de línea
 - ✅ Normaliza tipo (caracteres especiales removidos)
@@ -128,10 +124,11 @@ export function generarIDProblema(
 ```typescript
 export function agruparProblemasDuplicados(
   problemas: ProblemaDeDeudaTécnica[]
-): ProblemaDeDeudaTécnica[]
+): ProblemaDeDeudaTécnica[];
 ```
 
 **Características**:
+
 - ✅ Genera ID para cada problema
 - ✅ Detecta duplicados por ID
 - ✅ Mantiene solo una instancia por ID único
@@ -192,15 +189,18 @@ export function agruparProblemasDuplicados(
 #### Property-Based Tests (3 tests con fast-check)
 
 **Property 1**: Todos los archivos escaneados son procesados sin errores
+
 - Validación: requirements 4.1 (análisis de calidad de código)
 - Genera inventarios arbitrarios y verifica que no lanzan excepciones
 
 **Property 2**: Problemas críticos siempre tienen severidad 'crítica'
+
 - Validación: requirements 4.2 (categorización correcta)
 - Verifica que problemas marcados como críticos permanecen críticos
 - Ejecuta 1 run (configuración por defecto)
 
 **Property 3**: No hay problemas duplicados en resultado final
+
 - Validación: requirements 4.2 (deduplicación)
 - Verifica que todos los IDs son únicos
 - Verifica que no hay dos problemas con mismo (archivo, línea, tipo)
@@ -211,6 +211,7 @@ export function agruparProblemasDuplicados(
 ## Validación de Requisitos
 
 ### Requisito 4.1: Análisis de Calidad de Código
+
 - ✅ ESLint ejecuta contra archivos TS/JS
 - ✅ Pylint ejecuta contra archivos Python
 - ✅ Herramientas se buscan automáticamente en el PATH
@@ -219,6 +220,7 @@ export function agruparProblemasDuplicados(
 - ✅ Maneja errores gracefully (ESLint/Pylint no disponibles)
 
 ### Requisito 4.2: Categorización de Severidad
+
 - ✅ Categoriza ESLint: error → crítica, warning → alta
 - ✅ Categoriza Pylint: C → media, W → alta, E/F → crítica
 - ✅ Default → media para herramientas desconocidas
@@ -245,26 +247,26 @@ export function agruparProblemasDuplicados(
 
 ```typescript
 interface ProblemaDeDeudaTécnica {
-  archivo: string;           // Ruta del archivo
-  línea: number;             // Número de línea
-  severidad: "crítica" | "alta" | "media" | "baja";
-  tipo: string;              // Rule ID (ej: no-console, unused-import)
-  descripción: string;       // Mensaje de error
-  herramienta: "eslint" | "pylint" | "custom";
-  id?: string;               // ID único generado
+  archivo: string; // Ruta del archivo
+  línea: number; // Número de línea
+  severidad: 'crítica' | 'alta' | 'media' | 'baja';
+  tipo: string; // Rule ID (ej: no-console, unused-import)
+  descripción: string; // Mensaje de error
+  herramienta: 'eslint' | 'pylint' | 'custom';
+  id?: string; // ID único generado
 }
 ```
 
 ### Funciones Principales
 
-| Función | Responsabilidad |
-|---------|-----------------|
-| `detectarProblemasDEDeudaTécnica` | Orquesta ESLint + Pylint, deduplica |
-| `ejecutarESLint` | Ejecuta ESLint, parsea JSON |
-| `ejecutarPylint` | Ejecuta Pylint, parsea JSON |
-| `categorizarSeveridad` | Mapea nivel de herramienta a severidad |
-| `generarIDProblema` | Crea ID único: `debt-<hash>-<línea>-<tipo>` |
-| `agruparProblemasDuplicados` | Deduplica por ID, mantiene severidad máxima |
+| Función                           | Responsabilidad                             |
+| --------------------------------- | ------------------------------------------- |
+| `detectarProblemasDEDeudaTécnica` | Orquesta ESLint + Pylint, deduplica         |
+| `ejecutarESLint`                  | Ejecuta ESLint, parsea JSON                 |
+| `ejecutarPylint`                  | Ejecuta Pylint, parsea JSON                 |
+| `categorizarSeveridad`            | Mapea nivel de herramienta a severidad      |
+| `generarIDProblema`               | Crea ID único: `debt-<hash>-<línea>-<tipo>` |
+| `agruparProblemasDuplicados`      | Deduplica por ID, mantiene severidad máxima |
 
 ---
 
@@ -289,20 +291,16 @@ import { detectarProblemasDEDeudaTécnica } from './components/DetectorDeDeudaT�
 import { InventarioDeArchivos } from './types/scanner';
 
 // Después de ejecutar Scanner
-const inventario: InventarioDeArchivos = { /* ... */ };
+const inventario: InventarioDeArchivos = {/* ... */};
 
 // Detectar problemas
 const problemas = detectarProblemasDEDeudaTécnica(inventario, {
   eslintrcPath: './.eslintrc.json',
-  pylintrcPath: './.pylintrc'
+  pylintrcPath: './.pylintrc',
 });
 
 // Usar en Calculador de Costos
-const costoDeRemediación = cuantificarDeudaTécnica(
-  problemas,
-  sloc,
-  config
-);
+const costoDeRemediación = cuantificarDeudaTécnica(problemas, sloc, config);
 ```
 
 ---
@@ -322,6 +320,7 @@ const costoDeRemediación = cuantificarDeudaTécnica(
 ### Manejo de Herramientas No Disponibles
 
 Si ESLint o Pylint no están instalados en el environment:
+
 - La función retorna array vacío `[]`
 - Se loguea advertencia a console
 - El proceso continúa sin fallar (graceful degradation)
@@ -336,6 +335,7 @@ Si ESLint o Pylint no están instalados en el environment:
 ### Extensibilidad
 
 Para agregar otra herramienta (ej: Clippy para Rust):
+
 1. Crear función `ejecutarClippy(archivos: string[])`
 2. Agregar case en `detectarProblemasDEDeudaTécnica()`
 3. Mapear severidad en `categorizarSeveridad()`

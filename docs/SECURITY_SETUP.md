@@ -24,6 +24,7 @@ npm run setup:env
 \`\`\`
 
 Este script te guiará para:
+
 - ✅ Configurar URL y credenciales de Supabase
 - ✅ Configurar credenciales de Mercado Pago (PRODUCCIÓN)
 - ✅ Generar JWT_SECRET seguro (64 caracteres)
@@ -39,6 +40,7 @@ npm run validate:security
 \`\`\`
 
 Este comando verifica:
+
 - ❌ No hay secretos hardcodeados en el código
 - ❌ Variables de entorno contienen valores reales (no placeholders)
 - ❌ JWT_SECRET es suficientemente fuerte
@@ -50,16 +52,16 @@ Este comando verifica:
 ### Archivos que NUNCA deben commitarse:
 
 \`\`\`
-.env.production          # Variables de producción
-.env.local              # Variables locales
-.env.*                  # Cualquier archivo .env
+.env.production # Variables de producción
+.env.local # Variables locales
+.env.* # Cualquier archivo .env
 .codeium/mcp_config.json # Configuración MCP con tokens
 \`\`\`
 
 ### Archivos template (SÍ committables):
 
 \`\`\`
-.env.example            # Ejemplo con placeholders
+.env.example # Ejemplo con placeholders
 .codeium/mcp_config.json.template # Template de configuración MCP
 \`\`\`
 
@@ -68,6 +70,7 @@ Este comando verifica:
 ### \`npm run validate:security\`
 
 Escanea todo el proyecto buscando:
+
 - URLs de Supabase hardcodeadas
 - Tokens de Mercado Pago o Stripe
 - API Keys de Sendgrid
@@ -76,6 +79,7 @@ Escanea todo el proyecto buscando:
 ### \`npm run setup:env\`
 
 Configuración interactiva que:
+
 - Solicita credenciales de forma segura
 - Genera JWT secrets fuertes
 - Crea archivos de configuración apropiados
@@ -88,22 +92,28 @@ Configuración interactiva que:
 En Railway, configura estas variables:
 
 \`\`\`bash
+
 # Database
+
 railway variables set SUPABASE_URL=https://tu-proyecto.supabase.co
 railway variables set SUPABASE_SERVICE_ROLE_KEY=eyJ...
 
 # JWT
+
 railway variables set JWT_SECRET=tu-jwt-secret-generado-de-64-chars
 
 # Mercado Pago (PRODUCCIÓN)
+
 railway variables set MERCADOPAGO_ACCESS_TOKEN=APP_USR-...
 railway variables set MERCADOPAGO_PUBLIC_KEY=APP_USR-...
 railway variables set MERCADOPAGO_MODE=production
 
 # Email
+
 railway variables set SENDGRID_API_KEY=SG.tu-api-key
 
 # App
+
 railway variables set NODE_ENV=production
 railway variables set PORT=3002
 \`\`\`
@@ -111,7 +121,9 @@ railway variables set PORT=3002
 ### Comando Rápido para Railway
 
 \`\`\`bash
+
 # Usar las variables del .env.production (después de setup:env)
+
 source .env.production
 railway variables set SUPABASE_URL="$SUPABASE_URL"
 railway variables set SUPABASE_SERVICE_ROLE_KEY="$SUPABASE_SERVICE_ROLE_KEY"
@@ -128,7 +140,9 @@ railway variables set SENDGRID_API_KEY="$SENDGRID_API_KEY"
 Agrega validación automática antes de commits:
 
 \`\`\`bash
+
 # .husky/pre-commit
+
 #!/bin/sh
 npm run validate:security
 npm run type-check
@@ -139,22 +153,24 @@ npm run type-check
 En GitHub Actions, agrega:
 
 \`\`\`yaml
+
 - name: Validate Security
   run: npm run validate:security
   env:
-    SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+  SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
     SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-    JWT_SECRET: ${{ secrets.JWT_SECRET }}
+  JWT_SECRET: ${{ secrets.JWT_SECRET }}
     MERCADOPAGO_ACCESS_TOKEN: ${{ secrets.MERCADOPAGO_ACCESS_TOKEN }}
-    MERCADOPAGO_PUBLIC_KEY: ${{ secrets.MERCADOPAGO_PUBLIC_KEY }}
+  MERCADOPAGO_PUBLIC_KEY: ${{ secrets.MERCADOPAGO_PUBLIC_KEY }}
     SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
-\`\`\`
+  \`\`\`
 
 ## 🚨 Rotación de Credenciales
 
 ### Cuándo Rotar
 
 Rota credenciales inmediatamente si:
+
 - ❌ Se commitaron secretos a git
 - ❌ Un miembro del equipo se va
 - ❌ Hay sospecha de compromiso
@@ -199,10 +215,13 @@ Antes de cada deploy, verifica:
 
 **Solución:**
 \`\`\`bash
+
 # Si estás en local
+
 npm run setup:env
 
 # Si estás en Railway
+
 railway variables set SUPABASE_URL=https://tu-proyecto.supabase.co
 \`\`\`
 
@@ -212,10 +231,13 @@ railway variables set SUPABASE_URL=https://tu-proyecto.supabase.co
 
 **Solución:**
 \`\`\`bash
+
 # Generar nuevo JWT secret
+
 openssl rand -base64 64
 
 # O usar el script
+
 npm run setup:env
 \`\`\`
 
@@ -224,6 +246,7 @@ npm run setup:env
 **Problema:** Estás usando credenciales de TEST en producción.
 
 **Solución:**
+
 - Ir a Mercado Pago Dashboard → Developers → Credentials
 - Copiar las credenciales de **Producción** (APP_USR-)
 - NO usar las de TEST (TEST-)

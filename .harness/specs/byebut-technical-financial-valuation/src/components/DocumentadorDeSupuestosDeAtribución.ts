@@ -1,9 +1,9 @@
 /**
  * Documentation of Code Attribution Assumptions
  * Validates attribution method, confidence levels, and risk flags for each file
- * 
+ *
  * **Validates: Requirements 2.4** (documentación de supuestos de atribución)
- * 
+ *
  * This module documents all assumptions used in code attribution estimation,
  * enabling audit trails and transparency in the valuation process.
  */
@@ -18,23 +18,23 @@ import type { InfoDelArchivo } from '../types/scanner';
 
 /**
  * Documentation of assumptions for attribution estimation
- * 
+ *
  * For each file, documents:
  * - Method used: git analysis, style analysis, manual override, or default
  * - Estimated attribution (founder/IA/scaffolding percentages)
  * - Confidence level (high/medium/low)
  * - Risk flags for high-uncertainty estimates
  * - Justification text
- * 
+ *
  * @param archivos Array of files with attribution data
  * @param resumenDeAtribución Optional pre-computed summary
  * @returns Complete report with file-level assumptions and statistics
- * 
+ *
  * @example
  * ```typescript
  * const archivos: InfoDelArchivo[] = [...];
  * const reporte = documentarSupuestos(archivos);
- * 
+ *
  * console.log(reporte.archivosAnalizados);      // 142
  * console.log(reporte.archivosConAltaConfianza); // 89
  * console.log(reporte.documentoDeSupuestos);    // Full markdown doc
@@ -72,15 +72,11 @@ export function documentarSupuestos(
   }
 
   // Count files by confidence level
-  const archivosConAltaConfianza = supuestosPorArchivo.filter(
-    (s) => s.confianza === 'alta'
-  ).length;
+  const archivosConAltaConfianza = supuestosPorArchivo.filter((s) => s.confianza === 'alta').length;
   const archivosConMediaConfianza = supuestosPorArchivo.filter(
     (s) => s.confianza === 'media'
   ).length;
-  const archivosConBajaConfianza = supuestosPorArchivo.filter(
-    (s) => s.confianza === 'baja'
-  ).length;
+  const archivosConBajaConfianza = supuestosPorArchivo.filter((s) => s.confianza === 'baja').length;
 
   // Count files with risk flags
   const archivosConBanderas = supuestosPorArchivo.filter(
@@ -149,9 +145,7 @@ function extraerSupuestoDeArchivo(archivo: InfoDelArchivo): SupuestoDeAtribució
 /**
  * Detect the method used for attribution estimation
  */
-function detectarMétodo(
-  archivo: InfoDelArchivo
-): 'git' | 'estilo' | 'manual' | 'porDefecto' {
+function detectarMétodo(archivo: InfoDelArchivo): 'git' | 'estilo' | 'manual' | 'porDefecto' {
   // Check if it's a manual override by looking for hints in metadata
   if (archivo.esManualmenteSobrescrito) {
     return 'manual';
@@ -228,9 +222,7 @@ function evaluarConfianza(
   if (
     atribución &&
     Math.abs(
-      atribución.códigoDeFundador -
-        atribución.códigoAsistidoPorIA -
-        atribución.códigoDeScaffolding
+      atribución.códigoDeFundador - atribución.códigoAsistidoPorIA - atribución.códigoDeScaffolding
     ) > 30
   ) {
     banderas.push('Distribución de atribución muy desigual - revisión recomendada');
@@ -279,8 +271,7 @@ function generarJustificación(
     texto += `Líneas con comentarios descriptivos: ${
       archivo.contenido
         ?.split('\n')
-        .filter((l) => l.trim().startsWith('//') || l.trim().startsWith('#'))
-        .length || 0
+        .filter((l) => l.trim().startsWith('//') || l.trim().startsWith('#')).length || 0
     }. `;
   } else if (método === 'manual') {
     texto = 'Atribución proporcionada manualmente a través de configuración. ';
@@ -302,9 +293,7 @@ function generarJustificación(
 /**
  * Calculate statistics by attribution method
  */
-function calcularEstadísticasPorMétodo(
-  supuestos: SupuestoDeAtribución[]
-): Record<string, number> {
+function calcularEstadísticasPorMétodo(supuestos: SupuestoDeAtribución[]): Record<string, number> {
   const conteos = {
     git: 0,
     estilo: 0,

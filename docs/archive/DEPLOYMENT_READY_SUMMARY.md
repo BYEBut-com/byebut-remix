@@ -129,17 +129,18 @@ CREATE FUNCTION verify_legacy_tables_dropped()
 
 async function startServer() {
   const redisHealthAtStartup = await checkRedisHealth();
-  
+
   if (process.env.NODE_ENV === 'production' || process.env.REDIS_REQUIRED === 'true') {
     if (redisHealthAtStartup.status !== 'healthy') {
       logger.error('Redis is REQUIRED for this environment. Cannot proceed.');
-      process.exit(1);  // ✅ FAIL-FAST
+      process.exit(1); // ✅ FAIL-FAST
     }
   }
 }
 ```
 
 **Comportamiento**:
+
 - Production: Redis OBLIGATORIO → exit 1 si no está
 - Development: Redis opcional → solo warning
 - Fail-fast implementado ✅
@@ -177,6 +178,7 @@ DEVICE_JWT_SECRET=your_64_character_device_jwt_secret_here_different_from_jwt_se
 ```
 
 **Ejecutar**:
+
 ```bash
 npm run test:all:staging  # Corre los 27 tests (2-3 minutos)
 ```
@@ -207,6 +209,7 @@ npm run test:all:staging  # Corre los 27 tests (2-3 minutos)
 ## 🧪 27 Tests Listos
 
 ### Test Group 1: Smoke Tests (7 tests)
+
 ```
 ✅ Backend Health Check
 ✅ Backend Metrics Endpoint
@@ -218,6 +221,7 @@ npm run test:all:staging  # Corre los 27 tests (2-3 minutos)
 ```
 
 ### Test Group 2: Heartbeat E2E (10 tests)
+
 ```
 ✅ Device Registration
 ✅ Generate Device JWT
@@ -232,6 +236,7 @@ npm run test:all:staging  # Corre los 27 tests (2-3 minutos)
 ```
 
 ### Test Group 3: RLS Security (10 tests)
+
 ```
 ✅ User A registers device A
 ✅ User B registers device B
@@ -326,18 +331,21 @@ npm run test:rls
 ## 🎁 Entregables Finales
 
 ### Para QA/Testing
+
 - ✅ 27 tests automatizados listos
 - ✅ Scripts de smoke test
 - ✅ RLS security test suite
 - ✅ E2E heartbeat tests
 
 ### Para DevOps
+
 - ✅ Docker Compose setup
 - ✅ Deployment scripts (PS + Bash)
 - ✅ Health check endpoints
 - ✅ Logging configurado
 
 ### Para Product/Demo
+
 - ✅ Storage mode endpoint (PATCH)
 - ✅ Device registration working
 - ✅ Heartbeat flow working
@@ -347,33 +355,36 @@ npm run test:rls
 
 ## ⏱️ Timeline Estimado
 
-| Fase | Tiempo | Tarea |
-|------|--------|-------|
-| **Setup** | 5 min | Inicia Docker + valida |
-| **Build** | 15 min | Build images (si -Build) |
-| **Deploy** | 5 min | docker-compose up -d |
-| **Health** | 10 min | Espera que servicios inicien |
-| **Tests** | 15 min | npm run test:all:staging |
-| **Verify** | 5 min | Chequeos finales |
-| **TOTAL** | ~55 min | Staging deployment completo |
+| Fase       | Tiempo  | Tarea                        |
+| ---------- | ------- | ---------------------------- |
+| **Setup**  | 5 min   | Inicia Docker + valida       |
+| **Build**  | 15 min  | Build images (si -Build)     |
+| **Deploy** | 5 min   | docker-compose up -d         |
+| **Health** | 10 min  | Espera que servicios inicien |
+| **Tests**  | 15 min  | npm run test:all:staging     |
+| **Verify** | 5 min   | Chequeos finales             |
+| **TOTAL**  | ~55 min | Staging deployment completo  |
 
 ---
 
 ## 🚨 Si Algo Falla
 
 ### Docker no inicia
+
 ```bash
 docker ps
 # Si error: restart Docker Desktop
 ```
 
 ### Port 3002 en uso
+
 ```bash
 npm run clean:ports
 docker-compose up -d
 ```
 
 ### Redis connection error
+
 ```bash
 # Verificar REDIS_URL en .env
 cat .env | grep REDIS_URL
@@ -383,6 +394,7 @@ docker-compose ps redis
 ```
 
 ### Tests timeout
+
 ```bash
 # Ver logs del backend
 docker-compose logs -f backend
@@ -395,14 +407,14 @@ docker-compose ps
 
 ## 📞 Documentos de Referencia
 
-| Documento | Propósito | Ubicación |
-|-----------|----------|-----------|
-| **GUIA_RAPIDA_STAGING.md** | Instrucciones paso-a-paso | Raíz |
-| **STAGING_DEPLOYMENT_STATUS.md** | Estado de cada P0 | Raíz |
-| **README_STAGING_DEPLOYMENT.md** | Guía completa | Raíz |
-| **DEPLOYMENT_CHECKLIST.md** | Checklist detallado | Raíz |
-| **staging-deploy.ps1** | Script de deploy (PowerShell) | scripts/deployment/ |
-| **pre-staging-checklist.ps1** | Validación automatizada | scripts/validation/ |
+| Documento                        | Propósito                     | Ubicación           |
+| -------------------------------- | ----------------------------- | ------------------- |
+| **GUIA_RAPIDA_STAGING.md**       | Instrucciones paso-a-paso     | Raíz                |
+| **STAGING_DEPLOYMENT_STATUS.md** | Estado de cada P0             | Raíz                |
+| **README_STAGING_DEPLOYMENT.md** | Guía completa                 | Raíz                |
+| **DEPLOYMENT_CHECKLIST.md**      | Checklist detallado           | Raíz                |
+| **staging-deploy.ps1**           | Script de deploy (PowerShell) | scripts/deployment/ |
+| **pre-staging-checklist.ps1**    | Validación automatizada       | scripts/validation/ |
 
 ---
 
@@ -415,7 +427,7 @@ En 27 de agosto (hoy):
 ✅ Documentación completa en español  
 ✅ Scripts de deployment PowerShell creados  
 ✅ Checklist automatizado preparado  
-✅ Guía rápida de inicio para mañana  
+✅ Guía rápida de inicio para mañana
 
 **Resultado**: 🟢 Listo para desplegar a staging mañana
 
@@ -424,11 +436,13 @@ En 27 de agosto (hoy):
 ## 🚀 Próximos Pasos Recomendados
 
 ### Hoy (27 agosto, noche)
+
 - [ ] Revisar este documento
 - [ ] Revisar GUIA_RAPIDA_STAGING.md
 - [ ] Preparar ambiente para mañana
 
 ### Mañana (28 agosto, mañana)
+
 - [ ] Ejecutar `.\scripts\deployment\staging-deploy.ps1 -Build`
 - [ ] Esperar que servicios sean healthy
 - [ ] Ejecutar `npm run test:all:staging`
@@ -436,11 +450,13 @@ En 27 de agosto (hoy):
 - [ ] ✅ Staging deployment completado
 
 ### 29-30 agosto
+
 - [ ] Performance testing
 - [ ] Monitoring setup
 - [ ] Practice demo
 
 ### 31 agosto 🎉
+
 - [ ] DEMO DAY
 - [ ] Live demonstration
 - [ ] Device → Heartbeat → DB flow
@@ -451,17 +467,20 @@ En 27 de agosto (hoy):
 ## 🎓 Éxito Criteria
 
 ### ✅ Mínimo (Sistema Operativo)
+
 - Todos los containers running
 - Health endpoints 200 OK
 - 7/7 smoke tests ✅
 
 ### ✅ Estándar (Listo para Demo)
+
 - 27/27 tests ✅
 - Heartbeat latency < 500ms
 - RLS policies working
 - No error logs
 
 ### ✅ Ideal (Production Ready)
+
 - Monitoreo configurado
 - Backups automáticos
 - Load tested
@@ -506,11 +525,13 @@ Deploy Scripts ✅  Validación ✅        DEMO 31/ago 🎉
 ```
 
 **Ejecutar ahora**:
+
 ```bash
 .\scripts\deployment\staging-deploy.ps1 -Build
 ```
 
 **Próximo comando** (cuando servicios estén ready):
+
 ```bash
 npm run test:all:staging
 ```

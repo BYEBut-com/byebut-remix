@@ -159,8 +159,8 @@ pub async fn send_heartbeat(
 ## 1.2 Backend — verificación de firma (añadir a `childDevices.ts`)
 
 ```typescript
-import { verify } from "@noble/ed25519"; // o tweetnacl / sodium-native
-import crypto from "crypto";
+import { verify } from '@noble/ed25519'; // o tweetnacl / sodium-native
+import crypto from 'crypto';
 
 // In-memory nonce store (en producción → Redis con TTL 5 min)
 const usedNonces = new Map<string, number>(); // nonce → expiry_ms
@@ -179,10 +179,7 @@ function buildSignPayload(
   telemetry: any
 ): string {
   const telemetryJson = JSON.stringify(telemetry);
-  const telemetryHash = crypto
-    .createHash("sha256")
-    .update(telemetryJson)
-    .digest("hex");
+  const telemetryHash = crypto.createHash('sha256').update(telemetryJson).digest('hex');
   return `${deviceId}|${timestamp}|${nonce}|${telemetryHash}`;
 }
 
@@ -208,9 +205,9 @@ async function verifyDeviceSignature(
 
   // 3. Signature
   const payload = buildSignPayload(deviceId, timestamp, nonce, telemetry);
-  const payloadBytes = Buffer.from(payload, "utf8");
-  const signature = Buffer.from(signatureHex, "hex");
-  const publicKey = Buffer.from(publicKeyHex, "hex");
+  const payloadBytes = Buffer.from(payload, 'utf8');
+  const signature = Buffer.from(signatureHex, 'hex');
+  const publicKey = Buffer.from(publicKeyHex, 'hex');
 
   try {
     const valid = await verify(signature, payloadBytes, publicKey);
@@ -224,18 +221,18 @@ async function verifyDeviceSignature(
 }
 
 // En el handler de POST /:id/heartbeat
-router.post("/:id/heartbeat", async (req, res) => {
+router.post('/:id/heartbeat', async (req, res) => {
   const { id } = req.params;
   const { timestamp, nonce, telemetry, signature } = req.body;
 
   const { data: device, error } = await supabase
-    .from("child_devices")
-    .select("id, public_key, linked, family_id")
-    .eq("id", id)
+    .from('child_devices')
+    .select('id, public_key, linked, family_id')
+    .eq('id', id)
     .single();
 
   if (error || !device || !device.public_key) {
-    return res.status(404).json({ error: "DEVICE_NOT_FOUND" });
+    return res.status(404).json({ error: 'DEVICE_NOT_FOUND' });
   }
 
   const valid = await verifyDeviceSignature(
@@ -248,20 +245,21 @@ router.post("/:id/heartbeat", async (req, res) => {
   );
 
   if (!valid) {
-    return res.status(401).json({ error: "UNAUTHORIZED_SIGNATURE" });
+    return res.status(401).json({ error: 'UNAUTHORIZED_SIGNATURE' });
   }
 
   // Actualizar last_seen_at
   await supabase
-    .from("child_devices")
+    .from('child_devices')
     .update({ last_seen_at: new Date().toISOString() })
-    .eq("id", id);
+    .eq('id', id);
 
   // ... continuar con pending_commands (Prompt 2)
 });
 ```
 
-**Dependencia backend:**  
+**Dependencia backend:**
+
 ```bash
 npm install @noble/ed25519
 ```
@@ -307,14 +305,14 @@ export async function enqueueCommand(
   createdBy: string
 ) {
   const { data, error } = await supabase
-    .from("device_commands")
+    .from('device_commands')
     .insert({
       device_id: deviceId,
       family_id: familyId,
       type,
       params,
       created_by: createdBy,
-      status: "pending",
+      status: 'pending',
     })
     .select()
     .single();
@@ -325,11 +323,11 @@ export async function enqueueCommand(
 
 export async function getPendingCommands(deviceId: string) {
   const { data, error } = await supabase
-    .from("device_commands")
-    .select("id, type, params, created_at")
-    .eq("device_id", deviceId)
-    .eq("status", "pending")
-    .order("created_at", { ascending: true })
+    .from('device_commands')
+    .select('id, type, params, created_at')
+    .eq('device_id', deviceId)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: true })
     .limit(10);
 
   if (error) throw error;
@@ -357,29 +355,23 @@ res.json({
 ## 2.3 Endpoint para el padre — `POST /api/child-devices/:id/commands`
 
 ```typescript
-router.post("/:id/commands", requireAuth, async (req, res) => {
+router.post('/:id/commands', requireAuth, async (req, res) => {
   const { id } = req.params;
   const { type, params } = req.body;
   const userId = req.user.id;
 
   // Verificar que el device pertenece a la familia del user
   const { data: device } = await supabase
-    .from("child_devices")
-    .select("id, family_id")
-    .eq("id", id)
+    .from('child_devices')
+    .select('id, family_id')
+    .eq('id', id)
     .single();
 
-  if (!device) return res.status(404).json({ error: "DEVICE_NOT_FOUND" });
+  if (!device) return res.status(404).json({ error: 'DEVICE_NOT_FOUND' });
 
   // TODO: chequear membership real del user en family_id
 
-  const cmd = await enqueueCommand(
-    id,
-    device.family_id,
-    type,
-    params || {},
-    userId
-  );
+  const cmd = await enqueueCommand(id, device.family_id, type, params || {}, userId);
 
   res.status(201).json(cmd);
 });
@@ -489,18 +481,18 @@ pub async fn send_ack(
 ## 3.2 Backend — endpoint de ack
 
 ```typescript
-router.post("/:id/commands/:cmdId/ack", async (req, res) => {
+router.post('/:id/commands/:cmdId/ack', async (req, res) => {
   const { id, cmdId } = req.params;
   const { status, error, applied_at, timestamp, nonce, signature } = req.body;
 
   const { data: device } = await supabase
-    .from("child_devices")
-    .select("public_key")
-    .eq("id", id)
+    .from('child_devices')
+    .select('public_key')
+    .eq('id', id)
     .single();
 
   if (!device?.public_key) {
-    return res.status(404).json({ error: "DEVICE_NOT_FOUND" });
+    return res.status(404).json({ error: 'DEVICE_NOT_FOUND' });
   }
 
   // Verificar firma (payload de ack)
@@ -509,18 +501,18 @@ router.post("/:id/commands/:cmdId/ack", async (req, res) => {
 
   const valid = await verifyRawSignature(payload, signature, device.public_key);
   if (!valid) {
-    return res.status(401).json({ error: "UNAUTHORIZED_SIGNATURE" });
+    return res.status(401).json({ error: 'UNAUTHORIZED_SIGNATURE' });
   }
 
   await supabase
-    .from("device_commands")
+    .from('device_commands')
     .update({
-      status: status === "applied" ? "acked" : "failed",
+      status: status === 'applied' ? 'acked' : 'failed',
       acked_at: new Date().toISOString(),
       error_message: error || null,
     })
-    .eq("id", cmdId)
-    .eq("device_id", id);
+    .eq('id', cmdId)
+    .eq('device_id', id);
 
   res.json({ ok: true });
 });
@@ -816,10 +808,10 @@ async enqueueCommand(deviceId: string, type: string, params: Record<string, any>
 const handlePause = async () => {
   setLoading(true);
   try {
-    await childDevicesApi.enqueueCommand(device.id, "pause", {});
-    toast.success("Comando de pausa enviado");
+    await childDevicesApi.enqueueCommand(device.id, 'pause', {});
+    toast.success('Comando de pausa enviado');
   } catch (e) {
-    toast.error("Error enviando comando");
+    toast.error('Error enviando comando');
   } finally {
     setLoading(false);
   }
@@ -828,10 +820,10 @@ const handlePause = async () => {
 const handleResume = async () => {
   setLoading(true);
   try {
-    await childDevicesApi.enqueueCommand(device.id, "resume", {});
-    toast.success("Comando de reanudación enviado");
+    await childDevicesApi.enqueueCommand(device.id, 'resume', {});
+    toast.success('Comando de reanudación enviado');
   } catch (e) {
-    toast.error("Error enviando comando");
+    toast.error('Error enviando comando');
   } finally {
     setLoading(false);
   }
@@ -845,7 +837,7 @@ const handleResume = async () => {
   <Button onClick={handleResume} disabled={loading} variant="outline" size="sm">
     Quitar pausa
   </Button>
-</div>
+</div>;
 ```
 
 ---
@@ -861,7 +853,8 @@ const lastHeartbeat = new Map<string, number>();
 function checkHeartbeatRate(deviceId: string): boolean {
   const now = Date.now();
   const last = lastHeartbeat.get(deviceId) || 0;
-  if (now - last < 8_000) { // mínimo 8s entre heartbeats
+  if (now - last < 8_000) {
+    // mínimo 8s entre heartbeats
     return false;
   }
   lastHeartbeat.set(deviceId, now);

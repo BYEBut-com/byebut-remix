@@ -1,4 +1,5 @@
 # MAPA DE TRANSFERENCIAS INTERNACIONALES DE DATOS
+
 ## ByeBut Remix – Bienestar Digital Familiar
 
 **Versión:** 1.0  
@@ -58,26 +59,26 @@ Usuario → ByeBut Backend → Mercado Pago API (Argentina/Brasil)
 
 ## 3. Tabla de Transferencias
 
-| Origen | Destino | Datos | Base legal para transferencia | Garantía |
-|--------|---------|-------|:----------------------------:|:--------:|
-| Cualquier país | Supabase (EE.UU.) | Cuenta, dispositivos, consentimientos, logs | Decisión de adecuación / SCCs | SCCs estándar de la UE |
-| Cualquier país | Supabase (UE) | Ídem (si se elige región UE) | Mercado único digital | No requiere garantía adicional |
-| Cualquier país | Mercado Pago (AR/BR) | Email, monto, plan | SCCs / Binding Corporate Rules | SCCs |
-| Cualquier país | Vercel (EE.UU.) | App frontend (no almacena datos) | No aplica (no hay tratamiento) | N/A |
-| Cualquier país | Sentry (EE.UU.) | Logs de error anónimos | No aplica (datos anónimos) | N/A |
+| Origen         | Destino              | Datos                                       | Base legal para transferencia  |            Garantía            |
+| -------------- | -------------------- | ------------------------------------------- | :----------------------------: | :----------------------------: |
+| Cualquier país | Supabase (EE.UU.)    | Cuenta, dispositivos, consentimientos, logs | Decisión de adecuación / SCCs  |     SCCs estándar de la UE     |
+| Cualquier país | Supabase (UE)        | Ídem (si se elige región UE)                |     Mercado único digital      | No requiere garantía adicional |
+| Cualquier país | Mercado Pago (AR/BR) | Email, monto, plan                          | SCCs / Binding Corporate Rules |              SCCs              |
+| Cualquier país | Vercel (EE.UU.)      | App frontend (no almacena datos)            | No aplica (no hay tratamiento) |              N/A               |
+| Cualquier país | Sentry (EE.UU.)      | Logs de error anónimos                      |   No aplica (datos anónimos)   |              N/A               |
 
 ---
 
 ## 4. Evaluación de Riesgos por País
 
-| País de origen del usuario | Riesgo de transferencia | Comentario |
-|---------------------------|:----------------------:|------------|
-| **Uruguay** | Bajo | Ley 18.331 - Nivel adecuado (reconocido por UE) |
-| **Brasil** | Bajo | LGPD - Nivel adecuado |
-| **España / UE** | Bajo | GDPR - Plena protección |
-| **Argentina** | Bajo | Ley 25.326 - Nivel adecuado |
-| **EE.UU.** | Bajo | Data Privacy Framework (UE-EE.UU.) |
-| **Otros países LATAM** | Bajo-Medio | Evaluar caso por caso |
+| País de origen del usuario | Riesgo de transferencia | Comentario                                      |
+| -------------------------- | :---------------------: | ----------------------------------------------- |
+| **Uruguay**                |          Bajo           | Ley 18.331 - Nivel adecuado (reconocido por UE) |
+| **Brasil**                 |          Bajo           | LGPD - Nivel adecuado                           |
+| **España / UE**            |          Bajo           | GDPR - Plena protección                         |
+| **Argentina**              |          Bajo           | Ley 25.326 - Nivel adecuado                     |
+| **EE.UU.**                 |          Bajo           | Data Privacy Framework (UE-EE.UU.)              |
+| **Otros países LATAM**     |       Bajo-Medio        | Evaluar caso por caso                           |
 
 ---
 
@@ -85,14 +86,15 @@ Usuario → ByeBut Backend → Mercado Pago API (Argentina/Brasil)
 
 ### 5.1 Cláusulas Contractuales Tipo (SCCs)
 
-| Proveedor | SCCs aplicadas | Fecha de firma |
-|-----------|:--------------:|:--------------:|
-| Supabase | ⚠️ Pendiente | — |
-| Mercado Pago | ⚠️ Pendiente | — |
-| Vercel | N/A (no trata datos) | — |
-| Sentry | N/A (datos anónimos) | — |
+| Proveedor    |    SCCs aplicadas    | Fecha de firma |
+| ------------ | :------------------: | :------------: |
+| Supabase     |     ⚠️ Pendiente     |       —        |
+| Mercado Pago |     ⚠️ Pendiente     |       —        |
+| Vercel       | N/A (no trata datos) |       —        |
+| Sentry       | N/A (datos anónimos) |       —        |
 
 ### 5.2 Otras garantías
+
 - **Minimización de datos:** Solo se transfieren los datos estrictamente necesarios
 - **Cifrado en tránsito (TLS 1.3):** Todas las transferencias
 - **Cifrado en reposo (AES-256):** Datos almacenados en servidores
@@ -102,15 +104,15 @@ Usuario → ByeBut Backend → Mercado Pago API (Argentina/Brasil)
 
 ## 6. Datos que NUNCA se transfieren internacionalmente
 
-| Dato | Razón |
-|------|-------|
+| Dato                               | Razón                                   |
+| ---------------------------------- | --------------------------------------- |
 | Historial de navegación de menores | LocalFirst - nunca sale del dispositivo |
-| Apps usadas + tiempo | LocalFirst |
-| Mensajes y conversaciones | LocalFirst + E2E |
-| Ubicación GPS | LocalFirst |
-| Fotos y videos | LocalFirst |
-| Reglas configuradas | LocalFirst |
-| Métricas de bienestar | LocalFirst |
+| Apps usadas + tiempo               | LocalFirst                              |
+| Mensajes y conversaciones          | LocalFirst + E2E                        |
+| Ubicación GPS                      | LocalFirst                              |
+| Fotos y videos                     | LocalFirst                              |
+| Reglas configuradas                | LocalFirst                              |
+| Métricas de bienestar              | LocalFirst                              |
 
 ---
 
@@ -126,7 +128,6 @@ Usuario → ByeBut Backend → Mercado Pago API (Argentina/Brasil)
 
 ## 8. Historial
 
-| Versión | Fecha | Cambio |
-|---------|-------|--------|
-| 1.0 | 2026-07-25 | Creación inicial |
-
+| Versión | Fecha      | Cambio           |
+| ------- | ---------- | ---------------- |
+| 1.0     | 2026-07-25 | Creación inicial |

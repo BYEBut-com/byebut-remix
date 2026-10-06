@@ -3,16 +3,19 @@
 ## Quick Start
 
 ### Run All MercadoPago Tests
+
 ```bash
 npm run test:mercadopago
 ```
 
 ### Run MercadoPago Tests in Watch Mode
+
 ```bash
 npm run test:mercadopago:watch
 ```
 
 ### Run All Tests (Frontend + Backend)
+
 ```bash
 npm run test
 ```
@@ -22,29 +25,32 @@ npm run test
 ## Test Suite Overview
 
 ### File Location
+
 - **Main Suite**: `server/tests/mercadoPago.e2e.test.ts`
 - **Legacy Tests**: `server/tests/mercadoPago.test.ts`
 
 ### Test Statistics
+
 - **Total Tests**: 26
 - **Pass Rate**: 100% (26/26)
 - **Execution Time**: ~5-6 seconds
 
 ### Coverage by Category
 
-| Category | Tests | Focus |
-|----------|-------|-------|
-| **Complete Payment Flow** | 6 | Subscription plan → approval → webhook → subscription active |
-| **Security** | 7 | HMAC-SHA256 signature validation, replay attack prevention |
-| **Idempotency** | 4 | Duplicate webhook handling, concurrent request safety |
-| **Reconciliation** | 4 | Database consistency, payment-subscription linkage |
-| **Error Handling** | 5 | Malformed payloads, connection errors, timeouts |
+| Category                  | Tests | Focus                                                        |
+| ------------------------- | ----- | ------------------------------------------------------------ |
+| **Complete Payment Flow** | 6     | Subscription plan → approval → webhook → subscription active |
+| **Security**              | 7     | HMAC-SHA256 signature validation, replay attack prevention   |
+| **Idempotency**           | 4     | Duplicate webhook handling, concurrent request safety        |
+| **Reconciliation**        | 4     | Database consistency, payment-subscription linkage           |
+| **Error Handling**        | 5     | Malformed payloads, connection errors, timeouts              |
 
 ---
 
 ## Test Execution Details
 
 ### Section 1: Complete Payment Flow
+
 **Tests**: 6  
 **Purpose**: End-to-end validation of entire MercadoPago payment lifecycle
 
@@ -58,12 +64,14 @@ npm run test
 ```
 
 **Key Validations**:
+
 - Plan creation with correct structure
 - Payment webhook processing
 - Subscription provisioning in Supabase
 - Status transitions (pending → active → cancelled)
 
 ### Section 2: Security - Webhook Signature Validation
+
 **Tests**: 4  
 **Purpose**: Verify HMAC-SHA256 signature validation and timestamp validation
 
@@ -75,12 +83,14 @@ npm run test
 ```
 
 **Key Validations**:
+
 - Manifest format: `id:xxx;request-id:yyy;ts:zzz;`
 - HMAC-SHA256 verification with webhook secret
 - Timestamp age validation (5-minute window)
 - Header presence checks
 
 ### Section 3: Security - Replay Attack Prevention
+
 **Tests**: 3  
 **Purpose**: Prevent duplicate webhook processing via nonce + timestamp
 
@@ -91,12 +101,14 @@ npm run test
 ```
 
 **Key Validations**:
+
 - Event ID deduplication
 - Nonce generation from signature + timestamp
 - TTL-based cache expiration (15 minutes)
 - Concurrent duplicate detection
 
 ### Section 4: Idempotency - Duplicate Webhook Prevention
+
 **Tests**: 4  
 **Purpose**: Ensure webhooks are processed exactly once despite duplicates
 
@@ -108,12 +120,14 @@ npm run test
 ```
 
 **Key Validations**:
+
 - Result caching by event ID
 - Cache hit detection
 - Concurrent request safety
 - Event isolation
 
 ### Section 5: Reconciliation - Database Consistency
+
 **Tests**: 4  
 **Purpose**: Verify payment and subscription records are properly synchronized
 
@@ -125,12 +139,14 @@ npm run test
 ```
 
 **Key Validations**:
+
 - Subscription creation with correct fields
 - Payment event audit logging
 - Status updates on payment changes
 - Foreign key relationships
 
 ### Section 6: Error Handling & Edge Cases
+
 **Tests**: 5  
 **Purpose**: Graceful handling of error conditions
 
@@ -143,6 +159,7 @@ npm run test
 ```
 
 **Key Validations**:
+
 - Null/undefined payload handling
 - Missing required fields
 - Processing timeouts (30s)
@@ -154,21 +171,25 @@ npm run test
 ## Running Tests with Detailed Output
 
 ### Show Test Names & Timings
+
 ```bash
 npm run test:mercadopago -- --reporter=verbose
 ```
 
 ### Generate Coverage Report
+
 ```bash
 npm run test:coverage -- server/tests/mercadoPago.e2e.test.ts
 ```
 
 ### Run Specific Test Suite
+
 ```bash
 npm run test:mercadopago -- --grep "Complete Payment Flow"
 ```
 
 ### Run Specific Test
+
 ```bash
 npm run test:mercadopago -- --grep "should validate correct HMAC"
 ```
@@ -178,11 +199,13 @@ npm run test:mercadopago -- --grep "should validate correct HMAC"
 ## Debugging Tests
 
 ### Run in Watch Mode with UI
+
 ```bash
 npm run test:mercadopago:watch
 ```
 
 ### Add Console Logs
+
 Edit `server/tests/mercadoPago.e2e.test.ts` and add `console.log()` statements:
 
 ```typescript
@@ -193,6 +216,7 @@ it('should validate signature', () => {
 ```
 
 ### Inspect Failed Assertions
+
 ```bash
 npm run test:mercadopago -- --reporter=verbose 2>&1 | grep -A 10 "FAIL"
 ```
@@ -202,6 +226,7 @@ npm run test:mercadopago -- --reporter=verbose 2>&1 | grep -A 10 "FAIL"
 ## CI/CD Integration
 
 ### GitHub Actions Example
+
 ```yaml
 - name: Run MercadoPago Tests
   run: npm run test:mercadopago
@@ -211,7 +236,9 @@ npm run test:mercadopago -- --reporter=verbose 2>&1 | grep -A 10 "FAIL"
 ```
 
 ### Pre-commit Hook
+
 Add to `.husky/pre-commit`:
+
 ```bash
 npm run test:mercadopago || exit 1
 ```
@@ -221,7 +248,9 @@ npm run test:mercadopago || exit 1
 ## Test Data & Mocking
 
 ### Mock Database
+
 Tests use in-memory Map for database simulation:
+
 ```typescript
 const mockDB = {
   subscriptions: new Map<string, SubscriptionRecord>(),
@@ -230,7 +259,9 @@ const mockDB = {
 ```
 
 ### Mock Webhook Events
+
 Standard event structure:
+
 ```typescript
 const event: WebhookEvent = {
   id: 'evt-123',
@@ -242,6 +273,7 @@ const event: WebhookEvent = {
 ```
 
 ### Mock Signature Generation
+
 ```typescript
 const manifest = `id:${dataId};request-id:${requestId};ts:${timestamp};`;
 const v1 = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
@@ -253,12 +285,15 @@ const signatureHeader = `ts=${timestamp},v1=${v1}`;
 ## Troubleshooting
 
 ### Tests Not Running
+
 **Problem**: `No test files found`  
 **Solution**: Ensure `vitest.config.ts` includes `server/tests/**/*.test.ts` in `include` pattern
 
 ### Timeout Errors
+
 **Problem**: Tests timeout at 30 seconds  
 **Solution**: Increase timeout in individual tests:
+
 ```typescript
 it('slow test', async () => {
   // test code
@@ -266,12 +301,15 @@ it('slow test', async () => {
 ```
 
 ### Import Errors
+
 **Problem**: Cannot import from `../services/mercadoPago`  
 **Solution**: Ensure TypeScript path aliases are configured in `tsconfig.json`
 
 ### Cache Issues
+
 **Problem**: Tests fail intermittently  
 **Solution**: Clear cache and re-run:
+
 ```bash
 rm -rf node_modules/.vite
 npm run test:mercadopago
@@ -281,14 +319,14 @@ npm run test:mercadopago
 
 ## Performance Benchmarks
 
-| Test Name | Time | Target |
-|-----------|------|--------|
-| Complete flow (6 tests) | ~2ms | <5ms |
-| Security suite (7 tests) | ~3ms | <10ms |
-| Idempotency suite (4 tests) | ~23ms | <50ms |
-| Reconciliation suite (4 tests) | ~0ms | <5ms |
-| Error handling suite (5 tests) | ~507ms | <1000ms |
-| **Total** | **~535ms** | **<5000ms** |
+| Test Name                      | Time       | Target      |
+| ------------------------------ | ---------- | ----------- |
+| Complete flow (6 tests)        | ~2ms       | <5ms        |
+| Security suite (7 tests)       | ~3ms       | <10ms       |
+| Idempotency suite (4 tests)    | ~23ms      | <50ms       |
+| Reconciliation suite (4 tests) | ~0ms       | <5ms        |
+| Error handling suite (5 tests) | ~507ms     | <1000ms     |
+| **Total**                      | **~535ms** | **<5000ms** |
 
 ---
 
