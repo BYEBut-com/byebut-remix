@@ -1,3 +1,7 @@
+﻿# BYEBUT PROPRIETARY - TRADE SECRET
+# Copyright (c) 2026 ByeBut. All rights reserved.
+# Unauthorized use, distribution, or modification is strictly prohibited.
+
 #!/usr/bin/env python3
 """
 State Gap Detector - Capa 1 del Cerebro (Arquitectura de 5 Capas)

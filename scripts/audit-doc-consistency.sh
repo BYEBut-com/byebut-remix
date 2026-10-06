@@ -1,3 +1,7 @@
+﻿# BYEBUT PROPRIETARY - TRADE SECRET
+# Copyright (c) 2026 ByeBut. All rights reserved.
+# Unauthorized use, distribution, or modification is strictly prohibited.
+
 #!/bin/bash
 # Audit: Documentation Alignment Consistency Check
 # Purpose: Verify all documentation alignment changes are in place

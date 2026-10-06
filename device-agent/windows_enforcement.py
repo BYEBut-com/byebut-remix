@@ -1,3 +1,7 @@
+﻿# BYEBUT PROPRIETARY - TRADE SECRET
+# Copyright (c) 2026 ByeBut. All rights reserved.
+# Unauthorized use, distribution, or modification is strictly prohibited.
+
 """
 ByeBut Device Agent - Windows Enforcement Module
 Implements real network blocking, DNS filtering, and application blocking for Windows.

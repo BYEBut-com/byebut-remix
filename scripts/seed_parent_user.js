@@ -1,3 +1,7 @@
+﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
 #!/usr/bin/env node
 /**
  * Seed: crea un parent de prueba en auth.users via SERVICE_ROLE_KEY.

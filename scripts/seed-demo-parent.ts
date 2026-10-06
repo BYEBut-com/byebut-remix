@@ -1,3 +1,7 @@
+﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
 /**
  * Seed script para crear parent demo y device smoke para el demo 31/08
  * 

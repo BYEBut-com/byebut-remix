@@ -1,3 +1,7 @@
+﻿// BYEBUT PROPRIETARY - TRADE SECRET
+// Copyright (c) 2026 ByeBut. All rights reserved.
+// Unauthorized use, distribution, or modification is strictly prohibited.
+
 #!/usr/bin/env npx tsx
 /**
  * smoke-rls.ts — Ticket 3.1 / 3.2 / 3.3

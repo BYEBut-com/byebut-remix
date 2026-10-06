@@ -1,3 +1,7 @@
+﻿# BYEBUT PROPRIETARY - TRADE SECRET
+# Copyright (c) 2026 ByeBut. All rights reserved.
+# Unauthorized use, distribution, or modification is strictly prohibited.
+
 """
 ByeBut Device Agent - System Tray Icon and Local UI
 Implements a system tray icon and local web interface for parental controls.
